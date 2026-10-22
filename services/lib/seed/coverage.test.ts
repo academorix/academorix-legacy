@@ -126,7 +126,8 @@ async function assertPopulated(tenants: { slug: string; tenantId: string }[]) {
   }
   expect(rated).toBeGreaterThan(rows.length * 0.8);
 
-  // Sessions, six weeks back to four ahead: named, and booked on a space.
+  // Sessions, six weeks back to four ahead: named for the sport ("U12 Swim — technique"), and
+  // booked on a space.
   const now = Date.now();
   const { items } = await clients.scheduling.events(
     {
@@ -137,7 +138,7 @@ async function assertPopulated(tenants: { slug: string; tenantId: string }[]) {
   );
   const events = items.map((i) => i.event);
   expect(events.filter((e) => Date.parse(e.endsAt) < now).length).toBeGreaterThan(40);
-  const generic = /^(Today's session|Training|Squad session|Session)$/i;
+  const generic = /(^|\s)(Today's session|Training|Squad session|Session)$/i;
   expect(events.filter((e) => generic.test(e.title)).map((e) => e.title)).toEqual([]);
   expect(
     events.filter((e) => !e.venue || e.venue === "To be confirmed").map((e) => e.title),

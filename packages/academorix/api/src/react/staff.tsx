@@ -4,6 +4,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { StaffApi, StaffInviteRole, TeamDraft } from "../staff";
 import type { Id } from "@academorix/domain";
 import { useApi } from "./api-context";
+import { usePageWrite } from "./page-write";
 
 /*
  * Team setup and staff invites (console): `saveTeam` creates or edits a team, staff invites
@@ -34,6 +35,48 @@ export const useSaveTeam = () => {
         qc.invalidateQueries({ queryKey: ["myTeams"] }),
         qc.invalidateQueries({ queryKey: ["team"] }),
       ]),
+  });
+};
+
+/** Team CSV import (row 12.28): the dry run and the commit; a commit refreshes the team lists. */
+export const useImportTeams = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ csv: string; dryRun: boolean }>,
+    ): ReturnType<StaffApi["importTeams"]> =>
+      api.importTeams({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: (_r, _e, input) =>
+      input.dryRun
+        ? undefined
+        : Promise.all([
+            qc.invalidateQueries({ queryKey: ["admin"] }),
+            qc.invalidateQueries({ queryKey: ["myTeams"] }),
+          ]),
+  });
+};
+
+export const useBranchStaff = (branchScopeId: Id<"scope">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "branch-staff", branchScopeId],
+    queryFn: () => api.branchStaff({ branchScopeId }),
+  });
+};
+
+export const useSaveBranchNotes = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{ branchScopeId: Id<"scope">; notes: string }>,
+    ): ReturnType<StaffApi["saveBranchNotes"]> =>
+      api.saveBranchNotes({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "branch-staff"] }),
   });
 };
 
@@ -72,7 +115,7 @@ export const useCreateStaffInvite = () => {
     mutationFn: (
       input: WithKey<{
         email: string;
-        name: string;
+        name?: string;
         role: StaffInviteRole;
         teamIds?: readonly Id<"team">[];
       }>,
@@ -84,6 +127,9 @@ export const useCreateStaffInvite = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };
+
+/** Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list). */
+export const useImportStaffInvites = () => usePageWrite("importStaffInvites", []);
 
 export const useRevokeStaffInvite = () => {
   const api = useApi();

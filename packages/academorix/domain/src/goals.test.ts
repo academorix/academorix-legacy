@@ -21,6 +21,7 @@ import {
   validateCheer,
   validateGoalDraft,
   validateGoalLimit,
+  wearableGoalReadings,
   type GoalTarget,
 } from "./index";
 
@@ -327,5 +328,59 @@ describe("junior privacy", () => {
     expect(goalTargetSummary("performance", view.target, "football")).toBe(
       "20m sprint 3.6 → 3.2 s",
     );
+  });
+});
+
+describe("wearable goal metrics", () => {
+  it("are performance metrics with their own direction", () => {
+    expect(goalMetric("wearable.top_sprint_speed")).toMatchObject({
+      unit: "km/h",
+      direction: "higher",
+      source: "wearable",
+    });
+    expect(goalMetric("wearable.acceleration")?.direction).toBe("lower");
+    expect(goalMetric("sprint_20m")?.source).toBe("test");
+    expect(
+      validateGoalDraft(
+        {
+          type: "performance",
+          sport: "football",
+          title: "Faster on the pitch",
+          target: {
+            ...EMPTY_TARGET,
+            metricKey: "wearable.top_sprint_speed",
+            baseline: 26,
+            target: 29,
+          },
+          dueDate: "2026-12-01",
+        },
+        "2026-10-01",
+      ),
+    ).toEqual({});
+  });
+
+  it("turns a session into readings in the metric's unit, skipping missing numbers", () => {
+    expect(
+      wearableGoalReadings({
+        maxSprintSpeedMps: 8.4,
+        accelerationS: 2.345,
+        maxShotSpeedMps: null,
+        shotCount: 0,
+      }),
+    ).toEqual([
+      { metricKey: "wearable.top_sprint_speed", value: 30.2 },
+      { metricKey: "wearable.acceleration", value: 2.35 },
+    ]);
+    expect(
+      wearableGoalReadings({
+        maxSprintSpeedMps: 0,
+        accelerationS: null,
+        maxShotSpeedMps: 20,
+        shotCount: 4,
+      }),
+    ).toEqual([
+      { metricKey: "wearable.top_shot_speed", value: 72 },
+      { metricKey: "wearable.shots", value: 4 },
+    ]);
   });
 });

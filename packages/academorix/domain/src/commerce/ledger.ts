@@ -20,6 +20,8 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
  *   breakage             income    — credit that expired unused
+ *   opening_balances     equity    — balances migrated from another system (2.29): the other
+ *                                    side of an opening invoice or opening wallet credit
  *
  * Finance ops (expenses + payroll, see ../finance) post to the same ledger:
  *   expense:<category>   expense   — money-out by category (net of reclaimable VAT)
@@ -35,9 +37,10 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   cash_desk            asset     — the reception cash drawer (banked later)
  *   terminal_clearing    asset     — card-terminal takings until the acquirer settles
  *
- * Academorix Pay (Stripe Connect destination charges, decision D6): `cash` is the academy's
+ * Academorix Pay (Stripe Connect DIRECT charges, decision D6 / ADR 0006): `cash` is the academy's
  * Stripe balance — the merchant wallet, a SUM, never a stored balance.
  *   platform_fees        expense   — Academorix's application fee on each card payment
+ *   processing_fees      expense   — Stripe's processing fee (the academy is the seller and pays it)
  *   (payouts)            Dr bank, Cr cash when Stripe pays the balance out to the academy's bank
  */
 
@@ -49,13 +52,15 @@ export type SystemAccount =
   | "promotions"
   | "adjustments"
   | "breakage"
+  | "opening_balances"
   | "vat_input"
   | "payroll_expense"
   | "payroll_withholdings"
   | "bank"
   | "cash_desk"
   | "terminal_clearing"
-  | "platform_fees";
+  | "platform_fees"
+  | "processing_fees";
 
 export type LedgerAccount =
   | SystemAccount
@@ -83,6 +88,7 @@ export type LedgerTxnKind =
   | "payroll_paid"
   | "desk_payment"
   | "platform_fee"
+  | "processing_fee"
   | "payout"
   | "payout_reversed";
 
@@ -226,20 +232,47 @@ export const cardPaymentEntries = (
 ];
 
 /**
- * Academorix Pay's application fee, in basis points of each card payment taken through an
- * academy's connected account (destination charge `application_fee_amount`).
+ * Academorix Pay's application fee on a card payment of `amountMinor` taken on an academy's
+ * connected account (direct charge `application_fee_amount`; Stripe's own fee is the academy's, on
+ * top). `bps` is the academy's plan rate (`payFeeBpsFor`, academy-plans.ts); rounded half up,
+ * never above the payment.
  */
-export const ACADEMORIX_PAY_FEE_BPS = 100;
-
-/** The application fee on a card payment of `amountMinor` (rounded half up, never above it). */
-export function academorixPayFee(amountMinor: number, bps = ACADEMORIX_PAY_FEE_BPS): number {
+export function academorixPayFee(amountMinor: number, bps: number): number {
   assertMinor(amountMinor);
   return Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
 }
 
-/** The fee Academorix kept from a destination charge: Dr platform_fees, Cr the Stripe balance. */
+/**
+ * The part of an application fee Stripe gives back with a refund made with
+ * `refund_application_fee`: all of it on a full refund, else the proportional part (rounded down).
+ * shortcut: each partial refund rounds on its own, so several partials may differ from Stripe's
+ * proportional figure by a minor unit; read `application_fee.refunded` if that ever matters.
+ */
+export function refundedApplicationFee(
+  feeMinor: number,
+  chargeMinor: number,
+  refundMinor: number,
+): number {
+  assertMinor(feeMinor);
+  assertMinor(chargeMinor);
+  assertMinor(refundMinor);
+  if (feeMinor === 0 || chargeMinor === 0) return 0;
+  if (refundMinor >= chargeMinor) return feeMinor;
+  return Math.floor((feeMinor * refundMinor) / chargeMinor);
+}
+
+/**
+ * The fee Academorix kept from a direct charge: Dr platform_fees, Cr the Stripe balance (a
+ * negative fee books a fee refunded with a card refund).
+ */
 export const platformFeeEntries = (fee: number, currency: string): LedgerEntry[] => [
   { account: "platform_fees", amountMinor: fee, currency },
+  { account: "cash", amountMinor: -fee, currency },
+];
+
+/** Stripe's processing fee on a direct charge, taken from the academy's balance. */
+export const processingFeeEntries = (fee: number, currency: string): LedgerEntry[] => [
+  { account: "processing_fees", amountMinor: fee, currency },
   { account: "cash", amountMinor: -fee, currency },
 ];
 
@@ -342,7 +375,7 @@ export const creditGrantEntries = (
   payerUserId: string,
   amount: number,
   currency: string,
-  from: "promotions" | "adjustments",
+  from: "promotions" | "adjustments" | "opening_balances",
 ): LedgerEntry[] => [
   { account: from, amountMinor: amount, currency },
   { account: walletAccount(payerUserId), amountMinor: -amount, currency },
@@ -477,6 +510,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "promotions",
   "adjustments",
   "breakage",
+  "opening_balances",
   "vat_input",
   "payroll_expense",
   "payroll_withholdings",
@@ -484,6 +518,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "cash_desk",
   "terminal_clearing",
   "platform_fees",
+  "processing_fees",
 ];
 const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
 const TXN_KINDS: readonly LedgerTxnKind[] = [
@@ -501,6 +536,7 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "payroll_paid",
   "desk_payment",
   "platform_fee",
+  "processing_fee",
   "payout",
   "payout_reversed",
 ];

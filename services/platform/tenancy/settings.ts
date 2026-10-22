@@ -1,5 +1,7 @@
 import { defineSettings } from "@academorix/settings";
 
+import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
+
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
  * Settings Service and `pnpm settings:gen` import it).
@@ -29,4 +31,149 @@ export default defineSettings("tenancy", {
     },
     surfaces: ["console"],
   },
+  // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
+  // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
+  "branding.email.fromName": {
+    type: "string",
+    default: "", // "" = the academy name
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      String(v) === "" || sanitiseFromName(String(v)) === String(v).trim()
+        ? null
+        : "Use a plain name: no addresses, links or quotes, at most 64 characters, and not Academorix or a mail provider",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.email.fromName",
+      description: "setting.branding.email.fromName.description",
+    },
+    keywords: ["email", "sender", "from", "name"],
+    page: "branding",
+    group: "email",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "branding.email.replyTo": {
+    type: "string",
+    default: "", // "" = no Reply-To
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      String(v).trim() === "" || sanitiseReplyTo(String(v)) !== null
+        ? null
+        : "Use one email address the academy reads, not an Academorix address",
+    // May be a named person's mailbox: masked in the settings audit like other personal data.
+    sensitivity: "pii",
+    i18n: {
+      label: "setting.branding.email.replyTo",
+      description: "setting.branding.email.replyTo.description",
+    },
+    keywords: ["email", "reply", "reply-to", "address"],
+    page: "branding",
+    group: "email",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "branding.push.academyName": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.push.academyName",
+      description: "setting.branding.push.academyName.description",
+    },
+    keywords: ["push", "notification", "short name"],
+    page: "branding",
+    group: "push",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // Row 2.71 (owner decision D-10): days an Academorix renewal may stay unpaid before the academy
+  // turns read-only for staff, and before it is suspended (dunning.ts). Platform settings an
+  // operator may override per academy; never the academy's own to change.
+  "billing.dunning.readOnlyDays": {
+    type: "integer",
+    default: 14,
+    scopes: ["platform", "tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 90 ? null : "Choose 1 to 90 days",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.dunning.readOnlyDays",
+      description: "setting.billing.dunning.readOnlyDays.description",
+    },
+    keywords: ["billing", "unpaid", "read-only", "dunning"],
+    page: "platform",
+    group: "billing",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "billing.dunning.suspendDays": {
+    type: "integer",
+    default: 30,
+    scopes: ["platform", "tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 180 ? null : "Choose 1 to 180 days",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.dunning.suspendDays",
+      description: "setting.billing.dunning.suspendDays.description",
+    },
+    keywords: ["billing", "unpaid", "suspend", "dunning"],
+    page: "platform",
+    group: "billing",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "branding.fallback": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.fallback",
+      description: "setting.branding.fallback.description",
+    },
+    keywords: ["branding", "incident", "kill switch"],
+    page: "branding",
+    group: "platform",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // Row 2.72 (owner decision 8.13): usage credits are one pool per organization; each academy may
+  // be capped per calendar month. 0 = no cap (the default: the academy shares the whole pool).
+  // Keys mirror CREDIT_CAP_SETTING in @academorix/domain.
+  ...creditCap("ai", 1),
+  ...creditCap("sms", 2),
+  ...creditCap("whatsapp", 3),
 });
+
+function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {
+  return {
+    [`billing.credits.${channel}.academyCap`]: {
+      type: "integer",
+      default: 0,
+      scopes: ["tenant"],
+      permission: { tenant: "settings.billing.manage" },
+      sensitivity: "public",
+      i18n: {
+        label: `setting.billing.credits.${channel}.academyCap`,
+        description: "setting.billing.credits.academyCap.description",
+      },
+      keywords: ["credits", "cap", "limit", "organization", channel],
+      page: "billing",
+      group: "credits",
+      order,
+      ui: { control: "number", min: 0 },
+      surfaces: ["console"],
+    },
+  } as const;
+}

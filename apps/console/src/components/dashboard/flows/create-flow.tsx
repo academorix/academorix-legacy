@@ -371,7 +371,7 @@ function FlowBody<V extends FlowValues, D>({
           isPending: busy,
           access: { resource: flow.resource, action: "create" },
         }
-      : { label: primaryLabel, module: flow.module }
+      : undefined
     : { label: primaryLabel, form: formId };
 
   return (

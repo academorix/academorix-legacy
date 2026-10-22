@@ -19,6 +19,9 @@ export const WEEKDAY_LABEL: Readonly<Record<DayOfWeek, string>> = {
   6: "Sat",
 };
 
+/** Monday–Friday. */
+export const WEEKDAY_SET: readonly DayOfWeek[] = [1, 2, 3, 4, 5];
+
 /** One open interval of a day. `close` may be `"24:00"` (open until midnight). */
 export interface OpeningInterval {
   open: string;
@@ -65,6 +68,21 @@ export function validateOpeningHours(hours: WeeklyHours): string | null {
 /** "06:00–22:00", "Closed", "06:00–12:00, 16:00–22:00". */
 export function describeDay(intervals: readonly OpeningInterval[]): string {
   return intervals.length ? intervals.map((i) => `${i.open}–${i.close}`).join(", ") : "Closed";
+}
+
+/**
+ * Copies one day's hours to one or more other days. Returns a new WeeklyHours
+ * array; the input is never mutated. Days in `to` that match `from` are ignored.
+ */
+export function copyDayHours(
+  hours: WeeklyHours,
+  from: DayOfWeek,
+  to: readonly DayOfWeek[],
+): WeeklyHours {
+  const sourceIntervals = hours[from] ?? [];
+  return hours.map((day, i) =>
+    to.includes(i as DayOfWeek) && i !== from ? sourceIntervals : day,
+  ) as WeeklyHours;
 }
 
 // --- dates -------------------------------------------------------------------------------

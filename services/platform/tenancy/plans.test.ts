@@ -1,4 +1,4 @@
-import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import { ACADEMY_PLANS, PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
@@ -65,6 +65,11 @@ describe("trial plan", () => {
       status: "trialing",
       daysLeft: 15,
       limits: { branches: 2, staffLogins: 10, athletes: 200, athletesHardCap: true },
+      entitlements: {
+        features: [...ACADEMY_PLANS.pro.features],
+        storageBytes: ACADEMY_PLANS.pro.storageBytes,
+        managedMessagesPerMonth: ACADEMY_PLANS.pro.managedMessagesPerMonth,
+      },
     });
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
     expect(await tenancy.planLimits({ authData: A.owner })).toEqual({

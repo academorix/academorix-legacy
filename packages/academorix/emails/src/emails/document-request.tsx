@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 /**
@@ -138,6 +139,7 @@ export default function DocumentRequestEmail(p: DocumentRequestEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow[p.kind], tone: p.kind === "signature" ? "neutral" : "warning" }}
+      markup={emailMarkup(subject(p), { type: "ViewAction", name: t.cta[p.kind], url: p.url })}
     >
       <Title>{subject(p)}</Title>
       <Paragraph>{t.body[p.kind](p.recipientFirstName, p)}</Paragraph>

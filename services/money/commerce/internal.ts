@@ -8,7 +8,7 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -21,18 +21,25 @@ import {
   PaymentIntentRow,
   PaymentMethodRow,
   PaymentPlanRow,
+  PlanRow,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
+import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
-import { chargeDestination } from "./api-connect";
+import { chargeAccount, chargeAccountRef } from "./api-connect";
+import { customerRefOf } from "./stripe-customers";
 import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
+import { reconcileTenant } from "./reconcile";
+import { regionalPlanPrice } from "./region-price";
 import { expireCredit } from "./wallet";
+import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
@@ -124,6 +131,8 @@ export interface StartMembershipRequest {
   siblingDiscountBps?: number;
   /** The membership plan (pln_…) it was started from, when there is one. */
   planId?: string | null;
+  /** A promo code for the first invoice (a discount that targets `registration`, row 12.17). */
+  promoCode?: string | null;
   /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
   sourceKey: string;
 }
@@ -179,7 +188,28 @@ export async function startMembershipCore(
         updatedAt: tx.now,
       });
       await tx.em.flush();
+      await grantAllowanceForCycle(tx, m, req.startsOn, periodEnd);
       const s = await loadSettings(tx.em);
+      const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
+      const promo = req.promoCode?.trim()
+        ? await registrationPromo(tx.em, {
+            code: req.promoCode,
+            payerUserId: req.payerUserId,
+            eligibleMinor: req.priceMinor - sibling,
+            currency: issuer.currency,
+            today: tx.today,
+          })
+        : null;
+      // The registration already happened: a code that doesn't apply is skipped, not an error.
+      if (promo && "blocked" in promo)
+        warn("registration promo code not applied", { reason: promo.blocked });
+      const applied = promo && !("blocked" in promo) ? promo : null;
+      const resident = await residentPriceFor({
+        tenantId: tx.tenantID,
+        athleteId: req.athleteId,
+        planId: req.planId ?? null,
+        priceMinor: req.priceMinor,
+      });
       await issueInvoice(tx, {
         issuer,
         scopeId: req.scopeId,
@@ -190,13 +220,19 @@ export async function startMembershipCore(
         settings: s,
         lines: [
           {
-            description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
+            description: `${req.planName} · ${req.startsOn} → ${periodEnd}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
             quantity: 1,
             unitMinor: req.priceMinor,
-            discountMinor: Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000),
+            discountMinor: sibling + (applied?.amountMinor ?? 0) + resident.discountMinor,
           },
         ],
       });
+      if (applied)
+        await recordMembershipRedemption(tx.em, {
+          discountId: applied.discountId,
+          payerUserId: req.payerUserId,
+          membershipId: m.id,
+        });
       await tx.audit({
         action: "membership.created",
         scopePath: m.scopePath,
@@ -204,6 +240,9 @@ export async function startMembershipCore(
         changes: [
           { field: "priceMinor", after: req.priceMinor, class: "public" },
           { field: "cadence", after: req.cadence, class: "public" },
+          ...(applied
+            ? [{ field: "promoCode", after: applied.code, class: "public" as const }]
+            : []),
         ],
         dedupeKey: `membership.created:${req.sourceKey}`,
       });
@@ -261,12 +300,62 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
       async (tx) => {
         const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
         if (!row || !row.nextBillOn || row.nextBillOn > day) return;
+        // A plan change scheduled for the period end (adminUpdateMembership) takes effect now,
+        // so this renewal invoice already bills the new plan at the branch's regional price.
+        const pending = row.pendingPlanId
+          ? await tx.em.findOne(PlanRow, { id: row.pendingPlanId as never })
+          : null;
+        if (row.pendingPlanId) {
+          const from = { planId: row.planId ?? null, priceMinor: row.priceMinor };
+          if (pending) {
+            row.planId = pending.id as never;
+            row.planName = pending.name;
+            row.cadence = pending.cadence;
+            row.priceMinor = regionalPlanPrice(
+              pending,
+              issuer.regionId,
+              issuer.currency,
+            ).priceMinor;
+          }
+          row.pendingPlanId = null;
+          await tx.audit({
+            action: "membership.plan_changed",
+            scopePath: row.scopePath,
+            target: {
+              type: "membership",
+              id: row.id,
+              label: row.planName,
+              athleteId: row.athleteId,
+              parent: { type: "athlete", id: row.athleteId },
+            },
+            changes: [
+              { field: "planId", before: from.planId, after: row.planId ?? null, class: "public" },
+              {
+                field: "priceMinor",
+                before: from.priceMinor,
+                after: row.priceMinor,
+                class: "public",
+              },
+            ],
+            // A plan deleted since the change was scheduled: keep the current plan.
+            reason: pending
+              ? "Scheduled plan change applied at renewal"
+              : "Scheduled plan no longer exists",
+          });
+        }
         const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
         const start = row.nextBillOn;
         const next = addMonthsIso(start, months);
         const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000)
           .toISOString()
           .slice(0, 10);
+        // Checked for every invoice: proof that lapsed or was revoked ends the discount here.
+        const resident = await residentPriceFor({
+          tenantId,
+          athleteId: row.athleteId,
+          planId: row.planId ?? null,
+          priceMinor: row.priceMinor,
+        });
         await issueInvoice(tx, {
           issuer,
           scopeId: row.scopeId,
@@ -277,10 +366,12 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
           settings: s,
           lines: [
             {
-              description: `${row.planName} · ${start} → ${end}`,
+              description: `${row.planName} · ${start} → ${end}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
               quantity: 1,
               unitMinor: row.priceMinor,
-              discountMinor: Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000),
+              discountMinor:
+                Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000) +
+                resident.discountMinor,
             },
           ],
         });
@@ -288,6 +379,8 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
         row.currentPeriodEnd = end;
         row.nextBillOn = next;
         row.updatedAt = tx.now;
+        // Spec 058 E.9: the new cycle's allowance (keyed per cycle, so a rerun grants once).
+        await grantAllowanceForCycle(tx, row, start, end);
         n++;
       },
     );
@@ -324,18 +417,24 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           inv.status = "overdue";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(tx, inv, "overdue", due),
+            message: await invoiceEvent(tx, inv, "overdue", due),
           });
           if (inv.membershipId) {
             const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
             if (m && m.status === "active") m.status = "past_due";
           }
         }
-        const card = await em.findOne(PaymentMethodRow, {
-          userId: inv.payerUserId as never,
-          autopay: true,
-          removedAt: null,
-        });
+        // Direct charges: only a card saved on the account the retry is charged on can be used.
+        const onAccountRef = await chargeAccountRef(em).catch(() => undefined);
+        const card =
+          onAccountRef === undefined
+            ? null
+            : await em.findOne(PaymentMethodRow, {
+                userId: inv.payerUserId as never,
+                autopay: true,
+                removedAt: null,
+                accountRef: onAccountRef,
+              });
         const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
         const latest = dueSteps.at(-1);
         for (const step of dueSteps) {
@@ -353,7 +452,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
           if (step.action === "reminder" || step.action === "final_notice")
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",
@@ -363,12 +462,13 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               ),
             });
           else if (step.action === "retry" && card) {
-            const destination = await chargeDestination(em, due);
+            const onAccount = await chargeAccount(em, tx.tenantID, due);
             const created = await paymentProvider().createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,
-              destination,
+              customerRef: await customerRefOf(em, inv.payerUserId, onAccount?.accountRef ?? null),
+              onAccount,
               metadata: {
                 tenant_id: tenantId,
                 invoice_id: inv.id,
@@ -387,8 +487,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               currency: inv.currency,
               status: created.status,
               paymentMethodId: card.id as never,
-              destinationRef: destination?.accountRef ?? null,
-              applicationFeeMinor: destination?.applicationFeeMinor ?? 0,
+              accountRef: onAccount?.accountRef ?? null,
+              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
               createdAt: tx.now,
               updatedAt: tx.now,
             });
@@ -493,4 +593,30 @@ export const _zatcaSubmit = new CronJob("commerce-zatca-submit", {
   title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
   every: "5m",
   endpoint: runZatcaSubmissions,
+});
+
+/** Internal: Stripe ↔ ledger reconciliation of every connected account (row 2.46; the cron's body). */
+export const runReconcile = api(
+  { expose: false, method: "POST", path: "/internal/commerce/reconcile" },
+  async (req: { day?: string }): Promise<{ drifted: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    return {
+      drifted: await forEachTenant("reconciliation", async (t) => {
+        const r = await reconcileTenant(t, day);
+        return r.lines.filter((l) => l.driftMinor !== 0 || l.unmatchedRefs.length).length;
+      }),
+    };
+  },
+);
+
+/** Cron target (no parameters): today's reconciliation. */
+export const reconcileDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/reconcile/daily" },
+  async (): Promise<{ drifted: number }> => runReconcile({}),
+);
+
+export const _reconcile = new CronJob("commerce-reconcile", {
+  title: "Stripe ↔ ledger reconciliation of each academy's connected account",
+  schedule: "30 4 * * *",
+  endpoint: reconcileDaily,
 });

@@ -78,6 +78,26 @@ describe("account + business entities", () => {
     expect(after.vatNumberMasked).toMatch(/0003$/);
   });
 
+  it("keeps the IBAN write-only and walks the verification status", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(entity("Set Bank Co"), as);
+    expect(e.verificationStatus).toBe("unverified");
+    const patch = (p: object) =>
+      tenancy.updateBusinessEntity({ idempotencyKey: idem(), id: e.id, patch: p }, as);
+    expect(await code(patch({ iban: "AE00 0000 0000 0000 0000 000" }))).toBe("invalid_argument");
+    const withBank = await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
+    expect(withBank.ibanMasked).toBe("AE07 •••• 3456");
+    expect(JSON.stringify(withBank)).not.toContain("0331");
+    // Verification needs the entity's VAT number and commercial registration too.
+    expect(
+      await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
+    ).toBe("failed_precondition");
+    await patch({ vatNumber: "300000000000003", crNumber: "1010101010" });
+    expect(
+      await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
+    ).toBe("ok");
+  });
+
   it("archives an entity through its status; a repeat is a no-op", async () => {
     const as = { authData: A.owner };
     const e = await tenancy.createBusinessEntity(entity("Set Archive Co"), as);

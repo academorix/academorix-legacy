@@ -18,17 +18,22 @@ capabilities:
   cap-pwa: { manifest: public/manifest.webmanifest, icons_dir: public }
   cap-custom-domains:
     hosts:
-      production: [console.academorix.com]
+      # ADR 0014 §1: app. + auth.; console. only 301s to app.; <slug>. via the wildcard route.
+      production: [app.academorix.com, auth.academorix.com, console.academorix.com]
       staging: [staging.console.academorix.com]
   cap-a11y-strict: true
+  # Desktop shell (src-tauri), ADR-0013: signed installers + updater manifest via a custom pipeline (policy.yaml allows it).
+  cap-desktop: { dir: src-tauri, pipeline: custom }
 
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }
 
 checks:
   standard: [format, lint, typecheck, test, build, size, wrangler-config]
   config:
-    # size-limit (brotli) over the build; numbers mirror ci/scripts/console-bundle-budget.mjs (gzip),
-    # which still owns the initial-load budget. Raise a number only in a reviewed change that says why.
+    # size-limit (brotli) over the build; numbers mirror ci/scripts/console-bundle-budget.json (gzip).
+    # That script owns the initial-load budget (entry + modulepreloads + CSS, which no size-limit glob
+    # can name) and is chained onto the console `build` script, so the `build` check enforces it.
+    # Raise a number only in a reviewed change that says why.
     size:
       entries:
         "dist/assets/*.{js,css}": "3455 kB" # total tripwire
@@ -62,11 +67,14 @@ secrets:
 
 infra:
   infra-dns:
+    - { host: app.academorix.com, env: production }
+    - { host: auth.academorix.com, env: production }
     - { host: console.academorix.com, env: production }
     - { host: staging.console.academorix.com, env: staging }
   infra-sentry: { platform: javascript-browser }
   infra-monitors:
-    - { name: console-health, type: http, url: https://console.academorix.com/, envs: [production], period: 1m }
+    - { name: console-health, type: http, url: https://app.academorix.com/, envs: [production], period: 1m }
+    - { name: console-auth-health, type: http, url: https://auth.academorix.com/sign-in, envs: [production], period: 1m }
 
 operations:
   slo: { availability: "99.9%" }

@@ -1,6 +1,5 @@
 import {
   ageOn,
-  GOAL_LIMIT_DEFAULT,
   cardNumbersHidden,
   cardPortrait,
   SPECIAL_CARD_LABEL,
@@ -14,12 +13,13 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   CardPhotoRow,
-  DevSettingsRow,
+  CardSettingsRow,
   SpecialCardRow,
   type DevAthlete,
   type SpecialCardRec,
@@ -38,6 +38,7 @@ import {
   type Viewer,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   CardSettingsViewWire,
   CardSettingsWire,
@@ -88,7 +89,7 @@ interface AthleteAccess {
 }
 
 /** Someone else's athlete is a miss, not a denial (no existence leak). */
-async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAccess> {
+export async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAccess> {
   const v = await loadViewer(em, a);
   const athlete = await athleteOr404(em, athleteId);
   const ens = await activeEnrollments(em, [athlete.id]);
@@ -171,15 +172,14 @@ export const savePlayerCardSettings = api(
         async () => {
           const orm = await getOrm();
           const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
+            const row = await em.findOne(CardSettingsRow, {});
             const prev = row?.hideNumbersUnderAge ?? null;
             if (row) {
               row.hideNumbersUnderAge = next;
               row.updatedAt = new Date();
             } else
-              em.create(DevSettingsRow, {
+              em.create(CardSettingsRow, {
                 tenantId: a.tenantID as never,
-                goalLimit: GOAL_LIMIT_DEFAULT,
                 hideNumbersUnderAge: next,
                 updatedAt: new Date(),
               });
@@ -269,6 +269,11 @@ export const awardSpecialCard = api(
             changes: [{ field: "kind", before: null, after: req.kind, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "player_card", req.athleteId, "update"),
+            ),
+          );
           return out.view;
         },
       );
@@ -355,6 +360,11 @@ export const setCardPhoto = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "player_card", req.athleteId, "update"),
+            ),
+          );
           return withTenant(orm, a, (em) => extras(em, a, req.athleteId));
         },
       );

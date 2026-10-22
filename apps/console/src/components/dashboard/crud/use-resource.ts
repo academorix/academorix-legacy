@@ -2,7 +2,7 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { rememberFieldErrors } from "@/components/platform/errors";
 import { useCallback, useMemo, useRef } from "react";
 
-import { availableIn, type ModuleId } from "../nav";
+import type { ModuleId } from "../nav";
 import type { FormValues } from "./types";
 
 /** The subset of a TanStack Query result the kit reads. */
@@ -28,20 +28,19 @@ export interface ResourceOptions<T, V extends FormValues> extends ResourceHandle
   /** "athlete" / "athletes" — used in toasts and labels. */
   noun: string;
   plural: string;
-  /** The module whose API brings the writes ("Available in M2"). */
-  module: ModuleId;
+  /** ignored; kept so existing callers compile */
+  module?: ModuleId;
 }
 
 export interface Resource<T, V extends FormValues = FormValues> {
   noun: string;
   plural: string;
-  module: ModuleId;
+  /** ignored; kept so existing callers compile */
+  module?: ModuleId;
   query: ResourceQuery<T>;
   /** Rows, keeping the previous set on screen while a new filter loads. */
   rows: readonly T[] | null;
   can: { create: boolean; update: boolean; remove: boolean; bulk: (id: string) => boolean };
-  /** "Available in M#" — the tooltip for anything gated. */
-  gateHint: string;
   create?: (values: V) => Promise<boolean>;
   update?: (row: T, values: V) => Promise<boolean>;
   remove?: (row: T) => Promise<boolean>;
@@ -74,11 +73,12 @@ export async function runWithToast(fn: () => Promise<unknown>, success: string):
  * const athletes = useResource({
  *   noun: "athlete", plural: "athletes", module: "M2",
  *   list: useAdminAthletes(query),
- *   create: (v) => api.createAthlete(v),        // when M2's API lands
+ *   create: (v) => api.createAthlete(v),
  *   bulk: { archive: (rows) => api.archiveAthletes(rows.map((r) => r.id)) },
  * });
  * ```
- * A handler that isn't passed leaves its button disabled with "Available in M2".
+ * A handler that is not passed leaves `can.create` / `can.update` / `can.remove` false
+ * and the page hides the control.
  */
 export function useResource<T, V extends FormValues = FormValues>(
   opts: ResourceOptions<T, V>,
@@ -107,7 +107,6 @@ export function useResource<T, V extends FormValues = FormValues>(
       module,
       query: list,
       rows,
-      gateHint: availableIn(module),
       can: {
         create: Boolean(create),
         update: Boolean(update),

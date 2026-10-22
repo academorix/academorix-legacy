@@ -89,7 +89,6 @@ export const AnnouncementRow = defineEntity({
     channels: p.array().columnType("text[]"),
     title: p.text(),
     body: p.text(),
-    translations: p.json<Record<string, { title: string; body: string }>>().defaultRaw("'{}'"),
     pinned: p.boolean(),
     sendAt: ts(),
     status: p.text(),
@@ -101,37 +100,25 @@ export const AnnouncementRow = defineEntity({
   },
 });
 
-export type NotificationE = InferEntity<typeof NotificationRow>;
-export type DeliveryE = InferEntity<typeof DeliveryRow>;
-export type AnnouncementE = InferEntity<typeof AnnouncementRow>;
-
-export const TemplateOverrideRow = defineEntity({
-  name: "TemplateOverrideRow",
-  tableName: "template_overrides",
+/** Rows 20.3 / 20.14: one background job a member started, and its progress. */
+export const BackgroundJobRow = defineEntity({
+  name: "BackgroundJobRow",
+  tableName: "background_jobs",
   filters: tenantFilters(),
   properties: {
-    id: publicIdPk("notificationOverride"),
+    id: publicIdPk("backgroundJob"),
     ...tenantColumns(),
-    templateKey: p.text(),
-    locale: p.text(),
-    publishedVersion: p.integer().nullable(),
-    createdAt: ts(),
+    userId: publicIdRef("user"),
+    kind: p.text(),
+    label: p.text(),
+    status: p.text(),
+    done: p.integer(),
+    total: p.integer().nullable(),
+    link: p.text().nullable(),
+    error: p.text().nullable(),
+    startedAt: ts(),
     updatedAt: ts(),
-  },
-});
-
-export const TemplateOverrideVersionRow = defineEntity({
-  name: "TemplateOverrideVersionRow",
-  tableName: "template_override_versions",
-  filters: tenantFilters(),
-  properties: {
-    overrideId: publicIdRef("notificationOverride").primary(),
-    version: p.integer().primary(),
-    ...tenantColumns(),
-    title: p.text().nullable(),
-    body: p.text(),
-    createdBy: publicIdRef("user"),
-    createdAt: ts(),
+    finishedAt: tsNull(),
   },
 });
 
@@ -140,6 +127,10 @@ export const ENTITIES = [
   DeliveryRow,
   PushDeviceRow,
   AnnouncementRow,
-  TemplateOverrideRow,
-  TemplateOverrideVersionRow,
+  BackgroundJobRow,
 ];
+
+export type NotificationE = InferEntity<typeof NotificationRow>;
+export type DeliveryE = InferEntity<typeof DeliveryRow>;
+export type AnnouncementE = InferEntity<typeof AnnouncementRow>;
+export type BackgroundJobE = InferEntity<typeof BackgroundJobRow>;

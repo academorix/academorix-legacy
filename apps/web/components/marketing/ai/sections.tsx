@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import type { AiEngineSection, AiSection, AiTeaserSection } from "@/lib/marketing/content";
 import { LOCALE_META } from "@/lib/i18n/locale";
+import { faqLd } from "@/lib/marketing/ld";
 
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
@@ -123,19 +124,7 @@ function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
         </div>
       </section>
 
-      {section.faqs.length ? (
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: section.faqs.map((i) => ({
-              "@type": "Question",
-              name: i.q,
-              acceptedAnswer: { "@type": "Answer", text: i.a },
-            })),
-          }}
-        />
-      ) : null}
+      {section.faqs.length ? <JsonLd data={faqLd(section.faqs)} /> : null}
     </div>
   );
 }

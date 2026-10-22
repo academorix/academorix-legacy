@@ -13,7 +13,6 @@ import {
   ATHLETE_STATUS_ACTIONS,
   formatMoney,
   fullName,
-  initials,
   sport,
   type AthleteStatusAction,
   type Id,
@@ -21,32 +20,21 @@ import {
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
   Envelope,
   Funnel,
-  TrashBin,
+  PersonPlus,
 } from "@gravity-ui/icons";
-import {
-  Button,
-  Card,
-  Checkbox,
-  Dropdown,
-  Input,
-  Label,
-  Popover,
-  Skeleton,
-  TextField,
-} from "@heroui/react";
+import { Button, Card, Checkbox, Dropdown, Label, Skeleton } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   ATHLETE_STATUS,
@@ -56,12 +44,12 @@ import {
 } from "./athletes/chips";
 import {
   BUILT_IN_VIEWS,
+  importLegacyViews,
+  LEGACY_VIEWS_KEY,
   NO_FILTERS,
   sameFilters,
-  useSavedViews,
   type AthleteFilters,
-  type SavedView,
-} from "./athletes/saved-views";
+} from "./athletes/filters";
 import {
   STATUS_ACTION_LABEL,
   STATUS_ACTION_PAST,
@@ -76,19 +64,28 @@ import {
   BulkActionBar,
   downloadCsv,
   ResourcePageHeader,
+  SavedViewsMenu,
   toCsv,
   useIsDesktopTable,
   withDisplayIdColumn,
   type BulkAction,
   type ResourceColumn,
 } from "./crud";
+import {
+  deleteView,
+  readMemory,
+  saveView,
+  viewFromState,
+  writeMemory,
+  type TableView,
+} from "./crud/table-memory";
 import { OverlaySheet, ResourceDrawer } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
-import { ErrorNote, InitialsAvatar } from "./ui";
-import { EnumCombobox } from "./pickers";
+import { RoleAvatar } from "./role-avatar";
+import { ErrorNote } from "./ui";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -158,7 +155,7 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
       src={row.athlete.photoUrl}
     />
   ) : (
-    <InitialsAvatar className={size} text={initials(row.athlete)} />
+    <RoleAvatar className={size} name={fullName(row.athlete)} role="athlete" />
   );
 }
 
@@ -312,6 +309,10 @@ export function AthletesView() {
     downloadCsv(name, toCsv(columns, list));
   };
   const navigate = useNavigate();
+  // The Progress and Assessments nav items land here with ?tab=card|assessment: open the profile on
+  // its card tab, where the card and the assessment entry live (rows 3.5).
+  const [params] = useSearchParams();
+  const profileTab = ["card", "assessment"].includes(params.get("tab") ?? "") ? "?tab=card" : "";
   const api = useApi();
   const desktop = useIsDesktopTable();
   const canCreate = useAllowed("athletes", "create");
@@ -322,13 +323,48 @@ export function AthletesView() {
   const [filters, setFilters] = useState<AthleteFilters>(NO_FILTERS);
   const [text, setText] = useState("");
   const q = useDebounced(text.trim(), 250);
-  const saved = useSavedViews();
+
+  // --- personal views from table-memory ------------------------------------------------
+  const [personalViews, setPersonalViews] = useState<TableView[]>(() => {
+    const memory = readMemory("athletes");
+    // One-time import from legacy localStorage
+    try {
+      const legacyRaw = window.localStorage.getItem(LEGACY_VIEWS_KEY);
+      if (legacyRaw) {
+        const legacy = importLegacyViews(JSON.parse(legacyRaw));
+        if (legacy.length > 0) {
+          const converted: TableView[] = legacy.map((v) => ({
+            id: v.id,
+            label: v.label,
+            filters: v.filters,
+          }));
+          const merged = converted.reduce((acc, view) => saveView(acc, view), memory.views ?? []);
+          writeMemory("athletes", { ...memory, views: merged });
+          try {
+            window.localStorage.removeItem(LEGACY_VIEWS_KEY);
+          } catch {
+            // storage blocked: ignore
+          }
+          return merged;
+        }
+      }
+    } catch {
+      // malformed legacy data: ignore
+    }
+    return memory.views ?? [];
+  });
+
   const allViews = useMemo(
     () => [
       ...BUILT_IN_VIEWS.map((v) => (v.nameKey ? { ...v, name: t(v.nameKey) } : v)),
-      ...saved.views,
+      ...personalViews.map((v) => ({
+        id: v.id,
+        name: v.label,
+        filters: { ...NO_FILTERS, ...v.filters } as AthleteFilters,
+        builtIn: false,
+      })),
     ],
-    [saved.views, t],
+    [personalViews, t],
   );
   const activeView = allViews.find((v) => sameFilters(v.filters, filters)) ?? null;
   const setFilter = (k: keyof AthleteFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
@@ -512,7 +548,7 @@ export function AthletesView() {
     (k) => filters[k] !== ALL,
   ).length;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const open = (r: AdminAthleteRow) => void navigate(r.athlete.id);
+  const open = (r: AdminAthleteRow) => void navigate(`${r.athlete.id}${profileTab}`);
 
   const filterControls = (
     <>
@@ -648,7 +684,7 @@ export function AthletesView() {
         selectedKeys={new Set(pageIds.filter((id) => selected.has(id)))}
         selectionMode="multiple"
         variant="secondary"
-        onRowAction={(key) => void navigate(String(key))}
+        onRowAction={(key) => void navigate(`${String(key)}${profileTab}`)}
         onSelectionChange={(keys) => {
           const on = keys === "all" ? new Set(pageIds) : new Set([...keys].map(String));
           setSelected((s) => {
@@ -721,15 +757,29 @@ export function AthletesView() {
             : undefined
         }
         secondary={
-          canImport ? (
-            <Button
-              className="max-sm:flex-1"
-              variant="secondary"
-              onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.athletes.list.importCsv")}
-            </Button>
+          canCreate || canImport ? (
+            <>
+              {canCreate ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("quick-add")}
+                >
+                  <PersonPlus aria-hidden className="size-4" />
+                  {t("console.athletes.quickAdd.title")}
+                </Button>
+              ) : null}
+              {canImport ? (
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("import")}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {t("console.athletes.list.importCsv")}
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
         status="live"
@@ -740,19 +790,46 @@ export function AthletesView() {
 
       <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
         <div className="flex flex-wrap items-end gap-3 p-4" role="search">
-          <ViewPicker
-            active={activeView}
-            filters={filters}
-            views={allViews}
-            onApply={(v) => setFilters(v.filters)}
-            onDelete={(v) => {
-              saved.remove(v.id);
-              setFilters(NO_FILTERS);
-              notify.info(t("console.athletes.list.viewDeleted", { name: v.name }));
+          <SavedViewsMenu
+            activeId={activeView?.id ?? null}
+            canSave={activeView === null && !sameFilters(filters, NO_FILTERS)}
+            views={[
+              ...BUILT_IN_VIEWS.map((v) => ({
+                id: v.id,
+                label: v.nameKey ? t(v.nameKey) : v.name,
+                group: "builtIn" as const,
+              })),
+              ...personalViews.map((v) => ({
+                id: v.id,
+                label: v.label,
+                group: "personal" as const,
+                deletable: true,
+              })),
+            ]}
+            onApply={(id) => {
+              const v = allViews.find((x) => x.id === id);
+              if (v) setFilters(v.filters);
+            }}
+            onDelete={(id) => {
+              const v = personalViews.find((x) => x.id === id);
+              if (v) {
+                const next = deleteView(personalViews, id);
+                setPersonalViews(next);
+                writeMemory("athletes", { ...readMemory("athletes"), views: next });
+                setFilters(NO_FILTERS);
+                notify.info(t("console.athletes.list.viewDeleted", { name: v.label }));
+              }
             }}
             onSave={(name) => {
-              const v = saved.save(name, filters);
-              notify.success(t("console.athletes.list.viewSaved", { name: v.name }));
+              const filtersRecord: Record<string, string> = {};
+              for (const key of Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]) {
+                filtersRecord[key] = filters[key];
+              }
+              const view = viewFromState(name, { filters: filtersRecord });
+              const next = saveView(personalViews, view);
+              setPersonalViews(next);
+              writeMemory("athletes", { ...readMemory("athletes"), views: next });
+              notify.success(t("console.athletes.list.viewSaved", { name }));
             }}
           />
           <SearchFilter
@@ -1018,96 +1095,6 @@ function AthleteCard({
         <RowMenu canStatus={canStatus} row={row} onOpen={onOpen} onStatus={onStatus} />
       </div>
     </li>
-  );
-}
-
-function ViewPicker({
-  views,
-  active,
-  filters,
-  onApply,
-  onSave,
-  onDelete,
-}: {
-  views: readonly SavedView[];
-  active: SavedView | null;
-  filters: AthleteFilters;
-  onApply: (v: SavedView) => void;
-  onSave: (name: string) => void;
-  onDelete: (v: SavedView) => void;
-}) {
-  const t = useT();
-  const [name, setName] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const custom = active && !active.builtIn ? active : null;
-  const unsaved = active === null && !sameFilters(filters, NO_FILTERS);
-  return (
-    <div className="flex w-full items-end gap-1 sm:w-auto">
-      <EnumCombobox
-        className="w-full min-w-0 sm:w-52"
-        label={t("console.athletes.views.view")}
-        options={views.map((v) => ({
-          id: v.id,
-          label: v.name,
-          description: v.builtIn ? undefined : t("console.athletes.views.yourView"),
-          group: v.builtIn
-            ? t("console.athletes.views.builtIn")
-            : t("console.athletes.views.yours"),
-        }))}
-        placeholder={t("console.athletes.views.customFilters")}
-        value={active?.id ?? null}
-        onChange={(k) => {
-          const v = views.find((x) => x.id === k);
-          if (v) onApply(v);
-        }}
-      />
-      {custom ? (
-        <Button
-          isIconOnly
-          aria-label={t("console.athletes.views.delete", { name: custom.name })}
-          variant="ghost"
-          onPress={() => onDelete(custom)}
-        >
-          <TrashBin aria-hidden className="size-4" />
-        </Button>
-      ) : null}
-      {unsaved ? (
-        <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
-          <Popover.Trigger>
-            <Button isIconOnly aria-label={t("console.athletes.views.saveFilters")} variant="ghost">
-              <Bookmark aria-hidden className="size-4" />
-            </Button>
-          </Popover.Trigger>
-          <Popover.Content className="w-72" placement="bottom start">
-            <Popover.Dialog aria-label={t("console.athletes.views.save")}>
-              <form
-                className="space-y-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!name.trim()) return;
-                  onSave(name);
-                  setName("");
-                  setIsOpen(false);
-                }}
-              >
-                <TextField autoFocus className="w-full" name="view" value={name} onChange={setName}>
-                  <Label>{t("console.athletes.views.name")}</Label>
-                  <Input
-                    className="w-full"
-                    placeholder={t("console.athletes.views.namePlaceholder")}
-                  />
-                </TextField>
-                <div className="flex justify-end">
-                  <Button isDisabled={!name.trim()} size="sm" type="submit" variant="secondary">
-                    {t("console.athletes.views.save")}
-                  </Button>
-                </div>
-              </form>
-            </Popover.Dialog>
-          </Popover.Content>
-        </Popover>
-      ) : null}
-    </div>
   );
 }
 

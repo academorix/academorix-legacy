@@ -17,7 +17,7 @@ import { parseSelector } from "./chain";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
-import { openSecret } from "./secrets";
+import { openSecret, sealSecret } from "./secrets";
 import type { EffectiveSetWire } from "./wire";
 
 /*
@@ -32,6 +32,51 @@ export const effectiveInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/effective" },
   async (req: { scope?: string }): Promise<EffectiveSetWire> =>
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
+);
+
+export interface UserValueWire {
+  key: string;
+  /** The caller's stored value, else the default. */
+  value: unknown;
+  /** A value is stored for the caller. */
+  stored: boolean;
+  updatedAt: string | null;
+}
+
+/**
+ * The caller's own values of user-scope public keys (the user from AuthData, never the body),
+ * for a module that edits them on its own page (identity's appearance preference). Cheaper
+ * than the full Effective Set: one global-table read, no chain.
+ */
+export const userValuesInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/user-values" },
+  async (req: { keys: string[] }): Promise<{ entries: UserValueWire[] }> =>
+    guard(async () => {
+      if (req.keys.length > 50) throw APIError.invalidArgument("50 keys per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public" || d.perTenantUser || !d.scopes.includes("user"))
+          throw APIError.invalidArgument(`${d.key} is not a public user-scope setting`);
+      const a = caller();
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ key: string; value: unknown; updated_at: Date }[]>(
+          `SELECT key, value, updated_at FROM user_values
+            WHERE user_id = ?::uuid AND key = ANY(?::text[]) AND NOT cleared`,
+          [fromPublicId("user", a.userID), `{${defs.map((d) => d.key).join(",")}}`],
+        ),
+      );
+      return {
+        entries: defs.map((d) => {
+          const r = rows.find((x) => x.key === d.key);
+          return {
+            key: d.key,
+            value: r ? r.value : d.default,
+            stored: !!r,
+            updatedAt: r ? new Date(r.updated_at).toISOString() : null,
+          };
+        }),
+      };
+    }),
 );
 
 export interface TenantValuesRequest {
@@ -121,20 +166,110 @@ export const readSecret = api(
     sensitive: true,
   },
   async (req: ReadSecretRequest): Promise<{ value: string | null }> =>
+    guard(async () => plaintextOf(tenantCaller().tenantID, ownSecret(req))),
+);
+
+/** The secret key `req.key`, refused unless `req.caller` is the module that declared it. */
+function ownSecret(req: ReadSecretRequest) {
+  const def = definitionOf(req.key);
+  if (def.sensitivity !== "secret") throw APIError.invalidArgument(`${req.key} is not a secret`);
+  if (def.module !== req.caller)
+    throw APIError.permissionDenied(`${req.key} is readable by ${def.module} only`);
+  return def;
+}
+
+async function plaintextOf(tenantId: string, def: { key: string }) {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const [row] = await em.execute<{ ciphertext: string | null }[]>(
+      `SELECT ciphertext FROM secret_values WHERE tenant_id = ?::uuid AND key = ?`,
+      [fromPublicId("tenant", tenantId), def.key],
+    );
+    if (!row?.ciphertext) return { value: null };
+    return { value: await openSecret(em, tenantId, def.key, row.ciphertext) };
+  });
+}
+
+/*
+ * The same secrets for the declaring module's system paths with no member behind the call (a
+ * delivery worker, a provider webhook, a scheduled send): the tenant is the job's own (its
+ * stored row), never client input — the same rule as `tenantValuesInternal` below.
+ */
+interface ModuleSecretRequest extends ReadSecretRequest {
+  /** ten_… */
+  tenantId: string;
+}
+
+/** A secret's plaintext for a system path of the declaring module (null = not set). */
+export const moduleSecret = api(
+  { expose: false, method: "POST", path: "/internal/settings/module-secret", sensitive: true },
+  async (req: ModuleSecretRequest): Promise<{ value: string | null }> =>
+    guard(async () => plaintextOf(req.tenantId, ownSecret(req))),
+);
+
+export interface SecretStatusWire {
+  set: boolean;
+  setAt: string | null;
+  /** usr_… of the member who set it; null when unknown or set by a system move. */
+  setBy: string | null;
+}
+
+/** "Set on <date> by <name>" of a secret, never its value (the module's own admin view). */
+export const moduleSecretStatus = api(
+  { expose: false, method: "POST", path: "/internal/settings/module-secret-status" },
+  async (req: ModuleSecretRequest): Promise<SecretStatusWire> =>
     guard(async () => {
-      const a = tenantCaller();
-      const def = definitionOf(req.key);
-      if (def.sensitivity !== "secret")
-        throw APIError.invalidArgument(`${req.key} is not a secret`);
-      if (def.module !== req.caller)
-        throw APIError.permissionDenied(`${req.key} is readable by ${def.module} only`);
-      return withTenant(await getOrm(), a, async (em) => {
-        const [row] = await em.execute<{ ciphertext: string | null }[]>(
-          `SELECT ciphertext FROM secret_values WHERE tenant_id = ?::uuid AND key = ?`,
-          [fromPublicId("tenant", a.tenantID), def.key],
+      const def = ownSecret(req);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const [row] = await em.execute<{ set_at: Date; set_by: string }[]>(
+          `SELECT set_at, set_by FROM secret_values
+            WHERE tenant_id = ?::uuid AND key = ? AND ciphertext IS NOT NULL`,
+          [fromPublicId("tenant", req.tenantId), def.key],
         );
-        if (!row?.ciphertext) return { value: null };
-        return { value: await openSecret(em, a.tenantID, def.key, row.ciphertext) };
+        return row
+          ? {
+              set: true,
+              setAt: new Date(row.set_at).toISOString(),
+              setBy: row.set_by.startsWith("usr_") ? row.set_by : null,
+            }
+          : { set: false, setAt: null, setBy: null };
+      });
+    }),
+);
+
+interface ImportSecretRequest extends ModuleSecretRequest {
+  /** The plaintext, opened by the module from its former store. */
+  value: string;
+  /** When and by whom the former store says it was set (usr_… or `system:<move>`). */
+  setAt: string;
+  setBy: string;
+}
+
+/**
+ * Move a secret from its module's former store (notifications' `provider_credentials`) into
+ * Setting Values. Never overwrites: a value already stored here is newer, so the call is a
+ * no-op answering `moved: false` — two racing moves write once.
+ */
+export const importModuleSecret = api(
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/settings/import-module-secret",
+    sensitive: true,
+  },
+  async (req: ImportSecretRequest): Promise<{ moved: boolean }> =>
+    guard(async () => {
+      const def = ownSecret(req);
+      if (!req.value.trim() || req.value.length > 8192)
+        throw APIError.invalidArgument(`${def.key} needs a non-empty value`);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const ciphertext = await sealSecret(em, req.tenantId, def.key, req.value);
+        const rows = await em.execute<{ seq: string }[]>(
+          `INSERT INTO secret_values (tenant_id, key, ciphertext, seq, set_by, set_at)
+           VALUES (?::uuid, ?, ?, nextval('settings_seq'), ?, ?::timestamptz)
+           ON CONFLICT (tenant_id, key) DO NOTHING RETURNING seq`,
+          [fromPublicId("tenant", req.tenantId), def.key, ciphertext, req.setBy, req.setAt],
+        );
+        return { moved: rows.length > 0 };
       });
     }),
 );

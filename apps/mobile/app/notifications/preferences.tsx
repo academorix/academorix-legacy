@@ -14,14 +14,15 @@ import {
   type NotificationChannel,
   type Preference,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { ListGroup, Switch, TextField, Input, Label, FieldError, useToast } from "heroui-native";
+import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Check, Lock } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
 import { MarketingConsentSection } from "@/components/notifications/marketing-consent";
@@ -88,6 +89,10 @@ function Editor({ view }: { view: PreferencesView }) {
 
   const childPref = child ? pref.children[child] : undefined;
   const childName = view.children.find((c) => c.athleteId === child)?.name.split(" ")[0];
+  const pushLabel =
+    view.pushDevices > 0
+      ? t("mobile.notifications.prefs.pushOn", { count: view.pushDevices })
+      : t("mobile.notifications.prefs.turnOnPush");
 
   return (
     <>
@@ -172,8 +177,9 @@ function Editor({ view }: { view: PreferencesView }) {
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
+        {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
         {view.categories
-          .filter((cat) => cat.category !== "marketing")
+          .filter((cat) => cat.category !== "marketing" && cat.category !== "staff")
           .map((cat) => {
             const paused = !!childPref?.paused && !cat.mandatory;
             return (
@@ -282,14 +288,11 @@ function Editor({ view }: { view: PreferencesView }) {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={pushLabel}
         onPress={() => router.push("/notifications/push")}
         className="px-1"
       >
-        <Text className="font-body-semibold text-sm text-link">
-          {view.pushDevices > 0
-            ? t("mobile.notifications.prefs.pushOn", { count: view.pushDevices })
-            : t("mobile.notifications.prefs.turnOnPush")}
-        </Text>
+        <Text className="font-body-semibold text-sm text-link">{pushLabel}</Text>
       </Pressable>
     </>
   );

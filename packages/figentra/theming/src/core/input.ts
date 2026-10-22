@@ -19,6 +19,8 @@ import type { FontSet } from "../fonts";
 export interface TenantThemeInput {
   /** File refs (`fil_…`) or https URLs; null = none. */
   logo: { light: string | null; dark: string | null };
+  /** The browser-tab icon: a file ref (`fil_…`) or https URL; null = the product icon. */
+  favicon: string | null;
   /** Hex or oklch; null → the Academorix accent. */
   primary: string | null;
   /** Hex or oklch; null → derived from primary. */
@@ -39,6 +41,7 @@ export interface AppearancePreference {
 
 export const EMPTY_TENANT_THEME: TenantThemeInput = {
   logo: { light: null, dark: null },
+  favicon: null,
   primary: null,
   accent: null,
   radius: "md",
@@ -59,6 +62,7 @@ export function isBaselineInput(input: TenantThemeInput | null): boolean {
   return (
     !input.logo.light &&
     !input.logo.dark &&
+    !input.favicon &&
     !input.primary &&
     !input.accent &&
     input.radius === "md" &&
@@ -159,6 +163,13 @@ export function validateTenantTheme(input: TenantThemeInput, defs: { fonts: Font
       });
       break;
     }
+  if (input.favicon !== null && !LOGO_REF.test(input.favicon))
+    out.push({
+      code: "BRAND_TENANT_LOGO_INVALID",
+      subject: "favicon",
+      severity: "error",
+      resolved: false,
+    });
   return out;
 }
 
@@ -170,6 +181,7 @@ export function readTenantTheme(raw: unknown): TenantThemeInput | null {
   const logo = (r.logo ?? {}) as Record<string, unknown>;
   return {
     logo: { light: str(logo.light), dark: str(logo.dark) },
+    favicon: str(r.favicon),
     primary: str(r.primary),
     accent: str(r.accent),
     radius: RADIUS_STEP_IDS.includes(r.radius as RadiusStep) ? (r.radius as RadiusStep) : "md",

@@ -6,12 +6,15 @@ import {
   createConsentStore,
   debugAdapter,
   type AnalyticsAdapter,
+  type TrackedEvent,
 } from "@academorix/analytics";
 import {
   AnalyticsProvider,
   ConsentBanner,
   ga4Adapter,
+  googleAdsAdapter,
   localStorageConsent,
+  metaPixelAdapter,
   posthogWebAdapter,
   useAnalytics,
   useTrackPage,
@@ -25,16 +28,41 @@ import { localePath } from "@/lib/i18n/locale";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
- * key is set. Keys come from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY` —
- * set per environment by a human. With neither, events go to the local debug adapter.
- * Nothing is loaded or sent before the consent banner is answered; no replay on the landing.
+ * key is set. Ad pixels (Meta Pixel, Google Ads) need their own "Advertising" yes. Ids come
+ * from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`,
+ * `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` — set per environment by
+ * a human. With none, events go to the local debug adapter. Nothing is loaded or sent before
+ * the consent banner is answered; no replay on the landing.
  */
+const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
+const googleAdsSignupLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL;
+const OFFER_ADVERTISING = Boolean(metaPixelId || (googleAdsId && googleAdsSignupLabel));
+
+/** The landing's one ad conversion: a sign-up CTA clicked (the sign-up itself is server-side). */
+const isSignupStart = (e: TrackedEvent) =>
+  e.name === "funnel_step" && e.props.step === "sign_up_started";
+
 function buildAnalytics() {
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const adapters: AnalyticsAdapter[] = [];
   if (gaId) adapters.push(ga4Adapter({ measurementId: gaId }));
   if (posthogKey) adapters.push(posthogWebAdapter({ apiKey: posthogKey }));
+  if (metaPixelId)
+    adapters.push(
+      metaPixelAdapter({
+        pixelId: metaPixelId,
+        conversion: (e) => (isSignupStart(e) ? "Lead" : null),
+      }),
+    );
+  if (googleAdsId && googleAdsSignupLabel)
+    adapters.push(
+      googleAdsAdapter({
+        conversionId: googleAdsId,
+        conversion: (e) => (isSignupStart(e) ? googleAdsSignupLabel : null),
+      }),
+    );
   if (adapters.length === 0 || process.env.NODE_ENV !== "production")
     adapters.push(debugAdapter({ silent: process.env.NODE_ENV === "production" }));
   return createAnalytics({
@@ -69,11 +97,22 @@ function CtaClicks() {
         area: el.closest<HTMLElement>("[data-cta-area]")?.dataset.ctaArea ?? "page",
         ...(href && href.startsWith("/") ? { href } : {}),
       });
+      if (href && isSignupHref(href))
+        analytics.track("funnel_step", { step: "sign_up_started", surface: "landing" });
     };
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });
   }, [analytics]);
   return null;
+}
+
+/** A CTA into the console's self-serve sign-up (`START_TRIAL_HREF`, resolved to any origin). */
+export function isSignupHref(href: string): boolean {
+  try {
+    return new URL(href, "https://landing.invalid").pathname.replace(/\/$/, "") === "/sign-up";
+  } catch {
+    return false;
+  }
 }
 
 export function LandingAnalytics({ children }: { children: ReactNode }) {
@@ -87,6 +126,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
       {children}
       <ConsentBanner
         copy={copy}
+        offerAdvertising={OFFER_ADVERTISING}
         offerReplay={false}
         policyLink={
           <Link

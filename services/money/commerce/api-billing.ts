@@ -2,7 +2,6 @@ import {
   applyDeskMembershipChange,
   applyPayerMembershipAction,
   invoiceVoidBlocker,
-  invoiceVoidEntries,
   MANUAL_PAYMENT_METHODS,
   MembershipChangeError,
   membershipCan,
@@ -29,12 +28,15 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
-import { invoicePayments, post } from "./ledger";
+import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
+import { invoicePayments } from "./ledger";
+import { voidInvoice } from "./refunds";
 import { loadNames, type Names } from "./names";
-import { userActor, writeOp } from "./op";
+import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { paymentProvider } from "./stripe";
+import { chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { methodWire, membershipWire } from "./api-family";
 import { walkInPayerOf, WALK_IN_LABEL } from "./walk-in";
@@ -43,6 +45,7 @@ import type {
   BulkResultWire,
   CardSetupWire,
   FamilyBillingWire,
+  InvoiceFileWire,
   InvoiceWire,
   MembershipBoardRowWire,
   MembershipContractWire,
@@ -549,6 +552,112 @@ export const familyInvoice = api(
     }),
 );
 
+/**
+ * `GET /commerce/invoices/:id/pdf?lang=en|ar` — the invoice as a PDF (brand-kit layout; Arabic is
+ * RTL). Readable by its payer, a guardian of its athlete, and finance staff of its scope; anyone
+ * else gets not_found. Built in memory per request, never stored.
+ */
+export const invoicePdf = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/invoices/:id/pdf" },
+  async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.id);
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw APIError.invalidArgument("lang is en or ar");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const got = await read(a, async (em) => {
+        const inv = await em.findOne(
+          InvoiceRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        return inv && { inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("invoice not found");
+      const { inv, wire } = got;
+      if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
+        const kids = await myChildIds();
+        if (!inv.athleteId || !kids.includes(inv.athleteId))
+          throw APIError.notFound("invoice not found");
+      }
+      return invoiceFile(userActor(a), inv, wire, lang);
+    }),
+);
+
+/**
+ * Internal (expose: false): the invoice PDF that notifications attaches to the
+ * `payments.invoice_issued` e-mail. The caller is the tenant's system identity (no person), so
+ * there is no per-person check; the tenant comes from AuthData and RLS bounds the row.
+ */
+export const invoicePdfAttachment = api(
+  { expose: false, method: "POST", path: "/commerce/internal/invoices/pdf" },
+  async (req: { invoiceId: string; lang: InvoiceLang }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.invoiceId);
+      const got = await read(a, async (em) => {
+        const inv = await em.findOne(
+          InvoiceRow,
+          { id: req.invoiceId as never },
+          { filters: { scope: false } },
+        );
+        return inv && { inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("invoice not found");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
+    }),
+);
+
+/** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
+async function invoiceFile(
+  actor: Actor,
+  inv: Invoice,
+  wire: InvoiceWire,
+  lang: InvoiceLang,
+): Promise<InvoiceFileWire> {
+  const [issuer, names] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([inv.athleteId], [inv.payerUserId]),
+  ]);
+  const data: InvoicePdfData = {
+    number: inv.number,
+    status: inv.status,
+    issuedOn: inv.issuedOn,
+    dueOn: inv.dueOn,
+    currency: inv.currency,
+    lines: wire.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitMinor: l.unit.amountMinor,
+      totalMinor: l.total.amountMinor,
+    })),
+    subtotalMinor: inv.subtotalMinor,
+    discountMinor: inv.discountMinor,
+    taxMinor: inv.taxMinor,
+    totalMinor: inv.totalMinor,
+    amountDueMinor: wire.amountDue.amountMinor,
+    rateBps: inv.rateBps,
+    notes: inv.notes ?? null,
+    payerName: names.payer(inv.payerUserId).name,
+    athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
+    issuer: issuer.entity && {
+      legalName: issuer.entity.legalName,
+      address: issuer.entity.address,
+      vatNumber: issuer.entity.vatNumber,
+      crNumber: issuer.entity.crNumber,
+    },
+    zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
+  };
+  const bytes = await renderInvoicePdf(data, lang);
+  return {
+    filename: `${inv.number}-${lang}.pdf`,
+    contentType: "application/pdf",
+    content: Buffer.from(bytes).toString("base64"),
+  };
+}
+
 // --- Finance › Invoices --------------------------------------------------------------------------
 
 async function adminRows(
@@ -726,46 +835,7 @@ export const voidInvoices = api(
               out.failed.push({ id, message: blocker });
               continue;
             }
-            if (inv.totalMinor > 0)
-              await post(tx.em, {
-                kind: "invoice_issued",
-                memo: `Void ${inv.number}`,
-                entries: invoiceVoidEntries(
-                  inv.payerUserId,
-                  inv.totalMinor - inv.taxMinor,
-                  inv.taxMinor,
-                  inv.currency,
-                ),
-                ref: { invoiceId: inv.id, orderId: inv.orderId ?? null },
-                costCentre: inv.scopePath,
-                actorUserId: a.userID,
-                key: `invoice_voided:${inv.id}`,
-                at: tx.now,
-              });
-            const before = inv.status;
-            inv.status = "void";
-            inv.voidedAt = tx.now;
-            inv.voidReason = reason;
-            inv.updatedAt = tx.now;
-            await tx.emit({
-              topic: "invoice-changed",
-              message: invoiceEvent(tx, inv, "voided", 0),
-            });
-            await tx.audit({
-              action: "invoice.voided",
-              scopePath: inv.scopePath,
-              target: {
-                type: "invoice",
-                id: inv.id,
-                label: inv.number,
-                athleteId: inv.athleteId ?? null,
-              },
-              changes: [
-                { field: "status", before, after: "void", class: "public" },
-                { field: "total", after: inv.totalMinor, class: "public" },
-              ],
-              reason,
-            });
+            await voidInvoice(tx, inv, reason);
             out.ok.push(id);
           }
           return out;
@@ -818,7 +888,7 @@ export const remindInvoices = api(
             inv.updatedAt = tx.now;
             await tx.emit({
               topic: "invoice-changed",
-              message: invoiceEvent(
+              message: await invoiceEvent(
                 tx,
                 inv,
                 "reminder",
@@ -923,23 +993,27 @@ export const createCardSetup = api(
         { op: "createCardSetup", key: req.idempotencyKey, request: req },
         async (tx) => {
           const provider = paymentProvider();
+          // Direct charges: the card is saved on the account it will be charged on.
+          const accountRef = await chargeAccountRef(tx.em);
           const metadata = { tenant_id: tx.tenantID, user_id: a.userID };
-          let customerRef = await customerRefOf(tx.em, a.userID);
+          let customerRef = await customerRefOf(tx.em, a.userID, accountRef);
           if (!customerRef) {
             customerRef = (
               await provider.createCustomer({
+                accountRef,
                 metadata,
-                idempotencyKey: `${tx.tenantID}:customer:${a.userID}`,
+                idempotencyKey: `${tx.tenantID}:customer:${a.userID}:${accountRef ?? "platform"}`,
               })
             ).id;
             await tx.em.execute(
-              `INSERT INTO stripe_customers (tenant_id, user_id, customer_ref, created_at)
-               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-               ON CONFLICT (tenant_id, user_id) DO NOTHING`,
-              [fromPublicId("user", a.userID), customerRef],
+              `INSERT INTO stripe_customers (tenant_id, user_id, account_ref, customer_ref, created_at)
+               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now())
+               ON CONFLICT (tenant_id, user_id, account_ref) DO NOTHING`,
+              [fromPublicId("user", a.userID), accountRef ?? "", customerRef],
             );
           }
           const si = await provider.createSetupIntent({
+            accountRef,
             customerRef,
             metadata,
             idempotencyKey: `${tx.tenantID}:${tx.key}`,
@@ -954,6 +1028,7 @@ export const createCardSetup = api(
             setupIntentRef: si.id,
             clientSecret: si.clientSecret,
             customerRef,
+            stripeAccountId: accountRef,
           };
         },
       );

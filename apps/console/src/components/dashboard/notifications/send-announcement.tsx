@@ -14,20 +14,12 @@ import {
 import { Persons } from "@gravity-ui/icons";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Chip } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
-import type { StepRenderProps } from "../flows/types";
 import { fieldHelp } from "../help/registry";
-import {
-  cleanTranslations,
-  includedLocales,
-  translationStatus,
-  type TranslationDraft,
-} from "./announcement-translations";
 
 /*
  * /announcements/new — "Send announcement", a focus CreateFlow:
@@ -47,7 +39,6 @@ export interface AnnouncementFlowValues extends FlowValues {
   pinned: boolean;
   when: string;
   sendAt: string;
-  translations: Record<"ar" | "ru", TranslationDraft>;
 }
 
 const audienceOf = (v: AnnouncementFlowValues): AnnouncementAudience => ({
@@ -103,111 +94,6 @@ function localInputValue(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValues, unknown>) {
-  const t = useT();
-  const [tab, setTab] = useState<"default" | "ar" | "ru">("default");
-
-  const statusOf = (locale: "ar" | "ru") => {
-    const draft = values.translations[locale];
-    return draft ? translationStatus(draft) : "empty";
-  };
-
-  const statusColor = (status: "empty" | "partial" | "complete") => {
-    switch (status) {
-      case "complete":
-        return "success";
-      case "partial":
-        return "warning";
-      default:
-        return "default";
-    }
-  };
-
-  return (
-    <div>
-      {/* Tab selector */}
-      <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          className={`rounded-toolbar px-3 py-2 text-sm font-medium transition-colors ${
-            tab === "default"
-              ? "bg-accent text-on-accent"
-              : "bg-surface-secondary text-muted hover:bg-surface"
-          }`}
-          onClick={() => setTab("default")}
-        >
-          {t("console.ops.notifications.announce.translation.tab.default")}
-        </button>
-        {(["ar", "ru"] as const).map((locale) => {
-          const status = statusOf(locale);
-          return (
-            <button
-              key={locale}
-              type="button"
-              className={`flex items-center gap-2 rounded-toolbar px-3 py-2 text-sm font-medium transition-colors ${
-                tab === locale
-                  ? "bg-accent text-on-accent"
-                  : "bg-surface-secondary text-muted hover:bg-surface"
-              }`}
-              onClick={() => setTab(locale)}
-            >
-              {t(`console.ops.notifications.announce.translation.tab.${locale}`)}
-              <Chip size="sm" variant="soft" color={statusColor(status)} className="text-xs">
-                {t(`console.ops.notifications.announce.translation.status.${status}`)}
-              </Chip>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab content */}
-      {tab === "default" ? (
-        <div>
-          {/* Default content is rendered by the fields system */}
-          <p className="type-small text-muted">
-            {t("console.ops.notifications.announce.fieldTitle")}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4" dir={tab === "ar" ? "rtl" : undefined}>
-          {/* Title field */}
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              {t("console.ops.notifications.announce.fieldTitle")}
-            </label>
-            <input
-              type="text"
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
-              value={values.translations[tab].title}
-              onChange={(e) => set(`translations.${tab}.title` as const, e.target.value)}
-              placeholder={tab === "ar" ? "العنوان بالعربية" : "Заголовок на русском"}
-              maxLength={120}
-            />
-          </div>
-          {/* Body field */}
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              {t("console.ops.notifications.announce.message")}
-            </label>
-            <textarea
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
-              rows={5}
-              value={values.translations[tab].body}
-              onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}
-              placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
-              maxLength={4000}
-            />
-          </div>
-          {/* Hint */}
-          <p className="type-small text-muted">
-            {t("console.ops.notifications.announce.translation.hint")}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
   defineCreateFlow<AnnouncementFlowValues, AudienceOptions>({
     id: "m10.announcement.send",
@@ -229,10 +115,6 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
       pinned: false,
       when: "now",
       sendAt: localInputValue(new Date(Date.now() + 60 * 60_000)),
-      translations: {
-        ar: { title: "", body: "" },
-        ru: { title: "", body: "" },
-      },
     }),
     steps: [
       {
@@ -316,21 +198,6 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           },
           { name: "pinned", label: t("console.ops.notifications.announce.pin"), kind: "switch" },
         ],
-        validate: (values) => {
-          const errors: Record<string, string> = {};
-          // Check for partial translations
-          for (const locale of ["ar", "ru"] as const) {
-            const draft = values.translations[locale];
-            if (draft && translationStatus(draft) === "partial") {
-              errors[`translations.${locale}`] = t(
-                "console.ops.notifications.announce.translation.partialError",
-                { locale: t(`console.ops.notifications.announce.translation.tab.${locale}`) },
-              );
-            }
-          }
-          return errors;
-        },
-        render: (p) => <TranslationsStep {...p} />,
       },
       {
         id: "schedule",
@@ -377,21 +244,15 @@ export function SendAnnouncementRoute() {
           ...(v.push ? (["push"] as const) : []),
           ...(v.email ? (["email"] as const) : []),
         ];
-
-        // Clean translations for sending
-        const translations = cleanTranslations(v.translations);
-
         const res = await send.mutateAsync({
           idempotencyKey,
           audience: audienceOf(v),
           channels,
           title: v.title.trim(),
           body: v.body.trim(),
-          translations,
           pinned: v.pinned,
           sendAt: v.when === "later" ? new Date(v.sendAt).toISOString() : null,
         });
-
         const names: Record<string, string> = {};
         for (const s of options.data?.scopes ?? []) names[s.id] = s.name;
         for (const team of options.data?.teams ?? []) names[team.id] = team.name;

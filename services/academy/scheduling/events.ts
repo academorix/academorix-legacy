@@ -91,3 +91,62 @@ export interface RosterChangedV1 {
 export const rosterChanged = new Topic<RosterChangedV1>("roster-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `scheduling.private-booking-changed` v1 — a private session was booked, cancelled or marked a
+ * no-show (blueprint §13.4). Commerce / finance follow it; nothing here charges.
+ *
+ *   booked     placed (orders, if priced, already asked of commerce)
+ *   cancelled  `lateCancel` false: commerce was asked to cancel the orders; true: the payer
+ *              cancelled after the academy's cutoff and the orders stand
+ *   no_show    the athlete(s) did not come; `ordersKept` says whether the academy's
+ *              `privateSessions.noShowFee` kept the orders (`full`) or cancelled them (`none`)
+ *
+ * No names, no notes: ids, times, the branch path and order refs. `dedupeKey` makes redelivery
+ * safe.
+ */
+export interface PrivateBookingChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  bookingId: string;
+  scopePath: string;
+  staffId: string;
+  athleteIds: string[];
+  kind: "booked" | "cancelled" | "no_show";
+  startsAt: string;
+  endsAt: string;
+  lateCancel: boolean;
+  ordersKept: boolean;
+  orderRefs: string[];
+  actorUserId: string;
+  occurredAt: string;
+}
+
+export const privateBookingChanged = new Topic<PrivateBookingChangedV1>("private-booking-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `scheduling.session-booking-changed` v1 — a seat on a bookable session was taken or given back
+ * (spec 058 E.11, ADR 0020 §5). Commerce applies the booking's locked cancellation policy to its
+ * units (E.15); `at` is when the change happened, so a late cancel is judged on that time, not on
+ * delivery. Ids and times only.
+ */
+export interface SessionBookingChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  bookingId: string;
+  eventId: string;
+  athleteId: string;
+  scopePath: string;
+  kind: "booked" | "cancelled";
+  startsAt: string;
+  at: string;
+  occurredAt: string;
+}
+
+export const sessionBookingChanged = new Topic<SessionBookingChangedV1>("session-booking-changed", {
+  deliveryGuarantee: "at-least-once",
+});

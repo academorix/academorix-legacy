@@ -68,6 +68,8 @@ import {
 } from "./present";
 import { raiseRecurring } from "./recurring";
 import { createExpense } from "./records";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import type {
   BulkResultWire,
   ExpenseCategoryWire,
@@ -286,6 +288,12 @@ export const saveCategory = api(
             target: { type: "settings", id: c.id, label: `Expense category ${c.name}` },
             changes: [{ field: "vatReclaimable", after: c.vatReclaimable, class: "public" }],
           });
+          const op = req.id ? "update" : "create";
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, rootOf(a), "expense_category", c.id, op),
+            ),
+          );
           return categoryWire(c);
         },
       );
@@ -370,6 +378,10 @@ export const saveVendor = api(
             target: { type: "vendor", id: v.id, label: v.name },
             changes: [{ field: "taxNumber", after: v.taxNumber, class: "internal" }],
           });
+          const op = req.id ? "update" : "create";
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "vendor", v.id, op)),
+          );
           return v.id as string;
         },
       );
@@ -556,6 +568,9 @@ export const submitExpense = api(
       );
       const e = await read(a, (em) => em.findOne(ExpenseRow, { id: id as never }));
       if (!e) throw APIError.notFound("expense not found");
+      await announce(
+        recordChanged.publish(recordChange(a.tenantID, e.scopePath, "expense", e.id, "create")),
+      );
       return (await presentExpenses(a, [e]))[0]!;
     }),
 );
@@ -646,6 +661,11 @@ export const decideExpenses = api(
               changes: [{ field: "status", before: "submitted", after: e.status, class: "public" }],
               reason: req.note ?? null,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, e.scopePath, "expense", e.id, "update"),
+              ),
+            );
           },
         ),
       );
@@ -696,6 +716,11 @@ export const payExpenses = api(
               target: { type: "expense", id: e.id, label: e.number },
               changes: [{ field: "status", before: "approved", after: "paid", class: "public" }],
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, e.scopePath, "expense", e.id, "update"),
+              ),
+            );
           },
         ),
       );
@@ -927,13 +952,22 @@ async function sessionsFor(
     [tenantUuid],
   );
   const state = new Map(regs.map((r) => [r.event_id, r.state]));
+  // shortcut: a session's branch = the deepest pay-profile branch whose path contains it; a branch
+  // with no pay profile falls back to the coach's own branch. Upgrade: resolve via tenancy scopes.
+  const branches = [...(await branchPaths(em))].sort((x, y) => y[1].length - x[1].length);
+  const branchOf = (path: string) =>
+    branches.find(([, p]) => path === p || path.startsWith(`${p}.`))?.[0];
   return (staffId: string, period: { start: string; end: string }) => {
     const mine = sessions.filter((s) => s.coachStaffIds.includes(staffId));
     return deliveredSessions({
       staffId,
       period,
       now: now.toISOString(),
-      events: mine.map((s) => ({ ...s.event, teamId: s.team.id })) as never,
+      events: mine.map((s) => ({
+        ...s.event,
+        teamId: s.team.id,
+        branchScopeId: branchOf(s.scopePath),
+      })) as never,
       assignments: mine.map((s) => ({
         staffId: staffId as never,
         teamId: s.team.id as never,
@@ -1101,6 +1135,10 @@ export const preparePayRun = api(
               { field: "netMinor", after: t.netMinor, class: "internal" },
             ],
           });
+          if (!existing)
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "create")),
+            );
           return r.id as string;
         },
       );
@@ -1195,6 +1233,9 @@ export const adjustPayRun = api(
               : [{ field: "adjustment.removed", after: req.remove, class: "public" }],
             reason: req.add?.label.trim() ?? null,
           });
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+          );
           return null;
         },
       );
@@ -1260,6 +1301,9 @@ export const approvePayRun = api(
             target: { type: "pay_run", id: r.id, label: r.number },
             changes: [{ field: "status", before: "draft", after: "approved", class: "public" }],
           });
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+          );
           return null;
         },
       );
@@ -1384,6 +1428,10 @@ export const exportPayRun = api(
               { field: "headcount", after: built.people, class: "public" },
             ],
           });
+          if (r.status === "exported")
+            await announce(
+              recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+            );
           return null;
         },
       );
@@ -1439,6 +1487,9 @@ export const markPayRunPaid = api(
             target: { type: "pay_run", id: r.id, label: r.number },
             changes: [{ field: "status", before: "exported", after: "paid", class: "public" }],
           });
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+          );
           return null;
         },
       );

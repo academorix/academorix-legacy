@@ -50,7 +50,6 @@ export const ENGAGE_SCENARIOS: readonly Scenario[] = [
       return {
         messageInbox: inbox,
         messageContacts: await api.messageContacts({}),
-        searchMessages: await api.searchMessages({ q: "test" }),
         ...(first ? { messageThread: await api.messageThread(first.id) } : {}),
       };
     },

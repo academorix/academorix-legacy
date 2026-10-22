@@ -36,6 +36,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/counts",
     impl: (c) => () => wire(c.enc.notifications.notificationCounts()),
   },
+  backgroundJobs: {
+    service: "notifications",
+    endpoint: "GET /notifications/jobs",
+    impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",
@@ -80,6 +85,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "POST /notifications/push-devices",
     impl: (c) => (i) => wire(c.enc.notifications.registerPushDevice(w(i))),
   },
+  unregisterPushDevice: {
+    service: "notifications",
+    endpoint: "DELETE /notifications/push-devices/:token",
+    impl: (c) => (i) => wire(c.enc.notifications.unregisterPushDevice(i.token)),
+  },
   adminNotificationSettings: {
     service: "notifications",
     endpoint: "GET /notifications/admin/settings",
@@ -96,6 +106,37 @@ export const OPS_ROUTES: HttpRoutes = {
           ...(i.modes ? { mode: w(i.modes) as never } : {}),
           ...(i.quietHours ? { quietHours: i.quietHours } : {}),
           ...(i.digestAt ? { digestAt: i.digestAt } : {}),
+          ...(i.fallback ? { fallback: [...i.fallback] } : {}),
+        }),
+      ),
+  },
+  testNotificationChannel: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.testNotificationChannel({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+        }),
+      ),
+  },
+  notificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) => wire(c.enc.notifications.templateCopy(i.key, i.locale)),
+  },
+  saveNotificationTemplateCopy: {
+    service: "notifications",
+    endpoint: "PUT /notifications/admin/templates/:key/:locale",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.saveTemplateCopy(i.key, i.locale, {
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+          status: i.status,
+          subject: i.subject,
+          body: i.body,
         }),
       ),
   },
@@ -120,7 +161,6 @@ export const OPS_ROUTES: HttpRoutes = {
           channels: [...i.channels],
           title: i.title,
           body: i.body,
-          ...(i.translations ? { translations: w(i.translations) as never } : {}),
           pinned: i.pinned,
           sendAt: i.sendAt,
         }),
@@ -141,75 +181,6 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "notifications",
     endpoint: "GET /notifications/announcements",
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
-  },
-  adminNotificationTemplates: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/templates",
-    impl: (c) => (q) =>
-      wire(
-        c.enc.notifications.listTemplates({
-          ...(q?.q ? { q: q.q } : {}),
-          ...(q?.category ? { category: q.category } : {}),
-          ...(q?.channel ? { channel: q.channel } : {}),
-          ...(q?.mandatory !== undefined ? { mandatory: String(q.mandatory) } : {}),
-          ...(q?.sort ? { sort: q.sort } : {}),
-          ...(q?.cursor ? { cursor: q.cursor } : {}),
-          ...(q?.limit ? { limit: q.limit } : {}),
-        }),
-      ),
-  },
-  templateOverrides: {
-    service: "notifications",
-    endpoint: "GET /notifications/admin/templates/:key/overrides",
-    impl: (c) => (key) => wire(c.enc.notifications.getTemplateOverrides(key)),
-  },
-  saveTemplateOverride: {
-    service: "notifications",
-    endpoint: "PUT /notifications/admin/templates/:key/overrides",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.saveTemplateOverride(i.key, {
-          idempotencyKey: i.idempotencyKey,
-          locale: i.locale,
-          title: i.title ?? null,
-          body: i.body,
-        }),
-      ),
-  },
-  publishTemplateOverride: {
-    service: "notifications",
-    endpoint: "PUT /notifications/admin/templates/:key/overrides/publish",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.publishTemplateOverride(i.key, {
-          idempotencyKey: i.idempotencyKey,
-          locale: i.locale,
-          version: i.version,
-        }),
-      ),
-  },
-  revertTemplateOverride: {
-    service: "notifications",
-    endpoint: "PUT /notifications/admin/templates/:key/overrides/revert",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.revertTemplateOverride(i.key, {
-          idempotencyKey: i.idempotencyKey,
-          locale: i.locale,
-        }),
-      ),
-  },
-  previewTemplate: {
-    service: "notifications",
-    endpoint: "POST /notifications/admin/templates/:key/preview",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.notifications.previewTemplateOverride(i.key, {
-          locale: i.locale,
-          title: i.title ?? null,
-          body: i.body,
-        }),
-      ),
   },
 
   // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
@@ -389,7 +360,7 @@ export const OPS_ROUTES: HttpRoutes = {
   adminPickupEvents: {
     service: "safety",
     endpoint: "GET /safety/admin/pickups",
-    impl: (c) => async () => wire((await c.enc.safety.adminPickupEvents()).events),
+    impl: (c) => (q) => wire(c.enc.safety.adminPickupEvents(q ?? {})),
   },
   consentReport: {
     service: "safety",
@@ -509,6 +480,11 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "documents",
     endpoint: "GET /documents/templates",
     impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
+  },
+  documentTemplateVersions: {
+    service: "documents",
+    endpoint: "GET /documents/templates/:id/versions",
+    impl: (c) => async (id) => wire((await c.enc.documents.documentTemplateVersions(id)).versions),
   },
   saveDocumentTemplate: {
     service: "documents",

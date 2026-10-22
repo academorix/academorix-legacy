@@ -34,6 +34,8 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/enrollment", "enrollment"],
   // attendance
   ["/attendance/registers", "attendance"],
+  // Check-in runs on the desk's board and check-in actions.
+  ["/attendance/check-in", "frontDesk"],
   ["/attendance/analytics", "attendanceAnalytics"],
   // development
   ["/development/goals", "goals"],
@@ -53,7 +55,7 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/health/consents", "consents"],
   ["/health/access-log", "accessLog"],
   ["/health/emergency", "emergency"],
-  ["/settings/safeguarding", "pickup"],
+  ["/health/pickup", "pickup"],
   // money
   ["/finance/memberships", "memberships"],
   ["/settings/memberships", "memberships"],
@@ -61,19 +63,19 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/finance/payroll", "payroll"],
   ["/finance/overview", "financeOps"],
   ["/finance", "invoices"],
-  ["/orders", "payments"],
-  ["/refunds", "payments"],
-  ["/returns", "financeOps"],
-  ["/disputes", "financeOps"],
-  ["/cases", "financeOps"],
-  ["/wallets", "financeOps"],
-  ["/discounts", "financeOps"],
-  ["/payment-plans", "financeOps"],
+  ["/commerce/orders", "payments"],
+  ["/commerce/refunds", "payments"],
+  ["/commerce/returns", "financeOps"],
+  ["/commerce/disputes", "financeOps"],
+  ["/commerce/cases", "financeOps"],
+  ["/commerce/wallets", "financeOps"],
+  ["/commerce/discounts", "financeOps"],
+  ["/commerce/payment-plans", "financeOps"],
   // communication
-  ["/announcements", "announcements"],
-  ["/notifications", "announcements"],
+  ["/communication/announcements", "announcements"],
+  ["/communication/notifications", "announcements"],
   ["/settings/notifications", "announcements"],
-  ["/messages", "messages"],
+  ["/communication/messages", "messages"],
   // marketing (spec 048) — promotional, separate from communication
   ["/marketing", "marketing"],
   ["/reports", "reports"],

@@ -56,6 +56,7 @@ export function FamilySafetyEntry() {
             return (
               <LinkRow
                 key={c.athleteId}
+                testID="home.safety.open"
                 first={i === 0}
                 icon={ShieldCheck}
                 title={first}

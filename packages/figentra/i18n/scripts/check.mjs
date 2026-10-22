@@ -4,17 +4,23 @@
  *   1. every key of the source catalog exists in each target catalog, with the same ICU
  *      arguments and valid syntax (stale extra keys and untranslated copies are warnings);
  *   2. the shell files listed in check.config.json have no hard-coded user-facing strings;
- *   3. every literal key those files pass to t() exists in the source catalog.
+ *   3. every literal key those files pass to t() exists in the source catalog;
+ *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  */
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { compareCatalogs, findHardcodedStrings, usedKeys } from "../src/check/check.ts";
+import {
+  compareCatalogs,
+  duplicateKeys,
+  findHardcodedStrings,
+  usedKeys,
+} from "../src/check/check.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
-const root = join(pkg, "..", "..");
+const root = join(pkg, "..", "..", "..");
 const config = JSON.parse(readFileSync(join(pkg, "check.config.json"), "utf8"));
 const readJson = (p) => JSON.parse(readFileSync(join(pkg, p), "utf8"));
 
@@ -30,6 +36,9 @@ const warn = (msg) => {
 };
 
 const source = readJson(config.source);
+for (const file of [config.source, ...config.targets])
+  for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
+    error(`${file}: duplicate key "${k}" (only the last value is kept)`);
 console.log(`Catalogs (source ${config.source}, ${Object.keys(source).length} keys)`);
 for (const target of config.targets) {
   const r = compareCatalogs(source, readJson(target), { allowIdentical: config.allowIdentical });

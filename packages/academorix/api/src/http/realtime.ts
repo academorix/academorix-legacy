@@ -1,6 +1,6 @@
 import {
-  LiveDocSession,
   PresenceSession,
+  type LiveDocSession,
   type OpenSocket,
   type SocketHandlers,
   type SocketOpener,
@@ -8,7 +8,7 @@ import {
 
 import { createAssistantChat, type AssistantChat } from "./assistant-chat";
 import { createChangeFeed, type ChangeFeed } from "./live-changes";
-import { createMessageFeed, type MessageFeed } from "./messaging-feed";
+import { createMessagingFeed, type MessagingFeed } from "./messaging-stream";
 
 /*
  * `createRealtime` — spec 047's streams over the same Encore API origin as `createHttpClient`
@@ -41,11 +41,12 @@ export interface Realtime {
   /** The app's one presence connection (opened on the first Room join). */
   presence(): PresenceSession;
   /** A Live Board connection; the caller closes it. */
-  liveDoc(boardId: string): LiveDocSession;
+  /** Loaded on demand: Yjs (the doc session) stays out of the apps' first load. */
+  liveDoc(boardId: string): Promise<LiveDocSession>;
   /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
   changes(): ChangeFeed;
-  /** The messaging feed `/messaging/stream` (`api.streamOut`, `messaging-feed.ts`). */
-  messages(): MessageFeed;
+  /** The messaging stream `/messaging/stream` (`messaging-stream.ts`). */
+  messaging(): MessagingFeed;
   /** The Assistant chat `/assistant/chat` (one socket per question, `assistant-chat.ts`). */
   assistantChat(): AssistantChat;
   /** Close everything (sign-out, tenant switch). */
@@ -121,14 +122,15 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
   const open = webSocketOpener(opts);
   let presence: PresenceSession | null = null;
   let feed: ChangeFeed | null = null;
-  let msgFeed: MessageFeed | null = null;
+  let messaging: MessagingFeed | null = null;
   const docs = new Set<LiveDocSession>();
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
     changes: () => (feed ??= createChangeFeed(open)),
-    messages: () => (msgFeed ??= createMessageFeed(open)),
+    messaging: () => (messaging ??= createMessagingFeed(open)),
     assistantChat: () => createAssistantChat(open),
-    liveDoc(boardId: string) {
+    async liveDoc(boardId: string) {
+      const { LiveDocSession } = await import("@academorix/collaboration/doc-session");
       const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
       docs.add(s);
       const close = s.close.bind(s);
@@ -143,8 +145,8 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
       presence = null;
       feed?.close();
       feed = null;
-      msgFeed?.close();
-      msgFeed = null;
+      messaging?.close();
+      messaging = null;
       for (const d of docs) d.close();
     },
   };

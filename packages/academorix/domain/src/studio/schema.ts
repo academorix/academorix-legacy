@@ -30,6 +30,9 @@ export type TokenKind = (typeof TOKEN_KINDS)[number];
 export const ARROW_TYPES = ["pass", "run", "dribble", "shot"] as const;
 export type ArrowType = (typeof ARROW_TYPES)[number];
 
+export const ARROW_STYLES = ["arrow", "line", "freehand"] as const;
+export type ArrowStyle = (typeof ARROW_STYLES)[number];
+
 export const EQUIPMENT_KINDS = [
   "cone",
   "disc",
@@ -61,6 +64,9 @@ export const ARROW_LABEL: Readonly<Record<ArrowType, string>> = {
   dribble: "Dribble",
   shot: "Shot",
 };
+
+export const NOTE_STYLES = ["text", "marker"] as const;
+export type NoteStyle = (typeof NOTE_STYLES)[number];
 
 export const BOARD_MODES = ["field", "sets", "sequence"] as const;
 export type BoardMode = (typeof BOARD_MODES)[number];
@@ -105,6 +111,7 @@ export const ArrowSchema = z.object({
   /** Keyframe index this arrow appears at during playback (0 = always). */
   appearsAt: z.number().int().min(0).max(50),
   label: z.string().max(40).nullable(),
+  style: z.enum(ARROW_STYLES).optional(),
 });
 
 export const ZoneSchema = z.object({
@@ -135,9 +142,25 @@ export const NoteSchema = z.object({
   x: coord,
   y: coord,
   text: z.string().min(1).max(280),
+  style: z.enum(NOTE_STYLES).optional(),
 });
 
 export const PointSchema = z.object({ x: coord, y: coord });
+
+/**
+ * Per-element patches (visibility, zone size/label, note text/position) that apply
+ * from a keyframe onward. Inapplicable fields are ignored by resolvers, not rejected.
+ */
+export const FramePatchSchema = z.object({
+  visible: z.boolean().optional(),
+  x: coord.optional(),
+  y: coord.optional(),
+  w: z.number().positive().max(500).optional(),
+  h: z.number().positive().max(500).optional(),
+  text: z.string().min(1).max(280).optional(),
+  label: z.string().max(40).nullable().optional(),
+});
+export type ElementPatch = z.infer<typeof FramePatchSchema>;
 
 /** A keyframe: where movable elements are at the end of this step. Missing = unchanged. */
 export const FrameSchema = z.object({
@@ -145,7 +168,18 @@ export const FrameSchema = z.object({
   /** Transition time from the previous keyframe, ms. */
   durationMs: z.number().int().min(100).max(20_000),
   positions: z.record(z.string(), PointSchema),
+  /** Per-element patches (visibility, zone size/label, note text/position). */
+  patches: z.record(z.string(), FramePatchSchema).optional(),
   label: z.string().max(40).nullable(),
+});
+
+/**
+ * A formation placed on the board as one object: its slotted tokens of that side move,
+ * select and ungroup together. `formationId` (home) stays for lineups and older readers.
+ */
+export const BoardFormationSchema = z.object({
+  side: z.enum(["home", "away"]),
+  formationId: z.string().max(20),
 });
 
 const BoardContentBase = z.object({
@@ -153,6 +187,8 @@ const BoardContentBase = z.object({
   mode: z.enum(BOARD_MODES),
   surfaceId: z.custom<SurfaceId>(isSurfaceId, { message: "Unknown surface" }).nullable(),
   formationId: z.string().max(20).nullable(),
+  /** Absent on boards saved before formations were objects — read with `boardFormations`. */
+  formations: z.array(BoardFormationSchema).max(2).optional(),
   layers: z.array(LayerSchema).min(1).max(12),
   tokens: z.array(TokenSchema).max(60),
   arrows: z.array(ArrowSchema).max(120),
@@ -179,6 +215,9 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
         path: ["layerId"],
       });
   });
+  const sides = (b.formations ?? []).map((f) => f.side);
+  if (new Set(sides).size !== sides.length)
+    ctx.addIssue({ code: "custom", message: "One formation per side", path: ["formations"] });
   const tokens = new Set(b.tokens.map((t) => t.id));
   b.arrows.forEach((a, i) => {
     for (const end of [a.fromTokenId, a.toTokenId])
@@ -188,6 +227,27 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
           message: `Arrow "${a.id}" points at a missing token`,
           path: ["arrows", i],
         });
+    // Validate style-specific constraints
+    if (a.style === "line" && a.points.length !== 4)
+      ctx.addIssue({
+        code: "custom",
+        message: `Arrow "${a.id}" with style "line" must have exactly 4 coordinates (2 points)`,
+        path: ["arrows", i, "points"],
+      });
+    if (a.style === "freehand" && a.points.length > 40)
+      ctx.addIssue({
+        code: "custom",
+        message: `Arrow "${a.id}" with style "freehand" cannot have more than 40 coordinates`,
+        path: ["arrows", i, "points"],
+      });
+  });
+  b.notes.forEach((n, i) => {
+    if (n.style === "marker" && (n.text.length < 1 || n.text.length > 3))
+      ctx.addIssue({
+        code: "custom",
+        message: `Note "${n.id}" with style "marker" must have 1-3 character text`,
+        path: ["notes", i, "text"],
+      });
   });
   const movable = new Set([...b.tokens, ...b.equipment].map((e) => e.id));
   b.frames.forEach((f, i) => {
@@ -198,6 +258,18 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
           message: `Keyframe ${i + 1} moves a missing element`,
           path: ["frames", i],
         });
+  });
+  const patchable = new Set([...b.tokens, ...b.zones, ...b.equipment, ...b.notes].map((e) => e.id));
+  b.frames.forEach((f, i) => {
+    if (f.patches) {
+      for (const id of Object.keys(f.patches))
+        if (!patchable.has(id))
+          ctx.addIssue({
+            code: "custom",
+            message: `Keyframe ${i + 1} patches a missing element`,
+            path: ["frames", i],
+          });
+    }
   });
   const athletes = b.tokens.filter((t) => t.athleteId).map((t) => t.athleteId);
   if (new Set(athletes).size !== athletes.length)
@@ -226,6 +298,7 @@ export type BoardZone = z.infer<typeof ZoneSchema>;
 export type BoardEquipment = z.infer<typeof EquipmentSchema>;
 export type BoardNote = z.infer<typeof NoteSchema>;
 export type BoardFrame = z.infer<typeof FrameSchema>;
+export type BoardFormation = z.infer<typeof BoardFormationSchema>;
 
 /** Any element on a field board, tagged by collection. */
 export type BoardElement =

@@ -10,12 +10,13 @@ import {
   type OrderId,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, Radio, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
@@ -41,7 +42,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const cardPayments = useCardPayments().state;
+  const { state: cardPayments, key: publishableKey } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -143,7 +144,10 @@ export default function PaySplit() {
       const secret = r.paymentIntent?.clientSecret;
       if (secret && cardPayments === "ready") {
         setSheetBusy(true);
-        const done = await payWithSheet(secret);
+        const done = await payWithSheet(secret, {
+          publishableKey,
+          stripeAccountId: r.paymentIntent?.stripeAccountId,
+        });
         setSheetBusy(false);
         if (!done.ok) {
           if (!done.cancelled)

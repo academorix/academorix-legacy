@@ -35,8 +35,14 @@ Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-r
 
 **Events.** Publishes `facility-occupancy-changed` v1 (scheduling's conflict engine sees
 bookings and blocks), `booking-created` v1 and `booking-cancelled` v1. **Commerce must
-subscribe** to the last two (docs/TASKS.md, Backend events): open the member hire's order and call
+subscribe** to the last two (docs/standards/backend-events.md): open the member hire's order and call
 `attachBookingOrder`, call `confirmBookingPayment` when it's paid, void the unpaid order on
 cancel.
 
-Tests: `facilities.test.ts` (console, public booking, isolation), `migrations.test.ts`.
+**Settings.** The app-booking switch and the hire currency are Settings Service keys
+(`facilities.publicBooking.enabled`, `facilities.currency` — `settings-definitions.ts`), read and
+written through `settings.ts`; an academy's former `facility_settings` row moves on first read and
+is then deleted (the table is dropped once every academy has moved).
+
+Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
+`migrations.test.ts`.

@@ -7,13 +7,14 @@ import {
   type AttendanceStatus,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Lock, TriangleAlert } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { AttendanceToggle } from "@/components/coach/attendance-toggle";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { ATTENDANCE } from "@/components/status";
@@ -107,6 +108,8 @@ function Register({
   }, [sheet.marks, queuedMarks]);
 
   const readOnly = sheet.state === "confirmed" || event.status === "cancelled";
+  // Sent back by the head coach / a manager (2.61); cleared by the server on resubmit.
+  const sentBackNote = sheet.state === "draft" ? (sheet.rejectReason ?? null) : null;
   const notOpen = !attendanceOpen(event.startsAt, now);
   const hasQueued = queuedMarks.length > 0;
 
@@ -234,7 +237,8 @@ function Register({
           <Text className="font-body text-sm text-muted">
             {team.name} · {dayLabel(event.startsAt, now)} {timeRange(event.startsAt, event.endsAt)}
           </Text>
-          <View className="mt-2 flex-row flex-wrap gap-1.5">
+          {/* `attendance.submitted` once the register is in (Maestro J3 / E2). */}
+          <View testID={`attendance.${sheet.state}`} className="mt-2 flex-row flex-wrap gap-1.5">
             <Pill
               label={t(STATE_LABEL[sheet.state].labelKey)}
               tone={STATE_LABEL[sheet.state].tone}
@@ -242,8 +246,20 @@ function Register({
             {event.status === "cancelled" ? (
               <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
             ) : null}
+            {sentBackNote ? (
+              <Pill label={t("mobile.attendance.needsCorrection")} tone="danger" />
+            ) : null}
           </View>
         </View>
+
+        {sentBackNote ? (
+          <Card className="flex-row items-center gap-3 border-danger/40">
+            <Icon as={TriangleAlert} size={18} color="danger" />
+            <Text className="flex-1 font-body text-sm text-foreground">
+              {t("mobile.attendance.sentBackNotice", { reason: sentBackNote })}
+            </Text>
+          </Card>
+        ) : null}
 
         {readOnly ? (
           <Card className="flex-row items-center gap-3">
@@ -288,6 +304,7 @@ function Register({
           title={t("mobile.attendance.athletes", { count: rows.length })}
           action={readOnly ? undefined : t("mobile.attendance.markAll")}
           onAction={readOnly ? undefined : markAllPresent}
+          actionTestID="attendance.markAllPresent"
         >
           {teamQ.isPending && athletes.size === 0 ? (
             <ListSkeleton rows={5} />
@@ -301,9 +318,11 @@ function Register({
                 return (
                   <View
                     key={id}
+                    testID={`attendance.row.${id}`}
                     className={`flex-row items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
                   >
                     <Avatar
+                      role="athlete"
                       firstName={athlete?.firstName ?? "?"}
                       lastName={athlete?.lastName ?? ""}
                       photoUrl={athlete?.photoUrl}
@@ -340,6 +359,7 @@ function Register({
               <Text className="font-body text-sm text-muted">{t("mobile.sync.submitOffline")}</Text>
             ) : null}
             <Button
+              testID="attendance.submit"
               onPress={() => submitWith(true)}
               isDisabled={save.isPending || !online}
               accessibilityLabel={t("mobile.attendance.submitA11y")}

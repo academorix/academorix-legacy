@@ -52,6 +52,7 @@ function toValues(s: CommerceSettings): Values {
     maxInstalments: s.maxInstalments,
     makeUpNever: s.makeUpCreditExpiryDays === null,
     makeUpCreditExpiryDays: s.makeUpCreditExpiryDays,
+    planRecommendations: s.planRecommendations,
   };
 }
 
@@ -78,6 +79,7 @@ function toPatch(v: Values, currency: string): Partial<Omit<CommerceSettings, "c
     prorateFirstPeriod: v.prorateFirstPeriod === true,
     maxInstalments: num(v.maxInstalments),
     makeUpCreditExpiryDays: v.makeUpNever === true ? null : num(v.makeUpCreditExpiryDays),
+    planRecommendations: v.planRecommendations === true,
   };
 }
 
@@ -300,6 +302,13 @@ export function MembershipsSettingsPage() {
             kind: "number",
             min: 2,
             max: 12,
+          },
+          {
+            name: "planRecommendations",
+            label: t("console.commerce.settings.memberships.billing.recommendations"),
+            kind: "switch",
+            wide: true,
+            description: t("console.commerce.settings.memberships.billing.recommendationsHint"),
           },
         ])}
       </SettingsCard>

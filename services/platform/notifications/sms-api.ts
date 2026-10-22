@@ -20,6 +20,7 @@ import { idempotencyStore } from "./cache";
 import { academyOf, rememberTenant } from "./core";
 import { getOrm } from "./orm";
 import { isE164, ProviderError } from "./providers/sms";
+import { managedLimit, managedUsage, type ManagedUsage } from "./quota";
 import { SMS_REGISTRY, smsProvider } from "./providers/registry";
 import {
   credentialsFor,
@@ -71,7 +72,7 @@ async function nameOf(userId: string | null): Promise<string | null> {
 
 async function view(em: EntityManager, a: Caller): Promise<SmsProviderViewWire> {
   const cfg = await loadSmsConfig(em);
-  const creds = cfg ? await secretStatus(em, cfg.provider) : null;
+  const creds = cfg ? await secretStatus(em, a.tenantID, cfg.provider) : null;
   return {
     channel: "sms",
     provider: cfg?.provider ?? null,
@@ -107,6 +108,19 @@ export const smsProviderConfig = api(
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw APIError.permissionDenied("missing permission marketing.view");
       return inTenant(a, (em) => view(em, a));
+    }),
+);
+
+/** `GET /notifications/admin/providers/usage` — this month's managed sends against the limits (BYO is unlimited). */
+export const messagingUsage = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/admin/providers/usage" },
+  async (): Promise<{ items: ManagedUsage[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
+        throw APIError.permissionDenied("missing permission marketing.view");
+      const limit = await managedLimit(a.tenantID);
+      return { items: await inTenant(a, (em) => managedUsage(em, limit)) };
     }),
 );
 
@@ -234,7 +248,7 @@ export const setSmsProviderCredentials = api(
         { tenant: a.tenantID, op: "setSmsCredentials", key: req.idempotencyKey },
         () =>
           inTenant(a, async (em) => {
-            await writeSecret(em, a.tenantID, req.provider as SmsProviderId, values, a.userID);
+            await writeSecret(em, req.provider as SmsProviderId, values, req.idempotencyKey);
             const cfg = await loadSmsConfig(em);
             if (cfg && cfg.provider === req.provider && cfg.accountModel === "byo")
               await setSmsStatus(em, "unverified", null);

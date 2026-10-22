@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging, safety } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import { MessageRow, ThreadRow } from "./entities";
 import { getOrm } from "./orm";
@@ -210,6 +210,66 @@ describe("threads under the safeguarding rules", () => {
     expect(await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}))).toBe(
       before - 1,
     );
+  });
+});
+
+describe("per-thread mute", () => {
+  it("a member mutes and unmutes; the guardian copy can't mute", async () => {
+    const t = await messaging.startThread(
+      {
+        idempotencyKey: idem(),
+        subject: "Mute check",
+        userIds: [w.teen.userID],
+        body: "Training moved to 6pm.",
+      },
+      { authData: w.headCoach },
+    );
+    expect(t.muted).toBe(false);
+    const muted = await messaging.muteThread(
+      { idempotencyKey: idem(), threadId: t.id, until: "8h" },
+      { authData: w.teen },
+    );
+    expect(muted.muted).toBe(true);
+    const inbox = await messaging.messageInbox({}, { authData: w.teen });
+    expect(inbox.threads.find((x) => x.id === t.id)).toMatchObject({ muted: true, canMute: true });
+
+    // A muted member still sees the next message (only push / email / SMS are skipped).
+    await messaging.sendMessage(
+      { idempotencyKey: idem(), threadId: t.id, body: "Bring water." },
+      { authData: w.headCoach },
+    );
+    const seen = await messaging.messageThread({ threadId: t.id }, { authData: w.teen });
+    expect(seen.messages.some((m) => m.body === "Bring water.")).toBe(true);
+
+    const copy = t.members.find((m) => m.copied)!;
+    const parent = authAs({
+      tenantID: w.tenantId,
+      userID: copy.userId,
+      grants: [grant("guardian", w.rootPath)],
+      name: copy.name,
+    });
+    expect(
+      await code(
+        messaging.muteThread(
+          { idempotencyKey: idem(), threadId: t.id, until: "forever" },
+          { authData: parent },
+        ),
+      ),
+    ).toBe("failed_precondition");
+
+    const off = await messaging.muteThread(
+      { idempotencyKey: idem(), threadId: t.id, until: "off" },
+      { authData: w.teen },
+    );
+    expect(off).toEqual({ muted: false, mutedUntil: null });
+    expect(
+      await code(
+        messaging.muteThread(
+          { idempotencyKey: idem(), threadId: t.id, until: "2d" },
+          { authData: w.teen },
+        ),
+      ),
+    ).toBe("invalid_argument");
   });
 });
 

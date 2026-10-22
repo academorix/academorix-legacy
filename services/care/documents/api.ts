@@ -13,11 +13,12 @@ import {
   validateTemplate,
   type NotificationIntent,
 } from "@academorix/domain";
+import { requestLog } from "@academorix/backend-kit/request-log";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error, warn } from "encore.dev/log";
+import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
 import { files, notifications, people, safety } from "~encore/clients";
@@ -26,8 +27,10 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { documentChanged, type DocumentChangedV1 } from "../../academy/people/events";
+import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -95,7 +98,7 @@ async function notify(intents: readonly NotificationIntent[], as?: AuthData) {
       as ? { authData: as } : undefined,
     );
   } catch (e) {
-    warn("documents: notification hand-off failed", {
+    requestLog(log, "documents", as).warn("documents: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -110,6 +113,17 @@ async function careAthletes(ids: string[], as?: AuthData): Promise<Map<string, C
     as ? { authData: as } : undefined,
   );
   return new Map(r.athletes.map((x) => [x.id, x]));
+}
+
+/** A signature request's record scope: its athlete's node; the tenant root when that is unreadable. */
+async function requestScope(a: AuthData, athleteId: string): Promise<string> {
+  try {
+    const k = (await careAthletes([athleteId], a)).get(athleteId);
+    if (k?.scopePath) return k.scopePath;
+  } catch {
+    // fall through to the tenant root: the narrowest audience for a notice with no known node
+  }
+  return a.grantedPaths[0]?.split(".")[0] ?? "";
 }
 
 // --- wire -------------------------------------------------------------------------------------------
@@ -149,6 +163,8 @@ export interface QueueDocumentWire {
   verifiedAt: string | null;
   fileId: string | null;
   archivedAt: string | null;
+  /** The record that replaced this one (people's replace); null while it is current. */
+  replacedById: string | null;
   /** "•••• 5678" — the full number stays in people. */
   numberMasked: string | null;
   /** The caller may edit the record (staff with documents.manage; the family until verified). */
@@ -181,6 +197,18 @@ export interface TemplateWire {
   updatedByName: string;
   stats: { sent: number; signed: number; pending: number };
   canEdit: boolean;
+}
+
+export interface TemplateVersionWire {
+  version: number;
+  title: string;
+  body: string;
+  validForMonths: number | null;
+  requiredForRegistration: boolean;
+  createdAt: string;
+  /** Requests sent on this version / signed. */
+  sent: number;
+  signed: number;
 }
 
 export interface SignatureWire {
@@ -280,6 +308,7 @@ async function queueRows(docs: Doc[], a?: AuthData): Promise<QueueDocumentWire[]
       verifiedAt: iso(d.verifiedAt ?? null),
       fileId: d.fileId ?? null,
       archivedAt: d.state === "archived" ? iso(d.updatedAt) : null,
+      replacedById: (d.replacedById as string | null) ?? null,
       numberMasked: d.numberMasked ?? null,
       canEdit: a ? can(a, "documents.manage", d.scopePath) || d.state !== "verified" : false,
     };
@@ -299,11 +328,13 @@ function detailsOf(msg: DocumentChangedV1) {
     verifiedByName: x.verifiedByName,
     verifiedAt: x.verifiedAt ? new Date(x.verifiedAt) : null,
     numberMasked: x.numberMasked,
+    replacedById: (x.replacedById ?? null) as never,
   };
 }
 
 /** Handler of `documents-records` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
+  let created = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await rememberTenant(em, msg.tenantId);
     let d = await em.findOne(DocRow, { id: msg.documentId as never });
@@ -311,7 +342,7 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (d) em.remove(d);
       return;
     }
-    if (!d)
+    if (!d) {
       d = em.create(DocRow, {
         id: msg.documentId as never,
         tenantId: msg.tenantId as never,
@@ -330,7 +361,8 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
         updatedAt: new Date(msg.occurredAt),
         ...detailsOf(msg),
       });
-    else {
+      created = true;
+    } else {
       // A new expiry date restarts the reminder ladder.
       if (d.expiresOn !== msg.expiresOn) d.remindersSent = [];
       Object.assign(d, {
@@ -346,6 +378,17 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
       if (msg.state !== "rejected") d.rejection = null;
     }
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        msg.tenantId,
+        msg.scopePath,
+        "document",
+        msg.documentId,
+        msg.state === "deleted" ? "delete" : created ? "create" : "update",
+      ),
+    ),
+  );
 }
 
 export const _records = new Subscription(documentChanged, "documents-records", {
@@ -464,6 +507,7 @@ export const rejectDocument = api(
               },
             })) as NotificationIntent[],
           );
+          // people publishes through document-changed → onDocumentChanged
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -514,6 +558,11 @@ export const attachDocumentFile = api(
             changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, d.scopePath, "document", d.id, "update"),
+            ),
+          );
           return (await queueRows([d], a))[0]!;
         },
       );
@@ -582,6 +631,7 @@ export const expiryRemindersDaily = api(
   { expose: false, method: "POST", path: "/internal/documents/reminders/daily" },
   async (): Promise<{ tenants: number; sent: number }> => {
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()
@@ -598,10 +648,12 @@ export const expiryRemindersDaily = api(
         out.tenants++;
         out.sent += res.sent;
       } catch (e) {
-        error("document reminders failed for a tenant", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
+        requestLog(log, "documents", { tenantID: tenantId, activeScopePath: null }).error(
+          "document reminders failed for a tenant",
+          {
+            error: e instanceof Error ? e.message : "unknown",
+          },
+        );
       }
     }
     return out;
@@ -684,7 +736,7 @@ export const saveDocumentTemplate = api(
       if (why) throw APIError.invalidArgument(why);
       if (req.status && req.status !== "active" && req.status !== "archived")
         throw APIError.invalidArgument("unknown status");
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey },
         async () =>
@@ -740,6 +792,7 @@ export const saveDocumentTemplate = api(
                 })
               : prev!;
             await em.flush();
+            const isNew = !req.templateId;
             await recordAudit(a, a.tenantID, {
               action: "document_template.saved",
               scopePath: a.grantedPaths[0] ?? "",
@@ -758,6 +811,55 @@ export const saveDocumentTemplate = api(
             return templateWire(em, a, t, v);
           }),
       );
+      // Templates are tenant-wide: the notice goes to the tenant root, after the commit.
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            a.grantedPaths[0]?.split(".")[0] ?? "",
+            "document_template",
+            out.id,
+            req.templateId ? "update" : "create",
+          ),
+        ),
+      );
+      return out;
+    }),
+);
+
+/** A template's version history, newest first (editors only) — the text each request signed. */
+export const documentTemplateVersions = api(
+  { expose: true, auth: true, method: "GET", path: "/documents/templates/:id/versions" },
+  async ({ id }: { id: string }): Promise<{ versions: TemplateVersionWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "documents.templates.manage", null);
+      fromPublicId("documentTemplate", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const t = await em.findOne(TemplateRow, { id: id as never });
+        if (!t) throw APIError.notFound("template not found");
+        const versions = await em.find(
+          VersionRow,
+          { templateId: t.id as never },
+          { orderBy: { version: "desc" } },
+        );
+        const reqs = await em.find(RequestRow, { templateId: t.id as never });
+        return {
+          versions: versions.map((v) => {
+            const mine = reqs.filter((r) => r.templateVersion === v.version);
+            return {
+              version: v.version,
+              title: v.title,
+              body: v.body,
+              validForMonths: v.validForMonths ?? null,
+              requiredForRegistration: v.requiredForRegistration,
+              createdAt: iso(v.createdAt)!,
+              sent: mine.length,
+              signed: mine.filter((r) => r.status === "signed").length,
+            };
+          }),
+        };
+      });
     }),
 );
 
@@ -838,6 +940,7 @@ export const sendForSignature = api(
         throw APIError.invalidArgument("The due date must be today or later");
       const kids = await careAthletes(req.athleteIds);
       const intents: NotificationIntent[] = [];
+      const notices: ReturnType<typeof recordChange>[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendForSignature", key: req.idempotencyKey },
@@ -913,6 +1016,9 @@ export const sendForSignature = api(
                 changes: [{ field: "templateVersion", after: t.currentVersion, class: "public" }],
                 idempotencyKey: req.idempotencyKey,
               });
+              notices.push(
+                recordChange(a.tenantID, x.scopePath, "signature_request", r.id, "create"),
+              );
             }
             await em.flush();
             const views = [];
@@ -920,6 +1026,8 @@ export const sendForSignature = api(
             return { sent: views, skipped };
           }),
       );
+      // After the commit, so a rollback never leaves a phantom notice.
+      for (const n of notices) await announce(recordChanged.publish(n));
       await notify(intents);
       return out;
     }),
@@ -1017,7 +1125,7 @@ export const signDocument = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey },
         async () =>
@@ -1079,6 +1187,18 @@ export const signDocument = api(
             return requestWire(em, a, r);
           }),
       );
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            await requestScope(a, out.athleteId),
+            "signature_request",
+            out.id,
+            "update",
+          ),
+        ),
+      );
+      return out;
     }),
 );
 
@@ -1098,7 +1218,7 @@ export const declineSignature = api(
       const a = tenantCaller();
       if (req.reason.trim().length < 5)
         throw APIError.invalidArgument("Tell the academy why (at least a few words)");
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey },
         async () =>
@@ -1127,6 +1247,18 @@ export const declineSignature = api(
             return requestWire(em, a, r);
           }),
       );
+      await announce(
+        recordChanged.publish(
+          recordChange(
+            a.tenantID,
+            await requestScope(a, out.athleteId),
+            "signature_request",
+            out.id,
+            "update",
+          ),
+        ),
+      );
+      return out;
     }),
 );
 
@@ -1144,7 +1276,7 @@ export const cancelSignatureRequest = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.signatures.send", null);
-      return idempotent(
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelSignatureRequest", key: req.idempotencyKey },
         async () =>
@@ -1165,6 +1297,19 @@ export const cancelSignatureRequest = api(
             return requestWire(em, a, r);
           }),
       );
+      if (out.status === "cancelled")
+        await announce(
+          recordChanged.publish(
+            recordChange(
+              a.tenantID,
+              await requestScope(a, out.athleteId),
+              "signature_request",
+              out.id,
+              "archive",
+            ),
+          ),
+        );
+      return out;
     }),
 );
 

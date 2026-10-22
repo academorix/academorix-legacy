@@ -91,6 +91,7 @@ export function SpecSettingsPage() {
           ) : null}
         </>
       }
+      itemId={page}
       title={spec.title}
     >
       {!editable ? <ReadOnlyNote /> : null}
@@ -114,6 +115,7 @@ export function SpecSettingsPage() {
             {fields.length ? (
               <SettingsFields
                 disabled={!editable}
+                errors={draft.errors}
                 fields={fields}
                 values={draft.values}
                 onChange={draft.set}

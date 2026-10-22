@@ -1,0 +1,190 @@
+# Integrations and secrets — generate, configure, verify
+
+Status as of 2026-10-14. Values are never written here, in a file, a test, a log or a chat — only names.
+Setting or rotating a value is a human's job (`.agents/rules/secrets.md`).
+
+## How to set a secret
+
+Encore app `academorix-xt52`. Environments: `staging` (Encore type *persistent*, so `--type` does not reach it —
+always use `--env staging`) and `prod` (type *production*). `local` covers `encore run` / `encore test`.
+
+```bash
+cd services
+encore secret set --env staging   <Name>     # prompts for the value; nothing lands in shell history
+encore secret set --type production <Name>
+encore secret set --type local      <Name>   # only when you want the real thing locally
+```
+
+Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
+A new value only reaches running code after the next deploy (staging/prod were last deployed 2026-10-11).
+
+Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
+(written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
+
+## Generated keys (no provider — make them yourself)
+
+Random 32-byte keys; generate one per environment, never reuse between staging and prod:
+
+```bash
+openssl rand -base64 32 | encore secret set --env staging <Name>    # pipe: the value never appears on screen
+openssl rand -base64 32 | encore secret set --type production <Name>
+```
+
+| Name | Purpose | Rotation note |
+| --- | --- | --- |
+| `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
+| `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
+| `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
+| `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
+| `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
+| `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
+| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | **not set in staging** — set it before ZATCA testing |
+| `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
+| `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
+| `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
+| `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
+| `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
+| `SeedKey` | guards the demo/seed endpoints | — |
+| `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
+| `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
+
+## Messaging
+
+### Twilio (SMS, managed account) — `TwilioAccountSid`, `TwilioApiKeySid`, `TwilioApiKeySecret`, `TwilioAuthToken`
+1. console.twilio.com → create/upgrade the account (trial accounts only text verified numbers).
+2. Account Info → copy **Account SID** and **Auth Token** (the auth token now only verifies webhook signatures).
+   Then Account → API keys → Create API key → type **Restricted**, permissions Messaging → Messages: **Create** and
+   **Read** only → copy the **SID** (`SK…`, `TwilioApiKeySid`) and **Secret** (`TwilioApiKeySecret`; shown once).
+   Every API call uses the key; without it the code falls back to the auth token.
+3. Buy a sender: Phone Numbers → Buy (or an **Alphanumeric Sender ID** — the usual choice in the UAE/KSA; KSA needs
+   sender-ID registration via a local aggregator, so prefer Unifonic there). Set the sender in the academy's
+   messaging settings in the console.
+4. Status callback (delivery receipts): Messaging → your number/service → Status callback URL
+   `{API}/notifications/webhooks/sms/twilio/<tenantId>` (the console shows the exact URL per academy).
+5. `encore secret set` all four names for staging and prod.
+6. Verify: console → Settings → Messaging → "Send test SMS" to your phone; check the delivery log.
+
+### Unifonic (SMS, KSA/GCC) — `UnifonicAppSid`, `UnifonicWebhookSecret`
+1. unifonic.com account → Sender ID registration (CITC approval in KSA, a few days).
+2. Console → Developers → Applications → create an app → copy **AppSid**.
+3. `UnifonicWebhookSecret`: generate (`openssl rand -hex 32`), and use it in the DLR callback URL / header as the
+   console shows (`{API}/notifications/webhooks/sms/unifonic/<tenantId>`).
+4. Verify as for Twilio.
+
+### WhatsApp Business (Meta Cloud API) — `WhatsAppAccessToken`, `WhatsAppAppSecret`, `WhatsAppWebhookVerifyToken`
+Set in staging and prod; **not** in local/development (by design).
+1. business.facebook.com → Business settings → verify the business (documents; required for production volume).
+2. developers.facebook.com → My Apps → Create app → type **Business** → add the **WhatsApp** product.
+3. WhatsApp → API Setup: add the real phone number (must not be on the WhatsApp app), verify by SMS/voice, set the
+   display name (Meta reviews it). Note the **Phone number ID** and **WhatsApp Business Account ID** (not secret —
+   they go in messaging settings).
+4. **Permanent token** (`WhatsAppAccessToken`): Business settings → Users → **System users** → Add (Admin) →
+   Assign assets: the app (full control) and the WhatsApp account → **Generate token** with
+   `whatsapp_business_messaging` + `whatsapp_business_management`, expiry **Never**. (The temporary token on the API
+   Setup page expires in 24 h — don't use it.)
+5. `WhatsAppAppSecret`: App settings → Basic → **App secret** (used to verify `X-Hub-Signature-256` on webhooks).
+6. `WhatsAppWebhookVerifyToken`: generate yourself (`openssl rand -hex 24`).
+7. WhatsApp → Configuration → Webhook: Callback URL `{API}/notifications/webhooks/whatsapp`, Verify token = the value
+   from step 6 → Verify and save → subscribe to **messages** (statuses arrive on it).
+8. Message templates (WhatsApp Manager → Templates): every business-initiated message (reminders, OTP, invoices)
+   needs an approved template in each language (en, ar). OTP must use the **Authentication** category with a
+   copy-code button. Template names must match the ones the notifications service sends — TODO(verify) list them
+   from `services/platform/notifications`.
+9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
+10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
+
+### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
+1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
+   and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.
+2. API Keys → Create (permission: Sending access, domain-restricted) → `ResendApiKey`.
+3. Webhooks → Add endpoint `{API}/notifications/webhooks/resend`, events: delivered, bounced, complained,
+   delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
+4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
+
+## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeBillingWebhookSecret`
+Staging uses **test mode** keys, prod **live mode** keys — never mix.
+1. dashboard.stripe.com → Developers → API keys → **Secret key** (prefer a **restricted key** with only the
+   resources the services use) → `StripeSecretKey`.
+2. Connect → enable Connect (platform profile; funds flow: sellers collect directly — direct charges + `application_fee_amount`; onboarding hosted by Stripe; sellers use the full Stripe Dashboard; Stripe owns loss liability; the account pays Stripe's fees — ADR 0006); confirm country
+   support for the academies' countries (UAE/KSA/Bahrain) — BACKLOG decision.
+3. Developers → Webhooks → three endpoints, each gives its own signing secret:
+   - `{API}/webhooks/stripe` — account events (payment_intent.*, charge.*, refund.*) → `StripeWebhookSecret`
+   - `{API}/webhooks/stripe/connect` — **"Listen to events on Connected accounts"** → `StripeConnectWebhookSecret`
+   - `{API}/webhooks/stripe/billing` — Figentra billing the academy (customer.subscription.*, invoice.*) →
+     `StripeBillingWebhookSecret` (staging + prod only). Also subscribe it to `checkout.session.completed`,
+     `payment_method.attached` and `customer.updated` (the billing-country guard, row 20.17).
+   The exact event lists are in `services/money/commerce/webhook.ts` and `services/platform/tenancy/billing.ts`.
+4. Verify: `stripe trigger payment_intent.succeeded` against staging (Stripe CLI), and a test checkout with card
+   `4242 4242 4242 4242`.
+
+### Radar rule for regional price books (owner step, row 20.17)
+Academorix stamps `price_book` (`high` | `low`) and `billing_country` as metadata on the Stripe Customer and the
+Subscription (Checkout takes `payment_intent_data` in payment mode only, so the invoice PaymentIntent does not carry
+it). A mismatching card is also moved to the higher book by the billing webhook; this rule is the second net.
+1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`, `MA`, `TN`, `DZ`, `IQ`, `PK`
+   (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/price-books.ts`;
+   keep the list in step with it).
+2. Radar → Rules → **Add rule** (block):
+   `Block if ::price_book:: = 'low' and :card_country: not in @low_tier_countries`
+3. Custom rules need **Radar for Fraud Teams**. Test mode first; confirm a `low`-book subscription with an AE card
+   is blocked or moved, an AE academy on `high` is untouched.
+
+## Sign-in providers (Better Auth, callback base `{API}/auth/callback/<provider>`)
+
+### Google — `GoogleClientSecret` (+ client id in config)
+console.cloud.google.com → APIs & Services → OAuth consent screen (External, app name, logo, privacy/terms URLs,
+authorised domain `academorix.com`; publish to Production — verification needed for sensitive scopes) →
+Credentials → OAuth client ID → **Web application** → redirect URIs
+`https://staging.api.academorix.com/auth/callback/google` and `https://api.academorix.com/auth/callback/google`.
+Mobile native sign-in also needs **iOS** and **Android** client IDs (bundle id / package + SHA-1 of the Play
+app-signing key — see the mobile runbook).
+
+### Apple — `AppleSignInPrivateKey`, `AppleSignInKeyId`, `AppleTeamId` (fallback `AppleClientSecret`)
+developer.apple.com → Identifiers → **Services ID** (web sign-in) → enable Sign in with Apple → domains
+`api.academorix.com`, `staging.api.academorix.com`, return URLs `{API}/auth/callback/apple`. Keys → create a
+**Sign in with Apple key** (.p8, download once — store it in Infisical, not a file in the repo). Set its PEM contents
+as `AppleSignInPrivateKey`, its key id as `AppleSignInKeyId` and the team id as `AppleTeamId`: identity then mints the
+client-secret JWT itself (`services/platform/identity/apple-client-secret.ts`, 150-day expiry, re-minted on every
+deploy), so nothing expires by hand. A hand-made `AppleClientSecret` JWT (max 6 months) is used only while those three
+are unset. Required by App Review whenever Google sign-in is offered on iOS.
+
+### Microsoft — `MicrosoftClientSecret`, `MicrosoftCalendarClientSecret`
+portal.azure.com → Microsoft Entra ID → App registrations → New (accounts in any org + personal) → redirect
+`{API}/auth/callback/microsoft` → Certificates & secrets → New client secret (**expires — max 24 months**,
+reminder). A second registration (or the same app with Calendars.ReadWrite) for calendar sync, redirect
+`{API}/integrations/calendar/microsoft/callback`.
+**Gap: neither Microsoft secret is set in staging.**
+
+### Google Calendar — `GoogleCalendarClientSecret`
+Same Google project → enable **Google Calendar API** → OAuth client (Web) with redirect
+`{API}/integrations/calendar/google/callback`; add the calendar scope to the consent screen (sensitive scope →
+Google verification before going beyond 100 test users).
+
+## Other integrations
+
+| Name | Where to get it | Callback / webhook | Notes |
+| --- | --- | --- | --- |
+| `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
+| `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
+| `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
+| `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant |
+| `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
+| `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
+| `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
+| `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
+| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
+| `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
+
+## Gaps to close
+
+Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
+verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
+
+## Automated checks (row 15.39)
+
+- **Per-environment doctor:** `node tools/scripts/secrets/doctor.mjs --type development --env staging` compares the
+  declared `secret("…")` names with `encore secret list` (names and set marks only) and exits 1 on any declared secret
+  without a value there; it also lists stored names no service declares.
+- **Provider smoke test:** after each staging rollout, `backend.yml` runs `tools/scripts/provider-smoke.mjs`: the API
+  answers, and every sign-in provider in the `SMOKE_PROVIDERS` repo variable (e.g. `google,apple`) is enabled.
+- **Apple client secret:** minted in code from the .p8 key (see Apple above).

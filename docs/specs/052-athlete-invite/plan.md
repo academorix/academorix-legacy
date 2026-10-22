@@ -67,7 +67,7 @@ no membership yet can list and accept their invites across academies (`GET /peop
 | `PATCH /people/invites/:id/email`          | staff                                | wrong address: re-points the pending links to the new address's account and re-invites. Audited.              |
 | `PUT /people/athletes/:athleteId/guardians/:userId/suspend` / `reactivate` | staff | link `suspended` ↔ `active` (reactivate of a never-claimed link returns to `pending_claim`).                    |
 | `PUT /people/invites/:id/paper`            | staff                                | paper-form mode: the guardian signed on paper at the desk (reason required) — links `active`, invite accepted. |
-| `POST /people/athletes/quick-add`          | staff `athletes.create`              | child name + DOB + one guardian email → athlete, `pending_claim` link, invite.                                 |
+| `POST /people/athletes/quick-add`          | staff `athletes.create`              | child name + DOB + gender + one guardian email → athlete at the caller's home scope, `pending_claim` link, invite. Runs the create flow (plan limit, duplicate check, audit). In `quick-add.ts` (the create flow imports `invites.ts`). Console: Athletes › Quick add (`useQuickAddAthlete`). |
 
 Every write takes `Idempotency-Key`, is audited (ids and counts, never the token; email changes are
 `pii`), and honours the caller's scope (the athlete must be visible to the caller at `guardians.manage`).
@@ -91,6 +91,7 @@ is created `not_started` (idempotent: one run per user + journey; replay creates
 
 - `people/family-invites.test.ts`: pending / suspended → zero family reads, no guardian role grant;
   accept (idempotent, sibling claim), decline, foreign account / expired / revoked → `not_found`;
-  resend kills the old token; isolation (cross-tenant 404, RLS fail-closed on `family_invites`).
+  resend kills the old token; isolation (cross-tenant 404, RLS fail-closed on `family_invites`);
+  quick-add (pending_claim link + invite, idempotent, `athletes.create`, valid email).
 - `people/migrations.test.ts`: the new tables in the RLS lists.
 - `onboarding/runs.test.ts`: the grant subscription creates one run; replay creates none.

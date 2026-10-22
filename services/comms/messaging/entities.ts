@@ -55,6 +55,9 @@ export const MemberRow = defineEntity({
     addedBy: p.text(),
     minor: p.boolean(),
     lastReadAt: ts().nullable(),
+    mutedUntil: ts().nullable(),
+    pinnedAt: ts().nullable(),
+    archivedAt: ts().nullable(),
   },
 });
 
@@ -72,6 +75,7 @@ export const MessageRow = defineEntity({
     body: p.text(),
     attachments: p.json<AttachmentJson[]>().defaultRaw("'[]'"),
     mentions: p.array().columnType("uuid[]").defaultRaw("'{}'"),
+    replyToMessageId: publicIdRef("message").nullable(),
     sentAt: ts(),
     retainUntil: ts(),
   },
@@ -102,7 +106,43 @@ export const ReportRow = defineEntity({
   },
 });
 
-export const ENTITIES = [ThreadRow, MemberRow, MessageRow, HiddenRow, ReportRow];
+/** Append-only revisions (the original body stays on `messages`); purged with the message. */
+export const EditRow = defineEntity({
+  name: "EditRow",
+  tableName: "message_edits",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    messageId: publicIdRef("message"),
+    ...tenantColumns(),
+    body: p.text(),
+    editedAt: ts(),
+    retainUntil: ts(),
+  },
+});
+
+export const ReactionRow = defineEntity({
+  name: "ReactionRow",
+  tableName: "message_reactions",
+  filters: tenantFilters(),
+  properties: {
+    messageId: publicIdPk("message").fieldName("message_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    emoji: p.text().primary(),
+    ...tenantColumns(),
+    at: ts(),
+  },
+});
+
+export const ENTITIES = [
+  ThreadRow,
+  MemberRow,
+  MessageRow,
+  HiddenRow,
+  ReportRow,
+  EditRow,
+  ReactionRow,
+];
 export type Thread = InferEntity<typeof ThreadRow>;
 export type Member = InferEntity<typeof MemberRow>;
 export type Message = InferEntity<typeof MessageRow>;

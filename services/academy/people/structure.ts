@@ -16,6 +16,7 @@ import {
 import { TeamRefRow, type TeamRef } from "./entities";
 import { applyTeamRef, type TeamSyncWire } from "./internal";
 import { getOrm } from "./orm";
+import { applySeasonRollover, auditRollover } from "./rollover";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
@@ -108,6 +109,10 @@ export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
     }
     await em.flush();
   });
+  if (msg.kind === "rolled_over" && msg.rollover) {
+    const r = await applySeasonRollover(msg.tenantId, msg.season, msg.rollover);
+    await auditRollover(msg.tenantId, msg.season, msg.rollover, r, msg.dedupeKey);
+  }
 }
 
 export const _teams = new Subscription(teamChanged, "people-teams", { handler: onTeamChanged });

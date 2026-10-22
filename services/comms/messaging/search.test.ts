@@ -23,10 +23,10 @@ beforeAll(async () => {
   );
   threadId = t.id;
   messageId = t.messages[0]!.id;
-  // A reply to test hidden messages
+  // A coach follow-up the guardian later hides for themselves (families can hide, staff can't).
   await messaging.sendMessage(
     { idempotencyKey: idem(), threadId, body: "Can we also talk about the travel arrangements?" },
-    { authData: w.guardian },
+    { authData: w.headCoach },
   );
 });
 
@@ -57,13 +57,9 @@ describe("message search", () => {
       },
       { authData: w.headCoach },
     );
-    // Teen's parent (the copied guardian) sees it
-    const teenThread = await messaging.messageThread({ threadId: t.id }, { authData: w.teen });
-    const copiedGuardian = teenThread.members.find((m) => m.copied);
-    if (copiedGuardian) {
-      const r = await messaging.searchMessages({ q: "cancelled" }, { authData: w.teen });
-      expect(r.items.some((i) => i.threadId === t.id)).toBe(true);
-    }
+    // The teen (a member) finds it
+    const mine = await messaging.searchMessages({ q: "cancelled" }, { authData: w.teen });
+    expect(mine.items.some((i) => i.threadId === t.id)).toBe(true);
     // A different family does not
     const r = await messaging.searchMessages({ q: "cancelled" }, { authData: w.guardian });
     expect(r.items.some((i) => i.threadId === t.id)).toBe(false);
@@ -71,17 +67,17 @@ describe("message search", () => {
 
   it("a message the member hid is not returned", async () => {
     const r1 = await messaging.searchMessages({ q: "travel" }, { authData: w.guardian });
-    expect(r1.items.some((i) => i.messageId !== messageId)).toBe(true);
-    const thread = await messaging.messageThread({ threadId }, { authData: w.guardian });
-    const reply = thread.messages.find((m) => !m.mine && m.body.includes("travel"));
-    if (reply) {
-      await messaging.hideMessage(
-        { idempotencyKey: idem(), messageId: reply.id },
-        { authData: w.guardian },
-      );
-      const r2 = await messaging.searchMessages({ q: "travel" }, { authData: w.guardian });
-      expect(r2.items.some((i) => i.messageId === reply.id)).toBe(false);
-    }
+    const hit = r1.items.find((i) => i.threadId === threadId && i.messageId !== messageId);
+    expect(hit).toBeDefined();
+    await messaging.hideMessage(
+      { idempotencyKey: idem(), messageId: hit!.messageId },
+      { authData: w.guardian },
+    );
+    const r2 = await messaging.searchMessages({ q: "travel" }, { authData: w.guardian });
+    expect(r2.items.some((i) => i.messageId === hit!.messageId)).toBe(false);
+    // Hiding is per member: the coach still finds it.
+    const r3 = await messaging.searchMessages({ q: "travel" }, { authData: w.headCoach });
+    expect(r3.items.some((i) => i.messageId === hit!.messageId)).toBe(true);
   });
 
   it("the DSL oversight scope does not widen search", async () => {
@@ -101,14 +97,14 @@ describe("message search", () => {
       { q: "Saturday", limit: 1 },
       { authData: w.guardian },
     );
-    expect(r1.items.length).toBeLessThanOrEqual(1);
-    if (r1.nextCursor) {
-      const r2 = await messaging.searchMessages(
-        { q: "Saturday", cursor: r1.nextCursor },
-        { authData: w.guardian },
-      );
-      expect(r2.items).toBeDefined();
-    }
+    expect(r1.items).toHaveLength(1);
+    // Only one "Saturday" message exists, so there is no second page.
+    expect(r1.nextCursor).toBeNull();
+    expect(
+      await code(
+        messaging.searchMessages({ q: "Saturday", cursor: "nope" }, { authData: w.guardian }),
+      ),
+    ).toBe("invalid_argument");
   });
 });
 

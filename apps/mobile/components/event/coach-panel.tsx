@@ -2,9 +2,9 @@ import type { EventDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useCancelEvent, useChaseRsvps } from "@academorix/api/react";
 import { type RsvpStatus } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import {
   Ban,
   BellRing,
@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { Alert, Platform, Pressable, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { AiCard } from "@/components/ai/ai-card";
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
@@ -224,6 +225,7 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
 
         {event.status !== "cancelled" ? (
           <Button
+            testID="event.sessionSafety"
             variant="secondary"
             onPress={() =>
               router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })
@@ -314,6 +316,7 @@ function Bucket({
           {sorted.map((r) => (
             <View key={r.athleteId} className="flex-row items-center gap-3">
               <Avatar
+                role="athlete"
                 firstName={r.athlete.firstName}
                 lastName={r.athlete.lastName}
                 photoUrl={r.athlete.photoUrl}

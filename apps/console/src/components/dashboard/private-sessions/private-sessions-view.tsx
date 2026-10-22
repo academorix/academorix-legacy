@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import {
   privateSessionPrice,
@@ -10,10 +11,21 @@ import {
   useAdminAthletes,
   useCancelPrivateBooking,
   useCreatePrivateBooking,
+  useMarkPrivateNoShow,
   usePrivateSessions,
+  useSavePrivateCoach,
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
-import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleExclamation,
+  CircleInfo,
+  Clock,
+  Pencil,
+  Plus,
+  TrashBin,
+} from "@gravity-ui/icons";
+import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -21,21 +33,42 @@ import { useIsTeamScoped } from "@/lib/access";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  errorMessage,
+  ResourcePageHeader,
+  ResourceTable,
+  useResource,
+  type ResourceColumn,
+} from "../crud";
+import {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteOverlayForm,
+} from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate, formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
+import {
+  coachForm,
+  coachFormProblems,
+  coachSaveInput,
+  nextWindow,
+  sameCoachForm,
+  type CoachForm,
+} from "./coach-form";
 
 /*
  * /schedule/private-sessions — 1:1 and small-group (≤ 4) sessions with a coach: Bookings (list)
  * and Availability (each coach's weekly windows). "Book a session" is a stepped CreateFlow
  * drawer (/schedule/private-sessions/new): coach & time inside his availability → athletes →
- * review with the price. A priced booking raises an invoice per family through Commerce — the
+ * review with the price. Who books edits a coach's weekly windows and hourly rate in a drawer
+ * (/schedule/private-sessions/coaches/:staffId). A priced booking raises an invoice per family through Commerce — the
  * console links to the order; nothing is ever charged here. A coach sees his own bookings and
  * availability, never payment.
  */
@@ -63,6 +96,7 @@ const STATUS_TONE: Record<PrivateBookingView["status"], ChipTone> = {
   booked: "accent",
   completed: "success",
   cancelled: "default",
+  no_show: "warning",
 };
 
 /** Payment and booking status chips (tone + icon + word) in the UI language. */
@@ -80,6 +114,7 @@ function useChips() {
       booked: t("console.enrollment.privateSessions.status.booked"),
       completed: t("console.enrollment.privateSessions.status.completed"),
       cancelled: t("console.enrollment.privateSessions.status.cancelled"),
+      no_show: t("console.enrollment.privateSessions.status.noShow"),
     };
     return {
       pay: (s: PrivatePaymentStatus) => ({ ...PAY_STYLE[s], label: payLabel[s] }),
@@ -107,6 +142,7 @@ export function PrivateSessionsView() {
   );
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const cancel = useCancelPrivateBooking();
+  const noShow = useMarkPrivateNoShow();
 
   const resource = useResource<PrivateBookingView>({
     noun: "booking",
@@ -281,7 +317,11 @@ export function PrivateSessionsView() {
       )}
       {view === "availability" ? (
         board ? (
-          <Availability coaches={board.coaches} />
+          <Availability
+            canEdit={board.can.book}
+            coaches={board.coaches}
+            onEdit={(c) => void navigate(`coaches/${c.staffId}`)}
+          />
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
         ) : null
@@ -336,21 +376,33 @@ export function PrivateSessionsView() {
           ]}
           getRowId={(b) => b.id}
           resource={resource}
-          rowActions={
-            board?.can.book
+          rowActions={[
+            ...(board?.can.book
               ? [
                   {
                     id: "cancel",
                     label: t("console.enrollment.privateSessions.cancelSession"),
-                    tone: "danger",
-                    onAction: (b) =>
+                    tone: "danger" as const,
+                    onAction: (b: PrivateBookingView) =>
                       b.can.cancel
                         ? setCancelling(b)
                         : void notify.info(t("console.enrollment.privateSessions.onlyUpcoming")),
                   },
                 ]
-              : []
-          }
+              : []),
+            {
+              id: "noShow",
+              label: t("console.enrollment.privateSessions.markNoShow"),
+              isAvailable: (b) => b.can.markNoShow,
+              onAction: (b) =>
+                noShow
+                  .mutateAsync({ bookingId: b.id })
+                  .then(
+                    () => notify.success(t("console.enrollment.privateSessions.noShowMarked")),
+                    notify.apiError,
+                  ),
+            },
+          ]}
           search={(b) => `${b.coach.name} ${b.athletes.map((a) => a.name).join(" ")} ${b.venue}`}
           searchPlaceholder={t("console.enrollment.privateSessions.searchPlaceholder")}
           selectable={false}
@@ -400,12 +452,20 @@ function CancelDialog({
   );
 }
 
-function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
+function Availability({
+  coaches,
+  canEdit,
+  onEdit,
+}: {
+  coaches: readonly PrivateCoachView[];
+  canEdit: boolean;
+  onEdit: (c: PrivateCoachView) => void;
+}) {
   const t = useT();
   const weekdays = useWeekdays();
   if (!coaches.length)
     return (
-      <EmptyNote
+      <EmptyState
         illustration="empty-schedule"
         title={t("console.enrollment.privateSessions.noCoaches")}
       />
@@ -415,6 +475,34 @@ function Availability({ coaches }: { coaches: readonly PrivateCoachView[] }) {
       {coaches.map((c) => (
         <li key={c.staffId} className="min-w-0">
           <Panel
+            action={
+              <span className="flex flex-wrap items-center gap-2">
+                {c.cleared ? (
+                  <ToneChip
+                    icon={CircleCheck}
+                    label={t("console.enrollment.privateSessions.cleared")}
+                    tone="success"
+                  />
+                ) : (
+                  <ToneChip
+                    icon={CircleExclamation}
+                    label={t("console.enrollment.privateSessions.notCleared")}
+                    tone="danger"
+                  />
+                )}
+                {canEdit ? (
+                  <Button
+                    aria-label={`${t("console.enrollment.privateSessions.editAvailability")} · ${c.name}`}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => onEdit(c)}
+                  >
+                    <Pencil aria-hidden />
+                    {t("console.enrollment.privateSessions.editAvailability")}
+                  </Button>
+                ) : null}
+              </span>
+            }
             description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
             title={c.name}
           >
@@ -458,6 +546,7 @@ export function PrivateBookingRoute() {
   const chips = useChips();
   const q = usePrivateSessions();
   const cancel = useCancelPrivateBooking();
+  const noShow = useMarkPrivateNoShow();
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const b = q.data?.bookings.find((x) => x.id === bookingId);
   return (
@@ -483,17 +572,34 @@ export function PrivateBookingRoute() {
         <ResourceDrawer
           cancelLabel={t("console.enrollment.privateSessions.close")}
           meta={<ToneChip {...chips.status(b.status)} />}
-          secondary={
-            b.can.cancel
+          secondary={[
+            ...(b.can.markNoShow
+              ? [
+                  {
+                    label: t("console.enrollment.privateSessions.markNoShow"),
+                    variant: "secondary" as const,
+                    isPending: noShow.isPending,
+                    onPress: () =>
+                      void noShow
+                        .mutateAsync({ bookingId: b.id })
+                        .then(
+                          () =>
+                            notify.success(t("console.enrollment.privateSessions.noShowMarked")),
+                          notify.apiError,
+                        ),
+                  },
+                ]
+              : []),
+            ...(b.can.cancel
               ? [
                   {
                     label: t("console.enrollment.privateSessions.cancelSession"),
-                    variant: "danger-soft",
+                    variant: "danger-soft" as const,
                     onPress: () => setCancelling(b),
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
           subtitle={`${when(b)} · ${b.venue}`}
           title={
             b.kind === "one_to_one"
@@ -512,6 +618,14 @@ export function PrivateBookingRoute() {
                   label: t("console.enrollment.privateSessions.time"),
                   value: formatTimeRange(b.startsAt, b.endsAt),
                 },
+                ...(b.lateCancel
+                  ? [
+                      {
+                        label: t("console.enrollment.privateSessions.statusHeader"),
+                        value: t("console.enrollment.privateSessions.lateCancel"),
+                      },
+                    ]
+                  : []),
                 ...(b.price && b.payment
                   ? [
                       {
@@ -604,6 +718,199 @@ export function PrivateBookingRoute() {
         run={cancel.mutateAsync}
       />
     </RouteDrawer>
+  );
+}
+
+// --- coach availability + rate -----------------------------------------------------------------
+
+export function PrivateCoachRoute() {
+  const { staffId } = useParams();
+  const t = useT();
+  const q = usePrivateSessions();
+  const coach = q.data?.coaches.find((c) => c.staffId === staffId);
+  return (
+    <RouteDrawer ariaLabel={t("console.enrollment.privateSessions.editAvailability")} size="md">
+      {q.isError ? (
+        <ResourceDrawer hideCancel title={t("console.enrollment.privateSessions.editAvailability")}>
+          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+        </ResourceDrawer>
+      ) : !coach || !q.data ? (
+        <ResourceDrawer
+          hideCancel
+          title={
+            q.isPending
+              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              : t("console.enrollment.privateSessions.notFound")
+          }
+        >
+          {q.isPending ? (
+            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
+          ) : null}
+        </ResourceDrawer>
+      ) : !q.data.can.book ? (
+        <ResourceDrawer hideCancel title={coach.name}>
+          <p className="text-muted">{t("console.enrollment.privateSessions.noEditPermission")}</p>
+        </ResourceDrawer>
+      ) : (
+        <CoachEditor key={coach.staffId} coach={coach} />
+      )}
+    </RouteDrawer>
+  );
+}
+
+function CoachEditor({ coach }: { coach: PrivateCoachView }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const weekdays = useWeekdays();
+  const save = useSavePrivateCoach();
+  const currency = coach.hourlyRate.currency;
+  // Seeded once per coach (keyed by staffId), so a background refetch never wipes an edit.
+  const [initial] = useState(() => coachForm(coach));
+  const [form, setForm] = useState<CoachForm>(initial);
+  const [tried, setTried] = useState(false);
+  const problems = coachFormProblems(form, currency);
+  const isDirty = !sameCoachForm(form, initial);
+
+  const setWindow = (index: number, patch: Partial<CoachForm["windows"][number]>) =>
+    setForm((f) => ({
+      ...f,
+      windows: f.windows.map((w, i) => (i === index ? { ...w, ...patch } : w)),
+    }));
+
+  const submit = async () => {
+    setTried(true);
+    if (problems.windows || problems.rate) return;
+    try {
+      await save.mutateAsync({ staffId: coach.staffId, ...coachSaveInput(form, currency) });
+      notify.success(t("console.enrollment.privateSessions.availabilitySaved"));
+      void navigate("/schedule/private-sessions?view=availability", {
+        state: { isSubmitSuccessful: true },
+      });
+    } catch (e) {
+      notify.danger(t("console.enrollment.privateSessions.couldntSaveAvailability"), {
+        description: errorMessage(e),
+      });
+    }
+  };
+
+  return (
+    <ResourceDrawer
+      cancelLabel={t("console.enrollment.privateSessions.close")}
+      primary={{
+        form: "private-coach",
+        label: t("console.enrollment.privateSessions.saveAvailability"),
+        isPending: save.isPending,
+        isDisabled: !isDirty,
+      }}
+      subtitle={t("console.enrollment.privateSessions.editSubtitle")}
+      title={t("console.enrollment.privateSessions.editTitle", { coach: coach.name })}
+    >
+      <RouteOverlayForm
+        className="space-y-6"
+        id="private-coach"
+        isDirty={isDirty}
+        onSubmit={() => void submit()}
+      >
+        <DrawerSection title={t("console.enrollment.privateSessions.rate", { currency })}>
+          <TextField
+            isInvalid={tried && problems.rate}
+            value={form.rate}
+            onChange={(rate) => setForm((f) => ({ ...f, rate }))}
+          >
+            <Label className="sr-only">
+              {t("console.enrollment.privateSessions.rate", { currency })}
+            </Label>
+            <Input inputMode="decimal" />
+            <Description>{t("console.enrollment.privateSessions.rateHint")}</Description>
+            <FieldError>{t("console.enrollment.privateSessions.rateInvalid")}</FieldError>
+          </TextField>
+        </DrawerSection>
+        <DrawerSection title={t("console.enrollment.privateSessions.weeklyAvailability")}>
+          {tried && problems.windows ? (
+            <p className="type-small mb-2 text-danger" role="alert">
+              {t("console.enrollment.privateSessions.windowsInvalid")}
+            </p>
+          ) : null}
+          <ul className="divide-y divide-separator">
+            {weekdays.map((day, i) => {
+              const weekday = i + 1;
+              const rows = form.windows
+                .map((w, index) => ({ w, index }))
+                .filter((x) => x.w.weekday === weekday);
+              return (
+                <li key={day} className="flex items-start gap-3 py-2">
+                  <span className="type-small w-10 shrink-0 pt-2 font-semibold">{day}</span>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    {rows.length ? (
+                      rows.map(({ w, index }) => (
+                        <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                          <TextField
+                            isInvalid={tried && problems.windows}
+                            type="time"
+                            value={w.from}
+                            onChange={(from) => setWindow(index, { from })}
+                          >
+                            <Label className="sr-only">
+                              {t("console.enrollment.privateSessions.windowFrom", { day })}
+                            </Label>
+                            <Input />
+                          </TextField>
+                          <TextField
+                            isInvalid={tried && problems.windows}
+                            type="time"
+                            value={w.to}
+                            onChange={(to) => setWindow(index, { to })}
+                          >
+                            <Label className="sr-only">
+                              {t("console.enrollment.privateSessions.windowTo", { day })}
+                            </Label>
+                            <Input />
+                          </TextField>
+                          <Button
+                            isIconOnly
+                            aria-label={t("console.enrollment.privateSessions.removeWindow", {
+                              day,
+                              from: w.from,
+                              to: w.to,
+                            })}
+                            variant="ghost"
+                            onPress={() =>
+                              setForm((f) => ({
+                                ...f,
+                                windows: f.windows.filter((_, k) => k !== index),
+                              }))
+                            }
+                          >
+                            <TrashBin aria-hidden />
+                          </Button>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="type-small pt-2 text-muted">
+                        {t("console.enrollment.privateSessions.notAvailableDay")}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    isIconOnly
+                    aria-label={t("console.enrollment.privateSessions.addWindow", { day })}
+                    variant="secondary"
+                    onPress={() =>
+                      setForm((f) => ({
+                        ...f,
+                        windows: [...f.windows, nextWindow(f.windows, weekday)],
+                      }))
+                    }
+                  >
+                    <Plus aria-hidden />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </DrawerSection>
+      </RouteOverlayForm>
+    </ResourceDrawer>
   );
 }
 

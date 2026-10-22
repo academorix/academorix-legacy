@@ -2,11 +2,12 @@ import { useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 
+import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
@@ -14,6 +15,7 @@ import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
+import { AppIconPicker } from "@/components/appearance/app-icon-picker";
 import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
 import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
@@ -56,6 +58,7 @@ export default function Settings() {
       <PersonalSetupRow />
       {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
       <AppearanceEditor />
+      <AppIconPicker />
       {staff ? <BrandingReadOnly /> : null}
 
       <View className="gap-3">
@@ -91,6 +94,9 @@ export default function Settings() {
           </ListGroup.Item>
         </ListGroup>
       </View>
+
+      {/* Row 4.40: register this device as the academy's shared desk (admins; server decides). */}
+      {staff ? <SharedDeskSettings /> : null}
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.security")}</Eyebrow>
@@ -143,6 +149,7 @@ export default function Settings() {
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Switch
+                testID="settings.biometricUnlock"
                 isDisabled={!canUseBiometrics || !prefs}
                 isSelected={!!prefs?.unlock}
                 onSelectedChange={(on) => void toggleBiometric("unlock", on)}
@@ -226,6 +233,7 @@ export default function Settings() {
                   return (
                     <ListGroup.Item
                       key={l.code}
+                      testID={`settings.language.${l.code}`}
                       accessibilityRole="radio"
                       accessibilityLabel={t("mobile.settings.languageRow", {
                         language: l.nativeLabel,
@@ -249,6 +257,7 @@ export default function Settings() {
                         ) : null}
                       </ListGroup.ItemContent>
                       <ListGroup.ItemSuffix>
+                        {l.beta ? <Pill label={t("common.languageBeta")} icon={null} /> : null}
                         {current ? (
                           <Pill label={t("common.languageCurrent")} tone="success" />
                         ) : null}
@@ -347,6 +356,7 @@ export default function Settings() {
       <View className="gap-3">
         <ListGroup className="rounded-md">
           <ListGroup.Item
+            testID="settings.deleteAccount"
             accessibilityRole="button"
             accessibilityLabel={t("accountDeletion.deleteButton")}
             onPress={() => router.push("/account-deletion")}

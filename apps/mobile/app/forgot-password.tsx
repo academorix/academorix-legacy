@@ -1,27 +1,21 @@
 import { isApiError } from "@academorix/api";
 import { useRequestPasswordReset } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextField } from "heroui-native";
 import { MailCheck } from "lucide-react-native";
 import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 
+import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
-import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
+import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** On an iPad the sheet is wider than a phone: the form keeps the Auth Frame's column width. */
-const SHEET_CONTENT = {
-  width: "100%",
-  maxWidth: AUTH_FORM_MAX_WIDTH + 40,
-  alignSelf: "center",
-} as const;
 
 /**
  * "Forgot password?" — a native formSheet over sign-in. Emails a reset link in the app's
@@ -36,6 +30,8 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // iPad (≥ medium): the sheet is wider than a phone, so the form stays one centred column.
+  const SHEET_CONTENT = useReadableContentStyle(AUTH_TABLET_MAX_WIDTH);
 
   const submit = async () => {
     const address = email.trim();

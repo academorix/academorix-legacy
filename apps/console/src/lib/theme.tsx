@@ -8,10 +8,12 @@ import {
 } from "@academorix/theming";
 import {
   applyTheme,
+  applyThemeColor,
   createThemeStorage,
   ensureTransitionStyle,
   prePaintRecord,
   resolveMode,
+  themeColor,
 } from "@academorix/theming/web";
 import {
   createContext,
@@ -145,6 +147,8 @@ export function ThemeProvider({
       (painted !== null && painted !== output.hash) ||
       (painted === null && !output.isBaseline);
     applyTheme(root, output, { mode, animate, reducedMotion: prefersReducedMotion() });
+    // The browser chrome / installed-PWA title bar takes the academy's ground (11.17).
+    applyThemeColor(document, themeColor(output, mode));
     applied.current = true;
     if (tenantId) {
       storage.write(tenantId, prePaintRecord(output));

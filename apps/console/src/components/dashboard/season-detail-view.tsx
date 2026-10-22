@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import { newIdempotencyKey, type AdminSeasonDetail, type RolloverResult } from "@academorix/api";
 import type { Id, SeasonStatus } from "@academorix/domain";
@@ -20,7 +21,7 @@ import {
   SeasonChip,
   ViewOnlyNote,
 } from "./structure-kit";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { PageShell } from "./layout";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 
@@ -215,9 +216,10 @@ export function SeasonDetailView({ id }: { id: string }) {
               <RowsSkeleton rows={4} label={t("console.common.loading.teams")} />
             </div>
           ) : d.teams.length === 0 ? (
-            <EmptyNote title={t("console.seasonDetail.noTeamsInThisSeason")}>
-              {t("console.seasonDetail.rollTeamsOverFromThe")}
-            </EmptyNote>
+            <EmptyState
+              title={t("console.seasonDetail.noTeamsInThisSeason")}
+              why={t("console.seasonDetail.rollTeamsOverFromThe")}
+            />
           ) : (
             <ul className="divide-y divide-separator border-t border-separator">
               {d.teams.map(({ team, branchName, athleteCount }) => (
@@ -361,9 +363,10 @@ function WindowsTable({
   const t = useT();
   if (windows.length === 0) {
     return (
-      <EmptyNote title={t("console.seasonDetail.noRegistrationWindows")}>
-        {t("console.seasonDetail.registrationIsClosedUntilA")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.seasonDetail.noRegistrationWindows")}
+        why={t("console.seasonDetail.registrationIsClosedUntilA")}
+      />
     );
   }
   return (
@@ -448,9 +451,10 @@ function RulesTable({
   const t = useT();
   if (rules.length === 0) {
     return (
-      <EmptyNote title={t("console.seasonDetail.noAgeRules")}>
-        {t("console.seasonDetail.anyAgeMayRegister")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.seasonDetail.noAgeRules")}
+        why={t("console.seasonDetail.anyAgeMayRegister")}
+      />
     );
   }
   return (
@@ -534,6 +538,8 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
   const [rollKey, setRollKey] = useState(newIdempotencyKey);
   const target = detail.rolloverTargets.find((x) => x.id === targetId);
   const creating = preview.data?.items.filter((i) => i.action === "create") ?? [];
+  // Athletes on the teams being created; eligible ones get a placement on the new team.
+  const athletesToMove = creating.reduce((n, i) => n + i.athletes, 0);
 
   return (
     <Panel
@@ -668,6 +674,11 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                   target: target?.name ?? "",
                 })}
               </span>
+              {athletesToMove > 0 ? (
+                <span className="block">
+                  {t("console.seasonDetail.athletesWillMove", { count: athletesToMove })}
+                </span>
+              ) : null}
               <span className="type-small block space-y-0.5">
                 {creating.map((i) => (
                   <span key={i.sourceTeamId} className="block">

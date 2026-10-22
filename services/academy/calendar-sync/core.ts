@@ -39,6 +39,7 @@ export interface CalendarSyncRequested {
   reason: "notification" | "manual" | "connected" | "renewal";
 }
 
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
 export const calendarSyncRequested = new Topic<CalendarSyncRequested>("calendar-sync-requested", {
   deliveryGuarantee: "at-least-once",
 });

@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import type { AudiencePreviewInput, CampaignQuery, MarketingReportQuery } from "../marketing";
+import type {
+  AudiencePreviewInput,
+  CampaignQuery,
+  MarketingReportQuery,
+  ReferralQuery,
+} from "../marketing";
 import { useApi } from "./api-context";
 
 /*
@@ -28,6 +33,12 @@ export const marketingKeys = {
   personConsent: (userId: string) => ["marketing", "consent", userId] as const,
   myConsent: ["marketing", "my-consent"] as const,
   sms: ["marketing", "sms-provider"] as const,
+  site: ["marketing", "site"] as const,
+  referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
+  myReferral: ["marketing", "my-referral"] as const,
+  shortLinks: ["marketing", "short-links"] as const,
+  shortLinkScans: (id: string, days?: number) =>
+    ["marketing", "short-link-scans", id, days ?? null] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -171,6 +182,18 @@ export const useSmsProvider = (opts: { enabled?: boolean } = {}) => {
   });
 };
 
+/** The Referrals dashboard (row 15.25): one page of referrals plus programme totals. */
+export const useReferrals = (q?: ReferralQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.referrals(q), queryFn: () => api.referrals(q) });
+};
+
+/** The caller's own invite code and counts (mobile invite screen). */
+export const useMyReferral = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.myReferral, queryFn: () => api.myReferral() });
+};
+
 // --- writes --------------------------------------------------------------------------------------
 
 export const useCreateCampaign = () => useMarketingWrite("createCampaign");
@@ -186,12 +209,44 @@ export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketi
 export const useCreateAutomation = () => useMarketingWrite("createAutomation");
 export const useUpdateAutomation = () => useMarketingWrite("updateAutomation");
 export const useSetAutomationStatus = () => useMarketingWrite("setAutomationStatus");
+/** The academy website draft + what is live (Settings → Website). */
+export const useSiteEditor = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.site,
+    queryFn: () => api.siteEditor(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useSaveSite = () => useMarketingWrite("saveSite");
+export const usePublishSite = () => useMarketingWrite("publishSite");
 export const useUpdateMarketingSettings = () => useMarketingWrite("updateMarketingSettings");
 export const useRecordMarketingConsent = () => useMarketingWrite("recordMarketingConsent");
 export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingConsent");
 export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider");
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
+export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
+
+/** Short links + QR (row 11.7): the academy's links, newest first. */
+export const useShortLinks = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.shortLinks, queryFn: () => api.shortLinks() });
+};
+
+/** Scans per UTC day for one link (PII-free counters). */
+export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, days?: number) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.shortLinkScans(linkId ?? "", days),
+    queryFn: () => api.shortLinkScans(linkId!, days),
+    enabled: !!linkId,
+  });
+};
+
+export const useCreateShortLink = () => useMarketingWrite("createShortLink");
+export const useRevokeShortLink = () => useMarketingWrite("revokeShortLink");
 
 /** CSV export (5.3): a one-shot read, not cached. */
 export const useMarketingReportCsv = () => {

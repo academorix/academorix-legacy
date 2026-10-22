@@ -29,8 +29,16 @@ export interface EnvConfig {
    * and emailed links all use it.
    */
   readonly apiBaseUrl: string;
-  /** The console web app's origin (calendar connect returns here). */
+  /** The console web app's origin (calendar connect returns here): `app.` in production (ADR 0014). */
   readonly consoleUrl: string;
+  /** Where every sign-in screen lives (ADR 0014 §1): reset-password links open here. */
+  readonly authUrl: string;
+  /**
+   * The session cookie's `Domain` (ADR 0014 §4): `academorix.com` in production so `auth.`, `app.`
+   * and every `<slug>.` host share one sign-in. "" = host-only — staging shares the registrable
+   * domain with production until it has its own (§3), so its cookie must never widen.
+   */
+  readonly sessionCookieDomain: string;
   /** The public landing's origin, which serves `/s/<token>` share pages. */
   readonly siteUrl: string;
   /**
@@ -76,28 +84,46 @@ export interface EnvConfig {
   readonly whatsapp: {
     /** The sending number's Phone Number ID (WhatsApp Manager → API setup). */
     readonly phoneNumberId: string;
+    /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
+    readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
     readonly templateName: string;
     /** Languages that template is approved in (the first is the fallback). */
     readonly templateLanguages: readonly string[];
   };
   /**
-   * The host an academy's custom domain points its CNAME at (Settings → Domains, TASKLIST 3.6:
-   * workspaces live under the console's host, custom domains land on the same edge).
+   * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
+   * the Cloudflare for SaaS fallback origin, so custom domains land on the console's edge).
    */
   readonly customDomainTarget: string;
+  /**
+   * The Cloudflare zone holding Custom Hostnames (Cloudflare for SaaS, ADR 0014 §7) — an id,
+   * not a secret. "" = not enabled: domains stop at "DNS verified" and no certificate is ordered.
+   */
+  readonly cloudflareZoneId: string;
+  /**
+   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
+   * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   */
+  readonly sites: { readonly apex: string; readonly domainTarget: string };
+  /**
+   * Server-side ad conversions (row 20.16; marketing `ad-conversions.ts`): the Meta pixel id and
+   * the GA4 measurement id (`G-…`), both public. Pairs: secrets `MetaConversionsApiToken` and
+   * `Ga4MeasurementProtocolSecret`. "" = that provider off.
+   */
+  readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
 /**
  * Google sign-in OAuth client ids (public), per environment: staging from GCP project
- * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix (not
- * created yet). Pair: secret `GoogleClientSecret` (set per environment).
+ * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix
+ * ("Academorix Sign-in (production)", 2026-10-14). Pair: secret `GoogleClientSecret` (set per environment).
  */
 const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
-  production: "79045770069-i5h8e6vvmjcogr8rfaumaas7mumhpcqr.apps.googleusercontent.com",
+  production: "526761810384-4mj3c8hu95t0hav056dv2imd3f2d1jn9.apps.googleusercontent.com",
 } as const;
 /**
  * The Android app's release signing certificate SHA-256 fingerprint (public: EAS → Credentials →
@@ -160,6 +186,8 @@ const STRIPE_PUBLISHABLE_KEY = {
  * WhatsApp Business Account and its number are approved; "" keeps WhatsApp "not configured".
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
+/** The WhatsApp Business Account ids (public); "" = template sync off. */
+const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "", production: "" } as const;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
 const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
 
@@ -168,20 +196,51 @@ const PERSON_REGISTRY_ENABLED = false;
 
 /** CNAME target of academy custom domains, per environment (Settings → Domains). */
 const CUSTOM_DOMAIN_TARGET = {
-  local: "domains.console.academorix.test",
-  staging: "domains.staging.console.academorix.com",
-  production: "domains.console.academorix.com",
+  local: "tenants.academorix.test",
+  // ADR 0014 §3: staging moves to its own domain (academorix.dev) once the owner buys it.
+  staging: "tenants.staging.academorix.com",
+  production: "tenants.academorix.com",
+} as const;
+
+/** The academorix.com zone id per environment (owner fills it once Cloudflare for SaaS is on). */
+const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
+
+/**
+ * Academy website hosts (ADR-0021). The apex is the owner's host decision (row 3.14) — "" until
+ * then, so only verified website custom domains resolve outside local.
+ */
+const SITES = {
+  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
+  staging: { apex: "", domainTarget: "" },
+  production: { apex: "", domainTarget: "" },
+} as const;
+
+/** Landing ad accounts (owner fills them; the same ids as the landing's NEXT_PUBLIC_ values). */
+const AD_CONVERSIONS = {
+  staging: { metaPixelId: "", ga4MeasurementId: "" },
+  production: { metaPixelId: "", ga4MeasurementId: "" },
 } as const;
 
 const ORIGINS = {
-  local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
+  local: {
+    consoleUrl: "http://localhost:3200",
+    authUrl: "http://localhost:3200",
+    siteUrl: "http://localhost:3000",
+    sessionCookieDomain: "",
+  },
+  // ADR 0014 §3: staging keeps today's hosts until it has its own domain (academorix.dev).
   staging: {
     consoleUrl: "https://staging.console.academorix.com",
+    authUrl: "https://staging.console.academorix.com",
     siteUrl: "https://staging.academorix.com",
+    sessionCookieDomain: "",
   },
+  // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
   production: {
-    consoleUrl: "https://console.academorix.com",
+    consoleUrl: "https://app.academorix.com",
+    authUrl: "https://auth.academorix.com",
     siteUrl: "https://academorix.com",
+    sessionCookieDomain: "academorix.com",
   },
 } as const;
 
@@ -219,6 +278,8 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     name,
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
+    authUrl: origins.authUrl,
+    sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: sandbox ? "localhost" : "academorix.com",
     passkeyNativeOrigins: [
@@ -256,10 +317,19 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       phoneNumberId: sandbox
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      businessAccountId: sandbox
+        ? ""
+        : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
+    cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
+    sites: SITES[name === "test" ? "local" : name],
+    // Never from a developer machine or a test run.
+    adConversions: sandbox
+      ? { metaPixelId: "", ga4MeasurementId: "" }
+      : AD_CONVERSIONS[name === "production" ? "production" : "staging"],
   };
 }
 

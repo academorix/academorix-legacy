@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { info } from "encore.dev/log";
 import {
   attendance,
@@ -7,12 +7,14 @@ import {
   finance,
   frontdesk,
   people,
+  safety,
   scheduling,
   tenancy,
 } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
+import { getOrm } from "./orm";
 import {
   DEMO_RESOURCES,
   DEMO_TEAM_RESOURCE,
@@ -42,6 +44,13 @@ import {
  * The seed also calls people.syncTeam / scheduling.syncTeam directly after each team: Pub/Sub
  * is asynchronous and the athletes created next must find their team immediately. Both are
  * idempotent upserts, so the team-changed delivery that follows is a no-op.
+ *
+ * Re-runnable over a half-built academy (tenancy/dev-seed.ts DEMO_SEEDED_FLAG): the services'
+ * idempotency keys live in a per-instance cache that an instance restart empties, so every step
+ * first looks at what is there — staff and seasons by name, athletes by name + birth date,
+ * sessions by team + start, trial slots by team, the award template by kind — and only adds
+ * what is missing. Finance writes keep durable keys; a replay refused as a "different request"
+ * (a date in it moved on) means the record exists.
  */
 
 export interface DemoWorldResult {
@@ -60,7 +69,26 @@ export interface DemoWorldResult {
   /** Front-desk arrivals recorded today. */
   arrivals: number;
   skipped: string[];
+  /** Steps that threw (in `skipped` too). Zero marks the academy finished. */
+  failed: number;
 }
+
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errCode = (e: unknown) => (e as { code?: unknown } | null)?.code;
+
+/** A write refused because an earlier (interrupted) run already made it. */
+export function alreadyDone(e: unknown): boolean {
+  return (
+    errCode(e) === "already_exists" ||
+    /used for a different request|already invited/i.test(errText(e))
+  );
+}
+
+/** Await a write; one an earlier run already made counts as done. */
+const replayed = (p: Promise<unknown>): Promise<unknown> =>
+  p.catch((e: unknown) => {
+    if (!alreadyDone(e)) throw e;
+  });
 
 const ZONE = "Asia/Dubai";
 
@@ -97,6 +125,8 @@ export async function seedDemoWorld(opts: {
   /** demo-world user key → real user id */
   userIds: Map<string, string>;
   emails: Map<string, string>;
+  /** Seed the coaches' credentials here (bare POST /dev/seed); see SeedDemoTenancyOptions. */
+  coachCredentials?: boolean;
 }): Promise<DemoWorldResult> {
   const { world, tenantId, seeder, scopeIds, userIds } = opts;
   const as = { authData: seeder };
@@ -112,8 +142,34 @@ export async function seedDemoWorld(opts: {
     registers: 0,
     arrivals: 0,
     skipped: [],
+    failed: 0,
   };
   const key = (...p: string[]) => `seed-${tenantId}-${p.join("-")}`.slice(0, 128);
+  const fail = (what: string, e: unknown) => {
+    out.failed++;
+    out.skipped.push(`${what}: ${errText(e)}`);
+  };
+
+  // What an earlier, interrupted run left in tenancy's own tables (empty on a new academy).
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const named = (table: "structure_staff" | "structure_seasons", idCol: string) =>
+    getOrm().then((orm) =>
+      withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ id: string; name: string }[]>(
+          `SELECT ${idCol}::text AS id, profile->>'name' AS name FROM ${table} WHERE tenant_id = ?::uuid`,
+          [tenantUuid],
+        ),
+      ),
+    );
+  const staffByName = new Map(
+    (await named("structure_staff", "staff_id")).map((r) => [r.name, toPublicId("staff", r.id)]),
+  );
+  const seasonByName = new Map(
+    (await named("structure_seasons", "season_id")).map((r) => [
+      r.name,
+      toPublicId("season", r.id),
+    ]),
+  );
 
   // 1. Staff → staff-changed.
   const staffIds = new Map<string, string>();
@@ -121,6 +177,7 @@ export async function seedDemoWorld(opts: {
     const userId = userIds.get(s.userId) ?? null;
     const r = await tenancy.saveStaff(
       {
+        staffId: staffByName.get(s.displayName) ?? null,
         userId,
         name: s.displayName,
         title: STAFF_TITLES[s.title] ?? s.title,
@@ -138,6 +195,7 @@ export async function seedDemoWorld(opts: {
   for (const s of world.seasons) {
     const r = await tenancy.saveSeason(
       {
+        id: seasonByName.get(s.name) ?? null,
         name: s.name,
         status: SEASON_STATUS.has(s.status) ? s.status : "active",
         startsOn: s.startsOn,
@@ -267,15 +325,30 @@ export async function seedDemoWorld(opts: {
 
   const guardianIdentity = (seedUserId: string) => {
     const u = world.users.find((x) => x.id === seedUserId);
+    // Spec 050 Requirement 13.1: every guardian has a real name — a link to an unknown user is a
+    // seed bug, not a "Guardian" placeholder.
+    if (!u?.firstName || !u.lastName)
+      throw new Error(`demo world: guardian ${seedUserId} has no first and last name`);
     return {
-      firstName: u?.firstName ?? "Guardian",
-      lastName: u?.lastName ?? "",
+      firstName: u.firstName,
+      lastName: u.lastName,
       email: opts.emails.get(seedUserId) ?? "",
       phone: u?.phone ?? null,
     };
   };
 
   // 5. Athletes with guardians, consents, placement and first membership → athlete-registered.
+  const athleteIds = new Map<string, string>();
+  for (let cursor: string | undefined; ;) {
+    const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
+    for (const r of page.items)
+      athleteIds.set(
+        `${r.athlete.firstName}|${r.athlete.lastName}|${r.athlete.dateOfBirth}`,
+        r.athlete.id,
+      );
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
   for (const x of world.athletes) {
     const links = world.guardians
       .filter((g) => g.athleteId === x.id && userIds.has(g.userId))
@@ -292,6 +365,16 @@ export async function seedDemoWorld(opts: {
     const payer = m ? links.findIndex((g) => g.userId === m.payerUserId) : -1;
     const planId = m ? planIds.get(m.planId)?.id : undefined;
     try {
+      const loginUserId = login ? userIds.get(login) : undefined;
+      const have = athleteIds.get(`${x.firstName}|${x.lastName}|${x.dateOfBirth}`);
+      if (have) {
+        out.athletes++;
+        if (loginUserId) {
+          await replayed(people.linkAthleteLogin({ athleteId: have, userId: loginUserId }, as));
+          out.athleteLogins++;
+        }
+        continue;
+      }
       const created = await people.createAthlete(
         {
           idempotencyKey: key("athlete", x.id),
@@ -327,13 +410,30 @@ export async function seedDemoWorld(opts: {
         as,
       );
       out.athletes++;
-      const loginUserId = login ? userIds.get(login) : undefined;
       if (loginUserId) {
         await people.linkAthleteLogin({ athleteId: created.athlete.id, userId: loginUserId }, as);
         out.athleteLogins++;
       }
     } catch (e) {
-      out.skipped.push(`athlete ${x.firstName}: ${e instanceof Error ? e.message : String(e)}`);
+      fail(`athlete ${x.firstName}`, e);
+    }
+  }
+
+  // 5a. Demo families have claimed their invites (spec 052): a staff-typed guardian link waits
+  //     in pending_claim until the guardian accepts, and only an active link reads the child.
+  for (const userId of new Set(
+    world.guardians.map((g) => userIds.get(g.userId)).filter((u): u is string => Boolean(u)),
+  )) {
+    const family = { authData: authAs({ tenantID: tenantId, userID: userId, grants: [] }) };
+    try {
+      const { invites } = await people.myFamilyInvites(family);
+      for (const inv of invites.filter((i) => i.tenantId === tenantId))
+        await people.acceptFamilyInvite(
+          { idempotencyKey: key("accept", inv.inviteId), id: inv.inviteId },
+          family,
+        );
+    } catch (e) {
+      fail(`family invite ${userId}`, e);
     }
   }
 
@@ -363,7 +463,7 @@ export async function seedDemoWorld(opts: {
       resourceIds.set(r.key, saved.id);
     }
   } catch (e) {
-    out.skipped.push(`resources: ${e instanceof Error ? e.message : String(e)}`);
+    fail("resources", e);
   }
   const spaceOf = (seedTeamId: string) => {
     const k = DEMO_TEAM_RESOURCE[seedTeamId];
@@ -380,11 +480,26 @@ export async function seedDemoWorld(opts: {
   // 6. Upcoming sessions (the next three weeks) → session-changed.
   const now = Date.now();
   const horizon = now + 21 * 86_400_000;
+  const existing = (
+    await scheduling.events(
+      {
+        from: new Date(now - 2 * 3_600_000).toISOString(),
+        to: new Date(horizon + 86_400_000).toISOString(),
+        view: "coach",
+      },
+      as,
+    )
+  ).items.map((x) => x.event);
+  const planned = new Set(existing.map((e) => `${e.teamId}|${Date.parse(e.startsAt)}`));
   for (const ev of world.events) {
     const at = Date.parse(ev.startsAt);
     const teamId = teamIds.get(ev.teamId);
     if (!teamId || ev.status === "cancelled" || at <= now || at > horizon) continue;
     if (at < soonEnd && Date.parse(ev.endsAt) > soon.getTime()) continue;
+    if (planned.has(`${teamId}|${at}`)) {
+      out.sessions++;
+      continue;
+    }
     const coaches = world.assignments
       .filter((a) => a.teamId === ev.teamId && a.endedOn === null && staffIds.has(a.staffId))
       .map((a) => staffIds.get(a.staffId)!);
@@ -414,7 +529,7 @@ export async function seedDemoWorld(opts: {
       );
       out.sessions++;
     } catch (e) {
-      out.skipped.push(`session ${ev.id}: ${e instanceof Error ? e.message : String(e)}`);
+      fail(`session ${ev.id}`, e);
     }
   }
   // 6b. Today: a session starting in about 20 minutes for the U10s (Omar) and Lina's swim
@@ -429,17 +544,31 @@ export async function seedDemoWorld(opts: {
     );
     const coachStaffId = head ? staffIds.get(head.staffId) : undefined;
     if (!teamId || !coachStaffId) continue;
+    const title = demoEventTitle(
+      world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad", sportKey: "generic" },
+      "training",
+      null,
+    );
+    // An interrupted run's "today" session (it started ~20 minutes after that run) is reused
+    // while it still runs; a regular session days ahead never matches.
+    const today = existing.find((e) => {
+      const at = Date.parse(e.startsAt);
+      return (
+        e.teamId === teamId && e.title === title && at > now - 3_600_000 && at <= now + 1_800_000
+      );
+    });
+    if (today) {
+      todayIds.set(seedTeamId, today.id);
+      out.todaySessions++;
+      continue;
+    }
     try {
       const r = await scheduling.createSessions(
         {
           idempotencyKey: key("today", seedTeamId),
           teamId,
           kind: "training",
-          title: demoEventTitle(
-            world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad" },
-            "training",
-            null,
-          ),
+          title,
           startLocal: localOf(soon.toISOString()),
           durationMinutes: 60,
           resourceIds: spaceOf(seedTeamId),
@@ -463,7 +592,7 @@ export async function seedDemoWorld(opts: {
         out.todaySessions++;
       }
     } catch (e) {
-      out.skipped.push(`today ${seedTeamId}: ${e instanceof Error ? e.message : String(e)}`);
+      fail(`today ${seedTeamId}`, e);
     }
   }
 
@@ -538,7 +667,9 @@ export async function seedDemoWorld(opts: {
       );
       out.registers++;
     } catch (e) {
-      out.skipped.push(`register ${seedTeamId}: ${e instanceof Error ? e.message : String(e)}`);
+      // `aborted`: the register moved past version 0 — an earlier run saved it.
+      if (errCode(e) === "aborted") out.registers++;
+      else fail(`register ${seedTeamId}`, e);
     }
   }
 
@@ -579,7 +710,7 @@ export async function seedDemoWorld(opts: {
         out.arrivals += arrived.length;
       }
     } catch (e) {
-      out.skipped.push(`front desk: ${e instanceof Error ? e.message : String(e)}`);
+      fail("front desk", e);
     }
   }
 
@@ -590,10 +721,22 @@ export async function seedDemoWorld(opts: {
     ["Yusuf", "Rahman", "male", "Aisha"],
     ["Mila", "Kovac", "female", "Ivana"],
   ] as const;
+  let trialTeams: Set<string>;
+  try {
+    trialTeams = new Set(
+      (await people.trialBoard(as)).slots
+        .filter((x) => Date.parse(x.startsAt) > now)
+        .map((x) => x.teamId),
+    );
+  } catch (e) {
+    fail("trials", e);
+    trialTeams = new Set(teamIds.values());
+  }
   for (const t of world.teams) {
     const teamId = teamIds.get(t.id);
     const season = world.seasons.find((s) => s.id === t.seasonId);
     if (!teamId || t.status === "archived" || season?.status !== "active") continue;
+    if (trialTeams.has(teamId)) continue;
     try {
       const slot = await people.createTrialSlot(
         {
@@ -628,32 +771,34 @@ export async function seedDemoWorld(opts: {
           as,
         );
     } catch (e) {
-      out.skipped.push(`trial ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
+      fail(`trial ${t.id}`, e);
     }
   }
 
   // 8. Development: an academy award template (the awards screens and the certificate). It
   //    needs no read model, so it is safe before people's events have reached development.
   try {
-    await development.saveAwardTemplate(
-      {
-        idempotencyKey: key("award-template", "player-of-month"),
-        kind: "player_of_month",
-        name: "Player of the Month",
-        description: "The coaches' pick for effort, attitude and progress this month.",
-        sportKey: null,
-        levels: [],
-        oncePerPeriod: true,
-        certificate: {
-          title: "Player of the Month",
-          body: "Awarded to {name} by {academy} for outstanding effort and progress.",
-          accent: "gold",
+    const { templates } = await development.awardTemplates(as);
+    if (!templates.some((x) => x.kind === "player_of_month"))
+      await development.saveAwardTemplate(
+        {
+          idempotencyKey: key("award-template", "player-of-month"),
+          kind: "player_of_month",
+          name: "Player of the Month",
+          description: "The coaches' pick for effort, attitude and progress this month.",
+          sportKey: null,
+          levels: [],
+          oncePerPeriod: true,
+          certificate: {
+            title: "Player of the Month",
+            body: "Awarded to {name} by {academy} for outstanding effort and progress.",
+            accent: "gold",
+          },
         },
-      },
-      as,
-    );
+        as,
+      );
   } catch (e) {
-    out.skipped.push(`award template: ${e instanceof Error ? e.message : String(e)}`);
+    fail("award template", e);
   }
 
   // 9. Finance: categories, a VAT-registered vendor, a submitted bill, a monthly rent template
@@ -690,68 +835,115 @@ export async function seedDemoWorld(opts: {
         as,
       );
       const today = new Date().toISOString().slice(0, 10);
-      await finance.submitExpense(
-        {
-          idempotencyKey: key("fin-expense", "cones"),
-          branchScopeId: branch,
-          categoryId: kit.id,
-          payee: { kind: "vendor", vendorId: vendor.id },
-          description: "Training cones and bibs",
-          incurredOn: today,
-          totalMinor: 8_400,
-          vatRateBps: 500,
-          receipt: null,
-        },
-        as,
-      );
-      const twoMonthsAgo = new Date(Date.now() - 62 * 86_400_000).toISOString().slice(0, 10);
-      await finance.saveRecurringExpense(
-        {
-          idempotencyKey: key("fin-recurring", "rent"),
-          branchScopeId: branch,
-          categoryId: rent.id,
-          payee: { kind: "vendor", vendorId: vendor.id },
-          description: "Pitch lease",
-          totalMinor: 1_050_000,
-          vatRateBps: 500,
-          cadence: "monthly",
-          startsOn: twoMonthsAgo,
-          endsOn: null,
-        },
-        as,
-      );
-      if (coachStaffId) {
-        await finance.savePayProfile(
+      await replayed(
+        finance.submitExpense(
           {
-            idempotencyKey: key("fin-profile", coachStaffId),
-            staffId: coachStaffId,
+            idempotencyKey: key("fin-expense", "cones"),
             branchScopeId: branch,
-            startsOn: "2025-01-01",
-            endsOn: null,
-            salaryMonthlyMinor: 1_200_000,
-            allowances: [{ label: "Transport", monthlyMinor: 50_000 }],
-            perSessionMinor: 0,
-            perMatchMinor: null,
-            assistantRateBps: 10_000,
-            commissionBps: 0,
-            bank: {
-              bankName: "Emirates NBD",
-              accountName: coach!.displayName,
-              iban: "AE070331234567890123456",
-              routingCode: "302620122",
-            },
-            wpsPersonId: "10020030040050",
+            categoryId: kit.id,
+            payee: { kind: "vendor", vendorId: vendor.id },
+            description: "Training cones and bibs",
+            incurredOn: today,
+            totalMinor: 8_400,
+            vatRateBps: 500,
+            receipt: null,
           },
           as,
-        );
-        await finance.preparePayRun(
-          { idempotencyKey: key("fin-run", today.slice(0, 7)), month: today.slice(0, 7) },
+        ),
+      );
+      const twoMonthsAgo = new Date(Date.now() - 62 * 86_400_000).toISOString().slice(0, 10);
+      await replayed(
+        finance.saveRecurringExpense(
+          {
+            idempotencyKey: key("fin-recurring", "rent"),
+            branchScopeId: branch,
+            categoryId: rent.id,
+            payee: { kind: "vendor", vendorId: vendor.id },
+            description: "Pitch lease",
+            totalMinor: 1_050_000,
+            vatRateBps: 500,
+            cadence: "monthly",
+            startsOn: twoMonthsAgo,
+            endsOn: null,
+          },
           as,
+        ),
+      );
+      if (coachStaffId) {
+        await replayed(
+          finance.savePayProfile(
+            {
+              idempotencyKey: key("fin-profile", coachStaffId),
+              staffId: coachStaffId,
+              branchScopeId: branch,
+              startsOn: "2025-01-01",
+              endsOn: null,
+              salaryMonthlyMinor: 1_200_000,
+              allowances: [{ label: "Transport", monthlyMinor: 50_000 }],
+              perSessionMinor: 0,
+              perMatchMinor: null,
+              assistantRateBps: 10_000,
+              commissionBps: 0,
+              bank: {
+                bankName: "Emirates NBD",
+                accountName: coach!.displayName,
+                iban: "AE070331234567890123456",
+                routingCode: "302620122",
+              },
+              wpsPersonId: "10020030040050",
+            },
+            as,
+          ),
+        );
+        await replayed(
+          finance.preparePayRun(
+            { idempotencyKey: key("fin-run", today.slice(0, 7)), month: today.slice(0, 7) },
+            as,
+          ),
         );
       }
     }
   } catch (e) {
-    out.skipped.push(`finance: ${e instanceof Error ? e.message : String(e)}`);
+    fail("finance", e);
+  }
+
+  // 10. Coaches' working-with-children credentials (background check, licence, first aid): the
+  //     staff-clearance gate refuses to assign a coach without them, so the local world (and
+  //     the e2e suites on it) would have no assignable coach. Off in the full demo run, where
+  //     the care area seeds them (with one expiring and one lapsed) and skips coaches that have any.
+  const today = new Date();
+  const day = (offset: number) =>
+    new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const coaches = opts.coachCredentials
+    ? world.staff.filter((x) => ["head_coach", "coach"].includes(x.title))
+    : [];
+  for (const s of coaches) {
+    const staffId = staffIds.get(s.id);
+    if (!staffId) continue;
+    for (const [kind, issuer] of [
+      ["background_check", "Dubai Police — Good Conduct"],
+      ["licence", "UAE FA Grassroots C"],
+      ["first_aid", "Red Crescent First Aid"],
+    ] as const) {
+      try {
+        await safety.saveCredential(
+          {
+            idempotencyKey: key("cred", staffId, kind),
+            staffId,
+            kind,
+            issuer,
+            referenceLast4: "0000",
+            issuedOn: day(-300),
+            expiresOn: day(400),
+          },
+          as,
+        );
+      } catch (e) {
+        out.skipped.push(
+          `credential ${s.displayName} ${kind}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    }
   }
 
   if (out.skipped.length)

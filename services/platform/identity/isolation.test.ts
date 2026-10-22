@@ -118,6 +118,38 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     expect(a.activeScopePath).toBeNull();
   });
 
+  it("X-Tenant-Hint (ADR 0014 §5): a member's hint wins per request; a foreign one falls back", async () => {
+    const C = await provision("c");
+    await identity.addMembership({
+      userId: user.userId,
+      tenantId: C.tenantId,
+      personas: ["family"],
+    });
+    const bearer = `Bearer ${token}`;
+    // Session default (A, from switch-tenant above) when the hint is absent or malformed.
+    expect((await resolveAuth({ authorization: bearer })).tenantID).toBe(A.tenantId);
+    expect((await resolveAuth({ authorization: bearer, tenantHint: "nope" })).tenantID).toBe(
+      A.tenantId,
+    );
+    // Two tabs: the hint of a tenant the caller belongs to is used for that request only.
+    const tabC = await resolveAuth({ authorization: bearer, tenantHint: C.tenantId });
+    expect(tabC.tenantID).toBe(C.tenantId);
+    expect(tabC.grantedPaths).not.toContain(A.rootPath);
+    expect((await resolveAuth({ authorization: bearer })).tenantID).toBe(A.tenantId);
+    // Foreign or unknown tenant: never entered, so its rows answer not_found under A's RLS.
+    for (const foreign of [B.tenantId, newPublicId("tenant")]) {
+      const a = await resolveAuth({ authorization: bearer, tenantHint: foreign });
+      expect(a.tenantID).toBe(A.tenantId);
+      expect(a.grantedPaths).not.toContain(B.rootPath);
+    }
+    await expect(
+      identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: B.tenantId },
+        { authData: await resolveAuth({ authorization: bearer, tenantHint: B.tenantId }) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("bad credentials are unauthenticated", async () => {
     await expect(resolveAuth({ authorization: "Bearer not-a-token" })).rejects.toMatchObject({
       code: "unauthenticated",
@@ -145,6 +177,39 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
       .getConnection()
       .execute("SELECT count(*)::int AS n FROM memberships");
     expect(bare[0]?.n).toBe(0);
+  });
+
+  it("staff persona (spec 054 D1): from the active tenant's grants only; dsl alone gets none", async () => {
+    const inA = await identity.me({
+      authData: authAs({
+        tenantID: A.tenantId,
+        userID: user.userId,
+        grants: [grant("front_desk", A.rootPath)],
+      }),
+    });
+    expect(inA.personas).toEqual(["family", "staff"]);
+
+    const dslOnly = await identity.me({
+      authData: authAs({
+        tenantID: A.tenantId,
+        userID: user.userId,
+        grants: [grant("dsl", A.rootPath)],
+      }),
+    });
+    expect(dslOnly.personas).toEqual(["family"]);
+
+    // A's front-desk role never carries into B, where the caller holds nothing and is no member.
+    const inB = await identity.me({
+      authData: authAs({ tenantID: B.tenantId, userID: user.userId, grants: [] }),
+    });
+    expect(inB.personas).toEqual([]);
+    expect(inB.personas).not.toContain("staff");
+
+    // Never written to the membership row.
+    const rows = await identity.myMemberships({
+      authData: authAs({ tenantID: A.tenantId, userID: user.userId }),
+    });
+    expect(rows.memberships.flatMap((m) => m.personas)).not.toContain("staff");
   });
 
   it("myMemberships: a stranger sees none of this user's memberships", async () => {

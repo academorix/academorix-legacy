@@ -179,7 +179,7 @@ export const STRINGS: Record<string, string> = {
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
     "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل تظهر السجل الذي جاءت منه، وشخص يقرر ما يحدث لاحقاً.",
-  "Academorix AI · On every plan": "Academorix AI · على كل خطة",
+  "Academorix AI · Beta · On every plan": "Academorix AI · نسخة تجريبية · على كل خطة",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
     "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر Academorix، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
   "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
@@ -225,20 +225,21 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep usage predictable.":
     "يبقى Academorix AI متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
   "Off until an owner or admin switches it on": "متوقف حتى يفعّله مالك أو مدير",
-  "An optional monthly allowance per academy": "بدل شهري اختياري لكل أكاديمية",
+  "Monthly AI credits by plan, and an optional lower cap per academy":
+    "رصيد شهري من نقاط الذكاء الاصطناعي حسب الخطة، وحدّ أدنى اختياري لكل أكاديمية",
   "Up to 20 requests a minute per person": "حتى 20 طلباً في الدقيقة لكل شخص",
   "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
     "هذه تسري في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية إيقاف الذكاء الاصطناعي في أي وقت، ويستمر كل شيء آخر في العمل.",
-  "Processed in the EU; AI providers listed as sub-processors":
-    "تُعالج في الاتحاد الأوروبي؛ مزوّدو الذكاء الاصطناعي مُدرَجون كمعالِجين فرعيين",
+  "AI inference runs in the EU; AI providers listed as sub-processors":
+    "معالجة الذكاء الاصطناعي تتم في الاتحاد الأوروبي؛ مزوّدو الذكاء الاصطناعي مُدرَجون كمعالِجين فرعيين",
   "Not used to train AI models": "لا تُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Every use recorded in the audit log, with counts and never the text":
     "كل استخدام يُسجَّل في سجل التدقيق، بعدد واستخدامات وليس بالنص أبداً",
   "What owners, coaches and families ask us most about Academorix AI.":
     "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن Academorix AI.",
   "Is Academorix AI available now?": "هل Academorix AI متاح الآن؟",
-  "Yes. It is in the console and the apps today. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
-    "نعم. موجود في لوحة التحكم والتطبيقات اليوم. المالك أو المدير يفعّله في إعدادات الأكاديمية، ويبقى متوقفاً حتى يفعلوه.",
+  "Yes, as a beta. It is in the console and the apps today, and we are still improving it. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
+    "نعم، كنسخة تجريبية. موجود في لوحة التحكم والتطبيقات اليوم، وما زلنا نطوّره. المالك أو المدير يفعّله في إعدادات الأكاديمية، ويبقى متوقفاً حتى يفعلوه.",
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":
     "لا. لا يختار طفلاً ولا يقيّمه ولا يصنّفه من تلقاء نفسه أبداً. يصوّت مسوّدات ويقترح، ويعرض مصادره، والمدرّب أو المالك يقرّر.",
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.":
@@ -253,8 +254,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
     "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من Academorix يستمر في العمل كما كان.",
   "Which plans include it?": "ما الخطط التي تشمله؟",
-  "Every plan: Starter, Pro, Business and Enterprise, and the free trial. An academy can set a monthly allowance to keep usage in check.":
-    "كل خطة: المبتدئة والاحترافية والأعمال والمؤسسات، والتجربة المجانية. ويمكن للأكاديمية تحديد بدل شهري للسيطرة على الاستخدام.",
+  "Every plan, with monthly AI credits: Starter 100, Pro 500, Business 2,000 and Enterprise unlimited. The free trial gets Pro's credits. One credit is one answer, and an academy can set a lower monthly cap.":
+    "كل خطة، مع رصيد شهري من نقاط الذكاء الاصطناعي: المبتدئة 100، والاحترافية 500، والأعمال 2,000، والمؤسسات بلا حدود. تحصل التجربة المجانية على رصيد الخطة الاحترافية. النقطة الواحدة تساوي إجابة واحدة، ويمكن للأكاديمية تحديد سقف شهري أقل.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "سبعة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل تظهر مصدرها ويراجعها شخص.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":
@@ -277,7 +278,8 @@ export const STRINGS: Record<string, string> = {
   "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
     "سؤال عن السجل على الشاشة، مجاب من ذلك السجل، أو إشارة إلى أين تنظر في التطبيق.",
   Everyone: "الجميع",
-  "Every output is a draft labelled as AI-generated.": "كل مخرج مسوّدة موسومة كمنتج ذكاء اصطناعي.",
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.":
+    "Academorix AI في مرحلة تجريبية. كل مخرج مسوّدة موسومة كمنتج ذكاء اصطناعي، ومعالجة الذكاء الاصطناعي تتم في الاتحاد الأوروبي.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

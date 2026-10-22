@@ -7,12 +7,13 @@ import {
   useRevokePickupPerson,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Button, PressableFeedback, Spinner, useToast } from "heroui-native";
+import { Button, PressableFeedback, Spinner } from "heroui-native";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { useNow } from "@/components/coach/use-now";
 import { Callout } from "@/components/safety/callout";
 import {
@@ -98,6 +99,7 @@ export default function PickupScreen() {
                   </Text>
                 )}
                 <Button
+                  testID="pickup.issueSelf"
                   variant="secondary"
                   isDisabled={issue.isPending}
                   onPress={() => issueFor(null, null)}
@@ -205,6 +207,7 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
   return (
     <Card className="gap-3">
       <PressableFeedback
+        testID={`pickup.code.${code.code}`}
         accessibilityRole="button"
         accessibilityLabel={t("mobile.safety.pickup.codeLabel", {
           isSelf: isSelf ? "yes" : "no",
@@ -229,6 +232,7 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
         </View>
       </PressableFeedback>
       <Button
+        testID={`pickup.cancel.${code.code}`}
         size="sm"
         variant="danger-soft"
         isDisabled={cancel.isPending}
@@ -314,7 +318,7 @@ function PersonCard({
   return (
     <Card className="gap-3">
       <View className="flex-row items-start gap-3">
-        <Avatar firstName={firstName} lastName={lastName} seed={p.id} />
+        <Avatar role="guardian" firstName={firstName} lastName={lastName} seed={p.id} />
         <View className="flex-1 gap-1">
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">
@@ -340,6 +344,7 @@ function PersonCard({
         <View className="flex-row gap-2">
           {p.state === "active" ? (
             <Button
+              testID={`pickup.issue.${p.id}`}
               size="sm"
               variant="secondary"
               className="flex-1"

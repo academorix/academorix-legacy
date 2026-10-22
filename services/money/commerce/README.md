@@ -13,6 +13,19 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 - **Every transaction balances** (Σ = 0, one currency, ≥ 2 entries): checked with the domain's
   `assertBalanced` and again by a deferred constraint trigger at COMMIT. The ledger tables are
   append-only by trigger; a mistake is reversed by a new posting (e.g. voiding an invoice).
+- **Session units are a second ledger** (spec 058, ADR 0020, migration 12): `entitlement_grants`
+  / `entitlement_txns` / `entitlement_entries` move units between per-grant buckets; balances are
+  `SUM`s, each txn sums to zero and no bucket but `issued` goes negative (deferred trigger at
+  COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
+  `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
+  quoted terms on a booking.
+- **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
+  `session_pack` order line into a credit lot inside the payment's transaction
+  (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts
+  (`allowance:<membership>:<cycleStart>`). Scheduling calls the internal
+  `POST /internal/commerce/funding/{quote,reserve,confirm,release}`: reserve takes an advisory
+  lock on (tenant, athlete) and the athlete's grant rows `FOR UPDATE`, so the last unit is spent
+  once; a hold nobody confirms is expired by the `commerce-funding-holds` cron (every minute).
 - **One transaction per financial operation** (`op.ts` `writeOp`): the ledger posting, the record
   change, the durable idempotency row (`financial_idempotency`, keyed on tenant + op +
   Idempotency-Key; a key reused for another request is refused) and the staged audit event
@@ -22,6 +35,19 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   over the threshold (default AED 500) or requested by a family they wait for a second person
   (four eyes: never the staff requester). Processing issues a credit note reversing revenue + VAT at
   the invoice's effective rate.
+- **Regional plan prices** (row 20.18, `region-price.ts`, migration 10): a membership plan may carry
+  `regionPrices` (one per commercial region `reg_…`, in that region's currency). A registration
+  takes the price of the branch's region (tenancy's `invoicingEntity` returns `regionId`) only when
+  its currency is the invoice's; otherwise, and for an unlisted region, the base price applies.
+- **FX for reporting** (decision D-2, rows 2.48 / 2.73, `fx.ts`, migrations 17–18): every invoice,
+  payment and processed refund freezes one `fx_conversions` row (append-only) into the academy's
+  reporting currency (`reportingCurrency` setting; null = `currency`). A card payment takes Stripe's
+  balance-transaction rate when Stripe settled into that currency; cash, transfer, manual, refunds
+  and open invoices take the ECB daily reference rate, fetched at most once a day into the global
+  `fx_rates` (GCC currencies through their USD peg; KWD has no rate and stays unconverted). The
+  `invoice-changed` / `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports
+  sum them without ever recomputing a historic row; money with no frozen rate is listed apart, in
+  its own currency.
 
 ## Endpoints
 
@@ -44,6 +70,7 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `upsertPlan`                                                                        | POST               | `/commerce/admin/plans`                                  | discounts.manage                                                                                          |
 | `quoteOrder` / `createOrderEndpoint`                                                | POST               | `/commerce/admin/orders[/quote]`                         | orders.manage at the scope                                                                                |
 | `adminOrders` / `adminOrder`                                                        | GET                | `/commerce/admin/orders[/:id]`                           | orders.manage; withScope                                                                                  |
+| `searchCommerce`                                                                    | GET                | `/commerce/search?q=`                                    | finance.manage (invoices) / orders.manage (orders), by number; empty without either; withScope           |
 | `transitionOrders`                                                                  | POST               | `/commerce/admin/orders/transition`                      | orders.manage (bulk)                                                                                      |
 | `recordDeskPayment` (internal: via frontdesk `takeTillPayment`, open till required)   | POST               | `/commerce/admin/orders/:id/desk-payment`                | payments.record_desk                                                                                      |
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
@@ -110,12 +137,23 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `w
 `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
+Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
+`attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
+applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
+cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
+cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
 
 ## Crons
 
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
-`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
+`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
+account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
+transit, plus unbooked payouts and intents / card refunds with no posting; one
+`reconciliation_runs` row per day × currency; drift ≠ 0 is audited (`connect.drift_detected`) and
+logged as `commerce.reconcile_drift`; `GET …/connect/balance` shows `lastReconciledAt` /
+`driftMinor`).
 
 ## Stripe
 
@@ -127,17 +165,25 @@ accepted (a live key is refused); with no key in local / test a fake provider an
 `re_…`: a refund made in the Stripe dashboard is recorded as a processed `provider` refund (credit
 note + posting, `requested_by_user_id` null); a failed / cancelled one is reversed and marked
 `failed`; our own refunds (metadata `refund_id`) are never posted twice.
-The tenant comes from the intent's own metadata or the `provider_refs` map.
-Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
-SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
-expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Academorix Pay (ADR 0006, D6): one
-Express account per academy (`connect_accounts`), hosted onboarding links, status refreshed from
-Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint). Once the account
-has `charges_enabled`, card payments are destination charges on it with Academorix's
-`application_fee_amount` (`ACADEMORIX_PAY_FEE_BPS`, stored on `payment_intents`); the fee posts as
-`platform_fee` when the payment succeeds, refunds use `reverse_transfer`, and `payout.paid` /
-`payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the ledger's `cash`
-account (`GET /commerce/admin/connect/balance`); payouts are listed from Stripe.
+The tenant comes from the intent's own metadata or the `provider_refs` map — except for an event on
+a connected account (`event.account`), which only ever belongs to the academy owning that account.
+Academorix Pay (ADR 0006, D6, direct charges since 2026-10-15): one connected account per academy
+(`connect_accounts`; `controller`: fees.payer `account`, losses.payments `stripe`,
+requirement_collection `stripe`, stripe_dashboard `full`), hosted onboarding links, status
+refreshed from Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint).
+Once the account has `charges_enabled`, every card payment is a DIRECT charge on it (`Stripe-Account`
+header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 75, trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
+`payment_intents.account_ref` / `application_fee_minor`); before that the platform account is used
+outside production only. Customers and saved cards are per payer × account (`stripe_customers`,
+`payment_methods.account_ref`): `createCardSetup` makes the Customer and a SetupIntent on the
+academy's account, the device's sheet confirms it (SDK pointed at `stripeAccountId`) and
+`setup_intent.succeeded` stores brand / last 4 / expiry + `pm_…`. When the payment succeeds the fee
+posts as `platform_fee` and Stripe's processing fee (from the balance transaction) as
+`processing_fee`; refunds are made on the connected account with `refund_application_fee` (a
+`platform_fee` reversal, proportional on partials; re-booked if the refund fails), and
+`payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
+ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
+refunds, payouts, net); payouts are listed from Stripe.
 
 ## Cross-service
 

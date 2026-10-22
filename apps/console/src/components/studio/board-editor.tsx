@@ -2,50 +2,80 @@ import type { StudioBoardView, StudioPlayer } from "@academorix/api";
 import {
   useLiveBoardsEnabled,
   usePresenceRoom,
+  useRecordActivity,
+  useRecordStudioBoardBatches,
   useSaveStudioBoard,
+  useSaveStudioFormation,
   useStudioBoard,
+  useStudioFormations,
   useStudioSquad,
   useStudioTeams,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { participantsBucket, roomId } from "@academorix/collaboration";
 import {
+  applyAiOps,
   applyFormation,
+  boardFormations,
+  bringToFront,
   canRedo,
   canUndo,
-  createHistory,
+  commitBatch,
+  createStudioDocument,
+  curveArrow,
   DEFAULT_LAYER_FOR,
-  distance,
-  EQUIPMENT_LABEL,
-  execute,
+  drainCommitted,
+  dropAthlete,
+  dropCommitted,
+  extendBatch,
   findElement,
-  formation as formationOf,
+  checkFormationDraft,
+  formation as findFormation,
+  formationDraftFromBoard,
+  formationTokenIds,
+  markSynced,
   nextElementId,
-  placeAthlete,
+  nextMarkerLabel,
+  patchesAt,
   placeFormation,
   positionsAt,
-  redo,
+  receiveRemote,
+  redoBatch,
+  removeFromBoard,
+  replaceAthlete,
+  resolveConflict as resolveRemoteDelete,
   resolveKeyframes,
-  seal,
+  resolvePatches,
+  reverseArrow,
+  sealBatch,
+  sidePlayers,
+  sendToBack,
   sport,
+  summarizeBatches,
   surface as surfaceOf,
+  toggleLayerLock,
   totalDuration,
-  undo,
+  undoBatch,
+  ungroupFormation,
   type ArrowType,
+  type BatchMeta,
+  type BatchName,
   type BoardCommand,
   type BoardContent,
   type BoardElement,
-  type BoardHistory,
   type EquipmentKind,
   type Formation,
   type Id,
   type Point,
+  type StudioConflict,
+  type StudioDocument,
   type SurfaceId,
 } from "@academorix/domain";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -57,26 +87,21 @@ import {
   ArrowUturnCcwLeft,
   ArrowUturnCwRight,
   ChevronLeft,
-  Circle as CircleIcon,
+  ChevronRight,
   FloppyDisk,
-  Font,
-  Hand,
-  HandPointUp,
-  Keyboard,
-  MagnifierMinus,
-  MagnifierPlus,
-  Picture,
-  Printer,
-  SquareDashed,
+  PauseFill,
+  PlayFill,
+  Sparkles,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal, flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
-import { PageShell } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -87,18 +112,37 @@ import {
   editingOthers,
 } from "@/components/dashboard/presence/softlock-banner";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
-import { downloadPng, printPdf } from "./export";
+import { BoardComments } from "./board-comments";
+import {
+  anchorFor,
+  batchNameFor,
+  boardPins,
+  elementCaption,
+  gestureName,
+  newBatchId,
+} from "./board-operations";
+import { menuItems, type MenuTarget } from "./context-menu-model";
+import { StudioContextMenu } from "./studio-context-menu";
+import { downloadPng, downloadSvg, printPdf } from "./export";
 import { FormationPicker } from "./formation-picker";
+import { RemoteDeleteDialog } from "./remote-delete-dialog";
+import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
-import { ARROW_PAINT, tokenRadius } from "./palette";
+import { tokenRadius } from "./palette";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SelectInput, TextInput, toastError } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
+import { CoachStudioShell, useStudioMode } from "./studio-shell";
+import { BoardToolbar, buildToolGroups } from "./board-toolbar";
+import { useStudioCommands } from "./use-studio-commands";
+import { ShareMenu } from "./share-menu";
+import { StudioAiBar } from "./studio-ai";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -136,6 +180,10 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "zone-ellipse",
   t: "text",
   q: "equip:cone",
+  d: "draw",
+  l: "line",
+  m: "marker",
+  u: "measure",
 };
 
 /** Keys → catalog key of what they do. */
@@ -145,15 +193,36 @@ const SHORTCUTS = [
   ["1 2 3 4", "console.studio.board.shortcut.arrows"],
   ["R / E", "console.studio.board.shortcut.zones"],
   ["T / Q", "console.studio.board.shortcut.textCone"],
+  ["D / L / M / U", "console.studio.board.shortcut.drawTools"],
   ["⌘Z / ⇧⌘Z", "console.studio.board.shortcut.undoRedo"],
+  ["⌘C / ⌘V", "console.studio.board.shortcut.copyPaste"],
   ["⌘D / ⌘A", "console.studio.board.shortcut.duplicateAll"],
   ["⌫", "console.studio.board.shortcut.deleteSelection"],
   ["Arrows", "console.studio.board.shortcut.nudge"],
+  ["← →", "console.studio.board.shortcut.prevNextStep"],
+  ["Home / End", "console.studio.board.shortcut.firstLastStep"],
   ["G", "console.studio.board.shortcut.grid"],
   ["K / Enter", "console.studio.board.shortcut.stepPlay"],
   ["+ − 0", "console.studio.board.shortcut.zoom"],
   ["⌘S", "console.studio.board.shortcut.save"],
+  ["Shift+F10", "console.studio.board.shortcut.contextMenu"],
 ] as const;
+
+/**
+ * An element's SVG as XML, rendered into a detached node. Replaces react-dom/server's
+ * renderToStaticMarkup, which added the whole server renderer to the bundle for one export.
+ */
+function staticSvgMarkup(node: ReactNode): string {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(node));
+    const svg = host.firstElementChild;
+    return svg ? new XMLSerializer().serializeToString(svg) : "";
+  } finally {
+    root.unmount();
+  }
+}
 
 function isTyping(el: EventTarget | null) {
   const t = el as HTMLElement | null;
@@ -165,6 +234,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   return (
     <div
       ref={setNodeRef}
+      data-testid="studio-board-canvas"
       className={clsx(
         "relative h-full rounded-xl transition-shadow",
         isOver && "ring-4 ring-accent/60",
@@ -174,56 +244,6 @@ function BoardDrop({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-function ToolButton({
-  label,
-  shortcut,
-  active,
-  onPress,
-  children,
-  disabled,
-}: {
-  label: string;
-  shortcut?: string;
-  active: boolean;
-  onPress: () => void;
-  children: ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <Button
-      isIconOnly
-      aria-label={shortcut ? `${label} (${shortcut})` : label}
-      aria-pressed={active}
-      className={clsx(active && "bg-accent text-accent-foreground")}
-      isDisabled={disabled}
-      size="sm"
-      variant={active ? "primary" : "ghost"}
-      onPress={onPress}
-    >
-      {children}
-    </Button>
-  );
-}
-
-const ArrowGlyph = ({ type }: { type: ArrowType }) => (
-  <svg aria-hidden className="size-4" viewBox="0 0 16 16">
-    <path
-      d={type === "dribble" ? "M2 12 L5 8 L7 11 L10 6 L12 5" : "M2 13 L12 4"}
-      fill="none"
-      stroke={
-        type === "pass"
-          ? "currentColor"
-          : ARROW_PAINT[type].color === "#ffffff"
-            ? "currentColor"
-            : ARROW_PAINT[type].color
-      }
-      strokeDasharray={type === "run" ? "2 1.6" : undefined}
-      strokeWidth={type === "shot" ? 2.4 : 1.6}
-    />
-    <path d="M9 3.5 L13 3.5 L13 7.5" fill="none" stroke="currentColor" strokeWidth={1.4} />
-  </svg>
-);
 
 type RightTab = "props" | "formation" | "layers" | "board";
 
@@ -241,7 +261,10 @@ function BoardEditor({
   const discardSpec = useDiscardSpec();
   const readOnly = !board.canEdit;
   const config = sport(board.sportKey).studio;
-  const [history, setHistory] = useState<BoardHistory>(() => createHistory(board.content));
+  // The operation layer (row 12.11): every edit is a named batch — one undo step, one audit
+  // event (ids and counts only) reported with the next save, or flushed while live.
+  const [doc, setDoc] = useState<StudioDocument>(() => createStudioDocument(board.content));
+  const history = doc.history;
   const [savedRev, setSavedRev] = useState(0);
   const [version, setVersion] = useState(board.version);
   const [title, setTitle] = useState(board.title);
@@ -260,17 +283,77 @@ function BoardEditor({
   const [tab, setTab] = useState<RightTab>("props");
   const [dragging, setDragging] = useState<StudioPlayer | null>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ target: MenuTarget; x: number; y: number } | null>(null);
+  const [markerKind, setMarkerKind] = useState<"number" | "letter">("number");
   const canvas = useRef<CanvasHandle>(null);
+  const clipboard = useRef<BoardElement[]>([]);
+  const lastPointerRef = useRef<Point | null>(null);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
+  const [mode, setMode] = useStudioMode();
+  // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
+  // history and live sync keep the real board until the coach applies it.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
   const content = history.present;
+  const view = aiPreview ?? content;
+  const session = useConsoleSession();
+  const actorRef = useRef({ userId: "", name: "" });
+  const me = session.me?.user;
+  actorRef.current = {
+    userId: me?.id ?? "",
+    name: me ? `${me.firstName} ${me.lastName}`.trim() : "",
+  };
+  /** A batch's meta (who, when); built outside state updaters so a re-run stays identical. */
+  const meta = useCallback(
+    (id: string = newBatchId(), source: "user" | "ai" = "user"): BatchMeta => ({
+      id,
+      actor: actorRef.current,
+      source,
+      reason: null,
+      at: new Date().toISOString(),
+    }),
+    [],
+  );
+  /** The gesture a coalescing edit (drag, text edit, nudge) adds to until it is sealed. */
+  const gesture = useRef<{ key: string; id: string } | null>(null);
+  const gestureId = (key: string) => {
+    if (gesture.current?.key !== key) gesture.current = { key, id: newBatchId() };
+    return gesture.current.id;
+  };
+  const sealGesture = useCallback(() => {
+    gesture.current = null;
+    setDoc(sealBatch);
+  }, []);
 
   // --- collaboration (spec 047) -------------------------------------------------------------
   // Live Boards on: co-editing over Yjs, cursors, content persisted by the server. Off (or the
   // live stream unavailable): single editor + presence soft-lock + the version guard on save.
+  // A remote update replaces `present`; an element this Coach was editing that someone else
+  // deleted becomes a conflict (restore it or accept the deletion).
+  const remoteConflicts = useRef<StudioConflict[]>([]);
+  const [conflicts, setConflicts] = useState<StudioConflict[]>([]);
   const replacePresent = useCallback(
-    (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
-    [setHistory],
+    (next: BoardContent) =>
+      setDoc((d) => {
+        if (d.history.present === next) return d;
+        const r = receiveRemote(d, next);
+        // Same input, same answer: safe if React runs this updater twice.
+        remoteConflicts.current = r.conflicts;
+        return markSynced(r.doc);
+      }),
+    [],
   );
+  useEffect(() => {
+    const found = remoteConflicts.current;
+    if (!found.length) return;
+    remoteConflicts.current = [];
+    setConflicts((cur) => [
+      ...cur,
+      ...found.filter((f) => !cur.some((c) => c.elementId === f.elementId)),
+    ]);
+  }, [doc]);
   const live = useLiveBoard({
     boardId: board.id,
     enabled: useLiveBoardsEnabled(),
@@ -303,6 +386,17 @@ function BoardEditor({
     if (liveOn) live.setAwareness(pointerRef.current, selection);
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
+  // The academy's own formations (row 2.67) sit beside the built-in library everywhere.
+  const formationsQ = useStudioFormations(board.sportKey, !readOnly);
+  const academyFormations = useMemo(() => formationsQ.data ?? [], [formationsQ.data]);
+  const formationOf = useCallback(
+    (id: string | null | undefined) => findFormation(id, academyFormations),
+    [academyFormations],
+  );
+  const placedFormations = useMemo(
+    () => boardFormations(content, academyFormations),
+    [content, academyFormations],
+  );
 
   const squadQ = useStudioSquad(teamId, eventId);
   const players = useMemo(() => squadQ.data?.players ?? [], [squadQ.data]);
@@ -313,70 +407,142 @@ function BoardEditor({
   );
   const teams = useStudioTeams();
   const save = useSaveStudioBoard();
+  const recordBatches = useRecordStudioBoardBatches();
 
   // --- positions for the current view ------------------------------------------------------
-  const keys = useMemo(() => resolveKeyframes(content), [content]);
-  const total = totalDuration(content);
+  const keys = useMemo(() => resolveKeyframes(view), [view]);
+  const patchKeys = useMemo(() => resolvePatches(view), [view]);
+  const total = totalDuration(view);
+  const activePatches = useMemo(
+    () => patchKeys[Math.min(active, patchKeys.length - 1)] ?? new Map(),
+    [patchKeys, active],
+  );
   const play = useMemo(
-    () => (preview ? positionsAt(content, time, undefined, keys) : null),
-    [preview, content, time, keys],
+    () => (preview ? positionsAt(view, time, undefined, keys) : null),
+    [preview, view, time, keys],
   );
   const positions = play ? play.positions : (keys[Math.min(active, keys.length - 1)] ?? keys[0]!);
+  const patches = play ? patchesAt(view, time, undefined, patchKeys) : activePatches;
   const shownKeyframe = play ? play.keyframe + (play.progress > 0 ? 1 : 0) : active;
   const anchors = useMemo<Point[]>(() => {
-    const fm = formationOf(content.formationId);
-    return fm && content.surfaceId ? placeFormation(fm, content.surfaceId) : [];
-  }, [content.formationId, content.surfaceId]);
+    const fm = formationOf(view.formationId);
+    return fm && view.surfaceId ? placeFormation(fm, view.surfaceId) : [];
+  }, [view.formationId, view.surfaceId, formationOf]);
+
+  // --- board comments (X.76) ----------------------------------------------------------------
+  const activity = useRecordActivity("board", board.id);
+  const pins = useMemo(
+    () => boardPins(activity.data?.pages ?? [], content, positions),
+    [activity.data, content, positions],
+  );
+  const [panelTab, setPanelTab] = useState<"props" | "comments">("props");
+  const [focusComment, setFocusComment] = useState<string | null>(null);
+  /** A point picked with "Comment here"; dropped as soon as an element is selected. */
+  const [pointAnchor, setPointAnchor] = useState<Point | null>(null);
+  useEffect(() => {
+    if (selection.length) setPointAnchor(null);
+  }, [selection]);
+  const captions = {
+    player: tr("console.studio.board.player"),
+    arrow: tr("console.studio.comments.kind.arrow"),
+    zone: tr("console.studio.comments.kind.zone"),
+    equipment: tr("console.studio.comments.kind.equipment"),
+    note: tr("console.studio.comments.kind.note"),
+  };
+  const commentAnchor = useMemo(() => {
+    const a = anchorFor(content, positions, selection, pointAnchor);
+    if (!a) return null;
+    const el = a.elementId ? findElement(content, a.elementId) : null;
+    return {
+      value: a,
+      caption: el ? elementCaption(el, captions) : tr("console.studio.comments.thisPoint"),
+    };
+    // captions are catalogue strings (stable per locale)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content, positions, selection, pointAnchor, tr]);
+  const showPin = (commentId: string) => {
+    setPanelTab("comments");
+    setFocusComment(commentId);
+    const c = (activity.data?.pages ?? [])
+      .flatMap((p) => [...p.pinned, ...p.comments])
+      .find((x) => x.id === commentId);
+    const el = c?.anchor?.elementId ? findElement(content, c.anchor.elementId) : null;
+    if (el) setSelection([el.id]);
+  };
 
   // --- commands ----------------------------------------------------------------------------
+  /**
+   * Runs one command as a batch: its own batch (one undo step), or — with a coalesce key — part
+   * of the current gesture's batch. `name` is the audit label; by default it follows the command.
+   */
   const exec = useCallback(
-    (cmd: BoardCommand, coalesceKey?: string) => {
+    (cmd: BoardCommand, coalesceKey?: string, name?: BatchName) => {
       if (readOnly) return;
-      setHistory((h) => execute(h, cmd, { coalesceKey }));
+      if (coalesceKey) {
+        const m = meta(gestureId(coalesceKey));
+        const label = name ?? gestureName(coalesceKey, cmd);
+        setDoc((d) => extendBatch(d, { ...m, name: label, ops: [cmd] }));
+        return;
+      }
+      gesture.current = null;
+      const m = meta();
+      const label = name ?? batchNameFor(cmd);
+      setDoc((d) => commitBatch(d, { ...m, name: label, ops: [cmd] }));
     },
-    [readOnly],
+    // gestureId only touches a ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [readOnly, meta],
   );
+  const execAs = (name: BatchName) => (cmd: BoardCommand, coalesceKey?: string) =>
+    exec(cmd, coalesceKey, name);
+  const undoStep = () => {
+    gesture.current = null;
+    const m = meta();
+    setDoc((d) => undoBatch(d, m));
+  };
+  const redoStep = () => {
+    gesture.current = null;
+    const m = meta();
+    setDoc((d) => redoBatch(d, m));
+  };
 
   const onTranslate = useCallback(
     (ids: readonly string[], dx: number, dy: number, phase: "move" | "end") => {
       if (readOnly) return;
       if (phase === "end") {
-        setHistory(seal);
+        sealGesture();
         return;
       }
-      setHistory((h) => {
-        const c = h.present;
+      const m = meta(gestureId("drag"));
+      setDoc((d) => {
+        const c = d.history.present;
         const movable = new Set([...c.tokens, ...c.equipment].map((e) => e.id));
+        const ops: BoardCommand[] = [];
         if (active > 0 && c.frames[active - 1]) {
           // Editing a step: movable elements record where they go in this keyframe.
           const k = resolveKeyframes(c)[active]!;
           const moved = ids.filter((id) => movable.has(id));
           const rest = ids.filter((id) => !movable.has(id));
-          let next = h;
           if (moved.length)
-            next = execute(
-              next,
-              {
-                type: "frame_positions",
-                frameId: c.frames[active - 1]!.id,
-                positions: Object.fromEntries(
-                  moved.map((id) => [id, { x: k.get(id)!.x + dx, y: k.get(id)!.y + dy }]),
-                ),
-              },
-              { coalesceKey: "drag" },
-            );
-          if (rest.length)
-            next = execute(next, { type: "translate", ids: rest, dx, dy }, { coalesceKey: "drag" });
-          return next;
-        }
-        return execute(h, { type: "translate", ids, dx, dy }, { coalesceKey: "drag" });
+            ops.push({
+              type: "frame_positions",
+              frameId: c.frames[active - 1]!.id,
+              positions: Object.fromEntries(
+                moved.map((id) => [id, { x: k.get(id)!.x + dx, y: k.get(id)!.y + dy }]),
+              ),
+            });
+          if (rest.length) ops.push({ type: "translate", ids: rest, dx, dy });
+        } else ops.push({ type: "translate", ids, dx, dy });
+        return extendBatch(d, { ...m, name: "move", ops });
       });
     },
-    [active, readOnly],
+    // gestureId only touches a ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [active, readOnly, meta, sealGesture],
   );
 
-  const addElements = (els: BoardElement[]) => {
-    exec({ type: "add", elements: els });
+  const addElements = (els: BoardElement[], name: BatchName = "add") => {
+    exec({ type: "add", elements: els }, undefined, name);
     setSelection(els.map((e) => e.id));
   };
 
@@ -401,6 +567,19 @@ function BoardEditor({
           x: at.x,
           y: at.y,
           note: null,
+        },
+      ]);
+    } else if (t === "marker") {
+      const id = nextElementId(content, live.idPrefix("n"));
+      addElements([
+        {
+          el: "note",
+          id,
+          layerId: layerFor("note"),
+          x: at.x,
+          y: at.y,
+          text: nextMarkerLabel(content, markerKind),
+          style: "marker",
         },
       ]);
     } else if (t === "text") {
@@ -449,6 +628,43 @@ function BoardEditor({
       },
     ]);
   };
+
+  const onStroke = (points: number[]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "freehand",
+      },
+    ]);
+  };
+
+  const onLine = (points: [number, number, number, number]) => {
+    const id = nextElementId(content, live.idPrefix("a"));
+    addElements([
+      {
+        el: "arrow",
+        id,
+        layerId: DEFAULT_LAYER_FOR.arrow,
+        type: "run",
+        points,
+        fromTokenId: null,
+        toTokenId: null,
+        appearsAt: active,
+        label: null,
+        style: "line",
+      },
+    ]);
+  };
+
   const onZone = (shape: "rect" | "ellipse", r: { x: number; y: number; w: number; h: number }) => {
     const id = nextElementId(content, live.idPrefix("z"));
     addElements([
@@ -463,11 +679,15 @@ function BoardEditor({
     setSelection([]);
   };
 
-  const duplicate = () => {
-    const els = selection
-      .map((id) => findElement(content, id))
-      .filter((e): e is BoardElement => !!e);
-    if (!els.length || readOnly) return;
+  /**
+   * Clones elements with new ids. An arrow loses its token links; a player becomes generic.
+   * opts.offset: relative offset from original; opts.at: absolute position for first element anchor.
+   */
+  const cloneElements = (
+    els: BoardElement[],
+    opts: { offset: number } | { at: Point },
+  ): BoardElement[] => {
+    if (!els.length || readOnly) return [];
     const used = new Set(
       [
         ...content.tokens,
@@ -484,36 +704,231 @@ function BoardEditor({
       used.add(`${prefix}${n}`);
       return `${prefix}${n}`;
     };
-    const copies = els.map((e): BoardElement => {
-      if (e.el === "arrow")
+
+    // Calculate offset for "at" mode: move group so first element anchor lands on "at"
+    let dx = 0;
+    let dy = 0;
+    if ("at" in opts) {
+      const first = els[0];
+      if (!first) return [];
+      const firstAnchor =
+        first.el === "arrow"
+          ? { x: first.points[0] ?? 0, y: first.points[1] ?? 0 }
+          : { x: first.x, y: first.y };
+      dx = opts.at.x - firstAnchor.x;
+      dy = opts.at.y - firstAnchor.y;
+    }
+
+    const offset = "offset" in opts ? opts.offset : 0;
+
+    return els.map((e): BoardElement => {
+      if (e.el === "arrow") {
+        const basePoints = e.points.map((v) => v + offset);
         return {
           ...e,
           id: fresh(live.idPrefix("a")),
-          points: e.points.map((v) => v + 2),
+          points: "at" in opts ? basePoints.map((v, i) => v + (i % 2 === 0 ? dx : dy)) : basePoints,
           fromTokenId: null,
           toTokenId: null,
         };
+      }
       // A copied player is a generic token — an athlete is on the board once.
-      if (e.el === "token")
+      if (e.el === "token") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
         return {
           ...e,
           id: fresh(live.idPrefix("p")),
-          x: e.x + 2,
-          y: e.y + 2,
+          x,
+          y,
           athleteId: null,
           slotId: null,
           label: e.athleteId ? (e.role ?? "") : e.label,
         };
-      if (e.el === "zone") return { ...e, id: fresh(live.idPrefix("z")), x: e.x + 2, y: e.y + 2 };
-      if (e.el === "equipment")
-        return { ...e, id: fresh(live.idPrefix("e")), x: e.x + 2, y: e.y + 2 };
-      return { ...e, id: fresh(live.idPrefix("n")), x: e.x + 2, y: e.y + 2 };
+      }
+      if (e.el === "zone") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("z")), x, y };
+      }
+      if (e.el === "equipment") {
+        const x = e.x + offset + ("at" in opts ? dx : 0);
+        const y = e.y + offset + ("at" in opts ? dy : 0);
+        return { ...e, id: fresh(live.idPrefix("e")), x, y };
+      }
+      const x = e.x + offset + ("at" in opts ? dx : 0);
+      const y = e.y + offset + ("at" in opts ? dy : 0);
+      return { ...e, id: fresh(live.idPrefix("n")), x, y };
     });
-    addElements(copies);
+  };
+
+  const duplicate = (ids = selection) => {
+    const els = ids.map((id) => findElement(content, id)).filter((e): e is BoardElement => !!e);
+    const copies = cloneElements(els, { offset: 2 });
+    if (copies.length) addElements(copies, "duplicate");
+  };
+
+  const paste = (at?: Point) => {
+    if (readOnly || !clipboard.current.length) return;
+    const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+    const pasteAt = at ?? lastPointerRef.current ?? { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+    const copies = cloneElements(clipboard.current, { at: pasteAt });
+    if (copies.length) {
+      addElements(copies, "paste");
+      setSelection(copies.map((e) => e.id));
+    }
+  };
+
+  const selectAll = () => {
+    setSelection(
+      [
+        ...content.tokens,
+        ...content.arrows,
+        ...content.zones,
+        ...content.equipment,
+        ...content.notes,
+      ].map((x) => x.id),
+    );
+  };
+
+  const runMenuAction = (actionId: string, target: MenuTarget) => {
+    setMenu(null);
+
+    switch (actionId) {
+      case "assign":
+      case "replace":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+        }
+        break;
+      case "set-number":
+      case "set-role":
+        if (target.kind === "token") {
+          setSelection([target.id]);
+          setTab("props");
+          // Focus the properties tabpanel
+          requestAnimationFrame(() => {
+            const tabpanel = document.querySelector('[role="tabpanel"]') as HTMLElement;
+            if (tabpanel) {
+              tabpanel.setAttribute("tabIndex", "-1");
+              tabpanel.focus();
+            }
+          });
+        }
+        break;
+      case "remove-athlete":
+        if (target.kind === "token") {
+          exec(
+            { type: "replace", content: removeFromBoard(content, target.id, "unassign") },
+            undefined,
+            "squad.remove",
+          );
+        }
+        break;
+      case "duplicate":
+        if ("id" in target) {
+          duplicate([target.id]);
+        }
+        break;
+      case "bring-front":
+        if ("id" in target) {
+          exec(
+            { type: "replace", content: bringToFront(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
+        }
+        break;
+      case "send-back":
+        if ("id" in target) {
+          exec(
+            { type: "replace", content: sendToBack(content, [target.id]) },
+            undefined,
+            "arrange",
+          );
+        }
+        break;
+      case "delete":
+        if ("id" in target) {
+          exec({ type: "remove", ids: [target.id] });
+          setSelection([]);
+        }
+        break;
+      case "arrow-pass":
+      case "arrow-run":
+      case "arrow-dribble":
+      case "arrow-shot":
+        if (target.kind === "arrow") {
+          exec({
+            type: "update",
+            id: target.id,
+            patch: { type: actionId.replace("arrow-", "") as ArrowType },
+          });
+        }
+        break;
+      case "reverse":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: reverseArrow(content, target.id) });
+        }
+        break;
+      case "curve":
+        if (target.kind === "arrow") {
+          exec({ type: "replace", content: curveArrow(content, target.id) });
+        }
+        break;
+      case "lock-layer": {
+        const element =
+          target.kind === "zone"
+            ? content.zones.find((z) => z.id === target.id)
+            : target.kind === "note"
+              ? content.notes.find((n) => n.id === target.id)
+              : target.kind === "equipment"
+                ? content.equipment.find((e) => e.id === target.id)
+                : target.kind === "token"
+                  ? content.tokens.find((t) => t.id === target.id)
+                  : null;
+        if (element) {
+          exec(
+            { type: "replace", content: toggleLayerLock(content, element.layerId) },
+            undefined,
+            "layer",
+          );
+        }
+        break;
+      }
+      case "paste":
+        if (target.kind === "canvas") {
+          paste(target.at);
+        }
+        break;
+      case "add-player-here":
+        if (target.kind === "canvas") {
+          onPlace("player", target.at);
+        }
+        break;
+      case "select-all":
+        selectAll();
+        break;
+      case "comment-here":
+        if (target.kind === "canvas") {
+          setSelection([]);
+          setPointAnchor(target.at);
+          setPanelTab("comments");
+        }
+        break;
+    }
   };
 
   const applyShape = (f: Formation, side: "home" | "away") => {
-    exec({ type: "replace", content: applyFormation(content, f.id, side) });
+    exec(
+      {
+        type: "replace",
+        content: applyFormation(content, f.id, side, [f, ...academyFormations]),
+      },
+      undefined,
+      side === "home" ? "formation.apply" : "formation.mirror",
+    );
     notify.success(
       side === "home"
         ? tr("console.studio.board.formationApplied", { name: f.name })
@@ -525,6 +940,9 @@ function BoardEditor({
   const doSave = (overrideVersion?: number) => {
     if (readOnly || save.isPending) return;
     const rev = history.revision;
+    // The batches committed since the last save ride along: one audit event each.
+    const { batches } = drainCommitted(doc);
+    const reported = new Set(batches.map((b) => b.id));
     // Live: the server bumps the version as it persists the document; its record_changed
     // events (presence) carry the latest, which a title / team / sharing save must name.
     const v =
@@ -539,9 +957,11 @@ function BoardEditor({
         content,
         sharedWithAthletes: shared,
         drillId: board.drillId,
+        batches: summarizeBatches(batches),
       },
       {
         onSuccess: (b) => {
+          setDoc((d) => dropCommitted(d, reported));
           setVersion(b.version);
           setSavedRev(rev);
           setMetaDirty(false);
@@ -554,6 +974,53 @@ function BoardEditor({
         },
       },
     );
+  };
+
+  // Live Boards: no save carries the batches (the server persists the document as it merges),
+  // so committed batches are reported a few seconds after the last edit — and on leaving.
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const flushBatches = useCallback(() => {
+    if (recordBatches.isPending) return;
+    const { batches } = drainCommitted(docRef.current);
+    if (!batches.length) return;
+    const reported = new Set(batches.map((b) => b.id));
+    recordBatches.mutate(
+      { id: board.id, batches: summarizeBatches(batches) },
+      { onSuccess: () => setDoc((d) => dropCommitted(d, reported)) },
+    );
+  }, [recordBatches, board.id]);
+  const flushRef = useRef(flushBatches);
+  flushRef.current = flushBatches;
+  const liveEditing = liveOn && !readOnly;
+  const pendingBatches = doc.committed.length - (doc.open ? 1 : 0);
+  useEffect(() => {
+    if (!liveEditing || pendingBatches <= 0) return;
+    const t = setTimeout(() => flushRef.current(), 4000);
+    return () => clearTimeout(t);
+  }, [liveEditing, pendingBatches, doc.committed]);
+  const liveEditingRef = useRef(liveEditing);
+  liveEditingRef.current = liveEditing;
+  useEffect(
+    () => () => {
+      if (liveEditingRef.current) flushRef.current();
+    },
+    [],
+  );
+
+  const conflict0 = conflicts[0] ?? null;
+  const settleRemoteDelete = (choice: "restore" | "accept") => {
+    if (!conflict0) return;
+    const m = { ...meta(), name: "restore" as const };
+    setDoc((d) =>
+      resolveRemoteDelete(
+        d,
+        conflict0,
+        choice === "restore" && !readOnly ? "restore" : "accept",
+        m,
+      ),
+    );
+    setConflicts((cur) => cur.slice(1));
   };
 
   const resolveConflict = async (outcome: "reloaded" | "overwritten" | "cancelled") => {
@@ -625,10 +1092,24 @@ function BoardEditor({
   };
 
   // --- export ------------------------------------------------------------------------------
-  const exportImage = (kind: "png" | "pdf") => {
+  const exportImage = (kind: "png" | "pdf" | "svg") => {
     setSelection([]);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        if (kind === "svg") {
+          const svgMarkup = staticSvgMarkup(
+            <SurfaceSvg
+              content={content}
+              positions={positions}
+              patches={patches}
+              keyframe={shownKeyframe}
+              showNames
+              label={title}
+            />,
+          );
+          downloadSvg(svgMarkup, title);
+          return;
+        }
         const url = canvas.current?.toDataURL(2000);
         if (!url) return;
         if (kind === "png") downloadPng(url, title);
@@ -647,9 +1128,30 @@ function BoardEditor({
     );
   };
 
+  // --- studio shell commands (⌘K) -----------------------------------------------------------
+  const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
+  useStudioCommands({
+    onTool: setTool,
+    onUndo: undoStep,
+    onRedo: redoStep,
+    onSave: doSave,
+    onExportPng: () => exportImage("png"),
+    onExportPdf: () => exportImage("pdf"),
+    onExportSvg: () => exportImage("svg"),
+    onZoomIn: () => canvas.current?.zoom(1.2),
+    onZoomOut: () => canvas.current?.zoom(1 / 1.2),
+    onFit: () => canvas.current?.fit(),
+    mode,
+    onModeChange: setMode,
+    onShowKeys: () => setShowKeys((v) => !v),
+    readOnly,
+    toolGroups,
+  });
+
   // --- keyboard ----------------------------------------------------------------------------
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (isTyping(e.target)) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
@@ -660,30 +1162,75 @@ function BoardEditor({
       }
       if (mod && k === "z") {
         e.preventDefault();
-        setHistory((h) => (e.shiftKey ? redo(h) : undo(h)));
+        if (e.shiftKey) redoStep();
+        else undoStep();
         return;
       }
       if (mod && k === "y") {
         e.preventDefault();
-        setHistory(redo);
+        redoStep();
         return;
       }
       if (mod && k === "a") {
         e.preventDefault();
-        setSelection(
-          [
-            ...content.tokens,
-            ...content.arrows,
-            ...content.zones,
-            ...content.equipment,
-            ...content.notes,
-          ].map((x) => x.id),
-        );
+        selectAll();
         return;
       }
       if (mod && k === "d") {
         e.preventDefault();
         duplicate();
+        return;
+      }
+      if (mod && k === "c") {
+        e.preventDefault();
+        // Copy selection to clipboard
+        const els = selection
+          .map((id) => findElement(content, id))
+          .filter((e): e is BoardElement => !!e);
+        clipboard.current = els;
+        return;
+      }
+      if (mod && k === "v") {
+        e.preventDefault();
+        // Paste at last known pointer or surface centre
+        paste();
+        return;
+      }
+      // Context menu: Shift+F10 or Menu key
+      if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+        e.preventDefault();
+        // Find selected element or canvas centre
+        if (selection.length === 1) {
+          const el = findElement(content, selection[0]!);
+          if (el) {
+            const point =
+              el.el === "arrow"
+                ? { x: el.points[0] ?? 0, y: el.points[1] ?? 0 }
+                : { x: el.x, y: el.y };
+            const client = canvas.current?.surfaceToClient(point);
+            if (client) {
+              const target: MenuTarget =
+                el.el === "token"
+                  ? { kind: "token", id: el.id }
+                  : el.el === "arrow"
+                    ? { kind: "arrow", id: el.id }
+                    : el.el === "zone"
+                      ? { kind: "zone", id: el.id }
+                      : el.el === "equipment"
+                        ? { kind: "equipment", id: el.id }
+                        : { kind: "note", id: el.id };
+              setMenu({ target, ...client });
+            }
+          }
+        } else {
+          // Canvas centre when no selection
+          const vb = s ? s.viewBox : { x: 0, y: 0, w: 105, h: 68 };
+          const centre = { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+          const client = canvas.current?.surfaceToClient(centre);
+          if (client) {
+            setMenu({ target: { kind: "canvas", at: centre }, ...client });
+          }
+        }
         return;
       }
       if (mod) return;
@@ -707,6 +1254,25 @@ function BoardEditor({
         deleteSelection();
         return;
       }
+      // Step through timeline when nothing selected (direction flips in RTL)
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !selection.length) {
+        e.preventDefault();
+        const rtl = document.documentElement.dir === "rtl";
+        const dir = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+        selectStep(Math.min(content.frames.length, Math.max(0, active + dir)));
+        return;
+      }
+      // Go to first/last step with Home/End when nothing selected
+      if (e.key === "Home" && !selection.length) {
+        e.preventDefault();
+        selectStep(0);
+        return;
+      }
+      if (e.key === "End" && !selection.length) {
+        e.preventDefault();
+        selectStep(content.frames.length);
+        return;
+      }
       if (e.key.startsWith("Arrow") && selection.length && !readOnly) {
         e.preventDefault();
         const step = e.shiftKey ? 2 : 0.5;
@@ -720,21 +1286,25 @@ function BoardEditor({
         return;
       }
       if (k === "k" && !readOnly && content.mode === "field") {
-        exec({
-          type: "replace",
-          content: {
-            ...content,
-            frames: [
-              ...content.frames,
-              {
-                id: nextElementId(content, live.idPrefix("f")),
-                durationMs: 1500,
-                positions: {},
-                label: null,
-              },
-            ],
+        exec(
+          {
+            type: "replace",
+            content: {
+              ...content,
+              frames: [
+                ...content.frames,
+                {
+                  id: nextElementId(content, live.idPrefix("f")),
+                  durationMs: 1500,
+                  positions: {},
+                  label: null,
+                },
+              ],
+            },
           },
-        });
+          undefined,
+          "keyframe",
+        );
         selectStep(content.frames.length + 1);
         return;
       }
@@ -742,11 +1312,11 @@ function BoardEditor({
       if (e.key === "-") return canvas.current?.zoom(1 / 1.2);
       if (e.key === "0") return canvas.current?.fit();
       const t = TOOL_KEYS[k];
-      if (t && (!readOnly || t === "select" || t === "pan")) setTool(t);
+      if (t && (!readOnly || t === "select" || t === "pan" || t === "measure")) setTool(t);
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === " ") setPanHeld(false);
-      if (e.key.startsWith("Arrow")) setHistory(seal);
+      if (e.key.startsWith("Arrow")) sealGesture();
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -775,8 +1345,8 @@ function BoardEditor({
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
     const d = e.active.data.current as PlayerDragData | undefined;
-    if (readOnly || !d || d.type !== "player" || e.over?.id !== "board-drop" || !s || !teamId)
-      return;
+    if (readOnly || !d || d.type !== "player" || !s || !teamId) return;
+
     // The pointer's last client position (robust to scrolling mid-drag, unlike activator + delta).
     const start = e.activatorEvent as PointerEvent;
     const last = lastPointer.current ?? {
@@ -785,17 +1355,33 @@ function BoardEditor({
     };
     const at = canvas.current?.clientToSurface(last.x, last.y);
     if (!at) return;
-    const r = tokenRadius(s.field.w);
-    const near = content.tokens
-      .filter((t) => t.kind === "player")
-      .map((t) => ({ t, d: distance(positions.get(t.id) ?? t, at) }))
-      .filter((x) => x.d <= r * 1.6)
-      .sort((a, b) => a.d - b.d)[0];
+
     const who = { athleteId: d.player.athleteId, label: d.player.label, number: d.player.number };
-    const next = placeAthlete(content, who, near ? { tokenId: near.t.id } : { x: at.x, y: at.y });
-    exec({ type: "replace", content: next });
-    const placed = next.tokens.find((t) => t.athleteId === d.player.athleteId);
-    if (placed) setSelection([placed.id]);
+    const r = dropAthlete(content, who, at, {
+      positions,
+      radius: tokenRadius(s.field.w) * 1.6,
+    });
+    exec(
+      { type: "replace", content: r.content },
+      undefined,
+      r.replaced ? "squad.replace" : "squad.place",
+    );
+    setSelection([r.tokenId]);
+
+    // Announce to assistive tech
+    const playerName = `${d.player.number !== null ? `#${d.player.number} ` : ""}${d.player.name}`;
+    if (r.replaced) {
+      const tokenEl = r.content.tokens.find((t) => t.id === r.tokenId);
+      const previousAthlete = tokenEl?.athleteId ? squad.get(tokenEl.athleteId) : null;
+      const previousName = previousAthlete
+        ? `${previousAthlete.number !== null ? `#${previousAthlete.number} ` : ""}${previousAthlete.name}`
+        : (tokenEl?.role ?? tokenEl?.label ?? "generic token");
+      setAnnouncement(
+        tr("console.studio.board.replacedAnnounce", { player: playerName, previous: previousName }),
+      );
+    } else {
+      setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+    }
   };
 
   const sameSportTeams = (teams.data ?? []).filter((t) => t.sportKey === board.sportKey);
@@ -819,7 +1405,7 @@ function BoardEditor({
       <Link
         aria-label={tr("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/studio/drills" : "/studio"}
+        to={board.drillId ? "/development/drills" : "/studio"}
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -843,12 +1429,6 @@ function BoardEditor({
           <Chip.Label>{tr("console.studio.board.drillDiagram")}</Chip.Label>
         </Chip>
       ) : null}
-      <span
-        aria-live="polite"
-        className={clsx("type-small", dirty && !readOnly ? "text-warning" : "text-muted")}
-      >
-        {savedLabel}
-      </span>
       <PresenceAvatars view={presence} />
       <PresenceLiveRegion room={room} view={presence} />
       <h1 className="sr-only">{title}</h1>
@@ -864,6 +1444,12 @@ function BoardEditor({
   );
   const conflictDialog = (
     <>
+      <RemoteDeleteDialog
+        caption={conflict0 ? elementCaption(conflict0.element, captions) : null}
+        remaining={Math.max(0, conflicts.length - 1)}
+        onAccept={() => settleRemoteDelete("accept")}
+        onRestore={() => settleRemoteDelete("restore")}
+      />
       <ConflictDialog
         by={presence.lastChange?.by ?? editingOthers(presence)[0] ?? null}
         isOpen={conflict}
@@ -889,15 +1475,57 @@ function BoardEditor({
   );
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
+      {content.mode === "field" && !readOnly ? (
+        <Button
+          aria-pressed={aiOpen}
+          size="sm"
+          variant={aiOpen ? "primary" : "secondary"}
+          onPress={() => {
+            if (aiOpen) setAiPreview(null);
+            setAiOpen(!aiOpen);
+          }}
+        >
+          <Sparkles aria-hidden className="size-4" />
+          {tr("console.studio.ai.open")}
+        </Button>
+      ) : null}
       {content.mode === "field" ? (
-        <>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
-            <Picture aria-hidden className="size-4" /> PNG
+        <Dropdown>
+          <Button size="sm" variant="secondary">
+            {tr("console.studio.board.export")}
           </Button>
-          <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
-            <Printer aria-hidden className="size-4" /> PDF
-          </Button>
-        </>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label={tr("console.studio.board.export")}
+              onAction={(key) => exportImage(key as "png" | "pdf" | "svg")}
+            >
+              <Dropdown.Item id="png" textValue={tr("console.studio.board.exportPng")}>
+                {tr("console.studio.board.exportPng")}
+              </Dropdown.Item>
+              <Dropdown.Item id="pdf" textValue={tr("console.studio.board.exportPdf")}>
+                {tr("console.studio.board.exportPdf")}
+              </Dropdown.Item>
+              <Dropdown.Item id="svg" textValue={tr("console.studio.board.exportSvg")}>
+                {tr("console.studio.board.exportSvg")}
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      ) : null}
+      {!board.drillId ? (
+        <ShareMenu
+          boardId={board.id}
+          readOnly={readOnly}
+          shared={shared}
+          teamId={teamId}
+          teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
+          title={title}
+          metaDirty={metaDirty}
+          onSharedChange={(v) => {
+            setShared(v);
+            setMetaDirty(true);
+          }}
+        />
       ) : null}
       {!readOnly ? (
         <Button
@@ -921,14 +1549,19 @@ function BoardEditor({
           value={s.id}
           onChange={(id) => {
             const keep = formationOf(content.formationId)?.format === surfaceOf(id).format;
-            exec({
-              type: "replace",
-              content: {
-                ...content,
-                surfaceId: id,
-                formationId: keep ? content.formationId : null,
+            exec(
+              {
+                type: "replace",
+                content: {
+                  ...content,
+                  surfaceId: id,
+                  formationId: keep ? content.formationId : null,
+                  formations: boardFormations({ ...content, surfaceId: id }, academyFormations),
+                },
               },
-            });
+              undefined,
+              "surface",
+            );
           }}
         />
       ) : null}
@@ -993,208 +1626,318 @@ function BoardEditor({
         {collabNotices}
         {conflictDialog}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            isDisabled={!canUndo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(undo)}
-          >
+          <Button isDisabled={!canUndo(history)} size="sm" variant="ghost" onPress={undoStep}>
             <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.undo")}
           </Button>
-          <Button
-            isDisabled={!canRedo(history)}
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(redo)}
-          >
+          <Button isDisabled={!canRedo(history)} size="sm" variant="ghost" onPress={redoStep}>
             <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />{" "}
             {tr("console.studio.board.redo")}
           </Button>
         </div>
         {content.mode === "sets" ? (
-          <SwimSetBuilder content={content} exec={exec} readOnly={readOnly} squad={players} />
+          <SwimSetBuilder
+            content={content}
+            exec={execAs("sets")}
+            readOnly={readOnly}
+            squad={players}
+          />
         ) : (
-          <SequenceBuilder content={content} exec={exec} readOnly={readOnly} />
+          <SequenceBuilder content={content} exec={execAs("sequence")} readOnly={readOnly} />
         )}
         <Card className="max-w-xl p-3">{boardSettings}</Card>
       </div>
     );
 
-  const tools: { t: Tool; label: string; key: string; icon: ReactNode }[] = [
-    {
-      t: "select",
-      label: tr("console.studio.board.tool.select"),
-      key: "V",
-      icon: <HandPointUp aria-hidden className="size-4" />,
-    },
-    {
-      t: "pan",
-      label: tr("console.studio.board.tool.pan"),
-      key: "H",
-      icon: <Hand aria-hidden className="size-4" />,
-    },
-    {
-      t: "player",
-      label: tr("console.studio.inspector.ourPlayer"),
-      key: "P",
-      icon: (
-        <span aria-hidden className="size-3.5 rounded-full bg-[#c6f432] ring-1 ring-black/50" />
-      ),
-    },
-    {
-      t: "opponent",
-      label: tr("console.studio.inspector.opponent"),
-      key: "O",
-      icon: (
-        <span aria-hidden className="size-3.5 rounded-full bg-[#e5484d] ring-1 ring-black/50" />
-      ),
-    },
-    {
-      t: "ball",
-      label: tr("console.studio.inspector.ball"),
-      key: "B",
-      icon: <CircleIcon aria-hidden className="size-3" />,
-    },
-    {
-      t: "arrow:pass",
-      label: tr("console.studio.board.tool.passArrow"),
-      key: "1",
-      icon: <ArrowGlyph type="pass" />,
-    },
-    {
-      t: "arrow:run",
-      label: tr("console.studio.board.tool.runArrow"),
-      key: "2",
-      icon: <ArrowGlyph type="run" />,
-    },
-    {
-      t: "arrow:dribble",
-      label: tr("console.studio.board.tool.dribbleArrow"),
-      key: "3",
-      icon: <ArrowGlyph type="dribble" />,
-    },
-    {
-      t: "arrow:shot",
-      label: tr("console.studio.board.tool.shotArrow"),
-      key: "4",
-      icon: <ArrowGlyph type="shot" />,
-    },
-    {
-      t: "zone-rect",
-      label: tr("console.studio.board.tool.rectZone"),
-      key: "R",
-      icon: <SquareDashed aria-hidden className="size-4" />,
-    },
-    {
-      t: "zone-ellipse",
-      label: tr("console.studio.board.tool.ellipseZone"),
-      key: "E",
-      icon: <CircleIcon aria-hidden className="size-4 opacity-70" />,
-    },
-    {
-      t: "text",
-      label: tr("console.studio.inspector.text"),
-      key: "T",
-      icon: <Font aria-hidden className="size-4" />,
-    },
-  ];
   const equipTool = tool.startsWith("equip:") ? (tool.slice(6) as EquipmentKind) : null;
+
+  const panel = (
+    <div className="space-y-3">
+      <div
+        aria-label={tr("console.studio.board.panels")}
+        className="flex flex-wrap gap-1"
+        role="tablist"
+      >
+        {(
+          [
+            ["props", "console.studio.board.tab.props"],
+            ["formation", "console.studio.board.tab.formation"],
+            ["layers", "console.studio.board.tab.layers"],
+            ["board", "console.studio.board.tab.board"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            aria-selected={tab === id}
+            className={clsx(
+              "rounded-full px-2.5 py-1 text-xs font-semibold",
+              tab === id
+                ? "bg-foreground text-background"
+                : "text-muted hover:bg-surface-secondary",
+            )}
+            role="tab"
+            type="button"
+            onClick={() => setTab(id)}
+          >
+            {tr(label)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {tab === "props" ? (
+          <ElementInspector
+            activeStep={active}
+            content={content}
+            exec={exec}
+            onStepPatch={
+              active > 0 && !readOnly
+                ? (id, patch) => {
+                    exec(
+                      {
+                        type: "frame_patch",
+                        frameId: content.frames[active - 1]!.id,
+                        patches: { [id]: patch },
+                      },
+                      `patch:${id}`,
+                    );
+                  }
+                : undefined
+            }
+            readOnly={readOnly}
+            selection={selection}
+            squad={squad}
+            stepPatches={activePatches}
+            onDelete={deleteSelection}
+            onReplaceAthlete={(player) => {
+              if (!selection[0]) return;
+              const who = {
+                athleteId: player.athleteId,
+                label: player.label,
+                number: player.number,
+              };
+              exec(
+                { type: "replace", content: replaceAthlete(content, selection[0], who) },
+                undefined,
+                "squad.replace",
+              );
+              const playerName = `${player.number !== null ? `#${player.number} ` : ""}${player.name}`;
+              setAnnouncement(tr("console.studio.board.placedAnnounce", { player: playerName }));
+            }}
+            onRemoveFromBoard={() => {
+              if (!selection[0]) return;
+              exec(
+                { type: "replace", content: removeFromBoard(content, selection[0], "delete") },
+                undefined,
+                "squad.remove",
+              );
+              setSelection([]);
+            }}
+            markerKind={markerKind}
+            onMarkerKind={setMarkerKind}
+          />
+        ) : tab === "formation" && s ? (
+          <div className="space-y-3">
+            <FormationPicker
+              disabled={readOnly}
+              custom={academyFormations}
+              surfaceId={s.id}
+              value={content.formationId}
+              onPick={(f) => applyShape(f, "home")}
+            />
+            {!readOnly ? (
+              <SaveAsFormation
+                content={content}
+                custom={academyFormations}
+                sportKey={board.sportKey}
+                onSaved={(f) => applyShape(f, "home")}
+              />
+            ) : null}
+            {content.formationId &&
+            formationOf(content.formationId)?.area === "full" &&
+            !readOnly ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => applyShape(formationOf(content.formationId)!, "away")}
+              >
+                {tr("console.studio.board.mirror")}
+              </Button>
+            ) : null}
+            {placedFormations.length ? (
+              <section
+                className="space-y-2"
+                aria-label={tr("console.studio.board.formationOnBoard")}
+              >
+                <p className="type-small font-medium">
+                  {tr("console.studio.board.formationOnBoard")}
+                </p>
+                {placedFormations.map(({ side, formationId }) => {
+                  const name = formationOf(formationId)?.name ?? formationId;
+                  return (
+                    <div key={side} className="flex flex-wrap items-center gap-2">
+                      <span className="type-small flex-1">
+                        {tr(`console.studio.board.formationSide.${side}`, { name })}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={tr("console.studio.board.formationSelect", { name })}
+                        onPress={() => setSelection(formationTokenIds(content, side))}
+                      >
+                        {tr("console.studio.board.group.select")}
+                      </Button>
+                      {!readOnly ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onPress={() => {
+                            exec(
+                              {
+                                type: "replace",
+                                content: ungroupFormation(content, side, academyFormations),
+                              },
+                              undefined,
+                              "formation.detach",
+                            );
+                            notify.success(tr("console.studio.board.formationUngrouped", { name }));
+                          }}
+                        >
+                          {tr("console.studio.board.formationUngroup", { name })}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </section>
+            ) : null}
+            <p className="type-small text-muted">{tr("console.studio.board.formationHint")}</p>
+          </div>
+        ) : tab === "layers" ? (
+          <LayersPanel content={content} exec={execAs("layer")} readOnly={readOnly} />
+        ) : (
+          boardSettings
+        )}
+      </div>
+    </div>
+  );
+
+  const presentationBar = (
+    <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-lg">
+      <Button
+        isIconOnly
+        aria-label={tr("console.studio.timeline.prev")}
+        size="sm"
+        variant="ghost"
+        onPress={() => selectStep(Math.max(0, active - 1))}
+      >
+        <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+      <Button
+        isIconOnly
+        aria-label={tr(playing ? "console.studio.timeline.pause" : "console.studio.timeline.play")}
+        size="sm"
+        variant="ghost"
+        onPress={togglePlay}
+      >
+        {playing ? (
+          <PauseFill aria-hidden className="size-4" />
+        ) : (
+          <PlayFill aria-hidden className="size-4" />
+        )}
+      </Button>
+      <Button
+        isIconOnly
+        aria-label={tr("console.studio.timeline.next")}
+        size="sm"
+        variant="ghost"
+        onPress={() => selectStep(Math.min(content.frames.length, active + 1))}
+      >
+        <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+    </div>
+  );
 
   return (
     <DndContext
+      collisionDetection={pointerWithin}
       sensors={sensors}
       onDragCancel={() => setDragging(null)}
       onDragEnd={onDragEnd}
       onDragStart={onDragStart}
     >
-      <PageShell actions={headerActions} pageId="studio-board" title={headerTitle} variant="canvas">
+      <CoachStudioShell
+        comments={
+          <BoardComments
+            anchor={commentAnchor}
+            boardId={board.id}
+            focusId={focusComment}
+            pins={pins}
+            onShowPin={(c) => showPin(c.id)}
+          />
+        }
+        headerActions={headerActions}
+        mode={mode}
+        panel={panel}
+        panelLabel={tr("console.studio.board.panels")}
+        panelTab={panelTab}
+        onPanelTabChange={(k) => {
+          setPanelTab(k);
+          if (k === "props") setFocusComment(null);
+        }}
+        presentationBar={presentationBar}
+        statusBar={{
+          zoomPercent,
+          selectionCount: selection.length,
+          collaborators: liveOn ? live.peers : [],
+        }}
+        status={
+          <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+            <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
+          </Chip>
+        }
+        title={headerTitle}
+        toolbar={
+          <BoardToolbar
+            canRedo={canRedo(history)}
+            canUndo={canUndo(history)}
+            equipment={config.equipment}
+            equipmentValue={equipTool ?? ""}
+            groups={toolGroups}
+            readOnly={readOnly}
+            showKeys={showKeys}
+            tool={tool}
+            onEquipmentChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
+            onFit={() => canvas.current?.fit()}
+            onRedo={redoStep}
+            onToggleKeys={() => setShowKeys((v) => !v)}
+            onTool={setTool}
+            onUndo={undoStep}
+            onZoom={(f) => canvas.current?.zoom(f)}
+          />
+        }
+        onModeChange={setMode}
+      >
         <div className="flex min-h-full flex-col gap-3 p-3">
           <title>{tr("console.studio.board.documentTitle", { title })}</title>
           {collabNotices}
           {conflictDialog}
-          <div
-            aria-label={tr("console.studio.board.tools")}
-            className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
-            role="toolbar"
-          >
-            {tools.map((x) => (
-              <ToolButton
-                key={x.t}
-                active={tool === x.t}
-                disabled={readOnly && x.t !== "select" && x.t !== "pan"}
-                label={x.label}
-                shortcut={x.key}
-                onPress={() => setTool(x.t)}
-              >
-                {x.icon}
-              </ToolButton>
-            ))}
-            <SelectInput
-              hideLabel
-              className="w-40"
-              disabled={readOnly}
-              label={tr("console.studio.board.equipmentTool")}
-              options={[
-                { id: "", label: tr("console.studio.board.equipmentPlaceholder") },
-                ...config.equipment.map((k) => ({ id: k, label: EQUIPMENT_LABEL[k] })),
-              ]}
-              value={equipTool ?? ""}
-              onChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
+          {aiOpen && !readOnly ? (
+            <StudioAiBar
+              content={content}
+              onApply={(ops) => {
+                // An applied proposal is one batch with source "ai" (its audit event says so).
+                gesture.current = null;
+                const m = meta(undefined, "ai");
+                const cmd: BoardCommand = {
+                  type: "replace",
+                  content: applyAiOps(content, ops).content,
+                };
+                setDoc((d) => commitBatch(d, { ...m, name: "ai.proposal", ops: [cmd] }));
+              }}
+              onClose={() => setAiOpen(false)}
+              onPreview={setAiPreview}
             />
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <Button
-              isDisabled={!canUndo(history) || readOnly}
-              isIconOnly
-              aria-label={tr("console.studio.board.undoShortcut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => setHistory(undo)}
-            >
-              <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <Button
-              isDisabled={!canRedo(history) || readOnly}
-              isIconOnly
-              aria-label={tr("console.studio.board.redoShortcut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => setHistory(redo)}
-            >
-              <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <Button
-              isIconOnly
-              aria-label={tr("console.studio.board.zoomOut")}
-              size="sm"
-              variant="ghost"
-              onPress={() => canvas.current?.zoom(1 / 1.2)}
-            >
-              <MagnifierMinus aria-hidden className="size-4" />
-            </Button>
-            <Button
-              isIconOnly
-              aria-label={tr("console.studio.board.zoomIn")}
-              size="sm"
-              variant="ghost"
-              onPress={() => canvas.current?.zoom(1.2)}
-            >
-              <MagnifierPlus aria-hidden className="size-4" />
-            </Button>
-            <Button size="sm" variant="ghost" onPress={() => canvas.current?.fit()}>
-              {tr("console.studio.board.fit")}
-            </Button>
-            <Button
-              aria-expanded={showKeys}
-              className="ms-auto"
-              size="sm"
-              variant="ghost"
-              onPress={() => setShowKeys((v) => !v)}
-            >
-              <Keyboard aria-hidden className="size-4" /> {tr("console.studio.board.shortcuts")}
-            </Button>
-          </div>
+          ) : null}
           {showKeys ? (
             <Card className="p-3">
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -1207,35 +1950,45 @@ function BoardEditor({
               </dl>
             </Card>
           ) : null}
-          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
-            <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
-              <h2 className="type-h3">{tr("console.studio.lineup.squad")}</h2>
-              <RosterPanel
-                eventId={eventId}
-                loading={squadQ.isLoading}
-                players={players}
-                readOnly={readOnly}
-                teamId={teamId}
-                onBoard={onBoard}
-                onEventChange={setEventId}
-              />
-            </Card>
+          <div
+            className={clsx(
+              "grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3",
+              mode === "normal" && "xl:grid-cols-[15rem_minmax(0,1fr)]",
+            )}
+          >
+            {mode === "normal" ? (
+              <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
+                <h2 className="type-h3">{tr("console.studio.lineup.squad")}</h2>
+                <RosterPanel
+                  eventId={eventId}
+                  loading={squadQ.isLoading}
+                  players={players}
+                  readOnly={readOnly}
+                  teamId={teamId}
+                  onBoard={onBoard}
+                  onEventChange={setEventId}
+                />
+              </Card>
+            ) : null}
             <div className="order-1 aspect-[4/3] w-full min-w-0 xl:order-2 xl:aspect-auto xl:h-[max(420px,calc(100dvh-19rem))]">
               <BoardDrop>
                 <BoardCanvas
                   ref={canvas}
                   anchors={anchors}
-                  content={content}
+                  content={view}
                   grid={grid}
                   keyframe={shownKeyframe}
                   panHeld={panHeld}
+                  patches={patches}
                   playing={preview}
                   positions={positions}
-                  readOnly={readOnly || preview}
+                  readOnly={readOnly || preview || !!aiPreview || mode === "presentation"}
                   selection={selection}
                   squad={squad}
-                  tool={tool}
+                  tool={mode === "presentation" ? "select" : tool}
                   onArrow={onArrow}
+                  onStroke={onStroke}
+                  onLine={onLine}
                   onPlace={onPlace}
                   onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
                   onSelect={(ids, additive) =>
@@ -1250,122 +2003,144 @@ function BoardEditor({
                     })
                   }
                   onTranslate={onTranslate}
+                  pins={preview || aiPreview || mode === "presentation" ? undefined : pins}
+                  onPin={showPin}
+                  onZoom={setZoomPercent}
                   onZone={onZone}
                   remote={liveOn ? live.peers : undefined}
                   onPointer={
                     liveOn
                       ? (p) => {
                           pointerRef.current = p;
+                          lastPointerRef.current = p;
                           live.setAwareness(p, selection);
                         }
-                      : undefined
+                      : (p) => {
+                          lastPointerRef.current = p;
+                        }
                   }
+                  onContextMenu={(target, client) => {
+                    if (readOnly || preview) return;
+                    // Select the target first when it's an element not already in selection
+                    if ("id" in target && !selection.includes(target.id)) {
+                      setSelection([target.id]);
+                    }
+                    setMenu({ target, x: client.x, y: client.y });
+                  }}
                 />
               </BoardDrop>
             </div>
-            <Card className="order-3 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-3 overflow-y-auto p-3">
-              <div
-                aria-label={tr("console.studio.board.panels")}
-                className="flex flex-wrap gap-1"
-                role="tablist"
-              >
-                {(
-                  [
-                    ["props", "console.studio.board.tab.props"],
-                    ["formation", "console.studio.board.tab.formation"],
-                    ["layers", "console.studio.board.tab.layers"],
-                    ["board", "console.studio.board.tab.board"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    aria-selected={tab === id}
-                    className={clsx(
-                      "rounded-full px-2.5 py-1 text-xs font-semibold",
-                      tab === id
-                        ? "bg-foreground text-background"
-                        : "text-muted hover:bg-surface-secondary",
-                    )}
-                    role="tab"
-                    type="button"
-                    onClick={() => setTab(id)}
-                  >
-                    {tr(label)}
-                  </button>
-                ))}
-              </div>
-              <div role="tabpanel">
-                {tab === "props" ? (
-                  <ElementInspector
-                    content={content}
-                    exec={exec}
-                    readOnly={readOnly}
-                    selection={selection}
-                    squad={squad}
-                    onDelete={deleteSelection}
-                  />
-                ) : tab === "formation" && s ? (
-                  <div className="space-y-3">
-                    <FormationPicker
-                      disabled={readOnly}
-                      surfaceId={s.id}
-                      value={content.formationId}
-                      onPick={(f) => applyShape(f, "home")}
-                    />
-                    {content.formationId &&
-                    formationOf(content.formationId)?.area === "full" &&
-                    !readOnly ? (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => applyShape(formationOf(content.formationId)!, "away")}
-                      >
-                        {tr("console.studio.board.mirror")}
-                      </Button>
-                    ) : null}
-                    <p className="type-small text-muted">
-                      {tr("console.studio.board.formationHint")}
-                    </p>
-                  </div>
-                ) : tab === "layers" ? (
-                  <LayersPanel content={content} exec={exec} readOnly={readOnly} />
-                ) : (
-                  boardSettings
-                )}
-              </div>
-            </Card>
           </div>
-          <Timeline
-            active={active}
-            content={content}
-            exec={exec}
-            newFrameId={() => nextElementId(content, live.idPrefix("f"))}
-            playing={playing}
-            readOnly={readOnly}
-            time={time}
-            onActive={selectStep}
-            onPlay={togglePlay}
-            onScrub={(t) => {
-              setPlaying(false);
-              setPreview(true);
-              setTime(t);
-            }}
-          />
+          {mode !== "presentation" ? (
+            <Timeline
+              active={active}
+              content={content}
+              exec={execAs("keyframe")}
+              newFrameId={() => nextElementId(content, live.idPrefix("f"))}
+              playing={playing}
+              readOnly={readOnly}
+              time={time}
+              onActive={selectStep}
+              onPlay={togglePlay}
+              onScrub={(t) => {
+                setPlaying(false);
+                setPreview(true);
+                setTime(t);
+              }}
+            />
+          ) : null}
           {active > 0 && !preview ? (
             <p className="type-small flex items-center gap-1 text-muted">
               <ChevronLeft aria-hidden className="size-3 rtl:-scale-x-100" />
               {tr("console.studio.board.editingStep", { n: active })}
             </p>
           ) : null}
+          {announcement ? (
+            <p className="sr-only" role="status">
+              {announcement}
+            </p>
+          ) : null}
         </div>
-      </PageShell>
-      <DragOverlay dropAnimation={null}>
-        {dragging ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
-            {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
-          </span>
-        ) : null}
-      </DragOverlay>
+      </CoachStudioShell>
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragging ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+              {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+            </span>
+          ) : null}
+        </DragOverlay>,
+        document.body,
+      )}
+      {menu ? (
+        <StudioContextMenu
+          items={menuItems(menu.target, content, {
+            readOnly: readOnly || preview,
+            canPaste: clipboard.current.length > 0,
+            squadAvailable: players.length > 0,
+          })}
+          label={tr("console.studio.menu.label")}
+          x={menu.x}
+          y={menu.y}
+          onAction={(id) => runMenuAction(id, menu.target)}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </DndContext>
+  );
+}
+
+/** "Save as formation" (row 2.67): the board's own players become an academy formation. */
+function SaveAsFormation({
+  content,
+  custom,
+  sportKey,
+  onSaved,
+}: {
+  content: BoardContent;
+  custom: readonly Formation[];
+  sportKey: string;
+  onSaved: (f: Formation) => void;
+}) {
+  const tr = useT();
+  const [name, setName] = useState("");
+  const save = useSaveStudioFormation();
+  const draft = formationDraftFromBoard(content, { sportKey, name, custom });
+  if (!draft) return null;
+  const problem = name.trim() ? checkFormationDraft(draft) : null;
+  const side = sidePlayers(draft.format);
+  return (
+    <section className="space-y-2" aria-label={tr("console.studio.board.saveFormation")}>
+      <TextInput
+        label={tr("console.studio.board.saveFormationName")}
+        maxLength={40}
+        value={name}
+        onChange={setName}
+      />
+      {problem ? (
+        <p className="type-small text-muted" role="status">
+          {side !== null && draft.slots.length !== side
+            ? tr("console.studio.board.saveFormationNeeds", { count: side })
+            : tr("console.studio.board.saveFormationInvalid")}
+        </p>
+      ) : null}
+      <Button
+        isDisabled={!name.trim() || !!problem || save.isPending}
+        size="sm"
+        variant="secondary"
+        onPress={() =>
+          save.mutate(draft, {
+            onSuccess: (f) => {
+              setName("");
+              notify.success(tr("console.studio.board.formationSaved", { name: f.name }));
+              onSaved(f);
+            },
+            onError: (e) => toastError(tr("console.studio.board.saveFormationFailed"), e),
+          })
+        }
+      >
+        {tr("console.studio.board.saveFormation")}
+      </Button>
+    </section>
   );
 }

@@ -28,6 +28,8 @@ const profile: AcademyProfileFull = {
   brandColor: "#0E7C66",
   defaultLocale: "ar",
   reportingCurrency: "AED",
+  // Multi-sport carries every type-gated feature, so Property 3 is plan ∩ flags alone.
+  businessType: "multi_sport",
   theme: null,
   timezone: "Asia/Dubai",
 };
@@ -60,6 +62,8 @@ function sources(
     flags?: EffectiveFlags;
     plan?: Partial<PlanAnswer>;
     appearanceDown?: boolean;
+    businessType?: string;
+    overrides?: Record<string, unknown>;
   } = {},
 ): MemberSources {
   const run = <T>(o: Owner, v: T): Promise<T> =>
@@ -71,7 +75,9 @@ function sources(
   return {
     flags: async () =>
       opts.flags ?? { source: "store", values: layerFlags(FLAG_CATALOGUE, "production") },
-    academyProfile: () => run("academyProfile", profile),
+    academyProfile: () =>
+      run("academyProfile", { ...profile, businessType: opts.businessType ?? "multi_sport" }),
+    tenantOverrides: async () => opts.overrides ?? {},
     academyPlan: () => run("academyPlan", { ...plan, ...opts.plan }),
     paymentConfig: () => run("paymentConfig", pay),
     appearance: () =>
@@ -149,6 +155,38 @@ describe("Property 3: modules = plan ∩ flags", () => {
     const m = await composeMember({ tenantID, userID }, sources());
     expect(m.plan.capabilities).toContain("academyBranding");
     expect(m.modules.capabilities).toContain("academyBranding");
+  });
+});
+
+describe("business type narrows modules (decision D-1, row 2.49)", () => {
+  const allOn = { source: "store" as const, values: layerFlags(FLAG_CATALOGUE, "development") };
+
+  it("a gym gets no competition, goals or safeguarding; the plan section still lists them", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      sources({ businessType: "gym", flags: allOn }),
+    );
+    for (const k of ["competition", "goals", "safeguarding", "medical"])
+      expect(m.modules.enabled).not.toContain(k);
+    expect(m.modules.enabled).toContain("frontDesk");
+    expect(m.modules.enabled).toContain("schedule");
+    expect(m.plan.modules).toContain("competition");
+  });
+
+  it("an academy-level override of true wins over the type", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      sources({ businessType: "gym", flags: allOn, overrides: { competition: true } }),
+    );
+    expect(m.modules.enabled).toContain("competition");
+  });
+
+  it("tenancy down: no type known, so the plan alone decides", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      sources({ businessType: "gym", flags: allOn, fail: ["academyProfile"] }),
+    );
+    expect(m.modules.enabled).toContain("competition");
   });
 });
 

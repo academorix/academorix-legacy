@@ -1,21 +1,30 @@
-import type { MessageView, ThreadDetail, ThreadMemberView } from "@academorix/api";
+import type { MessageView, ThreadDetail } from "@academorix/api";
 import {
   useHideMessage,
   useMessageThread,
+  useMuteThread,
   useReplyPrivately,
   useReportMessage,
   useSendMessage,
-  useThreadTyping,
 } from "@academorix/api/react";
 import { formatFileSize, type FileDraft, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField, useToast } from "heroui-native";
-import { Check, CheckCheck, Flag, Paperclip, Send, ShieldCheck } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { Button, TextArea, TextField } from "heroui-native";
+import {
+  Bell,
+  BellOff,
+  Check,
+  CheckCheck,
+  Flag,
+  Paperclip,
+  Send,
+  ShieldCheck,
+} from "lucide-react-native";
+import { useState } from "react";
 
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
-import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
 import {
   ActionSheetIOS,
   Alert,
@@ -24,12 +33,12 @@ import {
   Pressable,
   ScrollView,
   Text,
-  type TextInput,
   View,
 } from "react-native";
 
 import { ThreadAiActions } from "@/components/ai/thread-ai-actions";
 import { pickFile } from "@/components/care/pick-file";
+import { headerAction } from "@/components/header-toolbar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -46,13 +55,75 @@ import { verticalScrollProps } from "@/lib/scroll";
  */
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: Id<"thread"> }>();
+  const { t: tr } = useI18n();
   const thread = useMessageThread(id);
+  const muteMenu = useMuteMenu(thread.data);
   return (
     <>
       <Stack.Screen options={{ title: thread.data?.subject ?? "" }} />
+      <Stack.Toolbar placement="right">
+        {headerAction({
+          sf: thread.data?.muted ? "bell.slash" : "bell",
+          icon: thread.data?.muted ? BellOff : Bell,
+          label: tr(thread.data?.muted ? "mobile.messages.unmute" : "mobile.messages.mute"),
+          hidden: !thread.data?.canMute,
+          onPress: muteMenu,
+        })}
+      </Stack.Toolbar>
       <QueryState query={thread}>{(t) => <Conversation t={t} />}</QueryState>
     </>
   );
+}
+
+/** Header bell: mute push for 8 h / a week / until turned back on, or unmute. */
+function useMuteMenu(t: ThreadDetail | undefined) {
+  const { t: tr } = useI18n();
+  const { toast } = useToast();
+  const mute = useMuteThread();
+  return () => {
+    if (!t) return;
+    const run = (until: "8h" | "1w" | "forever" | "off") =>
+      void mute
+        .mutateAsync({ threadId: t.id, until })
+        .then((r) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          toast.show(
+            r.muted
+              ? {
+                  label: tr("mobile.messages.muted"),
+                  description: tr("mobile.messages.mutedDescription"),
+                }
+              : { label: tr("mobile.messages.unmuted") },
+          );
+        })
+        .catch((e: unknown) =>
+          toast.show({
+            variant: "danger",
+            label: tr("mobile.messages.muteFailed"),
+            description: errorText(tr, e),
+          }),
+        );
+    if (t.muted) return run("off");
+    const options = [
+      { until: "8h" as const, label: tr("mobile.messages.mute8h") },
+      { until: "1w" as const, label: tr("mobile.messages.mute1w") },
+      { until: "forever" as const, label: tr("mobile.messages.muteForever") },
+    ];
+    if (Platform.OS === "ios")
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: tr("mobile.messages.mute"),
+          options: [...options.map((o) => o.label), tr("mobile.messages.cancel")],
+          cancelButtonIndex: options.length,
+        },
+        (i) => (i < options.length ? run(options[i]!.until) : undefined),
+      );
+    else
+      Alert.alert(tr("mobile.messages.mute"), undefined, [
+        ...options.map((o) => ({ text: o.label, onPress: () => run(o.until) })),
+        { text: tr("mobile.messages.cancel"), style: "cancel" as const },
+      ]);
+  };
 }
 
 function Conversation({ t }: { t: ThreadDetail }) {
@@ -67,29 +138,20 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const [files, setFiles] = useState<FileDraft[]>([]);
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const [note, setNote] = useState("");
-  const [cursor, setCursor] = useState(0);
-  const inputRef = useRef<TextInput>(null);
   const privateReply = t.canReplyPrivately;
   const canWrite = t.postBlocked === null || privateReply;
   const pending = send.isPending || reply.isPending;
 
-  // Typing indicator
-  const { typingNames, setTyping } = useThreadTyping(t.id);
-  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const submit = async () => {
     if (!body.trim() && files.length === 0) return;
     try {
-      // Collect @mentions from body
-      const mentions = collectMentions(body, t.members);
       if (privateReply) {
         const r = await reply.mutateAsync({ threadId: t.id, body });
         router.replace(`/messages/${r.id}`);
-      } else await send.mutateAsync({ threadId: t.id, body, attachments: files, mentions });
+      } else await send.mutateAsync({ threadId: t.id, body, attachments: files });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setBody("");
       setFiles([]);
-      setTyping(false);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
@@ -112,40 +174,6 @@ function Conversation({ t }: { t: ThreadDetail }) {
       });
     }
   };
-
-  const handleBodyChange = (text: string) => {
-    setBody(text);
-    // Throttle typing indicator: 2s
-    if (!typingTimerRef.current) {
-      setTyping(true);
-      typingTimerRef.current = setTimeout(() => {
-        typingTimerRef.current = null;
-      }, 2000);
-    }
-  };
-
-  const handleBlur = () => {
-    setTyping(false);
-    if (typingTimerRef.current) {
-      clearTimeout(typingTimerRef.current);
-      typingTimerRef.current = null;
-    }
-  };
-
-  const handleMention = (member: ThreadMemberView) => {
-    const result = applyMention(body, cursor, member);
-    setBody(result.text);
-    setCursor(result.cursor);
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    inputRef.current?.focus();
-  };
-
-  // Active mention suggestion
-  const active = activeMention(body, cursor);
-  const mentionMembers = active
-    ? t.members.filter((m) => m.name.toLowerCase().includes(active.token.toLowerCase()))
-    : [];
-  const showMentions = mentionMembers.length > 0 && canWrite && !privateReply;
 
   const menu = (m: MessageView) => {
     const options: { kind: "hide" | "report"; label: string }[] = [
@@ -271,35 +299,6 @@ function Conversation({ t }: { t: ThreadDetail }) {
         </View>
       ) : canWrite ? (
         <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
-          {/* Typing indicator */}
-          {typingNames.length > 0 ? (
-            <Text className="font-body text-xs text-muted" accessibilityLiveRegion="polite">
-              {tr("mobile.messages.typing", {
-                names: typingNames.join(", "),
-              })}
-            </Text>
-          ) : null}
-          {/* @mention suggestions strip */}
-          {showMentions ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-2 pb-2"
-            >
-              {mentionMembers.map((m) => (
-                <Pressable
-                  key={m.userId}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr("mobile.messages.mentionSuggestion", { name: m.name })}
-                  onPress={() => handleMention(m)}
-                  className="rounded-full bg-surface-secondary px-3 py-1.5"
-                >
-                  <Text className="font-body text-xs text-foreground">@{m.name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
           {privateReply ? (
             <Text className="font-body text-xs text-muted">
               {tr("mobile.messages.replyGoesTo", {
@@ -314,6 +313,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               {files.map((f, i) => (
                 <Pressable
                   key={`${f.name}-${i}`}
+                  accessibilityRole="button"
                   accessibilityLabel={tr("mobile.messages.removeFile", { name: f.name })}
                   onPress={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
                   className="rounded-full bg-surface-secondary px-3 py-1.5"
@@ -337,11 +337,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
             ) : null}
             <TextField className="flex-1">
               <TextArea
-                ref={inputRef}
                 value={body}
-                onChangeText={handleBodyChange}
-                onBlur={handleBlur}
-                onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
+                onChangeText={setBody}
                 placeholder={
                   privateReply
                     ? tr("mobile.messages.replyPlaceholder")

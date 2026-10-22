@@ -3,12 +3,13 @@ import { useMemo } from "react";
 
 import { inviteHint } from "@/components/config-gate";
 
-import { APP_VERSION } from "./config";
-import { currentWorkspaceHint } from "./workspace-host";
+import { APP_VERSION } from "./remote-config"; // the semver bootstrap expects, not the build label
+import { currentCustomDomainHint, currentWorkspaceHint } from "./workspace-host";
 
 /*
  * Academy Context for the authentication screens (spec 044, Requirement 2.6 / 3.3): when the
- * page is opened with a Workspace Hint (`<slug>.console.academorix.com`, `?workspace=`) or an
+ * page is opened with a Workspace Hint (`<slug>.academorix.com`, `?workspace=`, a verified custom
+ * domain) or an
  * invite link, the brand panel shows that academy's logo, name and colour instead of the product
  * carousel.
  *
@@ -32,10 +33,11 @@ const HEX = /^#[0-9a-f]{6}$/i;
 /** The Academy Context for this page, or null. */
 export function useAuthAcademy(): AuthAcademy | null {
   const workspace = currentWorkspaceHint();
+  const host = currentCustomDomainHint();
   const invite = inviteHint();
   const input = useMemo(
-    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, invite } }),
-    [workspace, invite],
+    () => ({ platform: "web" as const, version: APP_VERSION, hint: { workspace, invite, host } }),
+    [workspace, invite, host],
   );
   const a = useBootstrapConfig(input).data?.academy;
   return useMemo(() => {

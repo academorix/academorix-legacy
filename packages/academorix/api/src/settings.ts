@@ -44,7 +44,9 @@ export interface BusinessEntityInput {
   address: string;
 }
 
-export type BusinessEntityPatch = Partial<Omit<BusinessEntity, "id" | "accountId">>;
+export type BusinessEntityPatch = Partial<
+  Omit<BusinessEntity, "id" | "accountId" | "ibanMasked" | "verificationStatus">
+> & { /** Write-only; null clears it. */ iban?: string | null };
 
 export interface SettingsApi {
   /** `GET /account` — the account that owns the active academy. */

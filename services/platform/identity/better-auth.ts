@@ -3,7 +3,8 @@ import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
-import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
+import { getSessionFromCtx } from "better-auth/api";
+import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
 
@@ -12,11 +13,25 @@ import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
-import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
-import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
+import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { mintAppleClientSecret } from "./apple-client-secret";
+import {
+  appleSignInKey,
+  authSecret,
+  dashApiKey,
+  isLocal,
+  socialSecrets,
+  twilioVerify,
+  uaePassCredentials,
+} from "./secrets";
+import { uaePassOAuth } from "./uae-pass";
+import { recordUaePassProfile } from "./uae-pass-verification";
+import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
+import { signInLockoutPlugin } from "./sign-in-lockout";
+import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -35,6 +50,7 @@ const LOCAL_ORIGINS = [
   "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
   "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
+  "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
   "http://localhost:8081",
 ];
 
@@ -93,10 +109,10 @@ export function isTrustedCallbackURL(url: string): boolean {
   });
 }
 
-/** The console's password-reset page — where a reset link lands (always the console origin). */
+/** The password-reset page on the sign-in host (ADR 0014 §1: `auth.` in production). */
 export function resetPageURL(): string {
-  const url = consolePage("/reset-password");
-  if (!isTrustedCallbackURL(url)) throw new Error("the console origin is not a trusted origin");
+  const url = new URL("/reset-password", envConfig().authUrl).toString();
+  if (!isTrustedCallbackURL(url)) throw new Error("the sign-in origin is not a trusted origin");
   return url;
 }
 
@@ -120,10 +136,15 @@ function socialProviders() {
   const ids = envConfig().signIn;
   if (s.google && ids.google)
     out.google = { clientId: ids.google, clientSecret: s.google, disableImplicitSignUp: true };
-  if (s.apple && ids.apple)
+  // Prefer the JWT minted from the .p8 key; a hand-made AppleClientSecret is the fallback.
+  // shortcut: minted once per process (Better Auth takes a string) and valid 150 days; a process
+  // that lives longer than that needs a timed re-mint.
+  const appleKey = appleSignInKey();
+  const appleSecret = appleKey && ids.apple ? mintAppleClientSecret(appleKey, ids.apple) : s.apple;
+  if (appleSecret && ids.apple)
     out.apple = {
       clientId: ids.apple,
-      clientSecret: s.apple,
+      clientSecret: appleSecret,
       disableImplicitSignUp: true,
       // Native Sign in with Apple (the iOS app) mints ID tokens for the bundle id; the web
       // flow's are for the Services ID. Both are accepted as the token audience.
@@ -139,8 +160,11 @@ function socialProviders() {
 }
 
 /** The providers that are fully configured (id + secret): what the sign-in screen may offer. */
-export function enabledSocialProviders(): ("google" | "apple" | "microsoft")[] {
-  return Object.keys(socialProviders()) as ("google" | "apple" | "microsoft")[];
+export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "uaepass")[] {
+  const out = Object.keys(socialProviders()) as ("google" | "apple" | "microsoft" | "uaepass")[];
+  // UAE PASS is a generic-OAuth provider (backlog 16.4); on where both its secrets are set.
+  if (uaePassOAuth(uaePassCredentials())) out.push("uaepass");
+  return out;
 }
 
 function create() {
@@ -170,6 +194,18 @@ function create() {
         const url = new URL(resetPageURL());
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+      },
+      // Security alert: the reset link was used. The mailer swallows delivery failures, so the
+      // reset itself never fails on email.
+      onPasswordReset: async ({ user }) => {
+        const at = new Date();
+        await sendAuthEmail({
+          to: user.email,
+          kind: "password_changed",
+          at,
+          firstName: user.name.trim().split(/\s+/)[0] || null,
+          dedupe: `${user.id}:${at.getTime()}`,
+        });
       },
     },
     // Self-serve sign-up (POST /signup/account): the verification email is sent on sign-up;
@@ -237,6 +273,9 @@ function create() {
       },
     },
     socialProviders: socialProviders(),
+    // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
+    // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
+    account: { accountLinking: { allowDifferentEmails: true } },
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
@@ -249,13 +288,25 @@ function create() {
       database: { generateId: () => uuidv7() },
       // Stamped by the /auth/* handler (identity/api.ts); a client-sent value is overwritten.
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
+      // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
+      ...(envConfig().sessionCookieDomain
+        ? {
+            useSecureCookies: true,
+            crossSubDomainCookies: { enabled: true, domain: envConfig().sessionCookieDomain },
+          }
+        : {}),
     },
     plugins: [
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
       emailRateLimitPlugin(signupAttempts, !isLocal()),
+      // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
+      signInLockoutPlugin(signupAttempts, !isLocal()),
       bearer(),
+      // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
+      consoleHandoffPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({
@@ -289,6 +340,36 @@ function create() {
           });
         },
       }),
+      // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
+      // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
+      // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists
+      // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
+      // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
+      ...(twilioVerify()
+        ? [
+            phoneNumber({
+              phoneNumberValidator: isE164,
+              // Unknown number and no session: nothing to sign in or attach to, so don't pay for
+              // a code (verify would 500) and still answer "sent", leaking nothing about accounts.
+              sendOTP: async ({ phoneNumber: to }, ctx) => {
+                if (ctx) {
+                  const known = await ctx.context.adapter.findOne({
+                    model: "user",
+                    where: [{ field: "phoneNumber", value: to }],
+                  });
+                  if (!known && !(await getSessionFromCtx(ctx))) return;
+                }
+                await startPhoneCode(to);
+              },
+              verifyOTP: async ({ phoneNumber: to, code }) => checkPhoneCode(to, code),
+            }),
+          ]
+        : []),
+      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set.
+      ...(() => {
+        const uaePass = uaePassOAuth(uaePassCredentials(), undefined, recordUaePassProfile);
+        return uaePass ? [genericOAuth({ config: [uaePass] })] : [];
+      })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
       ...(dashKey ? [dash({ apiKey: dashKey })] : []),

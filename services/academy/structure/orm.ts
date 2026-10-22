@@ -5,21 +5,11 @@ import {
   OrganizationRow,
   BranchRow,
   RegionRow,
-  SeasonRow,
-  RegistrationWindowRow,
-  AgeRuleRow,
   TeamProfileRow,
+  CustomAttributeRow,
 } from "./entities";
 
-const entities = [
-  OrganizationRow,
-  BranchRow,
-  RegionRow,
-  SeasonRow,
-  RegistrationWindowRow,
-  AgeRuleRow,
-  TeamProfileRow,
-];
+const entities = [OrganizationRow, BranchRow, RegionRow, TeamProfileRow, CustomAttributeRow];
 
 export const getOrm = serviceOrm({
   connectionString: () => db.connectionString,

@@ -1,0 +1,65 @@
+# E2 — Coach messages a parent, Lina Park (head coach, Advanced Swim Squad):
+# compose → add a guardian of the squad → subject + body → send → the thread shows the message.
+# The attendance half of the old coach-attendance-message.yaml is J3 (coach-session-safety.yaml).
+# `dev-only` (spec 050 design § Tags): it sends a real message to a seeded family, and threads are
+# kept for years (no staff delete), so it never runs against staging; CI excludes it with
+# `--exclude-tags dev-only`. A guardian is copied on every staff ↔ under-18 thread (server rule).
+appId: app.academorix.mobile
+name: E2 coach — message a parent
+tags: [journey, coach, dev-only]
+---
+- evalScript: ${output.subject = "E2E pool kit " + new Date().getTime()}
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+
+- openLink: academorix://messages/new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open" # iOS "Open in Academorix?" confirmation (native, no testID)
+- assertNotVisible:
+    id: "comingSoon.root"
+    label: "messages module is off in this build (dev-only flow)"
+- extendedWaitUntil:
+    visible:
+      id: "messagesNew.search"
+    timeout: 20000
+- tapOn:
+    id: "messagesNew.search"
+- inputText: "Mansoori"
+- extendedWaitUntil:
+    visible:
+      id: 'messagesNew\.contact\..*'
+    timeout: 15000
+    label: "no Al Mansoori guardian among Lina's contacts (seed expectation)"
+- tapOn:
+    id: 'messagesNew\.contact\..*'
+    index: 0
+- tapOn:
+    id: "messagesNew.subject"
+- inputText: ${output.subject}
+- tapOn:
+    id: "messagesNew.body"
+- inputText: "Please bring a swim cap on Saturday."
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "messagesNew.send"
+    direction: DOWN
+- tapOn:
+    id: "messagesNew.send"
+# Compose replaces itself with the new thread; message bodies are user text, no testID.
+- extendedWaitUntil:
+    visible: ".*swim cap.*"
+    timeout: 20000
+- takeScreenshot: e2-coach-message-sent
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

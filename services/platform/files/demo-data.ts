@@ -90,6 +90,7 @@ export const seedDemoFiles = api(
           status: "pending",
           uploadedBy: f.uploadedBy as never,
           readers: [],
+          variants: [],
           createdAt: new Date(),
           uploadedAt: null,
           scannedAt: null,

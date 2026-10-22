@@ -6,6 +6,7 @@ import {
   useStudioSquad,
 } from "@academorix/api/react";
 import {
+  applyAiOps,
   canUndo,
   createHistory,
   execute,
@@ -13,16 +14,21 @@ import {
   surface as surfaceOf,
   totalDuration,
   undo,
+  type BoardContent,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { BoardView } from "@/components/studio/board-view";
+import { boardSaveMode } from "@/components/studio/live-board-state";
+import { useLiveBoard } from "@/components/studio/use-live-board";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
+import { StudioAiPanel } from "@/components/studio/studio-ai";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -64,7 +70,20 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   );
   const save = useSaveStudioBoard();
   const content = history.present;
-  const dirty = history.revision !== savedRev;
+  // Studio AI: while a proposal is previewed the field draws it (read-only); history, save and
+  // live sync keep the real board until the coach applies it.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
+  const view = aiPreview ?? content;
+  // Spec 047 Phase 2: with Live Boards on, the server persists the shared document — no Save.
+  const replacePresent = useCallback(
+    (next: BoardContent) => setHistory((h) => (h.present === next ? h : { ...h, present: next })),
+    [],
+  );
+  const liveMode = boardSaveMode(
+    useLiveBoard({ boardId: board.id, canEdit: board.canEdit, present: content, replacePresent }),
+  );
+  const dirty = liveMode === "off" && history.revision !== savedRev;
   const s = surfaceOf(content.surfaceId);
 
   const onMove = useCallback(
@@ -147,19 +166,44 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
               {t("mobile.studio.board.undo")}
             </Button.Label>
           </Button>
-          <Button
-            isDisabled={!dirty || save.isPending}
-            variant={dirty ? "primary" : "secondary"}
-            onPress={doSave}
-          >
-            <Button.Label className="font-body-semibold">
-              {save.isPending
-                ? t("mobile.studio.board.saving")
-                : dirty
-                  ? t("mobile.studio.board.save")
-                  : t("mobile.studio.board.savedState")}
-            </Button.Label>
-          </Button>
+          {content.mode === "field" ? (
+            <Button
+              variant={aiOpen ? "primary" : "secondary"}
+              accessibilityState={{ selected: aiOpen }}
+              onPress={() => {
+                if (aiOpen) setAiPreview(null);
+                setAiOpen(!aiOpen);
+              }}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("mobile.studio.ai.open")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          {liveMode !== "off" ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="self-center font-body text-sm text-muted"
+            >
+              {liveMode === "live"
+                ? t("mobile.studio.board.live")
+                : t("mobile.studio.board.reconnecting")}
+            </Text>
+          ) : (
+            <Button
+              isDisabled={!dirty || save.isPending}
+              variant={dirty ? "primary" : "secondary"}
+              onPress={doSave}
+            >
+              <Button.Label className="font-body-semibold">
+                {save.isPending
+                  ? t("mobile.studio.board.saving")
+                  : dirty
+                    ? t("mobile.studio.board.save")
+                    : t("mobile.studio.board.savedState")}
+              </Button.Label>
+            </Button>
+          )}
         </>
       ) : null}
     </View>
@@ -173,17 +217,31 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
       accessibilityLabel={t("mobile.studio.board.a11y", {
         title: board.title,
         surface: s.label,
-        count: content.tokens.length,
+        count: view.tokens.length,
       })}
-      content={content}
-      editable={board.canEdit}
+      content={view}
+      editable={board.canEdit && !aiPreview}
       playing={playing}
       squad={squad}
       width={boardWidth}
-      onMoveToken={board.canEdit ? onMove : undefined}
+      onMoveToken={board.canEdit && !aiPreview ? onMove : undefined}
       onPlaybackEnd={() => setPlaying(false)}
     />
   );
+
+  const aiPanel =
+    aiOpen && board.canEdit && content.mode === "field" ? (
+      <StudioAiPanel
+        content={content}
+        onPreview={setAiPreview}
+        onApply={(ops) =>
+          setHistory((h) =>
+            execute(h, { type: "replace", content: applyAiOps(h.present, ops).content }),
+          )
+        }
+        onClose={() => setAiOpen(false)}
+      />
+    ) : null;
 
   return (
     <Screen>
@@ -195,6 +253,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
             <View className="flex-1 items-center">{field}</View>
             <View style={{ width: RAIL_WIDTH }} className="gap-4">
               {tools}
+              {aiPanel}
               {hint}
             </View>
           </View>
@@ -202,6 +261,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           <>
             {field}
             {tools}
+            {aiPanel}
             {hint}
           </>
         )

@@ -252,6 +252,53 @@ describe("goals: automatic achievement", () => {
     ]);
   });
 
+  it("a wearable session meets a wearable performance goal, once per session", async () => {
+    const athleteId = w.u10.athletes[3]!;
+    const session = (startsAt: string, maxSprintSpeedMps: number) => ({
+      startsAt,
+      durationS: 3600,
+      playingTimeS: 3000,
+      maxSprintSpeedMps,
+      accelerationS: null,
+      shotCount: 0,
+      maxShotSpeedMps: null,
+    });
+    const ingest = (recent: ReturnType<typeof session>[]) =>
+      development.ingestWearableSession({
+        version: 1,
+        dedupeKey: idem(),
+        tenantId: w.tenantId,
+        athleteId,
+        wearableSessionId: idem(),
+        provider: "footbar",
+        sportKey: "football",
+        activity: "training",
+        matchedEventId: null,
+        matchedTeamId: w.u10.id,
+        recent,
+        occurredAt: new Date().toISOString(),
+      });
+    const first = session(new Date(Date.now() - 3_600_000).toISOString(), 7.5); // 27 km/h
+    await ingest([first]);
+    const options = await development.goalOptions({ athleteId }, { authData: w.coach });
+    expect(options.metrics.find((m) => m.key === "wearable.top_sprint_speed")?.latest).toBe(27);
+
+    const g = await create(w.coach, {
+      athleteId,
+      type: "performance",
+      title: "Faster on the pitch",
+      target: { ...EMPTY, metricKey: "wearable.top_sprint_speed", target: 29 },
+    });
+    expect(g.target.baseline).toBe(27);
+    // The newest session first, the older one again (an overlapping `recent` window).
+    const latest = session(new Date().toISOString(), 8.2); // 29.5 km/h
+    await ingest([latest, first]);
+    await ingest([latest, first]);
+    const done = await development.goal({ goalId: g.id }, { authData: w.coach });
+    expect(done.status).toBe("achieved");
+    expect(done.history.filter((h) => h.source === "test").length).toBeLessThanOrEqual(2);
+  });
+
   it("milestones need the coach; the daily job misses unmet goals past their date", async () => {
     const athleteId = w.swim.athletes[0]!;
     const m = await create(w.owner, { athleteId, title: "Swim at the gala" });
@@ -296,10 +343,19 @@ describe("goals: automatic achievement", () => {
 describe("goals: junior privacy, cheers, team overview", () => {
   it("strips raw numbers for family viewers under the card's age, not for coaches", async () => {
     const athleteId = w.u10.athletes[0]!;
-    await development.saveGoalSettings(
-      { idempotencyKey: idem(), goalLimit: 3, hideNumbersUnderAge: 10 },
+    // The card setting lives in card_settings; goals read the same row.
+    await development.savePlayerCardSettings(
+      { idempotencyKey: idem(), settings: { hideNumbersUnderAge: 10 } },
       { authData: w.owner },
     );
+    // Saving the goal limit afterwards leaves the card setting alone.
+    await development.saveGoalSettings(
+      { idempotencyKey: idem(), goalLimit: 3 },
+      { authData: w.owner },
+    );
+    expect((await development.playerCardSettings({ authData: w.owner })).settings).toEqual({
+      hideNumbersUnderAge: 10,
+    });
     const g = await create(w.coach, {
       athleteId,
       type: "skill",

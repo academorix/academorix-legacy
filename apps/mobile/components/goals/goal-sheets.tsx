@@ -7,63 +7,59 @@ import {
   useExtendGoal,
 } from "@academorix/api/react";
 import { GOAL_CHEER_MAX, validateCheer, validateCheckIn } from "@academorix/domain";
-import { I18nProvider } from "@academorix/i18n/native";
-import * as Haptics from "expo-haptics";
-import { BottomSheet, Button, Input, Label, TextArea, TextField, useToast } from "heroui-native";
-import { useEffect, useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import * as Haptics from "@/lib/haptics";
+import { router } from "expo-router";
+import { Button, Input, Label, TextArea, TextField } from "heroui-native";
+import { useState, type ReactNode } from "react";
+import { ScrollView, Text } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 
+import type { GoalAction } from "./goal-actions";
 import { GoalDateField } from "./goal-date-field";
 import { todayIso } from "./labels";
 
 /*
- * The goal action sheets (HeroUI Native `BottomSheet`): check in, cheer, decline / drop with a
- * reason, extend. Each validates with the domain rule first, then lets the server decide; a
- * server refusal stays inline in the sheet (a toast would sit under it).
+ * The goal actions — check in, cheer, decline / drop with a reason, extend — as the body of the
+ * native formSheet route `/goals/action`. They used to be HeroUI `BottomSheet`s, but the goal
+ * screen is pushed on the native stack and a portal renders beneath pushed screens (row 15.33,
+ * same fix as `pay/[invoiceId]`). Each validates with the domain rule first, then lets the
+ * server decide; a server refusal stays inline (a toast would sit under the sheet).
  */
 
-type OpenProps = { isOpen: boolean; onOpenChange: (open: boolean) => void };
+/** Opens one goal action as a formSheet over the (pushed) goal screen. */
+export const openGoalAction = (goalId: string, action: GoalAction) =>
+  router.push({ pathname: "/goals/action", params: { goalId, action } });
+
+/** Closes the sheet once the action is saved. */
+type DoneProps = { onDone: () => void };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function Frame({
-  isOpen,
-  onOpenChange,
   title,
   description,
   children,
-}: OpenProps & { title: string; description?: string; children: ReactNode }) {
-  // HeroUI's portal host sits above the app's providers, so the sheet's content would render
-  // without the i18n context (a `useI18n()` inside it throws): carry it across the portal.
-  const i18n = useI18n();
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
-    <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
-      <BottomSheet.Portal>
-        <I18nProvider {...i18n.options} overrides={i18n.overrides} onLocaleChange={i18n.setLocale}>
-          <BottomSheet.Overlay />
-          <BottomSheet.Content keyboardBehavior="interactive" keyboardBlurBehavior="restore">
-            <View className="gap-4 pb-6">
-              <View className="flex-row items-center justify-between gap-3">
-                <BottomSheet.Title className="flex-1 font-heading-semibold text-xl">
-                  {title}
-                </BottomSheet.Title>
-                <BottomSheet.Close />
-              </View>
-              {description ? (
-                <BottomSheet.Description className="font-body text-sm text-muted">
-                  {description}
-                </BottomSheet.Description>
-              ) : null}
-              {children}
-            </View>
-          </BottomSheet.Content>
-        </I18nProvider>
-      </BottomSheet.Portal>
-    </BottomSheet>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-4 p-6 pb-8"
+      className="bg-background"
+    >
+      <Text accessibilityRole="header" className="font-heading-semibold text-xl text-foreground">
+        {title}
+      </Text>
+      {description ? <Text className="font-body text-sm text-muted">{description}</Text> : null}
+      {children}
+    </ScrollView>
   );
 }
 
@@ -108,11 +104,10 @@ const success = () => void Haptics.notificationAsync(Haptics.NotificationFeedbac
  * Check in on a goal: a value (performance goals, when numbers are shown), a note, the day.
  * A check-in commitment counts the check-in itself, so it asks for no value.
  */
-export function CheckInSheet({
+export function CheckInForm({
   goal,
-  isOpen,
-  onOpenChange,
-}: OpenProps & {
+  onDone,
+}: DoneProps & {
   goal: Pick<GoalView, "id" | "type" | "title" | "numbersHidden" | "startedOn" | "target">;
 }) {
   const { t } = useI18n();
@@ -124,14 +119,6 @@ export function CheckInSheet({
   const [date, setDate] = useState(today);
   const [problem, setProblem] = useState<string | null>(null);
   const askValue = goal.type === "performance" && !goal.numbersHidden;
-  useEffect(() => {
-    if (!isOpen) {
-      setValue("");
-      setNote("");
-      setDate(today);
-      setProblem(null);
-    }
-  }, [isOpen, today]);
 
   const submit = () => {
     const parsed = askValue && value.trim() ? Number(value.replace(",", ".")) : null;
@@ -150,7 +137,7 @@ export function CheckInSheet({
       {
         onSuccess: () => {
           success();
-          onOpenChange(false);
+          onDone();
           toast.show({ variant: "success", label: t("mobile.goals.checkIn.saved") });
         },
         onError: (e) => setProblem(errorText(e)),
@@ -159,12 +146,7 @@ export function CheckInSheet({
   };
 
   return (
-    <Frame
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      title={t("mobile.goals.checkIn.title")}
-      description={goal.title}
-    >
+    <Frame title={t("mobile.goals.checkIn.title")} description={goal.title}>
       {askValue ? (
         <TextField>
           <Label className="font-body-semibold">
@@ -206,23 +188,16 @@ export function CheckInSheet({
 }
 
 /** Guardians only: one short encouragement (≤ 140 characters). No replies, no thread. */
-export function CheerSheet({
+export function CheerForm({
   goal,
-  isOpen,
-  onOpenChange,
-}: OpenProps & { goal: Pick<GoalView, "id" | "title" | "athleteName"> }) {
+  onDone,
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "athleteName"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useCheerGoal();
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const first = goal.athleteName.split(" ")[0] ?? goal.athleteName;
-  useEffect(() => {
-    if (!isOpen) {
-      setMessage("");
-      setProblem(null);
-    }
-  }, [isOpen]);
 
   const submit = () => {
     const invalid = validateCheer(message);
@@ -232,7 +207,7 @@ export function CheerSheet({
       {
         onSuccess: () => {
           success();
-          onOpenChange(false);
+          onDone();
           toast.show({ variant: "success", label: t("mobile.goals.cheer.sent", { name: first }) });
         },
         onError: (e) => setProblem(errorText(e)),
@@ -242,8 +217,6 @@ export function CheerSheet({
 
   return (
     <Frame
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
       title={t("mobile.goals.cheer.title", { name: first })}
       description={t("mobile.goals.cheer.hint", { name: first })}
     >
@@ -274,12 +247,11 @@ export function CheerSheet({
 }
 
 /** Decline a proposal, or drop a goal — both need a reason the athlete and family will see. */
-export function ReasonSheet({
+export function ReasonForm({
   goal,
   action,
-  isOpen,
-  onOpenChange,
-}: OpenProps & { goal: Pick<GoalView, "id" | "title">; action: "decline" | "drop" }) {
+  onDone,
+}: DoneProps & { goal: Pick<GoalView, "id" | "title">; action: "decline" | "drop" }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const decide = useDecideGoal();
@@ -287,17 +259,11 @@ export function ReasonSheet({
   const pending = decide.isPending || drop.isPending;
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOpen) {
-      setReason("");
-      setProblem(null);
-    }
-  }, [isOpen]);
 
   const done = (label: string) => ({
     onSuccess: () => {
       success();
-      onOpenChange(false);
+      onDone();
       toast.show({ variant: "success", label });
     },
     onError: (e: unknown) => setProblem(errorText(e)),
@@ -315,8 +281,6 @@ export function ReasonSheet({
 
   return (
     <Frame
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
       title={t(action === "decline" ? "mobile.goals.decline.title" : "mobile.goals.drop.title")}
       description={goal.title}
     >
@@ -347,11 +311,10 @@ export function ReasonSheet({
 }
 
 /** Move the due date (an active or missed goal). */
-export function ExtendSheet({
+export function ExtendForm({
   goal,
-  isOpen,
-  onOpenChange,
-}: OpenProps & { goal: Pick<GoalView, "id" | "title" | "dueDate"> }) {
+  onDone,
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "dueDate"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useExtendGoal();
@@ -361,13 +324,6 @@ export function ExtendSheet({
   const [date, setDate] = useState(start);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOpen) {
-      setDate(start);
-      setReason("");
-      setProblem(null);
-    }
-  }, [isOpen, start]);
 
   const submit = () =>
     m.mutate(
@@ -375,7 +331,7 @@ export function ExtendSheet({
       {
         onSuccess: () => {
           success();
-          onOpenChange(false);
+          onDone();
           toast.show({ variant: "success", label: t("mobile.goals.extend.done") });
         },
         onError: (e) => setProblem(errorText(e)),
@@ -383,12 +339,7 @@ export function ExtendSheet({
     );
 
   return (
-    <Frame
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      title={t("mobile.goals.extend.title")}
-      description={goal.title}
-    >
+    <Frame title={t("mobile.goals.extend.title")} description={goal.title}>
       <GoalDateField
         label={t("mobile.goals.form.dueDate")}
         value={date}

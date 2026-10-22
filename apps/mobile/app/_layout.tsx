@@ -1,11 +1,6 @@
 import "../global.css";
 
-import {
-  ApiProvider,
-  ConfigEnvironment,
-  RealtimeProvider,
-  useMessageStream,
-} from "@academorix/api/react";
+import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
@@ -19,7 +14,6 @@ import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { AssistantButton } from "@/components/ai/assistant-button";
 import { AssistantProvider } from "@/components/ai/assistant";
 import {
   LimitedModeNotice,
@@ -31,13 +25,17 @@ import {
 import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
+import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
+import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
+import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
+import { MotionConfig } from "@/lib/motion";
 import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { backend } from "@/lib/live";
@@ -46,11 +44,11 @@ import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
-import { useTenant } from "@academorix/tenancy";
-
+import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
+import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 
@@ -64,14 +62,18 @@ applyStoredAppearance();
 applyStoredDirection();
 
 const heroConfig: HeroUINativeConfigRaw = {
-  textProps: { maxFontSizeMultiplier: 1.4 },
+  // HeroUI body text follows components/ui/typography.tsx: up to 2× at accessibility sizes.
+  textProps: { maxFontSizeMultiplier: BODY_MAX_FONT_SCALE },
   devInfo: { stylingPrinciples: false },
 };
 
 function RootStack() {
   const t = useT();
+  const assistantToolbar = useAssistantToolbar();
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me, signOut } = useSession();
+  // Shared-desk mode (row 4.40): off unless the academy registered this device.
+  const desk = useSharedDesk();
   // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
@@ -83,6 +85,7 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -123,6 +126,7 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <AppIconOfferWatcher /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
@@ -139,12 +143,15 @@ function RootStack() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         {/* A public share link (universal link): the snapshot only, signed in or not. */}
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
+        {/* A family invite (universal link): public preview; accepting needs the invited account. */}
+        <Stack.Screen name="join/[token]" options={{ title: t("mobile.join.title") }} />
         {/* Operator-signed support deep link (spec 046, 3.8): signed in or not. */}
         <Stack.Screen name="support/enter" options={{ headerShown: false, animation: "fade" }} />
         {/* Welcome carousel: first run before sign-in, and replayed from Settings → Tours. */}
         <Stack.Screen name="welcome" options={{ headerShown: false, animation: "fade" }} />
         {/* The emailed sign-in link (universal link); signed in, it just goes home. */}
         <Stack.Screen name="magic-link" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen name="phone-sign-in" options={{ headerShown: false }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen
@@ -153,6 +160,27 @@ function RootStack() {
               title: t("mobile.forgotPassword.title"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          {/* Welcome's "I have an invite" and "Find my academy" (spec 057 V.32). */}
+          <Stack.Screen
+            name="have-invite"
+            options={{
+              title: t("mobile.haveInvite.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="find-academy"
+            options={{
+              title: t("mobile.findAcademy.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.9],
               sheetGrabberVisible: true,
               headerShown: false,
             }}
@@ -168,23 +196,40 @@ function RootStack() {
           <Stack.Screen name="athlete" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen
-            name="events/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="teams/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="players/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
-          <Stack.Screen
-            name="goals/[id]"
-            options={{ title: "", headerRight: () => <AssistantButton /> }}
-          />
+          <Stack.Screen name="events/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="teams/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="players/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
+          <Stack.Screen name="goals/[id]" options={{ title: "" }}>
+            {assistantToolbar}
+          </Stack.Screen>
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
+          {/* Goal sheets open over pushed screens, so they are routes, not HeroUI portals. */}
+          <Stack.Screen
+            name="goals/new"
+            options={{
+              title: t("mobile.goals.propose"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="goals/action"
+            options={{
+              title: t("mobile.goals.section.goals"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="attendance/[eventId]"
             options={{ title: t("mobile.header.attendance"), presentation: "modal" }}
@@ -281,6 +326,10 @@ function RootStack() {
           <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
           <Stack.Screen name="front-desk/index" options={{ title: t("mobile.header.frontDesk") }} />
           <Stack.Screen
+            name="front-desk/gate"
+            options={{ title: t("mobile.header.gateCheckIn") }}
+          />
+          <Stack.Screen
             name="enrollment/index"
             options={{ title: t("mobile.header.enrollment") }}
           />
@@ -334,6 +383,17 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
+          {/* Row 15.49: once per release, when no tab story is due. */}
+          <Stack.Screen
+            name="whats-new"
+            options={{
+              title: t("whatsNew.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="verify-email"
             options={{
@@ -350,6 +410,16 @@ function RootStack() {
               title: t("mobile.shareAcademy.title"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="app-icon-offer"
+            options={{
+              title: t("setting.appearance.appIcon"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.45],
               sheetGrabberVisible: true,
               headerShown: false,
             }}
@@ -379,6 +449,11 @@ function RootStack() {
           {/* The academy's factor rule is overdue: enrol before the app opens (spec 044, 7.4). */}
           <Stack.Screen
             name="security/required"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
+          {/* A platform operator suspended the academy (row 2.41): nothing else opens. */}
+          <Stack.Screen
+            name="suspended"
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}
@@ -439,6 +514,14 @@ function RootStack() {
           <Stack.Screen
             name="facilities/index"
             options={{ title: t("mobile.header.facilities"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="private-sessions/index"
+            options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="private-sessions/[id]"
+            options={{ title: t("mobile.header.privateSession") }}
           />
           <Stack.Screen
             name="academorix-id/index"
@@ -678,13 +761,19 @@ function RootStack() {
   );
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
   return (
-    <BiometricLock enabled={signedIn} onSignOut={signOut}>
+    <BiometricLock enabled={signedIn} onSignOut={signOut} desk={desk}>
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
         <NavigationDirection>{stack}</NavigationDirection>
       </SupportFrame>
       {/* HeroUI sheets / dialogs render here: inside every app provider, under the lock cover. */}
       <PortalHost />
+      {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
+      <NotificationTaps status={status} />
+      {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
+      <PrivacyCover signedIn={signedIn} coverAll={desk.active && desk.privacyCover} />
+      {/* Shared desk: the academy's end-of-shift sign-out. */}
+      {signedIn ? <SharedDeskShiftEnd /> : null}
     </BiometricLock>
   );
 }
@@ -692,13 +781,11 @@ function RootStack() {
 function SessionThemeRuntime({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const signedIn = status === "signedIn";
-  const tenantCtx = useTenant();
-  // Message stream: invalidates messaging queries when frames arrive (debounced).
-  useMessageStream(signedIn ? (tenantCtx.tenant?.id ?? null) : null);
   return (
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      <MotionConfig />
       {children}
     </ThemeRuntime>
   );

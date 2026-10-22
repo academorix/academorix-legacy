@@ -4,6 +4,7 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "Bundler",
+    "customConditions": ["academorix-source"],
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -16,7 +17,13 @@
     "paths": {
       "~encore/*": ["./encore.gen/*"],
       "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
+      // Wave D: tsc already resolves backend-kit through `academorix-source`; this entry stays until
+      // Encore's bundler is shown to honour the condition (or dist/ is built before Encore Cloud builds).
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
+      "@academorix/settings/codegen": ["../packages/figentra/settings/src/codegen/index.ts"],
+      // Encore's bundler follows these paths; an unmapped subpath stays external and Node can't
+      // load the package's extensionless .ts imports (`encore run` died on it).
+      "@academorix/forms/stored": ["../packages/figentra/forms/src/core/stored-form.ts"],
       "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",

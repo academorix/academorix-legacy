@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner ("apply all recommendations", 2026-10-11); TASKLIST L.29 / M.10
-- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `docs/OWNER-ACTIONS.md` (Sentry
+- Refines: `apps/mobile/AGENTS.md` PII table (no new personal data), `REMAINING-TASKS.md` 18.x (Sentry
   projects + DSNs already provisioned)
 
 ## Context
@@ -38,6 +38,21 @@ phone must carry no personal data.
   once the owner adds `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` to the EAS environments.
 - A new native module: the next store build must be a full EAS build (not an OTA update).
 - If the app is ever offered to under-13s, Sentry's Families-policy status is checked first (L.25).
+
+## Amendment 2026-10-18 (owner decision: Sentry EU org, free plan)
+
+- **One Sentry org in the EU region** (`*.de.sentry.io` ingest), free plan, three projects:
+  `academorix-mobile` (`EXPO_PUBLIC_SENTRY_DSN`), `academorix-console` (`VITE_SENTRY_DSN`, browser and
+  desktop) and `academorix-web` (`NEXT_PUBLIC_SENTRY_DSN`, landing). The same rules as decision 3 apply
+  to all three: `sendDefaultPii: false`, user / cookies / headers / bodies / query strings scrubbed in
+  `beforeSend`, no tracing, **no session replay anywhere** (so none on medical or safeguarding routes),
+  navigation breadcrumbs only.
+- **Tags:** `environment` (`APP_ENV`, `VITE_APP_ENV`, `NEXT_PUBLIC_APP_ENV`) and `release`
+  (native app version on mobile plus the EAS update id tag; `VITE_APP_VERSION` on the console;
+  `NEXT_PUBLIC_APP_VERSION` on the landing).
+- **IP storage off:** each project's "Prevent Storing of IP Addresses" is turned on by the owner;
+  `sendDefaultPii: false` alone does not stop Sentry inferring the IP from the request. The store
+  declarations (`apps/mobile/store/APP-PRIVACY.md`, `PLAY-CONSOLE.md`) depend on it.
 
 ## Revival trigger
 

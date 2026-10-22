@@ -33,6 +33,11 @@ const posthog = POSTHOG_KEY
       defaultOptIn: false,
       captureAppLifecycleEvents: false,
       enableSessionReplay: false,
+      // Opt-out only gates events: without these the SDK still calls /flags (anonymous id + device
+      // info) before consent. We use no flags or surveys (Families policy, store/PLAY-CONSOLE.md 5a).
+      preloadFeatureFlags: false,
+      disableRemoteFeatureFlags: true,
+      disableSurveys: true,
     })
   : null;
 

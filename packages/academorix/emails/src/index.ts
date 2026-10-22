@@ -32,6 +32,10 @@ import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
 } from "./emails/lead-message";
+import LeadReceivedEmail, {
+  subject as leadReceivedSubject,
+  type LeadReceivedEmailProps,
+} from "./emails/lead-received";
 import MarketingCampaignEmail, {
   subject as marketingCampaignSubject,
   type MarketingCampaignEmailProps,
@@ -40,14 +44,30 @@ import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
 } from "./emails/magic-link";
+import OneTimeCodeEmail, {
+  subject as oneTimeCodeSubject,
+  type OneTimeCodeEmailProps,
+} from "./emails/one-time-code";
 import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
 } from "./emails/password-breached";
+import PasswordChangedEmail, {
+  subject as passwordChangedSubject,
+  type PasswordChangedEmailProps,
+} from "./emails/password-changed";
+import FactorChangedEmail, {
+  subject as factorChangedSubject,
+  type FactorChangedEmailProps,
+} from "./emails/factor-changed";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
 } from "./emails/new-sign-in";
+import SignInAttemptsEmail, {
+  subject as signInAttemptsSubject,
+  type SignInAttemptsEmailProps,
+} from "./emails/sign-in-attempts";
 import PaymentDueEmail, {
   subject as paymentDueSubject,
   type PaymentDueEmailProps,
@@ -97,21 +117,22 @@ import VerifyEmail, {
 export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
 export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
-export { Blocks } from "./components/blocks";
-export type { EmailBlock } from "./components/blocks";
 export type { Academy } from "./components/layout";
 export type {
   AccountExistsEmailProps,
   AnnouncementEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
+  FactorChangedEmailProps,
   FamilyInviteEmailProps,
   IncidentReportEmailProps,
   LeadMessageEmailProps,
+  LeadReceivedEmailProps,
   MagicLinkEmailProps,
   MarketingCampaignEmailProps,
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
+  PasswordChangedEmailProps,
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
   PaymentReceiptEmailProps,
@@ -119,6 +140,7 @@ export type {
   ReportDigestEmailProps,
   ResetPasswordEmailProps,
   SessionChangeEmailProps,
+  SignInAttemptsEmailProps,
   StaffInviteEmailProps,
   StaffInviteRole,
   TrialReminderEmailProps,
@@ -129,13 +151,16 @@ export {
   AnnouncementEmail,
   DigestEmail,
   DocumentRequestEmail,
+  FactorChangedEmail,
   FamilyInviteEmail,
   IncidentReportEmail,
   LeadMessageEmail,
+  LeadReceivedEmail,
   MagicLinkEmail,
   MarketingCampaignEmail,
   NewSignInEmail,
   PasswordBreachedEmail,
+  PasswordChangedEmail,
   PaymentDueEmail,
   PaymentFailedEmail,
   PaymentReceiptEmail,
@@ -143,6 +168,7 @@ export {
   ReportDigestEmail,
   ResetPasswordEmail,
   SessionChangeEmail,
+  SignInAttemptsEmail,
   StaffInviteEmail,
   TrialReminderEmail,
   VerifyEmail,
@@ -167,11 +193,17 @@ export interface EmailTemplates {
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
+  "one-time-code": OneTimeCodeEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
+  "sign-in-attempts": SignInAttemptsEmailProps;
+  "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
+  "password-changed": PasswordChangedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
+  // Website → the Academorix team inbox
+  "lead-received": LeadReceivedEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -195,11 +227,16 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "marketing-campaign": MarketingCampaignEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
+  "one-time-code": OneTimeCodeEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
+  "sign-in-attempts": SignInAttemptsEmail,
+  "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
+  "password-changed": PasswordChangedEmail,
   "trial-reminder": TrialReminderEmail,
+  "lead-received": LeadReceivedEmail,
 };
 
 /** Subject line per template, in the template's locale. */
@@ -220,11 +257,16 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "marketing-campaign": marketingCampaignSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
+  "one-time-code": oneTimeCodeSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,
+  "sign-in-attempts": signInAttemptsSubject,
+  "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
+  "password-changed": passwordChangedSubject,
   "trial-reminder": trialReminderSubject,
+  "lead-received": leadReceivedSubject,
 };
 
 export interface RenderedEmail {
@@ -250,4 +292,12 @@ export async function renderEmail<K extends EmailTemplateName>(
     }),
   ]);
   return { subject: SUBJECTS[name](props), html, text };
+}
+
+/**
+ * SMS body in the domain-bound one-time-code format: iOS / Android autofill and WebOTP read the
+ * last line (`@host #code`) and only offer the code on that origin.
+ */
+export function otpSmsBody(code: string, host = "academorix.com"): string {
+  return `${code} is your Academorix code. Do not share it.\n\n@${host} #${code}`;
 }

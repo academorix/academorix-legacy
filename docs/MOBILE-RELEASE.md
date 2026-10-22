@@ -13,17 +13,18 @@ Run every `eas` command from `apps/mobile`.
 | -------------------- | --------------------- | --------------- | -------------- | ------------------------------------ | ------------------------------- |
 | `development`        | internal, simulator   | `development`   | `development`  | local (`http://127.0.0.1:4000`)      | developers, `expo start`        |
 | `development-device` | internal, device      | `development`   | `development`  | local                                | developers on a physical phone  |
-| `preview`            | internal (ad hoc/APK) | `preview`       | `preview`      | `https://staging.api.academorix.com` | `preview.yml` (every PR)        |
-| `staging`            | store (TestFlight)    | `preview`       | `staging`      | `https://staging.api.academorix.com` | `staging.yml` (push to `main`)  |
+| `preview`            | internal (ad hoc/APK) | `preview`       | `preview`      | `https://staging.api.academorix.com` | `preview.yml` (manual)        |
+| `staging`            | store (TestFlight)    | `preview`       | `staging`      | `https://staging.api.academorix.com` | `staging.yml` (manual)  |
 | `production`         | store                 | `production`    | `production`   | `https://api.academorix.com`         | `production.yml` (manual)       |
 
 - `development*` builds need `expo-dev-client` (installed) and load JS from Metro.
 - Build numbers are remote (`cli.appVersionSource: "remote"`). `staging` and `production` both
   auto-increment the same counter, so TestFlight never sees a duplicate. The marketing version is
   `version` in `apps/mobile/app.json`; bump it there for a new App Store version.
-- `runtimeVersion` uses the **`fingerprint`** policy: the runtime is a hash of the native layer
-  (native deps, config plugins, app config). An OTA update only reaches builds with the same
-  fingerprint, so a JS update can never land on a binary that lacks the native code it needs.
+- `runtimeVersion` uses the **`appVersion`** policy (`app.json`, pinned in commit `6f3373a2` so local
+  builds match): the runtime is the marketing `version`. An OTA update reaches every build with that
+  `version`, whatever its native layer. The intended policy is still `TODO(verify)` (see
+  `docs/runbooks/mobile-release.md` section 1), so do not rely on the native layer to gate updates.
 
 ### EAS environment variables
 
@@ -38,11 +39,17 @@ the fingerprint, build and update jobs all read the same set.
 | `HEROUI_AUTH_TOKEN`                  | **secret** | human sets              | human sets                           | human sets                    |
 | `UNIWIND_AUTH_TOKEN`                 | **secret** | human sets              | human sets                           | human sets                    |
 | `EXPO_PUBLIC_POSTHOG_KEY` (optional) | plain text | —                       | when analytics is wanted             | when analytics is wanted      |
+| `MAESTRO_DEMO_PASSWORD`              | **secret** | —                       | human sets (staging demo password)   | —                             |
+| `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` | **secret** | —        | human sets (staging persona e-mails) | —                             |
 
 - `HEROUI_AUTH_TOKEN`: the `heroui-native-pro` (and `@heroui-pro/react`) postinstall downloads the
   licensed build. `UNIWIND_AUTH_TOKEN`: `apps/mobile/scripts/uniwind-pro-install.mjs` runs Uniwind
   Pro's installer. Every EAS job that installs dependencies (build, fingerprint, update) fails
   without both. EAS gives `secret` values to its jobs but never shows them in the dashboard or the CLI.
+- `MAESTRO_*`: read by the Maestro journeys in `e2e.yml` (the EAS `maestro` job cannot pass
+  `-e`; Maestro exposes `MAESTRO_`-prefixed variables to flows itself). The same values live in
+  Infisical `/ci` (env `staging`) without the prefix — `DEMO_PASSWORD`, `EMAIL_SARA`, … — for the
+  GitHub fallback `.github/workflows/mobile-e2e.yml`.
 - `EXPO_PUBLIC_*` values are inlined into the JS bundle and are public by design. Never put a
   secret in an `EXPO_PUBLIC_*` variable.
 - Check the names with `eas env:list --environment preview`. Values of `secret` variables are
@@ -54,9 +61,10 @@ the fingerprint, build and update jobs all read the same set.
 
 | File             | Trigger                                    | What it does                                                                                                                                                                                                                                                                                                  |
 | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preview.yml`    | PR to `main` touching the app or `packages/` | Builds `preview` for iOS and Android, then comments on the PR with install links and QR codes. A new push cancels the previous run.                                                                                                                                                                       |
-| `staging.yml`    | push to `main` touching the app or `packages/` | Fingerprints the native layer. **Native change:** builds `staging` for iOS and Android, and sends iOS to TestFlight's `Academorix Internal` group. **JS-only change** (a staging build with this fingerprint exists): publishes an EAS Update to the `staging` channel instead. No build, no review. |
-| `production.yml` | manual (`eas workflow:run .eas/workflows/production.yml`) | Builds `production` for iOS and Android, sends iOS to App Store Connect / TestFlight (`Academorix Internal`), and submits Android to Google Play's **internal** track as a **draft**.                                                                                                                        |
+| `preview.yml`    | Manual (`workflow_dispatch`); automatic PR runs were turned off in `bcf4f8e6` | Builds `preview` for iOS and Android, then comments on the PR with install links and QR codes. A new push cancels the previous run.                                                                                                                                                                       |
+| `staging.yml`    | Manual (`workflow_dispatch`); no run on push since `bcf4f8e6` | Fingerprints the native layer. **Native change:** builds `staging` for iOS and Android, and sends iOS to TestFlight's `Academorix Internal` group. **JS-only change** (a staging build with this fingerprint exists): publishes an EAS Update to the `staging` channel instead. No build, no review. |
+| `e2e.yml`        | PR to `main` and push to `main` touching `apps/mobile/**` or `packages/**`; manual | Builds the `e2e` profile (Release iOS simulator, staging API) and runs the Maestro journeys on an iPhone 17 Pro and an iPad Pro 13" simulator. PRs: the `smoke` tag in English. `main` / manual: every journey in English, then Arabic. Fallback: GitHub `mobile-e2e` (manual, `macos-15`). |
+| `production.yml` | manual (`eas workflow:run .eas/workflows/production.yml`) | First job `require_e2e` stops the run unless an `e2e.yml` run on the **same commit** succeeded. Then builds `production` for iOS and Android, sends iOS to App Store Connect / TestFlight (`Academorix Internal`), and submits Android to Google Play's **internal** track as a **draft**.                                                                                                                        |
 
 Validate after editing: `npx -y eas-cli@latest workflow:validate .eas/workflows/<file>.yml`.
 
@@ -111,7 +119,7 @@ a console that only a person can use.
    Capability sync is off (`EXPO_NO_CAPABILITY_SYNC=1` in the `base` build profile's `env`):
    EAS's sync tries to switch Sign in with Apple off and Apple refuses ("Failed to patch
    capabilities: APPLE_ID_AUTH OFF"). Sign in with Apple stays enabled on the bundle id: App Store
-   guideline 4.8 requires it once Google sign-in ships on mobile. Manage the app id's capabilities
+   guideline 4.8 requires it, because Google sign-in ships on mobile. Manage the app id's capabilities
    (Push Notifications, Associated Domains, Sign in with Apple) in the Apple Developer portal. To
    run credentials locally, use `EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli credentials -p ios`
    (prefix the `credentials:configure-build` commands above the same way).
@@ -133,8 +141,8 @@ a console that only a person can use.
    - `submit.production.android` uses `track: internal`, `releaseStatus: draft`. Change it to
      `completed` once the Play app has left draft state.
 
-7. **Link GitHub to EAS.** expo.dev → Academorix project → GitHub → install the Expo GitHub app on
-   the `academorix` organisation → connect `academorix/academorix` → set the **base directory**
+7. **Link GitHub to EAS** (repo `figentra/academorix`, base directory `apps/mobile`; the project stays on the academorix Expo org; connected on expo.dev 2026-10-14). expo.dev → Academorix project → GitHub → install the Expo GitHub app on
+   the `figentra` organisation → connect `figentra/academorix` → set the **base directory**
    to `apps/mobile` (monorepo). Without this, no `pull_request`/`push` trigger fires and the PR
    comment job can't post. Workflows still run by hand (`eas workflow:run`).
 
@@ -194,11 +202,16 @@ then the TestFlight processing email about 10–30 minutes after upload.
 
 ## Cutting a release
 
-**Staging (automatic).** Merge to `main`. If the native layer changed, a new staging binary reaches
+**Staging (manual).** `staging.yml` runs only when started by hand, not on merge. If the native layer changed, a new staging binary reaches
 TestFlight's `Academorix Internal` group. If not, an OTA update lands on the `staging` channel.
 The run is on expo.dev → Workflows.
 
-**Production (manual).**
+**Production (manual).** A release candidate needs **both**:
+
+- a green `e2e.yml` run on the commit you release (`eas workflow:runs --workflow e2e.yml`;
+  `production.yml` checks this itself and stops otherwise), and
+- a signed copy of [`docs/standards/device-checklist.md`](standards/device-checklist.md) in
+  `docs/releases/` for this build (manual checks M1–M6; a human check, not automated).
 
 1. Bump `version` in `apps/mobile/app.json` if this is a new App Store version, and merge.
 2. From `apps/mobile` in a clean, up-to-date checkout of `main` (the CLI uploads the local project
@@ -217,10 +230,10 @@ a queued submission does not mean Apple accepted it. Check TestFlight processing
 - Channels: `development`, `preview`, `staging`, `production`, one per build profile. Each
   build is pinned to its channel at build time. On the server, a channel points to the branch of
   the same name.
-- An update reaches a build only when **channel + platform + runtime version (fingerprint)**
+- An update reaches a build only when **channel + platform + runtime version**
   match. JS, styling and asset changes can ship as updates. Anything native (a new native module,
-  a config plugin, an `app.json` change that alters native config, an Expo SDK upgrade) changes the
-  fingerprint and needs a new build. The `staging` workflow makes that call for you.
+  a config plugin, an `app.json` change that alters native config, an Expo SDK upgrade) needs a new build. Under `appVersion` the runtime
+  does not change with the native layer, so bump `version` when native code changes. The `staging` workflow makes that call for you.
 - **Staging:** automatic, via `staging.yml`.
 - **Production:** deliberate and by hand, after the same commit was verified on staging:
 
@@ -245,7 +258,30 @@ a queued submission does not mean Apple accepted it. Check TestFlight processing
 - **PR previews (Android):** the QR code downloads an APK. Allow installs from the browser.
 - **Google Play internal testing:** join through the opt-in link in Play Console → Internal testing.
 - Preview, TestFlight and dev builds all use bundle id `app.academorix.mobile`, so one phone holds
-  one of them at a time.
+  one of them at a time. A personal-team local dev build (`ACADEMORIX_SIGNING=personal`) uses `app.academorix.mobile.dev`.
+
+## App Review: staff mode (spec 054)
+
+Staff mode lives in the same app (OD-1). Before submitting a build with it:
+
+- **Demo accounts (OD-11, Requirement 13.1).** One staging staff account per workspace profile:
+  branch manager, front desk, finance, medical. A human creates them and types the credentials and
+  the steps to reach each task into App Store Connect > App Review Information only. Never in the
+  repo, a ticket or chat.
+- **Camera (13.2).** The usage string names scanning pickup and check-in codes at the academy desk
+  (`expo-camera` and `expo-image-picker` in `app.json`). Change both together.
+- **Payments (13.3).** The desk records money taken outside the app (cash, the academy's card
+  terminal) for real-world coaching services. No digital content is sold in the app, so no
+  in-app purchase applies; say this in the review notes if asked.
+- **iPad orientations (13.4).** `ios.infoPlist."UISupportedInterfaceOrientations~ipad"` lists all
+  four so the desk board works in landscape; phones stay portrait (`orientation`).
+- **Account deletion (B9).** An academy owner is refused with "Transfer ownership in the
+  console first" and a link to the console's Users settings; every other staff account deletes
+  like any member.
+- **Privacy nutrition label (13.5).** Add for staff mode: _Contact Info_ (staff name, email, phone)
+  and _Other User Content_ (children's names and attendance shown on the desk board for the day).
+  Both are "Linked to the user", used for "App Functionality" only, not for tracking. Clearance status words
+  are health data: confirm _Health_ is declared before submitting.
 
 ## Troubleshooting
 

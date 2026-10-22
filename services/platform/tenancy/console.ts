@@ -1,17 +1,20 @@
 import {
-  businessType,
+  businessTypeTerms,
   checkSeasonTransition,
+  activeAttributes,
   checkSportDisable,
   nextSeasonStatuses,
+  normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
+  parseSearchRequest,
   REGISTRY_SPORTS,
   sport,
   terminology as sportTerminology,
   validateBranch,
   validateSeason,
+  validateActiveAttributeKeys,
   validateTerminologyOverrides,
-  type BusinessType,
   type SeasonStatus,
   type SportKey,
   type TenantSport,
@@ -19,13 +22,14 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
-import { files, people, tenancy } from "~encore/clients";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { files, iam, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -188,7 +192,13 @@ interface StaffProfile {
 }
 
 export interface Academy {
-  tenant: { id: string; name: string; businessType: string; reportingCurrency: string };
+  tenant: {
+    id: string;
+    name: string;
+    businessType: string;
+    reportingCurrency: string;
+    country: string;
+  };
   tenantSports: TenantSport[];
   labels: Record<string, { label?: string; pluralLabel?: string }>;
   nodes: Scope[];
@@ -247,7 +257,7 @@ const nearest = (nodes: readonly Scope[], path: string, type: string): Scope | n
     )
     .sort((a, b) => b.path.length - a.path.length)[0] ?? null;
 
-async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy> {
+export async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy> {
   const t = await em.findOne(TenantRow, { id: tenantId as never });
   if (!t) throw APIError.notFound("academy not found");
   const nodes = await em.find(ScopeRow, {}, { orderBy: { createdAt: "asc" } });
@@ -387,6 +397,7 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
       name: t.name,
       businessType: t.businessType,
       reportingCurrency: t.reportingCurrency,
+      country: t.country ?? "AE",
     },
     tenantSports,
     labels: (cfg?.labels ?? {}) as Academy["labels"],
@@ -440,12 +451,7 @@ export const needView = (a: Caller) => requirePermission(a, "structure.view", nu
 // --- structure -------------------------------------------------------------------------------------
 
 function levelTerms(x: Academy) {
-  const base =
-    businessType(
-      (x.tenant.businessType in { academy: 1, multi_sport: 1 }
-        ? x.tenant.businessType
-        : "academy") as BusinessType,
-    )?.terminology ?? businessType("academy" as BusinessType).terminology;
+  const base = businessTypeTerms(x.tenant.businessType);
   const l = x.labels;
   return {
     ...base,
@@ -845,6 +851,10 @@ export interface AdminSportRowWire {
   teamCount: number;
   branches: string[];
   disableBlockedReason: string | null;
+  /** The sport's attribute set, in registry order. */
+  attributes: { key: string; label: string; type: string; group: string }[];
+  /** Keys switched on for new assessments (every key when the academy keeps the whole set). */
+  activeAttributeKeys: string[];
 }
 
 /** `GET /tenancy/sports` — the registry with the academy's overlay. */
@@ -881,6 +891,13 @@ export const adminSports = api(
           teamCount: x.teams.filter((t) => t.sportKey === key && t.status === "active").length,
           branches: x.branches.filter((b) => b.sports.includes(key)).map((b) => b.name),
           disableBlockedReason: enabled ? checkSportDisable(key, active) : null,
+          attributes: cfg.attributeSet.attributes.map((d) => ({
+            key: d.key,
+            label: d.label,
+            type: d.type,
+            group: d.group,
+          })),
+          activeAttributeKeys: activeAttributes(key, overlay).map((d) => d.key),
         };
       }).sort((p, q) => Number(q.enabled) - Number(p.enabled) || p.name.localeCompare(q.name));
       return { sports, canManage: canManage(a) };
@@ -967,9 +984,10 @@ export const setSportTerminology = api(
             req.sportKey as SportKey,
             req.terminology as Partial<Terminology>,
           );
-          const row: TenantSport = {
+          const { terminology: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
             sportKey: req.sportKey as SportKey,
-            enabled: current?.enabled ?? false,
           };
           const out = await setOverlay(
             a,
@@ -988,18 +1006,67 @@ export const setSportTerminology = api(
     }),
 );
 
+/**
+ * `PUT /tenancy/sports/:sportKey/attributes` — the academy's active attribute subset. New
+ * assessments show only these; historic values keep rendering by their set version. Sending
+ * every key clears the subset.
+ */
+export const setSportAttributes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/attributes" },
+  async (req: Idem & { sportKey: string; activeAttributeKeys: string[] }): Promise<TenantSport> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
+        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+      const key = req.sportKey as SportKey;
+      const why = validateActiveAttributeKeys(key, req.activeAttributeKeys);
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
+        async () => {
+          const x = await read(a, (_em, x) => x);
+          const current = x.tenantSports.find((o) => o.sportKey === key);
+          const keys = normalizeActiveAttributeKeys(key, req.activeAttributeKeys);
+          const { activeAttributeKeys: _old, ...row }: TenantSport = {
+            enabled: false,
+            ...current,
+            sportKey: key,
+          };
+          const out = await setOverlay(a, keys ? { ...row, activeAttributeKeys: keys } : row);
+          await recordAudit(a, a.tenantID, {
+            action: "sport.attributes_changed",
+            scopePath: x.root.path,
+            target: { type: "sport", id: key, label: sport(key).name },
+            changes: [
+              {
+                field: "activeAttributeKeys",
+                before: activeAttributes(key, x.tenantSports).map((d) => d.key),
+                after: keys ?? sport(key).attributeSet.attributes.map((d) => d.key),
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
 // --- branches --------------------------------------------------------------------------------------
 
 async function writeNodeProfile(
   em: EntityManager,
   scopeId: string,
-  kind: "branch" | "organization",
+  kind: "branch" | "organization" | "region",
   profile: Record<string, unknown>,
 ) {
   await em.execute(
     `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
      VALUES (${TENANT}, ?, ?, ?::jsonb, now())
-     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+     ON CONFLICT (tenant_id, scope_id) DO UPDATE SET profile = structure_nodes.profile || EXCLUDED.profile, updated_at = now()`,
     [fromPublicId("scope", scopeId), kind, JSON.stringify(profile)],
   );
 }
@@ -1138,20 +1205,63 @@ interface RegionBranchWire {
   billing: { id: string; name: string; currency: string; taxBps: number; timezone: string } | null;
   teamCount: number;
 }
+export interface RegionRowWire {
+  node: ScopeNodeWire;
+  /** The region's commercial profile (ISO-3166 country, ISO-4217 currency, tax, IANA zone). */
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
+  parentName: string;
+  branchCount: number;
+  branches: RegionBranchWire[];
+  currencies: string[];
+}
 export interface RegionsBoardWire {
   label: string;
   pluralLabel: string;
   levelEnabled: boolean;
   parents: { id: string; name: string; type: string }[];
-  regions: {
-    node: ScopeNodeWire;
-    parentName: string;
-    branchCount: number;
-    branches: RegionBranchWire[];
-    currencies: string[];
-  }[];
+  regions: RegionRowWire[];
   unassigned: RegionBranchWire[];
   canManage: boolean;
+}
+
+interface RegionProfile {
+  country: string;
+  currency: string;
+  taxBps: number;
+  timezone: string;
+}
+
+/** Saved commercial profiles of region scope nodes (`structure_nodes`, kind `region`). */
+async function regionProfiles(em: EntityManager, tenantId: string) {
+  const rows = await em.execute<{ scope_id: string; profile: Partial<RegionProfile> }[]>(
+    `SELECT scope_id::text AS scope_id, profile FROM structure_nodes WHERE tenant_id = ?::uuid AND kind = 'region'`,
+    [fromPublicId("tenant", tenantId)],
+  );
+  return new Map(rows.map((r) => [toPublicId("scope", r.scope_id), r.profile]));
+}
+
+/** A region without a saved profile shows the academy's country, reporting currency and tax. */
+const regionProfile = (x: Academy, saved?: Partial<RegionProfile>): RegionProfile => {
+  const base = COUNTRY_REGION[x.tenant.country] ?? COUNTRY_REGION.AE!;
+  return {
+    country: saved?.country ?? x.tenant.country,
+    currency: saved?.currency ?? x.tenant.reportingCurrency,
+    taxBps: saved?.taxBps ?? base.taxBps,
+    timezone: saved?.timezone ?? base.timezone,
+  };
+};
+
+/**
+ * Whether a region's branches already have invoices (a currency change would orphan them).
+ * INTEGRATION(C1): commerce owns invoices and tenancy has no read model of them; asking
+ * commerce would be a new synchronous cross-service call, so this answers false until an
+ * invoice-by-region read model (event-fed) exists.
+ */
+async function regionHasInvoices(_a: Caller, _regionId: string): Promise<boolean> {
+  return false;
 }
 
 async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
@@ -1172,6 +1282,7 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
       };
     };
     const regionNodes = x.nodes.filter((n) => n.type === "region");
+    const profiles = await regionProfiles(em, a.tenantID);
     const under = (r: Scope, b: { path: string }) => b.path.startsWith(`${r.path}.`);
     const regions = regionNodes.map((r) => {
       const bs = x.branches.filter((b) => under(r, b)).map(branchRow);
@@ -1185,6 +1296,7 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
           parentId: r.parentId ?? null,
           status: r.status,
         },
+        ...regionProfile(x, profiles.get(r.id)),
         parentName: x.nodes.find((n) => n.id === r.parentId)?.name ?? "",
         branchCount: bs.length,
         branches: bs,
@@ -1257,6 +1369,114 @@ export const moveBranchToRegion = api(
           });
           if (moved) await publishScope(a.tenantID, moved.node, "moved", moved.from);
           return regionsBoard(a);
+        },
+      );
+    }),
+);
+
+/**
+ * `PATCH /tenancy/regions/:regionId` — rename a region and edit its commercial profile
+ * (country, currency, default tax, time zone). `structure.edit`; a currency change is refused
+ * once the region has invoices. The audit records field names with before / after (public
+ * business data, no personal data).
+ */
+export const updateRegion = api(
+  { expose: true, auth: true, method: "PATCH", path: "/tenancy/regions/:regionId" },
+  async (
+    req: Idem & {
+      regionId: string;
+      name?: string;
+      country?: string;
+      currency?: string;
+      taxBps?: number;
+      timezone?: string;
+    },
+  ): Promise<RegionRowWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("scope", req.regionId);
+      if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
+        throw APIError.invalidArgument("Country is a two-letter ISO code, e.g. AE");
+      if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("Currency is a three-letter ISO code, e.g. AED");
+      if (
+        req.taxBps !== undefined &&
+        !(Number.isInteger(req.taxBps) && req.taxBps >= 0 && req.taxBps <= 10_000)
+      )
+        throw APIError.invalidArgument("Tax is a whole number of basis points, 0 to 10000");
+      if (req.timezone !== undefined) {
+        try {
+          Intl.DateTimeFormat("en", { timeZone: req.timezone });
+        } catch {
+          throw APIError.invalidArgument("Time zone is an IANA name, e.g. Asia/Dubai");
+        }
+      }
+      if (
+        req.name === undefined &&
+        req.country === undefined &&
+        req.currency === undefined &&
+        req.taxBps === undefined &&
+        req.timezone === undefined
+      )
+        throw APIError.invalidArgument("Nothing to change");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateRegion", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
+            if (!r || r.status === "archived") throw APIError.notFound("region not found");
+            const x = await loadAcademy(em, a.tenantID);
+            const before = regionProfile(x, (await regionProfiles(em, a.tenantID)).get(r.id));
+            const after: RegionProfile = {
+              country: req.country ?? before.country,
+              currency: req.currency ?? before.currency,
+              taxBps: req.taxBps ?? before.taxBps,
+              timezone: req.timezone ?? before.timezone,
+            };
+            if (after.currency !== before.currency && (await regionHasInvoices(a, r.id)))
+              throw APIError.failedPrecondition(
+                "This region already has invoices, so its currency can't change",
+              );
+            const renamed = req.name !== undefined && req.name.trim() !== r.name;
+            const nameBefore = r.name;
+            const saved = renamed
+              ? await saveNode(em, a.tenantID, {
+                  id: r.id,
+                  type: "region",
+                  parentId: r.parentId ?? null,
+                  name: req.name!,
+                })
+              : null;
+            await writeNodeProfile(em, r.id, "region", { ...after });
+            const node = saved?.node ?? r;
+            return { node, renamed, nameBefore, before, after };
+          });
+          if (out.renamed) await publishScope(a.tenantID, out.node, "renamed");
+          const changes = [
+            ...(out.renamed
+              ? [{ field: "name", before: out.nameBefore, after: out.node.name, class: "public" }]
+              : []),
+            ...(["country", "currency", "taxBps", "timezone"] as const)
+              .filter((f) => out.before[f] !== out.after[f])
+              .map((f) => ({
+                field: f,
+                before: out.before[f],
+                after: out.after[f],
+                class: "public",
+              })),
+          ];
+          await recordAudit(a, a.tenantID, {
+            action: "region.updated",
+            scopePath: out.node.path,
+            target: { type: "region", id: out.node.id, label: out.node.name },
+            changes,
+            idempotencyKey: req.idempotencyKey,
+          });
+          const row = (await regionsBoard(a)).regions.find((z) => z.node.id === out.node.id);
+          if (!row) throw APIError.notFound("region not found");
+          return row;
         },
       );
     }),
@@ -1359,131 +1579,156 @@ export const adminTeams = api(
  */
 export const upsertTeam = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/teams" },
-  async (
-    req: Idem & {
-      teamId?: string;
-      branchScopeId: string;
-      seasonId: string | null;
-      name: string;
-      sportKey: string;
-      ageGroup: string;
-      level: string;
-      capacity: number;
-      status?: "active" | "archived";
-      coaches: { staffId: string; role: "head_coach" | "assistant" }[];
-    },
-  ): Promise<TeamWire> =>
+  async (req: Idem & TeamSaveInput): Promise<TeamWire> =>
     guard(async () => {
       const a = tenantCaller();
-      fromPublicId("scope", req.branchScopeId);
-      if (req.teamId) fromPublicId("team", req.teamId);
-      if (req.seasonId) fromPublicId("season", req.seasonId);
-      if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
-      if (!["foundation", "development", "advanced", "elite"].includes(req.level))
-        throw APIError.invalidArgument("level is foundation, development, advanced or elite");
-      if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
-      if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
-        throw APIError.invalidArgument("one head coach per team");
+      checkTeamInput(req);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "upsertTeam", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const prep = await withTenant(orm, a, async (em) => {
-            const x = await loadAcademy(em, a.tenantID);
-            const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
-            if (!branch) throw APIError.notFound("branch not found");
-            if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
-              throw APIError.permissionDenied("missing permission teams.create");
-            if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
-              throw APIError.notFound("season not found");
-            for (const c of req.coaches)
-              if (!x.staff.some((s) => s.staffId === c.staffId && s.status === "active"))
-                throw APIError.invalidArgument("a coach isn't on the staff list");
-            const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
-            if (req.teamId && !existing) throw APIError.notFound("team not found");
-            let teamId = existing?.id;
-            if (!existing) {
-              const saved = await saveNode(em, a.tenantID, {
-                type: "team",
-                parentId: branch.scopeId,
-                name: req.name,
-              });
-              const node = (await activateNode(em, saved.node.id)) ?? saved.node;
-              teamId = toPublicId("team", fromPublicId("scope", node.id));
-              return { node, teamId, existing: null };
-            }
-            if (existing.name !== req.name.trim()) {
-              const saved = await saveNode(em, a.tenantID, {
-                id: existing.scopeId,
-                type: "team",
-                parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
-                name: req.name,
-              });
-              return { node: saved.node, teamId: teamId!, existing };
-            }
-            return { node: null, teamId: teamId!, existing };
-          });
-          if (prep.node) {
-            await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-            if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
-          }
-          const snap = await tenancy.saveTeam({
-            teamId: prep.teamId,
-            name: req.name.trim(),
-            sportKey: req.sportKey,
-            ageGroup: req.ageGroup.trim(),
-            level: req.level,
-            capacity: req.capacity,
-            status: req.status ?? "active",
-            seasonId: req.seasonId,
-            ageRule: (prep.existing?.input.ageRule ?? null) as never,
-            registrationWindow: (prep.existing?.input.registrationWindow ?? null) as never,
-            plan: (prep.existing?.input.plan ?? null) as never,
-            coaches: req.coaches.map((c) => ({
-              staffId: c.staffId,
-              role: c.role === "head_coach" ? "head_coach" : "assistant",
-            })),
-          });
-          await announce(
-            recordChanged.publish(
-              recordChange(
-                a.tenantID,
-                snap.scopePath,
-                "team",
-                snap.teamId,
-                prep.existing ? "update" : "create",
-              ),
-            ),
-          );
-          await recordAudit(a, a.tenantID, {
-            action: prep.existing ? "team.updated" : "team.created",
-            scopePath: snap.scopePath,
-            target: { type: "team", id: snap.teamId, label: snap.name },
-            changes: [
-              { field: "sportKey", after: req.sportKey, class: "public" },
-              { field: "coaches", after: req.coaches.length, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return {
-            id: snap.teamId,
-            scopeId: snap.scopeId,
-            scopePath: snap.scopePath,
-            branchScopeId: snap.branch?.scopeId ?? req.branchScopeId,
-            seasonId: req.seasonId ?? "",
-            name: snap.name,
-            sportKey: snap.sportKey,
-            ageGroup: snap.ageGroup,
-            level: snap.level,
-            capacity: snap.capacity,
-            status: snap.status as "active" | "archived",
-          };
-        },
+        () => saveTeamAs(a, req, req.idempotencyKey),
       );
     }),
 );
+
+export interface TeamSaveInput {
+  teamId?: string;
+  branchScopeId: string;
+  seasonId: string | null;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  level: string;
+  capacity: number;
+  status?: "active" | "archived";
+  coaches: { staffId: string; role: "head_coach" | "assistant" }[];
+}
+
+/** Shape checks shared by `upsertTeam` and the team import (row 12.28). */
+export function checkTeamInput(req: TeamSaveInput): void {
+  fromPublicId("scope", req.branchScopeId);
+  if (req.teamId) fromPublicId("team", req.teamId);
+  if (req.seasonId) fromPublicId("season", req.seasonId);
+  if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
+    throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+  if (!["foundation", "development", "advanced", "elite"].includes(req.level))
+    throw APIError.invalidArgument("level is foundation, development, advanced or elite");
+  if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
+  if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
+    throw APIError.invalidArgument("one head coach per team");
+}
+
+/**
+ * Creates or edits one team for the caller (permission checked on the branch). Not idempotent
+ * by itself: the caller wraps it (`upsertTeam`) or makes retries safe (the import refuses a
+ * name already in the branch). `auditKey` ties the audit entry to the request.
+ */
+export async function saveTeamAs(
+  a: AuthData & { tenantID: string },
+  req: TeamSaveInput,
+  auditKey: string,
+): Promise<TeamWire> {
+  const orm = await getOrm();
+  const prep = await withTenant(orm, a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
+    if (!branch) throw APIError.notFound("branch not found");
+    if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
+      throw APIError.permissionDenied("missing permission teams.create");
+    if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
+      throw APIError.notFound("season not found");
+    for (const c of req.coaches)
+      if (!x.staff.some((s) => s.staffId === c.staffId && s.status === "active"))
+        throw APIError.invalidArgument("a coach isn't on the staff list");
+    const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
+    if (req.teamId && !existing) throw APIError.notFound("team not found");
+    // Only coaches newly put on the team pass the vetting gate (§14.6).
+    await requireStaffCleared(
+      req.coaches
+        .map((c) => c.staffId)
+        .filter((id) => !existing?.coaches.some((c) => c.staffId === id)),
+      (r) => safety.staffClearance(r),
+      (b) =>
+        recordAudit(a, a.tenantID, blockedAudit(existing?.scopePath ?? branch.path, "team", b)),
+    );
+    let teamId = existing?.id;
+    if (!existing) {
+      const saved = await saveNode(em, a.tenantID, {
+        type: "team",
+        parentId: branch.scopeId,
+        name: req.name,
+      });
+      const node = (await activateNode(em, saved.node.id)) ?? saved.node;
+      teamId = toPublicId("team", fromPublicId("scope", node.id));
+      return { node, teamId, existing: null };
+    }
+    if (existing.name !== req.name.trim()) {
+      const saved = await saveNode(em, a.tenantID, {
+        id: existing.scopeId,
+        type: "team",
+        parentId: x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null,
+        name: req.name,
+      });
+      return { node: saved.node, teamId: teamId!, existing };
+    }
+    return { node: null, teamId: teamId!, existing };
+  });
+  if (prep.node) {
+    await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
+    if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
+  }
+  const snap = await tenancy.saveTeam({
+    teamId: prep.teamId,
+    name: req.name.trim(),
+    sportKey: req.sportKey,
+    ageGroup: req.ageGroup.trim(),
+    level: req.level,
+    capacity: req.capacity,
+    status: req.status ?? "active",
+    seasonId: req.seasonId,
+    ageRule: (prep.existing?.input.ageRule ?? null) as never,
+    registrationWindow: (prep.existing?.input.registrationWindow ?? null) as never,
+    plan: (prep.existing?.input.plan ?? null) as never,
+    coaches: req.coaches.map((c) => ({
+      staffId: c.staffId,
+      role: c.role === "head_coach" ? "head_coach" : "assistant",
+    })),
+  });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        a.tenantID,
+        snap.scopePath,
+        "team",
+        snap.teamId,
+        prep.existing ? "update" : "create",
+      ),
+    ),
+  );
+  await recordAudit(a, a.tenantID, {
+    action: prep.existing ? "team.updated" : "team.created",
+    scopePath: snap.scopePath,
+    target: { type: "team", id: snap.teamId, label: snap.name },
+    changes: [
+      { field: "sportKey", after: req.sportKey, class: "public" },
+      { field: "coaches", after: req.coaches.length, class: "public" },
+    ],
+    idempotencyKey: auditKey,
+  });
+  return {
+    id: snap.teamId,
+    scopeId: snap.scopeId,
+    scopePath: snap.scopePath,
+    branchScopeId: snap.branch?.scopeId ?? req.branchScopeId,
+    seasonId: req.seasonId ?? "",
+    name: snap.name,
+    sportKey: snap.sportKey,
+    ageGroup: snap.ageGroup,
+    level: snap.level,
+    capacity: snap.capacity,
+    status: snap.status as "active" | "archived",
+  };
+}
 
 // --- staff -----------------------------------------------------------------------------------------
 
@@ -1543,6 +1788,167 @@ export const adminStaff = api(
               }),
           })),
       };
+    }),
+);
+
+export interface StaffSearchHitWire {
+  kind: "staff";
+  /** The staff id (opens Staff 360). */
+  id: string;
+  title: string;
+  /** The title key (`head_coach`, `coach` …). */
+  subtitle: string | null;
+}
+
+/**
+ * `GET /tenancy/search/staff?q=` — command-center staff hits by name or email (spec 051 2.4), up to
+ * `limit` (1–10, default 5). Same reach as the directory (`structure.view`); empty without it, so
+ * the merged ⌘K search never fails for a coach. Only the name and title leave — no email or phone.
+ */
+export const searchStaff = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/search/staff" },
+  async (req: {
+    q: Query<"q">;
+    limit?: Query<number, "limit">;
+  }): Promise<{ items: StaffSearchHitWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const parsed = parseSearchRequest(req.q, req.limit);
+      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      const needle = parsed.term.toLowerCase();
+      if (!can(a, "structure.view", null)) return { items: [] };
+      const x = await read(a, (_em, x) => x);
+      return {
+        items: x.staff
+          .filter(
+            (s) =>
+              s.status === "active" &&
+              [s.name, s.email].some((v) => v?.toLowerCase().includes(needle)),
+          )
+          .sort((p, q) => p.name.localeCompare(q.name))
+          .slice(0, parsed.limit)
+          .map((s) => ({
+            kind: "staff",
+            id: s.staffId,
+            title: s.name,
+            subtitle: staffTitle(s.title),
+          })),
+      };
+    }),
+);
+
+// --- a branch's staff and notes (X.35) -----------------------------------------------------------
+
+export interface BranchNotesWire {
+  notes: string;
+  notesEditedBy: string | null;
+  notesEditedAt: string | null;
+}
+export interface BranchStaffWire extends BranchNotesWire {
+  staff: {
+    staffId: string;
+    name: string;
+    /** The console role granted at the branch (`branch_manager`, `coach` …). */
+    role: string;
+    email: string;
+    teams: { id: string; name: string; sportKey: string; ageGroup: string; level: string }[];
+  }[];
+}
+
+async function branchNotes(em: EntityManager, tenantId: string, branchId: string) {
+  const rows = await em.execute<{ profile: Partial<BranchNotesWire> }[]>(
+    `SELECT profile FROM structure_nodes WHERE tenant_id = ?::uuid AND scope_id = ?::uuid AND kind = 'branch'`,
+    [fromPublicId("tenant", tenantId), fromPublicId("scope", branchId)],
+  );
+  const p = rows[0]?.profile ?? {};
+  return {
+    notes: p.notes ?? "",
+    notesEditedBy: p.notesEditedBy ?? null,
+    notesEditedAt: p.notesEditedAt ?? null,
+  };
+}
+
+/**
+ * `GET /tenancy/branches/:branchId/staff` — the people granted a role at or under the branch
+ * (iam), with their directory entry and the branch teams they coach, plus the branch notes
+ * (`structure.view`). A granted user with no staff profile is not listed (no name to show).
+ */
+export const branchStaff = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/branches/:branchId/staff" },
+  async (req: { branchId: string }): Promise<BranchStaffWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      fromPublicId("scope", req.branchId);
+      const { x, notes } = await read(a, async (em, x) => ({
+        x,
+        notes: await branchNotes(em, a.tenantID, req.branchId),
+      }));
+      const branch = x.branches.find((b) => b.scopeId === req.branchId);
+      if (!branch) throw APIError.notFound("branch not found");
+      const { holders } = await iam.pathHolders({ scopePath: branch.path });
+      const teams = x.teams.filter(
+        (t) => t.branchScopeId === branch.scopeId && t.status === "active",
+      );
+      return {
+        ...notes,
+        staff: holders
+          .flatMap((h) => {
+            const s = x.staff.find((z) => z.userId === h.userId && z.status === "active");
+            return s ? [{ s, role: h.role }] : [];
+          })
+          .sort((p, q) => p.s.name.localeCompare(q.s.name))
+          .map(({ s, role }) => ({
+            staffId: s.staffId,
+            name: s.name,
+            role,
+            email: s.email ?? "",
+            teams: teams.filter((t) => t.coaches.some((c) => c.staffId === s.staffId)).map(teamRef),
+          })),
+      };
+    }),
+);
+
+/**
+ * `PUT /tenancy/branches/:branchId/notes` — replace the branch's internal notes (owners /
+ * admins, `structure.edit`). The audit records that the notes changed, never their text.
+ */
+export const saveBranchNotes = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/branches/:branchId/notes" },
+  async (req: Idem & { branchId: string; notes: string }): Promise<BranchNotesWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      fromPublicId("scope", req.branchId);
+      const notes = req.notes.trim();
+      if (notes.length > 4000) throw APIError.invalidArgument("Notes are 4000 characters at most");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const x = await loadAcademy(em, a.tenantID);
+            const branch = x.branches.find((b) => b.scopeId === req.branchId);
+            if (!branch) throw APIError.notFound("branch not found");
+            const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
+            const saved: BranchNotesWire = {
+              notes,
+              notesEditedBy: a.displayName,
+              notesEditedAt: new Date().toISOString(),
+            };
+            await writeNodeProfile(em, req.branchId, "branch", { ...saved });
+            return { saved, had, branch };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "branch.notes_saved",
+            scopePath: out.branch.path,
+            target: { type: "branch", id: out.branch.scopeId, label: out.branch.name },
+            changes: [{ field: "notes", before: out.had, after: notes !== "", class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.saved;
+        },
+      );
     }),
 );
 

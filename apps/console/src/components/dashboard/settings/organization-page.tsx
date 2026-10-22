@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import {
   isSignupCountry,
   isSignupLanguage,
@@ -26,13 +27,14 @@ import { useCreateAcademy } from "@academorix/api/react";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n, useT } from "@/lib/i18n";
+import { workspaceHost } from "@/lib/workspace-host";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name, the
@@ -163,7 +165,8 @@ function EntitiesTable({
 }) {
   const t = useT();
   const columns = useEntityColumns();
-  if (rows.length === 0) return <EmptyNote title={t("console.settings.organization.noEntities")} />;
+  if (rows.length === 0)
+    return <EmptyState title={t("console.settings.organization.noEntities")} />;
   return (
     <ResourceTable
       ariaLabel={t("console.settings.organization.entitiesTitle")}
@@ -217,7 +220,9 @@ function useAcademyColumns() {
             />
             <span className="min-w-0">
               <span className="block font-semibold">{a.name}</span>
-              <span className="block font-mono text-xs text-muted">{a.slug}.academorix.app</span>
+              <span className="block font-mono text-xs text-muted">
+                {workspaceHost(a.slug) ?? a.slug}
+              </span>
             </span>
           </span>
         ),

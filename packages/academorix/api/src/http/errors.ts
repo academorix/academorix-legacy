@@ -1,4 +1,10 @@
-import { ApiError, type ApiErrorCode, type ApiFieldError } from "../errors";
+import {
+  ApiError,
+  isMaintenance,
+  isNotAvailable,
+  type ApiErrorCode,
+  type ApiFieldError,
+} from "../errors";
 import { APIError as EncoreAPIError } from "../generated/encore-client";
 
 /*
@@ -77,4 +83,28 @@ export function toApiError(e: unknown): ApiError {
   }
   const message = e instanceof Error ? e.message : "Network error";
   return new HttpApiError("unavailable", message || "Network error", [], "network", 0);
+}
+
+/** Encore codes that mean the server (or the contract) failed, not that the caller asked wrongly. */
+const SERVER_FAULTS: ReadonlySet<string> = new Set([
+  "internal",
+  "data_loss",
+  "unknown",
+  "unimplemented",
+]);
+
+/**
+ * Whether a failed request deserves an error report (backlog 1.3). An answer the member can act
+ * on (no access, not found, invalid input, stale write, rate limit), an offline device, a
+ * cancelled request, maintenance and a switched-off service are not faults; a server fault
+ * (`internal`, `data_loss`, `unknown`, `unimplemented`) and anything that is not an `ApiError`
+ * (a bug thrown while reading or mapping the answer) are.
+ */
+export function isReportableError(e: unknown): boolean {
+  if (isNotAvailable(e) || isMaintenance(e)) return false;
+  if (e instanceof HttpApiError) return SERVER_FAULTS.has(e.encoreCode);
+  if (e instanceof ApiError) return false;
+  if (typeof e === "object" && e !== null && (e as { name?: unknown }).name === "AbortError")
+    return false;
+  return true;
 }

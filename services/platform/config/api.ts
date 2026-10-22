@@ -19,7 +19,13 @@ import {
 import { etagOf, notModified } from "./etag";
 import { BOOTSTRAP_RULE, hintAllowed, pickHint, withinLimit, type HintOwners } from "./hints";
 import { SecretLeakError, assertNoSecret } from "./sentinel";
-import { effectiveFlags, isPlatform, platformStatus, releasePolicies } from "./store";
+import {
+  effectiveFlags,
+  isPlatform,
+  platformStatus,
+  releasePolicies,
+  tenantOverrides,
+} from "./store";
 
 /*
  *   GET /config/bootstrap?platform=ios|android|web&version=1.4.0[&invite=…|&workspace=…]
@@ -76,6 +82,7 @@ function failure(e: unknown, what: string): Served {
 const hintOwners: HintOwners = {
   inviteAcademy: async (token) => (await iam.inviteAcademy({ token })).tenantId,
   academyBySlug: async (slug) => (await tenancy.academyProfile({ slug })).academy,
+  academyByHost: async (host) => (await tenancy.academyProfile({ host })).academy,
   academyById: async (tenantId) => (await tenancy.academyProfile({ tenantId })).academy,
 };
 
@@ -95,6 +102,7 @@ export function memberSources(auth: AuthData): MemberSources {
   return {
     flags: (who) => effectiveFlags(who),
     academyProfile: async (tenantId) => (await tenancy.academyProfile({ tenantId })).academy,
+    tenantOverrides,
     academyPlan: async () => {
       const p = await tenancy.academyPlan(opts);
       return {
@@ -139,7 +147,11 @@ export async function serveBootstrap(
         headers: { "Retry-After": "60" },
         body: errorBody("resource_exhausted", RATE_LIMITED),
       };
-    let hint = pickHint({ invite: query.get("invite"), workspace: query.get("workspace") });
+    let hint = pickHint({
+      invite: query.get("invite"),
+      workspace: query.get("workspace"),
+      host: query.get("host"),
+    });
     if (hint && !(await hintAllowed(hintCounters, headers.address))) hint = null;
     const payload = await composeBootstrap({ platform, version, hint }, sources);
     return respond(payload, headers.ifNoneMatch, BOOTSTRAP_CACHE);

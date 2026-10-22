@@ -1,6 +1,4 @@
 import { Layout, type Academy } from "../components/layout";
-import { Blocks } from "../components/blocks";
-import type { EmailBlock } from "../components/blocks";
 import { Cta, InlineLink, Paragraph, Paragraphs, Small, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
 
@@ -15,8 +13,6 @@ export interface MarketingCampaignEmailProps {
   subject: string;
   /** Plain text; blank lines become paragraphs. */
   body: string;
-  /** Structured blocks (email channel only). */
-  blocks?: EmailBlock[] | null;
   /** Optional call to action (the campaign's link). */
   cta?: { label: string; url: string } | null;
   /** One-click opt-out for this academy's marketing email. */
@@ -52,7 +48,6 @@ export const subject = (p: MarketingCampaignEmailProps) => p.subject;
 
 export default function MarketingCampaignEmail(p: MarketingCampaignEmailProps) {
   const t = copy(p.locale);
-  const hasBlocks = p.blocks && p.blocks.length > 0;
   return (
     <Layout
       academy={p.academy}
@@ -62,7 +57,7 @@ export default function MarketingCampaignEmail(p: MarketingCampaignEmailProps) {
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
     >
       <Title>{p.subject}</Title>
-      {hasBlocks ? <Blocks blocks={p.blocks!} /> : <Paragraphs text={p.body} />}
+      <Paragraphs text={p.body} />
       {p.cta ? <Cta href={p.cta.url}>{p.cta.label}</Cta> : null}
       <Paragraph muted>{t.why(p.academy.name)}</Paragraph>
       <Small>
@@ -76,7 +71,6 @@ MarketingCampaignEmail.PreviewProps = {
   academy: { name: "Elite Sports Academy" },
   subject: "Open day this Saturday",
   body: "Hi Huda,\n\nBring a friend to our open day this Saturday from 9:00 — free taster sessions for every age group.",
-  blocks: null,
   cta: { label: "Book a place", url: "https://console.academorix.com/" },
   unsubscribeUrl: "https://api.academorix.com/marketing/unsubscribe/ten_x.token",
   preferencesUrl: "https://console.academorix.com/notifications/preferences",

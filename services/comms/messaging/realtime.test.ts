@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ThreadEvent } from "./hub";
-import { ThreadHub, type MessagingFrame, type Connection, type MessagingRelay } from "./hub";
+import { setup } from "./realtime-testing";
 
 /*
  * The hub without Encore: no cache, no topic. The relay is a fake that
@@ -23,47 +23,6 @@ const event = (over: Partial<ThreadEvent> = {}): ThreadEvent => ({
   at: "2026-10-15T10:00:00.000Z",
   ...over,
 });
-
-class FakeRelay implements MessagingRelay {
-  heads = new Map<string, number>();
-  watching = new Map<string, number>();
-  rewound: [string, number][] = [];
-  hub: ThreadHub | null = null;
-
-  async current(room: string) {
-    return this.heads.get(room) ?? 0;
-  }
-
-  watch(room: string, from: number) {
-    this.watching.set(room, from);
-  }
-
-  rewind(room: string, head: number) {
-    this.rewound.push([room, head]);
-  }
-
-  unwatch(room: string) {
-    this.watching.delete(room);
-  }
-
-  async publish(room: string, e: ThreadEvent) {
-    const seq = (this.heads.get(room) ?? 0) + 1;
-    this.heads.set(room, seq);
-    if (this.watching.has(room)) this.hub?.deliver(room, seq, e);
-  }
-}
-
-export function setup() {
-  const relay = new FakeRelay();
-  const hub = new ThreadHub(relay);
-  relay.hub = hub;
-  const inbox = new Map<string, MessagingFrame[]>();
-  const connect = async (id: string, viewer: { tenantID: string; userID: string }) => {
-    inbox.set(id, []);
-    await hub.open({ id, viewer, send: (f) => inbox.get(id)!.push(f) });
-  };
-  return { relay, hub, inbox, connect };
-}
 
 describe("ThreadHub", () => {
   it("delivers a message frame only to thread members of the same tenant", async () => {

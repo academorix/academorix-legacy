@@ -29,18 +29,18 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
-  academyOf,
   channelAvailability,
   defaultsFrom,
+  FALLBACK_CHANNELS,
   deliverIntent,
   dispatchDue,
   forEachTenant,
   loadDefaults,
   preferenceOf,
-  recipientLocale,
   rememberTenant,
   sendDigests,
   type AcademyDefaults,
+  type FallbackChannel,
 } from "./core";
 import {
   AnnouncementRow,
@@ -52,6 +52,8 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
+import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
+import { isWebPushToken, parseWebPushToken } from "./web-push";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
@@ -443,7 +445,17 @@ export const updateNotificationPreferences = api(
     }),
 );
 
-/** `POST /notifications/push-devices` — register an Expo push token for the caller. */
+const EXPO_TOKEN = /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/;
+
+/** A device token the platform accepts: Expo for ios / android, a browser subscription for web. */
+function validPushToken(platform: "ios" | "android" | "web", token: string): boolean {
+  return platform === "web" ? parseWebPushToken(token) !== null : EXPO_TOKEN.test(token);
+}
+
+/**
+ * `POST /notifications/push-devices` — register the caller's device: an Expo push token (mobile)
+ * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
+ */
 export const registerPushDevice = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
   async (
@@ -451,8 +463,8 @@ export const registerPushDevice = api(
   ): Promise<{ devices: number }> =>
     guard(async () => {
       const a = me();
-      if (!/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/.test(req.token))
-        throw APIError.invalidArgument("Not an Expo push token");
+      if (!validPushToken(req.platform, req.token))
+        throw APIError.invalidArgument("Not a push token for this platform");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
@@ -486,6 +498,44 @@ export const registerPushDevice = api(
     }),
 );
 
+/**
+ * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
+ * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+ */
+export const unregisterPushDevice = api(
+  { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
+  async (req: { token: string }): Promise<{ devices: number }> =>
+    guard(async () => {
+      if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
+        throw APIError.invalidArgument("Not a push token");
+      const a = me();
+      return read(a, async (em) => {
+        const row = await em.findOne(PushDeviceRow, {
+          token: req.token,
+          userId: a.userID as never,
+          revokedAt: null,
+        });
+        if (row) {
+          row.revokedAt = new Date();
+          await em.flush();
+        }
+        return {
+          devices: await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null }),
+        };
+      });
+    }),
+);
+
+/** A fallback order names each known hop at most once (13.8); an empty list turns fallback off. */
+export function checkFallback(order: readonly string[] | undefined) {
+  if (!order) return;
+  if (new Set(order).size !== order.length)
+    throw APIError.invalidArgument("Each fallback channel can appear once");
+  for (const c of order)
+    if (!(FALLBACK_CHANNELS as readonly string[]).includes(c))
+      throw APIError.invalidArgument(`unknown fallback channel ${c}`);
+}
+
 // --- academy defaults (console) --------------------------------------------------------------------------
 
 export interface NotificationTemplateWire {
@@ -509,6 +559,10 @@ export interface AdminSettingsWire {
   timezone: string;
   categories: CategoryViewWire[];
   channels: { channel: string; label: string; available: boolean }[];
+  /** Backlog 13.8: the hops after a failed WhatsApp send, in order (empty = no fallback). */
+  fallback: FallbackChannel[];
+  /** The WhatsApp template notifications send and Meta's approval status per language. */
+  whatsappTemplate: { name: string; languages: TemplateReadiness[] };
   canEdit: boolean;
 }
 
@@ -529,6 +583,7 @@ const adminView = (
   canEdit: boolean,
   sent: Map<string, number>,
   avail: Partial<Record<string, boolean>>,
+  whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
 ): AdminSettingsWire => ({
   templates: NOTIFICATION_TEMPLATES.map((t) => ({
     ...t,
@@ -545,6 +600,8 @@ const adminView = (
   timezone: d.timezone,
   categories: categoryViews(),
   channels: channelViews(avail),
+  fallback: d.fallback,
+  whatsappTemplate,
   canEdit,
 });
 
@@ -562,6 +619,7 @@ export const adminNotificationSettings = api(
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
           await channelAvailability(em),
+          await templateStatus(em),
         );
       });
     }),
@@ -570,11 +628,14 @@ export const adminNotificationSettings = api(
 /** `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit). */
 export const updateNotificationDefaults = api(
   { expose: true, auth: true, method: "PATCH", path: "/notifications/admin/settings" },
-  async (req: Idem & PreferencePatchWire): Promise<AdminSettingsWire> =>
+  async (
+    req: Idem & PreferencePatchWire & { fallback?: FallbackChannel[] },
+  ): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "notifications.settings.edit", null);
       checkPatch(req);
+      checkFallback(req.fallback);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
@@ -592,6 +653,7 @@ export const updateNotificationDefaults = api(
               quietHours: req.quietHours ?? cur.quietHours,
               digestAt: req.digestAt ?? cur.digestAt,
               timezone: req.timezone ?? cur.timezone,
+              fallback: req.fallback ?? cur.fallback,
             });
             await em.execute(
               `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (?, ?::jsonb, now())
@@ -602,6 +664,7 @@ export const updateNotificationDefaults = api(
               d,
               sent: await sentByTemplate(em, tenantUuid),
               avail: await channelAvailability(em),
+              wa: await templateStatus(em),
             };
           });
           await recordAudit(a, a.tenantID, {
@@ -617,7 +680,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail);
+          return adminView(next.d, true, next.sent, next.avail, next.wa);
         },
       );
     }),
@@ -807,37 +870,22 @@ interface AnnouncementInputWire extends Idem {
   channels: string[];
   title: string;
   body: string;
-  translations?: Record<string, { title: string; body: string }>;
   pinned?: boolean;
   sendAt: string | null;
 }
 
 async function fanOut(
   tenantId: string,
-  ann: {
-    id: string;
-    title: string;
-    body: string;
-    translations: Record<string, { title: string; body: string }>;
-    channels: string[];
-    createdAt: Date;
-  },
+  ann: { id: string; title: string; body: string; channels: string[]; createdAt: Date },
   userIds: string[],
 ) {
-  const academy = await academyOf(tenantId);
   let deliveries = 0;
   for (const userId of userIds) {
-    // Resolve recipient's locale and pick the translation when present
-    const locale = await recipientLocale(tenantId, userId, academy);
-    const translation = ann.translations[locale];
-    const title = translation?.title ?? ann.title;
-    const body = translation?.body ?? ann.body;
-
     const intent = notificationIntent("announcements", "announcement", {
       dedupeKey: `announcement:${ann.id}:${userId}`,
       recipientUserId: userId,
-      title,
-      body,
+      title: ann.title,
+      body: ann.body,
       createdAt: ann.createdAt.toISOString(),
       channels: ann.channels as NotificationChannel[],
       data: { announcementId: ann.id },
@@ -865,23 +913,6 @@ export const sendAnnouncement = api(
       requirePermission(a, "announcements.send", null);
       if (req.title.trim().length < 3) throw APIError.invalidArgument("Add a title");
       if (req.body.trim().length < 3) throw APIError.invalidArgument("Write the message");
-      // Validate translations: each locale must have both title and body, or neither
-      const translations: Record<string, { title: string; body: string }> = {};
-      for (const [locale, t] of Object.entries(req.translations ?? {})) {
-        if (locale !== "ar" && locale !== "ru")
-          throw APIError.invalidArgument(`unsupported locale ${locale}`);
-        const hasTitle = t.title && t.title.trim().length >= 3;
-        const hasBody = t.body && t.body.trim().length >= 3;
-        if ((hasTitle && !hasBody) || (!hasTitle && hasBody))
-          throw APIError.invalidArgument(`translation for ${locale} must have both title and body`);
-        if (hasTitle && hasBody) {
-          if (t.title.trim().length > 200)
-            throw APIError.invalidArgument(`translation title for ${locale} is too long`);
-          if (t.body.trim().length > 1000)
-            throw APIError.invalidArgument(`translation body for ${locale} is too long`);
-          translations[locale] = { title: t.title.trim(), body: t.body.trim() };
-        }
-      }
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw APIError.invalidArgument(`unknown channel ${c}`);
@@ -907,7 +938,6 @@ export const sendAnnouncement = api(
               channels: req.channels,
               title: req.title.trim(),
               body: req.body.trim(),
-              translations,
               pinned: req.pinned ?? false,
               sendAt,
               status: scheduled ? "scheduled" : "sent",
@@ -967,8 +997,8 @@ export const announcements = api(
     guard(async () => {
       const a = me();
       const all = can(a, "announcements.send", null);
-      const rows = await read(a, async (em) => {
-        const result = await em.find(
+      const rows = await read(a, (em) =>
+        em.find(
           AnnouncementRow,
           all
             ? { status: "sent", sendAt: { $lte: new Date() } }
@@ -978,32 +1008,20 @@ export const announcements = api(
                 recipientIds: { $contains: [fromPublicId("user", a.userID)] } as never,
               },
           { orderBy: { pinned: "desc", sendAt: "desc" }, limit: 50 },
-        );
-        return result;
-      });
-      const authors = await namesOf(rows.map((r) => r.createdBy as string));
-      const academy = await academyOf(a.tenantID);
-
-      // Resolve caller's locale for each announcement
-      const items = await Promise.all(
-        rows.map(async (r) => {
-          const locale = await recipientLocale(a.tenantID, a.userID, academy);
-          const translation = r.translations?.[locale];
-          const title = translation?.title ?? r.title;
-          const body = translation?.body ?? r.body;
-          return {
-            id: r.id,
-            title,
-            body,
-            publishedAt: r.sendAt.toISOString(),
-            audience: r.audienceLabel ?? describeAudience(r.audience as never),
-            author: authors.get(r.createdBy as string) ?? "Academy",
-            pinned: r.pinned,
-          };
-        }),
+        ),
       );
-
-      return { items };
+      const authors = await namesOf(rows.map((r) => r.createdBy as string));
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          body: r.body,
+          publishedAt: r.sendAt.toISOString(),
+          audience: r.audienceLabel ?? describeAudience(r.audience as never),
+          author: authors.get(r.createdBy as string) ?? "Academy",
+          pinned: r.pinned,
+        })),
+      };
     }),
 );
 
@@ -1220,14 +1238,7 @@ export const runDeliveries = api(
       for (const ann of due) {
         await fanOut(
           t,
-          {
-            id: ann.id,
-            title: ann.title,
-            body: ann.body,
-            translations: ann.translations ?? {},
-            channels: [...ann.channels],
-            createdAt: ann.createdAt,
-          },
+          { ...ann, channels: [...ann.channels] },
           ann.recipientIds.map((u) => toPublicId("user", u)),
         );
         announcements++;

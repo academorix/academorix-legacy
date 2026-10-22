@@ -22,6 +22,8 @@ export interface SetPieceAssignment {
 
 export interface LineupContent {
   formationId: string | null;
+  /** The academy formation's version this lineup was picked against (null for built-ins). */
+  formationVersion?: number | null;
   slots: readonly LineupSlot[];
   bench: readonly Id<"athlete">[];
   captainId: Id<"athlete"> | null;
@@ -54,8 +56,12 @@ export function slotsFor(fm: Formation | null): LineupSlot[] {
  * Switches formation keeping players: same slot id first, then same role, then the
  * remaining starters in order; anyone left over goes to the front of the bench.
  */
-export function changeFormation(l: LineupContent, formationId: string): LineupContent {
-  const fm = formation(formationId);
+export function changeFormation(
+  l: LineupContent,
+  formationId: string,
+  custom: readonly Formation[] = [],
+): LineupContent {
+  const fm = formation(formationId, custom);
   if (!fm) return l;
   const starters = l.slots.filter((s) => s.athleteId);
   const used = new Set<string>();
@@ -84,7 +90,13 @@ export function changeFormation(l: LineupContent, formationId: string): LineupCo
     }
   }
   const leftover = starters.filter((x) => !used.has(x.athleteId!)).map((x) => x.athleteId!);
-  return { ...l, formationId, slots, bench: [...leftover, ...l.bench] };
+  return {
+    ...l,
+    formationId,
+    formationVersion: fm.version ?? null,
+    slots,
+    bench: [...leftover, ...l.bench],
+  };
 }
 
 /** Puts an athlete in a slot. Whoever held the slot swaps into the athlete's old place. */

@@ -178,6 +178,52 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setSportAttributes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/sports/:sportKey/attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setSportAttributes(i.sportKey, {
+          idempotencyKey: i.idempotencyKey,
+          activeAttributeKeys: [...i.activeAttributeKeys],
+        }),
+      ),
+  },
+  customAttributes: {
+    service: "structure",
+    endpoint: "GET /structure/custom-attributes",
+    impl: (c) => (q) => wire(c.enc.structure.listCustomAttributes({ ...q })),
+  },
+  createCustomAttribute: {
+    service: "structure",
+    endpoint: "POST /structure/custom-attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.structure.createCustomAttribute({
+          ...w(i),
+          validation: w(i.validation),
+        }),
+      ),
+  },
+  updateCustomAttribute: {
+    service: "structure",
+    endpoint: "PATCH /structure/custom-attributes/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.structure.updateCustomAttribute(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          type: i.type,
+          label: i.label,
+          validation: i.validation && w(i.validation),
+        }),
+      ),
+  },
+  archiveCustomAttribute: {
+    service: "structure",
+    endpoint: "PUT /structure/custom-attributes/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.structure.archiveCustomAttribute(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   upsertBranch: {
     service: "tenancy",
     endpoint: "POST /tenancy/branches",
@@ -216,6 +262,14 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  updateRegion: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/regions/:regionId",
+    impl: (c) => (i) => {
+      const { regionId, ...rest } = i;
+      return wire(c.enc.tenancy.updateRegion(regionId, rest));
+    },
+  },
   archiveRegion: {
     service: "tenancy",
     endpoint: "PUT /tenancy/regions/:regionId/archive",
@@ -249,6 +303,27 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           capacity: i.capacity,
           ...(i.status ? { status: i.status } : {}),
           coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
+        }),
+      ),
+  },
+  importTeams: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/teams/import",
+    impl: (c) => (i) => wire(c.enc.tenancy.importTeams(w(i))),
+  },
+  branchStaff: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/branches/:branchId/staff",
+    impl: (c) => (i) => wire(c.enc.tenancy.branchStaff(i.branchScopeId)),
+  },
+  saveBranchNotes: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/branches/:branchId/notes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBranchNotes(i.branchScopeId, {
+          idempotencyKey: i.idempotencyKey,
+          notes: i.notes,
         }),
       ),
   },
@@ -319,11 +394,17 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         c.enc.iam.createStaffInvite({
           idempotencyKey: i.idempotencyKey,
           email: i.email,
-          name: i.name,
+          // Optional since onboarding invites by email only; the server treats "" as none.
+          name: i.name ?? "",
           role: i.role,
           ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
         }),
       ),
+  },
+  importStaffInvites: {
+    service: "iam",
+    endpoint: "POST /iam/invites/import",
+    impl: (c) => (i) => wire(c.enc.iam.importStaffInvites(w(i))),
   },
   revokeStaffInvite: {
     service: "iam",
@@ -434,6 +515,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           submittedAt: (reg?.submittedAt ?? null) as RegisterRow["submittedAt"],
           submittedByName: reg?.submittedBy ? (byUser.get(reg.submittedBy) ?? null) : null,
           coachNames: coachesOf(e.teamId),
+          rejectReason: reg?.state === "draft" ? (reg.rejectReason ?? null) : null,
         });
       }
       return rows.sort((p, q2) =>
@@ -494,7 +576,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
    * KPIs from people (active athletes), tenancy (teams, athletes by sport), reports' owner
    * snapshot (attendance 30d; money only with `reports.finance` — zero otherwise) and the
    * schedule (today, pending RSVPs over 14 days). Weekly attendance, monthly revenue and recent
-   * payments stay empty until reports serves them (see LAUNCH-PLAN day-2 notes).
+   * payments stay empty until reports serves them (REMAINING-TASKS.md 2.20).
    */
   adminOverview: {
     // Switched with the structure reads (tenancy): every read it composes is already on.

@@ -53,6 +53,8 @@ export const OPS_ROUTE_SERVES = {
   notifications: fits<Serves<Wire<"notifications", "notifications">, Out<"notifications">>>(true),
   notificationCounts:
     fits<Serves<Wire<"notifications", "notificationCounts">, Out<"notificationCounts">>>(true),
+  backgroundJobs:
+    fits<Serves<Wire<"notifications", "backgroundJobs">, Out<"backgroundJobs">>>(true),
   markNotifications:
     fits<Serves<Wire<"notifications", "markNotifications">, Out<"markNotifications">>>(true),
   actOnNotification:
@@ -70,6 +72,8 @@ export const OPS_ROUTE_SERVES = {
     >(true),
   registerPushDevice:
     fits<Serves<Wire<"notifications", "registerPushDevice">, Out<"registerPushDevice">>>(true),
+  unregisterPushDevice:
+    fits<Serves<Wire<"notifications", "unregisterPushDevice">, Out<"unregisterPushDevice">>>(true),
   adminNotificationSettings:
     fits<
       Serves<Wire<"notifications", "adminNotificationSettings">, Out<"adminNotificationSettings">>
@@ -78,6 +82,16 @@ export const OPS_ROUTE_SERVES = {
     fits<
       Serves<Wire<"notifications", "updateNotificationDefaults">, Out<"updateNotificationDefaults">>
     >(true),
+  testNotificationChannel:
+    fits<Serves<Wire<"notifications", "testNotificationChannel">, Out<"testNotificationChannel">>>(
+      true,
+    ),
+  notificationTemplateCopy:
+    fits<Serves<Wire<"notifications", "templateCopy">, Out<"notificationTemplateCopy">>>(true),
+  saveNotificationTemplateCopy:
+    fits<Serves<Wire<"notifications", "saveTemplateCopy">, Out<"saveNotificationTemplateCopy">>>(
+      true,
+    ),
   adminAudienceOptions:
     fits<Serves<Wire<"notifications", "adminAudienceOptions">, Out<"adminAudienceOptions">>>(true),
   previewAudience:
@@ -89,22 +103,6 @@ export const OPS_ROUTE_SERVES = {
   retryDelivery: fits<Serves<Wire<"notifications", "retryDelivery">, Out<"retryDelivery">>>(true),
   announcements:
     fits<Serves<Wire<"notifications", "announcements">["items"], Out<"announcements">>>(true),
-  adminNotificationTemplates:
-    fits<Serves<Wire<"notifications", "listTemplates">, Out<"adminNotificationTemplates">>>(true),
-  templateOverrides:
-    fits<Serves<Wire<"notifications", "getTemplateOverrides">, Out<"templateOverrides">>>(true),
-  saveTemplateOverride:
-    fits<Serves<Wire<"notifications", "saveTemplateOverride">, Out<"saveTemplateOverride">>>(true),
-  publishTemplateOverride:
-    fits<Serves<Wire<"notifications", "publishTemplateOverride">, Out<"publishTemplateOverride">>>(
-      true,
-    ),
-  revertTemplateOverride:
-    fits<Serves<Wire<"notifications", "revertTemplateOverride">, Out<"revertTemplateOverride">>>(
-      true,
-    ),
-  previewTemplate:
-    fits<Serves<Wire<"notifications", "previewTemplateOverride">, Out<"previewTemplate">>>(true),
   // safety
   familySafety: fits<Serves<Wire<"safety", "familySafety">, Out<"familySafety">>>(true),
   pickupOverview: fits<Serves<Wire<"safety", "pickupOverview">, Out<"pickupOverview">>>(true),
@@ -137,7 +135,7 @@ export const OPS_ROUTE_SERVES = {
   saveAutonomyPolicy:
     fits<Serves<Wire<"safety", "saveAutonomyPolicy">, Out<"saveAutonomyPolicy">>>(true),
   adminPickupEvents:
-    fits<Serves<Wire<"safety", "adminPickupEvents">["events"], Out<"adminPickupEvents">>>(true),
+    fits<Serves<Wire<"safety", "adminPickupEvents">, Out<"adminPickupEvents">>>(true),
   consentReport: fits<Serves<Wire<"safety", "consentReport">, Out<"consentReport">>>(true),
   adminAccessLog:
     fits<Serves<Wire<"safety", "adminAccessLog">["rows"], Out<"adminAccessLog">>>(true),
@@ -173,6 +171,13 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"documents", "documentTemplates">["templates"], Out<"documentTemplates">>>(
       true,
     ),
+  documentTemplateVersions:
+    fits<
+      Serves<
+        Wire<"documents", "documentTemplateVersions">["versions"],
+        Out<"documentTemplateVersions">
+      >
+    >(true),
   saveDocumentTemplate:
     fits<Serves<Wire<"documents", "saveDocumentTemplate">, Out<"saveDocumentTemplate">>>(true),
   sendForSignature:

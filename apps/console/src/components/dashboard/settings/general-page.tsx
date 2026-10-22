@@ -181,6 +181,7 @@ export function GeneralSettingsPage() {
       >
         <SettingsFields
           disabled={!editable}
+          errors={draft.errors}
           fields={[
             { name: "email", label: t("console.settings.general.email"), kind: "email" },
             { name: "phone", label: t("console.settings.general.phone"), kind: "phone" },

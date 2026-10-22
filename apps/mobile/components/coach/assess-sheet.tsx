@@ -1,8 +1,14 @@
-import { useUpdateAttributes } from "@academorix/api/react";
-import { type AttributeDef, type AttributeValues, type Enrollment } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
-import { Button, Spinner, useToast } from "heroui-native";
-import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
+import { useTenantContext, useUpdateAttributes } from "@academorix/api/react";
+import {
+  activeAttributes,
+  type AttributeDef,
+  type AttributeValues,
+  type Enrollment,
+} from "@academorix/domain";
+import * as Haptics from "@/lib/haptics";
+import { Button } from "heroui-native";
+import { NumberStepper } from "heroui-native-pro";
+import { TriangleAlert, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -14,9 +20,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useReducedMotion } from "@/lib/motion";
 
+import { useToast } from "@/lib/toast";
 import { AiAssessSuggest } from "@/components/ai/ai-assess-suggest";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { nextRating } from "@/components/coach/rating-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
@@ -81,12 +90,18 @@ function Editor({
 }) {
   const { t } = useI18n();
   const cfg = localizedSport(t, enrollment.sportKey);
+  // The academy's active subset only (labels stay localized from `cfg`).
+  const overlay = useTenantContext().data?.tenant.sports;
+  const attributes = useMemo(() => {
+    const on = new Set(activeAttributes(cfg.key, overlay).map((a) => a.key));
+    return cfg.attributeSet.attributes.filter((a) => on.has(a.key));
+  }, [cfg, overlay]);
   const update = useUpdateAttributes();
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes }));
   const [text, setText] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      cfg.attributeSet.attributes
+      attributes
         .filter((a) => a.type === "number" || a.type === "duration")
         .map((a) => {
           const v = enrollment.attributes[a.key];
@@ -98,9 +113,9 @@ function Editor({
 
   const groups = useMemo(() => {
     const m = new Map<string, AttributeDef[]>();
-    for (const a of cfg.attributeSet.attributes) m.set(a.group, [...(m.get(a.group) ?? []), a]);
+    for (const a of attributes) m.set(a.group, [...(m.get(a.group) ?? []), a]);
     return [...m.entries()];
-  }, [cfg]);
+  }, [attributes]);
 
   const changed: AttributeValues = useMemo(() => {
     const out: Record<string, Value> = {};
@@ -337,51 +352,49 @@ function RatingStepper({
   onChange: (v: number) => void;
 }) {
   const { t } = useI18n();
-  const bump = (delta: number) => {
-    const base = value ?? Math.round((min + max) / 2);
-    const next = Math.max(min, Math.min(max, base + (value === null ? 0 : delta)));
-    if (next !== value) {
+  const reduceMotion = useReducedMotion();
+  const set = (proposed: number) => {
+    const next = nextRating(value, proposed, min, max);
+    if (next !== null) {
       void Haptics.selectionAsync();
       onChange(next);
     }
   };
-  const btn = (delta: number, icon: typeof Plus, disabled: boolean) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(
-        delta > 0 ? "mobile.coach.assess.increase" : "mobile.coach.assess.decrease",
-        { label },
-      )}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={6}
-      onPress={() => bump(delta)}
-      onLongPress={() => bump(delta * 5)}
-      accessibilityHint={t("mobile.coach.assess.longPressHint")}
-      className={`size-9 items-center justify-center rounded-full bg-surface-secondary ${disabled ? "opacity-40" : ""}`}
-    >
-      <Icon as={icon} size={16} />
-    </Pressable>
-  );
+  // Unrated shows "—" but the stepper still needs a number; the first press lands on the midpoint.
+  const shown = value ?? Math.round((min + max) / 2);
+  const button = (delta: number) => ({
+    accessibilityLabel: t(
+      delta > 0 ? "mobile.coach.assess.increase" : "mobile.coach.assess.decrease",
+      { label },
+    ),
+    accessibilityHint: t("mobile.coach.assess.longPressHint"),
+    hitSlop: 6,
+    // Holding repeats the step (built into NumberStepper), so no separate long-press jump.
+    keepActiveAtBoundary: value === null,
+  });
   return (
-    <View
+    <NumberStepper
+      value={shown}
+      onValueChange={set}
+      minValue={min}
+      maxValue={max}
       accessible={false}
       accessibilityLabel={
         value === null
           ? t("mobile.coach.assess.notRated", { label })
           : t("mobile.coach.assess.rated", { label, value })
       }
-      className="flex-row items-center gap-2"
+      animation={reduceMotion ? "disable-all" : undefined}
     >
-      {btn(-1, Minus, value !== null && value <= min)}
-      <Text
+      <NumberStepper.DecrementButton {...button(-1)} />
+      <NumberStepper.Value
         accessibilityLiveRegion="polite"
         className={`w-10 text-center font-body-semibold text-xl ${value === null ? "text-muted" : "text-foreground"}`}
         style={{ fontVariant: ["tabular-nums"] }}
       >
-        {value ?? "—"}
-      </Text>
-      {btn(1, Plus, value !== null && value >= max)}
-    </View>
+        {value === null ? "—" : undefined}
+      </NumberStepper.Value>
+      <NumberStepper.IncrementButton {...button(1)} />
+    </NumberStepper>
   );
 }

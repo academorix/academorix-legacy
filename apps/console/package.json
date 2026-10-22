@@ -6,13 +6,13 @@
   "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
-    "build": "vite build",
+    "build": "vite build && node ../../ci/scripts/console-no-fixtures.mjs && node ../../ci/scripts/console-bundle-budget.mjs",
     "build:prod": "VITE_APP_ENV=production pnpm build",
     "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-transform-types --no-warnings --test scripts/*.test.mjs",
-    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs && node scripts/check-platform.mjs && node ../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs && node scripts/check-toggles.mjs && node scripts/check-platform.mjs && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../packages/figentra/i18n/scripts/check.mjs",
     "check:rtl": "node ../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
@@ -20,10 +20,13 @@
     "check:pickers": "node scripts/check-pickers.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "pnpm build:prod && tauri build",
-    "tauri:build:staging": "pnpm build:staging && tauri build",
+    "dev:desktop": "pnpm dev",
+    "build:desktop": "pnpm build",
+    "tauri:build": "VITE_APP_ENV=production tauri build --config \"$(node scripts/tauri-config.mjs)\"",
+    "tauri:build:staging": "VITE_APP_ENV=staging tauri build --config src-tauri/tauri.staging.conf.json --config \"$(node scripts/tauri-config.mjs)\"",
     "check:platform": "node scripts/check-platform.mjs",
-    "size": "node ../../ci/scripts/console-bundle-budget.mjs"
+    "size": "node ../../ci/scripts/console-bundle-budget.mjs",
+    "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",
@@ -56,6 +59,7 @@
     "@react-aria/utils": "^3.34.1",
     "@refinedev/core": "^5.0.12",
     "@refinedev/react-router": "^2.0.4",
+    "@sentry/react": "^10.75.3",
     "@tanstack/react-query": "^5.90.0",
     "@types/geojson": "^7946.0.16",
     "clsx": "2.1.1",
@@ -87,7 +91,7 @@
     "tailwind-variants": "3.3.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
-    "vite": "^7.3.6",
+    "vite": "^7.3.7",
     "vite-plugin-pwa": "^1.3.0",
     "wrangler": "^4.143.0"
   }

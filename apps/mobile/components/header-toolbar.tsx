@@ -1,0 +1,137 @@
+import * as Haptics from "@/lib/haptics";
+import { Stack } from "expo-router";
+import type { LucideIcon } from "lucide-react-native";
+import { Sparkles } from "lucide-react-native";
+import type { ComponentProps, ReactElement } from "react";
+import { Platform, Pressable, Text } from "react-native";
+
+import { useI18n } from "@/lib/i18n";
+
+import { useAssistant } from "./ai/assistant";
+import { ProfileAvatarButton } from "./tab-stack";
+import { Icon } from "./ui/icon";
+
+/*
+ * Native header chrome (row 4.23): every header action is a `Stack.Toolbar` item, never a
+ * `headerRight` render prop. Stack.Toolbar matches its children by element type, so these
+ * helpers return the toolbar elements themselves — call them, don't wrap them in a component.
+ *
+ * iOS gets a real UIBarButtonItem (SF Symbol, liquid-glass grouping on iOS 26). Android's
+ * Compose toolbar takes raster icons only, so there the item is a `Stack.Toolbar.View`
+ * holding the same pressable the header used before.
+ */
+
+type SFSymbol = Extract<ComponentProps<typeof Stack.Toolbar.Button>["icon"], string>;
+
+export interface HeaderActionProps {
+  /** The SF Symbol on iOS. */
+  sf: SFSymbol;
+  /** The same glyph for Android. */
+  icon: LucideIcon;
+  /** Accessible name — always set, the button has no visible text. */
+  label: string;
+  onPress: () => void;
+  hidden?: boolean;
+}
+
+/** One icon action in a header toolbar. */
+export function headerAction({
+  sf,
+  icon,
+  label,
+  onPress,
+  hidden,
+}: HeaderActionProps): ReactElement {
+  if (Platform.OS === "ios") {
+    return (
+      <Stack.Toolbar.Button
+        key={sf}
+        icon={sf}
+        accessibilityLabel={label}
+        hidden={hidden}
+        onPress={onPress}
+      />
+    );
+  }
+  return (
+    <Stack.Toolbar.View key={sf} hidden={hidden}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={10}
+        onPress={onPress}
+      >
+        <Icon as={icon} size={22} />
+      </Pressable>
+    </Stack.Toolbar.View>
+  );
+}
+
+/** One text action in a header toolbar ("Read all"). */
+export function headerTextAction({
+  text,
+  label,
+  onPress,
+  hidden,
+}: {
+  text: string;
+  label: string;
+  onPress: () => void;
+  hidden?: boolean;
+}): ReactElement {
+  if (Platform.OS === "ios") {
+    return (
+      <Stack.Toolbar.Button key={text} accessibilityLabel={label} hidden={hidden} onPress={onPress}>
+        {text}
+      </Stack.Toolbar.Button>
+    );
+  }
+  return (
+    <Stack.Toolbar.View key={text} hidden={hidden}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={8}
+        onPress={onPress}
+      >
+        <Text className="font-body-semibold text-sm text-link">{text}</Text>
+      </Pressable>
+    </Stack.Toolbar.View>
+  );
+}
+
+/** The ✨ Academorix AI action; hidden where the assistant isn't available. */
+export function useAssistantToolbarItem(): ReactElement {
+  const { t } = useI18n();
+  const { open, available } = useAssistant();
+  return headerAction({
+    sf: "sparkles",
+    icon: Sparkles,
+    label: t("mobile.ai.button.label"),
+    hidden: !available,
+    onPress: () => {
+      void Haptics.selectionAsync();
+      open();
+    },
+  });
+}
+
+/** Right header toolbar of a pushed detail screen: the assistant only. */
+export function useAssistantToolbar(): ReactElement {
+  const assistant = useAssistantToolbarItem();
+  return <Stack.Toolbar placement="right">{assistant}</Stack.Toolbar>;
+}
+
+/** Right header toolbar of a persona tab page: assistant + avatar (→ profile switcher). */
+export function useProfileToolbar(): ReactElement {
+  const assistant = useAssistantToolbarItem();
+  return (
+    <Stack.Toolbar placement="right">
+      {assistant}
+      {/* The avatar is its own circle — no glass capsule behind it. */}
+      <Stack.Toolbar.View hidesSharedBackground>
+        <ProfileAvatarButton />
+      </Stack.Toolbar.View>
+    </Stack.Toolbar>
+  );
+}

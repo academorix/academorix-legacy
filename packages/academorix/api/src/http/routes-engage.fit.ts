@@ -50,8 +50,12 @@ export const ENGAGE_ROUTE_SERVES = {
   sendMessage: fits<Serves<Wire<"messaging", "sendMessage">, Out<"sendMessage">>>(true),
   replyPrivately: fits<Serves<Wire<"messaging", "replyPrivately">, Out<"replyPrivately">>>(true),
   markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
+  muteThread: fits<Serves<Wire<"messaging", "muteThread">, Out<"muteThread">>>(true),
+  reactToMessage: fits<Serves<Wire<"messaging", "reactToMessage">, Out<"reactToMessage">>>(true),
+  editMessage: fits<Serves<Wire<"messaging", "editMessage">, Out<"editMessage">>>(true),
+  pinThread: fits<Serves<Wire<"messaging", "pinThread">, Out<"pinThread">>>(true),
+  archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),
   reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
-  searchMessages: fits<Serves<Wire<"messaging", "searchMessages">, Out<"searchMessages">>>(true),
   messageContacts:
     fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
   // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).
@@ -77,6 +81,7 @@ export const ENGAGE_ROUTE_SERVES = {
     fits<Serves<Wire<"reports", "reportSchedules">["schedules"], Out<"reportSchedules">>>(true),
   // removeSavedReport: `removed: boolean` on the wire, the literal `true` in the contract.
   frontDeskToday: fits<Serves<Wire<"frontdesk", "frontDeskToday">, Out<"frontDeskToday">>>(true),
+  gateCheckIn: fits<Serves<Wire<"attendance", "checkIn">, Out<"gateCheckIn">>>(true),
   receptionBoard: fits<Serves<Wire<"frontdesk", "receptionBoard">, Out<"receptionBoard">>>(true),
   deskCheckIn: fits<Serves<Wire<"frontdesk", "deskCheckIn">, Out<"deskCheckIn">>>(true),
   deskVerifyPickup:

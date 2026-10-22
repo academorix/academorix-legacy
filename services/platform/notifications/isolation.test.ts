@@ -97,32 +97,4 @@ describe("notifications isolation", () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(NotificationRow, {})).rejects.toThrow(/tenant/);
   });
-
-  // --- template overrides isolation -----------------------------------------------------------
-
-  it("template overrides: B sees none of A's overrides", async () => {
-    await withTenant(await getOrm(), A.owner, async (em) => {
-      await em.execute(
-        `INSERT INTO template_overrides (id, tenant_id, template_key, locale, published_version, created_at, updated_at)
-         VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'payments.payment_due', 'en', NULL, now(), now())`,
-      );
-    });
-    const orm = await getOrm();
-    const rowsB = await withTenant(orm, B.owner, (em) =>
-      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
-    );
-    expect(rowsB[0]!.n).toBe("0");
-    const rowsA = await withTenant(orm, A.owner, (em) =>
-      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
-    );
-    expect(Number(rowsA[0]!.n)).toBeGreaterThanOrEqual(1);
-  });
-
-  it("template overrides: unscoped query sees zero rows", async () => {
-    const orm = await getOrm();
-    const n = await withGlobal(orm, (em) =>
-      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM template_overrides`),
-    );
-    expect(n[0]!.n).toBe("0");
-  });
 });

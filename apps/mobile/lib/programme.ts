@@ -22,7 +22,7 @@ export type Programme =
 
 /**
  * Which programme a sport sorts under — the one place this mapping lives.
- * (Requested upstream as `SportConfig.programme`; see TASKS.md Requests.)
+ * (Requested upstream as `SportConfig.programme`; see REMAINING-TASKS.md.)
  */
 const SPORT_PROGRAMME: Record<SportKey, Programme> = {
   football: "team",
@@ -30,6 +30,11 @@ const SPORT_PROGRAMME: Record<SportKey, Programme> = {
   swimming: "aquatic",
   tennis: "individual",
   karate: "combat",
+  volleyball: "team",
+  handball: "team",
+  padel: "individual",
+  athletics: "individual",
+  gymnastics: "individual",
   generic: "community",
 };
 
@@ -40,6 +45,12 @@ const SPORT_PICTOGRAM: Record<SportKey, PictoName> = {
   swimming: "sport-swimming",
   tennis: "sport-tennis",
   karate: "sport-martial-arts",
+  // shortcut: no volleyball / handball / padel pictograms in @academorix/brand yet; add them there first.
+  volleyball: "sport-other",
+  handball: "sport-other",
+  padel: "sport-other",
+  athletics: "sport-athletics",
+  gymnastics: "sport-gymnastics",
   generic: "sport-other",
 };
 

@@ -257,6 +257,11 @@ export interface PaymentResult {
     providerRef: string;
     clientSecret: string | null;
     status: string;
+    /**
+     * The academy's Stripe account the intent was created ON (direct charge); the device's SDK
+     * confirms with it. Null: the platform account. Optional for older backends.
+     */
+    stripeAccountId?: string | null;
   } | null;
 }
 
@@ -265,11 +270,20 @@ export interface PaymentResult {
  * Stripe directly (the card number never reaches us); the webhook then saves the card.
  * `provider: "fake"` on a local backend without a Stripe key.
  */
+/** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+export interface PayLink {
+  url: string;
+  expiresAt: string;
+  tokenHint: string;
+}
+
 export interface CardSetupIntent {
   provider: "stripe" | "fake";
   setupIntentRef: string;
   clientSecret: string;
   customerRef: string;
+  /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
+  stripeAccountId?: string | null;
 }
 
 /** The academy's Stripe Connect account (onboarding skeleton; test mode until approved). */
@@ -298,12 +312,20 @@ export interface ConnectPayout {
 /** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
 export interface MerchantBalance {
   currency: string;
-  /** Collected − fees − refunds − payouts. */
+  /** Net: collected − Academorix's fee − Stripe's fee − refunds − payouts. */
   balanceMinor: number;
+  /** Gross card payments. */
   collectedMinor: number;
+  /** Academorix Pay's fee (1.5 %), net of fees given back with refunds. */
   feesMinor: number;
+  /** Stripe's processing fees — the academy is the seller and pays them. */
+  stripeFeesMinor: number;
   refundedMinor: number;
   paidOutMinor: number;
+  /** Last daily Stripe ↔ ledger reconciliation for this currency (null / absent: never). */
+  lastReconciledAt?: Iso | null;
+  /** Stripe's balance minus the ledger's at that run; 0 = reconciled. */
+  driftMinor?: number | null;
 }
 
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
@@ -316,6 +338,32 @@ export interface IssueInvoiceInput {
   amountMinor: number;
   dueOn: IsoDate;
   notes?: string | null;
+}
+
+/** One row of an opening-balances file (2.29), as the server checked it. */
+export interface OpeningBalanceRow {
+  line: number;
+  raw: Readonly<Record<string, string>>;
+  athleteId: Id<"athlete"> | null;
+  athleteName: string | null;
+  /** Positive = the family owes (invoice); negative = the academy owes (wallet credit). */
+  amount: Money | null;
+  kind: "invoice" | "credit" | null;
+  dueOn: IsoDate | null;
+  errors: readonly { code: string; message: string }[];
+}
+
+export interface OpeningBalancesResult {
+  dryRun: boolean;
+  total: number;
+  valid: number;
+  invalid: number;
+  fileErrors: readonly string[];
+  ignoredColumns: readonly string[];
+  rows: readonly OpeningBalanceRow[];
+  /** Posted on a commit (0 on a dry run). */
+  invoices: number;
+  credits: number;
 }
 
 // --- console read models ----------------------------------------------------------------------
@@ -429,7 +477,32 @@ export interface CommerceSettings {
   makeUpCreditExpiryDays: number | null;
   /** Document number prefixes (`INV-00042`): 2–6 capital letters or digits each. */
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
+  planRecommendations: boolean;
+  /** FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. */
+  reportingCurrency: string | null;
   can: { edit: boolean };
+}
+
+/** Value-only reasons (numbers, no names) the client words in en/ar/ru. */
+export type PlanRecommendationReason =
+  | { code: "typical_attendance"; sessionsPerMonth: number; months: number }
+  | { code: "monthly_cost"; currentMinor: number; offerMinor: number; currency: string }
+  | { code: "saving"; savingMinor: number; savingBps: number; currency: string };
+
+export interface MembershipRecommendation {
+  membershipId: string;
+  /** False while the academy has recommendations off — show nothing. */
+  enabled: boolean;
+  recommendation: {
+    offerId: string;
+    kind: "plan" | "pack";
+    offerName: string;
+    currency: string;
+    monthlyMinor: number;
+    savingMinor: number;
+    reasons: readonly PlanRecommendationReason[];
+  } | null;
 }
 
 export interface ZatcaProfile {
@@ -502,6 +575,21 @@ export interface InvoicingSettingsView {
   zatcaSubmissions: Readonly<Record<string, number>>;
   can: { edit: boolean };
 }
+
+/** An invoice as a file: `content` is the base64 PDF (the console saves it, the app shares it). */
+export interface InvoiceFile {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
+/** The invoice PDF's language for a UI locale: Arabic for Arabic, English otherwise (no Russian layout). */
+export const invoicePdfLang = (locale: string): "en" | "ar" =>
+  locale.toLowerCase().startsWith("ar") ? "ar" : "en";
+
+/** The PDF bytes of an `InvoiceFile` (its `content` is base64). */
+export const invoicePdfBytes = (file: InvoiceFile): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0));
 
 export interface ZatcaPreview {
   ready: boolean;
@@ -597,6 +685,13 @@ export interface CommerceApi {
   // console: invoices (Finance › Invoices)
   /** A one-off invoice; posted to the ledger. Needs `finance.manage`. */
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
+  /**
+   * Import balances from another system (2.29): a dry run reports each row; a commit posts the
+   * valid rows in one transaction (opening invoices + wallet credit). Needs `finance.manage`.
+   */
+  importOpeningBalances(
+    input: Idempotent & { csv: string; dryRun: boolean },
+  ): Promise<OpeningBalancesResult>;
   /** Void unpaid invoices (a reversing posting each); paid ones need a refund instead. */
   voidInvoices(
     input: Idempotent & { invoiceIds: readonly Id<"invoice">[]; reason: string },
@@ -651,6 +746,12 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
+   * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
+   * The URL is returned once — a replayed key is refused, so mint with a fresh key each time.
+   */
+  createInvoicePaymentLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayLink>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;
@@ -677,7 +778,15 @@ export interface CommerceApi {
   // console: disputes
   adminDisputes(): Promise<readonly DisputeView[]>;
   addDisputeEvidence(
-    input: Idempotent & { disputeId: DisputeId; kind: EvidenceKind; name: string },
+    input: Idempotent & {
+      disputeId: DisputeId;
+      kind: EvidenceKind;
+      name: string;
+      /** What the bank reads (sent to Stripe on submit); never returned. */
+      text?: string;
+      /** A clean `dispute_evidence` upload by the caller (`FileDropzone`). */
+      fileId?: Id<"file">;
+    },
   ): Promise<DisputeView>;
   submitDisputeEvidence(input: Idempotent & { disputeId: DisputeId }): Promise<DisputeView>;
   acceptDisputes(
@@ -749,12 +858,17 @@ export interface CommerceApi {
       firstDueOn: IsoDate;
       interval: "monthly" | "biweekly";
       autopay: boolean;
+      /** A promo code for a discount that targets payment plans; comes off before the split. */
+      promoCode?: string;
     },
   ): Promise<PaymentPlanView>;
   cancelPaymentPlans(
     input: Idempotent & { planIds: readonly PaymentPlanId[] },
   ): Promise<CommerceBulkResult>;
   adminDunning(): Promise<readonly DunningRow[]>;
+
+  /** Spec 058 E.44: a cheaper plan or pack for how the child attends (payer or finance staff). */
+  membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
 
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;
@@ -773,4 +887,9 @@ export interface CommerceApi {
     entityId: string;
   }): Promise<{ status: string; httpStatus: number; messages: readonly string[] }>;
   zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
+  /**
+   * The invoice as a brand-kit PDF, English or Arabic (RTL). Its payer, a guardian of its
+   * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
+   */
+  invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
 }

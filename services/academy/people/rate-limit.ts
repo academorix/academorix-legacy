@@ -26,6 +26,8 @@ export const PUBLIC_LIMITS = {
   submitEmail: { bucket: "reg-submit-email", max: 5, windowMs: HOUR },
   /** Family invite previews (/join/:token): 30 per hour per network — a token is unguessable. */
   invite: { bucket: "invite-preview-ip", max: 30, windowMs: HOUR },
+  /** Lead unsubscribe links (crm/lead-unsubscribe.ts): 30 per hour per network. */
+  leadUnsubscribe: { bucket: "lead-unsubscribe-ip", max: 30, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Count this request; `resource_exhausted` (429 + Retry-After) over a limit. */

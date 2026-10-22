@@ -19,7 +19,9 @@
 - **Answers are never credentials, card data or files** (`assertSafeAnswers`).
   - Passkeys, 2FA secrets and backup codes stay in identity (spec 044).
   - Stripe stays in commerce, and only its hosted link is used.
-- **Sample data loads one at a time per academy.**
+- **Sample data loads one at a time per academy, in the background.** `POST` only queues it
+  (`events.ts` `sample-load-requested`, worker in `sample.ts`, no retries); never seed inside a
+  request again — the seed is dozens of owner calls and timed out (row 20.3).
   - The load is audited (`sample_data.loaded` / `sample_data.removed`) with its size and row counts.
   - When a load fails part-way, the service removes what that load created.
 

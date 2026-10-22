@@ -1,4 +1,5 @@
 import type { AnnouncementAudience, Notification } from "@academorix/domain";
+import { useEffect, useRef } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -6,6 +7,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { DeliveryLogQuery, NotificationCounts, NotificationQuery } from "../notifications";
 import { useApi } from "./api-context";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
+import { optimisticUpdate, type OptimisticContext } from "./optimistic";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and
@@ -15,16 +17,16 @@ import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 export const notificationKeys = {
   inbox: (q?: NotificationQuery) => ["notifications", "inbox", q ?? {}] as const,
   counts: ["notifications", "counts"] as const,
+  jobs: ["notifications", "jobs"] as const,
   preferences: ["notifications", "preferences"] as const,
   adminSettings: ["admin", "notifications", "settings"] as const,
-  adminTemplates: ["admin", "notifications", "templates"] as const,
-  templateOverrides: (key: string) =>
-    ["admin", "notifications", "templates", key, "overrides"] as const,
   audienceOptions: ["admin", "notifications", "audienceOptions"] as const,
   audiencePreview: (a: AnnouncementAudience) =>
     ["admin", "notifications", "audiencePreview", a] as const,
   deliveryLog: (q?: DeliveryLogQuery) =>
     ["admin", "notifications", "deliveryLog", q ?? {}] as const,
+  templateCopy: (key: string, locale: string) =>
+    ["admin", "notifications", "templateCopy", key, locale] as const,
 };
 
 // --- reads -------------------------------------------------------------------
@@ -46,6 +48,36 @@ export const useNotificationCounts = (enabled = true) => {
     refetchInterval: 60_000,
   });
 };
+/**
+ * The caller's background jobs (rows 20.3 / 20.14) for the bell's "Running" group: polls every
+ * 2 s while one runs, every minute otherwise. When a job finishes, the inbox, the sample state
+ * and the console's lists refresh (what the job made shows up everywhere).
+ */
+export const useBackgroundJobs = (enabled = true) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: notificationKeys.jobs,
+    queryFn: () => api.backgroundJobs(),
+    enabled,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((j) => j.status === "running") ? 2_000 : 60_000,
+  });
+  const running = useRef<ReadonlySet<string>>(new Set());
+  const items = q.data?.items;
+  useEffect(() => {
+    if (!items) return;
+    const now = new Set(items.filter((j) => j.status === "running").map((j) => j.id));
+    const finished = [...running.current].some((id) => !now.has(id));
+    running.current = now;
+    if (!finished) return;
+    void qc.invalidateQueries({ queryKey: ["notifications", "inbox"] });
+    void qc.invalidateQueries({ queryKey: notificationKeys.counts });
+    void qc.invalidateQueries({ queryKey: ["onboarding"] });
+    void qc.invalidateQueries({ queryKey: ["admin"] });
+  }, [items, qc]);
+  return q;
+};
 export const useNotificationPreferences = () => {
   const api = useApi();
   return useQuery({
@@ -58,6 +90,15 @@ export const useAdminNotificationSettings = () => {
   return useQuery({
     queryKey: notificationKeys.adminSettings,
     queryFn: () => api.adminNotificationSettings(),
+  });
+};
+/** Backlog 2.47: the academy's wording for one notification in one language; null key = idle. */
+export const useNotificationTemplateCopy = (key: string | null, locale: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: notificationKeys.templateCopy(key ?? "", locale),
+    queryFn: () => api.notificationTemplateCopy({ key: key!, locale }),
+    enabled: key !== null,
   });
 };
 export const useAdminAudienceOptions = () => {
@@ -87,48 +128,6 @@ export const useAdminDeliveryLog = (q?: DeliveryLogQuery) => {
   });
 };
 
-/**
- * Load all templates (exhaustively pages up to 20 pages / 2000 items)
- * for local search/filter/sort in the console table. The first page
- * is fetched normally; remaining pages load in the background.
- */
-export const useAdminTemplates = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.adminTemplates,
-    queryFn: async () => {
-      const allItems: ReturnType<typeof api.adminNotificationTemplates> extends Promise<{
-        items: readonly (infer T)[];
-      }>
-        ? T[]
-        : never = [];
-      let cursor: string | undefined;
-      let pageCount = 0;
-      const maxPages = 20;
-      const limit = 100;
-      // Fetch pages until exhausted or cap reached
-      while (pageCount < maxPages) {
-        const page = await api.adminNotificationTemplates({ cursor, limit });
-        allItems.push(...page.items);
-        pageCount++;
-        if (!page.nextCursor) break;
-        cursor = page.nextCursor;
-      }
-      return { items: allItems };
-    },
-    staleTime: 30_000,
-  });
-};
-
-export const useTemplateOverrides = (key: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: notificationKeys.templateOverrides(key),
-    queryFn: () => api.templateOverrides(key),
-    enabled: !!key,
-  });
-};
-
 // --- writes ------------------------------------------------------------------
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
   ? A
@@ -138,17 +137,14 @@ type Result<K extends keyof AcademorixClient> = Awaited<
   ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
 >;
 
-function useNotificationWrite<K extends keyof AcademorixClient, C = undefined>(
+function useNotificationWrite<K extends keyof AcademorixClient>(
   method: K,
   roots: string[],
-  optimistic?: {
-    onMutate: (input: WithoutKey<Arg<K>>) => Promise<C | undefined>;
-    onError: (error: Error, input: WithoutKey<Arg<K>>, ctx: C | undefined) => void;
-  },
+  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
 ) {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, C | undefined>({
+  return useMutation<Result<K>, Error, WithoutKey<Arg<K>>, OptimisticContext>({
     ...optimistic,
     mutationFn: (input) => {
       const full = {
@@ -167,11 +163,11 @@ function useNotificationWrite<K extends keyof AcademorixClient, C = undefined>(
  */
 export const useMarkNotifications = () => {
   const qc = useQueryClient();
-  const write = useNotificationWrite("markNotifications", ["notifications"], {
-    onMutate: async (input) => {
-      if (input.action !== "read" || input.ids === "all") return undefined;
-      await qc.cancelQueries({ queryKey: ["notifications"] });
-      const before = qc.getQueriesData({ queryKey: ["notifications"] });
+  return useNotificationWrite(
+    "markNotifications",
+    ["notifications"],
+    optimisticUpdate(qc, [["notifications"]], (input: WithoutKey<Arg<"markNotifications">>) => {
+      if (input.action !== "read" || input.ids === "all") return false;
       const ids = new Set(input.ids);
       const readAt = new Date().toISOString();
       const seen = new Map<string, Notification>();
@@ -184,13 +180,8 @@ export const useMarkNotifications = () => {
       qc.setQueryData<NotificationCounts>(notificationKeys.counts, (c) =>
         c ? countsAfterRead(c, [...seen.values()]) : c,
       );
-      return { before };
-    },
-    onError: (_e, _i, ctx) => {
-      for (const [key, data] of ctx?.before ?? []) qc.setQueryData(key, data);
-    },
-  });
-  return write;
+    }),
+  );
 };
 /** RSVP answers also refresh schedule reads. */
 export const useActOnNotification = () =>
@@ -205,24 +196,8 @@ export const useUpdateNotificationDefaults = () =>
 export const useSendAnnouncement = () =>
   useNotificationWrite("sendAnnouncement", ["admin", "notifications", "announcements"]);
 export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["admin"]);
-
-// --- template overrides (writes) ---------------------------------------------
-export const useSaveTemplateOverride = () =>
-  useNotificationWrite("saveTemplateOverride", ["admin", "notifications", "templates"]);
-export const usePublishTemplateOverride = () =>
-  useNotificationWrite("publishTemplateOverride", ["admin", "notifications", "templates"]);
-export const useRevertTemplateOverride = () =>
-  useNotificationWrite("revertTemplateOverride", ["admin", "notifications", "templates"]);
-
-/** Preview is a mutation (input → output), but does not invalidate queries. */
-export const usePreviewTemplate = () => {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: {
-      key: string;
-      locale: "en" | "ar" | "ru";
-      title?: string | null;
-      body?: string;
-    }) => api.previewTemplate(input),
-  });
-};
+/** An in-app test lands in the caller's own inbox. */
+export const useTestNotificationChannel = () =>
+  useNotificationWrite("testNotificationChannel", ["notifications"]);
+export const useSaveNotificationTemplateCopy = () =>
+  useNotificationWrite("saveNotificationTemplateCopy", ["admin"]);

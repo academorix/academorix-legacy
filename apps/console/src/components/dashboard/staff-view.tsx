@@ -1,7 +1,7 @@
 import type { AdminStaffRow } from "@academorix/api";
-import { useStartThread } from "@academorix/api/react";
+import { useStaffInvites, useStartThread } from "@academorix/api/react";
 import { sport, type Id } from "@academorix/domain";
-import { Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -20,14 +20,14 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
-import { COACH_TITLES, initialsOf } from "./labels";
+import { COACH_TITLES } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
-import { InitialsAvatar } from "./ui";
+import { RoleAvatar } from "./role-avatar";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useStaffLabels>;
@@ -42,7 +42,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.staff.displayName,
     cell: (r) => (
       <span className="flex items-center gap-3">
-        <InitialsAvatar text={initialsOf(r.staff.displayName)} />
+        <RoleAvatar name={r.staff.displayName} role="coach" />
         <span className="min-w-0">
           <span className="block font-semibold">
             <bdi dir="auto">{r.staff.displayName}</bdi>
@@ -148,6 +148,8 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     list: { ...list, data },
   });
   const navigate = useNavigate();
+  // The server says whether this member may invite staff (iam.grants.manage on the academy).
+  const canInvite = useStaffInvites().data?.canInvite ?? false;
   // `?open=<staff id>` (record links, ⌘K, QR codes) opens that person's 360 profile.
   const [, , requested] = useOpenRecord(staff.rows, (r) => r.staff.id);
   const cols = useMemo(() => columns(t, l), [t, l]);
@@ -254,6 +256,18 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
           module,
           onPress: () => void navigate(`${base}/invite`),
         }}
+        secondary={
+          canInvite ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate(`${base}/import`)}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.staff.import.action")}
+            </Button>
+          ) : undefined
+        }
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />

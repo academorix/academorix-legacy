@@ -15,6 +15,7 @@ export const documentsKeys = {
     ["documents", "queue", state, expiring, athleteId] as const,
   mine: () => ["documents", "mine"] as const,
   templates: (archived = false) => ["documents", "templates", archived] as const,
+  versions: (templateId: string) => ["documents", "templates", "versions", templateId] as const,
   requests: (status = "all", athleteId = "", templateId = "") =>
     ["documents", "requests", status, athleteId, templateId] as const,
   request: (id: string) => ["documents", "request", id] as const,
@@ -76,6 +77,14 @@ export const useDocumentTemplates = (includeArchived = false, enabled = true) =>
     enabled,
   });
 };
+export const useDocumentTemplateVersions = (templateId: Id<"documentTemplate"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: documentsKeys.versions(templateId ?? ""),
+    queryFn: () => api.documentTemplateVersions(templateId!),
+    enabled: !!templateId,
+  });
+};
 export const useSignatureRequests = (
   q: {
     status?: SignatureRequestStatus | "all";
@@ -103,6 +112,8 @@ export const useSignatureRequest = (id: Id<"signatureRequest"> | null | undefine
 
 export const useRejectDocument = () => useDocumentsWrite("rejectDocument");
 export const useAttachDocumentFile = () => useDocumentsWrite("attachDocumentFile");
+/** New copy of an expired / rejected record; attach the scan to the returned record. */
+export const useReplaceDocument = () => useDocumentsWrite("replaceDocument");
 export const useRunExpiryReminders = () => useDocumentsWrite("runExpiryReminders");
 export const useSaveDocumentTemplate = () => useDocumentsWrite("saveDocumentTemplate");
 export const useSendForSignature = () => useDocumentsWrite("sendForSignature");

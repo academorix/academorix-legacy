@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { newIdempotencyKey, type AdminInvoiceRow } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
@@ -19,6 +20,7 @@ import { useConsoleList, type InvoiceRecord } from "../refine";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { RecordPresence } from "../presence/record-presence";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, fieldErrors, money, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
@@ -225,6 +227,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
   const t = useT();
   const { toastError } = useCommerceToasts();
   const record = useRecordInvoicePayment();
+  const track = useTrack();
   const [method, setMethod] = useState<ManualPaymentMethod>("transfer");
   const [amount, setAmount] = useState<number | null>(invoice.amountDue.amountMinor);
   const [reference, setReference] = useState("");
@@ -243,6 +246,8 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
       });
     if (method === "transfer" && reference.trim().length < 3)
       e.reference = t("console.commerce.invoices.record.error.reference");
+    else if (method === "cash" && !reference.trim())
+      e.reference = t("console.commerce.invoices.record.error.receipt");
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
@@ -252,6 +257,12 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         method,
         amountMinor: amount ?? 0,
         reference: reference.trim(),
+      });
+      track("invoice_paid", {
+        invoice_id: invoice.id,
+        currency: invoice.amountDue.currency,
+        amount_minor: amount ?? 0,
+        method: method === "cash" ? "cash" : "bank_transfer",
       });
       notify.success(t("console.commerce.invoices.record.toast", { number: invoice.number }), {
         description: `${money({ amountMinor: amount ?? 0, currency: invoice.amountDue.currency })} · ${
@@ -287,6 +298,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
         isDirty={isDirty}
         onSubmit={() => void submit()}
       >
+        <RecordPresence editing={isDirty} id={invoice.id} type="invoice" />
         <p className="type-small text-muted">{t("console.commerce.invoices.record.intro")}</p>
         <Bound
           error={errors.method}
@@ -328,7 +340,7 @@ function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
                 ? t("console.commerce.invoices.record.receiptNumber")
                 : t("console.commerce.invoices.record.transferReference"),
             kind: "text",
-            required: method === "transfer",
+            required: true,
           }}
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}

@@ -1,5 +1,5 @@
 import { useEmergencyBroadcast } from "@academorix/api/react";
-import type { EmergencyKind, EmergencyRecipient } from "@academorix/domain";
+import { avatarRoleFor, type EmergencyKind, type EmergencyRecipient } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { CircleCheck, Clock, LifeBuoy } from "lucide-react-native";
 import { Text, View } from "react-native";
@@ -189,7 +189,13 @@ function List({
             })}
             className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${kind === "help" ? "bg-danger-soft" : ""}`}
           >
-            <Avatar firstName={firstName} lastName={lastName} size="sm" seed={p.userId} />
+            <Avatar
+              role={avatarRoleFor(p.role)}
+              firstName={firstName}
+              lastName={lastName}
+              size="sm"
+              seed={p.userId}
+            />
             <View className="flex-1">
               <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
               <Text className="font-body text-xs text-muted">

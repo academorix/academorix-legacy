@@ -58,7 +58,13 @@ export function disputeWire(d: DisputeE): DisputeWire {
     status: d.status,
     openedAt: d.openedAt.toISOString(),
     evidenceDueBy: d.evidenceDueBy.toISOString(),
-    evidence: d.evidence.map((e) => ({ ...e })),
+    evidence: d.evidence.map(({ kind, name, addedAt, addedByUserId, fileId }) => ({
+      kind,
+      name,
+      addedAt,
+      addedByUserId,
+      fileId: fileId ?? null,
+    })),
     submittedAt: d.submittedAt?.toISOString() ?? null,
     closedAt: d.closedAt?.toISOString() ?? null,
   };

@@ -15,6 +15,12 @@ export {
   type CommandShortcut,
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
+export { ShortcutKbd } from "./command-center/shortcut-kbd";
+export { ariaKeyShortcuts, SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export { useShortcut } from "./command-center/use-shortcut";
+export { useShortcuts, type ShortcutBinding } from "./command-center/use-shortcuts";
+export { usePageCommandGroups } from "./command-center/registry";
+export { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "./context-menu";
 export { LanguageMenu } from "./language-menu";
 export {
   DEFAULT_PREFERENCES,
@@ -30,7 +36,14 @@ export {
   type TimeFormat,
 } from "./preferences";
 export { PreferencesDrawer } from "./preferences-drawer";
-export { OPEN_PREFERENCES_EVENT } from "./events";
+export { OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
+export {
+  ChoiceCards,
+  DensityPreview,
+  ModePreview,
+  SidebarPreview,
+  type ChoiceCardOption,
+} from "./choice-cards";
 export {
   AttentionChip,
   EligibilityChip,
@@ -47,7 +60,8 @@ export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
-export { classifyError, type ErrorAction, type ErrorCategory } from "./errors";
+export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory } from "./errors";
+export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { PageTitle } from "./page-title";
@@ -62,6 +76,7 @@ export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { StoryInfoButton } from "./story-info-button";
+export { WhatsNewHost } from "./whats-new";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
 export { ActivityPanel } from "./records/activity-panel";
 export { DisplayId } from "./records/display-id";
@@ -72,3 +87,4 @@ export {
   type ImportDrawerProps,
   type ImportRowReport,
 } from "./import-drawer";
+export { TableLayoutSync } from "./table-layout-sync";

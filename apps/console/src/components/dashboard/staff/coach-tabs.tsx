@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminStaffRow, BoardSession, FixtureView, StaffFile } from "@academorix/api";
 import {
   useAttendanceStats,
@@ -15,7 +16,7 @@ import { DrawerSection } from "../drawer";
 import { eventKindLabel, formatDate, formatShortDate, formatTime, percent } from "../format";
 import { SportTag } from "../programme";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
  * Coach 360 tabs — the coaching view of a staff member, read from the services that own each
@@ -213,9 +214,10 @@ export function CoachTeamsTab({ row }: { row: AdminStaffRow }) {
   const d = useCoachData(row);
   if (!row.teams.length)
     return (
-      <EmptyNote title={t("console.coach360.teams.empty")}>
-        {t("console.coach360.teams.emptyBody")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.coach360.teams.empty")}
+        why={t("console.coach360.teams.emptyBody")}
+      />
     );
   return (
     <ul className="space-y-2">
@@ -330,9 +332,10 @@ export function CoachMatchesTab({ row }: { row: AdminStaffRow }) {
   const d = useCoachData(row);
   if (!row.teams.length)
     return (
-      <EmptyNote title={t("console.coach360.teams.empty")}>
-        {t("console.coach360.teams.emptyBody")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.coach360.teams.empty")}
+        why={t("console.coach360.teams.emptyBody")}
+      />
     );
   if (d.results.isError)
     return <ErrorNote error={d.results.error} onRetry={() => void d.results.refetch()} />;
@@ -388,9 +391,10 @@ export function CoachPlayersTab({ row }: { row: AdminStaffRow }) {
   const d = useCoachData(row);
   if (!row.teams.length)
     return (
-      <EmptyNote title={t("console.coach360.teams.empty")}>
-        {t("console.coach360.teams.emptyBody")}
-      </EmptyNote>
+      <EmptyState
+        title={t("console.coach360.teams.empty")}
+        why={t("console.coach360.teams.emptyBody")}
+      />
     );
   return (
     <div className="space-y-6">

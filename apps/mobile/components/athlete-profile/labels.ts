@@ -4,9 +4,12 @@ import type {
   ConsentKind,
   DocumentStatus,
   DocumentType,
+  AttentionDimension,
+  EligibilityDimension,
   EligibilityStatus,
   Relationship,
 } from "@academorix/domain";
+import { eligibilityDimensions } from "@academorix/domain";
 
 import type { Tone } from "@/components/ui/pill";
 import type { AcademorixMessageKey, T } from "@/lib/message";
@@ -32,11 +35,25 @@ export function documentStatusLabel(
   return t(DOCUMENT_STATUS[status].labelKey);
 }
 
-export const ELIGIBILITY: Record<EligibilityStatus, Labelled> = {
-  eligible: { labelKey: "mobile.labels.eligibility.eligible", tone: "success" },
-  action_needed: { labelKey: "mobile.labels.eligibility.actionNeeded", tone: "warning" },
-  ineligible: { labelKey: "mobile.labels.eligibility.ineligible", tone: "danger" },
+/** Eligibility (may the athlete play?) and attention (must staff act?) are separate (spec 051 D9). */
+const ELIGIBILITY_DIMENSION: Record<EligibilityDimension, Labelled> = {
+  eligible: { labelKey: "status.eligibility.eligible", tone: "success" },
+  partial: { labelKey: "status.eligibility.partial", tone: "warning" },
+  ineligible: { labelKey: "status.eligibility.ineligible", tone: "danger" },
+  unknown: { labelKey: "status.eligibility.unknown", tone: "neutral" },
 };
+const ATTENTION_DIMENSION: Record<AttentionDimension, Labelled> = {
+  action_required: { labelKey: "status.attention.action_required", tone: "warning" },
+  blocked: { labelKey: "status.attention.blocked", tone: "danger" },
+};
+
+/** The eligibility pill plus, when staff must act, the attention pill. */
+export function eligibilityPills(status: EligibilityStatus): Labelled[] {
+  const { eligibility, attention } = eligibilityDimensions(status);
+  const pills = [ELIGIBILITY_DIMENSION[eligibility]];
+  if (attention) pills.push(ATTENTION_DIMENSION[attention]);
+  return pills;
+}
 
 export const CHECK: Record<CheckState, Labelled> = {
   pass: { labelKey: "mobile.labels.check.pass", tone: "success" },
@@ -91,6 +108,8 @@ export const DOCUMENT_TYPE_OPTIONS: readonly {
 }[] = [
   { type: "passport", labelKey: "mobile.labels.documentType.passport" },
   { type: "national_id", labelKey: "mobile.labels.documentType.nationalId" },
+  { type: "emirates_id", labelKey: "mobile.labels.documentType.emiratesId" },
+  { type: "gcc_id", labelKey: "mobile.labels.documentType.gccId" },
   { type: "birth_certificate", labelKey: "mobile.labels.documentType.birthCertificate" },
   { type: "medical_form", labelKey: "mobile.labels.documentType.medicalForm" },
   { type: "photo_consent", labelKey: "mobile.labels.documentType.photoConsent" },

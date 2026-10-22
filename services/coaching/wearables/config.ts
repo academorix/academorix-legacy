@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 
 import { envConfig, type EnvConfig } from "../../lib/env-config";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
@@ -25,15 +26,6 @@ const clientSecret = secret("FootbarClientSecret");
 const tokenKey = secret("FootbarTokenEncryptionKey");
 const webhookPathToken = secret("FootbarWebhookPathToken");
 
-function read(s: () => string): string | undefined {
-  try {
-    const v = s();
-    return v ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function isLocal(): boolean {
   const env = appMeta().environment;
   return env.cloud === "local" || env.type === "test";
@@ -51,7 +43,7 @@ export function footbarConfig(): FootbarConfig {
 
 /** The client secret for the code exchange / refresh; required outside local / test. */
 export function footbarClientSecret(): string {
-  const v = read(clientSecret);
+  const v = readAppSecret(clientSecret);
   if (v) return v;
   if (isLocal()) return "local-sandbox-client-secret";
   throw new Error("FootbarClientSecret is not set for this environment");
@@ -59,13 +51,13 @@ export function footbarClientSecret(): string {
 
 /** The webhook path token, or null when not configured (the endpoint then answers 404). */
 export function footbarWebhookToken(): string | null {
-  return read(webhookPathToken) ?? null;
+  return readAppSecret(webhookPathToken) ?? null;
 }
 
 let ring: Keyring | null = null;
 export function tokenKeyring(): Keyring {
   ring ??= keyringFrom({
-    value: read(tokenKey),
+    value: readAppSecret(tokenKey),
     allowDevKey: isLocal(),
     name: "FootbarTokenEncryptionKey",
   });

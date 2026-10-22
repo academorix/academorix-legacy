@@ -35,6 +35,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "structure.view",
       "athletes.view",
       "athletes.status",
+      // Owner decision 2026-10-18: branch managers keep Families.
+      "households.view",
       "transfers.*",
       "leads.*",
       "waitlist.manage",
@@ -53,6 +55,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "refunds.request",
       "returns.manage",
       "cases.manage",
+      "entitlements.view",
+      "extras.decide",
       "studio.use",
       "wearables.view",
       "development.*",
@@ -90,6 +94,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "athletes.import",
       "athletes.enroll",
       "guardians.manage",
+      "households.view",
       "documents.manage",
       "documents.signatures.send",
       "messages.send",
@@ -103,6 +108,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "refunds.request",
       "returns.manage",
       "cases.manage",
+      "entitlements.view",
       "studio.use",
       "safeguarding.concern.raise",
       "reception.use",
@@ -130,6 +136,10 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "discounts.manage",
       "payment_plans.manage",
       "finance.manage",
+      "pricing.manage",
+      "entitlements.view",
+      "entitlements.adjust",
+      "extras.decide",
       "studio.use",
       "safeguarding.concern.raise",
       "approvals.view",
@@ -192,7 +202,9 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "console.access",
       { permission: "athletes.view", when: "own-teams" },
       { permission: "teams.view", when: "own-teams" },
-      { permission: "attendance.*", when: "own-teams" },
+      // Not attendance.*: correcting a submitted register is the head coach's (spec 058 §10).
+      { permission: "attendance.view", when: "own-teams" },
+      { permission: "attendance.take", when: "own-teams" },
       { permission: "rsvp.chase", when: "own-teams" },
       { permission: "medical.card.read", when: "own-teams" },
       { permission: "medical.status.read", when: "own-teams" },
@@ -314,6 +326,19 @@ export const CONSOLE_ROLE_KEYS = [
  * grant: the scope switcher, the lists and the dashboard stay inside those teams.
  */
 export const TEAM_SCOPED_CONSOLE_ROLES = ["coach"] as const satisfies readonly AcademorixRole[];
+
+/**
+ * Console roles that also get the mobile staff persona (spec 054 D1). `coach` / `head_coach` keep
+ * the coach persona; `dsl` and `viewer` alone stay console-only (OD-10).
+ */
+export const STAFF_MODE_ROLE_KEYS = [
+  "owner",
+  "admin",
+  "branch_manager",
+  "front_desk",
+  "finance",
+  "medical",
+] as const satisfies readonly AcademorixRole[];
 
 /** Roles staff can be given in the console's "Users & access" (not family roles). */
 export const STAFF_ROLE_KEYS = [

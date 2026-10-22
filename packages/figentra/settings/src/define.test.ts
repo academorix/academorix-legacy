@@ -56,6 +56,27 @@ describe("defineSettings + validateDefinition", () => {
     );
   });
 
+  it("allows distinctAcrossNodes only on a node-writable string", () => {
+    const node = { scopes: ["tenant", "node"] as const, permission: { tenant: "x", node: "x" } };
+    expect(() =>
+      buildRegistry([defineSettings("s", { "a.b": spec({ ...node, distinctAcrossNodes: true }) })]),
+    ).toThrow(/distinctAcrossNodes/);
+    expect(() =>
+      buildRegistry([
+        defineSettings("s", {
+          "a.b": spec({ type: "string", default: "A", distinctAcrossNodes: true }),
+        }),
+      ]),
+    ).toThrow(/distinctAcrossNodes/);
+    expect(() =>
+      buildRegistry([
+        defineSettings("s", {
+          "a.b": spec({ ...node, type: "string", default: "A", distinctAcrossNodes: true }),
+        }),
+      ]),
+    ).not.toThrow();
+  });
+
   it("type-checks values", () => {
     const [d] = Object.values(defineSettings("s", { "a.b": spec({ ui: { min: 2, max: 5 } }) }));
     expect(checkValue(d!, 3)).toBeNull();
@@ -78,6 +99,15 @@ describe("stricter comparators", () => {
     expect(lessStrict("true", false, true)).toBe(true);
     expect(lessStrict("true", false, false)).toBe(false);
     expect(describeBound("min", 8)).toBe("at least 8");
+  });
+
+  it("rank: an option later in the list (looser) than the parent is refused", () => {
+    const rank = ["private", "team", "academy"];
+    expect(lessStrict("rank", "academy", "team", rank)).toBe(true);
+    expect(lessStrict("rank", "private", "team", rank)).toBe(false);
+    expect(lessStrict("rank", "team", "team", rank)).toBe(false);
+    expect(lessStrict("rank", "academy", null, rank)).toBe(false);
+    expect(describeBound("rank", "team")).toBe("team or stricter");
   });
 });
 

@@ -2,6 +2,8 @@ import { ApiError } from "@academorix/api";
 import { describe, expect, it, beforeEach } from "vitest";
 
 import {
+  clearQueueStorage,
+  wipeableQueueStorage,
   createMutationQueue,
   nextDelayMs,
   type QueueEntry,
@@ -183,8 +185,7 @@ describe("mutation queue (brief 03)", () => {
       note: "Sick",
     });
     expect(q.pending()).toHaveLength(1);
-    expect(q.pending()[0]!.payload.status).toBe("absent");
-    expect(q.pending()[0]!.payload.note).toBe("Sick");
+    expect(q.pending()[0]!.payload).toMatchObject({ status: "absent", note: "Sick" });
   });
 
   it("coalesces same (eventId, athleteId) for rsvp.respond", async () => {
@@ -205,8 +206,7 @@ describe("mutation queue (brief 03)", () => {
       note: "Injury",
     });
     expect(q.pending()).toHaveLength(1);
-    expect(q.pending()[0]!.payload.status).toBe("declined");
-    expect(q.pending()[0]!.payload.note).toBe("Injury");
+    expect(q.pending()[0]!.payload).toMatchObject({ status: "declined", note: "Injury" });
   });
 
   // ——— Payload Validation ————————————————————————————————————————————————
@@ -513,5 +513,122 @@ describe("mutation queue (brief 03)", () => {
     count = 0;
     await q.enqueue(validAttendanceMark());
     expect(count).toBe(0);
+  });
+});
+
+describe("desk.checkIn lane (spec 054 D8)", () => {
+  const desk = (athleteIds = ["ath_test01", "ath_test02"]): QueuePayload =>
+    ({
+      kind: "desk.checkIn",
+      eventId: "evt_test01",
+      athleteIds,
+      stage: "arrived",
+      observedAt: "2026-10-17T08:00:00.000Z",
+    }) as QueuePayload;
+
+  const make = (send: (e: QueueEntry) => Promise<void> = async () => {}) => {
+    const storage = memoryStorage();
+    return {
+      storage,
+      q: createMutationQueue({ storage, scope: SCOPE_A, send, isOnline: () => true }),
+    };
+  };
+
+  it("never coalesces desk check-ins and keeps lanes apart", async () => {
+    const { q } = make();
+    await q.enqueue(desk());
+    await q.enqueue(desk());
+    await q.enqueue(validAttendanceMark());
+    expect(q.pending("desk.checkIn")).toHaveLength(2);
+    expect(q.pending("attendance.mark")).toHaveLength(1);
+    expect(q.pending()).toHaveLength(3);
+  });
+
+  it("rejects a bad stage, an empty roster, a bad time, a bad id or an extra field", async () => {
+    const { q } = make();
+    const bad = [
+      { ...desk(), stage: "picked_up" },
+      desk([]),
+      { ...desk(), observedAt: "yesterday" },
+      { ...desk(), athleteName: "Adam" },
+      desk(["not-an-id"]),
+    ];
+    for (const p of bad) await expect(q.enqueue(p as QueuePayload)).rejects.toThrow();
+    expect(q.entries()).toHaveLength(0);
+  });
+
+  it("persists across reloads and replays with the same key and observedAt", async () => {
+    const sent: QueueEntry[] = [];
+    const { q, storage } = make();
+    await q.enqueue(desk());
+    const key = q.pending()[0]!.key;
+    const q2 = createMutationQueue({
+      storage,
+      scope: SCOPE_A,
+      send: async (e) => {
+        sent.push(e);
+      },
+      isOnline: () => true,
+    });
+    await q2.load();
+    await q2.flush();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.key).toBe(key);
+    expect(sent[0]!.payload).toMatchObject({ observedAt: "2026-10-17T08:00:00.000Z" });
+  });
+
+  it("a refusal lands in the desk lane's conflicts only", async () => {
+    const { q } = make(async () => {
+      throw new ApiError("failed_precondition", "Session ended");
+    });
+    await q.enqueue(desk());
+    await q.flush();
+    expect(q.conflicts("desk.checkIn")).toHaveLength(1);
+    expect(q.conflicts("attendance.mark")).toHaveLength(0);
+  });
+});
+
+describe("clearQueueStorage (sign-out, spec 054 11.6)", () => {
+  const open = (storage: QueueStorage, scope: typeof SCOPE_A) =>
+    createMutationQueue({ storage, scope, send: async () => {}, isOnline: () => false });
+
+  it("empties every scope so whoever signs in next loads an empty queue", async () => {
+    const storage = memoryStorage();
+    for (const scope of [SCOPE_A, SCOPE_B]) {
+      await open(storage, scope).enqueue(validAttendanceMark());
+    }
+    await clearQueueStorage(storage);
+    for (const scope of [SCOPE_A, SCOPE_B]) {
+      const q = open(storage, scope);
+      await q.load();
+      expect(q.entries()).toHaveLength(0);
+    }
+  });
+
+  it("drops writes from a queue opened before the wipe, so an in-flight flush can't refill it", async () => {
+    const device = wipeableQueueStorage(memoryStorage());
+    let fail: () => void = () => {};
+    let sending: () => void = () => {};
+    const started = new Promise<void>((resolve) => (sending = resolve));
+    const q = createMutationQueue({
+      storage: device.open(),
+      scope: SCOPE_A,
+      send: () =>
+        new Promise<void>((_, reject) => {
+          fail = () => reject(new ApiError("unauthenticated", "Signed out"));
+          sending();
+        }),
+      isOnline: () => true,
+    });
+    await q.enqueue(validAttendanceMark());
+    const flushing = q.flush();
+    await started;
+    await device.wipe();
+    fail();
+    await flushing;
+
+    const next = open(device.open(), SCOPE_A);
+    await next.load();
+    expect(next.entries()).toHaveLength(0);
   });
 });

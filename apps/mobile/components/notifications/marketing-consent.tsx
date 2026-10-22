@@ -1,10 +1,11 @@
 import { isApiError, type ConsentChannelState } from "@academorix/api";
 import { useMyMarketingConsent, useSetMyMarketingConsent } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
-import * as Haptics from "expo-haptics";
-import { ListGroup, Switch, useToast } from "heroui-native";
+import * as Haptics from "@/lib/haptics";
+import { ListGroup, Switch } from "heroui-native";
 import { Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { Eyebrow } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";

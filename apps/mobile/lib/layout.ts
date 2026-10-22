@@ -54,6 +54,12 @@ const AUTH_WIDE_MIN_WIDTH = 1200;
 /** The form column's width cap in either layout (pt). */
 export const AUTH_FORM_MAX_WIDTH = 460;
 
+/**
+ * Full-screen steps outside the Auth Frame (onboarding, the forgot-password sheet) on a tablet:
+ * one centred column capped at this width from `medium` up; compact is unchanged (spec 050 2.1).
+ */
+export const AUTH_TABLET_MAX_WIDTH = 560;
+
 export type AuthLayout = { split: false } | { split: true; formFlex: number; panelFlex: number };
 
 /** How the Auth Frame lays out at window `width`. Pure; non-finite widths are one column. */

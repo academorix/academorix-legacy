@@ -13,9 +13,11 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { can, requirePermission } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { resultsFor } from "./campaigns";
+import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
 import type { AutomationViewWire } from "./wire";
@@ -218,6 +220,11 @@ export const createAutomation = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "automation", id, "create"),
+              ),
+            );
             return one(em, a, fromPublicId("marketingAutomation", id));
           }),
       );
@@ -309,6 +316,11 @@ export const updateAutomation = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "automation", req.automationId, "update"),
+              ),
+            );
             return one(em, a, cur.id);
           }),
       );
@@ -378,6 +390,11 @@ export const setAutomationStatus = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, rootOf(a), "automation", req.automationId, "update"),
+              ),
+            );
             return one(em, a, cur.id);
           }),
       );

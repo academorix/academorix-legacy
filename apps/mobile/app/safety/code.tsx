@@ -1,12 +1,13 @@
 import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
 import { pickupQrPayload, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native";
 import { Share2 } from "lucide-react-native";
 import { Alert, ScrollView, Share, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
+import { useToast } from "@/lib/toast";
 import { useNow } from "@/components/coach/use-now";
 import { CODE_STATE, countdown, errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
@@ -91,6 +92,7 @@ export default function PickupCodeSheet() {
       </View>
 
       <View
+        testID="pickupCode.value"
         accessible
         accessibilityLabel={t("mobile.safety.code.codeA11y", {
           digits: c.code.split("").join(" "),
@@ -141,6 +143,7 @@ export default function PickupCodeSheet() {
       {live ? (
         <View className="w-full gap-3">
           <Button
+            testID="pickupCode.share"
             size="lg"
             onPress={share}
             accessibilityLabel={t("mobile.safety.code.shareA11y", { who })}
@@ -150,7 +153,12 @@ export default function PickupCodeSheet() {
               {t("mobile.safety.code.shareCode")}
             </Button.Label>
           </Button>
-          <Button variant="danger-soft" isDisabled={cancel.isPending} onPress={askCancel}>
+          <Button
+            testID="pickupCode.cancel"
+            variant="danger-soft"
+            isDisabled={cancel.isPending}
+            onPress={askCancel}
+          >
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.code.cancelCode")}
             </Button.Label>

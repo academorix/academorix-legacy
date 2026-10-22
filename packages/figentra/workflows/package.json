@@ -1,0 +1,40 @@
+{
+  "name": "@academorix/workflows",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable workflows on Encore (BL 14.15): createStep / createWorkflow, a Postgres engine with retries, timers, async steps, compensation, a transactional outbox and system runs. A library: each service keeps its runs in its own database.",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./testing": {
+      "academorix-source": "./src/testing.ts",
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/db": "workspace:^",
+    "@mikro-orm/postgresql": "6.6.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsdown": "0.15.12",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

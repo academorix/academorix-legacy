@@ -49,6 +49,7 @@ export const CARE_ROUTE_SERVES = {
     fits<Serves<Wire<"medical", "updateMedicalCard">, Out<"updateMedicalCard">>>(true),
   recordClearance: fits<Serves<Wire<"medical", "recordClearance">, Out<"recordClearance">>>(true),
   recordInjury: fits<Serves<Wire<"medical", "recordInjury">, Out<"recordInjury">>>(true),
+  addInjuryEntry: fits<Serves<Wire<"medical", "addInjuryEntry">, Out<"addInjuryEntry">>>(true),
   raiseConcern: fits<Serves<Wire<"safety", "raiseConcern">, Out<"raiseConcern">>>(true),
   safeguardingCases:
     fits<Serves<Wire<"safety", "safeguardingCases">, Out<"safeguardingCases">>>(true),

@@ -1,0 +1,142 @@
+import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
+import type { EntityManager } from "@mikro-orm/postgresql";
+
+import { NOTIFICATION_TEMPLATES } from "./templates";
+
+/*
+ * Backlog 2.47 (§10.11): an academy's own wording for a catalogue notification, per channel and
+ * language. Copy is plain text with `{{variable}}` slots; each key allows only the variables
+ * listed below (a save naming another one is refused). The published copy replaces the
+ * producer's text for push / SMS / WhatsApp and the email headline / intro; no override (or
+ * none for the recipient's language) means the producer's text, unchanged.
+ */
+
+// A literal union (not `typeof …[number]`): Encore's parser reads it on the wire type.
+export type CopyChannel = "push" | "sms" | "whatsapp" | "email";
+export const COPY_CHANNELS: readonly CopyChannel[] = ["push", "sms", "whatsapp", "email"];
+export const COPY_LOCALES = EMAIL_LOCALES;
+export const SUBJECT_MAX = 120;
+export const BODY_MAX = 1000;
+
+/** Variables every key may use, with the sample the console preview renders. */
+const COMMON: Record<string, string> = {
+  academyName: "Riverside Academy",
+  defaultTitle: "The standard title",
+  defaultBody: "The standard message.",
+};
+
+const SESSION = {
+  title: "U12 Training",
+  startsAt: "2026-10-20 17:00",
+  venue: "Pitch 2",
+};
+
+/** Per key: the intent `data` fields an academy may place in its copy (+ preview samples). */
+export const TEMPLATE_VARIABLES: Record<string, Record<string, string>> = {
+  "schedule.session_changed": { ...SESSION, previousStartsAt: "2026-10-20 16:00" },
+  "schedule.session_cancelled": { ...SESSION, reason: "Pitch closed" },
+  "rsvp.rsvp_reminder": { title: SESSION.title, startsAt: SESSION.startsAt },
+  "attendance.marked_absent": { title: "Session" },
+  "payments.payment_due": { number: "INV-0042", dueOn: "2026-11-01" },
+  "payments.payment_failed": { number: "INV-0042" },
+  "payments.payment_received": { number: "INV-0042" },
+  "documents.document_expiring": { documentLabel: "Medical form", expiresOn: "2026-11-01" },
+  "documents.document_rejected": { documentLabel: "Medical form" },
+  "documents.signature_requested": { documentLabel: "Consent form" },
+};
+
+export const isCatalogueKey = (key: string) => NOTIFICATION_TEMPLATES.some((t) => t.key === key);
+
+export const variablesOf = (key: string): Record<string, string> => ({
+  ...COMMON,
+  ...TEMPLATE_VARIABLES[key],
+});
+
+const SLOT = /\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/g;
+
+/** Variables a text names that the key does not allow (empty = valid). */
+export function unknownVariables(key: string, ...texts: (string | null | undefined)[]): string[] {
+  const allowed = variablesOf(key);
+  const bad = new Set<string>();
+  for (const t of texts)
+    for (const [, name = ""] of (t ?? "").matchAll(SLOT)) if (!(name in allowed)) bad.add(name);
+  return [...bad].sort();
+}
+
+/** `2026-10-20T17:00:00Z` → `2026-10-20 17:00`, the way producers print a time. */
+const plain = (v: unknown): string | null => {
+  if (typeof v === "number") return String(v);
+  if (typeof v !== "string") return null;
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v.slice(0, 16).replace("T", " ") : v;
+};
+
+/** Fill `{{slots}}`; a slot without a value renders empty (never the raw braces). */
+export function fill(text: string, vars: Record<string, unknown>): string {
+  return text.replace(SLOT, (_, name: string) => plain(vars[name]) ?? "").trim();
+}
+
+export interface CopyRow {
+  locale: string;
+  subject: string | null;
+  body: string;
+}
+
+export interface CopySource {
+  category: string;
+  kind: string;
+  title: string;
+  body: string;
+  data: unknown;
+}
+
+/**
+ * Pick the published row for the recipient's language and fill it. No row for that language ⇒
+ * the producer's text (the catalogue default); never another language's copy.
+ */
+export function applyCopy(
+  n: CopySource,
+  rows: readonly CopyRow[],
+  locale: EmailLocale,
+  academyName: string,
+): { title: string; body: string } {
+  const row = rows.find((r) => r.locale === locale);
+  if (!row) return { title: n.title, body: n.body };
+  const vars = {
+    ...(n.data as Record<string, unknown>),
+    academyName,
+    defaultTitle: n.title,
+    defaultBody: n.body,
+  };
+  return { title: row.subject ? fill(row.subject, vars) : n.title, body: fill(row.body, vars) };
+}
+
+/** The published overrides for one key + channel, all languages (inside withTenant). */
+export async function publishedCopy(
+  em: EntityManager,
+  key: string,
+  channel: string,
+): Promise<CopyRow[]> {
+  return em.execute<CopyRow[]>(
+    `SELECT locale, subject, body FROM notification_template_overrides
+      WHERE key = ? AND channel = ? AND status = 'published'`,
+    [key, channel],
+  );
+}
+
+/**
+ * The text one channel sends for a notification: the academy's published copy in the
+ * recipient's language, else the producer's. `context` is only resolved when an override
+ * exists, so academies without overrides pay one indexed query and no cross-service call.
+ */
+export async function renderCopy(
+  em: EntityManager,
+  n: CopySource,
+  channel: string,
+  context: () => Promise<{ locale: EmailLocale; academyName: string }>,
+): Promise<{ title: string; body: string; overridden: boolean }> {
+  const rows = await publishedCopy(em, `${n.category}.${n.kind}`, channel);
+  if (rows.length === 0) return { title: n.title, body: n.body, overridden: false };
+  const c = await context();
+  const out = applyCopy(n, rows, c.locale, c.academyName);
+  return { ...out, overridden: rows.some((r) => r.locale === c.locale) };
+}

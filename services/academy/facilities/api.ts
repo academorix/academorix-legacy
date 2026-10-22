@@ -56,13 +56,15 @@ import {
   BlockRow,
   BookingRow,
   ProfileRow,
-  SettingsRow,
   type Block,
   type Booking,
   type Profile,
 } from "./entities";
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
+import { readFacilitySettings, writeFacilitySettings } from "./settings";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 
 /*
  * Facilities & bookings (M11), ported from the fixture adapter. Resources and sessions are
@@ -72,7 +74,6 @@ import { getOrm } from "./orm";
  */
 
 const DAY = 86_400_000;
-const DEFAULT_CURRENCY = "AED";
 
 // --- wire ------------------------------------------------------------------------------------
 
@@ -311,7 +312,7 @@ async function loadCtx(
       startsAt: { $lt: new Date(to.getTime() + DAY) },
       endsAt: { $gt: new Date(from.getTime() - DAY) },
     }),
-    em.findOne(SettingsRow, { tenantId: a.tenantID as never }),
+    readFacilitySettings(em, a.tenantID),
   ]);
   const rosters: Record<string, Id<"athlete">[]> = {};
   for (const s of occ.sessions)
@@ -348,8 +349,8 @@ async function loadCtx(
     blockRows,
     bookings: bookingRows.map(bookingOf),
     bookingRows,
-    currency: settings?.currency ?? DEFAULT_CURRENCY,
-    publicBookingEnabled: settings?.publicBookingEnabled ?? false,
+    currency: settings.currency,
+    publicBookingEnabled: settings.publicBookingEnabled,
   };
 }
 
@@ -650,6 +651,11 @@ export const updateFacility = api(
             changes: [{ field: "version", after: view.view.profile.version, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, view.scopePath, "facility", req.resourceId, "update"),
+            ),
+          );
           return view.view;
         },
       );
@@ -696,6 +702,13 @@ export const subdivideFacility = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          for (const v of res.views) {
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, res.scopePath, "facility", v.resource.id, "create"),
+              ),
+            );
+          }
           return { facilities: res.views };
         },
       );
@@ -820,6 +833,13 @@ export const addFacilityBlock = api(
             reason: req.reason,
             idempotencyKey: req.idempotencyKey,
           });
+          if (out.block) {
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, out.scopePath, "facility_block", out.block.id, "create"),
+              ),
+            );
+          }
         }
         return {
           block: out.block ? blockWire(blockOf(out.block)) : null,
@@ -866,6 +886,11 @@ export const removeFacilityBlock = api(
             target: { type: "facility", id: b.resourceId, label: b.reason },
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, b.scopePath, "facility_block", b.id, "archive"),
+            ),
+          );
           return { removed: b.id };
         },
       );
@@ -890,27 +915,17 @@ export const setFacilitySettings = api(
         { tenant: a.tenantID, op: "setFacilitySettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(SettingsRow, { tenantId: a.tenantID as never });
-            const now = new Date();
-            if (row) {
-              row.publicBookingEnabled = req.publicBookingEnabled;
-              if (req.currency) row.currency = req.currency;
-              row.version += 1;
-              row.updatedAt = now;
-              await em.flush();
-              return row;
-            }
-            const created = em.create(SettingsRow, {
-              tenantId: a.tenantID as never,
-              publicBookingEnabled: req.publicBookingEnabled,
-              currency: req.currency ?? DEFAULT_CURRENCY,
-              version: 1,
-              updatedAt: now,
-            });
-            await em.flush();
-            return created;
-          });
+          const out = await withTenant(orm, a, (em) =>
+            writeFacilitySettings(
+              em,
+              a.tenantID,
+              {
+                publicBookingEnabled: req.publicBookingEnabled,
+                ...(req.currency ? { currency: req.currency } : {}),
+              },
+              a.userID,
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "facility.updated",
             scopePath: a.grantedPaths[0] ?? "root",
@@ -1151,6 +1166,11 @@ async function createBooking(
     ],
     idempotencyKey: opts.idempotencyKey,
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, row.scopePath, "facility_booking", row.id, "create"),
+    ),
+  );
   return view;
 }
 
@@ -1206,6 +1226,11 @@ async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reaso
     reason,
     dedupeKey: `facility_booking.cancelled:${b.id}`,
   });
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, b.scopePath, "facility_booking", b.id, "archive"),
+    ),
+  );
 }
 
 async function cancelBooking(
@@ -1551,9 +1576,7 @@ export const bookFacility = api(
           const enabled = await withTenant(
             orm,
             a,
-            async (em) =>
-              (await em.findOne(SettingsRow, { tenantId: a.tenantID as never }))
-                ?.publicBookingEnabled ?? false,
+            async (em) => (await readFacilitySettings(em, a.tenantID)).publicBookingEnabled,
           );
           if (!enabled)
             throw APIError.failedPrecondition("your academy doesn't take bookings in the app");
@@ -1660,12 +1683,20 @@ export const confirmBookingPayment = api(
       return withTenant(orm, a, async (em) => {
         const b = await em.findOne(BookingRow, { id: req.bookingId as never });
         if (!b) throw APIError.notFound("booking not found");
+        const wasPending = b.status === "pending_payment";
         b.orderPaid = true;
-        if (b.status === "pending_payment") {
+        if (wasPending) {
           b.status = "confirmed";
           b.version += 1;
         }
         await em.flush();
+        if (wasPending) {
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, b.scopePath, "facility_booking", b.id, "update"),
+            ),
+          );
+        }
         return { status: b.status };
       });
     }),

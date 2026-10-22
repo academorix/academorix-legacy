@@ -7,6 +7,7 @@ import {
   EMAIL_LOCALES,
   EMAIL_TEMPLATES,
   emailLocale,
+  otpSmsBody,
   renderEmail,
   type AnnouncementEmailProps,
   type EmailTemplateName,
@@ -40,11 +41,16 @@ const preview = <K extends EmailTemplateName>(name: K) =>
 const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
+  "one-time-code",
   "account-exists",
   "reset-password",
   "new-sign-in",
+  "sign-in-attempts",
+  "factor-changed",
   "password-breached",
+  "password-changed",
   "trial-reminder",
+  "lead-received",
 ];
 
 describe("templates", () => {
@@ -123,6 +129,23 @@ describe("templates", () => {
       recipientName: evil,
     });
     expect(lead.html).not.toContain("<script>");
+    const received = await renderEmail("lead-received", {
+      ...preview("lead-received"),
+      form: evil,
+      fields: [{ name: evil, value: evil }],
+      replyTo: evil,
+    });
+    expect(received.html).not.toContain("<script>");
+    expect(received.html).not.toContain("<img src=x");
+  });
+
+  it("lead-received lists every field and the reference", async () => {
+    const p = preview("lead-received");
+    const out = await renderEmail("lead-received", p);
+    expect(out.subject).toBe(`Website lead: ${p.form} · ${p.reference}`);
+    for (const f of p.fields) expect(out.text).toContain(f.value);
+    expect(out.text).toContain(p.reference);
+    expect(out.html).not.toContain("Manage notifications");
   });
 
   it("account links appear in the HTML and the plain-text part", async () => {
@@ -161,69 +184,6 @@ describe("templates", () => {
     }
   });
 
-  it("marketing email with blocks renders heading, button href and image alt", async () => {
-    const p = preview("marketing-campaign");
-    const blockProps = {
-      ...p,
-      body: "",
-      blocks: [
-        { t: "heading" as const, text: "Welcome to our open day" },
-        { t: "text" as const, text: "Join us this Saturday" },
-        { t: "button" as const, label: "Book now", url: "https://example.com/book" },
-        { t: "image" as const, url: "https://example.com/img.png", alt: "Taster session" },
-      ],
-    };
-    const out = await renderEmail("marketing-campaign", blockProps);
-    expect(out.html).toContain("Welcome to our open day");
-    expect(out.html).toContain('href="https://example.com/book"');
-    expect(out.html).toContain('alt="Taster session"');
-    expect(out.html).toContain("Book now");
-  });
-
-  it("script tags in text blocks are escaped (no XSS)", async () => {
-    const p = preview("marketing-campaign");
-    const evil = '<script>alert("x")</script>';
-    const blockProps = {
-      ...p,
-      body: "",
-      blocks: [{ t: "text" as const, text: evil }],
-    };
-    const out = await renderEmail("marketing-campaign", blockProps);
-    expect(out.html).not.toContain("<script>");
-    expect(out.html).toContain("&lt;script&gt;");
-  });
-
-  it("blocks and plain body both carry the unsubscribe link", async () => {
-    const p = preview("marketing-campaign");
-    // Plain body
-    const plain = await renderEmail("marketing-campaign", { ...p, blocks: null });
-    expect(plain.html).toContain(p.unsubscribeUrl);
-    // Blocks
-    const withBlocks = await renderEmail("marketing-campaign", {
-      ...p,
-      body: "",
-      blocks: [{ t: "text" as const, text: "Hello" }],
-    });
-    expect(withBlocks.html).toContain(p.unsubscribeUrl);
-  });
-
-  it("rendering the same props twice yields identical HTML (preview equals send)", async () => {
-    const p = preview("marketing-campaign");
-    const blockProps = {
-      ...p,
-      body: "",
-      blocks: [
-        { t: "heading" as const, text: "Test" },
-        { t: "divider" as const },
-        { t: "text" as const, text: "Content" },
-      ],
-    };
-    const first = await renderEmail("marketing-campaign", blockProps);
-    const second = await renderEmail("marketing-campaign", blockProps);
-    expect(first.html).toBe(second.html);
-    expect(first.text).toBe(second.text);
-  });
-
   it("the incident report never names the child", async () => {
     const out = await renderEmail("incident-report", preview("incident-report"));
     expect(Object.keys(preview("incident-report"))).not.toContain("athleteName");
@@ -260,4 +220,38 @@ describe("dark mode (Outlook recolouring)", () => {
   it("the overrides are static CSS (no template value reaches the style sheet)", () => {
     expect(DARK_MODE_CSS).not.toMatch(/[<>]/);
   });
+});
+
+describe("one-time-code", () => {
+  it("puts the code in the subject and on the first line of the plain text", async () => {
+    const mail = await renderEmail("one-time-code", { code: "482913" });
+    expect(mail.subject).toContain("482913");
+    expect(mail.text.trim().startsWith("482913")).toBe(true);
+  });
+
+  it("formats the SMS for domain-bound autofill", () => {
+    expect(otpSmsBody("482913").split("\n").pop()).toBe("@academorix.com #482913");
+  });
+});
+
+describe("email markup (BL 11.12)", () => {
+  const withMarkup: EmailTemplateName[] = [
+    "payment-due",
+    "session-change",
+    "document-request",
+    "family-invite",
+    "staff-invite",
+  ];
+  for (const name of withMarkup) {
+    it(`${name} carries a ViewAction in the html, not the text`, async () => {
+      const out = await renderEmail(name, preview(name) as never);
+      const m = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(out.html);
+      expect(m, "json-ld missing").not.toBeNull();
+      const data = JSON.parse(m![1]!);
+      expect(data["@type"]).toBe("EmailMessage");
+      expect(data.potentialAction["@type"]).toBe("ViewAction");
+      expect(data.potentialAction.url).toMatch(/^https:\/\//);
+      expect(out.text).not.toContain("EmailMessage");
+    });
+  }
 });

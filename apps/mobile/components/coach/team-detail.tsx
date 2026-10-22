@@ -140,6 +140,7 @@ function Coaches({ d }: { d: TeamDetail }) {
               className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3"
             >
               <Avatar
+                role="coach"
                 firstName={first}
                 lastName={rest.join(" ")}
                 photoUrl={c.avatarUrl}
@@ -242,6 +243,7 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
       className={`flex-row items-center gap-3 px-3 py-3 ${first ? "" : "border-t border-border"}`}
     >
       <Avatar
+        role="athlete"
         firstName={r.athlete.firstName}
         lastName={r.athlete.lastName}
         photoUrl={r.athlete.photoUrl}

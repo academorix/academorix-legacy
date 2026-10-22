@@ -1,18 +1,16 @@
-import type { Id } from "@academorix/domain";
+import type { Id, SearchHitBase, SearchKind } from "@academorix/domain";
 
 /*
- * Command-center entity search (`GET /people/search`, services/academy/people/search.ts). The server
+ * Command-center entity search — the `search` contract of @academorix/domain (row 2.69, §10.13),
+ * answered per service on its own tables and merged here: `GET /people/search` (athletes,
+ * guardians, teams, documents), `GET /people/search/leads`, `GET /tenancy/search/staff`,
+ * `GET /schedule/search` (sessions) and `GET /commerce/search` (invoices, orders). The server
  * answers only what the caller may already see in the console lists; branches and settings are
  * searched client-side from the nav and the scope tree.
  */
-export type SearchHitKind = "athlete" | "guardian" | "team" | "document";
+export type SearchHitKind = SearchKind;
 
-export interface SearchHit {
-  kind: SearchHitKind;
-  /** Athlete id, guardian user id, team id or document id, per `kind`. */
-  id: string;
-  title: string;
-  subtitle: string | null;
+export interface SearchHit extends SearchHitBase {
   /** The athlete itself, or the athlete a guardian / document belongs to. */
   athleteId: Id<"athlete"> | null;
 }

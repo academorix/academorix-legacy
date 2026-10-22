@@ -39,6 +39,7 @@ export const COMPETITION_ROUTES: HttpRoutes = {
           doubleRoundRobin: i.doubleRoundRobin,
           entries: i.entries.map((e) => ({ name: e.name, teamId: e.teamId })),
           ...(i.galaEvents ? { galaEvents: [...i.galaEvents] } : {}),
+          ...(i.groups !== undefined ? { groups: i.groups } : {}),
           firstFixtureAt: i.firstFixtureAt,
           intervalDays: i.intervalDays,
           durationMin: i.durationMin,
@@ -65,6 +66,40 @@ export const COMPETITION_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           startsAt: i.startsAt,
           ...(i.venue !== undefined ? { venue: i.venue } : {}),
+        }),
+      ),
+  },
+  cancelFixture: {
+    service: "competition",
+    endpoint: "PUT /competition/fixtures/:fixtureId/cancel",
+    impl: (c) => (i) =>
+      wire(c.enc.competition.cancelFixture(i.fixtureId, { idempotencyKey: i.idempotencyKey })),
+  },
+  archiveCompetition: {
+    service: "competition",
+    endpoint: "PUT /competition/competitions/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.competition.archiveCompetition(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  addCompetitionEntry: {
+    service: "competition",
+    endpoint: "POST /competition/competitions/:id/entries",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.addCompetitionEntry(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          teamId: i.teamId,
+        }),
+      ),
+  },
+  withdrawCompetitionEntry: {
+    service: "competition",
+    endpoint: "PUT /competition/competitions/:id/entries/:entryId/withdraw",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.withdrawCompetitionEntry(i.id, i.entryId, {
+          idempotencyKey: i.idempotencyKey,
         }),
       ),
   },

@@ -1,6 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
+    "types": ["node"],
     // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
     "paths": {
       "@academorix/audit": ["../../figentra/audit/src/index.ts"],

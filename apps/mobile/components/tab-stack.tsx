@@ -1,3 +1,4 @@
+import { avatarRoleForAny } from "@academorix/domain";
 import { router, type Stack } from "expo-router";
 import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
@@ -55,31 +56,41 @@ export function useTabHeaderOptions(): StackOptions {
  */
 export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 
-/**
- * Header avatar → profile switcher sheet (roles, academy, sign out), led by the Academorix AI
- * sparkle button. Every persona header renders this, so the assistant lives in one place.
- */
-export function ProfileButton() {
+/** Header avatar → profile switcher sheet (roles, academy, sign out). */
+export function ProfileAvatarButton() {
   const { me } = useSession();
   const t = useT();
   if (!me) return null;
   return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("mobile.shell.switchProfile")}
+      hitSlop={8}
+      onPress={() => router.push("/switch-profile")}
+    >
+      <Avatar
+        role={avatarRoleForAny(me.grants.map((g) => g.role))}
+        firstName={me.user.firstName}
+        lastName={me.user.lastName}
+        photoUrl={me.user.avatarUrl}
+        size="md"
+        seed={me.user.id}
+      />
+    </Pressable>
+  );
+}
+
+/**
+ * The avatar led by the Academorix AI sparkle, for a header drawn in React (the home tabs'
+ * academy lockup). Native headers use `useProfileToolbar()` from ./header-toolbar instead.
+ */
+export function ProfileButton() {
+  const { me } = useSession();
+  if (!me) return null;
+  return (
     <View className="flex-row items-center gap-2">
       <AssistantButton />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("mobile.shell.switchProfile")}
-        hitSlop={8}
-        onPress={() => router.push("/switch-profile")}
-      >
-        <Avatar
-          firstName={me.user.firstName}
-          lastName={me.user.lastName}
-          photoUrl={me.user.avatarUrl}
-          size="md"
-          seed={me.user.id}
-        />
-      </Pressable>
+      <ProfileAvatarButton />
     </View>
   );
 }

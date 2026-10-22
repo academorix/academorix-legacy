@@ -4,13 +4,14 @@ import { SUPPORT_TICKET_CATEGORIES, type SupportTicketCategory } from "@academor
 import { useCreateSupportTicket } from "@academorix/api/react";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Label, TextArea, TextField, useToast } from "heroui-native";
+import { Button, FieldError, Label, TextArea, TextField } from "heroui-native";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";

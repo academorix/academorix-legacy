@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { Id, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -24,9 +24,13 @@ export const studioKeys = {
   plan: (id: string) => ["studio", "plan", id] as const,
   lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
   lineup: (id: string) => ["studio", "lineup", id] as const,
+  formations: (sportKey?: string) => ["studio", "formations", sportKey ?? "all"] as const,
   session: (eventId: string) => ["studio", "session", eventId] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
+  teamEventMap: (teamId: string, sessionId?: string) =>
+    ["studio", "eventMap", "team", teamId, sessionId ?? null] as const,
+  athleteEventMap: (athleteId: string) => ["studio", "eventMap", "athlete", athleteId] as const,
 };
 
 export const useStudioTeams = (enabled = true) => {
@@ -102,6 +106,16 @@ export const useStudioLineup = (id: Id<"lineup"> | null | undefined) => {
   });
 };
 
+/** The academy's own formations for a sport (staff only — pass `enabled` false otherwise). */
+export const useStudioFormations = (sportKey?: SportKey, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.formations(sportKey),
+    queryFn: () => api.studioFormations({ sportKey }),
+    enabled,
+  });
+};
+
 export const useSessionStudio = (eventId: Id<"event"> | null | undefined) => {
   const api = useApi();
   return useQuery({
@@ -125,6 +139,29 @@ export const useMyRole = (
     queryKey: studioKeys.myRole(id ?? "", athleteId),
     queryFn: () => api.myRole({ id: id!, athleteId }),
     enabled: !!id,
+  });
+};
+
+/** Shot & event map of a team (optionally one session) — coaches and console staff. */
+export const useTeamEventMap = (
+  teamId: Id<"team"> | null | undefined,
+  sessionId?: Id<"event"> | Id<"fixture">,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.teamEventMap(teamId ?? "", sessionId),
+    queryFn: () => api.teamEventMap({ teamId: teamId!, sessionId }),
+    enabled: !!teamId,
+  });
+};
+
+/** One athlete's maps — their coaches, console staff, the athlete and their guardians. */
+export const useAthleteEventMap = (athleteId: Id<"athlete"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.athleteEventMap(athleteId ?? ""),
+    queryFn: () => api.athleteEventMap(athleteId!),
+    enabled: !!athleteId,
   });
 };
 
@@ -160,6 +197,15 @@ function useStudioWrite<M extends keyof AcademorixClient, R>(
 
 export const useSaveStudioBoard = () =>
   useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+/** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
+export function useProposeStudioBoardChanges() {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "proposeStudioBoardChanges"],
+    mutationFn: (input: Input<"proposeStudioBoardChanges">) =>
+      api.proposeStudioBoardChanges({ ...input, idempotencyKey: newIdempotencyKey() }),
+  });
+}
 export const useSaveStudioDrill = () =>
   useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
 export const useForkStudioDrill = () =>
@@ -168,6 +214,27 @@ export const useSaveStudioPlan = () =>
   useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
 export const useSaveStudioLineup = () =>
   useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+/**
+ * Live Boards: report committed operation batches for the audit trail. Changes no data, so it
+ * invalidates nothing (a refetch would fight the live document). Retries reuse the key.
+ */
+const batchReportKeys = new WeakMap<object, string>();
+export const useRecordStudioBoardBatches = () => {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "recordStudioBoardBatches"],
+    // A retry gets the same variables object, so it reuses that call's key.
+    mutationFn: (input: Input<"recordStudioBoardBatches">) => {
+      let idempotencyKey = batchReportKeys.get(input);
+      if (!idempotencyKey) batchReportKeys.set(input, (idempotencyKey = newIdempotencyKey()));
+      return api.recordStudioBoardBatches({ ...input, idempotencyKey });
+    },
+    retry: 2,
+  });
+};
+
+export const useSaveStudioFormation = () =>
+  useStudioWrite("saveStudioFormation", (api, i) => api.saveStudioFormation(i));
 export const useArchiveStudioItem = () =>
   useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
 export const useAttachToSession = () =>
@@ -176,3 +243,8 @@ export const useAttachToSession = () =>
     ["events"],
     ["admin"],
   ]);
+/** Two-tap tagging: records one event on the map. */
+export const useTagMapEvent = () => useStudioWrite("tagMapEvent", (api, i) => api.tagMapEvent(i));
+/** Undo (`voided: true`) / redo (`voided: false`) of a tag — the Studio operation layer's server side. */
+export const useVoidMapEvent = () =>
+  useStudioWrite("voidMapEvent", (api, i) => api.voidMapEvent(i));

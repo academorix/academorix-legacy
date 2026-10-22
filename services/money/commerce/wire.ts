@@ -229,6 +229,11 @@ export interface PaymentResultWire {
     providerRef: string;
     clientSecret: string | null;
     status: string;
+    /**
+     * The academy's connected account the intent was created ON (direct charge): the device's
+     * Stripe SDK must be initialised with it to confirm. Null: the platform account.
+     */
+    stripeAccountId: string | null;
   } | null;
 }
 
@@ -261,7 +266,13 @@ export interface DisputeWire {
   status: string;
   openedAt: string;
   evidenceDueBy: string;
-  evidence: { kind: string; name: string; addedAt: string; addedByUserId: string }[];
+  evidence: {
+    kind: string;
+    name: string;
+    addedAt: string;
+    addedByUserId: string;
+    fileId: string | null;
+  }[];
   submittedAt: string | null;
   closedAt: string | null;
 }
@@ -452,6 +463,13 @@ export interface CommerceSettingsWire {
   /** Days an issued invoice is due after issue. */
   invoiceDueDays: number;
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  /** Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default. */
+  planRecommendations: boolean;
+  /**
+   * FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. Each
+   * invoice / payment freezes its rate at transaction time, so a change applies from then on.
+   */
+  reportingCurrency: string | null;
   can: { edit: boolean };
 }
 
@@ -498,6 +516,13 @@ export interface MembershipsBoardWire {
   can: { manage: boolean };
 }
 
+/** An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it). */
+export interface InvoiceFileWire {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+}
+
 export interface AdminInvoiceRowWire extends InvoiceWire {
   athleteName: string;
   payerName: string;
@@ -515,10 +540,12 @@ export interface FamilyBillingWire {
   paymentMethods: SavedPaymentMethodWire[];
 }
 
-/** A SetupIntent for the device's card sheet (Stripe test mode until Connect is approved). */
+/** A SetupIntent for the device's card sheet, on the academy's connected account once it is active. */
 export interface CardSetupWire {
   provider: "stripe" | "fake";
   setupIntentRef: string;
   clientSecret: string;
   customerRef: string;
+  /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
+  stripeAccountId: string | null;
 }

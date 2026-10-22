@@ -3,10 +3,12 @@ import { createHmac } from "node:crypto";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { readAppSecret } from "../../lib/secrets";
 import { error } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { publishDelivery } from "./core";
+import { applyProviderStatus } from "./delivery-status";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { inboundKeyword } from "./events";
 import { getOrm } from "./orm";
@@ -34,14 +36,6 @@ import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
  */
 
 const resendWebhookSecret = secret("ResendWebhookSecret");
-
-function readSecret(): string | undefined {
-  try {
-    return resendWebhookSecret() || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** Svix signature check (`svix-id`, `svix-timestamp`, `svix-signature: v1,<b64> …`). */
 export function verifySvix(
@@ -138,24 +132,14 @@ export async function handleResendWebhook(
       );
     const dl = await em.findOne(DeliveryRow, { providerRef: emailId, channel: "email" });
     if (!dl) return null;
-    if (kind === "delivered" && dl.status === "sent") {
-      dl.status = "delivered";
-      dl.attempts = [...dl.attempts, { at: at.toISOString(), status: "delivered" }];
-      dl.updatedAt = now;
-    } else if (kind === "bounced" && dl.status !== "bounced") {
-      dl.status = "bounced";
-      dl.lastError = "resend:hard_bounce";
-      dl.nextRetryAt = null;
-      dl.attempts = [
-        ...dl.attempts,
-        { at: at.toISOString(), status: "bounced", error: dl.lastError },
-      ];
-      dl.updatedAt = now;
-    }
+    const changed =
+      (kind === "delivered" || kind === "opened" || kind === "bounced") &&
+      applyProviderStatus(dl, kind === "opened" ? "read" : kind, "resend:hard_bounce", at, now);
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note) return null;
     if (kind === "complained") return note.category === "marketing" ? dl.recipientUserId : null;
+    if (!changed) return null;
     await publishDelivery(
       tenantId,
       dl,
@@ -187,7 +171,7 @@ export const resendWebhook = api.raw(
     try {
       result = await handleResendWebhook(
         { url: req.url ?? "", headers: lowerHeaders(req), rawBody: await readBody(req) },
-        readSecret(),
+        readAppSecret(resendWebhookSecret),
       );
     } catch (e) {
       error("resend webhook failed", { error: e instanceof Error ? e.message : "unknown" });

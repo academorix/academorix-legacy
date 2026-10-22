@@ -8,12 +8,15 @@ import { Link, useBlocker } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
+import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { useDiscardSpec } from "../drawer";
 import { TitleWithHelp } from "../help/page-help";
 import { useT } from "@/lib/i18n";
+
+import { SETTINGS_DOMAIN } from "./registry-help";
 
 /*
  * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
@@ -27,25 +30,44 @@ export function SettingsPage({
   description,
   actions,
   children,
+  itemId,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  /** A registry id: its settings domain colours the hero's accent bar (spec 056). */
+  itemId?: string;
 }) {
   const t = useT();
+  const domain = itemId ? SETTINGS_DOMAIN[itemId] : undefined;
+  const header = (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <TitleWithHelp>
+          <h1 className="type-h2">{title}</h1>
+        </TitleWithHelp>
+        {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
+      </div>
+      {actions}
+    </header>
+  );
+
   return (
     <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 py-6 sm:px-6">
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <TitleWithHelp>
-            <h1 className="type-h2">{title}</h1>
-          </TitleWithHelp>
-          {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
+      {domain ? (
+        <div className="overflow-hidden rounded-xl border border-separator bg-surface">
+          <div
+            aria-hidden
+            className="h-1"
+            style={{ backgroundColor: `var(--settings-accent-${domain})` }}
+          />
+          <div className="p-4 sm:p-5">{header}</div>
         </div>
-        {actions}
-      </header>
+      ) : (
+        header
+      )}
       {children}
     </div>
   );
@@ -272,6 +294,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
   const t = useT();
   const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
   const [draft, setDraft] = useState<SettingsValues>({});
+  const fe = useFieldErrors();
 
   // A different scope / page starts clean.
   useEffect(() => setDraft({}), [key]);
@@ -293,18 +316,29 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
     baseline,
     dirty,
     saving: update.mutation.isPending,
-    set: (name: string, value: FieldValue) =>
-      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] })),
-    discard: () => setDraft({}),
+    errors: fe.errors,
+    set: (name: string, value: FieldValue) => {
+      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] }));
+      fe.clear(name);
+    },
+    discard: () => {
+      setDraft({});
+      fe.clear();
+    },
     save: async (message = t("console.settings.kit.saved")) => {
       if (!key) return;
-      await update.mutateAsync({
-        resource: "scope-settings",
-        id: key,
-        values: { values: { ...draft } },
-        successNotification: () => ({ type: "success", message }),
-      });
-      setDraft({});
+      try {
+        await update.mutateAsync({
+          resource: "scope-settings",
+          id: key,
+          values: { values: { ...draft } },
+          successNotification: () => ({ type: "success", message }),
+        });
+        setDraft({});
+      } catch (e) {
+        fe.capture(e);
+        throw e;
+      }
     },
   };
 }

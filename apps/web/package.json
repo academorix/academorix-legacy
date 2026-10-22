@@ -14,7 +14,8 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/forms-rate-limit.test.mjs"
+    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs scripts/og-assets.test.mjs scripts/route-urls.test.mjs scripts/join-route.test.mjs scripts/pay-route.test.mjs scripts/check-previews.test.mjs scripts/share-meta.test.mjs scripts/share-preview.test.mjs scripts/self-hosted-fonts.test.mjs scripts/bimi-logo.test.mjs && node --experimental-transform-types --no-warnings=ExperimentalWarning --test scripts/locale-parity.test.mjs scripts/pricing-catalogue.test.mjs scripts/forms-rate-limit.test.mjs scripts/json-ld.test.mjs scripts/error-reporting.test.mjs scripts/desktop-release.test.mjs scripts/well-known.test.mjs scripts/store-link.test.mjs",
+    "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",
@@ -41,6 +42,7 @@
     "@number-flow/react": "^0.5.10",
     "@react-aria/utils": "^3.34.1",
     "@sanity/image-url": "2.1.1",
+    "@sentry/react": "^10.75.3",
     "@tanstack/react-query": "^5.90.0",
     "clsx": "2.1.1",
     "country-flag-icons": "^1.6.20",
@@ -58,7 +60,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.6",
+    "@opennextjs/cloudflare": "^1.20.11",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.3.0",
@@ -67,6 +69,6 @@
     "tailwind-variants": "3.3.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
-    "wrangler": "^4.143.0"
+    "wrangler": "^4.151.0"
   }
 }

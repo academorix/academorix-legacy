@@ -4,7 +4,8 @@ Consented, time-boxed, audited **support access** (spec 046): a member — or, f
 academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 72 hours with a
 reason; an operator on the roster enters an **Impersonation Session** that sees what the member
 sees; every request is recorded and audited with both identities; the grant expires on its own
-and the grantor can revoke it at any moment. Plus in-app help (route articles, the Help Centre,
+and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
+Sanity's public CDN, cached 5 minutes, falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/studio` `pnpm seed:help` — the Help Centre,
 contact-support tickets) and the Intercom identity hash for console staff.
 
 | Endpoint                                     | Method | Path                               | Who                                                      |
@@ -19,6 +20,12 @@ contact-support tickets) and the Intercom identity hash for console staff.
 | `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
 | `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
 | `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
+| `listTickets` / `getTicket`                  | GET    | `/support/tickets[/:id]`           | own tickets; owners / admins see the academy's          |
+| `postTicketMessage`                          | POST   | `/support/tickets/:id/messages`    | as above; reopens a waiting / resolved ticket           |
+| `closeTicket`                                | PUT    | `/support/tickets/:id/close`       | as above; idempotent, audited (ids + counts)             |
+| `operatorTickets` / `operatorTicket`         | GET    | `/support/operator/tickets[/:id]`  | operator with `support` (else `not_found`)               |
+| `operatorReply`                              | POST   | `/support/operator/tickets/:id/messages` | → `waiting_on_member` + inbox `account.support_ticket_replied` (no body) |
+| `operatorResolveTicket`                      | PUT    | `/support/operator/tickets/:id/resolve` | → `resolved` (idempotent, audited)                   |
 | `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |

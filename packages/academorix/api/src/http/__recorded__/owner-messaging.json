@@ -1,7 +1,7 @@
 {
   "scenario": "owner-messaging",
   "persona": "owner",
-  "now": 1791946558630,
+  "now": 1791034113725,
   "exchanges": [
     {
       "method": "GET",
@@ -9,15 +9,14 @@
       "status": 200,
       "body": {
         "activeTenantId": null,
-        "grants": [],
         "athleteId": null,
-        "personas": [],
+        "staffId": null,
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m4w5cswee9hae2hk7g1v1pcm",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -27,20 +26,20 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m4w5czeee6rtgvnwn1nch1xn",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
             }
           }
         ],
-        "staffId": null,
+        "personas": [],
+        "grants": [],
         "user": {
           "avatarUrl": null,
           "email": "reem@elite.academy",
-          "emailVerified": true,
           "firstName": "Reem",
-          "id": "usr_01m4w5csd3ez0b6qpmhfkdvgp9",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
           "lastName": "Aziz",
           "locale": "en",
           "phone": null
@@ -53,11 +52,12 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
+        "consoleRole": "owner",
         "tenant": {
-          "accountId": "acc_01m4w5cswdegssj3y3rg3t5jnb",
+          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
           "brandColor": "#0E7C66",
           "businessType": "multi_sport",
-          "id": "ten_01m4w5cswee9hae2hk7g1v1pcm",
+          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
           "logoUrl": null,
           "name": "Elite Sports Academy",
           "reportingCurrency": "AED",
@@ -77,74 +77,13 @@
             }
           ]
         },
-        "scopeConfig": {
-          "enabled": ["academy", "organization", "branch", "team"],
-          "labels": {}
-        },
-        "account": {
-          "id": "acc_01m4w5cswdegssj3y3rg3t5jnb",
-          "name": "Elite Group"
-        },
         "grantedPaths": ["elite"],
-        "consoleRole": "owner",
-        "flags": {
-          "aiPreview": true,
-          "multiBranch": true,
-          "onlinePayments": true
-        },
-        "scopes": [
-          {
-            "id": "scp_01m4w5cswke56t3jsnabcg6d8s",
-            "name": "Elite Sports Academy",
-            "parentId": null,
-            "path": "elite",
-            "status": "active",
-            "tenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-            "type": "academy"
-          },
-          {
-            "id": "scp_01m4w5cswye79a5wtm5nr9qj97",
-            "name": "Elite Aquatics",
-            "parentId": "scp_01m4w5cswke56t3jsnabcg6d8s",
-            "path": "elite.aquatics",
-            "status": "active",
-            "tenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-            "type": "organization"
-          },
-          {
-            "id": "scp_01m4w5csx0ejkvqy3racr3g1r3",
-            "name": "Riyadh Aquatics Club",
-            "parentId": "scp_01m4w5cswye79a5wtm5nr9qj97",
-            "path": "elite.aquatics.riyadh",
-            "status": "active",
-            "tenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-            "type": "branch"
-          },
-          {
-            "id": "scp_01m4w5csx5e5vacs3v7h13ask2",
-            "name": "Riyadh Performance Squad",
-            "parentId": "scp_01m4w5csx0ejkvqy3racr3g1r3",
-            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
-            "status": "active",
-            "tenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-            "type": "team"
-          },
-          {
-            "id": "scp_01m4w5cswxeq7tgdr870gc4vaa",
-            "name": "Elite Sport",
-            "parentId": "scp_01m4w5cswke56t3jsnabcg6d8s",
-            "path": "elite.sport",
-            "status": "active",
-            "tenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-            "type": "organization"
-          }
-        ],
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m4w5cswee9hae2hk7g1v1pcm",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -154,13 +93,73 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m4w5czeee6rtgvnwn1nch1xn",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
             }
           }
-        ]
+        ],
+        "account": {
+          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40z5hspexkvdne10kg2grqn",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        }
       }
     },
     {
@@ -168,22 +167,15 @@
       "path": "/identity/me",
       "status": 200,
       "body": {
-        "activeTenantId": "ten_01m4w5cswee9hae2hk7g1v1pcm",
-        "grants": [
-          {
-            "expiresAt": null,
-            "role": "owner",
-            "scopePath": "elite"
-          }
-        ],
+        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
         "athleteId": null,
-        "personas": [],
+        "staffId": null,
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m4w5cswee9hae2hk7g1v1pcm",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -193,20 +185,26 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m4w5czeee6rtgvnwn1nch1xn",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
             }
           }
         ],
-        "staffId": null,
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
         "user": {
           "avatarUrl": null,
           "email": "reem@elite.academy",
-          "emailVerified": true,
           "firstName": "Reem",
-          "id": "usr_01m4w5csd3ez0b6qpmhfkdvgp9",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
           "lastName": "Aziz",
           "locale": "en",
           "phone": null
@@ -219,33 +217,33 @@
       "path": "/messages",
       "status": 200,
       "body": {
+        "canOversee": false,
+        "canBroadcast": true,
+        "threads": [],
+        "unread": 0,
+        "canCompose": true,
         "broadcastTargets": [
           {
-            "label": "Junior Tennis Group",
-            "recipients": 0,
-            "teamId": "tea_01m4w5csx2e3j96zn07dw6js1j"
-          },
-          {
-            "label": "Advanced Swim Squad",
-            "recipients": 0,
-            "teamId": "tea_01m4w5csx2e3hsn16kpsas7ta6"
-          },
-          {
             "label": "U10 Boys",
-            "recipients": 0,
-            "teamId": "tea_01m4w5csx1e1wb6hvs90tm4h94"
+            "recipients": 15,
+            "teamId": "tea_01m40z5ht9etb8hpqyb92eyye4"
           },
           {
             "label": "U12 Girls",
-            "recipients": 0,
-            "teamId": "tea_01m4w5csx2e3hbbm0xybfcx94y"
+            "recipients": 12,
+            "teamId": "tea_01m40z5ht9etbvnmwtqymsqkyz"
+          },
+          {
+            "label": "Advanced Swim Squad",
+            "recipients": 10,
+            "teamId": "tea_01m40z5htaeykbxsqnjb3ayxr3"
+          },
+          {
+            "label": "Junior Tennis Group",
+            "recipients": 6,
+            "teamId": "tea_01m40z5htbe92bnpe8vjftr6yc"
           }
-        ],
-        "canOversee": true,
-        "unread": 0,
-        "canBroadcast": true,
-        "canCompose": true,
-        "threads": []
+        ]
       }
     },
     {
@@ -255,47 +253,46 @@
       "body": {
         "contacts": [
           {
-            "athleteIds": [],
-            "detail": "Staff",
-            "kind": "staff",
+            "athleteIds": ["ath_01m40z6hc3evavkrz35qddkwht"],
+            "detail": "Aarav's guardian",
+            "kind": "guardian",
             "minor": false,
-            "name": "Daniel Costa",
-            "userId": "usr_01m4w5csbhezrvnfb6w6s7v75e"
+            "name": "Guardian",
+            "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
           },
           {
-            "athleteIds": [],
-            "detail": "Staff",
-            "kind": "staff",
+            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta", "ath_01m40z5kxhe62at57wtg4xff13"],
+            "detail": "Adam's guardian",
+            "kind": "guardian",
             "minor": false,
-            "name": "Hessa Al Suwaidi",
-            "userId": "usr_01m4w5csdjeg3tjcnvyh4qqq76"
+            "name": "Guardian",
+            "userId": "usr_01m40z5h4zeb7t8s666j3r09ss"
           },
           {
-            "athleteIds": [],
-            "detail": "Staff",
-            "kind": "staff",
+            "athleteIds": ["ath_01m40z6jmjetwbm66pk166hc7k"],
+            "detail": "Aisha's guardian",
+            "kind": "guardian",
             "minor": false,
-            "name": "Lina Park",
-            "userId": "usr_01m4w5csc1efe8v430c7fjqrqn"
+            "name": "Guardian",
+            "userId": "usr_01m40z5hj0e0kvf64rrt477j55"
           },
           {
-            "athleteIds": [],
-            "detail": "Staff",
-            "kind": "staff",
+            "athleteIds": ["ath_01m40z5rgte529x41kmwsk7jbs"],
+            "detail": "Ali's guardian",
+            "kind": "guardian",
             "minor": false,
-            "name": "Omar Haddad",
-            "userId": "usr_01m4w5csb7eh9vcnvak11mvp34"
+            "name": "Guardian",
+            "userId": "usr_01m40z5h82enf9cct0cszj242d"
+          },
+          {
+            "athleteIds": ["ath_01m40z6hn5e878myf2zp703q79"],
+            "detail": "Aya's guardian",
+            "kind": "guardian",
+            "minor": false,
+            "name": "Guardian",
+            "userId": "usr_01m40z5hegeszb75bm6k8xth5c"
           }
         ]
-      }
-    },
-    {
-      "method": "GET",
-      "path": "/messages/search",
-      "status": 200,
-      "body": {
-        "nextCursor": null,
-        "items": []
       }
     }
   ]

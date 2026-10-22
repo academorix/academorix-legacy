@@ -337,6 +337,49 @@ describe("tours (spec 053)", () => {
   });
 });
 
+describe("tables.layouts", () => {
+  const layouts = (pageSize = 20) => ({
+    v: 1,
+    tables: {
+      "athletes-list": { pageSize, hidden: ["email"], order: ["name", "status"] },
+    },
+  });
+
+  it("a person's layouts are theirs alone and default to none", async () => {
+    expect(await entry(A.owner, "tables.layouts", "user")).toMatchObject({
+      value: { v: 1, tables: {} },
+      source: "default",
+    });
+    await put(A.owner, "user", "tables.layouts", layouts(50));
+    expect((await entry(A.owner, "tables.layouts", "user")).value).toEqual(layouts(50));
+    expect((await entry(A.manager, "tables.layouts", "user")).value).toEqual({
+      v: 1,
+      tables: {},
+    });
+  });
+
+  it("refuses a malformed value, and the key is user-scope only", async () => {
+    const badValues = [
+      "layouts",
+      { v: 2, tables: {} },
+      { v: 1, tables: { ["".padEnd(81, "x")]: {} } },
+      {
+        v: 1,
+        tables: { "my-table": { pageSize: 15 } },
+      },
+      {
+        v: 1,
+        tables: { "my-table": { unknownField: 123 } },
+      },
+    ];
+    for (const bad of badValues)
+      expect(await code(put(A.owner, "user", "tables.layouts", bad))).toBe("invalid_argument");
+    expect(await code(put(A.owner, "tenant", "tables.layouts", layouts()))).toBe(
+      "invalid_argument",
+    );
+  });
+});
+
 describe("pii", () => {
   it("returns a pii value only with the view or edit permission (5.3)", async () => {
     await put(A.owner, "tenant", "zztest.wps.employerId", "EMP-998877");
@@ -372,7 +415,7 @@ describe("the scope switcher", () => {
   });
 });
 
-describe("INTEGRATION(042): the first move — override tables → Setting Values", () => {
+describe("spec 042: the first move — override tables → Setting Values", () => {
   it("imports 042 rows idempotently and compares equal per academy per key (9.3)", async () => {
     const rows = [
       { layer: "tenant" as const, tenantId: A.tenantId, key: "modules.athletes", value: false },

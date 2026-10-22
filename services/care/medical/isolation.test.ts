@@ -45,7 +45,15 @@ describe("medical isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["cards", "profiles", "clinical_notes", "injuries", "clearances"])
+    for (const t of [
+      "cards",
+      "profiles",
+      "clinical_notes",
+      "injuries",
+      "injury_entries",
+      "clearances",
+      "clearance_reminders",
+    ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
 

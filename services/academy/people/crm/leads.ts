@@ -37,6 +37,7 @@ import {
 import { leadMessageRequested } from "../events";
 import { getOrm } from "../orm";
 import { publishLeadChanged } from "./lead-events";
+import { leadUnsubscribeUrl } from "./lead-unsubscribe";
 import type {
   LeadBoardWire,
   LeadDetailWire,
@@ -508,7 +509,7 @@ interface MessageLeadsRequest {
   leadIds: string[];
   /** service | marketing */
   purpose: string;
-  /** email | whatsapp */
+  /** email | whatsapp | sms */
   channel: string;
   body: string;
 }
@@ -525,8 +526,8 @@ export const messageLeads = api(
       requirePermission(a, "leads.message", null);
       if (req.purpose !== "service" && req.purpose !== "marketing")
         throw APIError.invalidArgument("purpose is service or marketing");
-      if (req.channel !== "email" && req.channel !== "whatsapp")
-        throw APIError.invalidArgument("channel is email or whatsapp");
+      if (req.channel !== "email" && req.channel !== "whatsapp" && req.channel !== "sms")
+        throw APIError.invalidArgument("channel is email, whatsapp or sms");
       const body = req.body.trim();
       if (!body)
         throw APIError.invalidArgument("write a message").withDetails({
@@ -549,6 +550,7 @@ export const messageLeads = api(
               name: string;
               email: string | null;
               phone: string | null;
+              unsubscribeUrl: string | null;
             }[] = [];
             let scopePath = a.grantedPaths[0] ?? "";
             for (const id of ids) {
@@ -561,7 +563,7 @@ export const messageLeads = api(
               const why = contactBlocker(
                 leadDomain(l),
                 req.purpose as ContactPurpose,
-                req.channel as "email",
+                req.channel === "email" ? "email" : "phone",
               );
               if (why) {
                 skipped.push({ leadId: l.id, name: leadName(l), reason: why });
@@ -576,6 +578,10 @@ export const messageLeads = api(
                 name: leadName(l),
                 email: l.contact.email,
                 phone: l.contact.phone,
+                unsubscribeUrl:
+                  req.purpose === "marketing" && req.channel === "email"
+                    ? leadUnsubscribeUrl(a.tenantID, l.id)
+                    : null,
               });
             }
             await em.flush();
@@ -587,7 +593,7 @@ export const messageLeads = api(
               dedupeKey: `lead.message:${a.tenantID}:${req.idempotencyKey}`,
               tenantId: a.tenantID,
               purpose: req.purpose as "service" | "marketing",
-              channel: req.channel as "email" | "whatsapp",
+              channel: req.channel as "email" | "whatsapp" | "sms",
               body,
               recipients,
               sentByUserId: a.userID,

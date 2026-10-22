@@ -167,6 +167,32 @@ describe("commerce isolation", () => {
     expect(Number(bare[0]!.n)).toBe(0);
   });
 
+  it("direct charges: one Stripe Customer per payer × account, from A's own account row only", async () => {
+    const orm = await getOrm();
+    // A's connected account takes charges (as the signed account.updated would leave it).
+    await withTenant(orm, A.owner, (em) =>
+      em.execute(
+        `INSERT INTO connect_accounts (tenant_id, account_ref, country, charges_enabled,
+           payouts_enabled, details_submitted, currently_due, created_at, updated_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'acct_isoA0001', 'AE',
+           true, true, true, '{}', now(), now())`,
+      ),
+    );
+    const a = await commerce.createCardSetup({ idempotencyKey: idem() }, { authData: A.family });
+    expect(a.stripeAccountId).toBe("acct_isoA0001");
+    const b = await commerce.createCardSetup({ idempotencyKey: idem() }, { authData: B.family });
+    expect(b.stripeAccountId).toBeNull();
+    expect(b.customerRef).not.toBe(a.customerRef);
+    const refs = (w: World) =>
+      withTenant(orm, w.owner, (em) =>
+        em.execute<{ account_ref: string }[]>(
+          `SELECT account_ref FROM stripe_customers ORDER BY account_ref`,
+        ),
+      );
+    expect((await refs(A)).map((r) => r.account_ref)).toEqual(["", "acct_isoA0001"]);
+    expect((await refs(B)).map((r) => r.account_ref)).toEqual([""]);
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
     const n = await withGlobal(orm, (em) =>
@@ -183,4 +209,44 @@ describe("commerce isolation", () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(InvoiceRow, {})).rejects.toThrow(/tenant/);
   });
+});
+
+describe("commerce search", () => {
+  it("finds an order by number for permitted staff only, never across tenants", async () => {
+    const A = await makeWorld("cs-a");
+    const B = await makeWorld("cs-b");
+    const p = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "event",
+        name: "Search gala",
+        description: "",
+        priceMinor: 1_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: p.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const q = o.number;
+    const hits = (await commerce.searchCommerce({ q }, { authData: A.owner })).items;
+    expect(hits.some((h) => h.kind === "order" && h.id === o.id)).toBe(true);
+    expect((await commerce.searchCommerce({ q }, { authData: B.owner })).items).toEqual([]);
+    expect((await commerce.searchCommerce({ q }, { authData: A.family })).items).toEqual([]);
+    await expect(commerce.searchCommerce({ q: "a" }, { authData: A.owner })).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+  }, 120_000);
 });

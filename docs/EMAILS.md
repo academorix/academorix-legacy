@@ -59,6 +59,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 | `reset-password` | Academorix | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |
 | `new-sign-in` | Academorix | mailer (`new_sign_in`) ← `identity/sign-in-alert.ts` | security alert: a new browser / device |
 | `password-breached` | Academorix | mailer (`password_breached`) ← `identity/breach-check.ts` (hourly re-check) | a password accepted while the breach lookup was down was later found breached (spec 044, 5.4) |
+| `password-changed` | Academorix | mailer (`password_changed`) ← Better Auth `onPasswordReset` | security alert: the password was set from a reset link (other sessions signed out) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |
@@ -124,19 +125,6 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 ## Open
 
-1. **`marketing.promotion`** has no send path (no campaign feature exists); the catalog keeps
-   `emailTemplate: null` until one does.
-2. **Deliverability**: SPF/DKIM are verified on Resend; add a **DMARC** record
-   (`_dmarc.academorix.com`, start `p=none`) and check Outlook/Gmail inbox placement.
-3. **Resend webhooks** (bounced / complained → mark the delivery row, suppress the address) need a
-   webhook signing secret. Not declared on purpose (an Encore secret without a value fails staging
-   deploys): a human creates the Resend webhook, then `secret("ResendWebhookSecret")` + an
-   `api.raw` endpoint with signature verification.
-4. Production needs its own `ResendApiKey` value in the Encore production environment.
-5. **Lead-message replies / unsubscribe**: mail is from `notifications@`; there is no reply-to the
-   academy and no one-click unsubscribe for leads yet (the footer tells marketing recipients to ask
-   the academy). Needs a per-academy reply-to address and a signed unsubscribe link.
-6. **Arabic copy review**: the Arabic strings are a working draft (as the brand kit's Arabic name);
-   have a native speaker review `packages/academorix/emails/src/emails/*` and `frameCopy` in `src/i18n.ts`.
-7. `account.password_changed` (domain kind) is not emailed yet — a natural follow-up to reset
-   (Better Auth `onPasswordReset`).
+Open work: `REMAINING-TASKS.md` rows 2.36 (`marketing.promotion`, lead reply-to + unsubscribe; a signed-in `/change-password` alert),
+1.15 and 11.15 (DMARC reports, Postmaster, BIMI — owner steps in `docs/runbooks/email-deliverability.md`; one-click unsubscribe is done), 15.38 and 18.4 (Resend webhook secret + endpoint,
+production key), 9.7 (native Arabic review).

@@ -301,6 +301,7 @@ export function documentView(
     uploadedAt: d.uploadedAt.toISOString(),
     fileId: d.fileId ?? null,
     archivedAt: iso(d.archivedAt),
+    replacedById: (d.replacedById as string | null) ?? null,
     rejection:
       d.rejectedAt && d.rejectedBy
         ? {

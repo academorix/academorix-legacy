@@ -15,6 +15,7 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -35,6 +36,7 @@ import {
   mayHave,
   monthsSince,
   nameOf,
+  loadNormOverrides,
   normOf,
   teamRef,
   teamsById,
@@ -42,6 +44,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { recordChanged } from "../../platform/live/events";
 import type {
   PathwayBoardWire,
   PathwayStageWire,
@@ -104,6 +107,7 @@ async function board(em: Em, a: Caller, p: PathwayRec): Promise<PathwayBoardWire
   );
   const athleteIds = ens.map((e) => e.athleteId as string);
   const athletes = await athletesById(em, athleteIds);
+  const norms = await loadNormOverrides(em);
   const recs = new Set(
     (await em.find(RecommendationRow, { pathwayId: p.id as never })).map(
       (r) => r.athleteId as string,
@@ -137,7 +141,7 @@ async function board(em: Em, a: Caller, p: PathwayRec): Promise<PathwayBoardWire
       const percentiles: Record<string, number | null> = {};
       for (const r of results.filter((x) => x.athleteId === athlete.id))
         percentiles[r.testKey] =
-          normOf(athlete, r.testKey, r.value, r.recordedAt)?.percentile ?? null;
+          normOf(athlete, r.testKey, r.value, r.recordedAt, norms)?.percentile ?? null;
       const mine = marks.filter((m) => m.athleteId === athlete.id);
       const card = cards.find((c) => c.enrollmentId === e.id);
       const recommended = recs.has(athlete.id);
@@ -277,6 +281,10 @@ export const savePathway = api(
             target: { type: "pathway", id: out.id, label: out.name },
             idempotencyKey: req.idempotencyKey,
           });
+          const op = req.id ? "update" : "create";
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pathway", out.id, op)),
+          );
           return out;
         },
       );

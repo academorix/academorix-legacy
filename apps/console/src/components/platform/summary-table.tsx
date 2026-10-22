@@ -2,6 +2,8 @@ import { Table } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { useMediaQuery } from "../dashboard/crud/use-media-query";
+
 /*
  * A read-only summary table (spec 051 D16): report figures, a chart's "show as table"
  * alternative, a short activity list — fixed shape, no search, no selection, no paging.
@@ -45,6 +47,55 @@ export function SummaryTable<T>({
   totals?: readonly SummaryTotal[];
   className?: string;
 }) {
+  const phone = useMediaQuery("(max-width: 639px)");
+
+  // Phone: stacked cards instead of a table (spec 056 §8 responsive).
+  if (phone) {
+    const totalsDl = totals?.length ? (
+      <dl className="type-data ms-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 px-3">
+        {totals.map((x) => (
+          <div key={x.id} className="contents">
+            <dt className={x.tone === "strong" ? "font-semibold" : "text-muted"}>{x.label}</dt>
+            <dd className={clsx("text-end", x.tone === "strong" && "font-semibold")}>{x.value}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : null;
+
+    if (!rows.length) return totalsDl;
+
+    return (
+      <>
+        <ul aria-label={caption} className={clsx("space-y-3", className)}>
+          {rows.map((r, i) => {
+            const id = getRowId(r, i);
+            const firstCell = columns[0] ? columns[0].cell(r, i) : null;
+            const restColumns = columns.slice(1);
+            return (
+              <li key={id} className="rounded-lg border border-separator bg-surface p-3">
+                <div className="type-label mb-2 font-semibold">{firstCell}</div>
+                {restColumns.length ? (
+                  <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+                    {restColumns.map((c) => (
+                      <div key={c.id} className="contents">
+                        <dt className="type-small text-muted">{c.header}</dt>
+                        <dd className={clsx("type-data", c.align === "end" && "text-end")}>
+                          {c.cell(r, i)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        {totalsDl}
+      </>
+    );
+  }
+
+  // Desktop: unchanged table markup.
   const table = (
     <Table className={className} variant="secondary">
       <Table.ScrollContainer>

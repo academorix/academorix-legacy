@@ -1,0 +1,214 @@
+import { randomInt } from "node:crypto";
+
+import {
+  isAllowedShortTarget,
+  isShortCode,
+  isShortLinkChannel,
+  parseIsoDateTime,
+  scanDay,
+  shortLinkStatus,
+  type ShortLinkChannel,
+} from "@academorix/domain";
+import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+import { error } from "encore.dev/log";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { getOrm } from "./orm";
+
+/*
+ * Short links on go.academorix.com (row 20.21, extends 11.7): SMS, WhatsApp, push and QR only —
+ * email keeps full branded links (owner decision). Targets are Academorix hosts only, so the
+ * short host can never become an open redirect. A scan records a (code, UTC day) count and
+ * nothing else.
+ *
+ *   GET  /go/:code                               PUBLIC — 302 to the target; 410 expired/revoked
+ *   POST /notifications/short-links              marketing.manage — a link for a QR / message
+ *   PUT  /notifications/short-links/:code/revoke marketing.manage — idempotent
+ *
+ * `go.academorix.com/<code>` reaches `GET /go/<code>` through a Cloudflare rewrite (owner set-up);
+ * outside production the API host's `/go/` path is the short host.
+ */
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const newCode = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(62)]).join("");
+
+/** Where a code is served: `https://go.academorix.com/<code>` in production. */
+export const shortUrl = (code: string): string =>
+  envConfig().name === "production"
+    ? `https://go.academorix.com/${code}`
+    : `${envConfig().apiBaseUrl}/go/${code}`;
+
+const allowedTarget = (url: string) => isAllowedShortTarget(url, envConfig().passkeyRpId);
+
+/** Inside withTenant: store a new short link and return its public URL. */
+export async function shorten(
+  em: EntityManager,
+  input: { target: string; channel: ShortLinkChannel; expiresAt: Date | null },
+): Promise<string> {
+  if (!allowedTarget(input.target))
+    throw APIError.invalidArgument("That address can't be shortened");
+  for (let i = 0; i < 3; i++) {
+    const code = newCode();
+    const rows = await em.execute<{ code: string }[]>(
+      `INSERT INTO short_links (code, tenant_id, target, channel, created_at, expires_at)
+       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now(), ?)
+       ON CONFLICT (code) DO NOTHING RETURNING code`,
+      [code, input.target, input.channel, input.expiresAt],
+    );
+    if (rows.length) return shortUrl(code);
+  }
+  throw APIError.unavailable("Try again");
+}
+
+/** How long a link sent in a message stays live. */
+export const MESSAGE_LINK_DAYS = 30;
+
+/**
+ * The single cross-academy read: which academy owns a code. It sets the bypass clause for one
+ * transaction and reads only `tenant_id`; the redirect itself runs in that tenant's context.
+ */
+async function tenantOfCode(code: string): Promise<string | null> {
+  const rows = await withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    return em.execute<{ tenant_id: string }[]>("SELECT tenant_id FROM short_links WHERE code = ?", [
+      code,
+    ]);
+  });
+  return rows[0] ? toPublicId("tenant", rows[0].tenant_id) : null;
+}
+
+export type Resolution = { status: 302; location: string } | { status: 404 | 410; location: null };
+
+/** What `GET /go/:code` answers; an active hit bumps today's scan count (exported for tests). */
+export async function resolveShortLink(code: string, now: Date): Promise<Resolution> {
+  const gone = { status: 404, location: null } as const;
+  if (!isShortCode(code)) return gone;
+  const tenantID = await tenantOfCode(code);
+  if (!tenantID) return gone;
+  return withTenant(await getOrm(), { tenantID }, async (em) => {
+    const [row] = await em.execute<
+      { target: string; expires_at: Date | null; revoked_at: Date | null }[]
+    >("SELECT target, expires_at, revoked_at FROM short_links WHERE code = ?", [code]);
+    if (!row) return gone;
+    const status = shortLinkStatus({ expiresAt: row.expires_at, revokedAt: row.revoked_at }, now);
+    if (status !== "active") return { status: 410, location: null } as const;
+    // Defence in depth: a row written before an allow-list change must not redirect off-site.
+    if (!allowedTarget(row.target)) return gone;
+    await em.execute(
+      `INSERT INTO short_link_scans (tenant_id, code, day, scans)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 1)
+       ON CONFLICT (code, day) DO UPDATE SET scans = short_link_scans.scans + 1`,
+      [code, scanDay(now)],
+    );
+    return { status: 302, location: row.target } as const;
+  });
+}
+
+const GONE_TEXT: Record<404 | 410, string> = {
+  404: "This link doesn't exist.\nهذا الرابط غير موجود.\nЭта ссылка не существует.",
+  410: "This link has expired.\nانتهت صلاحية هذا الرابط.\nСрок действия этой ссылки истёк.",
+};
+
+/** `GET /go/:code` — PUBLIC by design (people tap it in SMS / WhatsApp or scan it). */
+export const goRedirect = api.raw(
+  { expose: true, auth: false, method: "GET", path: "/go/:code" },
+  async (req, resp) => {
+    let r: Resolution;
+    try {
+      const path = (req.url ?? "").split("?")[0] ?? "";
+      r = await resolveShortLink(decodeURIComponent(path.split("/").pop() ?? ""), new Date());
+    } catch (e) {
+      error("short link resolve failed", { error: e instanceof Error ? e.message : "unknown" });
+      resp.statusCode = 503;
+      resp.end();
+      return;
+    }
+    resp.setHeader("cache-control", "no-store");
+    resp.setHeader("referrer-policy", "no-referrer");
+    resp.setHeader("x-robots-tag", "noindex");
+    if (r.status === 302) {
+      resp.statusCode = 302;
+      resp.setHeader("location", r.location);
+      resp.end();
+      return;
+    }
+    resp.statusCode = r.status;
+    resp.setHeader("content-type", "text/plain; charset=utf-8");
+    resp.end(GONE_TEXT[r.status]);
+  },
+);
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+export interface CreateShortLinkRequest extends Idem {
+  /** An http(s) URL on an Academorix host. */
+  target: string;
+  /** sms | whatsapp | push | qr — never email. */
+  channel: string;
+  /** ISO date-time; omitted = never expires. */
+  expiresAt?: string;
+}
+
+export interface ShortLinkWire {
+  url: string;
+  expiresAt: string | null;
+}
+
+/** `POST /notifications/short-links` — a short link (e.g. for a printed QR). */
+export const createShortLink = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/short-links" },
+  async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "marketing.manage", null);
+      if (!isShortLinkChannel(req.channel))
+        throw APIError.invalidArgument("Short links are for SMS, WhatsApp, push or QR");
+      const expiresAt = req.expiresAt
+        ? new Date(parseIsoDateTime(req.expiresAt, "expiresAt"))
+        : null;
+      if (expiresAt && expiresAt.getTime() <= Date.now())
+        throw APIError.invalidArgument("Pick an expiry in the future");
+      const channel = req.channel;
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createShortLink", key: req.idempotencyKey },
+        async () => {
+          const url = await withTenant(await getOrm(), a, (em) =>
+            shorten(em, { target: req.target, channel, expiresAt }),
+          );
+          return { url, expiresAt: expiresAt?.toISOString() ?? null };
+        },
+      );
+    }),
+);
+
+/** `PUT /notifications/short-links/:code/revoke` — stops a link; a second call is a no-op. */
+export const revokeShortLink = api(
+  { expose: true, auth: true, method: "PUT", path: "/notifications/short-links/:code/revoke" },
+  async (req: Idem & { code: string }): Promise<{ revoked: true }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "marketing.manage", null);
+      if (!isShortCode(req.code)) throw APIError.notFound("short link not found");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "revokeShortLink", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const rows = await em.execute<{ code: string }[]>(
+              `UPDATE short_links SET revoked_at = COALESCE(revoked_at, now())
+                WHERE code = ? RETURNING code`,
+              [req.code],
+            );
+            if (!rows.length) throw APIError.notFound("short link not found");
+            return { revoked: true as const };
+          }),
+      );
+    }),
+);

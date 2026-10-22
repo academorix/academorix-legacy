@@ -20,14 +20,14 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
-import { COACH_TITLES, initialsOf } from "./labels";
+import { COACH_TITLES } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
 import { useStaffLabels } from "./staff/staff-labels";
-import { InitialsAvatar } from "./ui";
+import { RoleAvatar } from "./role-avatar";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useStaffLabels>;
@@ -42,7 +42,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.staff.displayName,
     cell: (r) => (
       <span className="flex items-center gap-3">
-        <InitialsAvatar text={initialsOf(r.staff.displayName)} />
+        <RoleAvatar name={r.staff.displayName} role="coach" />
         <span className="min-w-0">
           <span className="block font-semibold">
             <bdi dir="auto">{r.staff.displayName}</bdi>

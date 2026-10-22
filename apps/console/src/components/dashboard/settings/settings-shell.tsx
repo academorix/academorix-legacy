@@ -1,4 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
+import { avatarRoleFor } from "@academorix/domain";
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -14,6 +15,7 @@ import { useI18n, useLabel, useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
+import { RoleAvatar } from "../role-avatar";
 import { InitialsAvatar, FormSkeleton } from "../ui";
 import { SETTINGS_ITEMS, settingsHref, useSettingsFlags, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
@@ -287,7 +289,10 @@ function SettingsUser() {
   if (!me) return null;
   return (
     <div className="flex min-w-0 items-center gap-3 px-1.5">
-      <InitialsAvatar text={initialsOf(`${me.user.firstName} ${me.user.lastName}`)} />
+      <RoleAvatar
+        name={`${me.user.firstName} ${me.user.lastName}`}
+        role={avatarRoleFor(me.consoleRole ?? "viewer")}
+      />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold">
           {me.user.firstName} {me.user.lastName}

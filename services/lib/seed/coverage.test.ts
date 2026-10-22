@@ -199,9 +199,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     const counts = await rowsByTable();
     const again = await tenancy.runDemoSeed({ mode: "seed" });
     report(again);
-    expect(again.tenants).toEqual(before.tenants.map((t) => ({ ...t, created: false })));
-    expect(again.steps.filter((s) => !s.ok)).toEqual([]);
-    expect(again.coverage.empty).toEqual([]);
+    // Growth is checked first: a failing step elsewhere (coverage, an upload) must not hide it.
     const after = await rowsByTable();
     const grew = [...after]
       .filter(([t, n]) => n !== (counts.get(t) ?? 0))
@@ -211,6 +209,9 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     // special-category data are logged by design; nothing else may change.
     const LOGS = /^(audit\.audit_(events|heads)|safety\.access_log|medical\.access_log)$/;
     expect(grew.filter((g) => !LOGS.test(g.split(" ")[0]!))).toEqual([]);
+    expect(again.tenants).toEqual(before.tenants.map((t) => ({ ...t, created: false })));
+    expect(again.steps.filter((s) => !s.ok)).toEqual([]);
+    expect(again.coverage.empty).toEqual([]);
   }, 900_000);
 
   it("a reset over the populated world wipes it and loads it again, complete", async () => {

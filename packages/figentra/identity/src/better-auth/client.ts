@@ -337,6 +337,10 @@ export function fromBetterAuthClient(
       await api("/auth/console-handoff/redeem", { token });
     },
 
+    // No Idempotency-Key: each call mints a fresh code (identity custom-host-sign-in.ts).
+    authorizeCustomHost: (input) =>
+      api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
+
     async listLinkedAccounts() {
       return ((await unwrap(ba.listAccounts())) ?? []).map((r): LinkedAccount => ({
         id: str(r["id"]) ?? "",

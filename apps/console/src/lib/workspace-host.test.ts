@@ -38,6 +38,13 @@ describe("afterSignInUrl", () => {
     assert.equal(afterSignInUrl("/teams", "app.academorix.com"), null);
     assert.equal(afterSignInUrl("/", "localhost"), null);
   });
+
+  it("stays on the sign-in host for a custom domain's hand-off", () => {
+    assert.equal(
+      afterSignInUrl("/custom-host?return=portal.example.com&state=s", "auth.academorix.com"),
+      null,
+    );
+  });
 });
 
 describe("customDomainFromLocation", () => {

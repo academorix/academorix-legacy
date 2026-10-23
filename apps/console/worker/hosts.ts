@@ -4,7 +4,7 @@
 //   app. / <slug>.         sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
 //                          branded and sign-in returns to the academy host (a hint, checked by the SPA)
 // Staging, workers.dev, localhost and custom domains are left alone (staging keeps today's hosts
-// until it has its own domain, §3; custom domains sign in by redirect, §4 — not built yet).
+// until it has its own domain, §3; custom domains sign in by PKCE redirect, §4 — custom-host.ts).
 
 export const APEX = "academorix.com";
 export const AUTH_HOST = `auth.${APEX}`;
@@ -18,6 +18,8 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/reset-password",
   "/session-expired",
   "/signed-out",
+  // Mints the one-time code a custom domain exchanges for its own session (custom-host.ts).
+  "/custom-host",
 ]);
 
 export interface Redirect {

@@ -33,6 +33,8 @@
   // hosts with their own Custom Domain (www, api, staging …) take precedence over this route.
   // ADR 0014 §1 (row 20.37): `app.` (no academy chosen), `auth.` (every sign-in screen) and
   // `console.` (kept only to 301 to `app.`, worker/hosts.ts) are Custom Domains of this Worker.
+  // The API origin academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
+  "vars": { "API_ORIGIN": "https://api.academorix.com" },
   "routes": [
     { "pattern": "app.academorix.com", "custom_domain": true },
     { "pattern": "auth.academorix.com", "custom_domain": true },
@@ -48,6 +50,7 @@
   "env": {
     "staging": {
       "name": "academorix-console-staging",
+      "vars": { "API_ORIGIN": "https://staging.api.academorix.com" },
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },

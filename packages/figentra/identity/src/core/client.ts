@@ -75,6 +75,15 @@ export interface IdentityClient {
   consoleHandoff(): Promise<{ token: string; expiresAt: string }>;
   /** The console's side: redeems a handoff token for this browser's session cookie. */
   redeemConsoleHandoff(token: string): Promise<void>;
+  /**
+   * Sign-in on an academy's custom domain (ADR 0014 §4): a one-time code (60 s, single use) for
+   * `host`, bound to the custom host's PKCE `codeChallenge`. A host that isn't a verified domain
+   * of an academy the caller belongs to rejects with `not_found`.
+   */
+  authorizeCustomHost(input: {
+    host: string;
+    codeChallenge: string;
+  }): Promise<{ code: string; expiresAt: string }>;
 
   /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
   listLinkedAccounts(): Promise<readonly LinkedAccount[]>;

@@ -270,6 +270,7 @@ const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
+const CustomHost = named(authStatus, "CustomHostPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -526,6 +527,8 @@ export const routes: RouteObject[] = [
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // "Open in console" from the mobile app (public; the one-time token signs in, row 4.39).
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
+      // An academy's custom domain signing in by PKCE redirect (public; needs the session).
+      { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,

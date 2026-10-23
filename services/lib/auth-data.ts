@@ -78,6 +78,12 @@ export interface AuthData {
    */
   secondFactor?: SecondFactor | null;
   /**
+   * When this session last proved a second factor (ISO 8601): at sign-in, or with
+   * POST /identity/me/step-up. Read from the session row by the authHandler; null for a JWT, an
+   * API key and an Impersonation Session. lib/step-up.ts decides whether it is fresh.
+   */
+  secondFactorAt?: string | null;
+  /**
    * Present only inside an Impersonation Session (spec 046): an Academorix operator acting as
    * this user under the user's Support Grant. Absent = null. Set only by the authHandler from
    * the session's impersonation record, never from client input.

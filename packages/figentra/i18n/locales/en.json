@@ -16617,5 +16617,10 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "tours.getStarted.title": "Get started",
+  "tours.getStarted.dismiss": "Dismiss",
+  "tours.getStarted.learnMore": "Learn more",
+  "tours.getStarted.hideAll": "Hide all tips",
+  "boot.settingUp": "Setting up your academy…"
 }

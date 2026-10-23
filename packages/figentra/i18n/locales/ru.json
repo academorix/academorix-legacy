@@ -16617,5 +16617,10 @@
   "console.ops.notifications.announce.translation.partialError": "Заполните оба поля во вкладке {locale} или очистите их.",
   "console.ops.notifications.announce.review.translations": "Переводы",
   "console.ops.notifications.announce.review.translationsIncluded": "Включены: {locales}",
-  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию"
+  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию",
+  "tours.getStarted.title": "Get started",
+  "tours.getStarted.dismiss": "Dismiss",
+  "tours.getStarted.learnMore": "Learn more",
+  "tours.getStarted.hideAll": "Hide all tips",
+  "boot.settingUp": "Setting up your academy…"
 }

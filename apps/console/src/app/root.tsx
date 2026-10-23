@@ -14,7 +14,7 @@ import {
 
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
-import { PageHelpProvider } from "@/components/dashboard/help";
+import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
@@ -99,6 +99,7 @@ function useLoaderBrand(): { name: string; light: string | null; dark: string | 
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
   const brand = useLoaderBrand();
+  const welcome = new URLSearchParams(window.location.search).get("welcome") === "1";
   const light = brand?.light ?? brand?.dark;
   const dark = brand?.dark ?? brand?.light;
   // #16: a lone logo sits on a tile of the background it was made for in the other mode.
@@ -123,6 +124,10 @@ function FullScreenSpinner({ label }: { label?: string }) {
         ) : null}
         {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
         <Spinner aria-label={label ?? t("console.state.loading")} />
+        {welcome ? <p className="type-small text-muted">{t("boot.settingUp")}</p> : null}
+        <div className="h-0.5 w-40 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+          <div className="boot-bar h-full w-1/3 rounded-full bg-accent" />
+        </div>
       </div>
     </div>
   );
@@ -168,6 +173,7 @@ export function ConsoleGate() {
               <Suspense fallback={<PageSkeleton />}>
                 {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
                 <RouteGate>
+                  <GetStartedCard />
                   <Outlet />
                 </RouteGate>
               </Suspense>

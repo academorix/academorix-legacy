@@ -16617,5 +16617,10 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "tours.getStarted.title": "Get started",
+  "tours.getStarted.dismiss": "Dismiss",
+  "tours.getStarted.learnMore": "Learn more",
+  "tours.getStarted.hideAll": "Hide all tips",
+  "boot.settingUp": "Setting up your academy…"
 }

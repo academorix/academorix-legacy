@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
 import type { useT } from "@/lib/i18n";
-import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
 import { CustomDomainsBody } from "./domains-card";
+import { WorkspaceAddressBody } from "./workspace-address-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
 import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
@@ -226,17 +226,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "workspace",
           title: t("console.settings.specs.domains.workspaceTitle"),
           helper: t("console.settings.specs.domains.workspaceHelper"),
-          rows: ({ slug }) => [
-            {
-              id: "slug",
-              label: t("console.settings.specs.domains.address"),
-              value: () => (
-                <span className="font-mono" dir="ltr">
-                  {(slug && workspaceHost(slug)) || "—"}
-                </span>
-              ),
-            },
-          ],
+          flush: true,
+          render: ({ slug }) => <WorkspaceAddressBody slug={slug} />,
         },
         {
           id: "custom",

@@ -16,6 +16,7 @@ import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
 import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
+import { slugHeld } from "./workspace-slug";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
 
@@ -268,8 +269,7 @@ export const provisionTenant = api(
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await em.findOne(TenantRow, { slug: req.slug }))
-          throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {

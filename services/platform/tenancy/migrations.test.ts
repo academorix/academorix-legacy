@@ -42,6 +42,7 @@ describe("tenancy migrations", () => {
       .sort();
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
+    // tenant_slug_redirects: old slug → tenant for the 90-day 301 (row 20.37).
     // demo_seed_runs: operator tooling (run ids, counts, short error text), no tenant data
     // (tenancy/demo-run-store.ts); the full wipe keeps it (purge-all.ts keepGlobal).
     expect(global).toEqual(
@@ -51,6 +52,7 @@ describe("tenancy migrations", () => {
         "custom_domain_index",
         "demo_seed_runs",
         "staff_transfer_schedule",
+        "tenant_slug_redirects",
         "tenants",
       ].sort(),
     );

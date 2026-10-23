@@ -4,6 +4,8 @@ import type { Id } from "@academorix/domain";
 import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
+import type { EndpointSpec } from "../endpoint-registry";
 
 /*
  * Settings → Integrations & API (API keys), Domains (custom domains) and Data & privacy (an
@@ -130,3 +132,17 @@ export const useAthleteDataExport = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["audit"] }),
   });
 };
+
+const changeWorkspaceSlug: EndpointSpec = {
+  resource: "me",
+  op: "update",
+  method: "PUT",
+  invalidates: ["me"],
+};
+
+/** Change the workspace address; `me` is refetched so the new slug shows everywhere. */
+export const useChangeWorkspaceSlug = () =>
+  useEndpointMutation(
+    changeWorkspaceSlug,
+    (api, input: Parameters<typeof api.changeWorkspaceSlug>[0]) => api.changeWorkspaceSlug(input),
+  );

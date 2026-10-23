@@ -138,6 +138,15 @@ export interface AthleteDataExport {
   timeline: readonly Record<string, unknown>[];
 }
 
+/** A workspace address change (ADR 0014 §2): the old host redirects for 90 days. */
+export interface WorkspaceSlugChange {
+  slug: string;
+  /** Null when the slug was already this one (nothing changed). */
+  previousSlug: string | null;
+  /** When the old host stops redirecting (ISO). */
+  redirectUntil: string | null;
+}
+
 export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
   createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
@@ -152,6 +161,8 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** Change the academy's workspace address (`settings.tenant.edit`). */
+  changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;
   sandboxStatus(): Promise<SandboxStatus>;
   /** Run from the live academy: its sandbox (created once, then the same one). */

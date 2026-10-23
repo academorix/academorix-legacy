@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
  * tenancy's own part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
  * the academy's tenant-owned tables — the scope tree, structure (teams, seasons, staff
  * directory, assignments, transfers), scope settings, plans, subscriptions, custom domains and
- * sample records — and the global routing row in custom_domain_index.
+ * sample records — and the global routing rows in custom_domain_index and tenant_slug_redirects.
  *
  * RETAINED: `business_entities` (account-shared statutory issuer data — its legal name and tax
  * numbers sit on the invoices commerce keeps) and the global registry rows themselves
@@ -23,7 +23,7 @@ export async function onTenantErasure(
 ): Promise<TenantErasureResult | null> {
   return handleTenantErasure("tenancy", await getOrm(), msg, {
     retained: RETAINED_TABLES,
-    globalTables: { custom_domain_index: "tenant_id" },
+    globalTables: { custom_domain_index: "tenant_id", tenant_slug_redirects: "tenant_id" },
   });
 }
 

@@ -407,7 +407,9 @@ function BudgetPanel({
       ) : (
         <p className="text-muted">{t("console.finance.overview.budgets.none")}</p>
       )}
-      {canEdit.can && setup ? <BudgetForm branch={branch} setup={setup} /> : null}
+      {canEdit.can && setup ? (
+        <BudgetForm key={branch ?? "all"} branch={branch} setup={setup} />
+      ) : null}
     </Panel>
   );
 }

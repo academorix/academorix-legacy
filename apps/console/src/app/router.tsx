@@ -369,6 +369,7 @@ const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
 );
+const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -1109,6 +1110,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/event-map",
+            element: (
+              <RoutePage>
+                <StudioEventMap />
               </RoutePage>
             ),
           },

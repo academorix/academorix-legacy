@@ -56,15 +56,17 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
 
 interface State {
   error: Error | null;
+  path: string;
 }
 
 class Boundary extends Component<{ children: ReactNode; path: string }, State> {
-  state: State = { error: null };
-  static getDerivedStateFromError(error: unknown): State {
+  state: State = { error: null, path: this.props.path };
+  static getDerivedStateFromError(error: unknown): Partial<State> {
     return { error: error instanceof Error ? error : new Error(String(error)) };
   }
-  componentDidUpdate(prev: { path: string }) {
-    if (this.state.error && prev.path !== this.props.path) this.setState({ error: null });
+  // A new path clears the error before render (no setState in componentDidUpdate).
+  static getDerivedStateFromProps(props: { path: string }, state: State): Partial<State> | null {
+    return props.path === state.path ? null : { error: null, path: props.path };
   }
   private retry = () => this.setState({ error: null });
   render() {

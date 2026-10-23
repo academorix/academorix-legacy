@@ -5,6 +5,8 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+  `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
+  too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
   its policy admits every academy of the same account.
 - A node's path never changes on rename; it changes only on a move or a level migration, and

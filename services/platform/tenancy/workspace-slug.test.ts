@@ -87,6 +87,11 @@ describe("workspace slug change", () => {
     expect(byOld).toMatchObject({ id: A.tenantId, slug: next });
     expect((await tenancy.academyProfile({ slug: next })).academy?.id).toBe(A.tenantId);
 
+    // The console Worker's lookup: old host → new slug (a 301), the live slug → nothing.
+    expect(await tenancy.workspaceSlugMove({ slug: old })).toEqual({ slug: next });
+    expect(await tenancy.workspaceSlugMove({ slug: next })).toEqual({ slug: null });
+    expect(await tenancy.workspaceSlugMove({ slug: "-" })).toEqual({ slug: null });
+
     // Held while the redirect lives: sign-up and another academy can't take it.
     expect(await tenancy.workspaceSlugAvailability({ slug: old })).toMatchObject({
       available: false,
@@ -97,6 +102,8 @@ describe("workspace slug change", () => {
     // The academy itself may move back to it.
     const back = await change(old, A.owner);
     expect(back).toMatchObject({ slug: old, previousSlug: next });
+    expect(await tenancy.workspaceSlugMove({ slug: old })).toEqual({ slug: null });
+    expect(await tenancy.workspaceSlugMove({ slug: next })).toEqual({ slug: old });
     A.slug = old;
   });
 
@@ -117,6 +124,7 @@ describe("workspace slug change", () => {
       ),
     );
     expect((await tenancy.academyProfile({ slug: old })).academy).toBeNull();
+    expect(await tenancy.workspaceSlugMove({ slug: old })).toEqual({ slug: null });
     expect((await tenancy.workspaceSlugAvailability({ slug: old })).available).toBe(true);
     const taken = await change(old, B.owner);
     expect(taken.slug).toBe(old);

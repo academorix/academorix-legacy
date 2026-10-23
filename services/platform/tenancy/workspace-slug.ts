@@ -126,3 +126,30 @@ export const changeWorkspaceSlug = api(
       );
     }),
 );
+
+/** The academy's current slug for a slug it left in the last 90 days, else null. */
+export async function slugMovedTo(
+  em: EntityManager,
+  oldSlug: string,
+  now = new Date(),
+): Promise<string | null> {
+  const t = await em.findOne(TenantRow, {
+    previousSlug: oldSlug,
+    previousSlugUntil: { $gt: now },
+    status: "active",
+  });
+  return t && t.slug !== oldSlug ? t.slug : null;
+}
+
+/** `GET /public/tenancy/slug-moves/:slug` — where an old workspace address moved (console Worker 301). */
+export const workspaceSlugMove = api(
+  // Public on purpose: the console Worker asks before anyone signs in. It only maps one public
+  // workspace address to another (both are hosts anyone can visit); no academy data leaves.
+  { expose: true, auth: false, method: "GET", path: "/public/tenancy/slug-moves/:slug" },
+  async (req: { slug: string }): Promise<{ slug: string | null }> =>
+    guard(async () => {
+      const slug = normalizeWorkspaceSlug(req.slug ?? "");
+      if (workspaceSlugProblem(slug) === "invalid") return { slug: null };
+      return { slug: await withGlobal(await getOrm(), (em) => slugMovedTo(em, slug)) };
+    }),
+);

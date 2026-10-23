@@ -5,7 +5,13 @@
 // headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
 // sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4).
 import { customHostRoute } from "./custom-host";
-import { hostRedirect, SECURITY_HEADERS } from "./hosts";
+import {
+  hostRedirect,
+  SECURITY_HEADERS,
+  slugMoveRedirect,
+  slugMoveUrl,
+  workspaceLabel,
+} from "./hosts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -61,6 +67,14 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    const label = workspaceLabel(url);
+    const renamed = label ? slugMoveRedirect(url, (await slugMovedTo(label)) ?? label) : null;
+    if (renamed) {
+      const res = secured(Response.redirect(renamed.location, renamed.status));
+      // A bare 301 is cached forever; a slug taken back would then loop.
+      res.headers.set("Cache-Control", "public, max-age=300");
+      return res;
+    }
     const moved = hostRedirect(url);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
     const own = await customHostRoute(req, url, env.API_ORIGIN);
@@ -69,6 +83,24 @@ export default {
     return secured(await page(req, env, url));
   },
 };
+
+/**
+ * The academy's new slug when `label` is an address it left in the last 90 days, else null.
+ * Cached at the edge for 5 minutes; any failure serves the page as before (never blocks it).
+ */
+async function slugMovedTo(label: string): Promise<string | null> {
+  try {
+    const res = await fetch(slugMoveUrl(label), {
+      cf: { cacheTtl: 300, cacheEverything: true },
+      signal: AbortSignal.timeout(1500),
+    } as RequestInit);
+    if (!res.ok) return null;
+    const body = (await res.json()) as { slug?: unknown };
+    return typeof body.slug === "string" ? body.slug : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The asset, with the public routes' head meta rewritten. */
 async function page(req: Request, env: Env, url: URL): Promise<Response> {

@@ -12495,6 +12495,10 @@ export namespace studio {
         toTokenId?: string | null
         formationId?: string
         side?: string
+        /**
+         * add_token: the name later ops in this proposal use for the new token.
+         */
+        ref?: string
         moves?: {
             id: string
             x: number

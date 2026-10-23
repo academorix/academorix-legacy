@@ -1661,7 +1661,7 @@
   "console.care.safety.accessLog.description": "Каждый просмотр персоналом конфиденциальных записей ребёнка с указанной причиной. Для медкарт, инцидентов и записей о защите причина обязательна. Опекуны видят записи о своём ребёнке.",
   "console.care.safety.accessLog.edited": "Изменение",
   "console.care.safety.accessLog.empty": "Записей пока нет",
-  "console.care.safety.accessLog.emptyWhy": "Здесь появляется каждый просмотр сотрудниками медицинских данных, согласий или инцидентов ребёнка.",
+  "console.care.safety.accessLog.emptyWhy": "Здесь появляется каждый просмотр, изменение или экспорт сотрудниками конфиденциальных записей ребёнка.",
   "console.care.safety.accessLog.everyone": "Все",
   "console.care.safety.accessLog.exported": "Экспорт",
   "console.care.safety.accessLog.reason": "Причина",

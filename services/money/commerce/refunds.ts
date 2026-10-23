@@ -450,6 +450,7 @@ export async function processRefund(
         { invoiceNumber: inv.number, reason: cn.reason },
       )) as never;
   }
+  let settlement: { currency: string; exchangeRate: number | null } | null = null;
   // Refunded by the academy itself (its Stripe Dashboard): Stripe keeps our application fee then.
   if (r.destination === "card" && providerRef) r.providerRef = providerRef;
   else if (r.destination === "card") {
@@ -478,6 +479,7 @@ export async function processRefund(
           at: tx.now,
         });
       r.providerRef = re.id;
+      settlement = re.settlement ?? null;
       await em.execute(
         `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'refund', now())
          ON CONFLICT DO NOTHING`,
@@ -502,7 +504,7 @@ export async function processRefund(
     at: tx.now,
   });
   // D-2: the refund reports at the rate of the day the money actually moved (its processing),
-  // frozen. A card refund has no balance transaction read back yet — the ECB rate, like cash.
+  // frozen: Stripe's rate when the card refund settled into the reporting currency, else the ECB.
   await freezeFx(tx, {
     subject: "refund",
     subjectKey: `refund:${r.id}`,
@@ -510,6 +512,10 @@ export async function processRefund(
     currency: r.currency,
     amountMinor: r.amountMinor,
     to: reportingCurrencyOf(s),
+    stripe: settlement && {
+      settlementCurrency: settlement.currency,
+      exchangeRate: settlement.exchangeRate,
+    },
   });
   if (r.destination === "wallet")
     await grantCredit(tx, {

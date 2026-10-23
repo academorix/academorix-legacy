@@ -10,6 +10,7 @@ import { PaymentsScreen } from "./screens/payments";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { TenantsScreen } from "./screens/tenants";
+import { VerificationScreen } from "./screens/verification";
 import { Loading } from "./ui";
 
 /*
@@ -25,6 +26,7 @@ const MODULES = [
   { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
   { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
   { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
+  { to: "/verification", key: "ops.nav.verification", element: <VerificationScreen /> },
 ] as const;
 
 const router = createBrowserRouter([

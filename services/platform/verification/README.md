@@ -34,7 +34,8 @@ person sends it to review. Re-aggregation runs on each linked person's webhook a
 
 Not built yet (rest of 17.4): registry / document party sources and non-member officers (invite),
 Pay activation reading the KYB case (17.6), guardian-led cases for a minor and the console / mobile UI for requests and badges (17.6), academy
-KYB before Pay activation (needs the KYB adapter), the console screen for the review queue (17.5).
+KYB before Pay activation (needs the KYB adapter), the subject's appeal button (with the 17.6 case screen).
+The reviewer screen is the ops console's **Identity review** module (`apps/operator`, `/verification`).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
 

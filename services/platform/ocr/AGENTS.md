@@ -13,7 +13,7 @@ endpoints and the engine adapter.
   runs on every result. No faces, portraits or biometrics are extracted.
 - Events: `ocr-job-queued` (own work queue), `ocr-extraction-confirmed` v1 — ids and kind only.
 - Audit: `ocr_job.submitted / confirmed / discarded / retried` — kind and counts, never a value.
-- Secrets (Textract slice): `OcrAwsAccessKeyId`, `OcrAwsSecretAccessKey`; values set by a human, read
+- Secrets (`providers.ts` → `textract.ts`): `OcrAwsAccessKeyId`, `OcrAwsSecretAccessKey`; values set by a human, read
   through `readAppSecret()`.
 
 ## PII

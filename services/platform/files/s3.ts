@@ -41,6 +41,8 @@ export function signV4(opts: {
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /** The SigV4 service name; `textract` for platform/ocr. */
+  service?: string;
 }): string {
   const amzDate = opts.headers["x-amz-date"]!;
   const day = amzDate.slice(0, 8);
@@ -53,10 +55,11 @@ export function signV4(opts: {
     names.join(";"),
     opts.payloadHash,
   ].join("\n");
-  const scope = `${day}/${opts.region}/s3/aws4_request`;
+  const service = opts.service ?? "s3";
+  const scope = `${day}/${opts.region}/${service}/aws4_request`;
   const toSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonical)].join("\n");
   let key: Buffer = hmac(`AWS4${opts.secretAccessKey}`, day);
-  for (const part of [opts.region, "s3", "aws4_request"]) key = hmac(key, part);
+  for (const part of [opts.region, service, "aws4_request"]) key = hmac(key, part);
   const signature = createHmac("sha256", key).update(toSign).digest("hex");
   return `AWS4-HMAC-SHA256 Credential=${opts.accessKeyId}/${scope},SignedHeaders=${names.join(";")},Signature=${signature}`;
 }

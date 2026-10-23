@@ -23,6 +23,8 @@ import { consoleRolesWith } from "@academorix/iam";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { loadViewer, visibleAthlete, type Caller, type Viewer } from "./access";
 import { teamOr404 } from "./athletes";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -505,6 +507,18 @@ async function publishTransferChanged(
     requestedAt: t.requestedAt.toISOString(),
     occurredAt: new Date().toISOString(),
   });
+  // Live: the transfers table refreshes (ids only).
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        tenantId,
+        t.scopePath,
+        "transfer",
+        t.id,
+        t.status === "requested" ? "create" : "update",
+      ),
+    ),
+  );
 }
 
 /** `requestTransfer`. `transfers.request` on the source team; approval always follows. */

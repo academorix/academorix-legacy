@@ -53,3 +53,20 @@ await announce(recordChanged.publish(recordChange(a.tenantID, row.scopePath, "in
 for team nodes), `createSeason` / `updateSeasonStatus` (`season`), `upsertTeam` (`team`);
 people — `afterCreate`, `updateAthlete`, `afterStatus` (`athlete`; archive → `archive`);
 scheduling — `publishSessionChanges` (`event`; created → `create`, moved / cancelled → `update`).
+
+**Row 15.26 publishers.**
+
+| Service    | Write path                                                               | Resource              |
+| ---------- | ------------------------------------------------------------------------ | --------------------- |
+| tenancy    | `setSportEnabled`, `setSportTerminology`, `setSportAttributes`           | `sport` (sport key)   |
+| tenancy    | `upsertRegistrationWindow` / `upsertAgeRule` (new → `create`)            | `registration_window` / `age_rule` |
+| tenancy    | `saveBranchNotes`                                                        | `scope`               |
+| tenancy    | `updateStaff`, `setStaffPhoto`                                           | `staff`               |
+| people     | guardian link save / remove, `setConsents`, `setGuardianPreferences`     | `athlete`             |
+| people     | `publishTransferChanged` (request → `create`, decision / complete → `update`) | `transfer`       |
+| scheduling | `publishPrivate` (booked → `create`), request, propose                   | `private_booking`     |
+| scheduling | `savePrivateCoach`                                                       | `private_coach`       |
+| attendance | register saves, marks, locks, credential check-ins                       | `attendance`          |
+
+Tenant-wide records (sports, season rules, staff) publish at the tenant root path. A replay
+(answered from the idempotency store), a no-op or a refused write publishes nothing.

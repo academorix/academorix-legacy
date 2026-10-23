@@ -943,6 +943,11 @@ export const setSportEnabled = api(
             sportKey: req.sportKey as SportKey,
             enabled: req.enabled,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.toggled",
             scopePath: x.root.path,
@@ -995,6 +1000,11 @@ export const setSportTerminology = api(
             a,
             Object.keys(overrides).length ? { ...row, terminology: overrides } : row,
           );
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.terminology_changed",
             scopePath: x.root.path,
@@ -1037,6 +1047,9 @@ export const setSportAttributes = api(
             sportKey: key,
           };
           const out = await setOverlay(a, keys ? { ...row, activeAttributeKeys: keys } : row);
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, x.root.path, "sport", key, "update")),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.attributes_changed",
             scopePath: x.root.path,
@@ -1947,6 +1960,11 @@ export const saveBranchNotes = api(
             await writeNodeProfile(em, req.branchId, "branch", { ...saved });
             return { saved, had, branch };
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.branch.path, "scope", out.branch.scopeId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "branch.notes_saved",
             scopePath: out.branch.path,
@@ -2004,6 +2022,11 @@ export const setStaffPhoto = api(
             );
             await publishStaff(a.tenantID, em, s.staffId);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: req.fileId ? "staff.photo_set" : "staff.photo_removed",
             scopePath: x.root.path,
@@ -2062,6 +2085,11 @@ export const updateStaff = api(
             );
             await publishStaff(a.tenantID, em, s.staffId);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "staff.updated",
             scopePath: x.root.path,

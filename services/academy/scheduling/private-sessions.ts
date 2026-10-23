@@ -15,6 +15,8 @@ import { commerce, people, safety, settings, tenancy } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import {
   blockedAudit,
   blockedStaff,
@@ -386,12 +388,20 @@ async function policy(tenantId: string) {
   };
 }
 
+/** Live: the private-sessions board refreshes (ids only). */
+function livePrivate(a: Caller, b: { id: string; scopePath: string }, op: "create" | "update") {
+  return announce(
+    recordChanged.publish(recordChange(a.tenantID, b.scopePath, "private_booking", b.id, op)),
+  );
+}
+
 async function publishPrivate(
   a: Caller,
   b: PrivateBooking,
   kind: PrivateBookingChangedV1["kind"],
   ordersKept: boolean,
 ): Promise<void> {
+  await livePrivate(a, b, kind === "booked" ? "create" : "update");
   await privateBookingChanged.publish({
     version: 1,
     dedupeKey: `private-booking.${kind}:${b.id}`,
@@ -918,6 +928,7 @@ export const requestPrivateSession = api(
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `private-session.requested:${made.b.id}`,
             });
+          if (made.created) await livePrivate(a, made.b, "create");
           const [view] = await bookingViews(
             a,
             [made.b],
@@ -997,6 +1008,7 @@ export const proposePrivateSession = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await livePrivate(a, out.b, "update");
           const [view] = await bookingViews(a, [out.b], out.coaches, true);
           return view!;
         },
@@ -1242,6 +1254,17 @@ export const savePrivateCoach = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                out.coach.branchPath,
+                "private_coach",
+                req.staffId,
+                "update",
+              ),
+            ),
+          );
           const cleared = (await blockedStaff([req.staffId], clearance)).length === 0;
           return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency, cleared);
         },

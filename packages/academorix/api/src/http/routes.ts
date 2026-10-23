@@ -211,6 +211,11 @@ export const HTTP_ROUTES: HttpRoutes = {
         idempotencyKey: input.idempotencyKey,
       }),
   },
+  confirmSecondFactor: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up",
+    impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
+  },
   saveMyProfile: {
     service: "identity",
     endpoint: "PATCH /identity/me/profile",

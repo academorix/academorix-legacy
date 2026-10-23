@@ -1,18 +1,13 @@
 import type { AttendanceStatus } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
-import { Pressable, Text, View } from "react-native";
+import { useThemeColor } from "heroui-native";
+import { ToggleButton, ToggleButtonGroup } from "heroui-native-pro";
 
 import { ATTENDANCE } from "@/components/status";
+import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
-const ORDER: readonly AttendanceStatus[] = ["present", "late", "absent", "excused"];
+import { ATTENDANCE_ORDER, pickAttendance } from "./attendance-pick";
 
-const SELECTED: Record<AttendanceStatus, string> = {
-  present: "bg-success",
-  late: "bg-warning",
-  absent: "bg-danger",
-  excused: "bg-surface-tertiary",
-};
 const SELECTED_TEXT: Record<AttendanceStatus, string> = {
   present: "text-success-foreground",
   late: "text-warning-foreground",
@@ -20,7 +15,10 @@ const SELECTED_TEXT: Record<AttendanceStatus, string> = {
   excused: "text-foreground",
 };
 
-/** P / L / A / E segmented toggle. The letter + accessibility label carry the meaning, not the colour. */
+/**
+ * P / L / A / E toggle on HeroUI Pro `ToggleButtonGroup` (single, detached, never empty).
+ * The letter + accessibility label carry the meaning, not the colour.
+ */
 export function AttendanceToggle({
   value,
   onChange,
@@ -33,37 +31,59 @@ export function AttendanceToggle({
   athleteName: string;
 }) {
   const { t } = useI18n();
+  const [success, warning, danger, tertiary] = useThemeColor([
+    "success",
+    "warning",
+    "danger",
+    "surface-tertiary",
+  ]);
+  const fill: Record<AttendanceStatus, string> = {
+    present: success,
+    late: warning,
+    absent: danger,
+    excused: tertiary,
+  };
   return (
-    <View
+    <ToggleButtonGroup
+      selectionMode="single"
+      disallowEmptySelection
+      isDetached
+      size="sm"
+      isDisabled={disabled}
+      selectedKeys={[value]}
+      onSelectionChange={(keys) => {
+        const next = pickAttendance(keys, value);
+        if (!next) return;
+        void Haptics.selectionAsync();
+        onChange(next);
+      }}
       accessibilityRole="radiogroup"
       accessibilityLabel={t("mobile.coach.attendanceFor", { name: athleteName })}
-      className="flex-row gap-1 rounded-lg bg-surface-secondary p-1"
+      className="gap-1 rounded-lg bg-surface-secondary p-1"
     >
-      {ORDER.map((s) => {
+      {ATTENDANCE_ORDER.map((s) => {
         const on = s === value;
         return (
-          <Pressable
+          <ToggleButton
             key={s}
+            id={s}
+            isIconOnly
+            variant="ghost"
+            selectedColor={fill[s]}
+            hitSlop={2}
             accessibilityRole="radio"
             accessibilityLabel={t(ATTENDANCE[s].labelKey)}
-            accessibilityState={{ selected: on, disabled: !!disabled }}
-            disabled={disabled}
-            hitSlop={2}
-            onPress={() => {
-              if (on) return;
-              void Haptics.selectionAsync();
-              onChange(s);
-            }}
-            className={`size-9 items-center justify-center rounded-lg ${on ? SELECTED[s] : ""} ${
-              disabled && !on ? "opacity-40" : ""
-            }`}
+            accessibilityState={{ selected: on, checked: on, disabled: !!disabled }}
+            className="size-9 rounded-lg"
           >
-            <Text className={`font-body-bold text-sm ${on ? SELECTED_TEXT[s] : "text-muted"}`}>
+            <ToggleButton.Label
+              className={`font-body-bold text-sm ${on ? SELECTED_TEXT[s] : "text-muted"}`}
+            >
               {t(ATTENDANCE[s].shortKey)}
-            </Text>
-          </Pressable>
+            </ToggleButton.Label>
+          </ToggleButton>
         );
       })}
-    </View>
+    </ToggleButtonGroup>
   );
 }

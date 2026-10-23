@@ -184,6 +184,9 @@ export function ConfigGate({ children }: { children: ReactNode }) {
       ) : failed ? (
         <OfflineBanner limited={source.limited} online={online} onRetry={() => void q.refetch()} />
       ) : null}
+      {!authPage && config?.status.state === "operational" && config.status.message ? (
+        <PlatformNotice message={config.status.message} until={config.status.until} />
+      ) : null}
       {children}
     </>
   );
@@ -260,6 +263,46 @@ function AuthOfflineBanner() {
       role="status"
     >
       {t("auth.offline.banner")}
+    </div>
+  );
+}
+
+const NOTICE_KEY = "academorix.platformNotice.dismissed";
+
+/**
+ * The Academorix announcement banner (ops console → Announcements, feedback #62): the platform
+ * status's message while operational, until its `until`. Dismissing hides that exact message
+ * in this browser; a new message shows again.
+ */
+function PlatformNotice({ message, until }: { message: string; until: string | null }) {
+  const { t } = useI18n();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(NOTICE_KEY) === message;
+    } catch {
+      return false;
+    }
+  });
+  const ended = until !== null && Date.parse(until) < Date.now();
+  if (dismissed || ended) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(NOTICE_KEY, message);
+    } catch {
+      /* storage blocked — hidden for this tab */
+    }
+  };
+  return (
+    <div
+      className="flex items-center justify-center gap-3 bg-accent-soft px-4 py-2 type-small text-accent-soft-foreground"
+      role="status"
+    >
+      <span className="sr-only">{t("console.configGate.announcement")}</span>
+      <span>{message}</span>
+      <Button onPress={dismiss} size="sm" variant="ghost">
+        {t("console.configGate.dismiss")}
+      </Button>
     </div>
   );
 }

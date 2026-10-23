@@ -28,6 +28,7 @@ describe("support migrations (criterion 8.1)", () => {
         "impersonation_sessions",
         "operator_roster",
         "operator_roster_changes",
+        "operator_tenant_log",
       ].sort(),
     );
   });

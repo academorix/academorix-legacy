@@ -167,6 +167,22 @@ export const OperatorRosterChangeRow = defineEntity({
   },
 });
 
+/** The ops console's per-academy notes + operator actions (global, operator routes only). */
+export const OperatorTenantLogRow = defineEntity({
+  name: "OperatorTenantLogRow",
+  tableName: "operator_tenant_log",
+  properties: {
+    id: publicIdPk("event"),
+    tenantId: publicIdRef("tenant"),
+    operatorUserId: publicIdRef("user"),
+    operatorName: p.text(),
+    kind: p.text(),
+    action: p.text().nullable(),
+    body: p.text(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   SupportGrantRow,
   AccountGrantRow,
@@ -176,6 +192,7 @@ export const ENTITIES = [
   ImpersonationRequestRow,
   OperatorRosterRow,
   OperatorRosterChangeRow,
+  OperatorTenantLogRow,
 ];
 
 export type SupportGrantEntity = InferEntity<typeof SupportGrantRow>;

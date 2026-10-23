@@ -113,6 +113,17 @@ export interface BillingProvider {
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
+  /**
+   * An operator credit (ops console, #62): a customer-balance credit the next invoices use up.
+   * `amountMinor` > 0 in the customer's currency; returns the balance transaction id.
+   */
+  credit(p: {
+    customerRef: string;
+    amountMinor: number;
+    currency: string;
+    description: string;
+    idempotencyKey: string;
+  }): Promise<string>;
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -172,6 +183,9 @@ export const fakeBillingProvider: BillingProvider = {
   },
   async portal(p) {
     return p.returnUrl;
+  },
+  async credit(p) {
+    return fakeId("cbtxn", p.idempotencyKey);
   },
 };
 
@@ -403,6 +417,20 @@ function stripeBilling(key: string): BillingProvider {
         return_url: p.returnUrl,
       });
       return s.url;
+    },
+    async credit(p) {
+      // A negative balance transaction is a credit (Stripe applies it to the next invoices).
+      const t = await req<{ id: string }>(
+        "POST",
+        `customers/${encodeURIComponent(p.customerRef)}/balance_transactions`,
+        {
+          amount: -Math.abs(p.amountMinor),
+          currency: p.currency.toLowerCase(),
+          description: p.description.slice(0, 350),
+        },
+        p.idempotencyKey,
+      );
+      return t.id;
     },
   };
 }

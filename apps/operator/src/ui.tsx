@@ -40,3 +40,90 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-16 text-center text-sm text-muted">{children}</p>;
 }
+
+/** A titled block on a detail page. */
+export function Section({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
+        {actions}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Label / value pairs. */
+export function Facts({ items }: { items: readonly { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+      {items.map((i) => (
+        <div key={i.label} className="flex justify-between gap-3 border-b border-separator py-1">
+          <dt className="text-muted">{i.label}</dt>
+          <dd className="text-end font-medium">{i.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One choice out of a few, as pressed buttons (accessible: `aria-pressed`, a group label). */
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T | null;
+  options: readonly { id: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium">{label}</p>
+      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
+        {options.map((o) => (
+          <Button
+            key={o.id}
+            aria-pressed={value === o.id}
+            size="sm"
+            variant={value === o.id ? "primary" : "secondary"}
+            onPress={() => onChange(o.id)}
+          >
+            {o.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A failed write: the generic line plus the server's reason (operators read it as is). */
+export function ActionError({ error }: { error: unknown }) {
+  const t = useT();
+  if (!error) return null;
+  const detail = error instanceof Error ? error.message : null;
+  return (
+    <div className="space-y-1 text-sm text-danger" role="alert">
+      <p>{t("ops.state.error")}</p>
+      {detail ? (
+        <p className="text-xs" dir="auto">
+          {detail}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,646 @@
+import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
+import { maskAccount } from "@academorix/domain";
+import { newPublicId, withGlobal } from "@academorix/db";
+import { appMeta } from "encore.dev";
+import { api, APIError, type Header } from "encore.dev/api";
+import { info, warn } from "encore.dev/log";
+import { config, iam, identity, notifications, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { caller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
+import { paymentsOf, rosterOf, tenantWire } from "./operator";
+import { getOrm } from "./orm";
+import { requireOperatorFlag, validReason } from "./policy";
+import { fromAcademy, withPrivileged } from "./store";
+import type {
+  OperatorFlagWire,
+  OperatorHealthWire,
+  OperatorLeadWire,
+  OperatorLogEntryWire,
+  OperatorOwnerWire,
+  OperatorTenantDetailWire,
+} from "./wire";
+
+/*
+ * The ops console MVP (feedback #62, ADR-0015): one academy's page, the account actions on it,
+ * leads, feature flags, the platform banner and system health. Same gate as every operator
+ * route — the Operator Flag outside an Impersonation Session plus a second factor, and the
+ * roster's `support` capability for anything that changes state; anyone else gets `not_found`.
+ *
+ * Reads are COUNTS, plan and billing state; an academy's owners appear as a name and a masked
+ * address only. No member, athlete or academy record is read here — that needs a Support Grant,
+ * which the operator can only REQUEST (the owner decides; spec 046, never silent impersonation).
+ * Every action takes a reason, lands in the academy's own audit log and in the operator trail
+ * (`operator_tenant_log`), and carries an Idempotency-Key.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+interface TenantAction extends Idem {
+  id: string;
+  reason: string;
+}
+
+/** Operator Flag + second factor; `write` also needs the roster's `support` capability. */
+async function operatorFor(write: boolean): Promise<AuthData> {
+  const a = caller();
+  requireOperatorFlag(a);
+  if (write) {
+    const roster = await rosterOf(a.userID);
+    if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  }
+  return a;
+}
+
+/** The academy, or `not_found` (also for a malformed id). */
+async function academyOf(id: string) {
+  if (!id.startsWith("ten_")) throw APIError.notFound("academy not found");
+  const { tenants } = await tenancy.operatorDirectory({ ids: [id], limit: 1 });
+  const t = tenants[0];
+  if (!t) throw APIError.notFound("academy not found");
+  return t;
+}
+
+/** The trail row + the academy's audit entry for one operator action. */
+async function recordAction(
+  a: AuthData,
+  tenantId: string,
+  action: string,
+  reason: string,
+  idempotencyKey: string,
+  change: { field: string; before: unknown; after: unknown },
+): Promise<void> {
+  await withGlobal(await getOrm(), async (em) => {
+    em.create(OperatorTenantLogRow, {
+      id: newPublicId("event") as never,
+      tenantId: tenantId as never,
+      operatorUserId: a.userID as never,
+      operatorName: a.displayName,
+      kind: "action",
+      action,
+      body: reason,
+      createdAt: new Date(),
+    });
+    await em.flush();
+  });
+  await recordAudit(a, tenantId, {
+    action,
+    scopePath: "root",
+    target: { type: "settings", id: `${tenantId}:${change.field}`, label: "Academorix account" },
+    changes: [{ field: change.field, before: change.before, after: change.after, class: "public" }],
+    reason,
+    idempotencyKey,
+  });
+  info("support: operator action", { operator: a.userID, tenant: tenantId, action });
+}
+
+/** A reason of 10–500 characters, as for a Support Grant. */
+const reasonOf = (r: string | undefined) => validReason(r);
+
+async function ownersOf(tenantId: string): Promise<OperatorOwnerWire[]> {
+  const { userIds } = await iam.rootOwners({
+    authData: authAs({ tenantID: tenantId, name: "Academorix ops" }),
+  });
+  if (userIds.length === 0) return [];
+  const { users } = await identity.userDirectory({ userIds });
+  return users.map((u) => ({
+    userId: u.userId,
+    name: u.name,
+    emailMasked: maskAccount(u.email),
+    emailVerified: u.emailVerified,
+  }));
+}
+
+// --- Academy page ---------------------------------------------------------------------------------
+
+export const operatorTenant = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id" },
+  async (req: { id: string }): Promise<OperatorTenantDetailWire> =>
+    guard(async () => {
+      const a = await operatorFor(false);
+      const t = await academyOf(req.id);
+      const settled = <T>(p: Promise<T>, fallback: T, what: string): Promise<T> =>
+        p.catch((e: unknown) => {
+          warn("support: operator academy page part unavailable", {
+            part: what,
+            error: e instanceof Error ? e.message : String(e),
+          });
+          return fallback;
+        });
+      const [subs, payments, owners, flags, grantRows, log] = await Promise.all([
+        settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
+        settled(paymentsOf([t]), [], "payments"),
+        settled(ownersOf(t.id), [], "owners"),
+        settled(
+          config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
+          { overrides: [] },
+          "flags",
+        ),
+        withPrivileged((em) =>
+          em.find(
+            SupportGrantRow,
+            { tenantId: t.id as never, status: "active", expiresAt: { $gt: new Date() } },
+            { orderBy: { expiresAt: "asc" }, filters: { tenant: false } },
+          ),
+        ),
+        withGlobal(await getOrm(), (em) =>
+          em.find(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never },
+            { orderBy: { createdAt: "desc" }, limit: 100 },
+          ),
+        ),
+      ]);
+      info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
+      const sub = subs.subscriptions[0];
+      return {
+        tenant: tenantWire(t),
+        subscription: sub ? (({ isDemo: _d, ...s }) => s)(sub) : null,
+        payments: payments[0] ?? null,
+        owners,
+        flags: flags.overrides,
+        grants: grantRows.map(fromAcademy).map((g) => ({
+          id: g.id,
+          scope: g.scope,
+          tenantId: t.id,
+          tenantName: t.name,
+          grantorName: g.grantorName,
+          impersonatedName: g.impersonatedName,
+          reason: g.reason,
+          special: g.special,
+          expiresAt: g.expiresAt.toISOString(),
+        })),
+        log: log.map((r): OperatorLogEntryWire => ({
+          id: r.id as string,
+          kind: r.kind === "note" ? "note" : "action",
+          action: r.action ?? null,
+          body: r.body,
+          operatorName: r.operatorName,
+          at: r.createdAt.toISOString(),
+        })),
+      };
+    }),
+);
+
+export const addOperatorNote = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/notes" },
+  async (req: Idem & { id: string; body: string }): Promise<OperatorLogEntryWire> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const body = (req.body ?? "").trim();
+      if (!body || body.length > 2000)
+        throw APIError.invalidArgument("a note is 1–2000 characters");
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `operatorNote:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const id = newPublicId("event");
+          const at = new Date();
+          await withGlobal(await getOrm(), async (em) => {
+            em.create(OperatorTenantLogRow, {
+              id: id as never,
+              tenantId: req.id as never,
+              operatorUserId: a.userID as never,
+              operatorName: a.displayName,
+              kind: "note",
+              action: null,
+              body,
+              createdAt: at,
+            });
+            await em.flush();
+          });
+          return {
+            id,
+            kind: "note" as const,
+            action: null,
+            body,
+            operatorName: a.displayName,
+            at: at.toISOString(),
+          };
+        },
+      );
+    }),
+);
+
+// --- Account actions ------------------------------------------------------------------------------
+
+export const extendTrial = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/trial" },
+  async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `extendTrial:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsExtendTrial({ id: req.id, days: req.days });
+          await recordAction(a, req.id, "plan.trial_extended", reason, req.idempotencyKey, {
+            field: "trial_ends_at",
+            before: r.before,
+            after: r.trialEndsAt,
+          });
+          return { trialEndsAt: r.trialEndsAt };
+        },
+      );
+    }),
+);
+
+export const changeTenantPlan = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
+  async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `changePlan:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsChangePlan({ id: req.id, plan: req.plan });
+          await recordAction(a, req.id, "plan.changed", reason, req.idempotencyKey, {
+            field: "plan",
+            before: r.before,
+            after: r.plan,
+          });
+          return { plan: r.plan };
+        },
+      );
+    }),
+);
+
+export const applyTenantCredit = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/credit" },
+  async (
+    req: TenantAction & { amountMinor: number },
+  ): Promise<{ amountMinor: number; currency: string }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `applyCredit:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsApplyCredit({
+            id: req.id,
+            amountMinor: req.amountMinor,
+            description: reason,
+            key: req.idempotencyKey,
+          });
+          await recordAction(a, req.id, "billing.credit_applied", reason, req.idempotencyKey, {
+            field: "credit",
+            before: null,
+            after: `${r.amountMinor} ${r.currency}`,
+          });
+          return { amountMinor: r.amountMinor, currency: r.currency };
+        },
+      );
+    }),
+);
+
+/** "Resend owner invite": the owner's sign-up verification email, again (unverified owners only). */
+export const resendOwnerEmail = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/owner-email" },
+  async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      const owners = await ownersOf(req.id);
+      if (!owners.some((o) => o.userId === req.userId)) throw APIError.notFound("owner not found");
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `ownerEmail:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await identity.opsResendVerification({ userId: req.userId });
+          if (r.sent)
+            await recordAction(a, req.id, "owner.verification_resent", reason, req.idempotencyKey, {
+              field: "owner_email",
+              before: null,
+              after: "verification email sent",
+            });
+          return r;
+        },
+      );
+    }),
+);
+
+const ACCESS_COPY: Record<"en" | "ar" | "ru", { title: string; body: (r: string) => string }> = {
+  en: {
+    title: "Academorix support asks for access",
+    body: (r) =>
+      `Our support team asks for temporary access to your academy: "${r}". Nothing is opened until you grant it from Help & support, and you can revoke it at any time.`,
+  },
+  ar: {
+    title: "فريق دعم Academorix يطلب صلاحية الوصول",
+    body: (r) =>
+      `يطلب فريق الدعم صلاحية وصول مؤقتة إلى أكاديميتك: "${r}". لن يُفتح شيء حتى تمنحها من المساعدة والدعم، ويمكنك إلغاؤها في أي وقت.`,
+  },
+  ru: {
+    title: "Служба поддержки Academorix запрашивает доступ",
+    body: (r) =>
+      `Служба поддержки просит временный доступ к вашей академии: «${r}». Ничего не откроется, пока вы не предоставите доступ в разделе «Помощь и поддержка»; отозвать его можно в любое время.`,
+  },
+};
+
+/**
+ * Request support access (spec 046): the academy's owners get an email and an in-app notice
+ * with the reason and a link to grant it. The operator gets nothing until an owner grants.
+ */
+export const requestSupportAccess = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/access-request",
+  },
+  async (req: TenantAction): Promise<{ notified: number }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `accessRequest:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const { userIds } = await iam.rootOwners({
+            authData: authAs({ tenantID: req.id, name: "Academorix support" }),
+          });
+          const { contacts } = userIds.length
+            ? await identity.supportContacts({ userIds })
+            : { contacts: [] };
+          const key = `support-request:${req.id}:${req.idempotencyKey}`;
+          let notified = 0;
+          for (const c of contacts) {
+            const lang = c.locale === "ar" ? "ar" : c.locale === "ru" ? "ru" : "en";
+            const copy = ACCESS_COPY[lang];
+            const body = copy.body(reason);
+            try {
+              await notifications.sendTransactionalEmail({
+                to: c.email,
+                subject: copy.title,
+                html: `<p>${body.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)}</p>`,
+                text: body,
+                idempotencyKey: `${key}:${c.userId}`,
+              });
+              notified++;
+            } catch (e) {
+              warn("support: access request email not sent", {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            }
+          }
+          if (contacts.length)
+            await notifications
+              .emitIntents(
+                {
+                  intents: contacts.map((c) => {
+                    const copy =
+                      ACCESS_COPY[c.locale === "ar" ? "ar" : c.locale === "ru" ? "ru" : "en"];
+                    return {
+                      category: "account",
+                      kind: "support_access",
+                      dedupeKey: `${key}:${c.userId}`,
+                      recipientUserId: c.userId,
+                      athleteId: null,
+                      title: copy.title,
+                      body: copy.body(reason),
+                      data: { event: "requested" },
+                    };
+                  }),
+                },
+                { authData: authAs({ tenantID: req.id, name: "Academorix support" }) },
+              )
+              .catch((e: unknown) =>
+                warn("support: access request notice not delivered", {
+                  error: e instanceof Error ? e.message : String(e),
+                }),
+              );
+          await recordAction(a, req.id, "support_access.requested", reason, req.idempotencyKey, {
+            field: "support_access",
+            before: null,
+            after: "requested",
+          });
+          return { notified };
+        },
+      );
+    }),
+);
+
+// --- Leads ----------------------------------------------------------------------------------------
+
+/** Pure: an academy's lead stage, or null once it pays (or is not a lead at all). */
+export function leadStage(
+  t: { status: string; planStatus: string | null; athletes: number | null },
+  billingStatus: string | null,
+): OperatorLeadWire["stage"] | null {
+  if (billingStatus === "active" || billingStatus === "past_due" || billingStatus === "trialing")
+    return null;
+  if (t.status === "setup") return "setup";
+  if (t.status !== "active") return null;
+  if (t.planStatus === "read_only") return "lapsed";
+  if (t.planStatus !== "trialing") return null;
+  return (t.athletes ?? 0) > 0 ? "activated" : "exploring";
+}
+
+export const operatorLeads = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/leads" },
+  async (): Promise<{ leads: OperatorLeadWire[] }> =>
+    guard(async () => {
+      const a = await operatorFor(false);
+      const [{ tenants }, { subscriptions }] = await Promise.all([
+        tenancy.operatorDirectory({ limit: 500 }),
+        tenancy.opsSubscriptions({ limit: 500 }),
+      ]);
+      const billing = new Map(subscriptions.map((s) => [s.tenantId, s.billingStatus]));
+      const leads: OperatorLeadWire[] = [];
+      for (const t of tenants) {
+        if (t.isDemo) continue;
+        const stage = leadStage(t, billing.get(t.id) ?? null);
+        if (!stage) continue;
+        leads.push({
+          tenantId: t.id,
+          name: t.name,
+          slug: t.slug,
+          country: t.country,
+          createdAt: t.createdAt,
+          stage,
+          planStatus: t.planStatus,
+          trialEndsAt: t.trialEndsAt,
+          athletes: t.athletes,
+          staffLogins: t.staffLogins,
+        });
+      }
+      leads.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+      info("support: operator listed leads", { operator: a.userID, count: leads.length });
+      return { leads };
+    }),
+);
+
+// --- Feature flags --------------------------------------------------------------------------------
+
+const scalar = (v: unknown): boolean | number | string | null =>
+  typeof v === "boolean" || typeof v === "number" || typeof v === "string" ? v : null;
+
+export const operatorFlags = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/flags" },
+  async (): Promise<{ flags: OperatorFlagWire[]; environment: string }> =>
+    guard(async () => {
+      await operatorFor(false);
+      const [{ overrides }, state] = await Promise.all([
+        config.listFlagOverrides({ layer: "global" }),
+        config.opsConfigState(),
+      ]);
+      const env = state.env as AppEnv;
+      const set = new Map(overrides.map((o) => [o.key, o.value]));
+      const catalogue: FlagCatalogue = FLAG_CATALOGUE;
+      const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
+        key,
+        kind: def.kind,
+        type: def.type,
+        label: def.label,
+        default: def.default[env],
+        override: scalar(set.get(key)),
+        tenantOverridable: def.tenantOverridable,
+        plans: def.plans ? [...def.plans] : null,
+      }));
+      return { flags, environment: state.env };
+    }),
+);
+
+interface FlagWrite extends Idem {
+  key: string;
+  /** The value, or null to remove the override. */
+  value: boolean | number | string | null;
+  reason: string;
+}
+
+async function writeFlag(
+  a: AuthData,
+  layer: FlagLayer,
+  req: FlagWrite,
+  tenantId?: string,
+): Promise<{ key: string; value: boolean | number | string | null }> {
+  const reason = reasonOf(req.reason);
+  const r = await config.setFlagOverride({
+    idempotencyKey: req.idempotencyKey,
+    layer,
+    ...(tenantId ? { tenantId } : {}),
+    key: req.key,
+    value: req.value,
+    reason,
+  });
+  // config audits a tenant override in the academy's log; the trail keeps the operator's side.
+  if (tenantId)
+    await withGlobal(await getOrm(), async (em) => {
+      em.create(OperatorTenantLogRow, {
+        id: newPublicId("event") as never,
+        tenantId: tenantId as never,
+        operatorUserId: a.userID as never,
+        operatorName: a.displayName,
+        kind: "action",
+        action: "feature_flag.overridden",
+        body: `${req.key} = ${req.value === null ? "default" : String(req.value)} — ${reason}`,
+        createdAt: new Date(),
+      });
+      await em.flush();
+    });
+  info("support: operator set a flag", { operator: a.userID, layer, key: req.key });
+  return { key: r.key, value: r.after };
+}
+
+export const setGlobalFlag = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/flags" },
+  async (req: FlagWrite): Promise<{ key: string; value: boolean | number | string | null }> =>
+    guard(async () => writeFlag(await operatorFor(true), "global", req)),
+);
+
+export const setTenantFlag = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/flags" },
+  async (
+    req: FlagWrite & { id: string },
+  ): Promise<{ key: string; value: boolean | number | string | null }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      await academyOf(req.id);
+      return writeFlag(a, "tenant", req, req.id);
+    }),
+);
+
+// --- Announcement banner --------------------------------------------------------------------------
+
+interface AnnouncementWire {
+  state: "operational" | "maintenance";
+  /** The banner text every academy sees (operational), or the maintenance screen's message. */
+  message: string | null;
+  until: string | null;
+}
+
+export const operatorAnnouncement = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/announcement" },
+  async (): Promise<AnnouncementWire> =>
+    guard(async () => {
+      await operatorFor(false);
+      return (await config.opsConfigState()).status;
+    }),
+);
+
+/**
+ * Set the platform banner (state `operational` + a message: an in-app banner for every academy
+ * until `until`) or maintenance. config keeps the history (who, when); the change is logged.
+ */
+export const setAnnouncement = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/announcement" },
+  async (req: Idem & AnnouncementWire): Promise<AnnouncementWire> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const message = req.message?.trim() || null;
+      if (message && message.length > 280)
+        throw APIError.invalidArgument("keep the banner under 280 characters");
+      const r = await config.setPlatformStatus({
+        idempotencyKey: req.idempotencyKey,
+        state: req.state,
+        message,
+        until: req.until ?? null,
+      });
+      info("support: operator set the platform banner", { operator: a.userID, state: r.state });
+      return r;
+    }),
+);
+
+// --- System health --------------------------------------------------------------------------------
+
+export const operatorHealth = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/health" },
+  async (): Promise<OperatorHealthWire> =>
+    guard(async () => {
+      await operatorFor(false);
+      const meta = appMeta();
+      const [deliveries, state, tickets] = await Promise.all([
+        notifications.opsDeliveryHealth().catch(() => null),
+        config.opsConfigState().catch(() => null),
+        withPrivileged((em) =>
+          em.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
+          ),
+        ).catch(() => null),
+      ]);
+      return {
+        environment: meta.environment.name,
+        deployId: meta.deploy.id,
+        revision: meta.build.revision,
+        checkedAt: new Date().toISOString(),
+        deliveries,
+        platform: state?.status ?? null,
+        openTickets: tickets?.[0]?.n ?? null,
+      };
+    }),
+);

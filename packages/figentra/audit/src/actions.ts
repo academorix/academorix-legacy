@@ -765,6 +765,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
+  // ops console (feedback #62): a Platform Operator's account actions, each with a reason
+  "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
+  "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "owner.verification_resent": a(
+    "Owner verification email resent",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "support_access.requested": a("Support access requested", "access", "settings", "create"),
   // organizations above academies (BL 2.12): an academy moved from one organization to another
   "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy

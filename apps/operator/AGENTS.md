@@ -13,5 +13,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 
 | Data | Where | Notes |
 | --- | --- | --- |
-| Academy name, address (slug), plan, usage counts | support → tenancy (read) | never a person's name; operator reads logged |
+| Academy name, address (slug), plan, usage counts, country, created | support → tenancy (read) | operator reads logged |
+| Academy owners (academy page) | support → iam / identity (read) | name + masked email only (`o•••@domain`); used for "resend invite" |
+| Operator notes, action reasons | support `operator_tenant_log` | operators only; free text — never paste member or child data |
 | Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token |

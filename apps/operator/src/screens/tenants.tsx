@@ -1,5 +1,9 @@
 import type { OperatorTenant } from "@academorix/api";
-import { useOperatorTenants, useSetAcademySuspended } from "@academorix/api/react";
+import {
+  useOperatorSubscriptions,
+  useOperatorTenants,
+  useSetAcademySuspended,
+} from "@academorix/api/react";
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
@@ -13,46 +17,84 @@ import {
   TextField,
 } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 
-import { matchesAcademy } from "@/lib/filter";
+import { matchesAcademy, SEGMENTS, segmentOf, type Segment } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Choice, Empty, LoadError, Loading, PageHeader } from "@/ui";
 
-/* Tenants (ADR-0015 module 1): every academy with status, plan and usage COUNTS — never a person. */
+/*
+ * Academies (ADR-0015 module 1, feedback #62): every academy with its commercial segment, plan,
+ * usage against the plan's limits, country and age — counts only, never a person. A row opens
+ * the academy's page; suspend / reinstate stay one click away here.
+ */
 export function TenantsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
+  const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
+  const [segment, setSegment] = useState<Segment | "all">("all");
   const [target, setTarget] = useState<OperatorTenant | null>(null);
-  const rows = useMemo(
-    () => (q.data ?? []).filter((a) => matchesAcademy(search, a)),
-    [q.data, search],
+  const billing = useMemo(
+    () => new Map((subs.data?.subscriptions ?? []).map((s) => [s.tenantId, s.billingStatus])),
+    [subs.data],
   );
-  const count = (n: number | null) => (n === null ? "—" : format.number(n));
+  const rows = useMemo(
+    () =>
+      (q.data ?? []).filter(
+        (a) =>
+          matchesAcademy(search, a) &&
+          (segment === "all" || segmentOf(a, billing.get(a.id) ?? null) === segment),
+      ),
+    [q.data, search, segment, billing],
+  );
+  const ratio = (used: number | null, limit: number | null) =>
+    `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
 
   const columns: DataGridColumn<OperatorTenant>[] = [
-    { id: "name", header: t("ops.tenants.col.name"), isRowHeader: true, cell: (a) => a.name },
+    {
+      id: "name",
+      header: t("ops.tenants.col.name"),
+      isRowHeader: true,
+      cell: (a) => (
+        <Link className="font-medium text-accent hover:underline" to={`/tenants/${a.id}`}>
+          {a.name}
+        </Link>
+      ),
+    },
     { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
-    { id: "status", header: t("ops.tenants.col.status"), cell: (a) => a.status },
+    {
+      id: "segment",
+      header: t("ops.tenants.col.status"),
+      cell: (a) => t(`ops.segment.${segmentOf(a, billing.get(a.id) ?? null)}`),
+    },
     {
       id: "plan",
       header: t("ops.tenants.col.plan"),
       cell: (a) => (isAcademyPlanId(a.plan) ? ACADEMY_PLANS[a.plan].name : "—"),
     },
     {
-      id: "planStatus",
-      header: t("ops.tenants.col.planStatus"),
-      cell: (a) => planStatusLabel(t, a.planStatus),
+      id: "trialEnds",
+      header: t("ops.subs.col.trialEnds"),
+      cell: (a) =>
+        a.planStatus === "trialing" && a.trialEndsAt ? format.date(a.trialEndsAt) : "—",
     },
-    ...(["branches", "athletes", "staffLogins"] as const).map(
-      (k): DataGridColumn<OperatorTenant> => ({
-        id: k,
-        header: t(`ops.tenants.col.${k}`),
-        align: "end",
-        cellClassName: "tabular-nums",
-        cell: (a) => count(a.usage[k]),
-      }),
-    ),
+    {
+      id: "athletes",
+      header: t("ops.tenants.col.athletesLimit"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (a) => ratio(a.usage.athletes, a.limits.athletes),
+    },
+    {
+      id: "staffLogins",
+      header: t("ops.tenants.col.staffLogins"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (a) => ratio(a.usage.staffLogins, a.limits.staffLogins),
+    },
+    { id: "country", header: t("ops.tenants.col.country"), cell: (a) => a.country ?? "—" },
+    { id: "created", header: t("ops.tenants.col.created"), cell: (a) => format.date(a.createdAt) },
     {
       id: "actions",
       header: t("ops.tenants.col.actions"),
@@ -89,6 +131,15 @@ export function TenantsScreen() {
           </SearchField.Group>
         </SearchField>
       </PageHeader>
+      <Choice
+        label={t("ops.tenants.filter")}
+        options={[
+          { id: "all" as const, label: t("ops.segment.all") },
+          ...SEGMENTS.map((s) => ({ id: s, label: t(`ops.segment.${s}`) })),
+        ]}
+        value={segment}
+        onChange={setSegment}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -99,7 +150,7 @@ export function TenantsScreen() {
         <DataGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
-          contentClassName="min-w-[880px]"
+          contentClassName="min-w-[1080px]"
           data={rows}
           getRowId={(a) => a.id}
           scrollContainerClassName="overflow-auto"

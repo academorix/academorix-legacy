@@ -47,7 +47,11 @@ export async function requestHost(): Promise<string | null> {
 export const getSite = cache(async (host: string | null): Promise<PublicSite | null> => {
   const origin = apiOrigin();
   if (!origin || !host) return null;
+  // The API rate-limits /sites/resolve per visitor IP; a Worker subrequest names none, so pass
+  // the edge-set CF-Connecting-IP on (else every visitor shares one bucket and pages 500).
+  const ip = (await headers()).get("cf-connecting-ip")?.trim();
   const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
+    headers: ip ? { "X-Forwarded-For": ip } : undefined,
     next: { revalidate: REVALIDATE_SECONDS, tags: [`site:${host}`] },
   });
   if (res.status === 404) return null;

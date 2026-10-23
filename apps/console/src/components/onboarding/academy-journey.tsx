@@ -733,7 +733,10 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const academyName = useAdminStructure().data?.tenant.name ?? "";
   const [logo, setLogo] = useState<FileRef | null>(null);
   const [uploading, setUploading] = useState(false);
-  const logoUrl = useLogoUrl(logo?.id);
+  // The signed URL only exists once the scan is clean (asking earlier is a 400); until then, and
+  // while it loads, the browser's own copy of the file stands in.
+  const [localLogo, setLocalLogo] = useState<string | null>(null);
+  const logoUrl = useLogoUrl(logo?.status === "clean" ? logo.id : null) ?? localLogo;
 
   function edit(patch: Partial<TenantThemeInput>) {
     const next = { ...base, ...patch };
@@ -964,6 +967,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           value={logo}
           onBusyChange={setUploading}
           onChange={setLogo}
+          onPreviewChange={setLocalLogo}
         />
         <p className="type-small text-muted">{t("console.onb.branding.logoHint")}</p>
       </div>

@@ -339,7 +339,10 @@ describe("EPTS (quote → confirmation → job → aggregates)", () => {
       );
       expect(row.costRecordedAt).toBeTruthy();
       expect(row.tokenHash).not.toBe(q.confirmationToken);
-      const t = await wearables.eptsTimeline({ wearableSessionId: sessionId }, { authData: w.coach });
+      const t = await wearables.eptsTimeline(
+        { wearableSessionId: sessionId },
+        { authData: w.coach },
+      );
       expect(t.timeline?.status).toBe("ready");
     } finally {
       setFootbarFetchForTests(fb.fetch);

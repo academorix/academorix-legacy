@@ -287,7 +287,8 @@ export const seedDemoPricing = api(
           { id: req.packProductId as never },
           { filters: { scope: false } },
         );
-        if (!pack || pack.kind !== "session_pack") throw APIError.notFound("session pack not found");
+        if (!pack || pack.kind !== "session_pack")
+          throw APIError.notFound("session pack not found");
         const at = tx.now.toISOString();
         const version = (offerKind: string, offerUuid: string, priceMinor: number, terms: object) =>
           em.execute(

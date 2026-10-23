@@ -885,7 +885,12 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       lina,
     );
     await messaging.reactToMessage(
-      { idempotencyKey: ctx.key("care-react", "zain-answer"), messageId: answer.id, emoji: "👍", on: true },
+      {
+        idempotencyKey: ctx.key("care-react", "zain-answer"),
+        messageId: answer.id,
+        emoji: "👍",
+        on: true,
+      },
       ctx.as("zain@student.elite.academy", [["athlete", team("Advanced Swim Squad").scopePath]]),
     );
     return "1 edited message, 1 reaction";

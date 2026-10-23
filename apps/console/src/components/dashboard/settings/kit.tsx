@@ -54,7 +54,7 @@ export function SettingsPage({
   );
 
   return (
-    <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[1024px] space-y-5 px-4 py-6 sm:px-6">
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
       {domain ? (
         <div className="overflow-hidden rounded-xl border border-separator bg-surface">

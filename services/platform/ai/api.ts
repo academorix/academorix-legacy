@@ -257,14 +257,26 @@ async function meter(
 
 const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
 
-/** Why the provider failed, for the trace (status + its message); the caller sees PROVIDER_FAILED. */
-const logFailure = (e: unknown, engine: { provider: string; model: string }, capability: string) =>
+/**
+ * Logs why the provider failed (status + its message) and returns what the caller sees:
+ * PROVIDER_FAILED plus that reason (launch feedback #46: "couldn't answer" alone hid a 404
+ * bad-model error). The reason is the provider's own error text, PII-redacted and capped —
+ * never the prompt or output.
+ */
+const logFailure = (
+  e: unknown,
+  engine: { provider: string; model: string },
+  capability: string,
+) => {
+  const f = providerFailure(e);
   warn("ai provider call failed", {
     provider: engine.provider,
     model: engine.model,
     capability,
-    ...providerFailure(e),
+    ...f,
   });
+  return `${PROVIDER_FAILED} (${f.status ? `${f.status}: ` : ""}${f.message})`;
+};
 
 export const generate = api(
   { expose: false, auth: true },
@@ -276,9 +288,9 @@ export const generate = api(
       try {
         res = await engine.generate(x);
       } catch (e) {
-        logFailure(e, engine, req.capability);
+        const reason = logFailure(e, engine, req.capability);
         await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-        throw APIError.unavailable(PROVIDER_FAILED);
+        throw APIError.unavailable(reason);
       }
       const id = await meter(x, req, engine, res.usage, "ok");
       return {
@@ -323,11 +335,9 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
         } catch (e) {
-          logFailure(e, engine, req.capability);
+          const reason = logFailure(e, engine, req.capability);
           await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-          await trySend(() =>
-            s.send({ t: "error", code: "unavailable", message: PROVIDER_FAILED }),
-          );
+          await trySend(() => s.send({ t: "error", code: "unavailable", message: reason }));
           break;
         }
         const id = await meter(x, req, engine, await out.usage, "ok");

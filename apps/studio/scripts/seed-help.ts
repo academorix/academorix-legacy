@@ -201,7 +201,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
       },
       ru: {
         title: "Ваш день в академии",
-        summary: "«Сегодня» показывает занятия, отметки прихода и задачи, которые ждут вас в филиале.",
+        summary:
+          "«Сегодня» показывает занятия, отметки прихода и задачи, которые ждут вас в филиале.",
       },
     },
   },
@@ -211,7 +212,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
     copy: {
       en: {
         title: "Find an athlete",
-        summary: "Search the athletes you can see, open a profile and check their clearance status.",
+        summary:
+          "Search the athletes you can see, open a profile and check their clearance status.",
       },
       ar: {
         title: "ابحث عن رياضي",
@@ -229,7 +231,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
     copy: {
       en: {
         title: "Report and follow incidents",
-        summary: "Log an incident or injury as it happens and follow it until the family signs off.",
+        summary:
+          "Log an incident or injury as it happens and follow it until the family signs off.",
       },
       ar: {
         title: "الإبلاغ عن الحوادث ومتابعتها",
@@ -247,7 +250,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
     copy: {
       en: {
         title: "Approvals and requests",
-        summary: "Your inbox collects what needs your decision: approvals, expense claims and requests.",
+        summary:
+          "Your inbox collects what needs your decision: approvals, expense claims and requests.",
       },
       ar: {
         title: "الموافقات والطلبات",
@@ -255,7 +259,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
       },
       ru: {
         title: "Согласования и запросы",
-        summary: "Во входящих собрано то, что ждёт вашего решения: согласования, расходы и запросы.",
+        summary:
+          "Во входящих собрано то, что ждёт вашего решения: согласования, расходы и запросы.",
       },
     },
   },
@@ -265,7 +270,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
     copy: {
       en: {
         title: "Your staff profile",
-        summary: "Switch workspace, check your credentials and manage your account and notifications.",
+        summary:
+          "Switch workspace, check your credentials and manage your account and notifications.",
       },
       ar: {
         title: "ملفك كموظف",
@@ -273,7 +279,8 @@ const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
       },
       ru: {
         title: "Ваш профиль сотрудника",
-        summary: "Меняйте рабочее пространство, проверяйте допуски и управляйте аккаунтом и уведомлениями.",
+        summary:
+          "Меняйте рабочее пространство, проверяйте допуски и управляйте аккаунтом и уведомлениями.",
       },
     },
   },

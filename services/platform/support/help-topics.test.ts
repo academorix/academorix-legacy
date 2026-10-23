@@ -58,9 +58,8 @@ describe("help topics (row 12.38)", () => {
     expect(slugs()).toEqual(["console-only", "family-only", "everyone"]);
     // A longer prefix held only by another persona's topic doesn't hide the shorter match.
     const nested = [topic("deep", ["/schedule/today"], 1, ["coach"]), topic("top", ["/schedule"])];
-    expect(
-      matchTopics(nested, "/schedule/today", new Set(["family"])).map((t) => t.slug),
-    ).toEqual(["top"]);
+    const shown = matchTopics(nested, "/schedule/today", new Set(["family"]));
+    expect(shown.map((t) => t.slug)).toEqual(["top"]);
   });
 
   it("maps grant roles to help personas", () => {

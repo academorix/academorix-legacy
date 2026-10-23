@@ -5,6 +5,7 @@ import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
+import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/lib/i18n";
@@ -31,6 +32,7 @@ export function PhotoField({
   const t = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [primer, setPrimer] = useState(false);
 
   const pick = async (source: ImageSource) => {
     setBusy(true);
@@ -65,10 +67,22 @@ export function PhotoField({
     }
   };
 
+  // First use of the camera: the primer before the OS prompt (spec 057 V.34).
+  const takePhoto = () =>
+    void primerStatus("camera").then((p) =>
+      p === "undetermined" || p === "denied" ? setPrimer(true) : pick("camera"),
+    );
+
   const shown = isLocalUri(value) ? value : null;
 
   return (
     <View className="gap-2">
+      <PermissionPrimerModal
+        kind="camera"
+        visible={primer}
+        onClose={() => setPrimer(false)}
+        onGranted={() => void pick("camera")}
+      />
       <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
       {shown ? (
         <View className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3">
@@ -103,7 +117,7 @@ export function PhotoField({
           variant="secondary"
           size="sm"
           isDisabled={busy}
-          onPress={() => void pick("camera")}
+          onPress={takePhoto}
           accessibilityLabel={t("mobile.photoField.takeA11y", { label: label.toLowerCase() })}
         >
           <Icon as={Camera} size={16} />

@@ -47,6 +47,11 @@ export interface IdentityClient {
   requestPhoneCode(input: { phoneNumber: string }): Promise<void>;
   /** Checks the code and signs in the account that owns the number (E.164). */
   verifyPhoneCode(input: { phoneNumber: string; code: string }): Promise<SignInOutcome>;
+  /**
+   * Attaches a verified number to the signed-in account (profile completion, spec 057 V.35):
+   * request a code with `requestPhoneCode`, then this. Fails when another account has the number.
+   */
+  attachPhone(input: { phoneNumber: string; code: string }): Promise<void>;
   /** Answers a `two_factor_required` outcome. */
   verify2FA(input: {
     factor: SecondFactor;

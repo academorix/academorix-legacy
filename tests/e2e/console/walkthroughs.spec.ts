@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/console-test";
 import { storageStatePath } from "../support/personas";
-import { setToursAutoplay } from "../support/tours";
+import { markWhatsNewSeen, setToursAutoplay } from "../support/tours";
 
 /*
  * Walkthrough stories on the console (spec 053, task 4.9). The `walkthroughs` flag is on in
@@ -31,6 +31,8 @@ async function replayAllTours(page: Page) {
   await expect(page.getByText("Tours will show again on your next visit")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(prefs).toBeHidden();
+  // Replaying clears "What's new" too; keep it from opening over the story under test.
+  await markWhatsNewSeen(page.request);
 }
 
 async function expectNoStory(page: Page) {

@@ -159,16 +159,14 @@ export function FiltersPopover({
   const t = useT();
   return (
     <Popover>
-      <Popover.Trigger>
-        <Button
-          aria-label={count ? `Filters, ${count} active` : "Filters"}
-          isIconOnly={compact}
-          size="sm"
-          variant="secondary"
-        >
-          {compact ? <Sliders aria-hidden className="size-4" /> : <FilterLabel count={count} />}
-        </Button>
-      </Popover.Trigger>
+      <Button
+        aria-label={count ? `Filters, ${count} active` : "Filters"}
+        isIconOnly={compact}
+        size="sm"
+        variant="secondary"
+      >
+        {compact ? <Sliders aria-hidden className="size-4" /> : <FilterLabel count={count} />}
+      </Button>
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)]" placement="bottom end">
         <Popover.Dialog aria-label={t("console.athletes.list.filters")}>
           <div className="flex flex-col gap-3">{children}</div>

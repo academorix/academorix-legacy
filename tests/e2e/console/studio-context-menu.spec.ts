@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
-import { createBoard } from "../support/studio";
+import { createBoard, studioStatusBar } from "../support/studio";
 
 /*
  * Studio context menu (spec 056 §23): right-click on canvas, player, arrow, zone.
@@ -96,7 +96,7 @@ test.describe("canvas context menu", () => {
     await m.getByRole("menuitem", { name: /Add player here/i }).click();
 
     // Status shows "1 selected"
-    const status = page.getByRole("status");
+    const status = studioStatusBar(page);
     await expect(status).toContainText(/1 selected/);
 
     // Undo button is enabled
@@ -121,7 +121,7 @@ test.describe("canvas context menu", () => {
     await m.getByRole("menuitem", { name: /Select all/i }).click();
 
     // Status shows selection count
-    const status = page.getByRole("status");
+    const status = studioStatusBar(page);
     await expect(status).toContainText(/\d+ selected/);
   });
 });
@@ -182,7 +182,7 @@ test.describe("player token context menu", () => {
     await m.getByRole("menuitem", { name: /Duplicate/i }).click();
 
     // Status shows selection count changes to 1 (new token selected)
-    const status = page.getByRole("status");
+    const status = studioStatusBar(page);
     await expect(status).toContainText(/1 selected/);
 
     // Undo is enabled (can undo the duplicate)
@@ -219,7 +219,7 @@ test.describe("player token context menu", () => {
     await m.getByRole("menuitem", { name: /Delete/i }).click();
 
     // Status shows "No selection"
-    const status = page.getByRole("status");
+    const status = studioStatusBar(page);
     await expect(status).toContainText(/No selection/i);
   });
 });
@@ -468,10 +468,10 @@ test.describe("Arabic RTL", () => {
   });
 
   test("RTL: context menu in viewport with Arabic labels", async ({ page }) => {
-    // Assert RTL mode
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-
     await createBoard(page);
+
+    // Assert RTL mode (after the first navigation: about:blank has no dir)
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     const canvas = page.getByTestId("studio-board-canvas");
     const box = await canvas.boundingBox();

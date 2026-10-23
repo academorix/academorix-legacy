@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/console-test";
+import { athleteId, expect, openConsole, test } from "../support/console-test";
 
 /*
  * Console overlays (components/dashboard/drawer): route drawers stack (a drawer over a drawer
@@ -6,7 +6,8 @@ import { expect, openConsole, test } from "../support/console-test";
  */
 test.describe("drawers (owner)", () => {
   test("a drawer stacks over a route drawer and closes one level at a time", async ({ page }) => {
-    await openConsole(page, "/people/athletes/ath_adam");
+    const adam = await athleteId(page, "Adam Al Mansoori");
+    await openConsole(page, `/people/athletes/${adam}`);
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     await expect(profile.getByRole("heading", { name: "Adam Al Mansoori" })).toBeVisible();
     await profile.getByRole("tab", { name: /Enrollments/ }).click();
@@ -15,13 +16,13 @@ test.describe("drawers (owner)", () => {
     const transfer = page.getByRole("dialog", { name: "Transfer athlete" });
     await expect(transfer).toBeVisible();
     await expect(profile).toBeAttached(); // still mounted underneath
-    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam\/transfer/);
+    await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}/transfer`));
 
     // Escape closes only the top overlay (an untouched flow has nothing to guard).
     await page.keyboard.press("Escape");
     await expect(transfer).toBeHidden();
     await expect(profile).toBeVisible();
-    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam$/);
+    await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}$`));
 
     await profile.getByRole("button", { name: "Close" }).first().click();
     await expect(profile).toBeHidden();

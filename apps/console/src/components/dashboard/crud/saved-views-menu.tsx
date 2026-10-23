@@ -69,16 +69,14 @@ export function SavedViewsMenu({
         </Button>
       ) : null}
       <Popover isOpen={dialogOpen} onOpenChange={setDialogOpen}>
-        <Popover.Trigger>
-          <Button
-            isDisabled={!canSave}
-            isIconOnly
-            aria-label={t("console.table.saveView")}
-            variant="ghost"
-          >
-            <Bookmark aria-hidden className="size-4" />
-          </Button>
-        </Popover.Trigger>
+        <Button
+          isDisabled={!canSave}
+          isIconOnly
+          aria-label={t("console.table.saveView")}
+          variant="ghost"
+        >
+          <Bookmark aria-hidden className="size-4" />
+        </Button>
         <Popover.Content className="w-72" placement="bottom start">
           <Popover.Dialog aria-label={t("console.table.saveView")}>
             <form

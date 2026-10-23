@@ -171,10 +171,10 @@ test.describe("studio timeline (RTL)", () => {
   });
 
   test("RTL: ArrowLeft moves to NEXT step, ArrowRight to previous", async ({ page }) => {
-    // Assert RTL mode
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-
     await createBoard(page);
+
+    // Assert RTL mode (after the first navigation: about:blank has no dir)
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
     // Apply a formation
     await page.getByRole("tab", { name: /Formation|التشكيل/i }).click();

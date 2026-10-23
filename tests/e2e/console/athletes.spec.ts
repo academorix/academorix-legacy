@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/console-test";
+import { athleteId, expect, openConsole, test } from "../support/console-test";
 import { choose, fillDate, setChecked, toast } from "../support/ui";
 
 test.describe("athletes (owner)", () => {
@@ -25,7 +25,11 @@ test.describe("athletes (owner)", () => {
       await guardian.getByLabel("First name").fill("Nadia");
       await guardian.getByLabel("Last name").fill("Runner");
       await guardian.getByRole("textbox", { name: "Email" }).fill("nadia.runner@example.com");
-      await choose(page, guardian.getByRole("button", { name: /Relationship/ }), "Mother");
+      // The select, not the field's "Help: Relationship" button beside it.
+      const relationship = guardian
+        .getByRole("button", { name: /Relationship/ })
+        .and(guardian.locator('[aria-haspopup="listbox"]'));
+      await choose(page, relationship, "Mother");
       await setChecked(guardian.getByRole("switch", { name: /emergency medical treatment/ }));
       await guardian.getByRole("button", { name: "Save guardian" }).click();
       await expect(guardian).toBeHidden();
@@ -39,7 +43,11 @@ test.describe("athletes (owner)", () => {
     });
 
     await test.step("4 · enrollment with the eligibility check", async () => {
-      await choose(page, flow.getByRole("button", { name: /Team$/ }), /^U10 Boys/);
+      // The select, not the field's "Help: Team" button beside it.
+      const team = flow
+        .getByRole("button", { name: /Team$/ })
+        .and(flow.locator('[aria-haspopup="listbox"]'));
+      await choose(page, team, /^U10 Boys/);
       const eligibility = flow.getByRole("region", { name: "Eligibility" });
       await expect(eligibility.getByText("Age · Pass")).toBeVisible();
       await flow.getByRole("button", { name: "Continue" }).click();
@@ -90,14 +98,15 @@ test.describe("athletes (owner)", () => {
   });
 
   test("transfer: request → approve → complete", async ({ page }) => {
-    await openConsole(page, "/people/athletes/ath_adam");
+    const adam = await athleteId(page, "Adam Al Mansoori");
+    await openConsole(page, `/people/athletes/${adam}`);
     const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
     await expect(profile.getByRole("heading", { name: "Adam Al Mansoori" })).toBeVisible();
     await profile.getByRole("tab", { name: /Enrollments/ }).click();
     await profile.getByRole("button", { name: "Request transfer" }).first().click();
 
     const flow = page.getByRole("dialog", { name: "Transfer athlete" });
-    await expect(page).toHaveURL(/\/people\/athletes\/ath_adam\/transfer\?enrollment=/);
+    await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}/transfer\\?enrollment=`));
     await flow.getByRole("button", { name: "Continue" }).click(); // From
     await choose(page, flow.getByRole("button", { name: /New team/ }), /^U12 Girls/);
     await flow.getByLabel("Reason").fill("Moving up a squad for the season");

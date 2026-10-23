@@ -132,23 +132,28 @@ export function MetricKpi({
       {target}
       <KPI.Header aria-hidden={interactive || undefined}>
         {icon ? <span className="text-muted [&>svg]:size-4">{icon}</span> : null}
-        <KPI.Title className="truncate">{label}</KPI.Title>
+        {/* KPI.Title / KPI.Value render <dt> / <dd> outside any <dl> (axe dlitem): the same
+            slots as term / definition roles. */}
+        <span className="kpi__title block truncate" data-slot="kpi-title" role="term">
+          {label}
+        </span>
       </KPI.Header>
       <KPI.Content aria-hidden={interactive || undefined} className="grid-cols-1">
         <div className="flex min-w-0 flex-col gap-1">
           {loading ? (
             <Skeleton className="h-8 w-20 rounded-sm" />
           ) : (
-            // The i18n formatter decides digits, currency and grouping; KPI.Value keeps the styling.
-            <KPI.Value
+            // The i18n formatter decides digits, currency and grouping; the kpi__value slot the styling.
+            <span
               className={clsx(
-                "max-w-full overflow-hidden leading-tight text-ellipsis whitespace-nowrap tabular-nums",
+                "kpi__value block max-w-full overflow-hidden leading-tight text-ellipsis whitespace-nowrap tabular-nums",
                 size === "lg" ? "text-5xl lg:text-7xl" : "text-2xl",
               )}
-              value={value ?? 0}
+              data-slot="kpi-value"
+              role="definition"
             >
-              {() => text}
-            </KPI.Value>
+              {text}
+            </span>
           )}
           {delta ? (
             <span className="flex flex-wrap items-center gap-1.5">
@@ -165,7 +170,8 @@ export function MetricKpi({
       </KPI.Content>
       {spark && points > 1 ? (
         // rtl-physical: a sparkline's time runs left → right in every language (oldest first).
-        <div aria-hidden className="-mb-1" dir="ltr">
+        // inert: the chart's SVG is focusable, and aria-hidden content must not be (axe).
+        <div aria-hidden inert className="-mb-1" dir="ltr">
           <KPI.Chart
             color={SPARK_COLOR[delta?.tone ?? "neutral"]}
             data={spark.map((v) => ({ value: v }))}

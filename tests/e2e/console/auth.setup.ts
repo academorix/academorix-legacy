@@ -1,7 +1,7 @@
 import { expect, test as setup, type Page } from "@playwright/test";
 
 import { ConsoleSignIn } from "../support/console-auth";
-import { setToursAutoplay } from "../support/tours";
+import { markWhatsNewSeen, resetLocale, setToursAutoplay } from "../support/tours";
 import { personas, storageStatePath, type ConsolePersona } from "../support/personas";
 
 /*
@@ -38,8 +38,19 @@ for (const key of [
 ] as const satisfies readonly ConsolePersona[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await new ConsoleSignIn(page).signIn(personas[key].email);
+    // Before the first full load: a saved Arabic choice would hydrate into localStorage, land in
+    // the storage state and be uploaded back to the account.
+    await resetLocale(page.request);
+    await page.evaluate(() => {
+      localStorage.removeItem("academorix.console.locale");
+      localStorage.removeItem("academorix.console.digits");
+    });
     await putOffJourneys(page);
     await setToursAutoplay(page.request, false);
+    await markWhatsNewSeen(page.request);
+    // Again: the reload above uploads the browser's English default as the account's choice, and
+    // the Arabic specs pick Arabic in the browser, which a saved account locale would override.
+    await resetLocale(page.request);
     await page.context().storageState({ path: storageStatePath(key) });
   });
 }

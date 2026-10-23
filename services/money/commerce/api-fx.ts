@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { fromPublicId } from "@academorix/db";
 import { isIsoDate } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -122,7 +124,9 @@ export const setFxRate = api(
           return { ok: true };
         },
       );
-      const { converted } = await backfillFxFor(a.tenantID, `rate:${req.idempotencyKey}`);
+      // Hashed: the client key can be 160 chars, and the prefixed backfill key must stay within writeOp's limit.
+      const runKey = createHash("sha256").update(req.idempotencyKey).digest("hex");
+      const { converted } = await backfillFxFor(a.tenantID, `rate:${runKey}`);
       return { ...(await read(a, ratesView)), converted };
     }),
 );

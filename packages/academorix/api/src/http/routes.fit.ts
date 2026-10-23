@@ -329,6 +329,10 @@ export const ROUTE_SERVES = {
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
+  businessVerification:
+    fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
+  myVerificationChecks:
+    fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

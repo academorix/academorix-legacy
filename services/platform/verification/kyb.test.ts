@@ -170,6 +170,10 @@ describe("business verification (KYB)", () => {
     const rep = w.parties.find((p) => p.role === "authorized_representative")!.caseId!;
     const ubo = w.parties.find((p) => p.role === "ubo")!.caseId!;
 
+    expect(await verification.businessVerified({ authData: A.owner })).toEqual({
+      verified: false,
+      status: "not_started",
+    });
     await deliver(t, biz, await attempt(t, biz), "verified");
     expect(await statusOf(t, biz)).toMatchObject({
       status: "in_progress",
@@ -181,5 +185,11 @@ describe("business verification (KYB)", () => {
 
     await deliver(t, ubo, await attempt(t, ubo), "verified");
     expect(await statusOf(t, biz)).toMatchObject({ status: "verified", reason: null });
+    // The commerce Pay gate (17.6) reads this; B's own unverified case is untouched by A's.
+    expect(await verification.businessVerified({ authData: A.owner })).toEqual({
+      verified: true,
+      status: "verified",
+    });
+    expect((await verification.businessVerified({ authData: B.owner })).verified).toBe(false);
   });
 });

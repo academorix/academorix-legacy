@@ -1,4 +1,3 @@
-import { newIdempotencyKey } from "@academorix/api";
 import {
   useChangeWorkspaceSlug,
   useCustomDomains,
@@ -26,7 +25,6 @@ export function WorkspaceAddressBody({ slug }: { slug: string | null }) {
   const canManage = useCustomDomains().data?.canManage ?? false;
   const change = useChangeWorkspaceSlug();
   const [draft, setDraft] = useState("");
-  const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirming, setConfirming] = useState(false);
   const next = normalizeWorkspaceSlug(draft);
   const debounced = useDebounced(next, 350);
@@ -40,9 +38,8 @@ export function WorkspaceAddressBody({ slug }: { slug: string | null }) {
 
   const save = async () => {
     try {
-      const r = await change.mutateAsync({ slug: next, idempotencyKey: idem });
+      const r = await change.mutateAsync({ slug: next });
       setDraft("");
-      setIdem(newIdempotencyKey());
       notify.success(
         t("console.settings.domains.slug.changed", { address: workspaceAddress(r.slug).label }),
       );

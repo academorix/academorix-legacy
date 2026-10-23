@@ -42,7 +42,7 @@ test("other hosts are left to the SPA", async () => {
 
 test("PKCE S256 matches RFC 7636's example", async () => {
   assert.equal(
-    await pkceChallenge("dBjftJeZ4CVP-mJ92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+    await pkceChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
     "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
   );
 });

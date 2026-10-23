@@ -10743,6 +10743,7 @@ export namespace development {
          * The stylised avatar's render (`avatar_render` file), null without one or without consent.
          */
         avatarFileId: string | null
+
         can: {
             awardSpecial: boolean
             setPhoto: boolean
@@ -27597,6 +27598,7 @@ export namespace support {
          * One line shown under the title (the topic's Studio summary); null for built-in entries.
          */
         summary: string | null
+
         url: string
     }
 

@@ -4,7 +4,7 @@ import { Gift } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -28,7 +28,7 @@ export default function InviteFriend() {
   const url = code && tenant ? referralLink(tenant.slug, code) : null;
   const academy = tenant?.name ?? "";
 
-  if (q.isPending) return <ListSkeleton rows={3} />;
+  if (q.isPending) return <QueryPending query={q} rows={3} />;
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">

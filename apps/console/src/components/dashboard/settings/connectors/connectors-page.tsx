@@ -299,7 +299,11 @@ export function ConnectorDetailPage() {
           {c.auditTarget ? (
             <ConnectorActivity connector={c} />
           ) : (
-            <p className="type-small text-muted">{t("console.finance.audit.history.empty")}</p>
+            <EmptyState
+              className="py-6"
+              title={t("console.finance.audit.history.empty")}
+              why={t("console.settings.connectors.activityEmptyWhy")}
+            />
           )}
         </Tabs.Panel>
         <Tabs.Panel className="space-y-5 pt-4" id="danger">

@@ -4,6 +4,7 @@ import { useEffectiveSettings, useSettingHistory, useSettingsScopes } from "@aca
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
+import { EmptyState } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../../ui";
@@ -84,7 +85,7 @@ export function MemberDefaultsPage() {
         ) : !scopes.data || !set.data ? (
           <RowsSkeleton label={title} rows={4} />
         ) : !groups.length ? (
-          <p className="type-small text-muted">{t("settings.fw.empty")}</p>
+          <EmptyState title={t("settings.fw.empty")} why={t("settings.fw.emptyWhy")} />
         ) : (
           groups.map((g) => (
             <SettingsCard key={g.page} title={t.dynamic(`settingPage.${g.page}`, g.page)}>

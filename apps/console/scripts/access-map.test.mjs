@@ -208,6 +208,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | branding                | /settings/branding                     | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | users                   | /settings/users                        | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | structure               | /settings/structure                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | forms                   | /settings/forms                        | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | plan                    | /settings/plan                         | ✓     | ·     | ·          | ·     | ·       | ·       |
 | settings | domains                 | /settings/domains                      | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | security                | /settings/security                     | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
@@ -241,4 +242,5 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | marketing/campaigns/new | /marketing/campaigns/new               | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | me                      | /me                                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | me/security             | /me/security                           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | studio/event-map        | /studio/event-map                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 ACCESS TABLE */

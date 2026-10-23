@@ -4,7 +4,7 @@
 // noindex + generic card. Before that it applies the production host map and adds the security
 // headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
 // sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4).
-import { customHostRoute } from "./custom-host";
+import { customHostRoute } from "./custom-host.ts";
 import {
   APEX,
   hostRedirect,
@@ -12,7 +12,7 @@ import {
   slugMoveRedirect,
   slugMoveUrl,
   workspaceLabel,
-} from "./hosts";
+} from "./hosts.ts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };

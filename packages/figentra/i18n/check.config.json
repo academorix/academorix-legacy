@@ -4,6 +4,7 @@
   "targets": ["locales/ar.json", "locales/ru.json"],
   "allowIdentical": [
     "console.pay.title",
+    "console.settings.organization.iban",
     "ops.detail.pay",
     "console.onb.finish.platform.android",
     "ops.app.title",

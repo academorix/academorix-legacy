@@ -22,8 +22,12 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
     expect(groupsInSection(userGroups, "persona", "family")).toEqual(["autopay", "receipts"]);
     expect(groupsInSection(userGroups, "persona", "staff")).toEqual(["desk"]);
     expect(groupsInSection(userGroups, "persona", "coach")).toEqual([]);
-    expect(groupsInSection(userGroups, "privacy", "athlete")).toEqual(["analytics", "profile"]);
-    expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics"]);
+    expect(groupsInSection(userGroups, "privacy", "athlete")).toEqual([
+      "analytics",
+      "profile",
+      "chat",
+    ]);
+    expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics", "chat"]);
     expect(groupsInSection(userGroups, "persona", null)).toEqual([]);
   });
 

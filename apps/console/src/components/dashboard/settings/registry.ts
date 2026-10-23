@@ -117,6 +117,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     // Row 12.37: the academy's own registration and enrolment forms, versioned.
     id: "forms",
+    group: "people",
     label: "Forms", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: FileText,
@@ -180,6 +181,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     // Spec 057 V.29: the academy's default + lock for each member key.
     id: "member-defaults",
+    group: "people",
     label: "Member defaults", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: PersonGear,

@@ -14,7 +14,7 @@
 // The token never reaches page script (HttpOnly). The SPA on a custom host calls `/api`
 // (src/lib/live.ts). Removing the domain deletes every session on it server side.
 
-import { APEX, authHost } from "./hosts";
+import { APEX, authHost } from "./hosts.ts";
 
 /** Hosts that are ours (or local), never an academy's custom domain. */
 export const PLATFORM_SUFFIXES: readonly string[] = [

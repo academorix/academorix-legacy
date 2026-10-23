@@ -71,6 +71,7 @@ export function SandboxBody() {
     }
   };
 
+  const flask = <Flask aria-hidden className="size-6" />;
   if (!s.sandbox)
     return (
       <EmptyState
@@ -80,7 +81,7 @@ export function SandboxBody() {
           </Button>
         }
         className="py-6"
-        icon={<Flask aria-hidden className="size-6" />}
+        icon={flask}
         title={t("console.sandbox.none")}
         why={t("console.sandbox.noneWhy")}
       />

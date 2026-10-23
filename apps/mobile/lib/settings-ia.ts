@@ -45,6 +45,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },
+  // support chat (Intercom) runs only after this consent (spec 046)
+  chat: { section: "privacy" },
 };
 
 /** Which of `groupIds` (spec 049 groups) `section` renders for `persona`, in the order above. */

@@ -589,6 +589,7 @@ test.describe("notifications: inbox", () => {
     );
     expect(await inFolder("all")).toEqual(expect.arrayContaining([a, b]));
 
+    const markedAt = Date.now();
     const everything = must(
       await g.post("/notifications/mark", { ids: "all", action: "read" }),
       "2xx",
@@ -597,10 +598,15 @@ test.describe("notifications: inbox", () => {
       "mark all read",
     );
     expect(Number(obj(everything.json).updated)).toBeGreaterThanOrEqual(2);
+    // Parallel tests keep notifying the shared guardian, so the bell may not be zero: whatever is
+    // still unread arrived after "mark all read".
+    const unread = list(
+      obj((await g.get("/notifications", { query: { folder: "unread", limit: 100 } })).json).items,
+    );
     expect(
-      obj((await g.get("/notifications/counts")).json).unread,
-      "all read -> bell is zero",
-    ).toBe(0);
+      unread.filter((n) => Date.parse(String(n.createdAt)) < markedAt).map((n) => n.id),
+      "all read -> nothing older is unread",
+    ).toEqual([]);
   });
 
   test("pagination: limit and cursor walk the inbox without repeats", async ({ as }) => {
@@ -980,7 +986,8 @@ test.describe("notifications: preferences and push devices", () => {
         await (
           await as(p)
         ).post("/notifications/push-devices", {
-          platform: "web",
+          // An Expo token is a mobile token: "web" now takes a browser PushSubscription (row 11.17).
+          platform: "android",
           token: `ExpoPushToken[sentinel-${p}-${randomUUID().slice(0, 8)}-never-printed]`,
         }),
         "2xx",

@@ -607,6 +607,10 @@ export const createPrivateBooking = api(
   async (req: CreateBookingRequest): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Staff only: a family (it reads the board since row 4.36) is refused before its input is
+      // validated (api-e2e, ACA-482); the coach's branch is checked below.
+      if (!a.grantedPaths.some((p) => can(a, "facilities.book", p)))
+        throw APIError.permissionDenied("missing permission facilities.book");
       fromPublicId("staff", req.staffId);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length < 1 || ids.length > PRIVATE_SESSION_MAX_ATHLETES)

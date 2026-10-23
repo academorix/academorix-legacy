@@ -1008,7 +1008,7 @@ test.describe("front desk: approvals", () => {
       "51 at once",
       ["invalid_argument"],
     );
-    for (const p of ["coach", "guardian", "athlete", "medical"] as const)
+    for (const p of ["guardian", "athlete", "medical"] as const)
       refused(
         await send(await as(p), p, "POST", "/front-desk/approvals/decide", {
           body: { approvalIds: [id], approve: true },
@@ -1016,8 +1016,34 @@ test.describe("front desk: approvals", () => {
         p,
         "decide",
       );
-    for (const p of ["coach", "guardian", "athlete", "medical"] as const)
+    for (const p of ["guardian", "athlete", "medical"] as const)
       refused(await send(await as(p), p, "GET", "/front-desk/approvals"), p, "read inbox");
+    // The coach persona is a head coach: it reaches the inbox for schedule conflicts (row 2.68),
+    // so another kind is refused per item — nothing decided, the request stays out of its inbox.
+    const coach = await as("coach");
+    const cd = await send(coach, "coach", "POST", "/front-desk/approvals/decide", {
+      body: { approvalIds: [id], approve: true },
+    });
+    verify(
+      [403, 404].includes(cd.status) ||
+        (cd.status === 200 &&
+          ((rec(cd.json).ok as string[]) ?? []).length === 0 &&
+          ((rec(cd.json).failed as { id: string }[]) ?? []).some((f) => f.id === id)),
+      cd,
+      "coach",
+      "wrong-status",
+      "coach decide: refused (403/404, or the item failed)",
+    );
+    const ci = await send(coach, "coach", "GET", "/front-desk/approvals");
+    verify(
+      [403, 404].includes(ci.status) ||
+        (ci.status === 200 &&
+          !((rec(ci.json).rows as { id: string }[]) ?? []).some((r) => r.id === id)),
+      ci,
+      "coach",
+      "isolation",
+      "coach inbox: refused, or without the leave request",
+    );
     const done = ok(
       await send(owner, "owner", "POST", "/front-desk/approvals/decide", {
         body: { approvalIds: [id], approve: false, note: "e2e: declined" },

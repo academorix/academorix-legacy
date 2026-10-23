@@ -112,6 +112,37 @@ beforeAll(async () => {
 });
 
 describe("console structure", () => {
+  // api-e2e (ACA-482): a refused team create left a live, empty team scope under the branch.
+  it("a team refused for its capacity or name writes no scope node", async () => {
+    const liveTeams = async () => {
+      const orm = await getOrm();
+      const [r] = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+        em.execute<{ n: number }[]>(
+          "SELECT count(*)::int AS n FROM scopes WHERE type = 'team' AND status <> 'archived'",
+        ),
+      );
+      return r!.n;
+    };
+    const before = await liveTeams();
+    const base = {
+      branchScopeId: branchId,
+      seasonId,
+      name: "Refused",
+      sportKey: "football",
+      ageGroup: "U12",
+      level: "development",
+      capacity: 10,
+      coaches: [],
+    };
+    for (const bad of [{ capacity: -4 }, { capacity: 10.5 }, { name: "  " }])
+      expect(
+        await code(
+          tenancy.upsertTeam({ idempotencyKey: idem(), ...base, ...bad }, { authData: A.owner }),
+        ),
+      ).toBe("invalid_argument");
+    expect(await liveTeams()).toBe(before);
+  });
+
   it("structure: organization → branch (with its profile) → team with coach and season", async () => {
     const s = await tenancy.adminStructure({ authData: A.owner });
     expect(s.canManage).toBe(true);
@@ -211,6 +242,9 @@ describe("console structure", () => {
     expect(mine.teams.map((x) => x.team.id)).toEqual([teamId]);
     const detail = await tenancy.teamDetail({ teamId }, { authData: coach });
     expect(detail.coaches[0]).toMatchObject({ displayName: "Omar Head", role: "head_coach" });
+    // api-e2e (ACA-482): a guardian's grant is on the root; it opened every team's detail.
+    const guardian = authAs({ tenantID: A.tenantId, grants: [grant("guardian", A.rootPath)] });
+    expect(await code(tenancy.teamDetail({ teamId }, { authData: guardian }))).toBe("not_found");
   });
 
   it("staff search: name or email hits for staff viewers; empty for a coach and for academy B", async () => {

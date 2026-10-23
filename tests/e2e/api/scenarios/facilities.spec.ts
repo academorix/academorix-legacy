@@ -586,7 +586,7 @@ test.describe("facilities: holds, hires and conflicts", () => {
     expect(created.json).toMatchObject({
       resourceId: w.hall,
       kind: "hold",
-      status: "confirmed",
+      status: "held", // initialBookingStatus: a hold starts held
       canCancel: true,
       version: 1,
     });
@@ -968,13 +968,9 @@ test.describe("facilities: blocks", () => {
       "wrong-status",
       "a replayed block key must return the same block",
     );
+    // Only the block's window: earlier serial tests leave other bookings on the hall that day.
     const after = await send(owner, "owner", "GET", "/facilities/bookings", {
-      query: {
-        from: at(w.day, "00:00", w.tz),
-        to: at(w.day, "23:59", w.tz),
-        resourceId: w.hall,
-        status: "confirmed",
-      },
+      query: { from: win.start, to: win.end, resourceId: w.hall, status: "confirmed" },
     });
     verify(
       arr(after.json, "items").length === 0,

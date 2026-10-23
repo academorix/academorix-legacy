@@ -318,6 +318,9 @@ export async function planLevels(
   tenantId: string,
   to: TenantScopeConfigWire,
 ): Promise<LevelsPlan> {
+  // A level that doesn't exist is bad input, not a previewable "blocked" plan (api-e2e, ACA-482).
+  const unknown = to.enabled.find((k) => !ACADEMORIX_SCOPE_TYPES.has(k));
+  if (unknown !== undefined) throw APIError.invalidArgument(`unknown level "${unknown}"`);
   const nodes = await liveNodes(em);
   const preview = previewScopeLevelChange({
     nodes: nodes.map(asDomain),

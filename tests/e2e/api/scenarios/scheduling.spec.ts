@@ -1337,9 +1337,11 @@ test.describe("scheduling: season calendar and private sessions", () => {
   test("calendar settings validate before writing", async ({ as }) => {
     const owner = await as("owner");
     ok(await send(owner, "owner", "GET", "/schedule/calendar"), "owner", "read calendar");
+    // `season.seasonId` is required (null for none): without it the body never decodes and every
+    // check below would pass on a decode error instead of the rule it names.
     const bad = {
       timeZone: "Mars/Olympus",
-      season: { name: "x", startsOn: "2027-01-01", endsOn: "2027-06-01" },
+      season: { seasonId: null, name: "x", startsOn: "2027-01-01", endsOn: "2027-06-01" },
       breaks: [],
     };
     rejects(
@@ -1350,7 +1352,7 @@ test.describe("scheduling: season calendar and private sessions", () => {
     );
     const inverted = {
       timeZone: "UTC",
-      season: { name: "x", startsOn: "2027-06-01", endsOn: "2027-01-01" },
+      season: { seasonId: null, name: "x", startsOn: "2027-06-01", endsOn: "2027-01-01" },
       breaks: [],
     };
     rejects(
@@ -1370,12 +1372,20 @@ test.describe("scheduling: season calendar and private sessions", () => {
   test("private sessions: staff only, bookings validate", async ({ as }) => {
     const owner = await as("owner");
     ok(await send(owner, "owner", "GET", "/private-sessions"), "owner", "list private sessions");
-    for (const p of FAMILY)
-      refused(
-        await send(await as(p), p, "GET", "/private-sessions"),
-        p,
-        "private sessions are staff only",
-      );
+    // A guardian reads the board since row 4.36 (the coaches on offer and their own children's
+    // bookings, keyed by athlete); never the payment side. The seeded athlete login has no
+    // linked athlete record there, so it is still refused.
+    const fam = ok(
+      await send(await as("guardian"), "guardian", "GET", "/private-sessions"),
+      "guardian",
+      "family board",
+    );
+    expect(rec(rec(fam.json).can).seePayments, "guardian sees no payments").toBe(false);
+    refused(
+      await send(await as("athlete"), "athlete", "GET", "/private-sessions"),
+      "athlete",
+      "private sessions without a linked athlete",
+    );
     const future = new Date(Date.now() + 40 * DAY_MS).toISOString();
     const base = {
       staffId: "stf_doesnotexist",

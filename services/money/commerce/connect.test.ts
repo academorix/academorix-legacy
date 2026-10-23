@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { payFeeBps } from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
@@ -67,6 +67,28 @@ describe("Stripe Connect onboarding", () => {
     await expect(commerce.connectStatus({ authData: A.family })).rejects.toMatchObject({
       code: "permission_denied",
     });
+  });
+
+  it("refuses onboarding inside a sandbox academy: it never takes real money (row 20.28)", async () => {
+    const live = await makeWorld("cns");
+    const sbx = await tenancy.createSandbox({ idempotencyKey: idem() }, { authData: live.owner });
+    const sandboxOwner = authAs({ tenantID: sbx.tenantId, grants: [grant("owner", "sbx")] });
+    await expect(
+      commerce.startConnectOnboarding(
+        { idempotencyKey: idem(), ...urls },
+        { authData: sandboxOwner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await commerce.connectStatus({ authData: sandboxOwner })).toMatchObject({
+      connected: false,
+      state: "not_started",
+    });
+    // The live academy still connects as usual.
+    const ok = await commerce.startConnectOnboarding(
+      { idempotencyKey: idem(), ...urls },
+      { authData: live.owner },
+    );
+    expect(ok.status.connected).toBe(true);
   });
 
   it("a signed account.updated moves the flags; a replay is a no-op", async () => {

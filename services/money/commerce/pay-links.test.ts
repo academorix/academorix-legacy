@@ -4,7 +4,7 @@ import { withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, idem } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "./pay-links";
 import { signStripePayload } from "./stripe";
@@ -228,5 +228,67 @@ describe("hosted invoice payment link", () => {
         },
       ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+});
+
+describe("reminder pay link (row 2.59: reminders carry the hosted link)", () => {
+  const system = (w: World) => authAs({ tenantID: w.tenantId, name: "Notifications" });
+  const none = { url: null, expiresAt: null };
+
+  it("mints a live link for the payer without revoking a staff link; nothing for anyone else", async () => {
+    const invoiceId = await openInvoice();
+    const staffToken = tokenOf(
+      (
+        await commerce.createInvoicePaymentLink(
+          { idempotencyKey: idem(), id: invoiceId },
+          { authData: A.finance },
+        )
+      ).url,
+    );
+    const r = await commerce.reminderPayLink(
+      { invoiceId, payerUserId: A.family.userID },
+      { authData: system(A) },
+    );
+    expect(r.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(Date.parse(r.expiresAt!)).toBeGreaterThan(Date.now());
+    const view = await commerce.payLinkView({ token: tokenOf(r.url!) });
+    expect(view.amountDue.amountMinor).toBe(18_900);
+    // The staff link stays live alongside it.
+    expect((await commerce.payLinkView({ token: staffToken })).amountDue.amountMinor).toBe(18_900);
+
+    // Not this payer's invoice, or another academy's system caller: nothing minted.
+    expect(
+      await commerce.reminderPayLink(
+        { invoiceId, payerUserId: A.family2.userID },
+        { authData: system(A) },
+      ),
+    ).toEqual(none);
+    expect(
+      await commerce.reminderPayLink(
+        { invoiceId, payerUserId: A.family.userID },
+        { authData: system(B) },
+      ),
+    ).toEqual(none);
+  });
+
+  it("a cancelled order's invoice gets no reminder link and its earlier one dies", async () => {
+    const { orderId, invoiceId } = await openOrder();
+    const r = await commerce.reminderPayLink(
+      { invoiceId, payerUserId: A.family.userID },
+      { authData: system(A) },
+    );
+    await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [orderId], to: "cancelled", note: "Raised in error" },
+      { authData: A.owner },
+    );
+    await expect(commerce.payLinkView({ token: tokenOf(r.url!) })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    expect(
+      await commerce.reminderPayLink(
+        { invoiceId, payerUserId: A.family.userID },
+        { authData: system(A) },
+      ),
+    ).toEqual(none);
   });
 });

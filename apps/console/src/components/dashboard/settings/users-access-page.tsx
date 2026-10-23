@@ -1,12 +1,13 @@
 import { isApiError, newIdempotencyKey, type AccessGrantView } from "@academorix/api";
 import {
   useAccessGrants,
+  useAdminStructure,
   useChangeAccessGrant,
   useGiveAccessGrant,
   useRevokeAccessGrant,
   useStaffInvites,
 } from "@academorix/api/react";
-import { avatarRoleForAny, type ScopeNode } from "@academorix/domain";
+import { avatarRoleForAny, roleAllowedFor, type ScopeNode } from "@academorix/domain";
 import {
   ACADEMORIX_CONDITIONS,
   ACADEMORIX_PERMISSIONS,
@@ -623,6 +624,8 @@ function GrantDrawer({
   const [idem] = useState(newIdempotencyKey);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const id = "iam-grant-form";
+  // The business type's roles only (row 2.49: a gym has no head coach); the server enforces it.
+  const businessType = useAdminStructure().data?.tenant.businessType ?? "academy";
 
   const fields: FormField<FormValues>[] = [
     {
@@ -630,7 +633,10 @@ function GrantDrawer({
       label: t("console.settings.users.role"),
       kind: "select",
       required: true,
-      options: STAFF_ROLE_KEYS.map((r) => ({ id: r, label: ACADEMORIX_ROLES[r].label })),
+      options: STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
+        id: r,
+        label: ACADEMORIX_ROLES[r].label,
+      })),
     },
     { name: "scope", label: t("console.settings.users.where"), kind: "scope", required: true },
     {

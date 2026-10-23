@@ -1,6 +1,6 @@
 import { type AdminTeamRow, type StaffInviteRole } from "@academorix/api";
-import { useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { useAdminStructure, useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
+import { roleAllowedFor, type Id } from "@academorix/domain";
 import { useMemo } from "react";
 
 import { notify } from "@/components/platform/notify";
@@ -32,8 +32,12 @@ const ROLE_IDS: readonly StaffInviteRole[] = ["coach", "head_coach", "front_desk
 const asRole = (v: string): StaffInviteRole | undefined => ROLE_IDS.find((r) => r === v);
 const coachRole = (v: string) => v === "coach" || v === "head_coach";
 
-function inviteFlow(coaches: boolean, t: Translate) {
-  const roles = ROLE_IDS.map((id) => ({ id, label: t(`console.staff.title.${id}`) }));
+function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
+  // The business type's roles only (row 2.49: a gym has no head coach); the server enforces it.
+  const roles = ROLE_IDS.filter((id) => roleAllowedFor(businessType, id)).map((id) => ({
+    id,
+    label: t(`console.staff.title.${id}`),
+  }));
   return defineCreateFlow<InviteValues, readonly AdminTeamRow[]>({
     id: coaches ? "m8.coach-invite" : "m8.staff-invite",
     // Access: `iam.grants.manage` (an invite gives a role) — `staff` has no write policy yet.
@@ -107,7 +111,8 @@ export function StaffInviteRoute({
   returnTo?: string;
 }) {
   const t = useT();
-  const flow = useMemo(() => inviteFlow(coaches, t), [coaches, t]);
+  const businessType = useAdminStructure().data?.tenant.businessType ?? "academy";
+  const flow = useMemo(() => inviteFlow(coaches, businessType, t), [coaches, businessType, t]);
   const teams = useAdminTeams();
   const invite = useCreateStaffInvite();
   return (

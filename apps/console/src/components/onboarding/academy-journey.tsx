@@ -39,6 +39,7 @@ import {
   onboardingTax,
   ONBOARDING_PAYMENT_METHODS,
   parseInviteEmails,
+  roleAllowedFor,
   SELF_SERVE_PLANS,
   SIGNUP_COUNTRIES,
   SIGNUP_COUNTRY_CURRENCY,
@@ -1395,6 +1396,7 @@ type InviteRole = "coach" | "head_coach" | "front_desk";
 function StaffStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const structure = useAdminStructure();
+  const businessType = structure.data?.tenant.businessType ?? "academy";
   const invite = useCreateStaffInvite();
   const teams = useMemo(
     () =>
@@ -1537,10 +1539,9 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <EnumCombobox
           label={t("console.onb.staff.role")}
-          options={(["coach", "head_coach", "front_desk"] as const).map((k) => ({
-            id: k,
-            label: t(`console.onb.staff.role.${k}`),
-          }))}
+          options={(["coach", "head_coach", "front_desk"] as const)
+            .filter((k) => roleAllowedFor(businessType, k))
+            .map((k) => ({ id: k, label: t(`console.onb.staff.role.${k}`) }))}
           value={role}
           onChange={(id) => {
             if (!id) return;

@@ -177,6 +177,22 @@ export function businessTypeOf(key: string): BusinessTypeConfig {
   return BUSINESS_TYPES[key as BusinessType] ?? BUSINESS_TYPES.academy;
 }
 
+/** Roles at least one business type grants; a role outside this set (dsl, viewer, guardian) is never type-gated. */
+const TYPED_ROLES: ReadonlySet<string> = new Set(
+  Object.values(BUSINESS_TYPES).flatMap((t) => t.defaultRoles),
+);
+
+/**
+ * Whether a tenant of this business type can be given `role` (decision D-1): a gym has no head
+ * coach or medical role. Roles no business type lists stay open. Presentation uses this to
+ * hide options; the server enforces it on invites and grants.
+ */
+export function roleAllowedFor(key: string, role: string): boolean {
+  return (
+    !TYPED_ROLES.has(role) || (businessTypeOf(key).defaultRoles as readonly string[]).includes(role)
+  );
+}
+
 /** A stored business type's wording; an unknown key reads as an academy. */
 export function businessTypeTerms(key: string): StructureTerminology {
   return businessTypeOf(key).terminology;

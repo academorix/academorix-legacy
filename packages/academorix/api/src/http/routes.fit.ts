@@ -333,6 +333,10 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
   myVerificationChecks:
     fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
+  verificationReviewCase:
+    fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
+  decideVerificationCase:
+    fits<Serves<Wire<"verification", "decideCase">, Out<"decideVerificationCase">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

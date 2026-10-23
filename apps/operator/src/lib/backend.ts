@@ -11,7 +11,7 @@ const base = `${window.location.origin}/api`;
 export const api = createHttpClient({
   baseURL: base,
   auth: { kind: "cookie" },
-  services: ["support"],
+  services: ["support", "verification"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

@@ -24,6 +24,7 @@ import { useApi } from "./api-context";
 
 export const commerceKeys = {
   wallet: ["commerce", "wallet"] as const,
+  entitlements: ["commerce", "entitlements"] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -99,6 +100,11 @@ function useCommerceWrite<K extends keyof AcademorixClient>(method: K) {
 export const useWallet = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.wallet, queryFn: () => api.wallet() });
+};
+/** Spec 058 E.23: each child's session units (allowance, lots, reservations, history). */
+export const useMyEntitlements = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.entitlements, queryFn: () => api.myEntitlements() });
 };
 export const useSavedPaymentMethods = () => {
   const api = useApi();

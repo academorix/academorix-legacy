@@ -145,6 +145,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/wallet",
     impl: (c) => () => wire(c.enc.commerce.wallet({})),
   },
+  myEntitlements: {
+    service: "commerce",
+    endpoint: "GET /commerce/entitlements",
+    impl: (c) => async () => wire((await c.enc.commerce.myEntitlements()).children),
+  },
   savedPaymentMethods: {
     service: "commerce",
     endpoint: "GET /commerce/payment-methods",

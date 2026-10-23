@@ -17780,6 +17780,8 @@ export namespace commerce {
         on: string
     }
 
+    export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
+
     export type ExtrasMode = "preauthorized" | "review" | "strict"
 
     /**
@@ -17818,6 +17820,8 @@ export namespace commerce {
         until: string
         reason: string
     }
+
+    export type GrantSource = "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception"
 
     export interface Idem {
         idempotencyKey: string
@@ -18942,6 +18946,7 @@ export namespace commerce {
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
             this.myCases = this.myCases.bind(this)
+            this.myEntitlements = this.myEntitlements.bind(this)
             this.myInvoices = this.myInvoices.bind(this)
             this.myMemberships = this.myMemberships.bind(this)
             this.myOrders = this.myOrders.bind(this)
@@ -19928,6 +19933,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/cases`)
             return await resp.json() as {
     cases: CaseOutWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/entitlements` — the caller's children's session units (spec 058 E.23).
+         */
+        public async myEntitlements(): Promise<{
+    children: entitlements.ChildEntitlementsWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/entitlements`)
+            return await resp.json() as {
+    children: entitlements.ChildEntitlementsWire[]
 }
         }
 
@@ -32136,6 +32154,97 @@ export namespace crm {
     export interface WithdrawOfferRequest {
         idempotencyKey: string
         reason: string
+    }
+}
+
+export namespace entitlements {
+    export interface ChildEntitlementsWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * Sum over this cycle's allowance lots; null when the child has no allowance today.
+         */
+        thisCycle: {
+            included: number
+            used: number
+            reserved: number
+            available: number
+            cycleEnd: string | null
+        } | null
+
+        /**
+         * Usable now across every live lot (allowance + packs + make-ups …).
+         */
+        available: number
+
+        reserved: number
+        lots: EntitlementLotWire[]
+        reservations: EntitlementReservationWire[]
+        history: EntitlementHistoryWire[]
+    }
+
+    export interface EntitlementHistoryWire {
+        id: string
+        kind: commerce.EntitlementTxnKind
+        at: string
+        /**
+         * Units moved by the txn (always ≥ 0; the kind says which way).
+         */
+        units: number
+
+        /**
+         * Signed change to the available balance (+ back to the family, − out of it).
+         */
+        availableChange: number
+
+        bookingId: string | null
+        sessionId: string | null
+    }
+
+    export interface EntitlementLotWire {
+        id: string
+        source: commerce.GrantSource
+        /**
+         * Units issued on the lot.
+         */
+        units: number
+
+        available: number
+        reserved: number
+        consumed: number
+        forfeited: number
+        expired: number
+        validFrom: string
+        /**
+         * Last usable day (inclusive); null = never expires.
+         */
+        expiresOn: string | null
+
+        cycleStart: string | null
+        cycleEnd: string | null
+        /**
+         * Past its expiry date, or expired by the sweeper.
+         */
+        isExpired: boolean
+
+        expiringSoon: boolean
+    }
+
+    export interface EntitlementReservationWire {
+        bookingId: string
+        sessionId: string
+        status: "held" | "reserved"
+        source: commerce.GrantSource | "payg"
+        units: number
+        /**
+         * PAYG only.
+         */
+        amount: commerce.Money | null
+
+        /**
+         * Cancel before this to get the units back; after it the late-cancel rule applies.
+         */
+        cancelDeadline: string
     }
 }
 

@@ -18,7 +18,9 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   `SUM`s, each txn sums to zero and no bucket but `issued` goes negative (deferred trigger at
   COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
   `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
-  quoted terms on a booking.
+  quoted terms on a booking. The family reads its children's units with `GET
+  /commerce/entitlements` (`entitlements/family.ts`, E.23: this cycle's allowance, lots, live
+  reservations with the cancel deadline, unit history), filtered on the caller as payer.
 - **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
   `session_pack` order line into a credit lot inside the payment's transaction
   (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts

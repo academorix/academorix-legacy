@@ -126,10 +126,13 @@ export async function finishSignIn(req: Request, url: URL, apiOrigin: string): P
 /** `/api/*`: forward to the API with this host's session as the bearer; no cookies either way. */
 export async function proxyApi(req: Request, url: URL, apiOrigin: string): Promise<Response> {
   // CSRF: a write must come from this host's own pages (SameSite=Lax already keeps the cookie
-  // off cross-site posts; this refuses a same-site attacker too).
+  // off cross-site posts; this refuses a same-site attacker too). A WebSocket handshake is a GET
+  // that carries the cookie, so it is checked too (the Origin header is dropped below).
   const origin = req.headers.get("origin");
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && origin && origin !== url.origin)
-    return new Response(null, { status: 403 });
+  const guarded =
+    !["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+    req.headers.get("upgrade")?.toLowerCase() === "websocket";
+  if (guarded && origin && origin !== url.origin) return new Response(null, { status: 403 });
   const headers = new Headers(req.headers);
   headers.delete("cookie");
   headers.delete("origin");

@@ -164,4 +164,12 @@ test("the API proxy refuses a write from another origin", async () => {
     headers: { origin: "https://evil.example.com", cookie: `${SESSION_COOKIE}=tok_1` },
   });
   assert.equal(res.status, 403);
+  const ws = await route("https://portal.example.com/api/presence/stream", {
+    headers: {
+      upgrade: "websocket",
+      origin: "https://evil.example.com",
+      cookie: `${SESSION_COOKIE}=tok_1`,
+    },
+  });
+  assert.equal(ws.status, 403);
 });

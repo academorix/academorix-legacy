@@ -193,6 +193,7 @@ export function StudioNav() {
   const links = [
     { to: "/studio", label: t("console.studio.kit.boardsAndPlans"), end: true },
     { to: "/development/drills", label: t("console.studio.kit.drillLibrary"), end: false },
+    { to: "/studio/event-map", label: t("console.studio.kit.eventMaps"), end: false },
   ];
   return (
     <nav aria-label={t("console.studio.kit.coachStudio")} className="flex flex-wrap gap-1">

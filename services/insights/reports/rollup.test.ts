@@ -15,7 +15,8 @@ describe("academyRollupFigures", () => {
   const A = newPublicId("tenant");
   const B = newPublicId("tenant");
   const payer = newPublicId("user");
-  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
   beforeAll(async () => {
     const orm = await getOrm();
@@ -89,7 +90,12 @@ describe("academyRollupFigures", () => {
       { currency: "AED" },
       { authData: authAs({ tenantID: B }) },
     );
-    expect(r).toEqual({ activeAthletes: 0, overdueInvoices: 0, overdueMinor: 0, collected30dMinor: 0 });
+    expect(r).toEqual({
+      activeAthletes: 0,
+      overdueInvoices: 0,
+      overdueMinor: 0,
+      collected30dMinor: 0,
+    });
   });
 
   it("refuses a malformed currency", async () => {

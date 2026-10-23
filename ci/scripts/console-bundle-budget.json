@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "initialGzip": 1373184,
   "totalGzip": 3686400,
-  "largestChunkGzip": 709120,
+  "largestChunkGzip": 712704,
   "history": [
     {
       "version": "0.0.1",
@@ -21,6 +21,12 @@
       "date": "2026-10-23",
       "initialGzip": 1373184,
       "note": "largestChunkGzip 691.5 -> 692.5 KiB (PR #700): the entry chunk carries the en catalogue; the messaging mention/typing/search and announcement-translation strings put it 0.2 KiB over. Initial and total budgets unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "initialGzip": 1373184,
+      "note": "largestChunkGzip 692.5 -> 696 KiB (integration/landing-2026-10-23): the entry chunk carries the en catalogue, and the PRs merged together add 1.9 KiB gzip of en strings (each fit alone); measured 695.2 KiB. Initial (1318.7 of 1341 KiB) and total budgets unchanged."
     }
   ]
 }

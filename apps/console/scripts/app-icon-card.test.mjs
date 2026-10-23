@@ -7,6 +7,6 @@ test("branding page embeds the app icon card", () => {
   const url = new URL("../src/components/dashboard/settings/branding-page.tsx", import.meta.url);
   assert.match(
     readFileSync(url, "utf8"),
-    /<FrameworkCards only=\{\["icon"\]\} page="appearance" scope="tenant" \/>/,
+    /<FrameworkCards groups=\{\["icon"\]\} page="appearance" scope="tenant" \/>/,
   );
 });

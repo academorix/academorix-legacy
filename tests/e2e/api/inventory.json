@@ -11535,7 +11535,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:950"
+   "source": "services/money/commerce/api-billing.ts:960"
   },
   {
    "service": "commerce",
@@ -11608,7 +11608,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:869"
+   "source": "services/money/commerce/api-billing.ts:879"
   },
   {
    "service": "commerce",
@@ -11690,7 +11690,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:824"
+   "source": "services/money/commerce/api-billing.ts:834"
   },
   {
    "service": "commerce",
@@ -11969,7 +11969,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:721"
+   "source": "services/money/commerce/api-billing.ts:725"
   },
   {
    "service": "commerce",
@@ -12284,7 +12284,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:756"
+   "source": "services/money/commerce/api-billing.ts:766"
   },
   {
    "service": "commerce",
@@ -18480,7 +18480,26 @@
    "tags": [],
    "pathParams": [],
    "idempotencyKey": false,
-   "fields": [],
+   "fields": [
+    {
+     "name": "q",
+     "wireName": "q",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "limit",
+     "wireName": "limit",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
    "response": {
     "type": "object",
     "properties": {
@@ -18548,7 +18567,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1074"
+   "source": "services/money/commerce/api-billing.ts:1087"
   },
   {
    "service": "commerce",
@@ -25223,7 +25242,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1008"
+   "source": "services/money/commerce/api-billing.ts:1018"
   },
   {
    "service": "commerce",

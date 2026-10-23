@@ -12,13 +12,14 @@ import {
   useAdminStructure,
   useAiSettings,
   useAssistantRun,
+  useBackgroundJobs,
   useBusinessEntities,
   useConnectStatus,
   useCreateBusinessEntity,
   useCreateStaffInvite,
   useLoadSampleData,
   useMySecurity,
-  useOnboardingSummary,
+  useSampleData,
   useSaveSettingsValues,
   useSetSportEnabled,
   useStartConnectOnboarding,
@@ -26,6 +27,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
   ACADEMY_PLANS,
@@ -1788,9 +1790,9 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
                 : !secured
                   ? t("console.onb.fees.connectNeedsSecurity")
                   : connect.data?.state === "onboarding" || connect.data?.state === "restricted"
-                    ? t("console.onb.fees.connectInProgress", {
+                    ? `${t("console.onb.fees.connectInProgress", {
                         due: connect.data.currentlyDue.length,
-                      })
+                      })} ${t("console.onb.fees.connectLater")}`
                     : t("console.onb.fees.connectHint")}
             </Alert.Description>
             {connectError ? (
@@ -1852,10 +1854,24 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
           </InfoTip>
         </h2>
         {hasEntity ? (
-          <p className="type-small flex items-center gap-1.5">
-            <Check aria-hidden className="size-4 text-success" />
-            {t("console.onb.fees.entityExists", { name: entities.data?.[0]?.legalName ?? "" })}
-          </p>
+          <div className="space-y-1">
+            <p className="type-small flex items-center gap-1.5">
+              <Check aria-hidden className="size-4 text-success" />
+              {t("console.onb.fees.entityExists", { name: entities.data?.[0]?.legalName ?? "" })}
+            </p>
+            {registrable ? (
+              <p className="type-small text-muted">
+                {entities.data?.[0]?.vatNumber
+                  ? t("console.onb.fees.vatSummaryRegistered", {
+                      number: entities.data[0].vatNumber,
+                    })
+                  : t(`console.onb.fees.vatSummary.${vatStatus}`)}
+              </p>
+            ) : null}
+            <Link className="type-small text-accent underline" to="/settings/invoicing">
+              {t("console.onb.fees.entityEdit")}
+            </Link>
+          </div>
         ) : (
           <>
             <TextField
@@ -1901,7 +1917,9 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
             ) : null}
             {registrable && vatStatus !== "registered" ? (
               <Chip size="sm" variant="soft">
-                {t("console.onb.fees.vatLater")}
+                {vatStatus === "exempt"
+                  ? t("console.onb.fees.vatExempt")
+                  : t("console.onb.fees.vatLater")}
               </Chip>
             ) : null}
           </>
@@ -1993,6 +2011,76 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
   );
 }
 
+/** Sample load after SLOW_MS still running: say so (the server fails a silent load itself). */
+const SLOW_MS = 5 * 60_000;
+const SAMPLE_STEPS = ["structure", "plan", "coach", "squads", "athletes", "sessions"] as const;
+
+/**
+ * The finish page's sample-data line, read from the load's background job (rows 20.3 / 20.14):
+ * a real progress bar while it runs, "ready" when done, and the reason with a Retry when it
+ * failed — never an endless spinner. Nothing shows when no sample was asked for.
+ */
+function SampleFinishStatus() {
+  const { t } = useI18n();
+  const sample = useSampleData();
+  const load = useLoadSampleData();
+  const loading = sample.data?.status === "loading";
+  const jobs = useBackgroundJobs(loading);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return setSlow(false);
+    const h = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(h);
+  }, [loading]);
+  const s = sample.data;
+  if (!s || s.status === "none" || s.status === "removed") return null;
+  if (loading) {
+    const job = jobs.data?.items.find((j) => j.kind === "sample_data" && j.status === "running");
+    const step = SAMPLE_STEPS.find((x) => x === job?.step) ?? null;
+    return (
+      <div className="space-y-1" role="status">
+        {job ? (
+          <JobProgress job={{ ...job, label: t("console.onb.finish.sampleLoading") }} />
+        ) : (
+          <ProgressBar isIndeterminate aria-label={t("console.onb.finish.sampleLoading")}>
+            <Label className="type-small">{t("console.onb.finish.sampleLoading")}</Label>
+            <ProgressBar.Track>
+              <ProgressBar.Fill />
+            </ProgressBar.Track>
+          </ProgressBar>
+        )}
+        {step ? (
+          <p className="type-small text-muted">{t(`console.onb.finish.sampleStep.${step}`)}</p>
+        ) : null}
+        {slow ? (
+          <p className="type-small text-muted">{t("console.onb.finish.sampleSlow")}</p>
+        ) : null}
+      </div>
+    );
+  }
+  if (s.status === "failed")
+    return (
+      <div className="space-y-2" role="alert">
+        <p className="type-small text-danger">{t("console.onb.finish.sampleFailed")}</p>
+        {s.error ? <p className="type-small text-muted">{s.error}</p> : null}
+        <Button
+          isPending={load.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={() => load.mutate({ size: s.size ?? "minimal" })}
+        >
+          {t("console.onb.finish.sampleRetry")}
+        </Button>
+      </div>
+    );
+  return (
+    <p className="type-small flex items-center gap-2" role="status">
+      <Check aria-hidden className="size-4 text-success" />
+      {t("console.onb.finish.sampleReady")}
+    </p>
+  );
+}
+
 // --- finish page (row 20.8) -------------------------------------------------------------------
 
 function AcademyFinish({ j }: { j: UseJourney }) {
@@ -2038,14 +2126,7 @@ function AcademyFinish({ j }: { j: UseJourney }) {
               </li>
             ))}
           </ul>
-          {sample?.status === "loading" ? (
-            <ProgressBar isIndeterminate aria-label={t("console.onb.finish.sampleLoading")}>
-              <Label className="type-small">{t("console.onb.finish.sampleLoading")}</Label>
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
-          ) : null}
+          <SampleFinishStatus />
           <SampleSummary sample={sample} />
         </section>
         <section aria-labelledby="onb-next" className="space-y-2">

@@ -78,6 +78,11 @@ export const useBackgroundJobs = (enabled = true) => {
   }, [items, qc]);
   return q;
 };
+/** One job by id (#26): its row from the shared jobs poll; undefined until the list has it. */
+export const useJob = (jobId: string | null) => {
+  const q = useBackgroundJobs(jobId !== null);
+  return { ...q, job: jobId ? q.data?.items.find((j) => j.id === jobId) : undefined };
+};
 export const useNotificationPreferences = () => {
   const api = useApi();
   return useQuery({

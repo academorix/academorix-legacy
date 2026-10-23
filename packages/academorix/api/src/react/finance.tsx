@@ -11,6 +11,8 @@ import type {
   ArchiveStaffFileEntryInput,
   ExpenseQuery,
   FinanceOverviewInput,
+  LedgerExportInput,
+  SaveBudgetInput,
   PayrollExportFormat,
   SavePayProfileInput,
   SaveRecurringExpenseInput,
@@ -40,6 +42,7 @@ export const financeKeys = {
   runs: ["finance", "runs"] as const,
   run: (id: string) => ["finance", "run", id] as const,
   overview: (q: FinanceOverviewInput) => ["finance", "overview", q] as const,
+  budgets: (period?: string) => ["finance", "budgets", period ?? "all"] as const,
   staffFile: (staffId: string) => ["finance", "staff-file", staffId] as const,
 };
 
@@ -112,6 +115,29 @@ export const useFinanceOverview = (q: FinanceOverviewInput, enabled = true) => {
     queryFn: () => api.financeOverview(q),
     enabled,
   });
+};
+
+export const useBudgets = (period?: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.budgets(period),
+    queryFn: () => api.budgets(period ? { period } : {}),
+    enabled,
+  });
+};
+
+/** Saving a budget refreshes the overview's budget-vs-actual (everything under "finance"). */
+export const useSaveBudget = () => {
+  const api = useApi();
+  return useFinanceMutation((input: Omit<SaveBudgetInput, "idempotencyKey">) =>
+    api.saveBudget(withKey(input)),
+  );
+};
+
+/** A read (GET, audited server-side) — a mutation only so it runs on press, not on mount. */
+export const useExportLedgerJournal = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (input: LedgerExportInput) => api.exportLedgerJournal(input) });
 };
 
 export const useSubmitExpense = () => {

@@ -64,7 +64,11 @@ export default function FamilyChecklistScreen() {
       <QueryState query={consents}>
         {(c) => {
           if (!ready || !medical.data || !docs.data)
-            return <QueryPending query={guardian ? [family, medical, docs, pickup] : [family, medical, docs]} />;
+            return (
+              <QueryPending
+                query={guardian ? [family, medical, docs, pickup] : [family, medical, docs]}
+              />
+            );
           const first = c.athleteName.split(" ")[0] ?? c.athleteName;
           const items = familyChecklist({
             audience: guardian ? "guardian" : "athlete_self",

@@ -80,7 +80,8 @@ export default function RequestPlace() {
   }, [options.data, family.data, sportKey, t]);
   const fields = definition.fieldsFor(ctx);
 
-  if (options.isPending || family.isPending) return <QueryPending query={[options, family]} rows={4} />;
+  if (options.isPending || family.isPending)
+    return <QueryPending query={[options, family]} rows={4} />;
 
   const send = form.handleSubmit(async (draft) => {
     setServerError(null);

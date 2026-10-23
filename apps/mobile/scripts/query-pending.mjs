@@ -15,6 +15,9 @@ export const bareSkeletonLines = (source) =>
 /** `path:line` offenders among `files` ({ [relativePath]: source }), sorted. */
 export const findBareSkeletons = (files) =>
   Object.entries(files)
-    .filter(([rel]) => rel.endsWith(".tsx") && !rel.includes(".test.") && rel !== "components/ui/screen.tsx")
+    .filter(
+      ([rel]) =>
+        rel.endsWith(".tsx") && !rel.includes(".test.") && rel !== "components/ui/screen.tsx",
+    )
     .flatMap(([rel, src]) => bareSkeletonLines(src).map((l) => `${rel}:${l}`))
     .sort();

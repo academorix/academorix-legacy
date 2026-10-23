@@ -240,9 +240,11 @@ function SportListItem({
             })
           }
         >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
         </Switch>
       ) : (
         <EnabledChip enabled={row.enabled} />

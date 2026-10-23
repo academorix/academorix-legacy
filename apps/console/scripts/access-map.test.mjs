@@ -209,7 +209,6 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | users                   | /settings/users                        | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | structure               | /settings/structure                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | plan                    | /settings/plan                         | ✓     | ·     | ·          | ·     | ·       | ·       |
-| settings | billing                 | /settings/billing                      | ✓     | ·     | ·          | ·     | ·       | ·       |
 | settings | domains                 | /settings/domains                      | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | security                | /settings/security                     | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | settings | sales-billing           | /settings/sales-billing                | ✓     | ✓     | ·          | ·     | ·       | ·       |

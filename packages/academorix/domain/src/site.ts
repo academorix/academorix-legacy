@@ -119,6 +119,64 @@ export function emptySite(academyName: string, defaultLocale: SiteLocale = "en")
   };
 }
 
+// ─── policy pages (row 15.23): the academy's own privacy, terms, refund and safeguarding text ───
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SitePolicyKind = "privacy" | "terms" | "refunds" | "safeguarding";
+export const SITE_POLICY_KINDS = [
+  "privacy",
+  "terms",
+  "refunds",
+  "safeguarding",
+] as const satisfies readonly SitePolicyKind[];
+
+/** Each policy lives at one well-known path, so footers and enrolment can link to it. */
+export const SITE_POLICY_PATHS: Record<SitePolicyKind, string> = {
+  privacy: "/privacy",
+  terms: "/terms",
+  refunds: "/refunds",
+  safeguarding: "/safeguarding",
+};
+
+/** Starter page titles in every site language (the academy can rename them). */
+export const SITE_POLICY_TITLES: Record<SitePolicyKind, SiteText> = {
+  privacy: { en: "Privacy policy", ar: "سياسة الخصوصية", ru: "Политика конфиденциальности" },
+  terms: { en: "Terms and conditions", ar: "الشروط والأحكام", ru: "Условия и положения" },
+  refunds: { en: "Refund policy", ar: "سياسة الاسترداد", ru: "Политика возврата" },
+  safeguarding: {
+    en: "Safeguarding policy",
+    ar: "سياسة حماية الأطفال",
+    ru: "Политика защиты детей",
+  },
+};
+
+/** The policy pages `doc` has, in `SITE_POLICY_KINDS` order. */
+export function sitePolicies(doc: SiteDocument): { kind: SitePolicyKind; page: SitePage }[] {
+  return SITE_POLICY_KINDS.flatMap((kind) => {
+    const page = doc.pages.find((p) => p.path === SITE_POLICY_PATHS[kind]);
+    return page ? [{ kind, page }] : [];
+  });
+}
+
+/**
+ * `doc` with the `kind` policy page added: a titled page with one empty text section (validation
+ * asks for the text before save) and a footer link when the footer has room. Null when that page
+ * already exists or the page limit is reached.
+ */
+export function addPolicyPage(doc: SiteDocument, kind: SitePolicyKind): SiteDocument | null {
+  const path = SITE_POLICY_PATHS[kind];
+  const taken = doc.pages.some((p) => p.path === path);
+  if (taken || doc.pages.length >= SITE_LIMITS.pages) return null;
+  const title = { ...SITE_POLICY_TITLES[kind] };
+  const footer = doc.menus.footer;
+  const link = footer.length < SITE_LIMITS.menuLinks && !footer.some((l) => l.href === path);
+  return {
+    ...doc,
+    menus: { ...doc.menus, footer: link ? [...footer, { label: title, href: path }] : footer },
+    pages: [...doc.pages, { path, title, sections: [{ kind: "text", body: {} }] }],
+  };
+}
+
 const PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
 const EXTERNAL = /^(https:\/\/[^\s<>"']+|mailto:[^\s<>"']+|tel:\+?[0-9 ()-]{3,20})$/i;
 

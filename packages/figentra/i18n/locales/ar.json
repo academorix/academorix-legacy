@@ -16605,5 +16605,10 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "console.settings.website.addPolicy": "إضافة صفحة سياسة",
+  "console.settings.website.policy.privacy": "سياسة الخصوصية",
+  "console.settings.website.policy.terms": "الشروط والأحكام",
+  "console.settings.website.policy.refunds": "سياسة الاسترداد",
+  "console.settings.website.policy.safeguarding": "سياسة حماية الأطفال"
 }

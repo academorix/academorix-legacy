@@ -16605,5 +16605,10 @@
   "console.ops.notifications.announce.translation.partialError": "Заполните оба поля во вкладке {locale} или очистите их.",
   "console.ops.notifications.announce.review.translations": "Переводы",
   "console.ops.notifications.announce.review.translationsIncluded": "Включены: {locales}",
-  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию"
+  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию",
+  "console.settings.website.addPolicy": "Добавить страницу политики",
+  "console.settings.website.policy.privacy": "Политика конфиденциальности",
+  "console.settings.website.policy.terms": "Условия и положения",
+  "console.settings.website.policy.refunds": "Политика возврата",
+  "console.settings.website.policy.safeguarding": "Политика защиты детей"
 }

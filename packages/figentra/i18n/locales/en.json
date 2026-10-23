@@ -16605,5 +16605,10 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "console.settings.website.addPolicy": "Add policy page",
+  "console.settings.website.policy.privacy": "Privacy policy",
+  "console.settings.website.policy.terms": "Terms and conditions",
+  "console.settings.website.policy.refunds": "Refund policy",
+  "console.settings.website.policy.safeguarding": "Safeguarding policy"
 }

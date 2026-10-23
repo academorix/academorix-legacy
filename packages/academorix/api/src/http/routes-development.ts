@@ -283,6 +283,14 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
       return wire(c.enc.development.setCardPhoto(athleteId, rest));
     },
   },
+  createCardAvatar: {
+    service: "development",
+    endpoint: "PUT /development/athletes/:athleteId/card-avatar",
+    impl: (c) => (i) => {
+      const { athleteId, ...rest } = i;
+      return wire(c.enc.development.createCardAvatar(athleteId, rest));
+    },
+  },
 
   // --- coach notes ---------------------------------------------------------------------------
   athleteNotes: {

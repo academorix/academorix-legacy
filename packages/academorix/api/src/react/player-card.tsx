@@ -1,8 +1,11 @@
 import type { CardSettings, Id, SpecialCardKind, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
+import { portraitWithAvatar, type PlayerCardExtras } from "../player-card";
 import { useApi } from "./api-context";
+import { useFileDownloadUrl } from "./files";
 
 /*
  * Player card hooks: academy card settings (console), and per athlete the server-decided
@@ -65,4 +68,31 @@ export const useSetCardPhoto = () => {
     }) => api.setCardPhoto({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSuccess: (extras) => qc.setQueryData(playerCardKeys.extras(extras.athleteId), extras),
   });
+};
+
+/**
+ * Make (or remake) the stylised avatar from a clean `card_photo` the caller uploaded
+ * (`useFileUpload`). The extras refetch so the card picks up the new render.
+ */
+export const useCreateCardAvatar = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { athleteId: Id<"athlete">; photoFileId: Id<"file"> }) =>
+      api.createCardAvatar(withIdempotencyKey(input)),
+    onSettled: (_d, _e, input) =>
+      qc.invalidateQueries({ queryKey: playerCardKeys.extras(input.athleteId) }),
+  });
+};
+
+/**
+ * The card's portrait with the avatar's render signed in (a short-lived URL, refreshed by
+ * `useFileDownloadUrl`). While the render is unsigned (loading, still scanning) the server's
+ * portrait stands.
+ */
+export const useCardPortrait = (
+  x: Pick<PlayerCardExtras, "portrait" | "photoConsent" | "avatarFileId"> | undefined,
+) => {
+  const render = useFileDownloadUrl(x?.photoConsent ? x.avatarFileId : null);
+  return x ? portraitWithAvatar(x, render.data?.url) : undefined;
 };

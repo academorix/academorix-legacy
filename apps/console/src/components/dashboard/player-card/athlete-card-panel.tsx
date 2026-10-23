@@ -1,10 +1,12 @@
 import { useT } from "@/lib/i18n";
 import type { AdminAthleteDetail } from "@academorix/api";
+import { useCardPortrait, usePlayerCardExtras } from "@academorix/api/react";
 import { buildPlayerCard, cardHistory, type AttributeValues } from "@academorix/domain";
 import { useMemo } from "react";
 
 import { AssessmentEntry } from "./assessment-entry";
 import { AttributeRadar } from "./attribute-radar";
+import { CardAvatarControl } from "./card-avatar";
 import { PlayerCardPreview } from "./player-card-preview";
 
 type AdminEnrollment = AdminAthleteDetail["enrollments"][number];
@@ -30,6 +32,10 @@ export function AthleteCardPanel({
   suggested?: AttributeValues;
 }) {
   const t = useT();
+  // The stylised avatar (row 12.25), consent applied by the server, replaces the photo on the card.
+  const extras = usePlayerCardExtras(detail.athlete.id);
+  const portrait = useCardPortrait(extras.data);
+  const photoUrl = portrait?.kind === "avatar" ? portrait.uri : detail.athlete.photoUrl;
   const athlete = { firstName: detail.athlete.firstName, lastName: detail.athlete.lastName };
   const history = useMemo(
     () =>
@@ -68,19 +74,25 @@ export function AthleteCardPanel({
       {canAssess ? (
         <AssessmentEntry
           athlete={athlete}
-          photoUrl={detail.athlete.photoUrl}
+          photoUrl={photoUrl}
           canAssess
           enrollment={enrollment}
           suggested={suggested}
         />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <PlayerCardPreview card={card} photoUrl={detail.athlete.photoUrl} />
+          <PlayerCardPreview card={card} photoUrl={photoUrl} />
           <div className="min-w-64 flex-1">
             <AttributeRadar card={card} />
           </div>
         </div>
       )}
+      {extras.data?.can.makeAvatar ? (
+        <CardAvatarControl
+          name={`${detail.athlete.firstName} ${detail.athlete.lastName}`}
+          x={extras.data}
+        />
+      ) : null}
       {history.length > 1 ? (
         <ol
           aria-label={t("mobile.playerCard.history")}

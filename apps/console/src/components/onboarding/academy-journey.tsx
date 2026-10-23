@@ -134,6 +134,7 @@ import { landingUrl } from "@/lib/landing";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
+import { branchRows } from "./branch-rows";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import {
@@ -1052,6 +1053,12 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
       list(a, "branches") ??
       (mainBranch ? [mainBranch.name] : [t("console.onb.structure.mainBranch")]),
   );
+  // One city per branch row (the domain requires one); a new row starts with the first row's.
+  const [cities, setCities] = useState<string[]>(() => {
+    const saved = list(a, "cities");
+    return branches.map((_, i) => saved?.[i] ?? (i === 0 ? (mainBranch?.city ?? "") : ""));
+  });
+  const [cityMissing, setCityMissing] = useState<number[]>([]);
   const [seasonName, setSeasonName] = useState(str(a, "seasonName") ?? season0.name);
   const [ages, setAges] = useState<Record<string, string[]>>(() => {
     const raw = str(a, "ages");
@@ -1062,9 +1069,15 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
   const overLimit = maxBranches !== null && branches.length > maxBranches;
 
   const answers = (
-    over: Partial<{ branches: string[]; seasonName: string; ages: Record<string, string[]> }>,
+    over: Partial<{
+      branches: string[];
+      cities: string[];
+      seasonName: string;
+      ages: Record<string, string[]>;
+    }>,
   ): Answers => ({
     branches: over.branches ?? branches,
+    cities: over.cities ?? cities,
     seasonName: over.seasonName ?? seasonName,
     ages: JSON.stringify(over.ages ?? ages),
   });
@@ -1073,6 +1086,13 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
     const next = branches.map((b, j) => (j === i ? v : b));
     setBranches(next);
     ctx.setAnswers(answers({ branches: next }));
+  }
+
+  function setCity(i: number, v: string) {
+    const next = cities.map((c, j) => (j === i ? v : c));
+    setCities(next);
+    setCityMissing((m) => m.filter((j) => j !== i));
+    ctx.setAnswers(answers({ cities: next }));
   }
 
   function toggleAge(s: SportKey, g: string) {
@@ -1087,6 +1107,8 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
     const nextBranches = d.branches.length
       ? d.branches.slice(0, maxBranches ?? undefined)
       : branches;
+    const nextCities = nextBranches.map((_, i) => cities[i] ?? cities[0] ?? "");
+    setCities(nextCities);
     const nextSeason = d.seasonName ?? seasonName;
     const nextAges = d.sports.length
       ? Object.fromEntries(
@@ -1096,7 +1118,14 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
     setBranches(nextBranches);
     setSeasonName(nextSeason);
     setAges(nextAges);
-    ctx.setAnswers(answers({ branches: nextBranches, seasonName: nextSeason, ages: nextAges }));
+    ctx.setAnswers(
+      answers({
+        branches: nextBranches,
+        cities: nextCities,
+        seasonName: nextSeason,
+        ages: nextAges,
+      }),
+    );
   }
 
   async function draftFromDescription() {
@@ -1116,22 +1145,23 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
 
   async function apply() {
     if (!org || !region) throw new Error(t("console.onb.structure.notReady"));
-    const names = branches
-      .map((b) => b.trim())
-      .filter(Boolean)
-      .slice(0, maxBranches ?? undefined);
+    const { rows, missing } = branchRows(branches, cities, maxBranches);
+    const names = rows.map((r) => r.name);
+    setCityMissing(missing);
+    if (missing.length)
+      throw Object.assign(new Error(t("console.onb.structure.cityRequired")), { name: "CityRequired" });
     const scopes: string[] = [];
-    for (const [i, name] of names.entries()) {
+    for (const [i, { name, city }] of rows.entries()) {
       const existing = org.branches.find((b, j) => (i === 0 ? j === 0 : b.branch.name === name));
       if (existing) {
-        if (existing.branch.name !== name)
+        if (existing.branch.name !== name || existing.branch.city !== city)
           await upsertBranch.mutateAsync({
             scopeId: existing.branch.scopeId,
             organizationScopeId: existing.branch.organizationScopeId,
             regionId: existing.branch.regionId,
             name,
             address: existing.branch.address,
-            city: existing.branch.city,
+            city,
             sports: enabledSports,
             capacity: existing.branch.capacity,
             facilities: existing.branch.facilities,
@@ -1145,7 +1175,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
         regionId: region.id,
         name,
         address: "",
-        city: "",
+        city,
         sports: enabledSports,
         capacity: null,
         facilities: [],
@@ -1212,6 +1242,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
         try {
           await apply();
         } catch (e) {
+          if (e instanceof Error && e.name === "CityRequired") throw e;
           throw new Error(errorText(e, t("console.onb.error")), { cause: e });
         }
       }}
@@ -1266,12 +1297,24 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
             </h2>
             <ul className="space-y-2">
               {branches.map((b, i) => (
-                <li key={i} className="flex items-end gap-2">
+                <li key={i} className="flex items-start gap-2">
                   <TextField className="flex-1" value={b} onChange={(v) => setBranch(i, v)}>
                     <Label className="sr-only">
                       {t("console.onb.structure.branchName", { n: i + 1 })}
                     </Label>
                     <Input />
+                  </TextField>
+                  <TextField
+                    className="w-40"
+                    isInvalid={cityMissing.includes(i)}
+                    value={cities[i] ?? ""}
+                    onChange={(v) => setCity(i, v)}
+                  >
+                    <Label className="sr-only">
+                      {t("console.onb.structure.branchCity", { n: i + 1 })}
+                    </Label>
+                    <Input placeholder={t("console.onb.structure.cityPlaceholder")} />
+                    <FieldError>{t("console.onb.structure.cityRequired")}</FieldError>
                   </TextField>
                   {i > 0 ? (
                     <Button
@@ -1282,8 +1325,11 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
                       variant="ghost"
                       onPress={() => {
                         const next = branches.filter((_, j) => j !== i);
+                        const nextCities = cities.filter((_, j) => j !== i);
                         setBranches(next);
-                        ctx.setAnswers(answers({ branches: next }));
+                        setCities(nextCities);
+                        setCityMissing([]);
+                        ctx.setAnswers(answers({ branches: next, cities: nextCities }));
                       }}
                     >
                       <TrashBin aria-hidden className="size-4" />
@@ -1299,8 +1345,10 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
                 variant="secondary"
                 onPress={() => {
                   const next = [...branches, ""];
+                  const nextCities = [...cities, cities[0] ?? ""];
                   setBranches(next);
-                  ctx.setAnswers(answers({ branches: next }));
+                  setCities(nextCities);
+                  ctx.setAnswers(answers({ branches: next, cities: nextCities }));
                 }}
               >
                 <Plus aria-hidden className="size-4" />

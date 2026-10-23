@@ -294,6 +294,15 @@
           }
         ]
       }
+    },
+    {
+      "method": "GET",
+      "path": "/messages/search",
+      "status": 200,
+      "body": {
+        "nextCursor": null,
+        "items": []
+      }
     }
   ]
 }

@@ -24907,6 +24907,10 @@ export namespace notifications {
         channels: string[]
         title: string
         body: string
+        translations?: { [key: string]: {
+            title: string
+            body: string
+        } }
         pinned?: boolean
         sendAt: string | null
         idempotencyKey: string
@@ -25657,12 +25661,13 @@ export namespace notifications {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                audience: params.audience,
-                body:     params.body,
-                channels: params.channels,
-                pinned:   params.pinned,
-                sendAt:   params.sendAt,
-                title:    params.title,
+                audience:     params.audience,
+                body:         params.body,
+                channels:     params.channels,
+                pinned:       params.pinned,
+                sendAt:       params.sendAt,
+                title:        params.title,
+                translations: params.translations,
             }
 
             // Now make the actual call to the API
@@ -32849,6 +32854,28 @@ export namespace src {
     }
 
     /**
+     * A closed block schema for email templates. Spelled out (not `typeof …[number]`): Encore's
+     * schema parser reads wire types.
+     */
+    export type EmailBlock = {
+        t: "heading"
+        text: string
+    } | {
+        t: "text"
+        text: string
+    } | {
+        t: "button"
+        label: string
+        url: string
+    } | {
+        t: "image"
+        url: string
+        alt: string
+    } | {
+        t: "divider"
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string
@@ -32903,6 +32930,10 @@ export namespace src {
         subject?: string | null
         title?: string | null
         body: string
+        /**
+         * Structured blocks (email channel only).
+         */
+        blocks?: EmailBlock[]
     }
 
     /**

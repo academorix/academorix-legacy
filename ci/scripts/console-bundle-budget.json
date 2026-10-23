@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "initialGzip": 1373184,
   "totalGzip": 3686400,
-  "largestChunkGzip": 708083,
+  "largestChunkGzip": 709120,
   "history": [
     {
       "version": "0.0.1",
@@ -15,6 +15,12 @@
       "date": "2026-10-19",
       "totalGzip": 3686400,
       "note": "Total (lazy chunks) raised 3455 -> 3600 KiB: the 2026-10-19 staging build measured 3512.9 KiB after the v1.0 merges and failed the deploy. Initial budget unchanged (1272.8 of 1341 KiB). Follow-up: find the growth in the lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "initialGzip": 1373184,
+      "note": "largestChunkGzip 691.5 -> 692.5 KiB (PR #700): the entry chunk carries the en catalogue; the messaging mention/typing/search and announcement-translation strings put it 0.2 KiB over. Initial and total budgets unchanged."
     }
   ]
 }

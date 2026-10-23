@@ -11,9 +11,11 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  validateBlocks,
   withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
+  type EmailBlock,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
@@ -348,6 +350,38 @@ export async function emailRecipient(
   };
 }
 
+/** The language for one user of this academy, by the same order as `emailRecipient`. */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<EmailLocale> {
+  const as = { authData: system(tenantId) };
+  const guardian = await people
+    .contactLanguages({ userIds: [userId] }, as)
+    .then((r) => r.languages[0]?.language ?? null)
+    .catch(() => null);
+  const account = guardian
+    ? null
+    : await identity
+        .contacts({ userIds: [userId] }, as)
+        .then((r) => r.contacts[0]?.locale ?? null)
+        .catch(() => null);
+  return emailLocale(guardian ?? account ?? academy.defaultLocale);
+}
+
+/** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */
+export function campaignBlocks(raw: unknown): EmailBlock[] | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const blocks: unknown = JSON.parse(raw);
+    if (!Array.isArray(blocks) || !blocks.length) return null;
+    return validateBlocks(blocks as EmailBlock[]).length ? null : (blocks as EmailBlock[]);
+  } catch {
+    return null;
+  }
+}
+
 function money(data: Record<string, unknown>) {
   const amount = Number(data.amountMinor ?? 0);
   const currency = String(data.currency ?? "AED");
@@ -595,6 +629,7 @@ export async function emailFor(
         ...frame,
         subject: n.title,
         body: n.body,
+        blocks: campaignBlocks(d.blocks),
         cta: str(d.url)
           ? {
               label:

@@ -1,5 +1,5 @@
-import type { ThreadSummary } from "@academorix/api";
-import { useMessageInbox } from "@academorix/api/react";
+import type { MessageSearchResult, ThreadSummary } from "@academorix/api";
+import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { Segment } from "heroui-native-pro";
@@ -27,6 +27,8 @@ export default function MessagesInbox() {
   const [folder, setFolder] = useState<"all" | "unread">("all");
   const [query, setQuery] = useState("");
   const inbox = useMessageInbox({ folder });
+  // The header search filters loaded threads by subject / member, and (2+ letters) finds messages.
+  const search = useMessageSearch(query, { enabled: query.trim().length >= 2 });
   const canCompose = inbox.data?.canCompose ?? false;
   const unreadLabel = inbox.data?.unread
     ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
@@ -116,6 +118,18 @@ export default function MessagesInbox() {
             );
           }}
         </QueryState>
+        {query.trim().length >= 2 && search.data?.items.length ? (
+          <View className="gap-2">
+            <Text className="px-1 font-body-semibold text-sm text-muted">
+              {tr("mobile.messages.inMessages")}
+            </Text>
+            <View className="overflow-hidden rounded-md border border-border bg-surface">
+              {search.data.items.map((hit, i) => (
+                <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
+              ))}
+            </View>
+          </View>
+        ) : null}
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">
@@ -187,6 +201,30 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
           <Pill label={tr("mobile.messages.guardianCopied")} tone="info" icon={ShieldCheck} />
         ) : null}
       </View>
+    </PressableFeedback>
+  );
+}
+
+function HitRow({ hit, first }: { hit: MessageSearchResult; first: boolean }) {
+  const { t: tr } = useI18n();
+  return (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={tr("mobile.messages.searchHit", {
+        sender: hit.senderName,
+        snippet: hit.snippet,
+      })}
+      onPress={() => router.push(`/messages/${hit.threadId}`)}
+      className={`gap-1 px-4 py-3 ${first ? "" : "border-t border-border"}`}
+    >
+      <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+        {hit.subject}
+      </Text>
+      <Text numberOfLines={1} className="font-body text-xs text-muted">
+        {tr("mobile.messages.senderPrefix", { name: hit.senderName })}
+        {hit.snippet}
+      </Text>
+      <Text className="font-body text-xs text-muted">{relativeFromNow(hit.sentAt)}</Text>
     </PressableFeedback>
   );
 }

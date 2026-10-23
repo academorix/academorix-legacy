@@ -70,9 +70,9 @@
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
-| `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately | messages | ReportMessage, SendMessage |
+| `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately, ThreadTyping | messages | ReportMessage, SendMessage |
 | `/messages/new` | MessageContacts, MessageInbox, StartThread, ThreadPreview | messages | SendBroadcast |
-| `/messages` | MessageInbox | messages | — |
+| `/messages` | MessageInbox, MessageSearch | messages | — |
 | `/my-role/[id]` | MyRole | studio | — |
 | `/my-role` | MyRoles | studio | — |
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |

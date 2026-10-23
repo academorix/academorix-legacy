@@ -33,6 +33,29 @@ export const OPS_SCENARIOS: readonly Scenario[] = [
     },
   },
   {
+    name: "owner-announcement-translated",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const r = await api.sendAnnouncement({
+        idempotencyKey: "test-translated-announcement",
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Training update",
+        body: "Training is moved indoors.",
+        translations: {
+          ar: { title: "تحديث التدريب", body: "تم نقل التدريب إلى الداخل." },
+          ru: { title: "Обновление тренировки", body: "Тренировка перенесена в помещение." },
+        },
+        sendAt: null,
+      });
+      return {
+        sendAnnouncement: r,
+        announcements: await api.announcements(),
+      };
+    },
+  },
+  {
     name: "owner-safety",
     persona: "owner",
     async run(api) {

@@ -3,6 +3,7 @@ import {
   emptyResults,
   nextAllowedSendAt,
   personalise,
+  personaliseBlocks,
   preferenceLine,
   sendTimes,
   smsOptOutLine,
@@ -11,6 +12,7 @@ import {
   type CampaignResults,
   type CampaignSchedule,
   type CampaignState,
+  type EmailBlock,
   type MarketingChannel,
   type MarketingContent,
   type MarketingLocale,
@@ -226,6 +228,8 @@ export async function resultsFor(
 export interface Rendered {
   title: string;
   body: string;
+  /** Email only: the copy's structured blocks, personalised (null = plain body). */
+  blocks: EmailBlock[] | null;
 }
 
 /**
@@ -248,7 +252,9 @@ export function renderFor(
   let body = personalise(copy.body, v).trim();
   if (channel === "sms") body = `${body}\n${smsOptOutLine(locale)}`;
   if (channel === "in_app") body = `${body}\n\n${preferenceLine(locale)}`;
-  return { title, body };
+  const blocks =
+    channel === "email" && copy.blocks?.length ? personaliseBlocks(copy.blocks, v) : null;
+  return { title, body, blocks };
 }
 
 // --- dispatcher ----------------------------------------------------------------------------------
@@ -582,6 +588,8 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
               : null,
             fromName: settings.emailFromName || null,
             replyTo: settings.emailReplyTo,
+            // Intent data is scalar-only: the email's blocks travel as JSON.
+            blocks: text.blocks ? JSON.stringify(text.blocks) : null,
           },
         },
       });

@@ -64,7 +64,7 @@ scheduling — `publishSessionChanges` (`event`; created → `create`, moved / c
 | tenancy    | `updateStaff`, `setStaffPhoto`                                           | `staff`               |
 | people     | guardian link save / remove, `setConsents`, `setGuardianPreferences`     | `athlete`             |
 | people     | `publishTransferChanged` (request → `create`, decision / complete → `update`) | `transfer`       |
-| scheduling | `publishPrivate` (booked → `create`), request, propose                   | `private_booking`     |
+| scheduling | `publishPrivate` (booked → `create`), request, propose, withdraw         | `private_booking`     |
 | scheduling | `savePrivateCoach`                                                       | `private_coach`       |
 | attendance | register saves, marks, locks, credential check-ins                       | `attendance`          |
 

@@ -804,6 +804,7 @@ export const cancelPrivateBooking = api(
             });
             // Commerce / finance only hear about bookings (a request never placed an order).
             if (out.was === "booked") await publishPrivate(a, out.b, "cancelled", out.b.lateCancel);
+            else await livePrivate(a, out.b, "update");
           }
           const [view] = await bookingViews(a, [out.b], out.coaches, staff);
           return view!;

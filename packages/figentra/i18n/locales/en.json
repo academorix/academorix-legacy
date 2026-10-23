@@ -8073,6 +8073,8 @@
   "console.settings.privacy.close.cancel": "Keep the academy",
   "console.settings.privacy.close.cancelled": "Closure cancelled. The academy is open again.",
   "console.settings.privacy.close.closing": "This academy is closing. It is read-only, and its data will be erased after {date}. Until then you can cancel.",
+  "console.settings.privacy.close.code": "Code from your authenticator app",
+  "console.settings.privacy.close.codeHint": "Or one of your backup codes. Signed in with a passkey or a code in the last 10 minutes? You can leave this empty.",
   "console.settings.privacy.close.confirmBody": "Everyone loses the ability to make changes straight away. After 30 days the academy's data is erased and can't be brought back.",
   "console.settings.privacy.close.confirmTitle": "Close this academy?",
   "console.settings.privacy.close.erasing": "This academy's data is being erased. This can't be stopped.",

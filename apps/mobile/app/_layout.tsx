@@ -413,6 +413,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="invite-friend"
+            options={{
+              title: t("mobile.referral.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="share-academy"
             options={{
               title: t("mobile.shareAcademy.title"),

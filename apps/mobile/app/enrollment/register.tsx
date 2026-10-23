@@ -12,7 +12,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -22,6 +22,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const SLOTS: NativeFieldSlots = {
@@ -51,6 +52,11 @@ export default function RequestPlace() {
   const submit = useSubmitRegistration();
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  // Row 15.25: a friend's code kept from their join link rides on the first request.
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  useEffect(() => {
+    void readPendingReferral().then(setReferralCode);
+  }, []);
   const definition = useMemo(() => registrationRequestForm(toIsoDate(new Date())), []);
   const form = useZodForm(definition, CTX_PLACEHOLDER, {
     mode: "onSubmit",
@@ -85,7 +91,8 @@ export default function RequestPlace() {
   const send = form.handleSubmit(async (draft) => {
     setServerError(null);
     try {
-      const r = await submit.mutateAsync(draft);
+      const r = await submit.mutateAsync({ ...draft, referralCode });
+      if (referralCode) void clearPendingReferral();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
@@ -132,6 +139,11 @@ export default function RequestPlace() {
             />
           ),
         )}
+        {referralCode ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.enrollment.register.referral", { code: referralCode })}
+          </Text>
+        ) : null}
         {serverError ? (
           <Text accessibilityRole="alert" className="font-body text-sm text-danger">
             {serverError}

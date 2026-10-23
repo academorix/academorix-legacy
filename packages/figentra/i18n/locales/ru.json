@@ -16897,5 +16897,21 @@
   "mobile.coach.insights.overLimit": "На этой неделе запланировано больше {hours, number} ч",
   "mobile.coach.insights.atRiskTitle": "Под угрозой пропусков",
   "mobile.coach.insights.missed": "Пропущено {missed, number} из {of, number}",
-  "mobile.coach.insights.lastAttended": "последний раз был {when}"
+  "mobile.coach.insights.lastAttended": "последний раз был {when}",
+  "mobile.join.referral.heading": "Вас пригласил друг",
+  "mobile.join.referral.body": "Его реферальный код сохранён на этом телефоне. Войдите и отправьте заявку на место для ребёнка: когда ваша семья начнёт занятия, вы оба получите награду академии.",
+  "mobile.join.referral.requestPlace": "Запросить место",
+  "mobile.enrollment.register.referral": "Реферальный код {code} будет отправлен с этой заявкой.",
+  "mobile.referral.title": "Пригласить друга",
+  "mobile.referral.body": "Поделитесь ссылкой с другой семьёй. Когда она присоединится к {academy}, вы оба получите {months, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}} бесплатно.",
+  "mobile.referral.off": "Сейчас в {academy} нет реферальной программы.",
+  "mobile.referral.codeLabel": "Ваш реферальный код",
+  "mobile.referral.invited": "Приглашено",
+  "mobile.referral.qualified": "Присоединились",
+  "mobile.referral.rewards": "Наград выдано",
+  "mobile.referral.owed": "{count, plural, one {# награда в пути} few {# награды в пути} many {# наград в пути} other {# награды в пути}} от академии.",
+  "mobile.referral.share": "Поделиться приглашением",
+  "mobile.referral.message": "Присоединяйтесь ко мне в {academy} на Academorix: {url}",
+  "mobile.referral.row": "Пригласить друга",
+  "mobile.referral.rowHint": "Поделитесь реферальной ссылкой и получите бесплатные месяцы"
 }

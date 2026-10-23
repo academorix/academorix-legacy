@@ -1,10 +1,13 @@
 import {
   assistantLocale,
+  isApiError,
   type AssistantCapability,
   type AssistantSavedRequest,
 } from "@academorix/api";
 import { useAiSettings, useApi, useAssistantChat, useAssistantRun } from "@academorix/api/react";
 import {
+  ChevronsCollapseHorizontal,
+  ChevronsExpandHorizontal,
   ClockArrowRotateLeft,
   Comments,
   Display,
@@ -42,7 +45,8 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
- * items). A floating right drawer at ≥ 900px, a bottom sheet below (OverlaySheet). Built from
+ * items). A floating right drawer at ≥ 900px (560px, widen to 760px), a bottom sheet below
+ * (OverlaySheet). Built from
  * HeroUI Pro's AI components.
  *
  *   - Chat streams over `/assistant/chat` (services/insights/assistant → services/platform/ai): the answer is
@@ -78,6 +82,8 @@ interface Turn {
   /** The answer as written (or as the person edited it). */
   text: string;
   failure: AiFailure | null;
+  /** The server's message for a generic failure (AGENTS.md rule 4), shown instead of the catalog line. */
+  message?: string;
   /** What the request was about when it was sent (already sanitized), for the source chip. */
   about: { kind: string | null; label: string | null };
   /** A quick draft re-runs its capability on retry; a chat turn re-asks. */
@@ -128,6 +134,7 @@ export function AssistantPanel() {
   });
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>(readThread);
+  const [wide, setWide] = useState(false);
   const seq = useRef(turns.reduce((m, x) => Math.max(m, x.id), 0));
   const cancel = useRef<(() => void) | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -140,8 +147,8 @@ export function AssistantPanel() {
   const patch = (id: number, p: Partial<Turn>) =>
     setTurns((ts) => ts.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
-  const fail = (id: number, failure: AiFailure) => {
-    patch(id, { status: "failed", failure });
+  const fail = (id: number, failure: AiFailure, message?: string) => {
+    patch(id, { status: "failed", failure, message });
     // An admin may have just turned AI off (or a secret may be missing): show the switch.
     if (failure === "off" || failure === "notConfigured")
       void qc.invalidateQueries({ queryKey: ["assistant", "ai-settings"] });
@@ -217,7 +224,7 @@ export function AssistantPanel() {
           patch(id, { text: acc });
         },
         done: () => patch(id, { status: "done", text: acc.trim() }),
-        error: ({ code, message }) => fail(id, aiFailure(code, message)),
+        error: ({ code, message }) => fail(id, aiFailure(code, message), message),
       },
     );
   };
@@ -228,7 +235,7 @@ export function AssistantPanel() {
       { capability: a.capability, subjectId: a.subjectId, locale: aiLocale },
       {
         onSuccess: (r) => patch(id, { status: "done", text: r.text }),
-        onError: (e) => fail(id, aiFailureOf(e)),
+        onError: (e) => fail(id, aiFailureOf(e), isApiError(e) ? e.message : undefined),
       },
     );
   };
@@ -284,7 +291,7 @@ export function AssistantPanel() {
     <OverlaySheet
       ariaLabel={t("console.assistant.title")}
       isOpen={isOpen}
-      size="sm"
+      size={wide ? "lg" : "md"}
       onOpenChange={(o) => !o && close()}
     >
       <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
@@ -307,6 +314,21 @@ export function AssistantPanel() {
             ) : null}
           </div>
         </div>
+        <Button
+          isIconOnly
+          aria-label={t(wide ? "console.assistant.narrow" : "console.assistant.widen")}
+          aria-pressed={wide}
+          className="hidden size-9 shrink-0 min-[900px]:inline-flex"
+          size="sm"
+          variant="ghost"
+          onPress={() => setWide((w) => !w)}
+        >
+          {wide ? (
+            <ChevronsCollapseHorizontal aria-hidden className="size-4" />
+          ) : (
+            <ChevronsExpandHorizontal aria-hidden className="size-4" />
+          )}
+        </Button>
         <Button
           isIconOnly
           aria-label={t("console.assistant.close")}
@@ -524,7 +546,7 @@ function Reply({
     return (
       <>
         <ChatMessage.Content className="text-danger" role="alert">
-          {t(AI_FAILURE_KEY[f])}{" "}
+          {f === "generic" && turn.message ? turn.message : t(AI_FAILURE_KEY[f])}{" "}
           {f === "off" || f === "notConfigured"
             ? canManage
               ? t("console.assistant.error.fixAbove")

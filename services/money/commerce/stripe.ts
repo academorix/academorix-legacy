@@ -599,10 +599,7 @@ export function stripeProvider(key: string): PaymentProvider {
     async refundSettlement(p) {
       const re = await get<{
         balance_transaction?: { currency: string; exchange_rate?: number | null } | string | null;
-      }>(
-        `refunds/${encodeURIComponent(p.refundRef)}?expand[]=balance_transaction`,
-        p.accountRef,
-      );
+      }>(`refunds/${encodeURIComponent(p.refundRef)}?expand[]=balance_transaction`, p.accountRef);
       const bt = typeof re.balance_transaction === "object" ? re.balance_transaction : null;
       return bt
         ? { currency: bt.currency.toUpperCase(), exchangeRate: bt.exchange_rate ?? null }

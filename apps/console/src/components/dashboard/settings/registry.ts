@@ -130,6 +130,14 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["sso", "2fa", "mfa", "passkey", "sessions"],
   },
   {
+    id: "sales-billing",
+    label: "Sales & billing", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Receipt,
+    description: "Numbering, late fees, tax, currency, payment methods, refunds and PDFs.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["invoice", "numbering", "late fee", "vat", "tax", "refund", "currency", "pdf"],
+  },
+  {
     id: "audit",
     label: "Audit log", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",

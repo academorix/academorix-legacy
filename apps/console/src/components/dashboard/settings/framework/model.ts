@@ -23,10 +23,12 @@ export const kindOf = (s: SettingsScopeSelector): ScopeKind =>
 export function pageGroups(
   page: string,
   kind: ScopeKind,
+  only?: readonly string[],
 ): { id: string; keys: SettingFormMeta[] }[] {
   const p = SETTINGS_PAGES.find((x) => x.id === page);
   if (!p) return [];
   return p.groups
+    .filter((g) => !only || only.includes(g.id))
     .map((g) => ({
       id: g.id,
       keys: g.keys
@@ -109,3 +111,5 @@ export function lowerScopes(
 
 /** Settings pages the console serves through the Shared Renderer (`/settings/<page>`). */
 export const FRAMEWORK_PAGES: readonly string[] = ["security", "appearance", "referrals"];
+
+export { SALES_SECTIONS, settingsRouteOf } from "./sales-sections";

@@ -29,6 +29,7 @@
 | Page route + record kind + record id          | `assistant_requests` | internal | never a safeguarding / medical kind                         |
 | Launch-list membership                        | `assistant_waitlist` | internal | the user's own flag                                         |
 | Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
+| Billing context (`family.billing`: children's first names, unit balances, reservations, invoice lines and amounts) | memory only | personal | the caller's own wallet + invoices via commerce as the caller (`billingFacts` allow-list: no payer / lot / booking ids, no card details); never stored |
 | Chat history                                  | the client           | personal | sent per question; never stored server-side                 |
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |

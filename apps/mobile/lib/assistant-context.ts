@@ -271,6 +271,7 @@ export const TOPIC_PROMPT_KEY: Record<string, AcademorixMessageKey> = {
   "family.week": "mobile.labels.assistant.prompt.whatsOnWeek",
   "family.thread-summary": "mobile.labels.assistant.prompt.summariseThread",
   "family.translate": "mobile.labels.assistant.prompt.translateThread",
+  "family.billing": "mobile.labels.assistant.prompt.explainBilling",
   "athlete.progress": "mobile.labels.assistant.prompt.howProgressing",
   "athlete.drill": "mobile.labels.assistant.prompt.suggestDrill",
 };

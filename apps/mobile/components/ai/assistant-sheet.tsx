@@ -61,8 +61,11 @@ export function AssistantSheet({
     void Haptics.selectionAsync();
     setAsked(q);
     setQuestion("");
+    // Billing screens: the question goes to the billing assistant, which reads the payer's own
+    // balances and invoices (spec 058 E.42); everywhere else it is about the record on screen.
+    const billing = context.topic === "family.billing" || context.screen.key === "family.payments";
     ai.start({
-      capability: "assistant.ask",
+      capability: billing ? "family.billing" : "assistant.ask",
       text: q,
       subjectKind: context.record?.kind ?? null,
       subjectId: context.record?.id ?? null,

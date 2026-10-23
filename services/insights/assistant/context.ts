@@ -1,6 +1,6 @@
-import { sport } from "@academorix/domain";
+import { formatMoney, sport, type Money } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
-import { attendance, messaging, people, scheduling } from "~encore/clients";
+import { attendance, commerce, messaging, people, scheduling } from "~encore/clients";
 
 /*
  * Context builders — what each AI capability may know. Every read goes to the owning service
@@ -168,4 +168,91 @@ export async function threadContext(threadId: string): Promise<BuiltContext> {
     text: m.body,
   }));
   return { facts: { subject: t.subject, messages }, records: messages.length };
+}
+
+const BILLING_INVOICES = 12;
+const BILLING_HISTORY = 10;
+
+type BillingChild = Awaited<ReturnType<typeof commerce.myEntitlements>>["children"][number];
+type BillingInvoice = Awaited<ReturnType<typeof commerce.myInvoices>>["invoices"][number];
+
+const amount = (m: Money) => formatMoney(m);
+
+/**
+ * The billing facts for a payer (spec 058 E.42): each child's session units and the recent
+ * invoices with their lines — read through commerce's own family endpoints, so it is exactly
+ * what the payer sees in the wallet. Allow-listed: no payer / lot / booking ids, no card or
+ * payment details; children by first name (a full name in a line description is shortened too).
+ * Amounts are pre-formatted from integer minor units so the model never does the arithmetic.
+ */
+export function billingFacts(
+  children: readonly BillingChild[],
+  invoices: readonly BillingInvoice[],
+): BuiltContext {
+  const names = new Map(children.map((c) => [c.athleteId, firstName(c.athleteName)]));
+  const shorten = (text: string) =>
+    children.reduce(
+      (t, c) => (c.athleteName.trim() ? t.split(c.athleteName.trim()).join(firstName(c.athleteName)) : t),
+      text,
+    );
+  const recent = invoices.slice(0, BILLING_INVOICES);
+  return {
+    facts: {
+      children: children.map((c) => ({
+        firstName: firstName(c.athleteName),
+        sessionsAvailable: c.available,
+        sessionsReserved: c.reserved,
+        thisCycle: c.thisCycle,
+        lots: c.lots
+          .filter((l) => !l.isExpired && l.available + l.reserved > 0)
+          .map((l) => ({
+            source: l.source,
+            available: l.available,
+            reserved: l.reserved,
+            expiresOn: l.expiresOn,
+            expiringSoon: l.expiringSoon,
+          })),
+        reservations: c.reservations.map((r) => ({
+          status: r.status,
+          paidFrom: r.source,
+          units: r.units,
+          amount: r.amount ? amount(r.amount) : null,
+          cancelDeadline: r.cancelDeadline,
+        })),
+        recentActivity: c.history.slice(0, BILLING_HISTORY).map((h) => ({
+          kind: h.kind,
+          at: h.at,
+          units: h.units,
+          availableChange: h.availableChange,
+        })),
+      })),
+      invoices: recent.map((i) => ({
+        number: i.number,
+        child: i.athleteId ? (names.get(i.athleteId) ?? null) : null,
+        status: i.status,
+        issuedOn: i.issuedOn,
+        dueOn: i.dueOn,
+        paidOn: i.paidOn,
+        lines: i.lines.map((l) => ({
+          description: shorten(l.description),
+          quantity: l.quantity,
+          unitPrice: amount(l.unit),
+          total: amount(l.total),
+        })),
+        subtotal: amount(i.subtotal),
+        discount: amount(i.discount),
+        tax: amount(i.tax),
+        taxRatePercent: i.rateBps / 100,
+        total: amount(i.total),
+        amountDue: amount(i.amountDue),
+      })),
+    },
+    records: children.length + recent.length,
+  };
+}
+
+/** A payer's billing, as they see it in the wallet (commerce's family endpoints, as the caller). */
+export async function familyBillingContext(): Promise<BuiltContext> {
+  const [ent, inv] = await Promise.all([commerce.myEntitlements(), commerce.myInvoices()]);
+  return billingFacts(ent.children, inv.invoices);
 }

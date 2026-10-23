@@ -259,6 +259,14 @@ export const useCommerceSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
 };
+/** Spec 058 E.43 — credit burn forecast (finance; entitlements.view). */
+export const useCreditForecast = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...commerceKeys.entitlements, "forecast"],
+    queryFn: () => api.creditForecast(),
+  });
+};
 /** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
 export const useMembershipRecommendation = (membershipId: string | null) => {
   const api = useApi();

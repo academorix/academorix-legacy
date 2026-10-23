@@ -30,7 +30,7 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — the operating system for sports academies.",
     privacy: "Privacy",
     privacyUrl: "https://academorix.com/legal/privacy",
-    buttonFallback: "If the button doesn't work, copy this link into your browser:",
+    buttonFallback: "If the button doesn't work, use this link instead:",
   },
   ar: {
     settingsReason: "تصلك هذه الرسالة بسبب إعدادات الإشعارات لديك.",
@@ -40,7 +40,7 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — نظام تشغيل الأكاديميات الرياضية.",
     privacy: "الخصوصية",
     privacyUrl: "https://academorix.com/ar/legal/privacy",
-    buttonFallback: "إن لم يعمل الزر، انسخ هذا الرابط والصقه في متصفحك:",
+    buttonFallback: "إن لم يعمل الزر، استخدم هذا الرابط بدلًا منه:",
   },
   ru: {
     settingsReason: "Вы получили это письмо согласно настройкам уведомлений.",
@@ -50,6 +50,6 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — операционная система для спортивных академий.",
     privacy: "Конфиденциальность",
     privacyUrl: "https://academorix.com/legal/privacy",
-    buttonFallback: "Если кнопка не работает, скопируйте эту ссылку в браузер:",
+    buttonFallback: "Если кнопка не работает, воспользуйтесь этой ссылкой:",
   },
 });

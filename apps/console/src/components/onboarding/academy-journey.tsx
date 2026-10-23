@@ -17,7 +17,6 @@ import {
   useOnboardingSummary,
   useSaveSettingsValues,
   useSetSportEnabled,
-  useSettingsValues,
   useStartConnectOnboarding,
   useTenantTheme,
   type UseJourney,
@@ -122,6 +121,7 @@ import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
+import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -133,12 +133,7 @@ import { initiallyOpen } from "./sport-open";
 import { SportTeamsRow } from "./sport-teams-row";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
-import {
-  BRANDING_SETTINGS_KEY,
-  useSaveAcademyTheme,
-  useSaveAppearanceChoice,
-  useSaveUserSettings,
-} from "./integrations";
+import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
@@ -696,19 +691,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
   const saved = useTenantTheme().data?.theme ?? null;
-  const profile = useSettingsValues(BRANDING_SETTINGS_KEY);
-  const save = useSaveSettingsValues();
   const saveTheme = useSaveAcademyTheme();
-  const storedColour =
-    typeof profile.data?.brandColor === "string" ? profile.data.brandColor : null;
   const base: TenantThemeInput = useMemo(
     () =>
       draft ??
       readTenantTheme(saved) ?? { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo } },
     [draft, saved],
   );
-  const color =
-    base.primary ?? str(ctx.answers, "brandColor") ?? storedColour ?? BRAND_SWATCHES[0]!;
+  const color = base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
   const picked = ariaColour(color);
@@ -722,7 +712,26 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const academyName = useAdminStructure().data?.tenant.name ?? "";
   const [logo, setLogo] = useState<FileRef | null>(null);
   const [uploading, setUploading] = useState(false);
-  const logoUrl = useLogoUrl(logo?.id);
+  // The signed URL only exists once the scan is clean (asking earlier is a 400); until then, and
+  // while it loads, the browser's own copy of the file stands in.
+  const [localLogo, setLocalLogo] = useState<string | null>(null);
+  const logoUrl = useLogoUrl(logo?.status === "clean" ? logo.id : null) ?? localLogo;
+  // #16: which background the logo is made for, pre-selected from its brightness.
+  const [logoSlot, setLogoSlot] = useState<LogoSlot>("light");
+  const [suggestedSlot, setSuggestedSlot] = useState<LogoSlot | null>(null);
+  useEffect(() => {
+    if (!localLogo) return;
+    let live = true;
+    void suggestLogoSlot(localLogo).then((s) => {
+      if (!live || !s) return;
+      setSuggestedSlot(s);
+      setLogoSlot(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [localLogo]);
+  const logoChecking = logo?.status === "scanning" || logo?.status === "pending";
 
   function edit(patch: Partial<TenantThemeInput>) {
     const next = { ...base, ...patch };
@@ -757,19 +766,15 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       title={t("console.onb.branding.title")}
       onContinue={async () => {
         const brandColor = (picked?.toString("hex") ?? color).toUpperCase();
-        await save.mutateAsync({
-          key: BRANDING_SETTINGS_KEY,
-          values: { brandColor },
-          idempotencyKey: ctx.writeKey("brand"),
-        });
-        // The academy theme the console, app and emails render (spec 043): the secondary stays
-        // derived from the primary (the palette shows it), radius and font as chosen.
+        // The academy theme is the brand colour's one source (#18): the console, app, bootstrap
+        // and emails all read it. The secondary stays derived from the primary (the palette shows
+        // it), radius and font as chosen.
         await saveTheme(
           (cur) => ({
             primary: brandColor,
             radius: base.radius,
             fontId: base.fontId,
-            ...(logo ? { logo: { ...cur.logo, light: logo.id } } : {}),
+            ...(logo ? { logo: { ...cur.logo, [logoSlot]: logo.id } } : {}),
           }),
           ctx.writeKey("theme"),
         );
@@ -956,8 +961,35 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           value={logo}
           onBusyChange={setUploading}
           onChange={setLogo}
+          onPreviewChange={setLocalLogo}
         />
-        <p className="type-small text-muted">{t("console.onb.branding.logoHint")}</p>
+        {logo ? (
+          <div className="space-y-1 pt-1">
+            <p className="text-sm font-medium" id="onb-logo-slot">
+              {t("console.onb.branding.logoSlot")}
+            </p>
+            <ViewSegment<LogoSlot>
+              ariaLabel={t("console.onb.branding.logoSlot")}
+              options={[
+                { id: "light", label: t("theming.branding.logo.light") },
+                { id: "dark", label: t("theming.branding.logo.dark") },
+              ]}
+              size="sm"
+              value={logoSlot}
+              onChange={setLogoSlot}
+            />
+            {suggestedSlot ? (
+              <p className="type-small text-muted">
+                {t(`console.onb.branding.logoLooks.${suggestedSlot}`)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <p aria-live="polite" className="type-small text-muted">
+          {logoChecking
+            ? t("console.onb.branding.logoChecking")
+            : t("console.onb.branding.logoHint")}
+        </p>
       </div>
     </StepShell>
   );

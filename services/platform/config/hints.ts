@@ -105,9 +105,10 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
     id: p.id,
     slug: p.slug,
     name: p.name,
-    // The Branding page writes the theme's logos; `logoUrl` is the pre-043 column.
+    // The Branding page writes the theme's logos; `logoUrl` is the pre-043 column. Each slot
+    // stays in its own place (#16): a dark-backgrounds-only logo is never answered as `light`.
     logo: {
-      light: p.theme?.logo.light ?? p.theme?.logo.dark ?? p.logoUrl,
+      light: p.theme?.logo.light ?? (p.theme?.logo.dark ? null : p.logoUrl),
       dark: p.theme?.logo.dark ?? null,
     },
     theme: { brandColor: p.brandColor || null },
@@ -123,9 +124,14 @@ export function toBranding(p: AcademyProfileLike): AcademyBranding {
 function publicBranding(p: AcademyProfileLike): AcademyBranding {
   const b = toBranding(p);
   const https = (v: string | null) => (v?.startsWith("https://") ? v : null);
+  // `logoUrl` is the public copy of the light logo, or of the dark one when that is the only one.
+  const darkOnly = !b.logo.light && !!b.logo.dark;
   return {
     ...b,
-    logo: { light: https(b.logo.light) ?? https(p.logoUrl), dark: https(b.logo.dark) },
+    logo: {
+      light: https(b.logo.light) ?? (darkOnly ? null : https(p.logoUrl)),
+      dark: https(b.logo.dark) ?? (darkOnly ? https(p.logoUrl) : null),
+    },
   };
 }
 

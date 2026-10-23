@@ -75,6 +75,18 @@ describe("academy theme", () => {
     expect(read.canEdit).toBe(false);
   });
 
+  it("the picked colour is the academy's brand colour everywhere (#18)", async () => {
+    const C = await academy("thmc");
+    await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ primary: "#2A0F0F" }) },
+      C.owner,
+    );
+    const profile = (await tenancy.academyProfile({ tenantId: C.tenantId })).academy;
+    expect(profile?.brandColor).toBe("#2A0F0F");
+    const [summary] = (await tenancy.tenantSummaries({ ids: [C.tenantId] })).tenants;
+    expect(summary?.brandColor).toBe("#2A0F0F");
+  });
+
   it("refuses a semantic conflict, an unknown font and a bad radius with findings (1.2, 1.3, 7.5)", async () => {
     for (const [over, finding] of [
       [{ primary: "oklch(0.55 0.2 28)" }, "BRAND_TENANT_SEMANTIC_CONFLICT"],

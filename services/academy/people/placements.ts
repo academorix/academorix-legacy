@@ -47,6 +47,7 @@ import {
   type TransferEntity,
 } from "./entities";
 import { markSweepDue } from "./crm/shared";
+import { enrollmentFieldDefs, fieldsForSport, mergeOrThrow } from "./custom-fields";
 import { transferChanged } from "./events";
 import { getOrm } from "./orm";
 import {
@@ -104,6 +105,11 @@ interface EnrollRequest {
   startedOn?: string;
   /** Owner / admin only: outside the age group (playing up). */
   ageOverride?: boolean;
+  /**
+   * The academy's custom fields (row 2.52b), validated against structure's definitions for the
+   * team's sport. Sent by forms that show the fields — only then are required fields enforced.
+   */
+  customAttributes?: Record<string, string | number | boolean>;
 }
 
 /** `enrollAthlete`. `athletes.enroll` on the team; capacity, duplicates, jersey and age. */
@@ -119,12 +125,18 @@ export const enrollAthlete = api(
         { tenant: a.tenantID, op: "enrollAthlete", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
+          // Read before the transaction: a sync call shouldn't hold the team lock.
+          const defs = req.customAttributes ? await enrollmentFieldDefs() : null;
           const e = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { athlete, activeTeamIds } = await visibleAthlete(em, v, req.athleteId);
             const team = await teamOr404(em, req.teamId);
             if (!can(a, "athletes.enroll", team.scopePath))
               throw APIError.permissionDenied("your role can't enroll athletes on this team");
+            const attributes =
+              defs && req.customAttributes
+                ? mergeOrThrow(fieldsForSport(defs, team.sportKey), {}, req.customAttributes)
+                : undefined;
             await lockTeam(em, team.id);
             const { why } = await enrollmentBlocker(em, a, athlete, team, {
               jerseyNumber: req.jerseyNumber ?? null,
@@ -140,6 +152,7 @@ export const enrollAthlete = api(
                 squadRole: req.squadRole as never,
                 jerseyNumber: req.jerseyNumber ?? null,
                 startedOn: req.startedOn,
+                attributes,
               },
               actorOf(a),
               activeTeamIds.length > 0,
@@ -156,6 +169,15 @@ export const enrollAthlete = api(
               { field: "teamId", after: e.teamId, class: "public" },
               { field: "jerseyNumber", after: e.jerseyNumber ?? null, class: "public" },
               ...(req.ageOverride ? [{ field: "ageOverride", after: true, class: "public" }] : []),
+              ...(req.customAttributes
+                ? [
+                    {
+                      field: "customAttributes",
+                      after: Object.keys(e.attributes).sort(),
+                      class: "public",
+                    },
+                  ]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
           });

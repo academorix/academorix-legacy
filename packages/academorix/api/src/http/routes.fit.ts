@@ -80,6 +80,10 @@ export const ROUTE_FITS = {
   createPaymentPlan:
     fits<Fits<Out<"createPaymentPlan">, Wire<"commerce", "createPaymentPlan">>>(true),
   enrollAthlete: fits<Fits<Out<"enrollAthlete">, Wire<"people", "enrollAthlete">>>(true),
+  setEnrollmentCustomAttributes:
+    fits<
+      Fits<Out<"setEnrollmentCustomAttributes">, Wire<"people", "setEnrollmentCustomAttributes">>
+    >(true),
   facilityDay: fits<Fits<Out<"facilityDay">, Wire<"facilities", "facilityDay">>>(true),
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),

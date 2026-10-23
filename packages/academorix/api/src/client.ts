@@ -75,6 +75,7 @@ import type {
   CustomAttributeLabel,
   CustomAttributeType,
   CustomAttributeValidation,
+  CustomAttributeValue,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -676,6 +677,22 @@ export interface AcademorixClient
       startedOn?: IsoDate;
       /** Owner/admin only: enroll outside the age group (playing up). */
       ageOverride?: boolean;
+      /**
+       * The academy's custom fields for the team's sport (row 2.52b), keyed by field key. Send it
+       * from a form that shows the fields: required ones are enforced only then.
+       */
+      customAttributes?: Readonly<Record<string, CustomAttributeValue>>;
+    },
+  ): Promise<Enrollment>;
+  /**
+   * Sets the custom fields on an active enrollment (`athletes.enroll`). `values` carries every
+   * live field the form shows; an absent or empty answer clears it. Coded sport values and
+   * archived fields are kept.
+   */
+  setEnrollmentCustomAttributes(
+    input: Idempotent & {
+      enrollmentId: Id<"enrollment">;
+      values: Readonly<Record<string, CustomAttributeValue>>;
     },
   ): Promise<Enrollment>;
   endEnrollment(

@@ -171,11 +171,11 @@ export function validateCustomAttributeValue(
  * The fields a new `entityType` record for `sportKey` shows: live (not archived), for that sport
  * or every sport.
  */
-export function customAttributesFor(
-  defs: readonly CustomAttributeDef[],
+export function customAttributesFor<D extends CustomAttributeDef>(
+  defs: readonly D[],
   entityType: CustomAttributeEntity,
   sportKey: SportKey,
-): CustomAttributeDef[] {
+): D[] {
   return defs.filter(
     (d) =>
       !d.archived &&
@@ -204,4 +204,45 @@ export function validateCustomAttributeValues(
 export function customAttributeLabel(label: CustomAttributeLabel, locale: string): string {
   const l = locale.slice(0, 2);
   return (l === "ar" ? label.ar : l === "ru" ? label.ru : undefined)?.trim() || label.en;
+}
+
+/**
+ * The record's `attributes` after a custom-field write (row 2.52b round-trip). Coded sport values
+ * and values under archived fields are kept; each `live` field takes `incoming[key]`, and an
+ * absent or `""` answer clears it. A key that isn't a live field, or an invalid value, refuses
+ * the write. `live` is `customAttributesFor(…)` for the record's sport.
+ */
+export function mergeCustomAttributeValues(
+  live: readonly CustomAttributeDef[],
+  stored: Readonly<Record<string, CustomAttributeValue>>,
+  incoming: Readonly<Record<string, CustomAttributeValue>>,
+): { ok: true; attributes: Record<string, CustomAttributeValue> } | { ok: false; why: string } {
+  const keys = new Set(live.map((d) => d.key));
+  const stray = Object.keys(incoming).find((k) => !keys.has(k));
+  if (stray !== undefined) return { ok: false, why: `"${stray}" is not a field on this record` };
+  const why = validateCustomAttributeValues(live, incoming);
+  if (why) return { ok: false, why };
+  const attributes = { ...stored };
+  for (const d of live) {
+    const v = incoming[d.key];
+    if (v === undefined || v === "") delete attributes[d.key];
+    else attributes[d.key] = v;
+  }
+  return { ok: true, attributes };
+}
+
+/**
+ * The record's `attributes` after a PlayerCard update: the card replaces every coded sport value,
+ * and the academy's custom values (any non-coded key) are kept.
+ */
+export function withCardValues(
+  sportKey: SportKey,
+  stored: Readonly<Record<string, CustomAttributeValue>>,
+  card: Readonly<Record<string, CustomAttributeValue>>,
+): Record<string, CustomAttributeValue> {
+  const coded = codedKeys(sportKey);
+  return {
+    ...Object.fromEntries(Object.entries(stored).filter(([k]) => !coded.has(k))),
+    ...card,
+  };
 }

@@ -221,7 +221,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 7.6 | DPO decisions: breach check fail-open/closed; `front_desk` protected role; support grant durations; Special Allowance; retention floors | P1 | You + DPO |
 | 7.8 | Photography of minors: guardian consent before capture/use | P1 | You |
 | 7.9 | Landing forms rate limit: `apps/web/app/api/forms/*` send email themselves and use a per-isolate in-memory limit, so add a Workers `ratelimits` binding (none in `wrangler.jsonc`); and `X-Forwarded-For`'s first hop is client-supplied, so confirm what the production edge (Cloudflare / Encore gateway) puts there before keying on it (was pending-tasks 17; see 15.35) **Landed (#584, from #570).** | P1 | Claude |
-| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): fresh-2FA step-up on the owner path; console UI (Settings → Data & privacy, a coming-soon page today); per-service erasure handlers and a `due` trigger after the grace period; retention settings **Slice landed (#318); the rest is open.** | P2 | Claude |
+| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): the `erasing` → `erased` flip once every service has reported; carve-out retention sweeps (ledger, safeguarding, audit) **Slices landed: #318 (closing + `due` trigger), #638 (per-service handlers + retention settings), #712 (console Close academy card), fresh-2FA step-up on the owner path (ACA-371); the rest is open.** | P2 | Claude |
 
 ## 8. Owner decisions (blocking work)
 
@@ -311,7 +311,7 @@ are rows 12.26–12.36 and 15.40.
 | 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review Slice landed (#413, #495). | P3 | Claude |
 | 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs Slice landed (#413). | P3 | Claude |
 | 12.17 | Discounts applicable to registrations and payment plans, not only order kinds Slice landed (#413). | P3 | Claude |
-| 12.20 | Status semantics: eligibility and attention as separate dimensions Slice landed (#413). | P3 | Claude |
+| 12.20 | Status semantics: eligibility and attention as separate dimensions Slice landed (#413). Mobile cards (#600); Studio squad chips + unused keys (#736) — whole row done once #736 lands. | P3 | Claude |
 | 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget Slice landed (#413, #495). | P3 | Claude |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |

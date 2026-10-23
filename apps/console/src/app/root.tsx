@@ -102,7 +102,7 @@ function FullScreenSpinner({ label }: { label?: string }) {
   const light = brand?.light ?? brand?.dark;
   const dark = brand?.dark ?? brand?.light;
   // #16: a lone logo sits on a tile of the background it was made for in the other mode.
-  const lightTile = !brand?.light && brand?.dark ? "bg-[#18181b] p-1" : "";
+  const lightTile = !brand?.light && brand?.dark ? "bg-zinc-900 p-1" : "";
   const darkTile = !brand?.dark && brand?.light ? "bg-white p-1" : "";
   return (
     <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">

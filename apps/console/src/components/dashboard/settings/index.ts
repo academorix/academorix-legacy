@@ -9,6 +9,7 @@ export {
 } from "./kit";
 export {
   AcademyCreateRoute,
+  BusinessEntitiesCard,
   EntityCreateRoute,
   EntityEditRoute,
   OrganizationSettingsPage,

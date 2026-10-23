@@ -72,8 +72,11 @@ function TakePaymentBody({ order }: { order: OrderView }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
   const due = order.invoice?.amountDue ?? order.total;
+  // Cash is collected rounded to the branch's step (the server's figure); the terminal takes `due`.
+  const collect = method === "cash" ? (order.cashDue ?? due) : due;
+  const rounded = collect.amountMinor !== due.amountMinor;
   const change =
-    method === "cash" && tendered != null ? cashChangeMinor(due.amountMinor, tendered) : null;
+    method === "cash" && tendered != null ? cashChangeMinor(collect.amountMinor, tendered) : null;
   // Closing (×, Cancel, Esc, backdrop) asks first once a method or reference is entered.
   const isDirty = method !== "card_terminal" || reference.trim() !== "" || tendered != null;
 
@@ -85,12 +88,13 @@ function TakePaymentBody({ order }: { order: OrderView }) {
     else if (method === "cash" && !onTill && reference.trim().length < 2)
       e.reference = t("console.commerce.takePayment.error.receipt");
     if (method === "cash" && tendered != null && change == null)
-      e.tendered = t("console.commerce.takePayment.error.tendered", { amount: money(due) });
+      e.tendered = t("console.commerce.takePayment.error.tendered", { amount: money(collect) });
     setErrors(e);
     if (Object.keys(e).length) return;
     try {
       const input = { idempotencyKey: key, orderId: order.id, method, reference: reference.trim() };
-      const receipt = onTill ? (await viaTill.mutateAsync(input)).receiptNumber : null;
+      const taken = onTill ? await viaTill.mutateAsync(input) : null;
+      const receipt = taken?.receiptNumber ?? null;
       if (!onTill) await direct.mutateAsync(input);
       if (order.invoice)
         track("invoice_paid", {
@@ -99,13 +103,16 @@ function TakePaymentBody({ order }: { order: OrderView }) {
           amount_minor: due.amountMinor,
           method: method === "cash" ? "cash" : "card",
         });
-      notify.success(t("console.commerce.takePayment.toast", { amount: money(due) }), {
-        description: `${receipt ? `${receipt} · ` : ""}${order.number} · ${
-          method === "cash"
-            ? t("console.commerce.takePayment.cashLower")
-            : t("console.commerce.takePayment.terminalLower")
-        }`,
-      });
+      notify.success(
+        t("console.commerce.takePayment.toast", { amount: money(taken?.amount ?? collect) }),
+        {
+          description: `${receipt ? `${receipt} · ` : ""}${order.number} · ${
+            method === "cash"
+              ? t("console.commerce.takePayment.cashLower")
+              : t("console.commerce.takePayment.terminalLower")
+          }`,
+        },
+      );
       layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
@@ -116,7 +123,7 @@ function TakePaymentBody({ order }: { order: OrderView }) {
   return (
     <ResourceDrawer
       primary={{
-        label: t("console.commerce.takePayment.record", { amount: money(due) }),
+        label: t("console.commerce.takePayment.record", { amount: money(collect) }),
         isPending: pending,
         onPress: () => void submit(),
       }}
@@ -173,6 +180,14 @@ function TakePaymentBody({ order }: { order: OrderView }) {
         />
         {method === "cash" ? (
           <>
+            {rounded ? (
+              <p className="type-small text-muted">
+                {t("console.commerce.takePayment.cashRounded", {
+                  amount: money(collect),
+                  due: money(due),
+                })}
+              </p>
+            ) : null}
             <Bound
               error={errors.tendered}
               field={{

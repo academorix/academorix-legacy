@@ -7,6 +7,8 @@
  * longer a tenant-owned table, so the list can't go stale.
  */
 export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
+  "commerce.connect_oauth_states":
+    "a one-time Stripe Connect OAuth nonce, deleted on use within 15 minutes; minting one sends the owner to Stripe",
   "commerce.debit_notes":
     "issued only when Stripe reports a processed card refund failed; a demo card refund would call Stripe",
   "commerce.reconciliation_runs":

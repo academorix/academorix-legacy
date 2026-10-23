@@ -46,6 +46,7 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
     id: "at",
     header: t("console.finance.audit.col.when"),
     sortable: true,
+    minWidth: 150,
     card: "subtitle",
     value: (e) => e.occurredAt,
     cell: (e) => (
@@ -91,7 +92,9 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
     value: (e) => changeSummary(t, e),
     cell: (e) => (
       <span className="flex flex-wrap items-center gap-1.5">
-        <span className="type-small line-clamp-2">{changeSummary(t, e)}</span>
+        <span className="type-small line-clamp-2" title={changeSummary(t, e)}>
+          {changeSummary(t, e)}
+        </span>
         <RedactedChip e={e} />
       </span>
     ),
@@ -162,7 +165,7 @@ export function AuditLogSettingsPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
       <title>{t("console.finance.audit.documentTitle")}</title>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

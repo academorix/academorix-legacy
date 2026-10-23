@@ -7,7 +7,7 @@
 export type SettingsDomain = "account" | "people" | "money" | "communication" | "safety" | "data";
 
 const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
-  account: ["organization", "profile", "branding", "domains", "plan", "billing"],
+  account: ["organization", "profile", "branding", "domains", "plan"],
   people: ["users", "structure", "sports", "seasons", "documents"],
   money: ["sales-billing", "payments", "wallets", "referrals", "invoicing", "memberships"],
   communication: [

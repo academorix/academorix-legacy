@@ -17,7 +17,13 @@ import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { RoleAvatar } from "../role-avatar";
 import { InitialsAvatar, FormSkeleton } from "../ui";
-import { SETTINGS_ITEMS, settingsHref, useSettingsFlags, type SettingsItem } from "./registry";
+import {
+  SETTINGS_GROUPS,
+  SETTINGS_ITEMS,
+  settingsHref,
+  useSettingsFlags,
+  type SettingsItem,
+} from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 import {
@@ -132,8 +138,8 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   // Sections of a module switched off here, whose reads need a permission the person lacks
   // (the shared map in @academorix/iam's CONSOLE_AREAS), or whose plan capability is off.
   const visible = SETTINGS_ITEMS.filter((i) => canOpen(settingsHref(i)) && flagOn(i));
-  const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
-  const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
+  // Account-level items are the owner's and admin's; scope-level ones follow the picked scope.
+  const shown = visible.filter((i) => (i.level === "scope" || showTenant) && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
   // Spec 049 search: individual settings by label / description / keywords, in this language.
   const hits = useMemo(
@@ -149,7 +155,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
     [filter, t],
   );
   const track = useTrack();
-  const miss = !!q && !tenantItems.length && !scopeItems.length && !hits.length;
+  const miss = !!q && !shown.length && !hits.length;
   useEffect(() => {
     if (!miss) return;
     const id = window.setTimeout(
@@ -189,23 +195,20 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         </SearchField.Group>
       </SearchField>
 
-      {showTenant && tenantItems.length ? (
-        <section
-          aria-label={t("console.settings.academySettings")}
-          className={
-            variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
-          }
-        >
-          <div
-            className={clsx(
-              "flex items-center gap-2.5",
-              variant === "sidebar" ? "px-2.5 pb-1.5" : "px-4 pt-3 pb-2",
-            )}
-          >
+      <section
+        aria-label={t("console.settings.scopePicker")}
+        className={
+          variant === "index" ? "rounded-xl border border-separator bg-surface p-4" : undefined
+        }
+      >
+        <p className="type-caption px-1 pb-1 font-semibold text-muted">
+          {t("console.settings.appliesTo")}
+        </p>
+        {scope ? (
+          <div className="mb-2 flex items-center gap-2.5 px-1.5">
+            <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">
-                {structure?.tenant.name ?? t("common.academy")}
-              </span>
+              <span className="block truncate text-sm font-semibold">{scope.name}</span>
               <span className="type-caption block text-muted tabular-nums">
                 {t("scope.count", {
                   count: branchCount,
@@ -215,54 +218,49 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
               </span>
             </span>
           </div>
-          <List className={variant === "sidebar" ? "space-y-1" : undefined}>
-            {tenantItems.map((i) => (
-              <Row key={i.id} item={i} />
-            ))}
-          </List>
-        </section>
-      ) : null}
-
-      {showTenant ? <hr className="border-separator" /> : null}
-
-      <section
-        aria-label={t("console.settings.scopeSettings")}
-        className={
-          variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
-        }
-      >
-        <div className={variant === "sidebar" ? "px-1 pb-2" : "px-4 pt-3 pb-2"}>
-          {scope ? (
-            <div className="mb-2 flex items-center gap-2.5 px-1.5">
-              <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{scope.name}</span>
-                <span className="block truncate font-mono text-[11px] text-muted">
-                  {scope.path}
-                </span>
-              </span>
-            </div>
-          ) : null}
-          {scopes.length > 1 ? (
-            <EnumCombobox
-              hideLabel
-              label={t("console.settings.scopePicker")}
-              options={scopes.map((s) => ({
-                id: s.id,
-                label: s.name,
-                group: s.kind === "branch" ? "Branches" : "Academy",
-              }))}
-              value={scope?.id ?? null}
-              onChange={(k) => k !== null && setScope(k)}
-            />
-          ) : null}
-        </div>
-        <List className={variant === "sidebar" ? "space-y-1" : undefined}>
-          {scopeItems.map((i) => (
-            <Row key={i.id} item={i} />
-          ))}
-        </List>
+        ) : null}
+        {scopes.length > 1 ? (
+          <EnumCombobox
+            hideLabel
+            label={t("console.settings.scopePicker")}
+            options={scopes.map((s) => ({
+              id: s.id,
+              label: s.name,
+              group: s.kind === "branch" ? "Branches" : "Academy",
+            }))}
+            value={scope?.id ?? null}
+            onChange={(k) => k !== null && setScope(k)}
+          />
+        ) : null}
       </section>
+
+      {SETTINGS_GROUPS.map((g) => {
+        const items = shown.filter((i) => i.group === g);
+        if (!items.length) return null;
+        return (
+          <section
+            key={g}
+            aria-label={t.dynamic(`console.settings.group.${g}`, g)}
+            className={
+              variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
+            }
+          >
+            <h2
+              className={clsx(
+                "type-caption font-semibold text-muted",
+                variant === "sidebar" ? "px-2.5 pb-1" : "px-4 pt-3 pb-1",
+              )}
+            >
+              {t.dynamic(`console.settings.group.${g}`, g)}
+            </h2>
+            <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
+              {items.map((i) => (
+                <Row key={i.id} item={i} />
+              ))}
+            </List>
+          </section>
+        );
+      })}
 
       {hits.length ? (
         <section aria-label={t("settings.fw.search.heading")}>
@@ -287,7 +285,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         </section>
       ) : null}
 
-      {!tenantItems.length && !scopeItems.length && !hits.length ? (
+      {!shown.length && !hits.length ? (
         <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
 

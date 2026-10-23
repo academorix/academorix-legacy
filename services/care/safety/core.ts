@@ -251,22 +251,14 @@ export async function userNames(em: Em, ids: readonly string[]): Promise<Map<str
 
 /** Remember the caller's display name (so others see it on logs, cases and roll-calls). */
 export async function rememberCaller(em: Em, a: Caller, kind: "staff" | "guardian" | "athlete") {
-  const cur = await em.findOne(DirectoryRow, {
-    tenantId: a.tenantID as never,
-    userId: a.userID as never,
-  });
-  if (cur) {
-    if (cur.name !== a.displayName) cur.name = a.displayName;
-    cur.updatedAt = new Date();
-  } else
-    em.create(DirectoryRow, {
-      tenantId: a.tenantID as never,
-      userId: a.userID as never,
-      name: a.displayName,
-      kind,
-      office: false,
-      updatedAt: new Date(),
-    });
+  // One upsert, not find-then-create: parallel first writes by the same person raced on the
+  // (tenant, user) key and the loser answered 500 (consent center, api-e2e).
+  await em.execute(
+    `INSERT INTO directory (tenant_id, user_id, name, kind, office, updated_at)
+     VALUES (?, ?, ?, ?, false, now())
+     ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName, kind],
+  );
   await renameGuardianPickupRows(em, a.userID, a.displayName);
 }
 

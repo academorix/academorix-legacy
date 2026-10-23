@@ -125,7 +125,8 @@ export function changeSummary(t: Translate, e: AuditEventView): string {
   if (e.changes.length === 0) return e.reason && !e.reasonMasked ? e.reason : "—";
   if (e.changes.length === 1) {
     const c = e.changes[0]!;
-    return c.masked
+    const structured = (v: unknown) => typeof v === "object" && v !== null;
+    return c.masked || structured(c.before) || structured(c.after)
       ? t("console.finance.audit.summary.changed", { field: fieldLabel(c.field) })
       : `${fieldLabel(c.field)}: ${formatAuditValue(t, c.before)} → ${formatAuditValue(t, c.after)}`;
   }

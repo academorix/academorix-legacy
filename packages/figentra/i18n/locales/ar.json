@@ -3044,6 +3044,7 @@
   "console.commerce.takePayment.approvalCode": "رمز موافقة الجهاز",
   "console.commerce.takePayment.cash": "نقدًا",
   "console.commerce.takePayment.cashLower": "نقدًا",
+  "console.commerce.takePayment.cashRounded": "يُقرَّب المبلغ النقدي: حصّل {amount} (المبلغ المستحق {due}).",
   "console.commerce.takePayment.change": "الباقي للعميل: {amount}",
   "console.commerce.takePayment.error.failed": "تعذّر تسجيل الدفعة",
   "console.commerce.takePayment.error.receipt": "أدخل رقم الإيصال.",

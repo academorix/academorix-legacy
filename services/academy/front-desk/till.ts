@@ -351,8 +351,9 @@ export const takeTillPayment = api(
             method: req.method as TillPaymentMethod,
             reference,
           });
+          // What the drawer / terminal took, cash rounding included (matches commerce's cash_desk).
           const amountMinor =
-            after.paidAtDesk?.amountMinor || before.invoice?.amountDue.amountMinor || 0;
+            after.deskTaken.amountMinor || before.invoice?.amountDue.amountMinor || 0;
           const m = await withTenant(orm, a, async (em) => {
             const done = await em.findOne(TillMovementRow, {
               orderId: req.orderId,

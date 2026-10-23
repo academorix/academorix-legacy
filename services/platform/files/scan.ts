@@ -296,6 +296,7 @@ async function auditViewers(tenantId: string): Promise<string[]> {
 export async function onFileUploaded(
   msg: FileUploadedV1,
   provider: ScanProvider = scanProvider(),
+  recheckDelaysMs: readonly number[] = provider.name === "guardduty" ? RECHECK_DELAYS_MS : [],
 ): Promise<void> {
   const f = await loadFile(msg.tenantId, msg.fileId);
   if (!f) return;
@@ -316,6 +317,40 @@ export async function onFileUploaded(
     return;
   }
   if (verdict) await applyVerdict(msg.tenantId, f.id, verdict, provider.name);
+  else if (recheckDelaysMs.length) void recheckScan(msg.tenantId, f.id, provider, recheckDelaysMs);
+}
+
+/** After a GuardDuty copy is submitted, look for the verdict soon (the sweep is once a minute). */
+export const RECHECK_DELAYS_MS: readonly number[] = [5_000, 10_000, 20_000, 40_000];
+
+/**
+ * Re-ask the provider after each delay until a verdict lands; runs detached from the handler (so
+ * it never holds the message past its ack deadline). Best effort: a restart or an error just
+ * leaves the file queued for the sweeper, which stays the safety net. Never marks clean without
+ * a verdict.
+ */
+export async function recheckScan(
+  tenantId: string,
+  fileId: string,
+  provider: ScanProvider,
+  delaysMs: readonly number[] = RECHECK_DELAYS_MS,
+): Promise<Verdict | null> {
+  for (const delay of delaysMs) {
+    await new Promise((r) => setTimeout(r, delay));
+    try {
+      const f = await loadFile(tenantId, fileId);
+      if (f?.status !== "scanning") return null; // decided elsewhere (sweep) or gone
+      const verdict = await provider.scan(f.objectKey);
+      if (verdict) {
+        await applyVerdict(tenantId, fileId, verdict, provider.name);
+        return verdict;
+      }
+    } catch (e) {
+      warn("files: scan recheck failed", { fileId, error: e instanceof Error ? e.message : "?" });
+      return null;
+    }
+  }
+  return null;
 }
 
 export const _scan = new Subscription(fileUploaded, "files-virus-scan", {

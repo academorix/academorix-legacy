@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { Title } from "@/components/ui/typography";
-import { academyLogoFor, workspaceSlugOf } from "@/lib/academy-address";
+import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/lib/academy-address";
 import { useAcademyHint } from "@/components/auth/academy-hint";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
@@ -117,6 +117,7 @@ function AcademyMatch({ slug }: { slug: string }) {
     );
 
   const logo = academyLogoFor(academy, output.mode);
+  const tile = academyLogoTile(academy, output.mode);
   return (
     <View testID="findAcademy.match" accessibilityLiveRegion="polite" className="gap-5">
       <View className="items-center gap-3 rounded-2xl bg-surface p-5">
@@ -124,7 +125,7 @@ function AcademyMatch({ slug }: { slug: string }) {
           <Image
             source={{ uri: logo }}
             contentFit="contain"
-            style={{ height: 56, width: 180 }}
+            style={{ height: 56, width: 180, borderRadius: 8, backgroundColor: tile ?? undefined }}
             accessibilityLabel={academy.name}
             accessible
           />

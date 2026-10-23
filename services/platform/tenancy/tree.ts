@@ -29,6 +29,7 @@ import {
   type Scope,
   type Tenant,
 } from "./entities";
+import { brandColorOf } from "./brand-color";
 import { scopeChanged, type ScopeChangedV1 } from "./events";
 import type {
   AccountAcademyWire,
@@ -78,7 +79,7 @@ export function tenantWire(t: Tenant): TenantWire {
     name: t.name,
     businessType: t.businessType,
     logoUrl: t.logoUrl ?? null,
-    brandColor: t.brandColor,
+    brandColor: brandColorOf(t),
     reportingCurrency: t.reportingCurrency,
     sports: t.sports,
   };
@@ -92,7 +93,7 @@ export function academyWire(t: Tenant): AccountAcademyWire {
     businessType: t.businessType,
     businessTypeLabel: BUSINESS_TYPES[t.businessType as BusinessType]?.label ?? t.businessType,
     status: t.status,
-    brandColor: t.brandColor,
+    brandColor: brandColorOf(t),
   };
 }
 
@@ -148,7 +149,7 @@ export async function buildSnapshot(
               name: t.name,
               slug: t.slug,
               logoUrl: t.logoUrl ?? null,
-              brandColor: t.brandColor,
+              brandColor: brandColorOf(t),
             },
             personas: m.personas,
           },

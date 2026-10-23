@@ -80,6 +80,10 @@ export const STRUCTURE_ROUTE_SERVES = {
   archiveCustomAttribute:
     fits<Serves<Wire<"structure", "archiveCustomAttribute">, Out<"archiveCustomAttribute">>>(true),
   upsertBranch: fits<Serves<Wire<"tenancy", "upsertBranch">, Out<"upsertBranch">>>(true),
+  applyOnboardingStructure:
+    fits<Serves<Wire<"tenancy", "applyOnboardingStructure">, Out<"applyOnboardingStructure">>>(
+      true,
+    ),
   adminRegions: fits<Serves<Wire<"tenancy", "adminRegions">, Out<"adminRegions">>>(true),
   saveRegion: fits<Serves<Wire<"tenancy", "saveScopeNode">, Out<"saveRegion">>>(true),
   moveBranchToRegion:

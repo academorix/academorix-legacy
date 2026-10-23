@@ -107,6 +107,12 @@ export interface EnvConfig {
    */
   readonly sites: { readonly apex: string; readonly domainTarget: string };
   /**
+   * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
+   * marketing), e.g. `https://go.academorix.com`. A Cloudflare rewrite sends
+   * `<origin>/<path>` to the API's `/go/<path>`. "" = not set up: links use `<api>/go/…`.
+   */
+  readonly shortLinkOrigin: string;
+  /**
    * Server-side ad conversions (row 20.16; marketing `ad-conversions.ts`): the Meta pixel id and
    * the GA4 measurement id (`G-…`), both public. Pairs: secrets `MetaConversionsApiToken` and
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
@@ -214,6 +220,13 @@ const SITES = {
   staging: { apex: "", domainTarget: "" },
   production: { apex: "", domainTarget: "" },
 } as const;
+
+/**
+ * #15: the short-link origin per environment (owner: DNS + Cloudflare rewrite, and a no-Worker
+ * route so the console's catch-all never takes it). Any base domain works; staging stays on the
+ * API host until its own domain exists.
+ */
+const SHORT_LINK_ORIGIN = { staging: "", production: "https://go.academorix.com" } as const;
 
 /** Landing ad accounts (owner fills them; the same ids as the landing's NEXT_PUBLIC_ values). */
 const AD_CONVERSIONS = {
@@ -326,11 +339,19 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
     sites: SITES[name === "test" ? "local" : name],
+    shortLinkOrigin: sandbox
+      ? ""
+      : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? { metaPixelId: "", ga4MeasurementId: "" }
       : AD_CONVERSIONS[name === "production" ? "production" : "staging"],
   };
+}
+
+/** `<short-link origin>/<path>`: the one public address for a short code (#15). */
+export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl">, path: string) {
+  return `${c.shortLinkOrigin || `${c.apiBaseUrl}/go`}/${path}`;
 }
 
 /** The running environment's configuration. */

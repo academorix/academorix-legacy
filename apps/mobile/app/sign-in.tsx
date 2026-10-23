@@ -1,6 +1,7 @@
 import { avatarRoleForAny } from "@academorix/domain";
 import { useDemoAccounts } from "@academorix/api/react";
 import type { LookupResult } from "@academorix/identity";
+import { LOGO_TILE, logoForMode, ownLogos } from "@academorix/theming";
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -21,7 +22,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { PasswordField } from "@/components/ui/password-field";
 import { Eyebrow } from "@/components/ui/typography";
-import { academyLogoFor } from "@/lib/academy-address";
+import { academyLogoFor, academyLogoTile } from "@/lib/academy-address";
 import { useAcademyHint } from "@/components/auth/academy-hint";
 import { authErrorKey, looksLikeEmail, type AuthMethodTried } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
@@ -161,6 +162,7 @@ export default function SignIn() {
     <AuthFrame held={touched}>
       <Hero
         academyLogo={workspace ? workspace.logoUrl : academyLogoFor(found, output.mode)}
+        academyLogoTile={workspace ? null : academyLogoTile(found, output.mode)}
         academyName={workspace?.name ?? found?.name ?? null}
       />
       {split || step !== "email" ? null : <TipLine stopped={touched} />}
@@ -393,15 +395,21 @@ export default function SignIn() {
 function Hero({
   academyLogo,
   academyName,
+  academyLogoTile,
 }: {
   academyLogo: string | null;
   academyName: string | null;
+  /** #16: the tile a borrowed logo needs, or null. */
+  academyLogoTile?: string | null;
 }) {
   const t = useT();
   const { output } = useAppTheme();
-  const themed =
-    output.mode === "light" ? output.logo.light : (output.logo.dark ?? output.logo.light);
-  const logo = [academyLogo, themed].find((u) => u?.startsWith("https://")) ?? null;
+  const own = ownLogos(output.logo);
+  const themedPick = logoForMode(own, output.mode === "light" ? "light" : "dark");
+  const themed = themedPick.logo?.startsWith("https://") ? themedPick.logo : null;
+  const logo = academyLogo?.startsWith("https://") ? academyLogo : themed;
+  const tile =
+    logo === academyLogo ? academyLogoTile : themedPick.tile && LOGO_TILE[themedPick.tile];
   return (
     <View className="gap-5 pt-2">
       {logo ? (
@@ -409,7 +417,7 @@ function Hero({
           source={{ uri: logo }}
           contentFit="contain"
           contentPosition="left"
-          style={{ height: 48, width: 160 }}
+          style={{ height: 48, width: 160, borderRadius: 8, backgroundColor: tile ?? undefined }}
           accessibilityLabel={academyName ?? t("mobile.auth.academyLogo")}
           accessible
         />

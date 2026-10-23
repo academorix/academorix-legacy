@@ -109,6 +109,20 @@ describe("Property 7: hint resolution", () => {
     expect(b?.logo).toEqual({ light: "https://assets.example/brand-assets/t/f", dark: null });
   });
 
+  it("a dark-backgrounds-only logo stays in the dark slot (#16)", async () => {
+    const owners = fakeOwners();
+    const withLogo = {
+      ...(await owners.academyBySlug("elite")),
+      logoUrl: "https://assets.example/brand-assets/t/white",
+      theme: { logo: { light: null, dark: "fil_01WHITE" } },
+    } as NonNullable<Awaited<ReturnType<HintOwners["academyBySlug"]>>>;
+    const b = await resolveHint(
+      { kind: "workspace", slug: "elite" },
+      { ...owners, academyBySlug: async () => withLogo },
+    );
+    expect(b?.logo).toEqual({ light: null, dark: "https://assets.example/brand-assets/t/white" });
+  });
+
   it("an unknown slug, a spent invite or an owner failure is academy: null", async () => {
     expect(await resolveHint({ kind: "workspace", slug: "nobody" }, fakeOwners())).toBeNull();
     expect(await resolveHint({ kind: "invite", token: TOKEN }, fakeOwners())).toBeNull();

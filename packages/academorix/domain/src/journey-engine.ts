@@ -147,6 +147,21 @@ export function journeyProgress(
   return { done, total: steps.length, percent, remaining };
 }
 
+/**
+ * The step a renderer shows next: the first applicable step not finished yet that comes after
+ * `after` (wrapping round to an earlier one left open), or the first open step with no `after`.
+ * Null when every applicable step is done.
+ */
+export function nextApplicableStep(
+  run: Pick<RunState, "completed" | "skipped">,
+  steps: readonly StepId[],
+  after?: StepId,
+): StepId | null {
+  const { remaining } = journeyProgress(run, steps);
+  const from = after ? steps.indexOf(after) : -1;
+  return remaining.find((s) => steps.indexOf(s) > from) ?? remaining[0] ?? null;
+}
+
 // --- analytics ---------------------------------------------------------------------------------
 
 export interface StepFunnel {

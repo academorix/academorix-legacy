@@ -20,8 +20,18 @@ interface Idempotent {
 }
 
 export type PrivateBookingId = `pvb_${string}`;
-/** `no_show` — the coach / desk marked that the athlete(s) did not come (§13.4). */
-export type PrivateBookingStatus = "booked" | "completed" | "cancelled" | "no_show";
+/**
+ * `requested` — a family asked (row 4.36), no time fixed yet; `proposed` — staff picked one of
+ * its preferred times, priced, waiting for the family to accept; `no_show` — the coach / desk
+ * marked that the athlete(s) did not come (§13.4).
+ */
+export type PrivateBookingStatus =
+  | "requested"
+  | "proposed"
+  | "booked"
+  | "completed"
+  | "cancelled"
+  | "no_show";
 /** `free` — nothing to pay; `unpaid` — invoiced, open; `overdue`; `paid`; `void` — cancelled. */
 export type PrivatePaymentStatus = "free" | "unpaid" | "overdue" | "paid" | "void";
 
@@ -56,7 +66,10 @@ export interface PrivateBookingView {
   endsAt: Iso;
   venue: string;
   status: PrivateBookingStatus;
+  /** For a proposal: the quoted price the family accepts. */
   price: Money | null;
+  /** A family request's preferred start times (earliest first); empty for a staff booking. */
+  preferredSlots: readonly Iso[];
   /**
    * Null for a coach (payment is not his to see). One commerce order + invoice per paying
    * family (a small group splits the price per athlete); `status` is the worst of them.
@@ -78,9 +91,11 @@ export interface PrivateBookingView {
   lateCancel: boolean;
   /**
    * The server's answer: `cancel` for staff and for the paying guardian before the start;
-   * `markNoShow` for the session's coach or staff once it has started.
+   * `markNoShow` for the session's coach or staff once it has started; `propose` for staff on
+   * a request; `accept` for the requester (or payer) on a proposal. A request or proposal is
+   * always free to cancel.
    */
-  can: { cancel: boolean; markNoShow: boolean };
+  can: { cancel: boolean; markNoShow: boolean; propose: boolean; accept: boolean };
   /**
    * The server's quote for the paying guardian while he may cancel (§13.4): free until
    * `freeUntil` (the academy's `privateSessions.cancelHoursBefore`); after it `late` is true and
@@ -92,7 +107,12 @@ export interface PrivateBookingView {
 export interface PrivateSessionsBoard {
   coaches: readonly PrivateCoachView[];
   bookings: readonly PrivateBookingView[];
-  can: { book: boolean; seePayments: boolean };
+  /** `request` — a family viewer may ask for a session (row 4.36). */
+  can: { book: boolean; seePayments: boolean; request: boolean };
+  /** The academy calendar's IANA zone: availability windows are read in it. */
+  timeZone: string;
+  /** A family viewer's own athletes, for a request (children, or himself as an adult); else []. */
+  athletes: readonly { id: Id<"athlete">; name: string }[];
 }
 
 export interface PrivateSessionsApi {
@@ -126,6 +146,28 @@ export interface PrivateSessionsApi {
    * `privateSessions.noShowFee` keeps (`full`) or cancels (`none`) the orders.
    */
   markPrivateNoShow(
+    input: Idempotent & { bookingId: PrivateBookingId },
+  ): Promise<PrivateBookingView>;
+  /**
+   * A guardian (for his own children) or adult athlete asks a coach from the offer list for a
+   * session at one of 1–3 preferred times. Nothing is booked or priced until staff propose a
+   * time and the family accepts it.
+   */
+  requestPrivateSession(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      athleteIds: readonly Id<"athlete">[];
+      preferredSlots: readonly Iso[];
+      durationMinutes: number;
+      note?: string | null;
+    },
+  ): Promise<PrivateBookingView>;
+  /** Staff pick one of the request's preferred times (checked against availability, priced). */
+  proposePrivateSession(
+    input: Idempotent & { bookingId: PrivateBookingId; startsAt: Iso },
+  ): Promise<PrivateBookingView>;
+  /** The family accepts the proposed time: booked, and the invoice raised when priced. */
+  acceptPrivateSession(
     input: Idempotent & { bookingId: PrivateBookingId },
   ): Promise<PrivateBookingView>;
   /**

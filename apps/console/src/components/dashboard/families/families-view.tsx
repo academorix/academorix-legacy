@@ -7,8 +7,8 @@ import {
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
-import { Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
-import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import { ArrowUpFromLine, Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
+import { Button, Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -45,7 +45,7 @@ import {
   useSendMarketingMessage,
 } from "../marketing/household-marketing";
 import { useAllowed } from "../athletes/use-allowed";
-import { initialsOf } from "../labels";
+import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
@@ -239,6 +239,18 @@ export function FamiliesView() {
                 onPress: () => void navigate("link"),
               }
             : undefined
+        }
+        secondary={
+          canLink ? (
+            <Button
+              className="max-sm:flex-1"
+              variant="secondary"
+              onPress={() => void navigate("import")}
+            >
+              <ArrowUpFromLine aria-hidden className="size-4" />
+              {t("console.guardians.import.action")}
+            </Button>
+          ) : undefined
         }
         status="live"
         title={t("console.athletes.families.title")}
@@ -472,7 +484,7 @@ export function HouseholdRoute() {
               <ol className="divide-y divide-separator rounded-md border border-separator">
                 {ordered.map(({ g, link }) => (
                   <li key={g.userId} className="flex items-start gap-3 p-3">
-                    <InitialsAvatar className="size-8 shrink-0 text-xs" text={initialsOf(g.name)} />
+                    <RoleAvatar className="size-8" name={g.name} role="guardian" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold">{g.name}</span>

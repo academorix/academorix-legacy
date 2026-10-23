@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import type { AdminStaffRow, StaffFile, StaffFileSection } from "@academorix/api";
 import {
   useAdminStaff,
@@ -42,7 +43,6 @@ import { CredentialChip, useSafetyLabels } from "../safety/kit";
 import { ToneChip } from "../tone-chip";
 import { VerifiedChip } from "../people/verified-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { initialsOf } from "../labels";
 import { CareerTimeline } from "./career-timeline";
 import {
   CoachMatchesTab,
@@ -76,6 +76,7 @@ const STAFF_TABS = [
   "payroll",
   "expenses",
   "timeline",
+  "activity",
   "history",
 ] as const;
 const COACH_TABS = [
@@ -89,6 +90,7 @@ const COACH_TABS = [
   "documents",
   "experience",
   "timeline",
+  "activity",
   "history",
 ] as const;
 type TabId = (typeof STAFF_TABS)[number] | (typeof COACH_TABS)[number];
@@ -201,6 +203,8 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     payroll: { id: "payroll", label: t("console.staff.tab.payroll"), show: f.can.viewPay },
     expenses: { id: "expenses", label: t("console.staff.tab.expenses"), show: f.can.viewExpenses },
     timeline: { id: "timeline", label: t("console.staff.tab.timeline"), show: true },
+    // Activity (spec 056 §14): comments on the staff record (a coach is a staff record).
+    activity: { id: "activity", label: t("console.activity.title"), show: true },
     history: { id: "history", label: t("console.staff.tab.history"), show: true },
   };
   const tabs = ids.map((k) => all[k]).filter((x) => x.show);
@@ -249,7 +253,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           ) : null}
         </>
       }
-      initials={initialsOf(name)}
+      avatarRole="coach"
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}
@@ -302,6 +306,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
       </Tabs.Panel>
       <Tabs.Panel id="timeline">
         <CareerTimeline file={f} row={row} />
+      </Tabs.Panel>
+      <Tabs.Panel id="activity">
+        <ActivityPanel id={row.staff.id} type="staff" />
       </Tabs.Panel>
       <Tabs.Panel id="history">
         <HistoryTab id={row.staff.id} targetType="staff" />

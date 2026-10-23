@@ -1,5 +1,5 @@
 import { useAccessLog } from "@academorix/api/react";
-import { type AccessResource, type Id, type Role } from "@academorix/domain";
+import { avatarRoleFor, type AccessResource, type Id, type Role } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Eye } from "lucide-react-native";
 import { Text, View } from "react-native";
@@ -78,6 +78,7 @@ export default function AccessLogScreen() {
                     return (
                       <Card key={s.actorUserId} className="flex-row items-start gap-3">
                         <Avatar
+                          role={avatarRoleFor(s.actorRole)}
                           firstName={firstName}
                           lastName={lastName}
                           size="sm"

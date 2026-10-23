@@ -75,7 +75,12 @@ function GuardianRow({
   return (
     <View className="gap-2 px-4 py-3">
       <View className="flex-row items-center gap-3">
-        <Avatar firstName={g.user.firstName} lastName={g.user.lastName} seed={g.userId} />
+        <Avatar
+          role="guardian"
+          firstName={g.user.firstName}
+          lastName={g.user.lastName}
+          seed={g.userId}
+        />
         <View className="flex-1">
           <Text className="font-body-semibold text-base text-foreground">
             {name}

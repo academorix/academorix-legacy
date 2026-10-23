@@ -190,12 +190,14 @@ function LiveCode({ athleteId, code }: { athleteId: Id<"athlete">; code: PickupC
                     label: t("mobile.safety.common.codeCancelled"),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.safety.common.couldntCancel"),
                     description: errorText(t, e),
-                  }),
+                  });
+                },
               },
             ),
         },
@@ -303,12 +305,14 @@ function PersonCard({
                     label: t("mobile.safety.pickup.removed", { name: p.name }),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.safety.pickup.couldntRemove"),
                     description: errorText(t, e),
-                  }),
+                  });
+                },
               },
             ),
         },
@@ -318,7 +322,7 @@ function PersonCard({
   return (
     <Card className="gap-3">
       <View className="flex-row items-start gap-3">
-        <Avatar firstName={firstName} lastName={lastName} seed={p.id} />
+        <Avatar role="guardian" firstName={firstName} lastName={lastName} seed={p.id} />
         <View className="flex-1 gap-1">
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">

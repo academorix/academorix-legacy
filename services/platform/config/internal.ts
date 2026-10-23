@@ -21,9 +21,11 @@ import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   effectiveFlags,
+  flagEnv,
   inLayer,
   isPlatform,
   listOverrides,
+  platformStatus,
   writeOverride,
   writePlatformStatus,
   writeReleasePolicy,
@@ -296,5 +298,15 @@ export const capabilityFlag = api(
       if (!a) throw APIError.unauthenticated("sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       return { on: values[req.key as keyof typeof values] === true };
+    }),
+);
+
+/** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
+export const opsConfigState = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },
+  async (): Promise<{ status: PlatformStatus; env: string }> =>
+    guard(async () => {
+      operator();
+      return { status: await platformStatus(), env: flagEnv() };
     }),
 );

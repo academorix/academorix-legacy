@@ -6,7 +6,7 @@ import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
@@ -22,6 +22,10 @@ import {
   roleLabel,
   targetLabel,
 } from "./kit";
+
+const ValueDiff = lazy(() => import("@/components/platform/value-diff"));
+
+const isComplex = (v: unknown) => typeof v === "object" && v !== null;
 
 /*
  * One audit event: who / what / when, the before → after diff and the request trail.
@@ -44,7 +48,7 @@ export function AuditEventDrawer({
     <OverlaySheet
       ariaLabel={t("console.finance.audit.event.ariaLabel")}
       isOpen={event !== null}
-      size="md"
+      size="lg"
       onOpenChange={onOpenChange}
     >
       {event ? <EventBody key={event.id} canReveal={canReveal} event={event} /> : null}
@@ -58,6 +62,12 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const [reason, setReason] = useState("");
   const reveal = useRevealAuditEvent();
   const t = useT();
+
+  // Structured values get the ValueDiff view (summary, key-path diff, raw JSON); scalars stay in the table.
+  const complex = shown.changes.filter(
+    (c) => !c.masked && (isComplex(c.before) || isComplex(c.after)),
+  );
+  const simple = shown.changes.filter((c) => !complex.includes(c));
 
   const mayReveal =
     shown.redacted &&
@@ -137,9 +147,17 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         <DrawerSection
           title={t("console.finance.audit.event.changes", { count: shown.changes.length })}
         >
+          {complex.map((c) => (
+            <div key={c.field} className="mb-4 space-y-1">
+              <p className="type-small font-semibold">{fieldLabel(c.field)}</p>
+              <Suspense fallback={null}>
+                <ValueDiff after={c.after} before={c.before} />
+              </Suspense>
+            </div>
+          ))}
           {shown.changes.length === 0 ? (
             <p className="type-small text-muted">{t("console.finance.audit.event.noChanges")}</p>
-          ) : (
+          ) : simple.length === 0 ? null : (
             <SummaryTable
               caption={t("console.finance.audit.event.changes", { count: shown.changes.length })}
               columns={[
@@ -184,7 +202,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
               ]}
               getRowId={(c) => c.field}
               minWidth={420}
-              rows={shown.changes}
+              rows={simple}
             />
           )}
         </DrawerSection>

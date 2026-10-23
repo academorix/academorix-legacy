@@ -45,6 +45,7 @@ export function revenueSummary(
     readOnly: 0,
     pastDue: 0,
     cancelling: 0,
+    churned: 0,
   };
   for (const s of subs) {
     mrrMinor += monthlyRevenueMinor(s);
@@ -57,6 +58,8 @@ export function revenueSummary(
     if (BILLED.has(s.billingStatus ?? "")) out.paying++;
     if (PAST_DUE.has(s.billingStatus ?? "")) out.pastDue++;
     if (s.cancelAtPeriodEnd) out.cancelling++;
+    // Churn: the Stripe subscription ended (cancelled or never paid) — academies, not revenue.
+    if (s.billingStatus === "canceled" || s.billingStatus === "incomplete_expired") out.churned++;
   }
   return {
     currency: ACADEMY_PLAN_CURRENCY,

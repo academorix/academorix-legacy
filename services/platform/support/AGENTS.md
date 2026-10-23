@@ -17,6 +17,12 @@
   the operator's open-grants list (plus `anyGrantPrivileged` for "enter") and the operator ticket
   queue / ticket lookup (tickets.ts; writes then go through `withTenant` of the ticket's academy). Every other read of
   `support_grants` / `support_tickets` goes through `withTenant(AuthData)`.
+- The ops console MVP (`operator-console.ts`, feedback #62): academy page, account actions
+  (trial, plan, credit, owner verification email, support-access REQUEST), leads, flags, the
+  platform banner, health. Reads need the Operator Flag + second factor; writes also need the
+  roster's `support` capability, a 10–500 character reason and an Idempotency-Key, and land in
+  the academy's audit log AND `operator_tenant_log`. It never reads member / athlete records:
+  looking inside an academy needs a Support Grant the owner gives (the operator can only ask).
 - Nothing in this service may be called as the member from inside a session except
   `GET /support/session` and `PUT /support/sessions/:id/exit` (`refuseInsideSession`).
 - The Stripping List and the Financial Tag live in `services/lib/support-access.ts`; the
@@ -42,4 +48,6 @@
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
 | Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
+| Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
+| Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |

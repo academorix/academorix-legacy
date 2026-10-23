@@ -1,3 +1,4 @@
+import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
@@ -38,7 +39,7 @@ import type {
  * entering a session is audited in the academy and notified to the grantor.
  */
 
-async function rosterOf(userID: string) {
+export async function rosterOf(userID: string) {
   return withGlobal(await getOrm(), (em) =>
     em.findOne(OperatorRosterRow, { userId: userID as never }),
   );
@@ -56,20 +57,61 @@ export const operatorTenants = api(
         // Customer academies only: demo academies (the App Store review academy) are not counted.
         count: tenants.filter((t) => !t.isDemo).length,
       });
-      return {
-        tenants: tenants.map((t) => ({
-          id: t.id,
-          name: t.name,
-          slug: t.slug,
-          status: t.status,
-          plan: t.plan,
-          planStatus: t.planStatus,
-          // Counts only (people's athletes, iam's staff logins), as GET /tenancy/plan's usage.
-          usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
-        })),
-      };
+      return { tenants: tenants.map(tenantWire) };
     }),
 );
+
+type DirectoryEntry = Awaited<ReturnType<typeof tenancy.operatorDirectory>>["tenants"][number];
+
+/** One directory entry as the console shows it: counts and the plan's limits, never a person. */
+export function tenantWire(t: DirectoryEntry): OperatorTenantWire {
+  const limits = isAcademyPlanId(t.plan) ? ACADEMY_PLANS[t.plan].limits : null;
+  return {
+    id: t.id,
+    name: t.name,
+    slug: t.slug,
+    status: t.status,
+    plan: t.plan,
+    planStatus: t.planStatus,
+    trialEndsAt: t.trialEndsAt,
+    country: t.country,
+    createdAt: t.createdAt,
+    // Counts only (people's athletes, iam's staff logins), as GET /tenancy/plan's usage.
+    usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
+    limits: {
+      branches: limits?.branches ?? null,
+      athletes: limits?.athletes ?? null,
+      staffLogins: limits?.staffLogins ?? null,
+    },
+  };
+}
+
+/** Each academy's Academorix Pay state (commerce), in the order given; unreadable ones `available: false`. */
+export async function paymentsOf(
+  customers: readonly { id: string; name: string; slug: string }[],
+): Promise<OperatorPaymentsWire[]> {
+  if (customers.length === 0) return [];
+  const { payments: rows } = await commerce.opsPayments({ tenantIds: customers.map((t) => t.id) });
+  const byTenant = new Map(rows.map((r) => [r.tenantId, r]));
+  return customers.map((t): OperatorPaymentsWire => {
+    const r = byTenant.get(t.id);
+    return {
+      tenantId: t.id,
+      name: t.name,
+      slug: t.slug,
+      connectState: r?.connect.state ?? "not_started",
+      accountRef: r?.connect.accountRef ?? null,
+      country: r?.connect.country ?? null,
+      chargesEnabled: r?.connect.chargesEnabled ?? false,
+      payoutsEnabled: r?.connect.payoutsEnabled ?? false,
+      currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
+      fees30d: r?.fees30d ?? [],
+      openDisputes: r?.openDisputes ?? 0,
+      nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,
+      available: r !== undefined,
+    };
+  });
+}
 
 /*
  * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
@@ -106,29 +148,7 @@ export const operatorPayments = api(
       const a = caller();
       requireOperatorFlag(a);
       const { tenants } = await tenancy.operatorDirectory({ limit: 500 });
-      const customers = tenants.filter((t) => !t.isDemo);
-      const { payments: rows } = await commerce.opsPayments({
-        tenantIds: customers.map((t) => t.id),
-      });
-      const byTenant = new Map(rows.map((r) => [r.tenantId, r]));
-      const payments = customers.map((t): OperatorPaymentsWire => {
-        const r = byTenant.get(t.id);
-        return {
-          tenantId: t.id,
-          name: t.name,
-          slug: t.slug,
-          connectState: r?.connect.state ?? "not_started",
-          accountRef: r?.connect.accountRef ?? null,
-          country: r?.connect.country ?? null,
-          chargesEnabled: r?.connect.chargesEnabled ?? false,
-          payoutsEnabled: r?.connect.payoutsEnabled ?? false,
-          currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
-          fees30d: r?.fees30d ?? [],
-          openDisputes: r?.openDisputes ?? 0,
-          nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,
-          available: r !== undefined,
-        };
-      });
+      const payments = await paymentsOf(tenants.filter((t) => !t.isDemo));
       info("support: operator listed payments", { operator: a.userID, count: payments.length });
       return { payments, summary: paymentsSummary(payments, new Date()) };
     }),

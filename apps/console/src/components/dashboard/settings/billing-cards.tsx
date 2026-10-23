@@ -23,7 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
-import { pricingQuote, useCheckoutReturn } from "./plan-page";
+import { pricingQuote, useCheckoutReturn } from "./plan-shared";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -90,7 +90,7 @@ export function SubscriptionRows() {
   const openPortal = async () => {
     try {
       const r = await portal.mutateAsync({
-        returnUrl: `${window.location.origin}/settings/billing`,
+        returnUrl: `${window.location.origin}/settings/plan`,
       });
       window.location.assign(r.url);
     } catch (e) {

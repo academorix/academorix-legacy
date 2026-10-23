@@ -26,18 +26,20 @@ export const PROVIDER_SECRET: Record<AiProvider, string> = {
 };
 
 /**
- * Bedrock: Claude in Amazon Bedrock — the Messages API at `bedrock-mantle.<region>.api.aws`
- * (REMAINING-TASKS.md 20.23). Current Claude models (Sonnet 5.5) are NOT served by the legacy
- * Converse API and have no geo inference-profile id (`eu.anthropic.…`): every call on that path
- * failed. eu-west-1 (Ireland, where the backend runs — 18.9 §9, decision 13) is an "in-region
- * only" endpoint there, so requests stay in Ireland. The Bedrock API key goes in `x-api-key`.
+ * Bedrock: Claude in Amazon Bedrock — the Anthropic Messages API on the `bedrock-runtime`
+ * endpoint (`/anthropic/v1/messages`, Bedrock API key in `x-api-key`). Claude Sonnet 5.5 is NOT
+ * served on `bedrock-mantle` in any EU Region (only us-gov-west-1) — that path answered 404
+ * "model does not exist" — and has no in-Region option on `bedrock-runtime` in eu-west-1, only the
+ * EU geo profile `eu.anthropic.…`, which keeps requests inside EU Regions (Frankfurt, Stockholm,
+ * Milan, Spain, Ireland, Paris). Source: the Claude Sonnet 5.5 model card,
+ * https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
  */
 export const BEDROCK_REGION = "eu-west-1";
-export const BEDROCK_BASE_URL = `https://bedrock-mantle.${BEDROCK_REGION}.api.aws/anthropic/v1`;
+export const BEDROCK_BASE_URL = `https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/anthropic/v1`;
 
 /** Drafting model per provider (docs/AI.md §2.7: Sonnet for drafting). */
 export const MODEL_ID: Record<AiProvider, string> = {
-  bedrock: "anthropic.claude-sonnet-5-5",
+  bedrock: "eu.anthropic.claude-sonnet-5-5",
   anthropic: "claude-sonnet-5-5",
 };
 

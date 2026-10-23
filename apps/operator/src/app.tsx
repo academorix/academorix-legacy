@@ -6,9 +6,14 @@ import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from "
 
 import { api, identity } from "./lib/backend";
 import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
+import { AnnouncementsScreen } from "./screens/announcements";
+import { FlagsScreen } from "./screens/flags";
+import { HealthScreen } from "./screens/health";
+import { LeadsScreen } from "./screens/leads";
 import { PaymentsScreen } from "./screens/payments";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
+import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { Loading } from "./ui";
 
@@ -25,6 +30,10 @@ const MODULES = [
   { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
   { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
   { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
+  { to: "/leads", key: "ops.nav.leads", element: <LeadsScreen /> },
+  { to: "/flags", key: "ops.nav.flags", element: <FlagsScreen /> },
+  { to: "/announcements", key: "ops.nav.announcements", element: <AnnouncementsScreen /> },
+  { to: "/health", key: "ops.nav.health", element: <HealthScreen /> },
 ] as const;
 
 const router = createBrowserRouter([
@@ -33,6 +42,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate replace to="/tenants" /> },
       ...MODULES.map((m) => ({ path: m.to, element: m.element })),
+      { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "*", element: <Navigate replace to="/tenants" /> },
     ],
   },
@@ -101,7 +111,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           <span className="font-heading text-lg font-extrabold uppercase">
             {t("ops.app.title")}
           </span>
-          <nav aria-label={t("ops.nav.label")} className="flex gap-1">
+          <nav aria-label={t("ops.nav.label")} className="flex flex-wrap gap-1">
             {MODULES.map((m) => (
               <NavLink
                 key={m.to}

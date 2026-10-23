@@ -458,6 +458,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  "connect.account_linked": a(
+    "Existing Stripe account linked",
+    "billing",
+    "connect_account",
+    "create",
+    "financial",
+  ),
   "connect.account_updated": a(
     "Payout account updated",
     "billing",
@@ -489,6 +496,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
+  "debit_note.issued": a("Debit note issued", "billing", "invoice", "create", "financial"),
+  "invoice.late_fee_charged": a("Late fee charged", "billing", "invoice", "create", "financial"),
+  "refund.failed": a("Refund failed", "billing", "refund", "transition", "financial"),
+  "refund.recorded": a("Refund recorded", "billing", "refund", "create", "financial"),
+  "refund.resolved": a("Refund resolved", "billing", "refund", "transition", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
   "session_units.expired": a(
     "Session units expired",
@@ -611,6 +623,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
+  "structure.onboarding_applied": a("Onboarding structure applied", "structure", "scope", "create"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
@@ -756,6 +769,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // setup mode (feedback #37 / #49): the owner pressed Go live
+  "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
@@ -765,6 +780,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
+  // ops console (feedback #62): a Platform Operator's account actions, each with a reason
+  "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
+  "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "owner.verification_resent": a(
+    "Owner verification email resent",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "support_access.requested": a("Support access requested", "access", "settings", "create"),
   // organizations above academies (BL 2.12): an academy moved from one organization to another
   "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy

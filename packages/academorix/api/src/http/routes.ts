@@ -331,6 +331,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /tenancy/plan",
     impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
   },
+  readiness: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/readiness",
+    impl: (c) => () => wire(c.enc.tenancy.getReadiness()),
+  },
+  goLive: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/go-live",
+    impl: (c) => (input) => wire(c.enc.tenancy.goLive({ idempotencyKey: input.idempotencyKey })),
+  },
   chooseAcademyPlan: {
     service: "tenancy",
     endpoint: "POST /tenancy/plan/choose",

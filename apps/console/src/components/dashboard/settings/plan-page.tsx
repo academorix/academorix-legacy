@@ -19,18 +19,18 @@ import {
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
 import { Button, Chip, Link } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
-import { useSearchParams } from "react-router";
 import { notify } from "@/components/platform/notify";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 
-import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, FormSkeleton } from "../ui";
-import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
+import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
@@ -74,113 +74,36 @@ export function PlanSettingsPage() {
 }
 
 function PlanBody({ view }: { view: AcademyPlanView }) {
-  const { t, locale } = useI18n();
-  const days = useDaysLabel();
-  const limits = view.limits;
-  const usage = (used: number | null, limit: number | null | undefined) => {
-    if (used === null) return t("console.plan.page.notCounted");
-    if (limit === undefined) return t("console.plan.page.usedOnly", { used });
-    if (limit === null) return `${used} · ${t("console.plan.page.unlimited")}`;
-    return t("console.plan.page.of", { used, limit });
-  };
-  const trialEnd = view.trialEndsAt
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(view.trialEndsAt))
-    : null;
-  const status =
-    view.status === "trialing"
-      ? t("console.plan.page.statusTrialing", { days: days(view.daysLeft ?? 0) })
-      : view.status === "read_only"
-        ? t("console.plan.page.statusReadOnly")
-        : t("console.plan.page.statusActive");
-  const statusBody =
-    view.status === "trialing"
-      ? t("console.plan.page.trialBody")
-      : view.status === "read_only"
-        ? t("console.plan.page.readOnlyBody")
-        : undefined;
+  const { t } = useI18n();
+  // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
   return (
     <>
       <SettingsCard flush title={t("console.plan.page.current")}>
-        <SettingsRows>
-          <SettingsRow
-            description={view.plan === null ? t("console.plan.page.customBody") : undefined}
-            label={t("console.plan.page.plan")}
-            value={view.plan === null ? t("console.plan.page.custom") : view.name}
-          />
-          {view.status ? (
-            <SettingsRow
-              description={statusBody}
-              label={t("console.plan.page.status")}
-              value={status}
-            />
-          ) : null}
-          {trialEnd && view.status !== "active" ? (
-            <SettingsRow
-              label={
-                view.status === "read_only"
-                  ? t("console.plan.page.trialEnded")
-                  : t("console.plan.page.trialEnds")
-              }
-              value={trialEnd}
-            />
-          ) : null}
-        </SettingsRows>
+        <SubscriptionRows />
       </SettingsCard>
-      <SettingsCard flush title={t("console.plan.page.usage")}>
-        <SettingsRows>
-          <SettingsRow
-            label={t("console.plan.page.branches")}
-            value={usage(view.usage.branches, limits?.branches)}
-          />
-          <SettingsRow
-            label={t("console.plan.page.athletes")}
-            value={usage(view.usage.athletes, limits?.athletes)}
-          />
-          <SettingsRow
-            label={t("console.plan.page.staff")}
-            value={usage(view.usage.staffLogins, limits?.staffLogins)}
-          />
-        </SettingsRows>
+      <SettingsCard
+        flush
+        helper={t("console.settings.billing.usageHelper")}
+        title={t("console.plan.page.usage")}
+      >
+        <UsageRows />
       </SettingsCard>
       {view.plan !== null ? <ChoosePlan view={view} /> : null}
+      <SettingsCard
+        flush
+        helper={t("console.settings.billing.ai.helper")}
+        title={t("console.settings.billing.ai.title")}
+      >
+        <AiCreditRows />
+      </SettingsCard>
+      <SettingsCard flush title={t("console.settings.billing.invoicesTitle")}>
+        <InvoiceRows />
+      </SettingsCard>
     </>
   );
 }
 
 const LIVE = new Set(["active", "trialing", "past_due"]);
-
-/** The view's price-book quote, in the shape `quotedPeriodMinor` takes. */
-export const pricingQuote = (v: AcademyPlanView) => ({
-  book: v.pricing.priceBook,
-  version: v.pricing.version,
-  currency: v.pricing.currency,
-});
-
-/**
- * Back from Stripe Checkout (`?checkout=done|cancelled`, set as the session's return URLs):
- * say what happened once, drop the flag from the URL and, after a payment, refetch while the
- * signed webhook lands (the subscription exists only once Stripe reports it).
- */
-export function useCheckoutReturn(refetch: () => void) {
-  const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
-  const result = params.get("checkout");
-  useEffect(() => {
-    if (result !== "done" && result !== "cancelled") return;
-    if (result === "done") notify.success(t("console.settings.billing.checkoutDone"));
-    else notify.info(t("console.settings.billing.checkoutCancelled"));
-    setParams(
-      (p) => {
-        p.delete("checkout");
-        return p;
-      },
-      { replace: true },
-    );
-    // shortcut: timed refetches, not a pushed event; upgrade when billing changes reach the client live.
-    if (result === "done") for (const ms of [2000, 5000, 10000]) setTimeout(refetch, ms);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per return, keyed on the flag
-  }, [result]);
-}
 
 function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const { t, locale } = useI18n();
@@ -217,7 +140,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
       {
         plan,
         interval,
-        successUrl: `${origin}/settings/billing?checkout=done`,
+        successUrl: `${origin}/settings/plan?checkout=done`,
         cancelUrl: `${origin}/settings/plan?checkout=cancelled`,
       },
       {

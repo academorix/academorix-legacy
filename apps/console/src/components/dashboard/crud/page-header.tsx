@@ -20,6 +20,8 @@ const STATUS_LABEL: Record<NavStatus, string> = { live: "Live" };
 
 /** Module chip: "M4 · Planned". Soft, word + number — never colour alone. */
 export function ModuleChip({ module, status }: { module: ModuleId; status?: NavStatus }) {
+  // Internal milestone ids are not for customers: only behind VITE_SHOW_MODULE_CHIP=true (dev/internal).
+  if (import.meta.env.VITE_SHOW_MODULE_CHIP !== "true") return null;
   return (
     <Chip size="sm" variant="soft">
       <Chip.Label className="tabular-nums">

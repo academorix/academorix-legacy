@@ -4,6 +4,7 @@ import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { Chip } from "@heroui/react";
+import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
@@ -37,10 +38,20 @@ export function SubscriptionsScreen() {
     { id: "pastDue", label: t("ops.subs.pastDue"), value: format.number(summary.pastDue) },
     { id: "cancelling", label: t("ops.subs.cancelling"), value: format.number(summary.cancelling) },
     { id: "readOnly", label: t("ops.subs.readOnly"), value: format.number(summary.readOnly) },
+    { id: "churned", label: t("ops.subs.churned"), value: format.number(summary.churned) },
   ];
 
   const columns: DataGridColumn<OperatorSubscription>[] = [
-    { id: "name", header: t("ops.subs.col.academy"), isRowHeader: true, cell: (s) => s.name },
+    {
+      id: "name",
+      header: t("ops.subs.col.academy"),
+      isRowHeader: true,
+      cell: (s) => (
+        <Link className="font-medium text-accent hover:underline" to={`/tenants/${s.tenantId}`}>
+          {s.name}
+        </Link>
+      ),
+    },
     {
       id: "plan",
       header: t("ops.subs.col.plan"),
@@ -92,7 +103,7 @@ export function SubscriptionsScreen() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("ops.subs.title")} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         {tiles.map((x) => (
           <KPI key={x.id} className="min-w-0 bg-surface">
             <KPI.Header>

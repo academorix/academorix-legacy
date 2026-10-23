@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 
 import {
   assertDemoSeedAllowed,
@@ -7,6 +7,8 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
+import { isAcademyPlanId, parseId } from "@academorix/domain";
+import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -85,6 +87,41 @@ export const seedDemoRegions = api(
         created++;
       }
       return { regions: await list(), created };
+    });
+  },
+);
+
+/**
+ * The demo academy's plan, active and never read-only. `choosePlan` needs a paid Stripe checkout
+ * where billing is live (staging), so the demo world gets its plan here instead — private, and
+ * only where the seed policy allows demo data. Real tenants cannot reach it.
+ */
+export const seedDemoPlan = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/demo/plan" },
+  async (req: { tenantId: string; plan: string }): Promise<{ created: boolean }> => {
+    assertDemoSeedAllowed();
+    if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+    return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+      const now = new Date();
+      const row = await em.findOne(TenantPlanRow, {});
+      if (row) {
+        row.plan = req.plan;
+        row.status = "active";
+        row.trialEndsAt = null;
+        row.updatedAt = now;
+      } else
+        em.create(TenantPlanRow, {
+          tenantId: parseId("tenant", req.tenantId),
+          plan: req.plan,
+          source: "demo_seed",
+          status: "active",
+          trialEndsAt: null,
+          trialReminderDay: null,
+          startedAt: now,
+          updatedAt: now,
+        });
+      await em.flush();
+      return { created: !row };
     });
   },
 );

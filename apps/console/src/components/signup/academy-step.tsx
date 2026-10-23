@@ -44,7 +44,7 @@ import { workspaceHost } from "@/lib/workspace-host";
 
 type FieldName = SignupFieldError["field"];
 
-function useDebounced<T>(value: T, ms: number): T {
+export function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
     const id = window.setTimeout(() => setV(value), ms);
@@ -257,7 +257,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
 }
 
 /** Live availability under the slug field (announced politely). */
-function SlugStatus({
+export function SlugStatus({
   availability,
   checking,
   failed,

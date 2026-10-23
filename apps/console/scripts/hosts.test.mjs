@@ -52,3 +52,34 @@ test("after sign-in on auth., back to the academy host or app.", () => {
   assert.equal(afterSignInOrigin("kouta"), "https://kouta.academorix.com");
   assert.equal(afterSignInOrigin(null), "https://app.academorix.com");
 });
+
+test("go. sends /app to the landing's smart link and codes to the API resolver", () => {
+  assert.deepEqual(at("https://go.academorix.com/app"), {
+    status: 302,
+    location: "https://academorix.com/app",
+  });
+  assert.deepEqual(at("https://go.academorix.com/aZ09bY18cX"), {
+    status: 302,
+    location: "https://api.academorix.com/go/aZ09bY18cX",
+  });
+});
+
+test("the base domain comes from config; none = no host map", () => {
+  assert.deepEqual(hostRedirect(new URL("https://console.academorix.dev/x"), "academorix.dev"), {
+    status: 301,
+    location: "https://app.academorix.dev/x",
+  });
+  assert.deepEqual(
+    hostRedirect(new URL("https://kouta.academorix.dev/sign-in"), "academorix.dev"),
+    {
+      status: 302,
+      location: "https://auth.academorix.dev/sign-in?workspace=kouta",
+    },
+  );
+  assert.equal(
+    hostRedirect(new URL("https://kouta.academorix.com/sign-in"), "academorix.dev"),
+    null,
+  );
+  assert.equal(hostRedirect(new URL("https://console.academorix.com/x"), ""), null);
+  assert.equal(afterSignInOrigin("kouta", "academorix.dev"), "https://kouta.academorix.dev");
+});

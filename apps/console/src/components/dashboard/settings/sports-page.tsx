@@ -8,7 +8,7 @@ import { SportsSettingsView } from "../sports-settings-view";
 export function SportsInSettings() {
   const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[1024px] px-4 py-6 sm:px-6">
       <title>{t("console.settings.sports.documentTitle")}</title>
       <SportsSettingsView />
       <Outlet />

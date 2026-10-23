@@ -90,3 +90,16 @@ describe("selectAppearance", () => {
     });
   });
 });
+
+describe("selector identity (regression: links dead after onboarding, React #185)", () => {
+  // ThemeSync keys effects on these results; a fresh object per call re-feeds the theme runtime
+  // on every render and loops once the academy has a saved theme.
+  it("returns the same object for the same Member Config", () => {
+    const cfg = {
+      academy: { id: "ten_1", theme: { primary: "#000000" } },
+      appearance: { mode: "dark" },
+    } as unknown as MemberConfig;
+    expect(selectAcademyTheme(cfg)).toBe(selectAcademyTheme(cfg));
+    expect(selectAppearance(cfg)).toBe(selectAppearance(cfg));
+  });
+});

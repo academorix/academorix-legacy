@@ -6,7 +6,12 @@ import {
   updateNoticeDue,
   type BootstrapInput,
 } from "@academorix/api";
-import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
+import {
+  useBootstrapConfig,
+  useConfigForeground,
+  useMyConfig,
+  useWorkspaceSlugAvailability,
+} from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { setAcademyZone } from "@/components/dashboard/datetime";
 import { notify } from "@/components/platform/notify";
@@ -27,7 +32,14 @@ import {
 } from "@/lib/remote-config";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
-import { currentCustomDomainHint, currentWorkspaceHint } from "@/lib/workspace-host";
+import {
+  CONSOLE_APEX,
+  currentCustomDomainHint,
+  currentWorkspaceHint,
+  workspaceAddress,
+  workspaceFromHost,
+} from "@/lib/workspace-host";
+import { landingUrl } from "@/lib/landing";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -167,7 +179,27 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     else track("config_maintenance_shown", { ...props, outcome: "maintenance" });
   }, [maintenance, decision, cached, track]);
 
+  // A workspace or custom-domain host (#28): a renamed academy's old address moves on to the
+  // new one; an address no academy answers to gets a clean "not found" page, never a blank form.
+  const hinted = input.hint?.workspace ?? null;
+  const moved = live && hinted && q.data?.academy && q.data.academy.slug !== hinted;
+  // Only an academy host proves an address was typed; a null answer can also mean the hint was
+  // rate-limited, so the public slug check confirms no academy holds it before saying so.
+  const hostSlug = typeof window === "undefined" ? null : workspaceFromHost(window.location.host);
+  const unknownHost =
+    useWorkspaceSlugAvailability(hostSlug ?? "", live && hostSlug !== null && !q.data?.academy).data
+      ?.available === true;
+  useEffect(() => {
+    if (!moved || !q.data?.academy) return;
+    const to = new URL(workspaceAddress(q.data.academy.slug).url);
+    const here = new URLSearchParams(window.location.search);
+    if (to.searchParams.has("workspace")) here.set("workspace", q.data.academy.slug);
+    const search = here.toString();
+    window.location.replace(`${to.origin}${window.location.pathname}${search ? `?${search}` : ""}`);
+  }, [moved, q.data?.academy]);
+
   if (decision === "force") return <UpdateScreen url={policy?.updateUrl ?? null} />;
+  if (live && unknownHost && !q.data?.academy && !input.hint?.invite) return <AcademyNotFound />;
   if (maintenance)
     return (
       <MaintenanceScreen
@@ -183,6 +215,9 @@ export function ConfigGate({ children }: { children: ReactNode }) {
         )
       ) : failed ? (
         <OfflineBanner limited={source.limited} online={online} onRetry={() => void q.refetch()} />
+      ) : null}
+      {!authPage && config?.status.state === "operational" && config.status.message ? (
+        <PlatformNotice message={config.status.message} until={config.status.until} />
       ) : null}
       {children}
     </>
@@ -230,6 +265,30 @@ export function UpdateScreen({ url }: { url: string | null }) {
   );
 }
 
+/** An academy host no academy answers to (unknown, closed, or a custom domain not live yet). */
+export function AcademyNotFound() {
+  const { t } = useI18n();
+  const app = CONSOLE_APEX ? `https://app.${CONSOLE_APEX}/sign-in` : "/sign-in";
+  return (
+    <FullScreen>
+      <h1 className="type-h2">{t("console.configGate.notFoundTitle")}</h1>
+      <p className="type-small text-muted">
+        {t("console.configGate.notFoundBody", {
+          host: typeof window === "undefined" ? "" : window.location.hostname,
+        })}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <a className="button button--primary" href={app}>
+          {t("console.configGate.notFoundSignIn")}
+        </a>
+        <a className="button button--secondary" href={landingUrl("/")}>
+          {t("console.configGate.notFoundHome")}
+        </a>
+      </div>
+    </FullScreen>
+  );
+}
+
 export function MaintenanceScreen({
   message,
   until,
@@ -260,6 +319,47 @@ function AuthOfflineBanner() {
       role="status"
     >
       {t("auth.offline.banner")}
+    </div>
+  );
+}
+
+const NOTICE_KEY = "academorix.platformNotice.dismissed";
+
+/**
+ * The Academorix announcement banner (ops console → Announcements, feedback #62): the platform
+ * status's message while operational, until its `until`. Dismissing hides that exact message
+ * in this browser; a new message shows again.
+ */
+function PlatformNotice({ message, until }: { message: string; until: string | null }) {
+  const { t } = useI18n();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(NOTICE_KEY) === message;
+    } catch {
+      return false;
+    }
+  });
+  const [now] = useState(() => Date.now());
+  const ended = until !== null && Date.parse(until) < now;
+  if (dismissed || ended) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(NOTICE_KEY, message);
+    } catch {
+      /* storage blocked — hidden for this tab */
+    }
+  };
+  return (
+    <div
+      className="flex items-center justify-center gap-3 bg-accent-soft px-4 py-2 type-small text-accent-soft-foreground"
+      role="status"
+    >
+      <span className="sr-only">{t("console.configGate.announcement")}</span>
+      <span>{message}</span>
+      <Button onPress={dismiss} size="sm" variant="ghost">
+        {t("console.configGate.dismiss")}
+      </Button>
     </div>
   );
 }

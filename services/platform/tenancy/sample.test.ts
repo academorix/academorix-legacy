@@ -67,6 +67,7 @@ describe("sample data engine", () => {
       athletes: 3,
       sessions: 1,
       registers: 1,
+      coaches: 1,
     });
     const athletes = await people.listAthletes({}, { authData: owner });
     expect(athletes.items.length).toBe(3);
@@ -90,6 +91,11 @@ describe("sample data engine", () => {
     );
     expect(Number(registry[0]!.n)).toBe(0);
     expect((await people.listAthletes({}, { authData: owner })).items).toEqual([]);
+    // Running it again (a retried cleanup) is a no-op, not an error.
+    expect(await tenancy.removeSampleData({ authData: owner })).toEqual({
+      counts: {},
+      rowsDeleted: 0,
+    });
   }, 240_000); // a real seed and removal across every service
 
   it("refuses removal while a real team sits under the sample branch, and keeps it", async () => {
@@ -159,9 +165,9 @@ describe("sample data engine", () => {
 describe("sampleRecordTotal (progress total, rows 20.3 / 20.14)", () => {
   it("counts every record the seed notes, plus the register", () => {
     expect(sampleRecordTotal("none", true)).toBe(0);
-    // season + plan + squad + 3 athletes + session + register
-    expect(sampleRecordTotal("minimal", false)).toBe(8);
-    // branch + season + plan + 2 × (squad + 6 athletes + session) + register
-    expect(sampleRecordTotal("full", true)).toBe(20);
+    // season + plan + coach + squad + 3 athletes + session + register
+    expect(sampleRecordTotal("minimal", false)).toBe(9);
+    // branch + season + plan + coach + 2 × (squad + 6 athletes + session) + register
+    expect(sampleRecordTotal("full", true)).toBe(21);
   });
 });

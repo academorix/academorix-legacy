@@ -99,6 +99,8 @@ export const TenantRow = defineEntity({
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */
     defaultLocale: p.text().nullable(),
+    /** When the owner pressed Go live (readiness.ts); null = setup mode (nothing reaches families). */
+    liveAt: p.datetime().columnType("timestamptz").nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
   },
 });

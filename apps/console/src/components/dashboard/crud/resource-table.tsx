@@ -154,7 +154,8 @@ export function ResourceTable<T extends object>({
 
   // The ID column sits right after the primary one.
   const withId = useMemo<readonly ResourceColumn<T>[]>(() => {
-    if (!displayId) return declared;
+    // Nothing to show when no row carries an id: the column would be a wall of "—" (launch feedback #42).
+    if (!displayId || !rows?.some((r) => displayId(r))) return declared;
     const idColumn: ResourceColumn<T> = {
       id: "__displayId",
       header: t("console.records.idColumn"),
@@ -168,7 +169,7 @@ export function ResourceTable<T extends object>({
     };
     const at = declared.findIndex((c) => c.isPrimary) + 1;
     return [...declared.slice(0, at), idColumn, ...declared.slice(at)];
-  }, [declared, displayId, t]);
+  }, [declared, displayId, rows, t]);
 
   // Per person, per table: rows per page, column visibility / order / names (table-memory).
   const [mem, setMem] = useState<TableMemory>(() => readMemory(tableId));
@@ -1117,6 +1118,13 @@ const CardRow = React.memo(function CardRow<T>({
 
 function LoadingRows({ desktop }: { desktop: boolean }) {
   const t = useT();
+  // No flash for fast loads: show the skeleton only after ~300 ms.
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), 300);
+    return () => clearTimeout(id);
+  }, []);
+  if (!late) return <div aria-busy="true" className="h-64" role="status" />;
   return (
     <div
       aria-busy="true"

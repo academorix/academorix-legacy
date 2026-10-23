@@ -89,7 +89,25 @@ describe("input (requirement 1)", () => {
       null,
       defs,
     );
-    expect(o.logo).toEqual({ light: "fil_abcdef123", dark: "fil_abcdef123", darkDerived: true });
+    expect(o.logo).toEqual({
+      light: "fil_abcdef123",
+      dark: "fil_abcdef123",
+      darkDerived: true,
+      lightDerived: false,
+    });
+  });
+
+  it("a dark-backgrounds-only logo marks light mode as derived (#16)", () => {
+    const o = computeTheme(
+      { ...EMPTY_TENANT_THEME, logo: { light: null, dark: "fil_white12345" } },
+      null,
+      defs,
+    );
+    expect(o.logo).toMatchObject({
+      light: "fil_white12345",
+      lightDerived: true,
+      darkDerived: false,
+    });
   });
 
   it("favicon: a file ref or https URL; anything else is refused; old rows read as none", () => {

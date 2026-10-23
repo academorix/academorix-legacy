@@ -462,6 +462,16 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/connect/onboarding",
     impl: (c) => (i) => wire(c.enc.commerce.startConnectOnboarding(w(i))),
   },
+  startConnectOAuth: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/connect/oauth-link",
+    impl: (c) => (i) => wire(c.enc.commerce.startConnectOAuth(w(i))),
+  },
+  completeConnectOAuth: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/connect/oauth-complete",
+    impl: (c) => (i) => wire(c.enc.commerce.completeConnectOAuth(w(i))),
+  },
   connectPayouts: {
     service: "commerce",
     endpoint: "GET /commerce/admin/connect/payouts",

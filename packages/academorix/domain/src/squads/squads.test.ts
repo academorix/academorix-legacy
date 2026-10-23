@@ -236,14 +236,20 @@ describe("matches", () => {
     });
 
     it("rejects sets input for football", () => {
-      const result = validateResultInput("football", { kind: "sets", sets: [{ home: 6, away: 4 }] });
+      const result = validateResultInput("football", {
+        kind: "sets",
+        sets: [{ home: 6, away: 4 }],
+      });
       expect(result).toEqual({ ok: false, reason: "This sport uses score scoring" });
     });
 
     it("accepts valid sets input for tennis", () => {
       const result = validateResultInput("tennis", {
         kind: "sets",
-        sets: [{ home: 6, away: 4 }, { home: 7, away: 5 }],
+        sets: [
+          { home: 6, away: 4 },
+          { home: 7, away: 5 },
+        ],
       });
       expect(result).toEqual({ ok: true });
     });
@@ -278,18 +284,18 @@ describe("matches", () => {
     it("rejects lineup with athletes not on roster", () => {
       const other = "ath_other" as Id<"athlete">;
       const result = validateLineup("generic", [other], [], roster);
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.reasons).toContain(`Athlete ${other} is not on the roster`);
-      }
+      expect(result).toEqual({
+        ok: false,
+        reasons: expect.arrayContaining([`Athlete ${other} is not on the roster`]),
+      });
     });
 
     it("validates team size for football", () => {
       const result = validateLineup("football", [athlete1, athlete2], [], roster);
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.reasons).toContain("Expected 11 starters, got 2");
-      }
+      expect(result).toEqual({
+        ok: false,
+        reasons: expect.arrayContaining(["Expected 11 starters, got 2"]),
+      });
     });
   });
 });

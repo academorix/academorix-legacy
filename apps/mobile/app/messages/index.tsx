@@ -38,9 +38,7 @@ export default function MessagesInbox() {
   // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
   const bottomToolbar = Platform.OS === "ios";
   const q = query.trim().toLowerCase();
-  const threads = q
-    ? inbox.data?.threads.filter((t) => threadMatches(t, q))
-    : inbox.data?.threads;
+  const threads = q ? inbox.data?.threads.filter((t) => threadMatches(t, q)) : inbox.data?.threads;
   return (
     <>
       {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}

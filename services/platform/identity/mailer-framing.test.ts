@@ -15,6 +15,7 @@ const branding = (source: "academy" | "fallback") => ({
   email: { fromName: "Harbour Lions", replyTo: null },
   defaultLocale: "en",
   pushAcademyName: true,
+  logoOn: "light" as const,
   source,
 });
 

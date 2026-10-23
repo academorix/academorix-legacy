@@ -175,6 +175,7 @@ export async function customHostRoute(
   if (route === "/auth/start") return startSignIn(url, apex);
   if (route === "/auth/callback")
     return apiOrigin ? finishSignIn(req, url, apiOrigin) : new Response(null, { status: 503 });
-  if (ON_AUTH_HOST.has(route)) return redirect(`https://${authHost(apex)}${url.pathname}${url.search}`);
+  if (ON_AUTH_HOST.has(route))
+    return redirect(`https://${authHost(apex)}${url.pathname}${url.search}`);
   return null;
 }

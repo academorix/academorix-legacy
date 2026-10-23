@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
 import { articlesFor } from "./help-articles";
-import {
-  chatAudience,
-  INTERCOM_ATTRIBUTE_KEYS,
-  intercomAttributes,
-  intercomJwt,
-} from "./intercom";
+import { chatAudience, INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
 import jwt from "jsonwebtoken";
 import { grantNotice } from "./notify";
 import {
@@ -166,7 +161,9 @@ describe("chatAudience (criteria 6.7, 6.10)", () => {
 
   it("a guardian chats only with the operator flag and their own consent", () => {
     expect(chatAudience(base)).toEqual({ role: "guardian" });
-    expect(chatAudience({ ...base, grantRoles: ["parent_guardian"] })).toEqual({ role: "guardian" });
+    expect(chatAudience({ ...base, grantRoles: ["parent_guardian"] })).toEqual({
+      role: "guardian",
+    });
     expect(chatAudience({ ...base, chatMobile: false })).toEqual({ off: "disabled" });
     expect(chatAudience({ ...base, guardianConsent: false })).toEqual({ off: "no_consent" });
   });

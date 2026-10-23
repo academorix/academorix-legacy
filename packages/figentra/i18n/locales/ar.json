@@ -16605,5 +16605,19 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "mobile.arrival.roster.availability.title": "توفّرك الأسبوعي",
+  "mobile.arrival.roster.availability.hint": "الأوقات التي يمكنك فيها تقديم جلسات خاصة، بالتوقيت المحلي لفرعك. تحدد الأكاديمية سعرك.",
+  "mobile.arrival.roster.availability.off": "غير متاح",
+  "mobile.arrival.roster.availability.dayA11y": "متاح يوم {day}",
+  "mobile.arrival.roster.availability.fromA11y": "وقت البدء يوم {day}، بالساعات والدقائق",
+  "mobile.arrival.roster.availability.toA11y": "وقت الانتهاء يوم {day}، بالساعات والدقائق",
+  "mobile.arrival.roster.availability.invalid": "استخدم أوقاتاً بصيغة HH:MM، وكل فترة تنتهي بعد بدايتها.",
+  "mobile.arrival.roster.availability.save": "حفظ التوفّر",
+  "mobile.arrival.roster.availability.saved": "تم حفظ التوفّر",
+  "mobile.arrival.roster.availability.failed": "تعذّر حفظ توفّرك",
+  "mobile.arrival.frontDesk.practice.start": "جرّب مسحاً تدريبياً",
+  "mobile.arrival.frontDesk.practice.hint": "امسح أي رمز QR لترى كيف يعمل. لا يُسجَّل أي وصول أو بيانات.",
+  "mobile.arrival.frontDesk.practice.point": "وجّه الكاميرا نحو أي رمز QR — هذا للتدريب فقط",
+  "mobile.arrival.frontDesk.practice.done": "نجح المسح. لم يُسجَّل شيء."
 }

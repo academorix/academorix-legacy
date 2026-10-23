@@ -16605,5 +16605,19 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "mobile.arrival.roster.availability.title": "Your weekly availability",
+  "mobile.arrival.roster.availability.hint": "When you can take private sessions, in your branch's local time. The academy sets your rate.",
+  "mobile.arrival.roster.availability.off": "Not available",
+  "mobile.arrival.roster.availability.dayA11y": "Available on {day}",
+  "mobile.arrival.roster.availability.fromA11y": "{day} start time, hours and minutes",
+  "mobile.arrival.roster.availability.toA11y": "{day} end time, hours and minutes",
+  "mobile.arrival.roster.availability.invalid": "Use HH:MM times, each ending after it starts.",
+  "mobile.arrival.roster.availability.save": "Save availability",
+  "mobile.arrival.roster.availability.saved": "Availability saved",
+  "mobile.arrival.roster.availability.failed": "Couldn't save your availability",
+  "mobile.arrival.frontDesk.practice.start": "Try a practice scan",
+  "mobile.arrival.frontDesk.practice.hint": "Scan any QR code to see how it works. Nothing is checked in or recorded.",
+  "mobile.arrival.frontDesk.practice.point": "Point at any QR code — this is only practice",
+  "mobile.arrival.frontDesk.practice.done": "That worked. Nothing was recorded."
 }

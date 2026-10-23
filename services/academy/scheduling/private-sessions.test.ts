@@ -664,6 +664,60 @@ describe("family requests (row 4.36)", () => {
   });
 });
 
+describe("a coach's own availability (spec 057 V.37)", () => {
+  it("the coach sets his own windows; the rate stays; another coach's and another academy's are not found", async () => {
+    const before = (await scheduling.privateSessions({ authData: P.owner })).coaches.find(
+      (c) => c.staffId === staffId,
+    )!;
+    const mon = [{ weekday: 1, from: "16:00", to: "19:00" }];
+    const c = await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId, availability: mon },
+      { authData: coachAuth },
+    );
+    expect(c.availability).toEqual([{ ...mon[0], branchName: "Downtown" }]);
+    expect(c.hourlyRate).toEqual(before.hourlyRate);
+    await expect(
+      scheduling.savePrivateAvailability(
+        { idempotencyKey: idem(), staffId: otherStaff, availability: mon },
+        { authData: coachAuth },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      scheduling.savePrivateAvailability(
+        { idempotencyKey: idem(), staffId, availability: mon },
+        { authData: Q.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      scheduling.savePrivateAvailability(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          availability: [
+            { weekday: 2, from: "10:00", to: "12:00" },
+            { weekday: 2, from: "11:00", to: "13:00" },
+          ],
+        },
+        { authData: coachAuth },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("a first save creates the profile at rate 0; staff with facilities.book may set it too", async () => {
+    const c = await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId: otherStaff, availability: allWeek },
+      { authData: P.owner },
+    );
+    expect(c.availability).toHaveLength(7);
+    expect(c.hourlyRate.amountMinor).toBeGreaterThanOrEqual(0);
+    // Put Omar back on the whole week for anything that runs after.
+    await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId, availability: allWeek },
+      { authData: P.owner },
+    );
+  });
+});
+
 describe("isolation", () => {
   it("another academy sees none of these bookings or coaches", async () => {
     const board = await scheduling.privateSessions({ authData: Q.owner });

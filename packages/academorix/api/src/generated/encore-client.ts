@@ -6740,6 +6740,15 @@ export namespace scheduling {
         version: number
     }
 
+    export interface SaveAvailabilityRequest {
+        availability: {
+            weekday: number
+            from: string
+            to: string
+        }[]
+        idempotencyKey: string
+    }
+
     export interface SaveCoachRequest {
         availability: {
             weekday: number
@@ -6963,6 +6972,7 @@ export namespace scheduling {
             this.resources = this.resources.bind(this)
             this.respondRsvp = this.respondRsvp.bind(this)
             this.revokeCalendarFeed = this.revokeCalendarFeed.bind(this)
+            this.savePrivateAvailability = this.savePrivateAvailability.bind(this)
             this.savePrivateCoach = this.savePrivateCoach.bind(this)
             this.saveResource = this.saveResource.bind(this)
             this.scheduleBoard = this.scheduleBoard.bind(this)
@@ -7446,6 +7456,29 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/calendar/feeds/${encodeURIComponent(id)}/revoke`)
             return await resp.json() as CalendarFeedWire
+        }
+
+        /**
+         * `PUT /private-sessions/coaches/:staffId/availability` — weekly windows only (spec 057 V.37: a
+         * coach sets his own in the first run). The coach himself (his person link to the staff record)
+         * or `facilities.book` on his branch; anyone else gets `not_found`. The rate is never touched: a
+         * first save creates the profile at rate 0 in the reporting currency, and families still only
+         * request — staff propose and price every request.
+         */
+        public async savePrivateAvailability(staffId: string, params: SaveAvailabilityRequest): Promise<PrivateCoachViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                availability: params.availability,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/coaches/${encodeURIComponent(staffId)}/availability`, JSON.stringify(body), {headers})
+            return await resp.json() as PrivateCoachViewWire
         }
 
         /**

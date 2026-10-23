@@ -182,6 +182,16 @@ export interface PrivateSessionsApi {
       hourlyRate: Money;
     },
   ): Promise<PrivateCoachView>;
+  /**
+   * A coach sets his own weekly windows (spec 057 V.37); staff with `facilities.book` may too.
+   * The rate is kept. Anyone else gets `not_found`.
+   */
+  savePrivateAvailability(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      availability: readonly { weekday: number; from: string; to: string }[];
+    },
+  ): Promise<PrivateCoachView>;
 }
 
 /** Price for a booking: the hourly rate × hours, +50% per extra athlete (domain rule). */

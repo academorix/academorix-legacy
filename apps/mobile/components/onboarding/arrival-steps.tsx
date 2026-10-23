@@ -14,9 +14,11 @@ import { Button, Input, Label, ListGroup, TextField } from "heroui-native";
 import {
   CalendarCheck,
   ClipboardCheck,
+  CircleCheck,
   DoorOpen,
   FileText,
   HeartPulse,
+  QrCode,
   ShieldCheck,
   Target,
   UserCheck,
@@ -27,8 +29,10 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { AttachPhone } from "@/components/onboarding/attach-phone";
+import { CoachAvailability } from "@/components/onboarding/coach-availability";
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journey-frame";
+import { QrScanner } from "@/components/safety/qr-scanner";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { FootbarCard } from "@/components/wearables/footbar-card";
@@ -43,7 +47,9 @@ import { useSession } from "@/lib/session";
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
  * The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
- * verified phone (`AttachPhone`). Not here yet: the profile photo upload and a coach's availability.
+ * verified phone (`AttachPhone`). The roster step sets the coach's weekly availability
+ * (`CoachAvailability`); the front-desk step has a practice scan that writes nothing.
+ * Not here yet: the profile photo upload.
  */
 
 export function ArrivalStep({ step, ctx, nav }: { step: ArrivalStepId; ctx: StepCtx; nav: Nav }) {
@@ -431,6 +437,7 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           href="/coach/schedule"
         />
       </ListGroup>
+      <CoachAvailability />
     </StepShell>
   );
 }
@@ -458,6 +465,7 @@ function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         </View>
       ) : null}
       <PermissionPrimer kind="camera" />
+      <PracticeScan />
       <View className="gap-3">
         {(["checkIn", "live", "codes"] as const).map((k) => (
           <View key={k} className="flex-row gap-3 px-1">
@@ -479,5 +487,54 @@ function FrontDeskStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         </ListGroup>
       ) : null}
     </StepShell>
+  );
+}
+
+/**
+ * A practice scan (V.39): the real scanner, any QR accepted, and nothing is sent or recorded —
+ * it only shows that the camera reads codes. The scanned text is never shown or kept.
+ */
+function PracticeScan() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <View className="gap-2" testID="arrival.frontDesk.practice">
+      <Button
+        size="md"
+        variant="secondary"
+        testID="arrival.frontDesk.practice.start"
+        accessibilityLabel={t("mobile.arrival.frontDesk.practice.start")}
+        accessibilityHint={t("mobile.arrival.frontDesk.practice.hint")}
+        onPress={() => {
+          void Haptics.selectionAsync();
+          setOpen(true);
+        }}
+      >
+        <Icon as={QrCode} size={18} color="accent" />
+        <Button.Label className="font-body-semibold">
+          {t("mobile.arrival.frontDesk.practice.start")}
+        </Button.Label>
+      </Button>
+      <Note>{t("mobile.arrival.frontDesk.practice.hint")}</Note>
+      {done ? (
+        <View className="flex-row items-center gap-2 px-1" accessibilityLiveRegion="polite">
+          <Icon as={CircleCheck} size={18} color="success" />
+          <Text className="flex-1 font-body text-sm text-foreground">
+            {t("mobile.arrival.frontDesk.practice.done")}
+          </Text>
+        </View>
+      ) : null}
+      <QrScanner
+        visible={open}
+        onClose={() => setOpen(false)}
+        parse={(data) => (data.trim() ? "ok" : null)}
+        pointText={t("mobile.arrival.frontDesk.practice.point")}
+        onCode={() => {
+          setOpen(false);
+          setDone(true);
+        }}
+      />
+    </View>
   );
 }

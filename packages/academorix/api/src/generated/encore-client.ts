@@ -10668,9 +10668,14 @@ export namespace development {
         specials: SpecialCardViewWire[]
         portrait: CardPortraitWire
         photoConsent: boolean
+        /**
+         * The stylised avatar's render (`avatar_render` file), null without one or without consent.
+         */
+        avatarFileId: string | null
         can: {
             awardSpecial: boolean
             setPhoto: boolean
+            makeAvatar: boolean
         }
     }
 

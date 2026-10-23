@@ -43378,6 +43378,10 @@
      "photoConsent": {
       "type": "boolean"
      },
+     "avatarFileId": {
+      "type": "string",
+      "nullable": true
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -43386,11 +43390,15 @@
        },
        "setPhoto": {
         "type": "boolean"
+       },
+       "makeAvatar": {
+        "type": "boolean"
        }
       },
       "required": [
        "awardSpecial",
-       "setPhoto"
+       "setPhoto",
+       "makeAvatar"
       ]
      }
     },
@@ -43401,11 +43409,12 @@
      "specials",
      "portrait",
      "photoConsent",
+     "avatarFileId",
      "can"
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/coaching/development/api-player-card.ts:204"
+   "source": "services/coaching/development/api-player-card.ts:209"
   },
   {
    "service": "development",
@@ -43648,6 +43657,10 @@
      "photoConsent": {
       "type": "boolean"
      },
+     "avatarFileId": {
+      "type": "string",
+      "nullable": true
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -43656,11 +43669,15 @@
        },
        "setPhoto": {
         "type": "boolean"
+       },
+       "makeAvatar": {
+        "type": "boolean"
        }
       },
       "required": [
        "awardSpecial",
-       "setPhoto"
+       "setPhoto",
+       "makeAvatar"
       ]
      }
     },
@@ -43671,11 +43688,12 @@
      "specials",
      "portrait",
      "photoConsent",
+     "avatarFileId",
      "can"
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/coaching/development/api-player-card.ts:303"
+   "source": "services/coaching/development/api-player-card.ts:308"
   },
   {
    "service": "development",
@@ -43790,7 +43808,7 @@
     ],
     "name": "SpecialCardViewWire"
    },
-   "source": "services/coaching/development/api-player-card.ts:228"
+   "source": "services/coaching/development/api-player-card.ts:233"
   },
   {
    "service": "development",
@@ -53405,7 +53423,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/coaching/development/api-player-card.ts:143"
+   "source": "services/coaching/development/api-player-card.ts:148"
   },
   {
    "service": "development",
@@ -53477,7 +53495,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/coaching/development/api-player-card.ts:160"
+   "source": "services/coaching/development/api-player-card.ts:165"
   },
   {
    "service": "development",

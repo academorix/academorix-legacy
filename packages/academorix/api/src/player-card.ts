@@ -15,7 +15,7 @@ import type {
  * allows.
  *
  * Served by services/coaching/development (`/development/player-card/settings`,
- * `/development/athletes/:athleteId/card-{extras,specials,photo}`).
+ * `/development/athletes/:athleteId/card-{extras,specials,photo,avatar}`).
  */
 
 interface Idempotent {
@@ -46,12 +46,38 @@ export interface PlayerCardExtras {
   /** Consent already applied: without photo consent this is always the silhouette. */
   portrait: CardPortrait;
   photoConsent: boolean;
+  /**
+   * The stylised avatar's render (row 12.25), an `avatar_render` file to sign through
+   * `downloadUrl`; null without an avatar or without photo consent.
+   */
+  avatarFileId: Id<"file"> | null;
   can: {
     /** The athlete's coaches, or staff with `awards.issue`. */
     awardSpecial: boolean;
     /** The athlete's coaches and guardians — and only while photo consent is granted. */
     setPhoto: boolean;
+    /** Same people and rule as `setPhoto`: make (or remake) the stylised avatar. */
+    makeAvatar: boolean;
   };
+}
+
+/** `PUT /athletes/:id/card-avatar` — the stored avatar (both files private, owner = athlete). */
+export interface CardAvatar {
+  athleteId: Id<"athlete">;
+  modelFileId: Id<"file">;
+  renderFileId: Id<"file">;
+  createdAt: string;
+}
+
+/**
+ * The portrait to draw: the stylised avatar once its render is signed, else the server's
+ * consent-checked portrait. Without consent the server already sends no avatar; checked again.
+ */
+export function portraitWithAvatar(
+  x: Pick<PlayerCardExtras, "portrait" | "photoConsent">,
+  avatarUrl: string | null | undefined,
+): CardPortrait {
+  return x.photoConsent && avatarUrl ? { kind: "avatar", uri: avatarUrl } : x.portrait;
 }
 
 export interface PlayerCardApi {
@@ -79,4 +105,11 @@ export interface PlayerCardApi {
       cutoutUri: string | null;
     },
   ): Promise<PlayerCardExtras>;
+  /**
+   * `PUT /athletes/:id/card-avatar` — a stylised avatar from the caller's own clean
+   * `card_photo` upload. Requires photo consent; a photoreal result is refused server-side.
+   */
+  createCardAvatar(
+    input: Idempotent & { athleteId: Id<"athlete">; photoFileId: Id<"file"> },
+  ): Promise<CardAvatar>;
 }

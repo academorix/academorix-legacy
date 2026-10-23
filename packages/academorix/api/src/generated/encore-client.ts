@@ -19274,11 +19274,20 @@ export namespace commerce {
          * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
          * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
          */
-        public async adminPayers(): Promise<{
+        public async adminPayers(params: {
+    q?: string
+    limit?: number
+}): Promise<{
     payers: PayerOptionWire[]
 }> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/payers`)
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/payers`, undefined, {query})
             return await resp.json() as {
     payers: PayerOptionWire[]
 }

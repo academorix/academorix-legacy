@@ -806,7 +806,8 @@ export interface CommerceApi {
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminOrderRow[]>;
   adminProducts(): Promise<readonly Product[]>;
-  adminPayers(): Promise<readonly PayerOption[]>;
+  /** `q` matches payer name, email or a child's name; `limit` at most 500. */
+  adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
   /** `submit: true` issues the invoice and moves it to pending_payment; otherwise a draft. */
   createOrder(input: Idempotent & OrderDraft & { submit: boolean }): Promise<OrderView>;

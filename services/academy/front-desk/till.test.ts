@@ -1,5 +1,6 @@
+import { roundCash } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, frontdesk, tenancy } from "~encore/clients";
+import { commerce, frontdesk, settings, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
@@ -123,7 +124,7 @@ describe("cashier sessions", () => {
       { idempotencyKey: key, orderId: cash.id, method: "cash", reference: "" },
       { authData: w.frontDesk },
     );
-    expect(r1.receiptNumber).toMatch(/^R-\d{6}$/);
+    expect(r1.receiptNumber).toMatch(/^RCT-\d{6}$/);
     expect(r1.amount.amountMinor).toBe(cash.totalMinor);
     // Same key: same receipt, no second payment.
     const again = await frontdesk.takeTillPayment(
@@ -139,7 +140,8 @@ describe("cashier sessions", () => {
       { idempotencyKey: idem(), orderId: card.id, method: "card_terminal", reference: "AUTH77" },
       { authData: w.frontDesk },
     );
-    expect(Number(r2.receiptNumber!.slice(2))).toBe(Number(r1.receiptNumber!.slice(2)) + 1);
+    const seq = (n: string | null) => Number(n!.split("-").pop());
+    expect(seq(r2.receiptNumber)).toBe(seq(r1.receiptNumber) + 1);
 
     const receipt = await frontdesk.tillReceipt({ movementId: r1.id }, { authData: w.frontDesk });
     expect(receipt).toMatchObject({ receiptNumber: r1.receiptNumber, method: "cash" });
@@ -152,8 +154,50 @@ describe("cashier sessions", () => {
       cardTaken: { amountMinor: card.totalMinor },
     });
 
+    // The Registry prefix applies to the next receipt; issued receipts keep their number.
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "invoicing.numbering.receiptPrefix",
+        value: "DSK",
+      },
+      { authData: w.owner },
+    );
+    const third = await order();
+    const r3 = await frontdesk.takeTillPayment(
+      { idempotencyKey: idem(), orderId: third.id, method: "card_terminal", reference: "AUTH78" },
+      { authData: w.frontDesk },
+    );
+    expect(r3.receiptNumber).toBe(`DSK-${String(seq(r2.receiptNumber) + 1).padStart(6, "0")}`);
+    expect(
+      (await frontdesk.tillReceipt({ movementId: r1.id }, { authData: w.frontDesk })).receiptNumber,
+    ).toBe(r1.receiptNumber);
+
+    // Cash rounding: the desk shows the rounded amount, the till and the ledger take it.
+    const putRounding = (value: number) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key: "payments.cash.roundingMinor", value },
+        { authData: w.owner },
+      );
+    await putRounding(1_000);
+    const fourth = await order();
+    const collect = roundCash(fourth.totalMinor, 1_000).tenderedMinor;
+    const shown = await commerce.adminOrder({ id: fourth.id }, { authData: w.frontDesk });
+    expect(shown.cashDue?.amountMinor).toBe(collect);
+    const r4 = await frontdesk.takeTillPayment(
+      { idempotencyKey: idem(), orderId: fourth.id, method: "cash", reference: "" },
+      { authData: w.frontDesk },
+    );
+    expect(r4.amount.amountMinor).toBe(collect);
+    const settled = await commerce.adminOrder({ id: fourth.id }, { authData: w.owner });
+    expect(settled.paidAtDesk?.amountMinor).toBe(fourth.totalMinor);
+    await putRounding(0);
+    const withRounded = await frontdesk.tillState({ authData: w.frontDesk });
+    expect(withRounded.session?.totals.expectedCash.amountMinor).toBe(expected + collect);
+
     const closed = await frontdesk.closeTill(
-      { idempotencyKey: idem(), countedMinor: expected, reason: null },
+      { idempotencyKey: idem(), countedMinor: expected + collect, reason: null },
       { authData: w.frontDesk },
     );
     expect(closed).toMatchObject({ status: "closed", variance: { amountMinor: 0 } });

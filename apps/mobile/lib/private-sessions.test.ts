@@ -1,7 +1,8 @@
 import type { PrivateBookingView } from "@academorix/api";
+import type { Iso } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { upcomingPrivate } from "./private-sessions";
+import { toggleSlot, upcomingPrivate } from "./private-sessions";
 
 const b = (id: string, startsAt: string, endsAt: string, status = "booked") =>
   ({ id, startsAt, endsAt, status }) as unknown as PrivateBookingView;
@@ -25,5 +26,16 @@ describe("upcomingPrivate", () => {
       b(`pvb_${i}`, `2026-10-2${3 + (i % 5)}T09:00:00Z`, `2026-10-2${3 + (i % 5)}T10:00:00Z`),
     );
     expect(upcomingPrivate(many, now, 3)).toHaveLength(3);
+  });
+});
+
+describe("toggleSlot", () => {
+  const s = (h: number) => `2026-10-24T${String(h).padStart(2, "0")}:00:00.000Z` as Iso;
+  it("adds earliest first and removes on a second tap", () => {
+    expect(toggleSlot([s(14)], s(10))).toEqual([s(10), s(14)]);
+    expect(toggleSlot([s(10), s(14)], s(10))).toEqual([s(14)]);
+  });
+  it("keeps at most three", () => {
+    expect(toggleSlot([s(9), s(10), s(11)], s(12))).toEqual([s(9), s(10), s(11)]);
   });
 });

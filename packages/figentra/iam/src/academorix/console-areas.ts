@@ -299,6 +299,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["notifications.deliveries.retry", "notifications.settings.edit"],
   },
   { id: "reports", what: "reports", paths: ["/reports"], anyOf: ["reports.view"] },
+  // The onboarding funnel is the owner's / admin's (the server gates it on settings.tenant.edit).
+  {
+    id: "onboarding-funnel",
+    what: "the onboarding funnel",
+    paths: ["/reports/onboarding"],
+    anyOf: ["settings.tenant.edit"],
+  },
 
   // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the
   // workspace's; every coded page (`GET /settings/:key`) is `settings.tenant.view` server-side.

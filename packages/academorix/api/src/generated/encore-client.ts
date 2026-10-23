@@ -3480,6 +3480,30 @@ export namespace people {
         }
     }
 
+    export interface GuardianImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: GuardianImportRowWire[]
+        /**
+         * `athleteId:userId` of each link a commit made (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface GuardianImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        warnings: string[]
+    }
+
     export interface GuardianInviteStateWire {
         userId: string
         name: string
@@ -3539,6 +3563,12 @@ export namespace people {
         missingConsents?: boolean
         cursor?: string
         limit?: number
+    }
+
+    export interface ImportGuardiansRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
     }
 
     export interface ImportRequest {
@@ -4398,6 +4428,7 @@ export namespace people {
             this.getRegistration = this.getRegistration.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
+            this.importGuardians = this.importGuardians.bind(this)
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
@@ -5121,6 +5152,23 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/import`, JSON.stringify(body), {headers})
             return await resp.json() as ImportResultWire
+        }
+
+        public async importGuardians(params: ImportGuardiansRequest): Promise<GuardianImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/guardians/import`, JSON.stringify(body), {headers})
+            return await resp.json() as GuardianImportResultWire
         }
 
         /**
@@ -6537,8 +6585,13 @@ export namespace scheduling {
         startsAt: string
         endsAt: string
         venue: string
-        status: "booked" | "completed" | "cancelled" | "no_show"
+        status: "requested" | "proposed" | "booked" | "completed" | "cancelled" | "no_show"
         price: MoneyWire | null
+        /**
+         * A family request's preferred start times (ISO, earliest first); [] for a staff booking.
+         */
+        preferredSlots: string[]
+
         payment: {
             status: "free" | "unpaid" | "overdue" | "paid" | "void"
             invoices: {
@@ -6560,6 +6613,8 @@ export namespace scheduling {
         can: {
             cancel: boolean
             markNoShow: boolean
+            propose: boolean
+            accept: boolean
         }
         /**
          * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
@@ -6596,7 +6651,20 @@ export namespace scheduling {
         can: {
             book: boolean
             seePayments: boolean
+            request: boolean
         }
+        /**
+         * The academy calendar's IANA zone: availability windows are read in it.
+         */
+        timeZone: string
+
+        /**
+         * A family viewer's own athletes (his children, or himself as an adult athlete); else [].
+         */
+        athletes: {
+            id: string
+            name: string
+        }[]
     }
 
     export interface RecurrenceDraftWire {
@@ -6605,6 +6673,19 @@ export namespace scheduling {
         weekdays: ("MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU")[]
         until: string | null
         count: number | null
+    }
+
+    export interface RequestSessionRequest {
+        staffId: string
+        athleteIds: string[]
+        /**
+         * 1–3 preferred start times (ISO, in the future).
+         */
+        preferredSlots: string[]
+
+        durationMinutes: number
+        note?: string | null
+        idempotencyKey: string
     }
 
     export interface ResourceWire {
@@ -6858,6 +6939,7 @@ export namespace scheduling {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptPrivateSession = this.acceptPrivateSession.bind(this)
             this.bookSession = this.bookSession.bind(this)
             this.calendarFeedIcs = this.calendarFeedIcs.bind(this)
             this.calendarFeeds = this.calendarFeeds.bind(this)
@@ -6876,6 +6958,8 @@ export namespace scheduling {
             this.previewSessionDraft = this.previewSessionDraft.bind(this)
             this.previewSessionMove = this.previewSessionMove.bind(this)
             this.privateSessions = this.privateSessions.bind(this)
+            this.proposePrivateSession = this.proposePrivateSession.bind(this)
+            this.requestPrivateSession = this.requestPrivateSession.bind(this)
             this.resources = this.resources.bind(this)
             this.respondRsvp = this.respondRsvp.bind(this)
             this.revokeCalendarFeed = this.revokeCalendarFeed.bind(this)
@@ -6887,6 +6971,24 @@ export namespace scheduling {
             this.sessionBookings = this.sessionBookings.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
+        }
+
+        /**
+         * `PUT /private-sessions/bookings/:id/accept` — the requester (or the athlete's payer) accepts
+         * the proposed time. It is checked again under the coach's lock, booked, and only then the
+         * commerce orders are placed (as a staff booking would). Anyone else gets `not_found`.
+         */
+        public async acceptPrivateSession(id: string, params: {
+    idempotencyKey: string
+}): Promise<PrivateBookingViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/accept`, undefined, {headers})
+            return await resp.json() as PrivateBookingViewWire
         }
 
         /**
@@ -7240,6 +7342,57 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/private-sessions`)
             return await resp.json() as PrivateSessionsBoardWire
+        }
+
+        /**
+         * `PUT /private-sessions/bookings/:id/propose` — staff (`facilities.book` on the branch) pick a
+         * time for a request, one of the family's preferred times: it must be in the coach's
+         * availability and clear of his commitments, and is priced from his rate. No order yet — the
+         * family accepts it first. A proposal can be re-proposed.
+         */
+        public async proposePrivateSession(id: string, params: {
+    idempotencyKey: string
+    startsAt: string
+}): Promise<PrivateBookingViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                startsAt: params.startsAt,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/propose`, JSON.stringify(body), {headers})
+            return await resp.json() as PrivateBookingViewWire
+        }
+
+        /**
+         * `POST /private-sessions/requests` — a guardian (for his linked children) or an adult athlete
+         * (for himself) asks a coach from the academy's offer list for a session at one of 1–3 preferred
+         * times. Nothing is booked or priced yet: staff propose a time, the family accepts it. Asking for
+         * someone else's child is `permission_denied`.
+         */
+        public async requestPrivateSession(params: RequestSessionRequest): Promise<PrivateBookingViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds:      params.athleteIds,
+                durationMinutes: params.durationMinutes,
+                note:            params.note,
+                preferredSlots:  params.preferredSlots,
+                staffId:         params.staffId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/private-sessions/requests`, JSON.stringify(body), {headers})
+            return await resp.json() as PrivateBookingViewWire
         }
 
         /**
@@ -18122,6 +18275,12 @@ export namespace commerce {
             takePayment: boolean
             openCase: boolean
         }
+
+        /**
+         * Cash to collect at the desk: the amount due rounded to the branch's cash step. Only when the viewer can take payment.
+         */
+        cashDue?: Money
+
         refundable: Money
         timeline: {
             status: string

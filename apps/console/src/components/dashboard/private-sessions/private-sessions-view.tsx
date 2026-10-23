@@ -13,6 +13,7 @@ import {
   useCreatePrivateBooking,
   useMarkPrivateNoShow,
   usePrivateSessions,
+  useProposePrivateSession,
   useSavePrivateCoach,
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
@@ -70,7 +71,8 @@ import {
  * review with the price. Who books edits a coach's weekly windows and hourly rate in a drawer
  * (/schedule/private-sessions/coaches/:staffId). A priced booking raises an invoice per family through Commerce — the
  * console links to the order; nothing is ever charged here. A coach sees his own bookings and
- * availability, never payment.
+ * availability, never payment. A family's request (row 4.36) lists its preferred times in the
+ * drawer; who books proposes one of them, and the family accepts it in the app.
  */
 
 type Translate = ReturnType<typeof useT>;
@@ -93,6 +95,8 @@ const PAY_STYLE: Record<PrivatePaymentStatus, { tone: ChipTone; icon: typeof Cir
   void: { tone: "default", icon: CircleInfo },
 };
 const STATUS_TONE: Record<PrivateBookingView["status"], ChipTone> = {
+  requested: "warning",
+  proposed: "default",
   booked: "accent",
   completed: "success",
   cancelled: "default",
@@ -111,6 +115,8 @@ function useChips() {
       void: t("console.enrollment.privateSessions.pay.void"),
     };
     const statusLabel: Record<PrivateBookingView["status"], string> = {
+      requested: t("console.enrollment.privateSessions.status.requested"),
+      proposed: t("console.enrollment.privateSessions.status.proposed"),
       booked: t("console.enrollment.privateSessions.status.booked"),
       completed: t("console.enrollment.privateSessions.status.completed"),
       cancelled: t("console.enrollment.privateSessions.status.cancelled"),
@@ -547,6 +553,7 @@ export function PrivateBookingRoute() {
   const q = usePrivateSessions();
   const cancel = useCancelPrivateBooking();
   const noShow = useMarkPrivateNoShow();
+  const propose = useProposePrivateSession();
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
   const b = q.data?.bookings.find((x) => x.id === bookingId);
   return (
@@ -593,7 +600,10 @@ export function PrivateBookingRoute() {
             ...(b.can.cancel
               ? [
                   {
-                    label: t("console.enrollment.privateSessions.cancelSession"),
+                    label:
+                      b.status === "requested" || b.status === "proposed"
+                        ? t("console.enrollment.privateSessions.declineRequest")
+                        : t("console.enrollment.privateSessions.cancelSession"),
                     variant: "danger-soft" as const,
                     onPress: () => setCancelling(b),
                   },
@@ -654,6 +664,52 @@ export function PrivateBookingRoute() {
                   : []),
               ]}
             />
+            {b.preferredSlots.length && (b.status === "requested" || b.status === "proposed") ? (
+              <DrawerSection title={t("console.enrollment.privateSessions.preferredTimes")}>
+                <ul className="divide-y divide-separator rounded-md border border-separator">
+                  {b.preferredSlots.map((iso) => {
+                    const chosen = b.status === "proposed" && iso === b.startsAt;
+                    const ends = Date.parse(iso) + Date.parse(b.endsAt) - Date.parse(b.startsAt);
+                    const label = when({ startsAt: iso, endsAt: new Date(ends).toISOString() });
+                    return (
+                      <li
+                        key={iso}
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                      >
+                        <span className="tabular-nums">{label}</span>
+                        {chosen ? (
+                          <ToneChip
+                            icon={Clock}
+                            label={t("console.enrollment.privateSessions.awaitingFamily")}
+                            tone="default"
+                          />
+                        ) : b.can.propose ? (
+                          <Button
+                            aria-label={`${t("console.enrollment.privateSessions.propose")} · ${label}`}
+                            isPending={propose.isPending}
+                            size="sm"
+                            variant="secondary"
+                            onPress={() =>
+                              void propose
+                                .mutateAsync({ bookingId: b.id, startsAt: iso })
+                                .then(
+                                  () =>
+                                    notify.success(
+                                      t("console.enrollment.privateSessions.proposedToFamily"),
+                                    ),
+                                  notify.apiError,
+                                )
+                            }
+                          >
+                            {t("console.enrollment.privateSessions.propose")}
+                          </Button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </DrawerSection>
+            ) : null}
             <DrawerSection title={t("console.enrollment.privateSessions.athletes")}>
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {b.athletes.map((a) => (

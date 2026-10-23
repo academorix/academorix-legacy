@@ -616,6 +616,10 @@ export interface AcademorixClient
   ): Promise<BulkResult>;
   /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
   importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
+  /** `POST /people/guardians/import` — guardian CSV (row 12.28); dry run = the report only. */
+  importGuardians(
+    input: Idempotent & { csv: string; dryRun: boolean },
+  ): Promise<GuardianImportResult>;
   /** Links a guardian (existing user, or a new account by email) or edits an existing link. */
   upsertGuardianLink(input: Idempotent & GuardianLinkInput): Promise<GuardianView>;
   /** `failed_precondition` for the last guardian of a minor or a membership payer. */
@@ -1130,6 +1134,24 @@ export interface ImportResult {
   dryRun: boolean;
   /** Athletes created (empty on a dry run). */
   created: readonly Id<"athlete">[];
+}
+
+/** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
+export interface GuardianImportResult {
+  dryRun: boolean;
+  total: number;
+  valid: number;
+  invalid: number;
+  fileErrors: readonly string[];
+  ignoredColumns: readonly string[];
+  rows: readonly {
+    line: number;
+    raw: Readonly<Record<string, string>>;
+    errors: readonly { field: string; message: string }[];
+    warnings: readonly string[];
+  }[];
+  /** `athleteId:userId` of each link made. */
+  created: readonly string[];
 }
 
 export interface GuardianLinkInput {

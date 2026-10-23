@@ -84,6 +84,7 @@ export const ROUTE_FITS = {
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),
   importAthletes: fits<Fits<Out<"importAthletes">, Wire<"people", "importAthletes">>>(true),
+  importGuardians: fits<Fits<Out<"importGuardians">, Wire<"people", "importGuardians">>>(true),
   issueRefund: fits<Fits<Out<"issueRefund">, Wire<"commerce", "issueRefund">>>(true),
   joinWaitlist: fits<Fits<Out<"joinWaitlist">, Wire<"people", "joinWaitlist">>>(true),
   openCase: fits<Fits<Out<"openCase">, Wire<"commerce", "openCase">>>(true),

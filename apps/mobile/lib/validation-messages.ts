@@ -13,6 +13,13 @@ import type { AcademorixMessageKey, T } from "./message";
 
 const EXACT: Readonly<Record<string, AcademorixMessageKey>> = {
   "Choose a special card": "mobile.validation.chooseSpecial",
+  "Choose the clearance type": "mobile.validation.clearanceKind",
+  "Choose the outcome": "mobile.validation.clearanceOutcome",
+  "The clearance date can't be in the future": "mobile.validation.clearanceFuture",
+  "Say what the restrictions are": "mobile.validation.clearanceRestrictions",
+  "Keep restrictions under 200 characters": "mobile.validation.clearanceRestrictionsLong",
+  "Choose the injury this clears": "mobile.validation.clearanceInjury",
+  "That injury isn't open": "mobile.validation.clearanceInjuryClosed",
   "Pick at least one way to be contacted": "mobile.validation.commNone",
   "Each channel can be listed once": "mobile.validation.commDuplicate",
   "Language is English or Arabic": "mobile.validation.commLanguage",

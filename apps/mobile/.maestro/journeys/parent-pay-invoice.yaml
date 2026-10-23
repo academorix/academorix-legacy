@@ -23,11 +23,15 @@ tags: [journey, family, payments]
     visible: "Open invoices"
     timeout: 20000
 - scrollUntilVisible:
-    element: "Invoice .*"
+    element:
+      id: "payments.invoice.*"
     direction: DOWN
-- tapOn: "Invoice .*"
+- tapOn:
+    id: "payments.invoice.*"
+    index: 0
 - assertVisible: "Amount due"
-- tapOn: "Pay .*"
+- tapOn:
+    id: "invoice.pay"
 - extendedWaitUntil:
     visible: "Card for the rest|Use a new card|Pay AED.*"
     timeout: 20000

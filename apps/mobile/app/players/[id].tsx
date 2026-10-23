@@ -170,6 +170,7 @@ function Header({ d }: { d: AthleteDetail }) {
   return (
     <View className="items-center gap-3 pt-2">
       <Avatar
+        role="athlete"
         firstName={athlete.firstName}
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}

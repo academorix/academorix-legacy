@@ -13,11 +13,12 @@ import { hasSeenWelcome } from "@/lib/welcome-store";
  * journey should open (a new account's run, not put off with "Finish later" — spec 045 1.1) goes
  * to it first, then the arrival journey (spec 057 §6.3); a member of two or more academies picks
  * one first, and one whose academy now requires a passkey or two-step verification enrols before
- * anything else. Finishing or putting a journey off returns here, and the summary then says home. If
+ * anything else. A member with several personas picks one once per academy on this device (spec 054
+ * OD-2). Finishing or putting a journey off returns here, and the summary then says home. If
  * the summary can't be read, home opens as usual.
  */
 export default function Index() {
-  const { status, persona, me } = useSession();
+  const { status, persona, personaPicked, me } = useSession();
   const signedIn = status === "signedIn" && Boolean(persona);
   const summary = useOnboardingSummary(signedIn);
   const security = useMySecurity(signedIn);
@@ -43,6 +44,9 @@ export default function Index() {
   // The academy's factor rule is overdue (spec 044, 7.4): enrol before anything else opens.
   const s = security.data;
   if (s?.enrolmentDue && s.passkeys === 0 && !s.totp) return <Redirect href="/security/required" />;
+  // Several personas and none remembered for this academy on this device: ask once (spec 054 OD-2).
+  if (!personaPicked)
+    return <Redirect href={{ pathname: "/switch-profile", params: { firstRun: "1" } }} />;
   if (summary.data?.personal.autoOpen) return <Redirect href="/onboarding" />;
   if (summary.data?.arrival?.autoOpen)
     return <Redirect href={{ pathname: "/onboarding", params: { journey: "arrival" } }} />;

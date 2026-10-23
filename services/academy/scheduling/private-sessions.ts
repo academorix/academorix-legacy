@@ -53,6 +53,8 @@ import { getOrm } from "./orm";
  *                                            `privateSessions.noShowFee` keeps (`full`) or
  *                                            cancels (`none`) the orders
  *   PUT  /private-sessions/coaches/:staffId  availability + hourly rate (facilities.book)
+ *   PUT  /private-sessions/coaches/:staffId/availability  windows only: the coach himself (his
+ *                                            person link) or facilities.book; the rate is kept
  *   POST /private-sessions/requests          a family asks (row 4.36): its own athletes, a coach
  *                                            from the offer list, 1–3 preferred start times
  *   PUT  /private-sessions/bookings/:id/propose  staff pick one preferred time (facilities.book;
@@ -1244,6 +1246,90 @@ export const savePrivateCoach = api(
           });
           const cleared = (await blockedStaff([req.staffId], clearance)).length === 0;
           return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency, cleared);
+        },
+      );
+    }),
+);
+
+interface SaveAvailabilityRequest extends Idem {
+  staffId: string;
+  availability: { weekday: number; from: string; to: string }[];
+}
+
+/**
+ * `PUT /private-sessions/coaches/:staffId/availability` — weekly windows only (spec 057 V.37: a
+ * coach sets his own in the first run). The coach himself (his person link to the staff record)
+ * or `facilities.book` on his branch; anyone else gets `not_found`. The rate is never touched: a
+ * first save creates the profile at rate 0 in the reporting currency, and families still only
+ * request — staff propose and price every request.
+ */
+export const savePrivateAvailability = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/private-sessions/coaches/:staffId/availability",
+  },
+  async (req: SaveAvailabilityRequest): Promise<PrivateCoachViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      const problems = availabilityProblems(req.availability);
+      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      const currency = await reportingCurrency();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "savePrivateAvailability", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const coach = coachesOf(await allTeams(em)).get(req.staffId);
+            const mine = (await callerLinks(em, a)).staffIds.includes(req.staffId);
+            if (!coach || !(mine || can(a, "facilities.book", coach.branchPath)))
+              throw APIError.notFound("coach not found");
+            const now = new Date();
+            const windows = req.availability.map((w) => ({
+              weekday: w.weekday,
+              from: w.from,
+              to: w.to,
+            }));
+            let row = await em.findOne(PrivateCoachRow, { staffId: req.staffId });
+            if (!row)
+              row = em.create(PrivateCoachRow, {
+                staffId: req.staffId,
+                tenantId: a.tenantID,
+                availability: windows,
+                hourlyRateMinor: 0,
+                currency,
+                updatedBy: a.userID,
+                updatedAt: now,
+              });
+            else {
+              row.availability = windows;
+              row.updatedBy = a.userID;
+              row.updatedAt = now;
+            }
+            await em.flush();
+            const upcoming = await em.find(
+              PrivateBookingRow,
+              { staffId: req.staffId, status: "booked", startsAt: { $gte: now } },
+              { filters: { scope: false } },
+            );
+            return { coach, row, upcoming };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: out.coach.branchPath,
+            target: {
+              type: "settings",
+              id: req.staffId,
+              label: `Private sessions · ${out.coach.name}`,
+            },
+            changes: [{ field: "availability", after: req.availability.length, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          const cleared = (await blockedStaff([req.staffId], clearance)).length === 0;
+          return coachView(out.coach, out.row, out.upcoming, currency, cleared);
         },
       );
     }),

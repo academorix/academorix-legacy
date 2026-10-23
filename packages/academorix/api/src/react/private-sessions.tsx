@@ -24,3 +24,5 @@ export const useProposePrivateSession = () =>
 export const useAcceptPrivateSession = () =>
   usePageWrite("acceptPrivateSession", ["privateSessions", "commerce"]);
 export const useSavePrivateCoach = () => usePageWrite("savePrivateCoach", ["privateSessions"]);
+export const useSavePrivateAvailability = () =>
+  usePageWrite("savePrivateAvailability", ["privateSessions"]);

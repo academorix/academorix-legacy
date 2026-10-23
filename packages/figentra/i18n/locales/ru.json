@@ -16621,5 +16621,19 @@
   "console.ops.notifications.announce.translation.partialError": "Заполните оба поля во вкладке {locale} или очистите их.",
   "console.ops.notifications.announce.review.translations": "Переводы",
   "console.ops.notifications.announce.review.translationsIncluded": "Включены: {locales}",
-  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию"
+  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию",
+  "mobile.arrival.roster.availability.title": "Ваше расписание на неделю",
+  "mobile.arrival.roster.availability.hint": "Когда вы можете проводить индивидуальные занятия, по местному времени филиала. Ставку устанавливает академия.",
+  "mobile.arrival.roster.availability.off": "Недоступен",
+  "mobile.arrival.roster.availability.dayA11y": "Доступен: {day}",
+  "mobile.arrival.roster.availability.fromA11y": "Начало, {day}, часы и минуты",
+  "mobile.arrival.roster.availability.toA11y": "Окончание, {day}, часы и минуты",
+  "mobile.arrival.roster.availability.invalid": "Укажите время в формате ЧЧ:ММ, окончание позже начала.",
+  "mobile.arrival.roster.availability.save": "Сохранить расписание",
+  "mobile.arrival.roster.availability.saved": "Расписание сохранено",
+  "mobile.arrival.roster.availability.failed": "Не удалось сохранить расписание",
+  "mobile.arrival.frontDesk.practice.start": "Пробное сканирование",
+  "mobile.arrival.frontDesk.practice.hint": "Отсканируйте любой QR-код, чтобы увидеть, как это работает. Ничего не отмечается и не сохраняется.",
+  "mobile.arrival.frontDesk.practice.point": "Наведите на любой QR-код — это только тренировка",
+  "mobile.arrival.frontDesk.practice.done": "Получилось. Ничего не сохранено."
 }

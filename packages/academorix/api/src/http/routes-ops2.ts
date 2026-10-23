@@ -336,4 +336,12 @@ export const OPS2_ROUTES: HttpRoutes = {
       return wire(c.enc.scheduling.savePrivateCoach(staffId, w(rest)));
     },
   },
+  savePrivateAvailability: {
+    service: "scheduling",
+    endpoint: "PUT /private-sessions/coaches/:staffId/availability",
+    impl: (c) => (i) => {
+      const { staffId, ...rest } = i;
+      return wire(c.enc.scheduling.savePrivateAvailability(staffId, w(rest)));
+    },
+  },
 };

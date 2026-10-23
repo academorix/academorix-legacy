@@ -358,13 +358,19 @@ export const PrivateBookingRow = defineEntity({
     startsAt: ts(),
     endsAt: ts(),
     venue: p.text(),
-    status: p.text().comment("booked | cancelled | no_show (completed is derived from ends_at)"),
+    status: p
+      .text()
+      .comment(
+        "requested | proposed | booked | cancelled | no_show (completed is derived from ends_at)",
+      ),
     priceMinor: p.bigint("number").nullable(),
     currency: p.text().nullable(),
     orders: p.json<PrivateOrderJson[]>().defaultRaw("'[]'"),
     note: p.text().nullable(),
     cancelReason: p.text().nullable(),
     lateCancel: p.boolean().default(false),
+    /** A family request's preferred start times (ISO, earliest first); [] for a staff booking. */
+    preferredSlots: p.json<string[]>().defaultRaw("'[]'"),
     noShowBy: publicIdRef("user").nullable(),
     idempotencyKey: p.text(),
     createdBy: publicIdRef("user"),

@@ -19,6 +19,7 @@ import { isApiError, isRetryableError } from "../errors";
 import { newIdempotencyKey } from "../idempotency";
 import type { Answers, JourneyRunView, OnboardingDraft, OnboardingSummary } from "../onboarding";
 import { useApi } from "./api-context";
+import { signupKeys } from "./signup";
 
 /*
  * Onboarding hooks (spec 045). `useJourney` runs one journey with a dual-written, resumable
@@ -529,7 +530,7 @@ export const useCompleteConnectOAuth = () => {
       api.completeConnectOAuth({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin"] });
-      void qc.invalidateQueries({ queryKey: ["readiness"] });
+      void qc.invalidateQueries({ queryKey: signupKeys.readiness });
     },
   });
 };

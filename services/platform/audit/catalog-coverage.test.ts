@@ -32,7 +32,8 @@ describe("audit catalogue coverage", () => {
     const missing = new Set<string>();
     for (const file of sources(SERVICES)) {
       const src = readFileSync(file, "utf8");
-      if (!/recordAudit|recordSystemAudit|auditRecorded|systemAuditMessage|\.audit\(/.test(src)) continue;
+      if (!/recordAudit|recordSystemAudit|auditRecorded|systemAuditMessage|\.audit\(/.test(src))
+        continue;
       for (const m of src.matchAll(ACTION))
         for (const action of [m[1], m[2]]) if (action && !known.has(action)) missing.add(action);
     }

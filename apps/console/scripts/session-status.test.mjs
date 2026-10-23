@@ -10,7 +10,10 @@ describe("sessionStatus", () => {
     assert.equal(sessionStatus({ ...base, path: "/onboarding/academy" }), "ready");
   });
   it("never reports signed_out for a live session", () => {
-    assert.notEqual(sessionStatus({ ...base, hasMe: false, path: "/onboarding/academy" }), "signed_out");
+    assert.notEqual(
+      sessionStatus({ ...base, hasMe: false, path: "/onboarding/academy" }),
+      "signed_out",
+    );
   });
   it("still waits for a role on the normal shell", () => {
     assert.equal(sessionStatus({ ...base, path: "/" }), "loading");

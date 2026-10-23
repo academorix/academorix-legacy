@@ -666,8 +666,18 @@ body {
 
 /* #57: the boot splash's thin progress bar (index.html and the in-app loader share it). */
 @keyframes boot-bar {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(300%); }
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
 }
-.boot-bar { animation: boot-bar 1.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .boot-bar { animation: none; } }
+.boot-bar {
+  animation: boot-bar 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-bar {
+    animation: none;
+  }
+}

@@ -19,6 +19,7 @@ import {
   useCreateStaffInvite,
   useLoadSampleData,
   useMySecurity,
+  useOnboardingSummary,
   useSampleData,
   useSaveSettingsValues,
   useSetSportEnabled,
@@ -120,7 +121,7 @@ import {
   type ComponentType,
   type SVGProps,
 } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";

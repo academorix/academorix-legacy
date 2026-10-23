@@ -742,6 +742,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
+  "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),

@@ -1,0 +1,128 @@
+import { normalizeWorkspaceSlug, workspaceSlugProblem } from "@academorix/domain";
+import { withGlobal } from "@academorix/db";
+import { UniqueConstraintViolationException, type EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { TenantRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Change the workspace address (row 20.15, ADR 0014 §2): `PUT /tenancy/workspace-slug`.
+ *
+ * Owners / admins (`settings.tenant.edit`) pick a new slug under the same rules as sign-up
+ * (format + reserved list, `@academorix/domain`). The old slug keeps resolving to the academy for
+ * 90 days — the public branding lookup answers the academy (with its new slug) and the console
+ * moves the browser to the new host — then it is free for anyone. A slug held as another
+ * academy's live redirect is taken. Audited as `workspace.slug_changed`. A sandbox academy keeps
+ * its `<live>-sandbox` address (it is not changed here).
+ */
+
+/** How long an old slug still leads to the academy (ADR 0014 §2). */
+export const SLUG_REDIRECT_DAYS = 90;
+
+export interface WorkspaceSlugChange {
+  slug: string;
+  /** The slug that still redirects, or null when nothing changed and none is live. */
+  previousSlug: string | null;
+  /** Until when `previousSlug` redirects (ISO). */
+  redirectUntil: string | null;
+}
+
+/**
+ * Is `slug` held by an academy other than `exceptId`: its current slug, or an old slug still
+ * inside its redirect window. Sign-up, provisioning and this change all ask the same question.
+ */
+export async function slugHeld(
+  em: EntityManager,
+  slug: string,
+  exceptId?: string,
+  now = new Date(),
+): Promise<boolean> {
+  const other = exceptId ? { id: { $ne: exceptId as never } } : {};
+  const row = await em.findOne(TenantRow, {
+    ...other,
+    $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: now } }],
+  });
+  return row !== null;
+}
+
+/** The redirect window that starts at `now`. */
+export const redirectUntilFrom = (now: Date) =>
+  new Date(now.getTime() + SLUG_REDIRECT_DAYS * 86_400_000);
+
+const live = (t: { previousSlug?: string | null; previousSlugUntil?: Date | null }, now: Date) =>
+  t.previousSlug && t.previousSlugUntil && t.previousSlugUntil > now
+    ? { previousSlug: t.previousSlug, redirectUntil: t.previousSlugUntil.toISOString() }
+    : { previousSlug: null, redirectUntil: null };
+
+const fieldError = (message: "invalid" | "reserved" | "taken") =>
+  ({ fields: [{ field: "slug", message }] }) as const;
+
+/** `PUT /tenancy/workspace-slug` — move the academy to a new `<slug>.` address. */
+export const changeWorkspaceSlug = api(
+  { expose: true, auth: true, method: "PUT", path: "/tenancy/workspace-slug" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    slug: string;
+  }): Promise<WorkspaceSlugChange> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const root = a.grantedPaths[0]?.split(".")[0] ?? null;
+      requirePermission(a, "settings.tenant.edit", root);
+      const slug = normalizeWorkspaceSlug(req.slug ?? "");
+      const problem = workspaceSlugProblem(slug);
+      if (problem)
+        throw APIError.invalidArgument(
+          problem === "reserved"
+            ? "That address is reserved"
+            : "Use 4–32 letters, digits or hyphens",
+        ).withDetails(fieldError(problem));
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "changeWorkspaceSlug", key: req.idempotencyKey },
+        async () => {
+          const now = new Date();
+          let before = "";
+          const result = await withGlobal(await getOrm(), async (em) => {
+            const t = await em.findOne(TenantRow, { id: a.tenantID as never, status: "active" });
+            if (!t) throw APIError.notFound("academy not found");
+            if (t.sandboxOf) throw APIError.failedPrecondition("A sandbox keeps its address");
+            before = t.slug;
+            if (t.slug === slug) return { slug, ...live(t, now) };
+            if (await slugHeld(em, slug, t.id as string, now))
+              throw APIError.alreadyExists("That address is taken").withDetails(
+                fieldError("taken"),
+              );
+            t.previousSlug = t.slug;
+            t.previousSlugUntil = redirectUntilFrom(now);
+            t.slug = slug;
+            try {
+              await em.flush();
+            } catch (e) {
+              // Another academy took it between the check and the write (tenants.slug unique).
+              if (e instanceof UniqueConstraintViolationException)
+                throw APIError.alreadyExists("That address is taken").withDetails(
+                  fieldError("taken"),
+                );
+              throw e;
+            }
+            return { slug, ...live(t, now) };
+          });
+          if (before !== slug)
+            await recordAudit(a, a.tenantID, {
+              action: "workspace.slug_changed",
+              scopePath: root ?? "root",
+              target: { type: "settings", id: `${a.tenantID}:slug`, label: "Workspace address" },
+              changes: [{ field: "slug", before, after: slug, class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          return result;
+        },
+      );
+    }),
+);

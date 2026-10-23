@@ -23,13 +23,14 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
-import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
+import { AccountMemberRow, TenantPlanRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { slugHeld } from "./workspace-slug";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
@@ -77,7 +78,7 @@ export interface SlugAvailabilityWire {
 
 async function slugTaken(slug: string): Promise<boolean> {
   const orm = await getOrm();
-  return withGlobal(orm, async (em) => !!(await em.findOne(TenantRow, { slug })));
+  return withGlobal(orm, (em) => slugHeld(em, slug));
 }
 
 async function suggestion(slug: string): Promise<string | null> {

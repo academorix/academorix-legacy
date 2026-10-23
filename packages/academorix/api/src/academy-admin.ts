@@ -101,6 +101,13 @@ export interface CustomDomainList {
   canManage: boolean;
 }
 
+/** A workspace address change (row 20.15): the old slug still leads here until `redirectUntil`. */
+export interface WorkspaceSlugChange {
+  slug: string;
+  previousSlug: string | null;
+  redirectUntil: string | null;
+}
+
 /** A sandbox academy or the live academy it belongs to (row 20.28). */
 export interface SandboxAcademyView {
   tenantId: string;
@@ -152,6 +159,8 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** Move the academy to `<slug>.`; owners / admins (`settings.tenant.edit`). */
+  changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;
   sandboxStatus(): Promise<SandboxStatus>;
   /** Run from the live academy: its sandbox (created once, then the same one). */

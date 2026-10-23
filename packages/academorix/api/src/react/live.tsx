@@ -56,6 +56,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["tenant"],
     ["regions"],
     ["admin", "structure"],
+    ["admin", "branch-staff"],
     ["admin", "overview"],
     ["data"],
   ],
@@ -68,6 +69,14 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
     ["tenancy"],
     ["data"],
   ],
+  // Tenancy: the sport overlay (enable, terminology, attributes) and staff records.
+  sport: [["admin", "sports"], ["admin", "structure"], ["tenant"], ["events"], ["event"]],
+  staff: [["admin", "staff"], ["admin", "branch-staff"], ["team"], ["myTeams"]],
+  // People: transfer requests and decisions.
+  transfer: [["admin", "transfers"], ["admin", "athlete"], ["admin", "athletePage"], ["rosters"]],
+  // Scheduling: private-session bookings and coach availability.
+  private_booking: [["privateSessions"]],
+  private_coach: [["privateSessions"]],
   invoice: [
     ["admin", "invoices"],
     ["admin", "overview"],

@@ -65,7 +65,12 @@ export default {
     const url = new URL(req.url);
     const label = workspaceLabel(url);
     const renamed = label ? slugMoveRedirect(url, (await slugMovedTo(label)) ?? label) : null;
-    if (renamed) return secured(Response.redirect(renamed.location, renamed.status));
+    if (renamed) {
+      const res = secured(Response.redirect(renamed.location, renamed.status));
+      // A bare 301 is cached forever; a slug taken back would then loop.
+      res.headers.set("Cache-Control", "public, max-age=300");
+      return res;
+    }
     const moved = hostRedirect(url);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
     return secured(await page(req, env, url));

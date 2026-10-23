@@ -285,4 +285,26 @@ describe("Better Auth adapter", () => {
     await id.unlinkAccount("a2");
     expect(unlinkAccount).toHaveBeenCalledWith({ accountId: "a2" });
   });
+
+  it("attaches a phone to the signed-in account and maps a taken number", async () => {
+    const verify = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { status: true }, error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { status: 400, code: "PHONE_NUMBER_EXIST", message: "Phone number exists" },
+      });
+    const id = fromBetterAuthClient(fake({ phoneNumber: { verify } }), {
+      apiBaseURL: "https://api.test",
+    });
+    await id.attachPhone({ phoneNumber: " +971501234567 ", code: " 123456 " });
+    expect(verify).toHaveBeenCalledWith({
+      phoneNumber: "+971501234567",
+      code: "123456",
+      updatePhoneNumber: true,
+    });
+    await expect(id.attachPhone({ phoneNumber: "+971501234567", code: "1" })).rejects.toSatisfy(
+      (e) => isIdentityError(e) && e.detail === "PHONE_NUMBER_EXIST",
+    );
+  });
 });

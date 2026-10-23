@@ -443,6 +443,14 @@ body {
   min-height: calc(var(--spacing) * 10);
 }
 
+/* Agenda "today" date and the "now" time label: HeroUI Pro sets small white text on --danger,
+   under AA contrast (axe). The soft pair reads. Doubled class: Pro's own rule loads later. */
+.agenda__day-header-date.agenda__day-header-date[data-today="true"],
+.agenda__current-time-label.agenda__current-time-label {
+  background-color: var(--danger-soft);
+  color: var(--danger-soft-foreground);
+}
+
 /* Press feedback (every button): HeroUI v3's `isPending` only blocks presses, it draws nothing.
    Any button rendered with `isPending` gets a spinner before its label, in the label's colour,
    so a click that starts a request always shows it is working. Icon-only buttons swap the icon

@@ -2082,7 +2082,8 @@ test.describe("scope settings (/settings/:key)", () => {
     for (const values of [
       { a: { nested: 1 } },
       { a: [1, 2] },
-      { a: undefined, b: new Date() },
+      // Was `{ b: new Date() }`: JSON sends a Date as an ISO string, a valid value (200).
+      { a: ["ok", 2] },
       "text",
       [1],
       null,
@@ -2288,148 +2289,73 @@ test.describe("public: workspace address check", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-test.describe("structure service /admin/* (the second implementation of seasons and windows)", () => {
+// The structure service's own seasons, windows and age rules (/admin/seasons, /admin/windows,
+// /admin/age-rules) were removed when tenancy became the one owner of seasons (eed0e804); their
+// create / idempotency / overlap checks live on /tenancy/seasons above. What is left here is the
+// read rule for /admin/structure and B-on-A isolation through the routes that replaced them.
+test.describe("structure service /admin/structure and tenant isolation of seasons", () => {
   test("read access matches /tenancy/*: members without structure.view are refused", async ({
     as,
   }) => {
-    for (const [path, endpoint] of [
-      ["/admin/structure", "adminStructure"],
-      ["/admin/seasons", "adminSeasons"],
-    ] as const)
-      await denyMatrix(
-        as,
-        NO_VIEW,
-        (cl) => cl.get(path),
-        { service: "structure", endpoint, severity: "isolation" },
-        `GET ${path} (GET /tenancy${path.slice(6)} requires structure.view)`,
-      );
+    await denyMatrix(
+      as,
+      NO_VIEW,
+      (cl) => cl.get("/admin/structure"),
+      { service: "structure", endpoint: "adminStructure", severity: "isolation" },
+      "GET /admin/structure (GET /tenancy/structure requires structure.view)",
+    );
   });
 
-  test("create season: the Idempotency-Key header is honoured; overlap and bad dates are 400", async ({
-    tenantB,
-    cleanup,
-  }) => {
-    const ctx = { service: "structure", endpoint: "createSeason", persona: "tenantB" };
-    const org = str(rec(defaultOrg(await structureOf(tenantB))?.organization).scopeId);
-    const body = { ...seasonBody(14), organizationScopeId: org };
-    const retireAdmin = async (id: string) => {
-      for (const st of ["active", "closed", "archived"])
-        await tenantB.post(`/admin/seasons/${id}/status`, { status: st });
-    };
-    const viaHeader = await tenantB.post("/admin/seasons", body);
-    if (viaHeader.ok) cleanup.add("retire (admin)", () => retireAdmin(str(rec(viaHeader.json).id)));
-    want(
-      viaHeader,
-      "2xx",
-      ctx,
-      "POST /admin/seasons with the Idempotency-Key header only (other write endpoints take the header)",
-    );
-
-    const key = randomUUID();
-    const withBody = await tenantB.post("/admin/seasons", {
-      ...seasonBody(15),
-      organizationScopeId: org,
-      idempotencyKey: key,
-    });
-    if (withBody.ok) cleanup.add("retire (admin)", () => retireAdmin(str(rec(withBody.json).id)));
-    want(withBody, "2xx", ctx, "create with the key in the body");
-    const id = str(rec(withBody.json).id);
-    const replay = await tenantB.post("/admin/seasons", {
-      ...seasonBody(15),
-      organizationScopeId: org,
-      idempotencyKey: key,
-    });
-    expect(rec(replay.json).id, "same key, same season").toBe(id);
-
-    const dup = await tenantB.post("/admin/seasons", {
-      ...seasonBody(15, { name: unique("overlap") }),
-      organizationScopeId: org,
-      idempotencyKey: randomUUID(),
-    });
-    if (dup.ok) cleanup.add("retire (admin)", () => retireAdmin(str(rec(dup.json).id)));
-    want(dup, 400, ctx, "overlapping season");
-    want(
-      await tenantB.post("/admin/seasons", {
-        ...seasonBody(16, { startsOn: "2031-1-1" }),
-        organizationScopeId: org,
-        idempotencyKey: randomUUID(),
-      }),
-      400,
-      ctx,
-      "bad date",
-    );
-    want(
-      await tenantB.post("/admin/seasons", {
-        ...seasonBody(16),
-        organizationScopeId: "nope",
-        idempotencyKey: randomUUID(),
-      }),
-      400,
-      ctx,
-      "malformed organization id",
-    );
-
-    if (withBody.ok) {
-      const seen = list(rec((await tenantB.get("/tenancy/seasons")).json).seasons).map((r) =>
-        str(rec(rec(r).season).id),
-      );
-      expectThat(
-        withBody,
-        seen.includes(id),
-        { ...ctx, endpoint: "adminSeasons" },
-        "a season created through /admin/seasons is not listed by /tenancy/seasons (two stores for one thing)",
-        "wrong-status",
-      );
-    }
-    const status = await tenantB.post(`/admin/seasons/${id}/status`, { status: "closed" });
-    want(status, 412, { ...ctx, endpoint: "updateSeasonStatus" }, "upcoming -> closed");
-  });
-
-  test("tenant B cannot change A's seasons through /admin/*", async ({ as, tenantB }) => {
+  test("tenant B cannot read or change A's seasons", async ({ as, tenantB }) => {
     const owner = await as("owner");
     const row = list(rec((await owner.get("/tenancy/seasons")).json).seasons).map((r) =>
       rec(rec(r).season),
     )[0];
     const id = str(row?.id);
     const ctx = {
-      service: "structure",
+      service: "tenancy",
       endpoint: "updateSeasonStatus",
       persona: "tenantB",
       severity: "isolation" as const,
     };
     want(
-      await tenantB.post(`/admin/seasons/${id}/status`, { status: "active" }),
+      await tenantB.get(`/tenancy/seasons/${id}`),
+      404,
+      { ...ctx, endpoint: "adminSeason" },
+      "B reads A's season",
+    );
+    want(
+      await tenantB.put(`/tenancy/seasons/${id}/status`, { status: "active" }),
       404,
       ctx,
       "B changes A's season status",
     );
     want(
-      await tenantB.post("/admin/windows", {
-        seasonId: id,
+      await tenantB.post(`/tenancy/seasons/${id}/windows`, {
         name: "x",
         opensAt: "2031-01-01T00:00:00Z",
         closesAt: "2031-02-01T00:00:00Z",
-        idempotencyKey: randomUUID(),
+        capacity: null,
+        scope: { kind: "season" },
       }),
       404,
       { ...ctx, endpoint: "upsertRegistrationWindow" },
       "B adds a window to A's season",
     );
     want(
-      await tenantB.post("/admin/age-rules", {
-        seasonId: id,
+      await tenantB.post(`/tenancy/seasons/${id}/age-rules`, {
         ageGroup: "U9",
         cutoff: "2031-08-31",
+        minAge: null,
         maxAge: 8,
-        idempotencyKey: randomUUID(),
       }),
       404,
       { ...ctx, endpoint: "upsertAgeRule" },
       "B adds an age rule to A's season",
     );
-    const bSeasons = list(rec((await tenantB.get("/admin/seasons")).json).seasons).map((s) =>
-      str(rec(s).id),
+    const bSeasons = list(rec((await tenantB.get("/tenancy/seasons")).json).seasons).map((s) =>
+      str(rec(rec(s).season).id),
     );
-    expect(bSeasons, "B's /admin/seasons has none of A's").not.toContain(id);
+    expect(bSeasons, "B's /tenancy/seasons has none of A's").not.toContain(id);
   });
 });

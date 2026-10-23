@@ -5,13 +5,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as clients from "~encore/clients";
 
 import { authAs, grant } from "../synthetic-auth";
+import { COVERAGE_EXEMPT } from "./coverage-exempt";
 import { buildDemoWorld, DEMO_ELIGIBILITY_GAPS } from "./demo-world";
 
 const { tenancy } = clients;
 
 /*
  * Seed coverage: after the demo-world run (the same run staging's POST /ops/seed-demo queues),
- * every tenant-owned table of every service holds rows for the demo tenants. The inventory is
+ * every tenant-owned table of every service holds rows for the demo tenants, bar the documented
+ * exclusions (./coverage-exempt.ts, one reason each). The inventory is
  * read from each database's catalog (RLS enabled + tenant policy + tenant_id — the query every
  * migrations.test.ts uses), so a new table fails this test until the demo world fills it.
  *
@@ -197,6 +199,10 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
   it("a second run is idempotent: same academies, no new records (only read / audit logs grow)", async () => {
     const before = await tenancy.runDemoSeed({ mode: "seed" });
     const counts = await rowsByTable();
+    // The documented exclusions (coverage-exempt.ts) must still name real tenant-owned tables.
+    const own = await tenancy.demoCoverage(await tenancy.demoTenantIds());
+    const known = new Set([...counts.keys(), ...own.tables.map((t) => `tenancy.${t.table}`)]);
+    expect(Object.keys(COVERAGE_EXEMPT).filter((t) => !known.has(t))).toEqual([]);
     const again = await tenancy.runDemoSeed({ mode: "seed" });
     report(again);
     // Growth is checked first: a failing step elsewhere (coverage, an upload) must not hide it.

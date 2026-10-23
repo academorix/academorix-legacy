@@ -50,6 +50,7 @@ export * from "./price-books";
 export * from "./organization-billing";
 export * from "./resident-pricing";
 export * from "./signup";
+export * from "./organizations";
 export * from "./assistant";
 export * from "./records";
 export * from "./onboarding";

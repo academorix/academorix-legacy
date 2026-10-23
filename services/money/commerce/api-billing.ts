@@ -19,7 +19,7 @@ import { people } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
-import { refundCancelPolicyAt } from "./tax-policy";
+import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
   InvoiceRow,
   MembershipRow,
@@ -630,9 +630,11 @@ async function invoiceFile(
   wire: InvoiceWire,
   lang: InvoiceLang,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names] = await Promise.all([
+  const [issuer, names, text] = await Promise.all([
     resolveIssuer(actor, inv.scopeId, inv.currency),
     loadNames([inv.athleteId], [inv.payerUserId]),
+    // Read at the issuing branch; the registry being unreachable must not stop the PDF.
+    pdfTextAt(actor, inv.scopeId, lang).catch(() => ({ footer: null, refundPolicy: null })),
   ]);
   const data: InvoicePdfData = {
     number: inv.number,
@@ -662,6 +664,8 @@ async function invoiceFile(
       crNumber: issuer.entity.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
+    footerText: text.footer,
+    refundPolicy: text.refundPolicy,
   };
   const bytes = await renderInvoicePdf(data, lang);
   return {
@@ -713,7 +717,11 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
   return enrich(got.rows, got.wires, got.labels);
 }
 
-/** `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names. */
+/**
+ * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
+ * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
+ * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
+ */
 export const adminInvoices = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
   async (req: {
@@ -722,15 +730,21 @@ export const adminInvoices = api(
   }): Promise<{ invoices: AdminInvoiceRowWire[] }> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      const finance = holds(a, "finance.manage");
+      if (!finance && !(req.payerUserId && holds(a, "payments.record_desk")))
+        staff(a, "finance.manage");
       const got = await readScoped(a, async (em) => {
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.payerUserId) where.payerUserId = req.payerUserId;
-        const rows = await em.find(InvoiceRow, where, {
+        const found = await em.find(InvoiceRow, where, {
           orderBy: { issuedOn: "desc", number: "desc" },
           limit: 200,
         });
+        // The desk sees only invoices under scopes where it may take a payment.
+        const rows = finance
+          ? found
+          : found.filter((r) => holds(a, "payments.record_desk", r.scopePath));
         return { rows, ...(await adminRows(em, rows)) };
       });
       return { invoices: await enrich(got.rows, got.wires, got.labels) };
@@ -1066,11 +1080,19 @@ export interface PayerOptionWire {
 /**
  * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
  * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
+ * `q` narrows by payer name, email or child name (case-insensitive); `limit` caps the list (≤ 500).
+ * shortcut: no cursor and no phone match (commerce holds no phones; the desk finds a payer by
+ * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
  */
 export const adminPayers = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/payers" },
-  async (): Promise<{ payers: PayerOptionWire[] }> =>
+  async (req: {
+    q?: Query<"q">;
+    limit?: Query<number, "limit">;
+  }): Promise<{ payers: PayerOptionWire[] }> =>
     guard(async () => {
+      const needle = (req.q ?? "").trim().toLowerCase();
+      const limit = Math.min(Math.max(Math.trunc(Number(req.limit ?? 500)) || 500, 1), 500);
       const a = me();
       staff(a, "orders.manage");
       const got = await read(a, async (em) => {
@@ -1112,8 +1134,15 @@ export const adminPayers = api(
             children: [...kids].map((id) => ({ id, name: names.athleteName(id) })),
             walletBalance: money(bal.get(userId) ?? 0, got.currency),
           }))
+          .filter(
+            (p) =>
+              !needle ||
+              [p.name, p.email, ...p.children.map((k) => k.name)].some((x) =>
+                x.toLowerCase().includes(needle),
+              ),
+          )
           .sort((x, y) => x.name.localeCompare(y.name))
-          .slice(0, 500),
+          .slice(0, limit),
       };
     }),
 );

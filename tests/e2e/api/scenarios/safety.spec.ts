@@ -183,6 +183,9 @@ function world(
 // --- consents ----------------------------------------------------------------------------------
 
 test.describe("safety: consent center", () => {
+  // One shared child: the "oversize note" write in a parallel test added a history row while the
+  // append-only count ran, so these run one at a time.
+  test.describe.configure({ mode: "serial" });
   test("guardian reads, toggles and restores a consent; history is append-only", async ({
     as,
     ids,
@@ -1236,8 +1239,7 @@ test.describe("safety: session stages", () => {
     ids,
   }) => {
     const w = await world(as, ids);
-    const athleteId = w.session?.roster[0];
-    test.skip(!w.session || !athleteId, "no coachable session with a roster");
+    test.skip(!w.session?.roster[0], "no coachable session with a roster");
     const coach = await as("coach");
     const path = `/safety/sessions/${w.session!.id}/stage`;
     const view = must(
@@ -1256,6 +1258,12 @@ test.describe("safety: session stages", () => {
       started: "boolean",
       activeAlerts: "array",
     });
+    // A child the seeded world (or the pickup tests) already released stays picked_up: stages
+    // never go back, so take one still at the session.
+    const athleteId = str(
+      list(obj(view.json).roster).find((x) => str(x.stage) !== "picked_up")?.athleteId,
+    );
+    test.skip(!athleteId, "everyone on the roster has been picked up");
 
     const key = randomUUID();
     const a = must(
@@ -2033,6 +2041,9 @@ test.describe("safety: credentials", () => {
 });
 
 test.describe("safety: settings", () => {
+  // One pickup policy per academy: the round-trip test's writes raced the "A untouched by B"
+  // read, so these run one at a time.
+  test.describe.configure({ mode: "serial" });
   test("read by console roles; policy validation; round-trip and restore", async ({ as }) => {
     for (const p of CONSOLE) {
       const r = must(

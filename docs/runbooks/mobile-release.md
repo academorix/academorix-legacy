@@ -204,8 +204,8 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   (Reference, News, or Educational; users interact **Yes**, messaging is on), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
   **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the
-  coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md`; `apple.review.demoUsername`
-  is still blank). Password: secret **`DemoAccountPassword`**, Infisical prod `/services/backend`,
+  coach tabs). Username `review@academorix.com` (in `PLAY-CONSOLE.md` and
+  `apple.review.demoUsername`; there is no `demoPassword` key, so `metadata:push` never sends one). Password: secret **`DemoAccountPassword`**, Infisical prod `/services/backend`,
   mirrored as an Encore secret; typed by the owner into App Store Connect and Play App access,
   never in `store.config.json`. Earlier failure: production was empty, so the demo password did not
   work until the review academy was seeded. `apple.review.phone` is blank (`metadata:push` refuses

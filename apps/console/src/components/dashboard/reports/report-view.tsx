@@ -259,12 +259,10 @@ function SaveButton({
   const [open, setOpen] = useState(false);
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      <Popover.Trigger>
-        <Button size="sm" variant="secondary">
-          <Bookmark aria-hidden className="size-4" />
-          {t("console.ops.reports.view.save")}
-        </Button>
-      </Popover.Trigger>
+      <Button size="sm" variant="secondary">
+        <Bookmark aria-hidden className="size-4" />
+        {t("console.ops.reports.view.save")}
+      </Button>
       <Popover.Content className="w-80" placement="bottom end">
         <Popover.Dialog aria-label={t("console.ops.reports.view.saveReport")}>
           <form

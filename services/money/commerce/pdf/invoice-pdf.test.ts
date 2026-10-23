@@ -62,6 +62,15 @@ describe("zatcaQrPath", () => {
 });
 
 describe("renderInvoicePdf", () => {
+  it("prints the academy footer and refund policy", async () => {
+    const plain = await renderInvoicePdf(data, "en");
+    const withText = await renderInvoicePdf(
+      { ...data, footerText: "Reg. 123", refundPolicy: "Refunds within 14 days." },
+      "en",
+    );
+    expect(withText.length).toBeGreaterThan(plain.length);
+  });
+
   it("renders a PDF in English and Arabic", async () => {
     for (const lang of ["en", "ar"] as const) {
       const bytes = await renderInvoicePdf(data, lang);

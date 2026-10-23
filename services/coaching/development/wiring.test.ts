@@ -1,9 +1,11 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
+import { development } from "~encore/clients";
 
-import { DevAthleteRow } from "./entities";
+import { DevAthleteRow, DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
-import { onAthleteUpdated } from "./subscriptions";
+import { onAthleteRegistered, onAthleteUpdated } from "./subscriptions";
+import { devWorld } from "./test-world";
 
 describe("development ← people.athlete-updated", () => {
   it("keeps gender, photo consent and the athlete's own login (awards' sharing rule reads them)", async () => {
@@ -36,5 +38,44 @@ describe("development ← people.athlete-updated", () => {
       selfUserId,
       firstName: "Layla",
     });
+  });
+});
+
+describe("development ← people.athlete-registered", () => {
+  // api-e2e (ACA-358): the event's scopePath is the athlete's branch; written onto the
+  // enrollment it hid the athlete from its team's coach ("athlete not found").
+  it("places the enrollment on its team's path, so the team's coach sees the athlete", async () => {
+    const w = await devWorld("registered");
+    const athleteId = newPublicId("athlete");
+    const enrollmentId = newPublicId("enrollment");
+    await onAthleteRegistered({
+      version: 1,
+      dedupeKey: "r1",
+      tenantId: w.tenantId,
+      scopeId: newPublicId("scope"),
+      scopePath: w.branchPath,
+      athleteId,
+      athlete: { firstName: "New", lastName: "Kid", dateOfBirth: "2017-04-01" },
+      guardians: [],
+      enrollment: {
+        enrollmentId,
+        teamId: w.u10.id,
+        seasonId: newPublicId("season"),
+        sportKey: "football",
+        startedOn: "2026-09-01",
+      },
+      membership: null,
+      source: "create",
+      sourceId: null,
+      actorUserId: null,
+      occurredAt: new Date().toISOString(),
+    });
+    const row = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOne(DevEnrollmentRow, { id: enrollmentId as never }, { filters: { scope: false } }),
+    );
+    expect(row?.scopePath).toBe(w.u10.path);
+    await expect(
+      development.goalOptions({ athleteId }, { authData: w.coach }),
+    ).resolves.toBeDefined();
   });
 });

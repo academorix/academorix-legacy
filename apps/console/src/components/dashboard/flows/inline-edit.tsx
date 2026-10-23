@@ -66,20 +66,18 @@ export function InlineEdit({
         }
       }}
     >
-      <Popover.Trigger>
-        <Button
-          aria-label={label}
-          className="group -mx-1.5 h-auto px-1.5 py-0.5"
-          size="sm"
-          variant="ghost"
-        >
-          {children}
-          <Pencil
-            aria-hidden
-            className="size-3.5 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-          />
-        </Button>
-      </Popover.Trigger>
+      <Button
+        aria-label={label}
+        className="group -mx-1.5 h-auto px-1.5 py-0.5"
+        size="sm"
+        variant="ghost"
+      >
+        {children}
+        <Pencil
+          aria-hidden
+          className="size-3.5 text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+      </Button>
       <Popover.Content className="w-72" placement="bottom start">
         <Popover.Dialog aria-label={label}>
           <form

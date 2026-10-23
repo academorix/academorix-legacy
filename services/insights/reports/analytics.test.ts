@@ -290,6 +290,17 @@ describe("multi-currency (row 2.48, decision D-2): AED + SAR branches with froze
     expect(f.collected.value).toBe((before.collected.value ?? 0) + 29_380);
     // Converted money is out of the other-currency list: it counts in the AED figures already.
     expect(f.otherCurrencies).toEqual(before.otherCurrencies);
+    // ... and listed as billed beside its frozen AED amount, so the totals can be explained.
+    expect(before.convertedCurrencies).toEqual([]);
+    expect(f.convertedCurrencies).toEqual([
+      {
+        currency: "SAR",
+        invoicedMinor: 50_000,
+        invoicedReportingMinor: 48_967,
+        collectedMinor: 30_000,
+        collectedReportingMinor: 29_380,
+      },
+    ]);
   });
 
   it("a SAR refund frozen into AED counts in the AED refunds", async () => {
@@ -341,5 +352,6 @@ describe("multi-currency (row 2.48, decision D-2): AED + SAR branches with froze
       ...before.otherCurrencies,
       { currency: "SAR", invoicedMinor: 25_000, collectedMinor: 0, overdueMinor: 0 },
     ]);
+    expect(f.convertedCurrencies).toEqual(before.convertedCurrencies);
   });
 });

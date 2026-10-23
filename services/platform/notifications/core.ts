@@ -11,9 +11,11 @@ import {
   shouldDeliver,
   toNotification,
   TRIAL_DAYS,
+  validateBlocks,
   withShortLink,
   type DeliveryRecord,
   type DeliveryStatus,
+  type EmailBlock,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
@@ -23,7 +25,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { commerce, iam, identity, people, tenancy } from "~encore/clients";
+import { commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
@@ -38,6 +40,7 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
   DeliveryRow,
@@ -347,6 +350,38 @@ export async function emailRecipient(
   };
 }
 
+/** The language for one user of this academy, by the same order as `emailRecipient`. */
+export async function recipientLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<EmailLocale> {
+  const as = { authData: system(tenantId) };
+  const guardian = await people
+    .contactLanguages({ userIds: [userId] }, as)
+    .then((r) => r.languages[0]?.language ?? null)
+    .catch(() => null);
+  const account = guardian
+    ? null
+    : await identity
+        .contacts({ userIds: [userId] }, as)
+        .then((r) => r.contacts[0]?.locale ?? null)
+        .catch(() => null);
+  return emailLocale(guardian ?? account ?? academy.defaultLocale);
+}
+
+/** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */
+export function campaignBlocks(raw: unknown): EmailBlock[] | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const blocks: unknown = JSON.parse(raw);
+    if (!Array.isArray(blocks) || !blocks.length) return null;
+    return validateBlocks(blocks as EmailBlock[]).length ? null : (blocks as EmailBlock[]);
+  } catch {
+    return null;
+  }
+}
+
 function money(data: Record<string, unknown>) {
   const amount = Number(data.amountMinor ?? 0);
   const currency = String(data.currency ?? "AED");
@@ -594,6 +629,7 @@ export async function emailFor(
         ...frame,
         subject: n.title,
         body: n.body,
+        blocks: campaignBlocks(d.blocks),
         cta: str(d.url)
           ? {
               label:
@@ -808,13 +844,20 @@ async function attemptOn(
     );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
+    // Registry policy (tenant scope; shortcut: no branch override): a failed read = no copy + PDF.
+    const fin = await settings
+      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+      .then((r) => financeEmailPolicyFrom(r.entries, n, c.email))
+      .catch(() => financeEmailPolicyFrom([], n, c.email));
     return sendEmail({
       to: c.email,
+      bcc: fin.bcc,
       ...mail,
       idempotencyKey: dl.id,
-      attachments: [sessionIcs(n, now), await invoicePdfAttachment(tenantId, n, c.locale)].flatMap(
-        (a) => (a ? [a] : []),
-      ),
+      attachments: [
+        sessionIcs(n, now),
+        fin.attachPdf ? await invoicePdfAttachment(tenantId, n, c.locale) : null,
+      ].flatMap((a) => (a ? [a] : [])),
       // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
       // billing the academy, so it stays Academorix-framed.
       fromName:

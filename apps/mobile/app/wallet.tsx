@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { Text, View } from "react-native";
 
 import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/components/commerce/labels";
+import { SessionUnits } from "@/components/commerce/session-units";
 import { Callout } from "@/components/safety/callout";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -26,7 +27,8 @@ const SOURCE_ICON = {
 /**
  * Wallet — credit the academy owes the family: the balance derived from the ledger, what's
  * spendable today, each credit lot with its expiry, and the history with a running balance.
- * Credit is spent automatically at checkout (soonest-expiring first).
+ * Credit is spent automatically at checkout (soonest-expiring first). Session units per child
+ * (spec 058 E.23) sit under the balance when the academy sells them.
  */
 export default function WalletScreen() {
   const { t } = useI18n();
@@ -68,6 +70,8 @@ export default function WalletScreen() {
                 </Text>
                 <Text className="pt-2 font-body text-xs text-muted">{t("mobile.wallet.note")}</Text>
               </Card>
+
+              <SessionUnits />
 
               {soon.length > 0 && firstSoon ? (
                 <Callout

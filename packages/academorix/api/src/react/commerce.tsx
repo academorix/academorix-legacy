@@ -24,6 +24,7 @@ import { useApi } from "./api-context";
 
 export const commerceKeys = {
   wallet: ["commerce", "wallet"] as const,
+  entitlements: ["commerce", "entitlements"] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -33,7 +34,7 @@ export const commerceKeys = {
   // console
   adminOrders: (q?: object) => ["commerce", "admin", "orders", q ?? {}] as const,
   products: ["commerce", "admin", "products"] as const,
-  payers: ["commerce", "admin", "payers"] as const,
+  payers: (q?: object) => ["commerce", "admin", "payers", q ?? {}] as const,
   orderQuote: (d: OrderDraft) => ["commerce", "admin", "orderQuote", d] as const,
   refunds: (status?: string) => ["commerce", "admin", "refunds", status ?? "all"] as const,
   returns: (status?: string) => ["commerce", "admin", "returns", status ?? "all"] as const,
@@ -99,6 +100,11 @@ function useCommerceWrite<K extends keyof AcademorixClient>(method: K) {
 export const useWallet = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.wallet, queryFn: () => api.wallet() });
+};
+/** Spec 058 E.23: each child's session units (allowance, lots, reservations, history). */
+export const useMyEntitlements = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.entitlements, queryFn: () => api.myEntitlements() });
 };
 export const useSavedPaymentMethods = () => {
   const api = useApi();
@@ -170,9 +176,9 @@ export const useAdminProducts = () => {
     staleTime: 5 * 60_000,
   });
 };
-export const useAdminPayers = () => {
+export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
   const api = useApi();
-  return useQuery({ queryKey: commerceKeys.payers, queryFn: () => api.adminPayers() });
+  return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
 };
 /** Live pricing preview for a draft (discounts, sibling rule, VAT per line, issuer). */
 export const useOrderQuote = (draft: OrderDraft | null) => {

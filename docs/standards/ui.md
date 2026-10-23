@@ -36,7 +36,9 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 4. A composition of the above.
 5. Only then a new primitive — in `components/platform/`, used by ≥ 2 screens, named in the PR body.
 
-Fixed choices: lists → `ResourceTable`; fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
+Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
+schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
+not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →

@@ -37,7 +37,8 @@ export const queryKeys = {
   adminOverview: ["admin", "overview"] as const,
   adminAthletes: (q?: AdminAthleteQuery) => ["admin", "athletes", q ?? {}] as const,
   adminTeams: ["admin", "teams"] as const,
-  adminInvoices: (status?: InvoiceStatus) => ["admin", "invoices", status ?? "all"] as const,
+  adminInvoices: (status?: InvoiceStatus, payerUserId?: Id<"user">) =>
+    ["admin", "invoices", status ?? "all", payerUserId ?? "all"] as const,
   adminEvents: (q: { from: string; to: string; teamId?: string; kind?: string }) =>
     ["admin", "events", q] as const,
   adminStaff: ["admin", "staff"] as const,
@@ -214,11 +215,11 @@ export const useAdminTeams = () => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.adminTeams, queryFn: () => api.adminTeams() });
 };
-export const useAdminInvoices = (status?: InvoiceStatus) => {
+export const useAdminInvoices = (status?: InvoiceStatus, payerUserId?: Id<"user">) => {
   const api = useApi();
   return useQuery({
-    queryKey: queryKeys.adminInvoices(status),
-    queryFn: () => api.adminInvoices(status ? { status } : undefined),
+    queryKey: queryKeys.adminInvoices(status, payerUserId),
+    queryFn: () => api.adminInvoices(status || payerUserId ? { status, payerUserId } : undefined),
   });
 };
 export const useAdminEvents = (q: {

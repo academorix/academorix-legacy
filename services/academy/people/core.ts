@@ -11,6 +11,7 @@ import {
   type SquadRole,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { identity, tenancy } from "~encore/clients";
@@ -66,25 +67,37 @@ const covers = (grant: string, path: string) => path === grant || path.startsWit
 /**
  * Where a row with no team lands: the tenant root when the caller holds a grant there, else
  * the caller's own top node (so they keep seeing what they created). The root is cached in
- * `tenant_roots` (also fed by `scope-changed`).
+ * `tenant_roots` (also fed by `scope-changed`). With `permission`, only nodes where the caller
+ * holds it count: a branch manager with an unrelated root grant (the DSL rota) lands on their
+ * branch, not on the root they can't write to.
  */
-export async function homeScope(a: AuthData & { tenantID: string }): Promise<ScopeRef> {
+export async function homeScope(
+  a: AuthData & { tenantID: string },
+  permission?: AcademorixPermission,
+): Promise<ScopeRef> {
+  const covered = (path: string) => a.grantedPaths.some((g) => covers(g, path));
   const orm = await getOrm();
   const cached = await withTenant(orm, a, (em) =>
     em.findOne(TenantRootRow, { tenantId: a.tenantID as never }),
   );
-  if (cached && a.grantedPaths.some((g) => covers(g, cached.path)))
-    return { scopeId: cached.scopeId, path: cached.path };
+  const cachedRef = cached ? { scopeId: cached.scopeId, path: cached.path } : null;
+  if (cachedRef && covered(cachedRef.path) && (!permission || can(a, permission, cachedRef.path)))
+    return cachedRef;
   const snap = await tenancy.context();
   const root = snap.scopes.find((n) => n.parentId === null);
   if (root) await rememberRoot(a.tenantID, root.id, root.path);
-  if (root && a.grantedPaths.some((g) => covers(g, root.path)))
-    return { scopeId: root.id, path: root.path };
-  const mine = snap.scopes
-    .filter((n) => a.grantedPaths.includes(n.path))
-    .sort((x, y) => x.path.split(".").length - y.path.split(".").length)[0];
-  if (mine) return { scopeId: mine.id, path: mine.path };
-  if (cached) return { scopeId: cached.scopeId, path: cached.path };
+  const candidates = [
+    ...(root ? [{ scopeId: root.id, path: root.path }] : []),
+    ...snap.scopes
+      .filter((n) => a.grantedPaths.includes(n.path))
+      .sort((x, y) => x.path.split(".").length - y.path.split(".").length)
+      .map((n) => ({ scopeId: n.id, path: n.path })),
+  ].filter((c) => covered(c.path));
+  // Without a node that carries the permission, keep the old choice: the caller's own check
+  // then answers permission_denied rather than "no scope".
+  const pick =
+    candidates.find((c) => !permission || can(a, permission, c.path)) ?? candidates[0] ?? cachedRef;
+  if (pick) return pick;
   throw APIError.failedPrecondition("no scope to place this record in");
 }
 

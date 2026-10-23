@@ -108,11 +108,19 @@ export interface Store {
     currency: string;
     totalMinor: number;
     amountDueMinor: number;
+    /** As billed, before any frozen conversion (shown beside the converted figure). */
+    own: { currency: string; totalMinor: number };
     issuedAt: Date;
     dueOn: string;
     status: string;
   }[];
-  collections: { invoiceId: string; amountMinor: number; currency: string; at: Date }[];
+  collections: {
+    invoiceId: string;
+    amountMinor: number;
+    currency: string;
+    own: { currency: string; amountMinor: number };
+    at: Date;
+  }[];
   /** Processed refunds (failed / rejected / pending ones aren't money out). */
   refunds: { invoiceId: string | null; amountMinor: number; currency: string; at: Date }[];
   leads: {
@@ -214,6 +222,7 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
         totalMinor: i.reportingTotalMinor,
         amountDueMinor: i.reportingAmountDueMinor,
       }),
+      own: { currency: i.currency, totalMinor: i.totalMinor },
       issuedAt: i.issuedAt,
       dueOn: i.dueOn,
       status: i.status,
@@ -223,6 +232,7 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       ...inReporting(currency, c, c.reportingCurrency, {
         amountMinor: c.reportingAmountMinor,
       }),
+      own: { currency: c.currency, amountMinor: c.amountMinor },
       at: c.at,
     })),
     refunds: (await em.find(RptRefundRow, { status: "processed" })).map((r) => ({

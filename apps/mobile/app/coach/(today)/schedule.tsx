@@ -9,7 +9,7 @@ import { DayStrip, dayKey } from "@/components/schedule/day-strip";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
 import { EventCard } from "@/components/event-card";
 import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -63,80 +63,77 @@ export default function CoachSchedule() {
     return m;
   }, [eventsQ.data]);
 
+  // One list row per day that has sessions (or just the picked day, when it has any).
+  const days = eventsQ.data
+    ? range.days
+        .map((d) => ({ d, k: dayKey(d) }))
+        .filter(({ k }) => byDay.has(k) && (!day || k === day))
+    : undefined;
+
   return (
-    <Screen onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}>
-      <DayStrip
-        days={range.days}
-        selected={day}
-        countFor={(k) => byDay.get(k)?.length ?? 0}
-        onSelect={setDay}
-      />
-
-      {teamsQ.data && teamsQ.data.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="-mx-4"
-          contentContainerClassName="gap-2 px-4"
-        >
-          <FilterChip
-            label={t("mobile.goals.team.all")}
-            selected={teamId === null}
-            onPress={() => setTeamId(null)}
+    <ListScreen
+      data={days}
+      keyExtractor={({ k }) => k}
+      renderItem={({ d, k }) => (
+        <Section title={dayLabel(d.toISOString())}>
+          <View className="gap-3">
+            {(byDay.get(k) ?? []).map((s) => (
+              <EventCard key={s.event.id} summary={s} mode="coach" />
+            ))}
+          </View>
+        </Section>
+      )}
+      wideGap
+      onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}
+      pending={<QueryState query={eventsQ}>{() => null}</QueryState>}
+      header={
+        <>
+          <DayStrip
+            days={range.days}
+            selected={day}
+            countFor={(k) => byDay.get(k)?.length ?? 0}
+            onSelect={setDay}
           />
-          {teamsQ.data.map((tm) => (
-            <FilterChip
-              key={tm.team.id}
-              label={tm.team.name}
-              selected={teamId === tm.team.id}
-              onPress={() => setTeamId(teamId === tm.team.id ? null : tm.team.id)}
-            />
-          ))}
-        </ScrollView>
-      ) : null}
-
-      <View>
-        <QueryState query={eventsQ}>
-          {() => {
-            const days = range.days
-              .map((d) => ({ d, k: dayKey(d) }))
-              .filter(({ k }) => (day ? k === day : byDay.has(k)));
-            const hasAny = days.some(({ k }) => byDay.has(k));
-            if (!hasAny)
-              return (
-                <Empty
-                  illustration="empty-week"
-                  title={
-                    day
-                      ? t("mobile.coach.schedule.nothingThisDay")
-                      : t("mobile.coach.schedule.nothingScheduled")
-                  }
-                  description={
-                    day
-                      ? t("mobile.coach.schedule.pickAnotherDay")
-                      : t("mobile.coach.schedule.noSessions")
-                  }
-                  actionLabel={day ? t("mobile.coach.schedule.showAllDays") : undefined}
-                  onAction={day ? () => setDay(null) : undefined}
+          {teamsQ.data && teamsQ.data.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="-mx-4"
+              contentContainerClassName="gap-2 px-4"
+            >
+              <FilterChip
+                label={t("mobile.goals.team.all")}
+                selected={teamId === null}
+                onPress={() => setTeamId(null)}
+              />
+              {teamsQ.data.map((tm) => (
+                <FilterChip
+                  key={tm.team.id}
+                  label={tm.team.name}
+                  selected={teamId === tm.team.id}
+                  onPress={() => setTeamId(teamId === tm.team.id ? null : tm.team.id)}
                 />
-              );
-            return (
-              <View className="gap-6">
-                {days.map(({ d, k }) => (
-                  <Section key={k} title={dayLabel(d.toISOString())}>
-                    <View className="gap-3">
-                      {(byDay.get(k) ?? []).map((s) => (
-                        <EventCard key={s.event.id} summary={s} mode="coach" />
-                      ))}
-                    </View>
-                  </Section>
-                ))}
-              </View>
-            );
-          }}
-        </QueryState>
-      </View>
-      <SubscribeRow />
-    </Screen>
+              ))}
+            </ScrollView>
+          ) : null}
+        </>
+      }
+      empty={
+        <Empty
+          illustration="empty-week"
+          title={
+            day
+              ? t("mobile.coach.schedule.nothingThisDay")
+              : t("mobile.coach.schedule.nothingScheduled")
+          }
+          description={
+            day ? t("mobile.coach.schedule.pickAnotherDay") : t("mobile.coach.schedule.noSessions")
+          }
+          actionLabel={day ? t("mobile.coach.schedule.showAllDays") : undefined}
+          onAction={day ? () => setDay(null) : undefined}
+        />
+      }
+      footer={<SubscribeRow />}
+    />
   );
 }

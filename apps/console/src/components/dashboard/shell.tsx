@@ -166,6 +166,10 @@ function NavTree({ rail = false }: { rail?: boolean }) {
 
   if (entries.length === 0) return null;
 
+  // The collapsed rail hides Sidebar.MenuLabel (display: none), which leaves the item's tooltip
+  // trigger (role="button") without a name (axe aria-command-name): name it for assistive tech.
+  const railName = (text: string) => (rail ? <span className="sr-only">{text}</span> : null);
+
   const leaf = (item: NavItem) => (
     <Sidebar.MenuItem
       key={item.id}
@@ -179,6 +183,7 @@ function NavTree({ rail = false }: { rail?: boolean }) {
     >
       <Sidebar.MenuIcon>
         <Pictogram name={item.pictogram} size={16} />
+        {railName(label("nav.item", item.id, item.label))}
       </Sidebar.MenuIcon>
       <Sidebar.MenuLabel>{label("nav.item", item.id, item.label)}</Sidebar.MenuLabel>
     </Sidebar.MenuItem>
@@ -213,6 +218,7 @@ function NavTree({ rail = false }: { rail?: boolean }) {
           >
             <Sidebar.MenuIcon>
               <Pictogram name={e.pictogram} size={16} />
+              {railName(label("nav.group", e.id, e.label))}
             </Sidebar.MenuIcon>
             <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
           </Sidebar.MenuItem>

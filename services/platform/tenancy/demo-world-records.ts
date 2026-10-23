@@ -32,7 +32,8 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *                (lib/seed/demo-pdf.ts) uploaded through the apps' path (requestUpload → the bytes
  *                for its upload token → completeUpload → attachDocumentFile), so signed URLs work.
  *                A few medical forms wait in the verification queue.
- *   medical      a pre-participation clearance per athlete (Noor) → eligibility's medical check
+ *   medical      a pre-participation clearance per athlete (Noor) → eligibility's medical check;
+ *                then the daily clearance job (the expired one lapses → clearance_reminders)
  *   (left NOT eligible on purpose: DEMO_ELIGIBILITY_GAPS — an expired medical form, a missing
  *    proof of identity, an expired clearance)
  *   documents    a code-of-conduct waiver sent to every family; most guardians e-sign it, a few
@@ -331,6 +332,20 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       n++;
     }
     return n ? `${n} clearances` : null;
+  });
+
+  // The daily clearance job, as its cron runs it: the expired clearance above lapses once
+  // (`clearance_reminders`; the athlete is already designated not eligible).
+  await block("clearance lifecycle", async () => {
+    const rows = new Map(
+      (await medical.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("clearance_reminders")) return null;
+    const r = await medical.runClearanceLifecycle({});
+    return `${r.lapsed} lapsed, ${r.reminders} reminders`;
   });
 
   // --- 5. the code-of-conduct waiver: sent to every family, mostly signed ------------------------

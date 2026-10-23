@@ -35,6 +35,8 @@ import type { TeamSnapshotV1 } from "./events";
  *               waitlist entry with an offer · a transfer between squads · a status change
  *   calendar-sync  a sandbox calendar link for a coach (private demo writer — no OAuth, no
  *               token) with busy times (→ scheduling busy blocks) and pushed sessions · prefs
+ *   attendance  a check-in gate at Downtown, a coach's staff card and a player's QR band
+ *               (invented UIDs), the coach's tap at the gate
  *
  * Every block checks whether it is already there first and uses stable idempotency keys, so a
  * second run creates nothing new. Names are invented; contacts are @example.com / +971 50 ….
@@ -798,6 +800,67 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
       ctx.as("daniel@elite.academy", [["coach", team("U12 Girls").scopePath]]),
     );
     return "sandbox calendar";
+  });
+
+  // --- 10. the Downtown gate: a coach's staff card and a player's band, one tap at the gate ------
+  await block("gates", async () => {
+    const rows = new Map(
+      (await attendance.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("gates") && rows.get("access_credentials") && rows.get("checkin_logs"))
+      return null;
+    const hessa = ctx.as("hessa@elite.academy", [["front_desk", ctx.rootPath]]);
+    const u10 = team("U10 Boys");
+    if (!u10.branch) throw new Error("U10 Boys has no branch");
+    const label = "Main entrance";
+    const gate =
+      (await attendance.listGates(hessa)).gates.find((g) => g.label === label) ??
+      (await attendance.createGate(
+        {
+          idempotencyKey: ctx.key("ops-gate", "downtown-main"),
+          scopeId: u10.branch.scopeId,
+          label,
+        },
+        hessa,
+      ));
+    const have = (await attendance.listCredentials({}, hessa)).credentials;
+    const issue = async (
+      key: string,
+      uid: string,
+      kind: string,
+      holderKind: string,
+      id: string,
+    ) => {
+      let c =
+        have.find((x) => x.holderId === id && (x.status === "issued" || x.status === "active")) ??
+        (await attendance.issueCredential(
+          { idempotencyKey: ctx.key("ops-cred", key), uid, kind, holderKind, holderId: id },
+          hessa,
+        ));
+      if (c.status === "issued")
+        c = await attendance.activateCredential(
+          { idempotencyKey: ctx.key("ops-cred-on", key), id: c.id },
+          hessa,
+        );
+      return c;
+    };
+    // Invented UIDs (no real band or card behind them).
+    const COACH_CARD = "04A1B2C3D4E5F6";
+    await issue("omar", COACH_CARD, "nfc", "staff", staffOf("omar@elite.academy").id);
+    const adam = (await people.teamRosterEntries({ teamId: u10.teamId }, owner)).entries.find(
+      (e) => e.athlete.firstName === "Adam" && e.athlete.lastName === "Al Mansoori",
+    );
+    if (adam) await issue("adam", "QRELITEADAM0001", "qr", "athlete", adam.athlete.id);
+    // The coach taps in on arrival (a staff tap needs no session: checked in).
+    if (!rows.get("checkin_logs"))
+      await attendance.checkIn(
+        { idempotencyKey: ctx.key("ops-checkin", "omar"), uid: COACH_CARD, gateId: gate.id },
+        hessa,
+      );
+    return "gate, credentials, 1 check-in";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

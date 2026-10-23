@@ -77,6 +77,7 @@ export type AuditTargetType =
   | "facility"
   | "facility_booking"
   | "session_booking"
+  | "session_units"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -217,6 +218,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   facility: "Facility",
   facility_booking: "Facility booking",
   session_booking: "Session booking",
+  session_units: "Session units",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -488,6 +490,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
+  "session_units.expired": a(
+    "Session units expired",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -756,6 +765,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
+  // organizations above academies (BL 2.12): an academy moved from one organization to another
+  "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)

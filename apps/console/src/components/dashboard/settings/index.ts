@@ -22,6 +22,7 @@ export { StructureSettingsPage, UsersSettingsPage } from "./tenant-pages";
 export { PlanSettingsPage } from "./plan-page";
 export { AiSettingsPage } from "./ai-page";
 export { FrameworkSettingsPage } from "./framework/framework-page";
+export { SalesBillingPage } from "./sales-billing-page";
 export { BrandingSettingsPage } from "./branding-page";
 export { NumberingDrawerRoute } from "./id-formats-card";
 export { ConnectorDetailPage, ConnectorsPage } from "./connectors/connectors-page";

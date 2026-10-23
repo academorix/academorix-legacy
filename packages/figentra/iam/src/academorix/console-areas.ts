@@ -322,6 +322,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
       "/settings/integrations",
       "/settings/seasons",
       "/settings/payments",
+      "/settings/sales-billing",
       "/settings/documents",
       "/settings/locations",
       "/settings/languages",

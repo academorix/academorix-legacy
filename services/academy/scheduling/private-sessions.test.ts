@@ -413,6 +413,19 @@ describe("policy (§13.4): payer cancel window + no-show", () => {
     const quoteOf = async () =>
       (await scheduling.privateSessions({ authData: payer })).bookings.find((x) => x.id === b.id)
         ?.cancelQuote;
+    // api-e2e (ACA-482): a family can't book, whatever it sends (was a 400 on a bad staff id).
+    await expect(
+      scheduling.createPrivateBooking(
+        {
+          idempotencyKey: idem(),
+          staffId: "stf_x",
+          athleteIds: [a1],
+          startsAt: "",
+          durationMinutes: 1,
+        },
+        { authData: payer },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
     expect(await quoteOf()).toMatchObject({
       late: false,
       freeUntil: new Date(Date.parse(b.startsAt) - 24 * 3_600_000).toISOString(),

@@ -15,7 +15,7 @@ import {
 } from "@academorix/domain";
 import { requestLog } from "@academorix/backend-kit/request-log";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import type { EntityManager } from "@mikro-orm/postgresql";
+import { UniqueConstraintViolationException, type EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import log from "encore.dev/log";
@@ -335,48 +335,56 @@ function detailsOf(msg: DocumentChangedV1) {
 /** Handler of `documents-records` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
   let created = false;
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    await rememberTenant(em, msg.tenantId);
-    let d = await em.findOne(DocRow, { id: msg.documentId as never });
-    if (msg.state === "deleted") {
-      if (d) em.remove(d);
-      return;
-    }
-    if (!d) {
-      d = em.create(DocRow, {
-        id: msg.documentId as never,
-        tenantId: msg.tenantId as never,
-        scopePath: msg.scopePath,
-        athleteId: msg.athleteId as never,
-        athleteName: msg.athleteName,
-        type: msg.type,
-        label: msg.label,
-        expiresOn: msg.expiresOn,
-        state: msg.state,
-        uploadedByName: msg.uploadedByName,
-        uploadedAt: new Date(msg.uploadedAt),
-        rejection: null,
-        fileId: null,
-        remindersSent: [],
-        updatedAt: new Date(msg.occurredAt),
-        ...detailsOf(msg),
-      });
-      created = true;
-    } else {
-      // A new expiry date restarts the reminder ladder.
-      if (d.expiresOn !== msg.expiresOn) d.remindersSent = [];
-      Object.assign(d, {
-        scopePath: msg.scopePath,
-        athleteName: msg.athleteName,
-        type: msg.type,
-        label: msg.label,
-        expiresOn: msg.expiresOn,
-        state: msg.state,
-        updatedAt: new Date(msg.occurredAt),
-        ...detailsOf(msg),
-      });
-      if (msg.state !== "rejected") d.rejection = null;
-    }
+  const orm = await getOrm();
+  const apply = () =>
+    withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+      created = false;
+      await rememberTenant(em, msg.tenantId);
+      let d = await em.findOne(DocRow, { id: msg.documentId as never });
+      if (msg.state === "deleted") {
+        if (d) em.remove(d);
+        return;
+      }
+      if (!d) {
+        d = em.create(DocRow, {
+          id: msg.documentId as never,
+          tenantId: msg.tenantId as never,
+          scopePath: msg.scopePath,
+          athleteId: msg.athleteId as never,
+          athleteName: msg.athleteName,
+          type: msg.type,
+          label: msg.label,
+          expiresOn: msg.expiresOn,
+          state: msg.state,
+          uploadedByName: msg.uploadedByName,
+          uploadedAt: new Date(msg.uploadedAt),
+          rejection: null,
+          fileId: null,
+          remindersSent: [],
+          updatedAt: new Date(msg.occurredAt),
+          ...detailsOf(msg),
+        });
+        created = true;
+      } else {
+        // A new expiry date restarts the reminder ladder.
+        if (d.expiresOn !== msg.expiresOn) d.remindersSent = [];
+        Object.assign(d, {
+          scopePath: msg.scopePath,
+          athleteName: msg.athleteName,
+          type: msg.type,
+          label: msg.label,
+          expiresOn: msg.expiresOn,
+          state: msg.state,
+          updatedAt: new Date(msg.occurredAt),
+          ...detailsOf(msg),
+        });
+        if (msg.state !== "rejected") d.rejection = null;
+      }
+    });
+  // Two deliveries for a new document can race on the insert; the loser re-runs as an update.
+  await apply().catch((e: unknown) => {
+    if (e instanceof UniqueConstraintViolationException) return apply();
+    throw e;
   });
   await announce(
     recordChanged.publish(

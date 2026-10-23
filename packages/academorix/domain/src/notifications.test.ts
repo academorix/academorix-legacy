@@ -4,6 +4,7 @@ import {
   CATEGORY_INFO,
   batchDigests,
   canTransition,
+  DEEP_LINKS,
   deepLinkFor,
   defaultMatrix,
   defaultPreference,
@@ -21,6 +22,7 @@ import {
   toNotification,
   unreadCount,
   type DeliveryRecord,
+  type NotificationCategory,
   type NotificationChannel,
   type NotificationIntent,
   type Preference,
@@ -399,5 +401,38 @@ describe("documents & forms category", () => {
         data: { requestId: "sgr_1" },
       }),
     ).toEqual({ mobile: "/documents/sign/sgr_1", console: "/people/documents?tab=signatures" });
+  });
+});
+
+describe("push tap payload", () => {
+  // The push `data` is { notificationId, deepLink: mobile path } (spec 050, 16.4): the path may
+  // carry ids, never a child's name, even when the intent's data holds one.
+  it("never puts a name into a mobile deep link", () => {
+    const named = "Zara Haddad";
+    const data = {
+      athleteId: "ath_1",
+      eventId: "evt_1",
+      fixtureId: "fix_1",
+      invoiceId: "inv_1",
+      orderId: "ord_1",
+      requestId: "req_1",
+      threadId: "thr_1",
+      caseId: "case_1",
+      ticketId: "tkt_1",
+      link: "/x",
+      athleteName: named,
+      childName: named,
+      firstName: "Zara",
+      name: named,
+      displayName: named,
+      title: named,
+    };
+    const keys = Object.keys(DEEP_LINKS);
+    expect(keys.length).toBeGreaterThan(10);
+    for (const key of keys) {
+      const [category, kind] = key.split(".") as [NotificationCategory, string];
+      const mobile = deepLinkFor({ category, kind, data })?.mobile ?? "";
+      expect(mobile, key).not.toMatch(/Zara|Haddad/);
+    }
   });
 });

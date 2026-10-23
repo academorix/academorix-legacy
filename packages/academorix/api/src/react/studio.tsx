@@ -2,6 +2,7 @@ import type { Id, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import type { StudioDrillQuery } from "../studio";
 import { useApi } from "./api-context";
@@ -225,9 +226,9 @@ export const useRecordStudioBoardBatches = () => {
     mutationKey: ["studio", "recordStudioBoardBatches"],
     // A retry gets the same variables object, so it reuses that call's key.
     mutationFn: (input: Input<"recordStudioBoardBatches">) => {
-      let idempotencyKey = batchReportKeys.get(input);
-      if (!idempotencyKey) batchReportKeys.set(input, (idempotencyKey = newIdempotencyKey()));
-      return api.recordStudioBoardBatches({ ...input, idempotencyKey });
+      const keyed = withIdempotencyKey({ ...input, idempotencyKey: batchReportKeys.get(input) });
+      batchReportKeys.set(input, keyed.idempotencyKey);
+      return api.recordStudioBoardBatches(keyed);
     },
     retry: 2,
   });

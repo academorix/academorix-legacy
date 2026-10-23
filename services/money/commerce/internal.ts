@@ -41,6 +41,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { expireCredit } from "./wallet";
+import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
 import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
@@ -585,6 +586,41 @@ export const _creditExpiry = new CronJob("commerce-credit-expiry", {
   title: "Expire wallet credit past its last day (breakage posting)",
   schedule: "15 0 * * *",
   endpoint: creditExpiryDaily,
+});
+
+/** Internal: expire session-unit lots past their last day + 7 / 1-day notices (spec 058 E.18). */
+export const runUnitExpiry = api(
+  { expose: false, method: "POST", path: "/internal/commerce/unit-expiry/run" },
+  async (req: { day?: string }): Promise<{ expired: number; notices: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    let notices = 0;
+    const expired = await forEachTenant("unit expiry", (t) =>
+      writeOp(
+        systemActor(t, "Unit expiry"),
+        // Deterministic: a replayed run for the same day + tenant replays, never re-expires.
+        { op: "unitExpiry", key: `unit-expiry:${day}:${t}`, request: { day } },
+        async (tx) => {
+          const at = { ...tx, today: day };
+          const n = await expireUnits(at);
+          notices += await noticeExpiringUnits(at);
+          return n;
+        },
+      ),
+    );
+    return { expired, notices };
+  },
+);
+
+/** Cron target (no parameters): today's session-unit expiry + notices. */
+export const unitExpiryDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/unit-expiry/daily" },
+  async (): Promise<{ expired: number; notices: number }> => runUnitExpiry({}),
+);
+
+export const _unitExpiry = new CronJob("commerce-unit-expiry", {
+  title: "Expire session units past their last day; 7- and 1-day expiry notices",
+  schedule: "20 0 * * *",
+  endpoint: unitExpiryDaily,
 });
 
 /** Internal: clear / report the ZATCA queue for every tenant (the cron's body). */

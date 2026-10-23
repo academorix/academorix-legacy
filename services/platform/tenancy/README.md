@@ -35,6 +35,19 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
 | `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | sales and tests (`status: "trialing"` starts a fresh trial)                                          |
 | `trialSweep`                | POST   | `/internal/tenancy/trial-sweep`            | internal | cron hourly (`jobs.ts`): day-10 / day-14 reminders, `read_only` after day 15                         |
+| `myOrganizations`           | GET    | `/me/organizations`                        | yes      | the switcher: organizations + academies in reach (`member` = can open); no active academy needed     |
+| `createOrganization`        | POST   | `/organizations`                           | yes      | an empty organization the caller owns; verified account; 5 / day per user; `Idempotency-Key`          |
+| `renameOrganization`        | PATCH  | `/organizations/:id`                       | yes      | organization owner / admin; audited in each academy; `Idempotency-Key`                               |
+| `createOrganizationAcademy` | POST   | `/organizations/:id/academies`             | yes      | owner / admin; the sign-up flow inside the organization; 10 / day per user; `Idempotency-Key`        |
+| `createStandaloneAcademy`   | POST   | `/academies`                               | yes      | a new organization + academy (= `/signup/academy`, same limits and idempotency namespace)             |
+| `moveAcademyToOrganization` | POST   | `/organizations/:id/academies/move`        | yes      | owner of both organizations; own entities move along; `academy.moved`; `Idempotency-Key`             |
+| `organizationMembersList`   | GET    | `/organizations/:id/members`               | yes      | owner / admin; name + email from identity                                                            |
+| `addOrganizationMember`     | POST   | `/organizations/:id/members`               | yes      | owner (admin: viewers); by email; access applied per academy, `skipped` when a plan is full          |
+| `updateOrganizationMember`  | PATCH  | `/organizations/:id/members/:userId`       | yes      | role / reach; never leaves the organization ownerless                                                |
+| `removeOrganizationMember`  | DELETE | `/organizations/:id/members/:userId`       | yes      | remove, or leave with your own id; the organization's grants are revoked everywhere                  |
+| `organizationHome`          | GET    | `/organizations/:id/home`                  | yes      | the roll-up across academies in reach; safeguarding count for owner / admin only                     |
+| `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
+| `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
 
 **Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
 it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
@@ -51,6 +64,18 @@ academy — `provisionTenant` (country, language, currency from the country, spo
 membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
 the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
+
+**Organizations** (BL 2.12, `organizations.ts`, `org-access.ts`, `rollups.ts`, `org-jobs.ts`;
+ADR 0030): an organization is an `accounts` row; `account_members` (migration 12, 13 + 26) says who
+belongs to it — owner / admin / viewer, with a reach (`academy_ids`, null = every academy). Rules are
+`@academorix/domain` `organizations.ts`. A role is layered on per-academy grants: in each academy in
+reach the member gets the academy membership and one iam grant of the same role on the root, tagged
+`origin_account_id` (`iam.syncOrganizationGrant`, AuthData bound to that academy); out of reach, or
+removed, exactly those grants are revoked. The home reads `academy_rollups` (RLS, one row per
+academy) under each academy's own tenant context: events mark rows dirty (`invoice-changed`,
+`athlete-registered`, `enrollment-changed`, `safety-alert` `concern_raised` → `rollup_concerns`), the
+cron recomputes them from `reports.academyRollupFigures`. Moving an academy moves its own business
+entities (policy `business_entities_own_academy`, migration 13) and refuses while one is shared.
 
 **Plans** (`plans.ts`, `tenant_plans`, RLS ENABLE + FORCE): one row per academy; no row = an academy
 we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS` and are enforced

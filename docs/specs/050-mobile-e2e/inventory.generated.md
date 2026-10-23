@@ -70,9 +70,9 @@
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
-| `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately | messages | ReportMessage, SendMessage |
+| `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately, ThreadTyping | messages | ReportMessage, SendMessage |
 | `/messages/new` | MessageContacts, MessageInbox, StartThread, ThreadPreview | messages | SendBroadcast |
-| `/messages` | MessageInbox | messages | — |
+| `/messages` | MessageInbox, MessageSearch | messages | — |
 | `/my-role/[id]` | MyRole | studio | — |
 | `/my-role` | MyRoles | studio | — |
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |
@@ -81,7 +81,7 @@
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
-| `/pay-split` | — | — | PayWithSplit, PaymentQuote |
+| `/pay-split` | Flag | — | PayWithSplit, PaymentQuote |
 | `/pay/[invoiceId]` | — | invoices | — |
 | `/payment-methods/new` | — | invoices | CreateCardSetup |
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
@@ -142,6 +142,6 @@
 | `/teams/[id]` | Team, TeamGoals, TeamLoad | teams | — |
 | `/tours` | — | — | — |
 | `/verify-email` | — | — | ResendVerification |
-| `/wallet` | Wallet | financeOps | — |
+| `/wallet` | Event, MyEntitlements, Wallet | financeOps | — |
 | `/welcome` | — | — | — |
 | `/whats-new` | — | — | — |

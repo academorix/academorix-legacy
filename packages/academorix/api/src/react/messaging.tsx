@@ -1,3 +1,4 @@
+import type { RoomId } from "@academorix/collaboration";
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
-import { useRealtime } from "./collaboration";
+import { usePresenceRoom, useRealtime } from "./collaboration";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -59,6 +60,7 @@ export const messagingKeys = {
   thread: (id: string) => ["messages", "thread", id] as const,
   contacts: (q: string) => ["messages", "contacts", q] as const,
   preview: (ids: readonly string[]) => ["messages", "preview", [...ids].sort().join(",")] as const,
+  search: (q: string) => ["messages", "search", q] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -177,3 +179,53 @@ export const useReportMessage = () => {
     },
   };
 };
+
+/** Full-text search across messages in threads the caller belongs to. */
+export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const { enabled = true } = opts;
+  return useQuery({
+    queryKey: messagingKeys.search(q.trim()),
+    queryFn: () => api.searchMessages({ q: q.trim() }),
+    placeholderData: keepPreviousData,
+    enabled: enabled && q.trim().length >= 2,
+  });
+};
+
+/**
+ * Thread typing indicator. Uses presence room `thread:${threadId}` to show who else is editing.
+ * `typingNames` are the OTHER participants whose state is `editing`.
+ * `setTyping(on)` flips the caller's own state with a 4 s auto-off timer.
+ */
+export function useThreadTyping(threadId: Id<"thread"> | null | undefined): {
+  typingNames: string[];
+  setTyping(on: boolean): void;
+} {
+  const room: RoomId | null = threadId ? `thread:${threadId}` : null;
+  const view = usePresenceRoom(room, { editing: false });
+  const realtime = useRealtime();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // typingNames: OTHER participants whose state is "editing"
+  const typingNames = view.others.filter((p) => p.state === "editing").map((p) => p.name);
+
+  const setTyping = (on: boolean) => {
+    if (!realtime || !room) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    realtime.presence().setState(room, on ? "editing" : "viewing");
+    if (on) {
+      timerRef.current = setTimeout(() => {
+        realtime?.presence().setState(room, "viewing");
+      }, 4_000);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return { typingNames, setTyping };
+}

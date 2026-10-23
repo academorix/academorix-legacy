@@ -15,6 +15,7 @@ import { getOrm } from "./orm";
 
 interface Side {
   tenantId: string;
+  rootPath: string;
   owner: AuthData;
 }
 
@@ -33,6 +34,7 @@ async function provision(label: string): Promise<Side> {
   });
   return {
     tenantId: t.tenantId,
+    rootPath: t.rootPath,
     owner: authAs({
       tenantID: t.tenantId,
       grants: [grant("owner", t.rootPath)],
@@ -141,5 +143,13 @@ describe("structure isolation", () => {
   it("B's structure through the API holds none of A's regions", async () => {
     const mine = await structure.adminStructure({ authData: B.owner });
     expect(mine.regions.map((r) => r.id)).not.toContain(regionA);
+  });
+
+  // api-e2e (ACA-482): the tree needs structure.view, as GET /tenancy/structure does.
+  it("a member without structure.view is refused the tree", async () => {
+    const finance = authAs({ tenantID: A.tenantId, grants: [grant("finance", A.rootPath)] });
+    await expect(structure.adminStructure({ authData: finance })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
   });
 });

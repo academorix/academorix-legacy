@@ -7,6 +7,7 @@ import {
   normalizeActiveAttributeKeys,
   registrationState,
   normalizeTerminologyOverrides,
+  likePattern,
   parseSearchRequest,
   REGISTRY_SPORTS,
   sport,
@@ -30,6 +31,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
+import { holdsStaffRole } from "../../lib/staff-role";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
@@ -1614,6 +1616,11 @@ export function checkTeamInput(req: TeamSaveInput): void {
   if (!["foundation", "development", "advanced", "elite"].includes(req.level))
     throw APIError.invalidArgument("level is foundation, development, advanced or elite");
   if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
+  // Before the scope node is written: saveTeam refusing these later left a live, empty team
+  // under the branch (and the branch could no longer be archived).
+  if (!req.name.trim()) throw APIError.invalidArgument("a team needs a name");
+  if (!Number.isInteger(req.capacity) || req.capacity < 0)
+    throw APIError.invalidArgument("capacity must be a whole number");
   if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
     throw APIError.invalidArgument("one head coach per team");
 }
@@ -1815,24 +1822,25 @@ export const searchStaff = api(
       const a = tenantCaller();
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
-      const needle = parsed.term.toLowerCase();
       if (!can(a, "structure.view", null)) return { items: [] };
-      const x = await read(a, (_em, x) => x);
+      const like = likePattern(parsed.term);
+      // Matches on the trigram-indexed expressions of migration 25; RLS keeps it to the tenant.
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ profile: StaffProfile }[]>(
+          `SELECT profile FROM structure_staff
+            WHERE tenant_id = ?::uuid AND profile->>'status' = 'active'
+              AND (profile->>'name' ILIKE ? OR profile->>'email' ILIKE ?)
+            ORDER BY profile->>'name' LIMIT ?`,
+          [fromPublicId("tenant", a.tenantID), like, like, parsed.limit],
+        ),
+      );
       return {
-        items: x.staff
-          .filter(
-            (s) =>
-              s.status === "active" &&
-              [s.name, s.email].some((v) => v?.toLowerCase().includes(needle)),
-          )
-          .sort((p, q) => p.name.localeCompare(q.name))
-          .slice(0, parsed.limit)
-          .map((s) => ({
-            kind: "staff",
-            id: s.staffId,
-            title: s.name,
-            subtitle: staffTitle(s.title),
-          })),
+        items: rows.map(({ profile: s }) => ({
+          kind: "staff",
+          id: s.staffId,
+          title: s.name,
+          subtitle: staffTitle(s.title),
+        })),
       };
     }),
 );
@@ -2140,10 +2148,18 @@ export const teamDetail = api(
       fromPublicId("team", teamId);
       const x = await read(a, (_em, x) => x);
       const t = x.teams.find((z) => z.id === teamId);
+      // A staff grant on (or above) the team: a guardian's grant sits on the academy root and
+      // must not open every team (api-e2e, ACA-482).
       const reach =
         t &&
         (can(a, "structure.view", t.scopePath) ||
-          a.grantedPaths.some((p) => t.scopePath === p || t.scopePath.startsWith(`${p}.`)));
+          holdsStaffRole(
+            a.grants.filter(
+              (g) =>
+                a.grantedPaths.includes(g.scopePath) &&
+                (t.scopePath === g.scopePath || t.scopePath.startsWith(`${g.scopePath}.`)),
+            ),
+          ));
       if (!t || !reach) throw APIError.notFound("team not found");
       return {
         team: stripTeam(t),

@@ -16,7 +16,7 @@ function sources(dir: string): string[] {
 
 // Spec 057 V.34: the camera and calendar OS prompts come from the permission primer's "Turn on".
 // lib/calendar.ts asks again only after the primer (event-detail gates it; already granted is a
-// no-op), and lib/media.ts is the image picker's own camera prompt (not yet behind a primer).
+// no-op), and lib/media.ts is the image picker's own prompt (PhotoField gates its camera).
 describe("the permission primer is the only place that asks for camera / calendar", () => {
   const allowed = new Set([
     "components/onboarding/permission-primer.tsx",
@@ -41,5 +41,11 @@ describe("the permission primer is the only place that asks for camera / calenda
     const src = readFileSync(join(root, "components/onboarding/permission-primer.tsx"), "utf8");
     expect(src).toContain("const turnOn = async");
     expect(src.match(/ADAPTER\[kind\]\.request\(/g)).toHaveLength(1);
+  });
+
+  it("gates the photo field's camera on the primer", () => {
+    const src = readFileSync(join(root, "components/shared/photo-field.tsx"), "utf8");
+    expect(src).toContain('primerStatus("camera")');
+    expect(src).not.toMatch(/onPress=\{\(\) => void pick\("camera"\)\}/);
   });
 });

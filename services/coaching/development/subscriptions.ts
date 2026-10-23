@@ -7,6 +7,7 @@ import {
   athleteUpdated,
   enrollmentChanged,
   guardianLinked,
+  type AthleteRegisteredV1,
   type AthleteUpdatedV1,
 } from "../../academy/people/events";
 import {
@@ -42,29 +43,31 @@ import { rebaseParams, rebaseSql } from "../../lib/ltree";
 const inTenant = async (tenantId: string, fn: (em: Em) => Promise<void>) =>
   withTenant(await getOrm(), { tenantID: tenantId }, fn);
 
-export const _athletes = new Subscription(athleteRegistered, "development-athletes", {
-  handler: async (msg) =>
-    inTenant(msg.tenantId, async (em) => {
-      await applyAthlete(em, msg.tenantId, {
-        id: msg.athleteId,
-        firstName: msg.athlete.firstName,
-        lastName: msg.athlete.lastName,
-        dateOfBirth: msg.athlete.dateOfBirth,
+export const onAthleteRegistered = async (msg: AthleteRegisteredV1) =>
+  inTenant(msg.tenantId, async (em) => {
+    await applyAthlete(em, msg.tenantId, {
+      id: msg.athleteId,
+      firstName: msg.athlete.firstName,
+      lastName: msg.athlete.lastName,
+      dateOfBirth: msg.athlete.dateOfBirth,
+    });
+    for (const g of msg.guardians)
+      await applyGuardian(em, msg.tenantId, g.userId, msg.athleteId, true);
+    if (msg.enrollment)
+      await applyEnrollment(em, msg.tenantId, {
+        id: msg.enrollment.enrollmentId,
+        athleteId: msg.athleteId,
+        teamId: msg.enrollment.teamId,
+        sportKey: msg.enrollment.sportKey,
+        seasonId: msg.enrollment.seasonId,
+        startedOn: msg.enrollment.startedOn,
+        endedOn: null,
+        scopePath: msg.scopePath,
       });
-      for (const g of msg.guardians)
-        await applyGuardian(em, msg.tenantId, g.userId, msg.athleteId, true);
-      if (msg.enrollment)
-        await applyEnrollment(em, msg.tenantId, {
-          id: msg.enrollment.enrollmentId,
-          athleteId: msg.athleteId,
-          teamId: msg.enrollment.teamId,
-          sportKey: msg.enrollment.sportKey,
-          seasonId: msg.enrollment.seasonId,
-          startedOn: msg.enrollment.startedOn,
-          endedOn: null,
-          scopePath: msg.scopePath,
-        });
-    }),
+  });
+
+export const _athletes = new Subscription(athleteRegistered, "development-athletes", {
+  handler: onAthleteRegistered,
 });
 
 export const _enrollments = new Subscription(enrollmentChanged, "development-enrollments", {

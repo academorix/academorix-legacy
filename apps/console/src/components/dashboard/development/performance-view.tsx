@@ -203,7 +203,10 @@ function BoardTable({ board }: { board: TeamTestBoard }) {
       </KpiStrip>
       {board.rows.length === 0 ? (
         <Card>
-          <EmptyState title={tr("console.development.performance.noAthletes")} />
+          <EmptyState
+            title={tr("console.development.performance.noAthletes")}
+            why={tr("console.development.performance.noAthletesWhy")}
+          />
         </Card>
       ) : (
         <SummaryTable
@@ -513,7 +516,10 @@ export function AthletePerformanceRoute() {
               </DrawerSection>
             ))}
             {q.data.tests.length === 0 ? (
-              <EmptyState title={tr("console.development.performance.noTests")} />
+              <EmptyState
+                title={tr("console.development.performance.noTests")}
+                why={tr("console.development.performance.noTestsWhy")}
+              />
             ) : null}
           </div>
         </ResourceDrawer>
@@ -995,7 +1001,12 @@ function ResultsGrid({
   if (board.isPending)
     return <RowsSkeleton label={tr("console.development.performance.loadingSquad")} rows={6} />;
   if (roster.length === 0)
-    return <EmptyState title={tr("console.development.performance.teamNoAthletes")} />;
+    return (
+      <EmptyState
+        title={tr("console.development.performance.teamNoAthletes")}
+        why={tr("console.development.performance.noAthletesWhy")}
+      />
+    );
   const list = Object.values(errors);
   return (
     <div className="space-y-3">

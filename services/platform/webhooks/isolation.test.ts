@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy, webhooks } from "~encore/clients";
 
@@ -100,12 +100,39 @@ describe("webhooks isolation", () => {
   });
 
   it("an attempt signs with the endpoint's secret and records the outcome", async () => {
-    const { deliveryId } = await webhooks.sendTest(
+    const sent = await webhooks.sendTest(
       { id: endpointA, idempotencyKey: idem() },
       { authData: A },
     );
+    // sendTest also queues the real delivery worker, which would add its own attempt to that row:
+    // attempt an unqueued copy (a replay row, never published) so only this attempt counts.
+    const deliveryId = await withTenant(await getOrm(), A, async (em) => {
+      const d = await em.findOneOrFail(WebhookDeliveryRow, { id: sent.deliveryId as never });
+      const id = newPublicId("webhookDelivery");
+      const now = new Date();
+      em.create(WebhookDeliveryRow, {
+        id: id as never,
+        tenantId: d.tenantId,
+        endpointId: d.endpointId,
+        messageId: d.messageId,
+        eventType: d.eventType,
+        payload: d.payload,
+        eventKey: `${d.eventKey}:replay:${id}`,
+        status: "pending",
+        attempts: 0,
+        lastAttemptAt: null,
+        lastStatusCode: null,
+        lastError: null,
+        durationMs: null,
+        replayOf: d.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await em.flush();
+      return id;
+    });
     let checked = false;
-    const status = await attempt(A.tenantID!, deliveryId!, async (job) => {
+    const status = await attempt(A.tenantID!, deliveryId, async (job) => {
       const now = Math.floor(Date.now() / 1000);
       checked = verify(
         secretA!,

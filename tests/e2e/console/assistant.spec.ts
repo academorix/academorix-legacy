@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 
-import { expect, openConsole, test } from "../support/console-test";
+import { athleteId, expect, openConsole, test } from "../support/console-test";
 
 /*
  * The Academorix Assistant: one panel (✨ header button or ⌘J), no AI pages, built from HeroUI
@@ -65,7 +65,7 @@ test.describe("Academorix Assistant (owner)", () => {
   });
 
   test("✨ Summarise on an athlete carries the athlete as context", async ({ page }) => {
-    await openConsole(page, "/people/athletes/ath_adam");
+    await openConsole(page, `/people/athletes/${await athleteId(page, "Adam Al Mansoori")}`);
     const drawer = page.getByRole("dialog").last();
     await drawer.getByTestId("summarise-chip").click();
     const panel = page.getByRole("dialog", { name: "Academorix Assistant" });

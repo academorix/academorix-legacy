@@ -18,5 +18,6 @@
 | Email address (identifier at sign-in) | `lookup` request and response | Not logged; the response is the same for an unknown email |
 | Password | typed into the form, sent to the server | Never stored here; common passwords are checked against `COMMON_PASSWORDS` |
 | Session and bearer token | web: cookie and localStorage store; native: secure storage | Cleared on sign-out; never logged |
+| Phone number and one-time code | `requestPhoneCode`, `verifyPhoneCode`, `attachPhone` (profile completion) | Not logged or stored here; the server checks the code (Twilio Verify) and attaches the number to the signed-in account only |
 | Passkey summary and sessions list | `PasskeySummary`, `SessionSummary` | Shown to the member only |
 | Biometric result | `BiometricGate` on the device | Yes or no only; no biometric data leaves the device |

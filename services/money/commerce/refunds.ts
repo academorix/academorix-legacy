@@ -450,9 +450,21 @@ export async function processRefund(
         { invoiceNumber: inv.number, reason: cn.reason },
       )) as never;
   }
+  let settlement: { currency: string; exchangeRate: number | null } | null = null;
   // Refunded by the academy itself (its Stripe Dashboard): Stripe keeps our application fee then.
-  if (r.destination === "card" && providerRef) r.providerRef = providerRef;
-  else if (r.destination === "card") {
+  if (r.destination === "card" && providerRef) {
+    r.providerRef = providerRef;
+    const pi = await em.findOne(
+      PaymentIntentRow,
+      { invoiceId: inv.id as never, status: "succeeded" },
+      { orderBy: { createdAt: "desc" } },
+    );
+    // D-2: a dashboard refund reports at Stripe's rate too, read back from its balance transaction.
+    // Best effort: a Stripe read failure must not lose the refund; it falls back to the ECB rate.
+    settlement = await paymentProvider()
+      .refundSettlement({ refundRef: providerRef, accountRef: pi?.accountRef ?? null })
+      .catch(() => null);
+  } else if (r.destination === "card") {
     const pi = await em.findOne(
       PaymentIntentRow,
       { invoiceId: inv.id as never, status: "succeeded" },
@@ -478,6 +490,7 @@ export async function processRefund(
           at: tx.now,
         });
       r.providerRef = re.id;
+      settlement = re.settlement ?? null;
       await em.execute(
         `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'refund', now())
          ON CONFLICT DO NOTHING`,
@@ -502,7 +515,7 @@ export async function processRefund(
     at: tx.now,
   });
   // D-2: the refund reports at the rate of the day the money actually moved (its processing),
-  // frozen. A card refund has no balance transaction read back yet — the ECB rate, like cash.
+  // frozen: Stripe's rate when the card refund settled into the reporting currency, else the ECB.
   await freezeFx(tx, {
     subject: "refund",
     subjectKey: `refund:${r.id}`,
@@ -510,6 +523,10 @@ export async function processRefund(
     currency: r.currency,
     amountMinor: r.amountMinor,
     to: reportingCurrencyOf(s),
+    stripe: settlement && {
+      settlementCurrency: settlement.currency,
+      exchangeRate: settlement.exchangeRate,
+    },
   });
   if (r.destination === "wallet")
     await grantCredit(tx, {

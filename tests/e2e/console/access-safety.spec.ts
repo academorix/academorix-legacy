@@ -11,7 +11,8 @@ test.describe("safeguarding — the DSL rota only", () => {
     await openConsole(page, "/health/safeguarding");
     await expect(page.getByRole("heading", { name: "Safeguarding", level: 1 })).toBeVisible();
     await expect(page.getByText(/Designated Safeguarding Lead rota:/)).toBeVisible();
-    await expect(page.getByText(/Reem Aziz/)).toBeVisible();
+    // On the rota line itself; the account button in the shell also names Reem.
+    await expect(page.getByText(/Designated Safeguarding Lead rota:/)).toContainText("Reem Aziz");
     await expect(page.getByRole("radio", { name: /^Queue/ })).toHaveAttribute(
       "aria-checked",
       "true",

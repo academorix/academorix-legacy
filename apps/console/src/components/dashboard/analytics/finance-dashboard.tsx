@@ -21,7 +21,8 @@ import { useAnalyticsScope } from "./scope";
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
  * pay on time, and refunds — one strip, two charts, each opening the report behind it.
  * Money a second-region branch bills in another currency is listed apart, never added (row
- * 2.48). Four widgets on Dashboard Studio (spec 051 §7).
+ * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Five
+ * widgets on Dashboard Studio (spec 051 §7).
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
@@ -31,6 +32,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.billed", span: 2 },
   { id: "finance.ageing", span: 1 },
   { id: "finance.otherCurrencies", span: 3 },
+  { id: "finance.convertedCurrencies", span: 3 },
 ];
 
 export function FinanceDashboard() {
@@ -61,6 +63,11 @@ export function FinanceDashboard() {
         id: "finance.otherCurrencies",
         label: t("console.analytics.finance.otherCurrencies"),
         render: () => <OtherCurrencies />,
+      },
+      {
+        id: "finance.convertedCurrencies",
+        label: t("console.analytics.finance.convertedCurrencies"),
+        render: () => <ConvertedCurrencies />,
       },
     ],
     [t],
@@ -293,6 +300,62 @@ function OtherCurrencies() {
         getRowId={(r) => r.currency}
         minWidth={480}
         rows={s.otherCurrencies}
+      />
+    </Panel>
+  );
+}
+
+/** Other-currency money already in the totals: as billed, beside its frozen converted amount. */
+function ConvertedCurrencies() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { s } = useStats();
+  if (!s?.convertedCurrencies.length) return null;
+  return (
+    <Panel
+      bodyClassName="px-0"
+      description={t("console.analytics.finance.convertedCurrenciesHint", {
+        currency: s.currency,
+      })}
+      title={t("console.analytics.finance.convertedCurrencies")}
+    >
+      <SummaryTable
+        caption={t("console.analytics.finance.convertedCurrencies")}
+        className="px-4"
+        columns={[
+          {
+            id: "currency",
+            header: t("console.analytics.finance.currency"),
+            cell: (r) => <span className="font-semibold">{r.currency}</span>,
+          },
+          {
+            id: "invoiced",
+            header: t("console.analytics.series.invoiced"),
+            align: "end",
+            cell: (r) => f.value(r.invoicedMinor, "money", r.currency),
+          },
+          {
+            id: "invoicedReporting",
+            header: t("console.analytics.finance.inReporting", { currency: s.currency }),
+            align: "end",
+            cell: (r) => f.value(r.invoicedReportingMinor, "money", s.currency),
+          },
+          {
+            id: "collected",
+            header: t("console.analytics.series.collected"),
+            align: "end",
+            cell: (r) => f.value(r.collectedMinor, "money", r.currency),
+          },
+          {
+            id: "collectedReporting",
+            header: t("console.analytics.finance.inReporting", { currency: s.currency }),
+            align: "end",
+            cell: (r) => f.value(r.collectedReportingMinor, "money", s.currency),
+          },
+        ]}
+        getRowId={(r) => r.currency}
+        minWidth={600}
+        rows={s.convertedCurrencies}
       />
     </Panel>
   );

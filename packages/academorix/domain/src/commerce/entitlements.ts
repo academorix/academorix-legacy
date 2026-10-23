@@ -259,4 +259,6 @@ export const entitlementKeys = {
   consume: (attendanceEventId: string) => `consume:${attendanceEventId}`,
   reverse: (attendanceEventId: string) => `reverse:${attendanceEventId}`,
   extra: (athleteId: string, eventId: string) => `extra:${athleteId}:${eventId}`,
+  /** Per day: units released onto an expired lot after a run expire on the next one. */
+  expire: (grantId: string, day: IsoDate) => `expire:${grantId}:${day}`,
 } as const;

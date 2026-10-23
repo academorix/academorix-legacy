@@ -39,6 +39,7 @@ async function addMember(tenantId: string, userId: string, role: string) {
       userId,
       role,
       createdAt: new Date(),
+      updatedAt: new Date(),
     });
     await em.flush();
   });

@@ -20,7 +20,7 @@ import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
@@ -31,48 +31,70 @@ import { SpeedMeter } from "@/components/viz/speed-meter";
 import { TeamLoadPanel } from "@/components/wearables/team-load-panel";
 
 /**
- * C4 — team page body. Coaches (`canManage`) see the roster; a family sees coaches + upcoming
- * only. Rendered by the `/teams/[id]` route and by the coach Roster detail pane on tablets.
+ * C4 — team page. Coaches (`canManage`) see the roster, virtualised (spec 050, 19.1); a family
+ * sees coaches + upcoming only. Rendered by the `/teams/[id]` route and by the coach Roster
+ * detail pane on tablets.
  */
-export function TeamDetailBody({ d }: { d: TeamDetail }) {
+export function TeamDetailList({
+  d,
+  onRefresh,
+}: {
+  d: TeamDetail;
+  onRefresh: () => Promise<unknown>;
+}) {
   const t = useT();
+  const cfg = localizedSport(t, d.team.sportKey);
   return (
-    <>
-      <Header d={d} />
-      <Coaches d={d} />
-      {d.canManage ? <SquadAttendance d={d} /> : null}
-      {d.canManage ? <Roster d={d} /> : null}
-      {d.canManage ? <TeamGoalsLink teamId={d.team.id} /> : null}
-      {d.canManage ? <TeamLoadPanel teamId={d.team.id} /> : null}
-      <Section title={t("console.matches.upcoming")} pictogram="session">
-        {d.upcoming.length ? (
-          <View className="gap-3">
-            {d.upcoming.map((s) => (
-              <EventCard key={s.event.id} summary={s} mode={d.canManage ? "coach" : "family"} />
-            ))}
-          </View>
-        ) : (
-          <Text className="px-1 font-body text-muted">
-            {t("mobile.coach.team.nothingScheduled")}
-          </Text>
-        )}
-      </Section>
-    </>
+    <ListScreen
+      data={d.canManage ? d.roster : []}
+      grouped
+      keyExtractor={(r) => r.athlete.id}
+      renderItem={(r, i) => <RosterRow r={r} first={i === 0} />}
+      onRefresh={onRefresh}
+      header={
+        <>
+          <Header d={d} />
+          <Coaches d={d} />
+          {d.canManage ? <SquadAttendance d={d} /> : null}
+          {d.canManage ? (
+            <Section title={`${cfg.terminology.squad} · ${d.roster.length}`} pictogram="athlete">
+              {null}
+            </Section>
+          ) : null}
+        </>
+      }
+      empty={
+        d.canManage ? (
+          <Text className="px-1 font-body text-muted">{t("mobile.coach.team.noAthletes")}</Text>
+        ) : null
+      }
+      footer={
+        <>
+          {d.canManage ? <TeamGoalsLink teamId={d.team.id} /> : null}
+          {d.canManage ? <TeamLoadPanel teamId={d.team.id} /> : null}
+          <Section title={t("console.matches.upcoming")} pictogram="session">
+            {d.upcoming.length ? (
+              <View className="gap-3">
+                {d.upcoming.map((s) => (
+                  <EventCard key={s.event.id} summary={s} mode={d.canManage ? "coach" : "family"} />
+                ))}
+              </View>
+            ) : (
+              <Text className="px-1 font-body text-muted">
+                {t("mobile.coach.team.nothingScheduled")}
+              </Text>
+            )}
+          </Section>
+        </>
+      }
+    />
   );
 }
 
-/** A self-loading team detail for a tablet detail pane (no route, its own scroll view). */
+/** A self-loading team detail for a tablet detail pane (no route, its own list). */
 export function TeamDetailPane({ id }: { id: Id<"team"> }) {
   const q = useTeam(id);
-  return (
-    <QueryState query={q}>
-      {(d) => (
-        <Screen onRefresh={q.refetch}>
-          <TeamDetailBody d={d} />
-        </Screen>
-      )}
-    </QueryState>
-  );
+  return <QueryState query={q}>{(d) => <TeamDetailList d={d} onRefresh={q.refetch} />}</QueryState>;
 }
 
 function Header({ d }: { d: TeamDetail }) {
@@ -201,24 +223,6 @@ function SquadAttendance({ d }: { d: TeamDetail }) {
           ))}
         </View>
       </Card>
-    </Section>
-  );
-}
-
-function Roster({ d }: { d: TeamDetail }) {
-  const t = useT();
-  const cfg = localizedSport(t, d.team.sportKey);
-  return (
-    <Section title={`${cfg.terminology.squad} · ${d.roster.length}`} pictogram="athlete">
-      {d.roster.length ? (
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
-          {d.roster.map((r, i) => (
-            <RosterRow key={r.athlete.id} r={r} first={i === 0} />
-          ))}
-        </View>
-      ) : (
-        <Text className="px-1 font-body text-muted">{t("mobile.coach.team.noAthletes")}</Text>
-      )}
     </Section>
   );
 }

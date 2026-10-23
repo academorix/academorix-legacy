@@ -12,15 +12,18 @@ import {
   needsApproval,
   nextAllowedSendAt,
   personalise,
+  personaliseBlocks,
   placeholdersIn,
   sendTimes,
   smsSegments,
   underFrequencyCap,
   unknownFields,
+  validateBlocks,
   validateContent,
   validatePolicy,
   validateSchedule,
   type ConsentRecordLike,
+  type EmailBlock,
 } from "./marketing";
 import { defaultPreference, notificationIntent, shouldDeliver } from "./notifications";
 
@@ -288,5 +291,75 @@ describe("notifications: the second consent layer (Property 1)", () => {
       marketingConsent: { email: true, sms: true },
     });
     expect(noSms.decisions.find((d) => d.channel === "sms")?.reason).toBe("channel_unavailable");
+  });
+});
+
+describe("email blocks", () => {
+  it("valid blocks pass validation", () => {
+    const blocks: EmailBlock[] = [
+      { t: "heading", text: "Welcome {{first_name}}" },
+      { t: "text", text: "Hello there" },
+      { t: "button", label: "Click me", url: "https://example.com" },
+      { t: "image", url: "https://example.com/img.png", alt: "An image" },
+      { t: "divider" },
+    ];
+    expect(validateBlocks(blocks)).toEqual([]);
+    const content = {
+      default: { en: { body: "", blocks } },
+    };
+    expect(validateContent(content)).toEqual([]);
+  });
+
+  it("31 blocks fail (max 30)", () => {
+    const blocks: EmailBlock[] = Array.from({ length: 31 }, () => ({ t: "divider" }) as const);
+    expect(validateBlocks(blocks)).toContain("too many blocks (max 30)");
+  });
+
+  it("http: and javascript: URLs fail (https: only)", () => {
+    const blocks1: EmailBlock[] = [{ t: "button", label: "x", url: "http://example.com" }];
+    expect(validateBlocks(blocks1)).toContain("block 1: URL must be https");
+    const blocks2: EmailBlock[] = [{ t: "button", label: "x", url: "javascript:alert(1)" }];
+    expect(validateBlocks(blocks2)).toContain("block 1: URL must be https");
+  });
+
+  it("image without alt fails (accessibility)", () => {
+    const blocks: EmailBlock[] = [{ t: "image", url: "https://example.com/img.png", alt: "" }];
+    const problems = validateBlocks(blocks);
+    expect(problems.some((p) => p.includes("alt text is required"))).toBe(true);
+  });
+
+  it("image URL must be https", () => {
+    const blocks: EmailBlock[] = [{ t: "image", url: "http://example.com/img.png", alt: "x" }];
+    expect(validateBlocks(blocks)).toContain("block 1: image URL must be https");
+  });
+
+  it("unknown block type fails", () => {
+    const blocks = [{ t: "video" }] as unknown as EmailBlock[];
+    expect(validateBlocks(blocks)).toContain("block 1: unknown block type");
+  });
+
+  it("unknown {{child_name}} placeholder fails", () => {
+    const blocks: EmailBlock[] = [{ t: "heading", text: "Dear {{child_name}}" }];
+    expect(validateBlocks(blocks)).toContain(
+      "block 1: {{child_name}} is not a personalisation field",
+    );
+  });
+
+  it("personaliseBlocks fills {{first_name}}", () => {
+    const blocks: EmailBlock[] = [
+      { t: "heading", text: "Welcome {{first_name}}" },
+      { t: "text", text: "From {{academy_name}}" },
+      { t: "button", label: "Hi {{first_name}}", url: "https://example.com" },
+      { t: "image", url: "https://example.com/img.png", alt: "{{first_name}}'s photo" },
+    ];
+    const result = personaliseBlocks(blocks, { first_name: "Huda", academy_name: "Elite" });
+    expect(result[0]).toEqual({ t: "heading", text: "Welcome Huda" });
+    expect(result[1]).toEqual({ t: "text", text: "From Elite" });
+    expect(result[2]).toEqual({ t: "button", label: "Hi Huda", url: "https://example.com" });
+    expect(result[3]).toEqual({
+      t: "image",
+      url: "https://example.com/img.png",
+      alt: "Huda's photo",
+    });
   });
 });

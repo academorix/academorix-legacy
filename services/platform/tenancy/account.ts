@@ -4,7 +4,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { recordAudit } from "./audit-publish";
-import { caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
@@ -21,7 +21,6 @@ import type {
   AccountAcademyWire,
   AccountWire,
   BusinessEntityWire,
-  OrganizationWire,
 } from "../../lib/contracts/tenancy";
 
 /*
@@ -91,44 +90,6 @@ export const accountAcademies = api(
           { orderBy: { name: "asc" } },
         );
         return { academies: tenants.map(academyWire) };
-      });
-    }),
-);
-
-/**
- * `GET /me/organizations` — the switcher: every organization the caller belongs to, with its
- * academies. Needs no active academy. The boundary is the caller's own user id (global tables,
- * code-enforced); opening an academy still goes through `identity.switchTenant`.
- */
-export const myOrganizations = api(
-  { expose: true, auth: true, method: "GET", path: "/me/organizations" },
-  async (): Promise<{ organizations: OrganizationWire[] }> =>
-    guard(async () => {
-      const a = caller();
-      const orm = await getOrm();
-      return withGlobal(orm, async (em) => {
-        const members = await em.find(AccountMemberRow, { userId: a.userID });
-        if (members.length === 0) return { organizations: [] };
-        const ids = members.map((m) => m.accountId as string);
-        const accounts = await em.find(
-          AccountRow,
-          { id: { $in: ids as never[] } },
-          { orderBy: { name: "asc" } },
-        );
-        const tenants = await em.find(
-          TenantRow,
-          { accountId: { $in: ids as never[] } },
-          { orderBy: { name: "asc" } },
-        );
-        const role = new Map(members.map((m) => [m.accountId as string, m.role]));
-        return {
-          organizations: accounts.map((acc) => ({
-            id: acc.id as string,
-            name: acc.name,
-            role: role.get(acc.id as string) as OrganizationWire["role"],
-            academies: tenants.filter((t) => t.accountId === acc.id).map(academyWire),
-          })),
-        };
       });
     }),
 );
@@ -234,6 +195,12 @@ export const updateBusinessEntity = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
+      // The create rules hold for an edit too (api-e2e, ACA-482: a patch stored country "xx").
+      const { legalName, country } = req.patch;
+      if (legalName !== undefined && !legalName.trim())
+        throw APIError.invalidArgument("legal name is required");
+      if (country !== undefined && !/^[A-Z]{2}$/.test(country))
+        throw APIError.invalidArgument("country must be ISO 3166-1 alpha-2");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },

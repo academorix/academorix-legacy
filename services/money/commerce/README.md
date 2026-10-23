@@ -18,7 +18,9 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   `SUM`s, each txn sums to zero and no bucket but `issued` goes negative (deferred trigger at
   COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
   `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
-  quoted terms on a booking.
+  quoted terms on a booking. The family reads its children's units with `GET
+  /commerce/entitlements` (`entitlements/family.ts`, E.23: this cycle's allowance, lots, live
+  reservations with the cancel deadline, unit history), filtered on the caller as payer.
 - **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
   `session_pack` order line into a credit lot inside the payment's transaction
   (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts
@@ -68,6 +70,8 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `membershipPlans`                                                                   | GET                | `/commerce/plans`                                        | any member                                                                                                |
 | `adminProducts` / `upsertProduct`                                                   | GET / POST         | `/commerce/admin/products`                               | orders.manage / discounts.manage                                                                          |
 | `upsertPlan`                                                                        | POST               | `/commerce/admin/plans`                                  | discounts.manage                                                                                          |
+| `listPricingOffers` / `listPriceVersions` / `publishPriceVersion` / `archivePriceVersion` | GET / POST / PUT | `/commerce/admin/pricing/{offers,versions[/:id/archive]}` | pricing.manage; versions append-only, a future `effectiveFrom` schedules (spec 058 E.7) |
+| `createPaygRate` / `archivePaygRate` · `listCreditRules` / `publishCreditRule` / `archiveCreditRule` | POST / PUT / GET | `/commerce/admin/pricing/{rates,credit-rules}[/:id/archive]` | pricing.manage; selector paths must sit inside the caller's grant |
 | `quoteOrder` / `createOrderEndpoint`                                                | POST               | `/commerce/admin/orders[/quote]`                         | orders.manage at the scope                                                                                |
 | `adminOrders` / `adminOrder`                                                        | GET                | `/commerce/admin/orders[/:id]`                           | orders.manage; withScope                                                                                  |
 | `searchCommerce`                                                                    | GET                | `/commerce/search?q=`                                    | finance.manage (invoices) / orders.manage (orders), by number; empty without either; withScope           |
@@ -134,7 +138,7 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
-`audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`session-units-expiring` v1, `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
@@ -148,6 +152,9 @@ cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy)
 `commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
+`commerce-unit-expiry` (00:20 UTC, spec 058 E.18, `entitlements/expiry.ts`: available units of lots past
+their last day move to `expired`, audited `session_units.expired`; non-allowance lots 7 and 1 days
+out emit `session-units-expiring` for the payer),
 `commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
 account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
 transit, plus unbooked payouts and intents / card refunds with no posting; one

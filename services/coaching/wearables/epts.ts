@@ -218,6 +218,8 @@ export async function runEptsJob(
   const save = (patch: Partial<Record<string, unknown>>) =>
     withTenant(orm, ctx, async (em) => {
       const row = await em.findOneOrFail(EptsRow, { id: r.id as never });
+      // A duplicate delivery that loaded the row earlier must not regress a finished request.
+      if (row.status === "ready" || row.status === "failed") return row;
       Object.assign(row, patch, { updatedAt: new Date() });
       await em.flush();
       return row;

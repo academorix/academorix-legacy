@@ -534,10 +534,27 @@ describe("Console › Wallets", () => {
   });
 
   it("lists payers for the order flow with the children they pay for", async () => {
-    const { payers } = await commerce.adminPayers({ authData: W.frontDesk });
+    const { payers } = await commerce.adminPayers({}, { authData: W.frontDesk });
     const p = payers.find((x) => x.userId === W.family.userID)!;
     expect(p.children.map((c) => c.id)).toContain(W.athleteId);
     expect(p.walletBalance.currency).toBe("AED");
     expect(payers.some((x) => x.userId === newPublicId("user"))).toBe(false);
+  });
+
+  it("narrows payers by name / child name and caps the list (spec 054 B4)", async () => {
+    const all = (await commerce.adminPayers({}, { authData: W.frontDesk })).payers;
+    const p = all.find((x) => x.userId === W.family.userID)!;
+    const byName = await commerce.adminPayers(
+      { q: p.name.slice(0, 4).toUpperCase() },
+      { authData: W.frontDesk },
+    );
+    expect(byName.payers.map((x) => x.userId)).toContain(W.family.userID);
+    const child = p.children[0]!.name;
+    const byChild = await commerce.adminPayers({ q: child }, { authData: W.frontDesk });
+    expect(byChild.payers.map((x) => x.userId)).toContain(W.family.userID);
+    const none = await commerce.adminPayers({ q: "zz-no-such-payer" }, { authData: W.frontDesk });
+    expect(none.payers).toEqual([]);
+    const one = await commerce.adminPayers({ limit: 1 }, { authData: W.frontDesk });
+    expect(one.payers).toHaveLength(Math.min(1, all.length));
   });
 });

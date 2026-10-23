@@ -81,7 +81,10 @@ function AthletesPage({ mode }: { mode: Mode }) {
           ariaLabel={title}
           columns={columns}
           csvFilename={mode}
-          empty={{ title: t("console.development.skills.noAthletes") }}
+          empty={{
+            title: t("console.development.skills.noAthletes"),
+            description: t("console.development.skills.noAthletesWhy"),
+          }}
           getRowId={(r) => r.athlete.id}
           onView={(r) => void navigate(r.athlete.id)}
           resource={list}
@@ -139,7 +142,10 @@ function AthleteDrawer({
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.skills.loading")} rows={4} />
         ) : groups.length === 0 ? (
-          <EmptyState title={t("console.development.skills.noAssessments")} />
+          <EmptyState
+            title={t("console.development.skills.noAssessments")}
+            why={t("console.development.skills.noAssessmentsWhy")}
+          />
         ) : (
           <div className="space-y-6">{children(groups, id)}</div>
         )}

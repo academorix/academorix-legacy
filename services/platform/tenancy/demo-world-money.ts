@@ -1,4 +1,4 @@
-import { commerce, finance, frontdesk, tenancy } from "~encore/clients";
+import { commerce, finance, frontdesk, scheduling, settings, tenancy } from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 
@@ -13,7 +13,8 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *   invoices    issued (membership invoices from registration), paid by transfer, paid at the
  *               desk in cash, paid from the wallet (credit_allocations), paid by card (demo
  *               PaymentIntent + Stripe customer) and disputed, voided, overdue (backdated, then
- *               the real dunning sweep → dunning_steps), on a 3-instalment payment plan
+ *               the real dunning sweep → dunning_steps, one late fee → late_fees), on a
+ *               3-instalment payment plan
  *   refunds     one small staff refund (processed at once → credit note, back to the wallet),
  *               ONE over the AED 500 approval threshold left pending a second approver
  *   orders      a kit order with WELCOME10 (discount_redemptions), paid at the desk
@@ -22,6 +23,13 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *   finance     the dev seed's submitted expense approved and paid (ledger_postings)
  *   front desk  desk settings + walk-in payer (first day-pass sale), a day-pass venue, two
  *               passes (one scanned in), a visitor signed in
+ *   sessions    the price book (pack terms, a drop-in rate, matches cost 2 credits — commerce's
+ *               private writer until the pricing endpoints exist), Hessa's till (float + change
+ *               from the safe), Sara's 5-pack for Adam paid at the till (→ entitlement lot),
+ *               a bookable U10 session Sara books for Adam, funded from the pack (→ policy
+ *               version, reservation)
+ *   finance     branch budgets for this month; Omar's staff file (documents, experience,
+ *               benefits, an achievement)
  *
  * Each block checks first and uses stable keys (commerce / finance keys are kept in their
  * financial_idempotency tables, so a rerun replays rather than repeats). Amounts are AED fils.
@@ -71,7 +79,7 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
   await block("payers", async () => {
     const sara = ctx.userId(GUARDIAN);
     const khalid = ctx.userId(CO_GUARDIAN);
-    const all = (await commerce.adminPayers(karim)).payers.filter(
+    const all = (await commerce.adminPayers({}, karim)).payers.filter(
       (p) => p.children.length > 0 && p.userId !== khalid,
     );
     const first = all.find((p) => p.userId === sara);
@@ -91,14 +99,19 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
     );
     await block("card + dispute + case", () => seedCardAndDispute(ctx, karim, inv, payers[2]!));
     await block("void", () => seedVoid(ctx, karim, inv, payers[3]!));
-    await block("overdue", () => seedOverdue(ctx, inv, payers[4]!));
+    await block("overdue", () => seedOverdue(ctx, owner, inv, payers[4]!));
     await block("payment plan", () => seedPlan(ctx, karim, inv, payers[5]!));
     await block("desk cash + credit note", () =>
       seedDeskCashAndCreditNote(ctx, karim, hessa, payers.slice(6)),
     );
     await block("discount order", () => seedDiscountOrder(ctx, karim, hessa, payers[1]!));
+    await block("session pack + booking", () =>
+      seedSessionPack(ctx, owner, karim, hessa, payers[0]!),
+    );
   }
   await block("finance", () => seedFinance(ctx, karim));
+  await block("budgets", () => seedBudgets(ctx, owner, karim));
+  await block("staff file", () => seedStaffFile(ctx, owner, karim));
   await block("front desk", () => seedFrontDesk(ctx, owner, hessa));
 
   if (failures.length) throw new Error(failures.join("; "));
@@ -368,6 +381,7 @@ async function seedVoid(
 /** A gala entry issued earlier and never paid: backdated, then the real dunning sweep runs. */
 async function seedOverdue(
   ctx: DemoSeedContext,
+  owner: Caller,
   inv: Invoicing,
   payer: Payer,
 ): Promise<string | null> {
@@ -379,9 +393,19 @@ async function seedOverdue(
     dueInDays: 0,
   });
   if (invoice.status !== "issued") return null;
+  // An AED 25 late fee after 7 days' grace, so the sweep also issues one fee invoice (late_fees).
+  for (const [key, value] of [
+    ["invoicing.lateFee.mode", "fixed"],
+    ["invoicing.lateFee.amountMinor", 2_500],
+    ["invoicing.lateFee.graceDays", 7],
+  ] as const)
+    await settings.putValue(
+      { idempotencyKey: ctx.key(`late-fee:${key}`), scope: "tenant", key, value },
+      owner,
+    );
   await commerce.backdateDemoInvoice({ tenantId: ctx.tenantId, invoiceId: invoice.id, days: 9 });
   const r = await commerce.runDunning({});
-  return `overdue invoice (${r.stepsTaken} dunning steps)`;
+  return `overdue invoice (${r.stepsTaken} dunning steps, ${r.lateFees} late fee)`;
 }
 
 /** The squad season fee on a 3-month instalment plan. */
@@ -561,6 +585,283 @@ async function seedFinance(ctx: DemoSeedContext, karim: Caller): Promise<string 
     );
     if (r.failed.length) throw new Error(r.failed.map((f) => f.message).join("; "));
     out.push("expense paid");
+  }
+  return out.length ? out.join(", ") : null;
+}
+
+// --- sessions: price book, till, a 5-pack, a funded booking ---------------------------------------
+
+/** "Already there?" — row counts of a service's tenant-owned tables (this academy only). */
+async function rowsOf(
+  r: Promise<{ tables: { table: string; rows: number }[] }>,
+): Promise<(table: string) => number> {
+  const m = new Map((await r).tables.map((t) => [t.table, t.rows]));
+  return (table) => m.get(table) ?? 0;
+}
+
+/** Elite's zone is Asia/Dubai (UTC+4, no daylight saving): the academy-local date of an instant. */
+const dubaiDate = (iso: string) =>
+  new Date(Date.parse(iso) + 4 * 3_600_000).toISOString().slice(0, 10);
+
+/**
+ * Spec 058 end to end for Sara and Adam: the academy's price book, Hessa opens her till and
+ * takes Sara's 5-pack at it (the paid invoice grants the credit lot), the U10 coach opens a
+ * session for booking and Sara books Adam on it, funded from the pack (held → reserved).
+ */
+async function seedSessionPack(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+  hessa: Caller,
+  sara: Payer,
+): Promise<string | null> {
+  const out: string[] = [];
+  const com = await rowsOf(commerce.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const desk = await rowsOf(frontdesk.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const sch = await rowsOf(scheduling.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const adam = sara.children.find((c) => c.name.startsWith("Adam")) ?? sara.children[0];
+  if (!adam) throw new Error("Sara has no child on record");
+
+  const pack = (await commerce.adminProducts(karim)).products.find(
+    (p) => p.kind === "session_pack" && p.active,
+  );
+  if (!pack) throw new Error("no session pack product (commerce's dev seed makes one)");
+  if (!com("price_versions")) {
+    await commerce.seedDemoPricing({
+      tenantId: ctx.tenantId,
+      packProductId: pack.id,
+      paygMinor: 9_000,
+      effectiveFrom: isoDay(ctx.now, -30),
+    });
+    out.push("price book");
+  }
+
+  // The till: AED 500 float, AED 200 change from the safe.
+  if (!desk("cashier_sessions")) {
+    await frontdesk.openTill({ idempotencyKey: ctx.key("till-open"), floatMinor: 50_000 }, hessa);
+    await frontdesk.recordTillMovement(
+      {
+        idempotencyKey: ctx.key("till-change"),
+        kind: "cash_in",
+        amountMinor: 20_000,
+        note: "Change from the safe",
+      },
+      hessa,
+    );
+    out.push("till opened");
+  }
+
+  if (!com("entitlement_grants")) {
+    const order = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: ctx.key("order", "pack", adam.id),
+        payerUserId: sara.userId,
+        lines: [{ productId: pack.id, variant: null, athleteId: adam.id, quantity: 1 }],
+        submit: true,
+      },
+      karim,
+    );
+    if ((await frontdesk.tillState(hessa)).session?.status !== "open")
+      throw new Error("Hessa's till is not open");
+    await frontdesk.takeTillPayment(
+      {
+        idempotencyKey: ctx.key("till-pay", order.id),
+        orderId: order.id,
+        method: "card_terminal",
+        reference: "POS 004502",
+      },
+      hessa,
+    );
+    out.push("5-pack paid at the till");
+  }
+
+  if (!sch("session_bookings")) {
+    const { teams } = await tenancy.structureTeams(owner);
+    const u10 = teams.find((t) => t.name === "U10 Boys" && t.status === "active");
+    if (!u10) throw new Error('no active team "U10 Boys"');
+    const now = ctx.now.getTime();
+    const { items } = await scheduling.events(
+      {
+        from: new Date(now + 2 * 86_400_000).toISOString(),
+        to: new Date(now + 21 * 86_400_000).toISOString(),
+      },
+      owner,
+    );
+    const session = items
+      .map((i) => i.event)
+      .filter((e) => e.teamId === u10.teamId && e.kind === "training" && e.status === "scheduled")
+      .sort((x, y) => Date.parse(x.startsAt) - Date.parse(y.startsAt))[0];
+    if (!session) throw new Error("no upcoming U10 training session to book");
+    await scheduling.setSessionBooking(
+      {
+        idempotencyKey: ctx.key("booking-open", session.id),
+        id: session.id,
+        bookable: true,
+        capacity: 14,
+      },
+      owner,
+    );
+    const guardian = ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]);
+    const booking = await scheduling.bookSession(
+      {
+        idempotencyKey: ctx.key("booking", session.id, adam.id),
+        id: session.id,
+        athleteId: adam.id,
+      },
+      guardian,
+    );
+    // INTEGRATION(spec 058 E.10): scheduling will call these itself; the seed stands in for it.
+    await commerce.reserveFunding(
+      {
+        bookingId: booking.id,
+        athleteId: adam.id,
+        payerUserId: sara.userId,
+        session: {
+          sessionId: session.id,
+          kind: session.kind,
+          scopePath: u10.scopePath,
+          startsAt: session.startsAt,
+          date: dubaiDate(session.startsAt),
+        },
+      },
+      guardian,
+    );
+    await commerce.confirmFunding({ bookingId: booking.id }, guardian);
+    out.push("1 session booked from the pack");
+  }
+  return out.length ? out.join(", ") : null;
+}
+
+// --- finance: budgets, a staff file --------------------------------------------------------------
+
+/** This month's spending budget per branch for the two biggest categories. */
+async function seedBudgets(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+): Promise<string | null> {
+  const fin = await rowsOf(finance.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  if (fin("budgets")) return null;
+  const cats = (await finance.categories(karim)).categories.filter((c) => !c.archived);
+  if (!cats.length) throw new Error("no expense categories (finance's settings seed them)");
+  const s = await tenancy.adminStructure(owner);
+  const branches = s.organizations.flatMap((o) => o.branches.map((b) => b.branch));
+  const period = isoDay(ctx.now).slice(0, 7);
+  let n = 0;
+  for (const b of branches)
+    for (const [i, c] of cats.slice(0, 2).entries()) {
+      await finance.saveBudget(
+        {
+          idempotencyKey: ctx.key("budget", b.scopeId, c.id, period),
+          branchScopeId: b.scopeId,
+          categoryId: c.id,
+          period,
+          amountMinor: (i === 0 ? 1_500_000 : 600_000) + n * 50_000,
+        },
+        karim,
+      );
+      n++;
+    }
+  return `${n} budgets`;
+}
+
+/** Omar's staff file: HR documents (last 4 only), career, benefits and a milestone. */
+async function seedStaffFile(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+): Promise<string | null> {
+  const fin = await rowsOf(finance.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const { staff } = await tenancy.adminStaff(owner);
+  const omar = staff.find((x) => x.email.toLowerCase() === "omar@elite.academy")?.staff;
+  if (!omar) throw new Error("no staff record for omar@elite.academy");
+  const day = (d: number) => isoDay(ctx.now, d);
+  const out: string[] = [];
+  if (!fin("staff_documents")) {
+    await finance.saveStaffDocument(
+      {
+        idempotencyKey: ctx.key("staff-doc", omar.id, "visa"),
+        staffId: omar.id,
+        kind: "visa",
+        title: "UAE residence visa",
+        numberLast4: "4821",
+        issuedOn: day(-640),
+        expiresOn: day(40),
+      },
+      karim,
+    );
+    await finance.saveStaffDocument(
+      {
+        idempotencyKey: ctx.key("staff-doc", omar.id, "contract"),
+        staffId: omar.id,
+        kind: "contract",
+        title: "Employment contract (head coach)",
+        numberLast4: null,
+        issuedOn: day(-420),
+        expiresOn: null,
+      },
+      karim,
+    );
+    out.push("2 documents");
+  }
+  if (!fin("staff_benefits")) {
+    await finance.saveStaffBenefit(
+      {
+        idempotencyKey: ctx.key("staff-benefit", omar.id, "health"),
+        staffId: omar.id,
+        kind: "health_insurance",
+        provider: "Gulf Health Cover (demo)",
+        annualMinor: 780_000,
+        quantity: null,
+        renewsOn: day(120),
+        notes: "Family plan",
+      },
+      karim,
+    );
+    await finance.saveStaffBenefit(
+      {
+        idempotencyKey: ctx.key("staff-benefit", omar.id, "leave"),
+        staffId: omar.id,
+        kind: "annual_leave",
+        provider: "",
+        annualMinor: null,
+        quantity: 30,
+        renewsOn: null,
+        notes: "Working days per year",
+      },
+      karim,
+    );
+    out.push("2 benefits");
+  }
+  if (!fin("staff_experience")) {
+    await finance.saveStaffExperience(
+      {
+        idempotencyKey: ctx.key("staff-exp", omar.id),
+        staffId: omar.id,
+        organisation: "Al Wasl Youth Football Club",
+        role: "U12 assistant coach",
+        startsOn: day(-2200),
+        endsOn: day(-430),
+        summary: "Grassroots and U12 development squads; ran the summer camps.",
+      },
+      owner,
+    );
+    out.push("1 career entry");
+  }
+  if (!fin("staff_achievements")) {
+    await finance.saveStaffAchievement(
+      {
+        idempotencyKey: ctx.key("staff-achievement", omar.id),
+        staffId: omar.id,
+        kind: "milestone",
+        title: "One year at the academy",
+        achievedOn: day(-55),
+        details: "Took U10 Boys from 9 to 16 regular players.",
+        teamId: null,
+      },
+      owner,
+    );
+    out.push("1 milestone");
   }
   return out.length ? out.join(", ") : null;
 }

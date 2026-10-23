@@ -29,6 +29,7 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  academyOf,
   channelAvailability,
   defaultsFrom,
   FALLBACK_CHANNELS,
@@ -37,6 +38,7 @@ import {
   forEachTenant,
   loadDefaults,
   preferenceOf,
+  recipientLocale,
   rememberTenant,
   sendDigests,
   type AcademyDefaults,
@@ -870,22 +872,39 @@ interface AnnouncementInputWire extends Idem {
   channels: string[];
   title: string;
   body: string;
+  translations?: Record<string, { title: string; body: string }>;
   pinned?: boolean;
   sendAt: string | null;
 }
 
 async function fanOut(
   tenantId: string,
-  ann: { id: string; title: string; body: string; channels: string[]; createdAt: Date },
+  ann: {
+    id: string;
+    title: string;
+    body: string;
+    translations: Record<string, { title: string; body: string }>;
+    channels: string[];
+    createdAt: Date;
+  },
   userIds: string[],
 ) {
+  const translated = Object.keys(ann.translations).length > 0;
+  const academy = translated ? await academyOf(tenantId) : null;
   let deliveries = 0;
   for (const userId of userIds) {
+    // Each recipient gets their language's translation when there is one.
+    const translation = academy
+      ? ann.translations[await recipientLocale(tenantId, userId, academy)]
+      : undefined;
+    const title = translation?.title ?? ann.title;
+    const body = translation?.body ?? ann.body;
+
     const intent = notificationIntent("announcements", "announcement", {
       dedupeKey: `announcement:${ann.id}:${userId}`,
       recipientUserId: userId,
-      title: ann.title,
-      body: ann.body,
+      title,
+      body,
       createdAt: ann.createdAt.toISOString(),
       channels: ann.channels as NotificationChannel[],
       data: { announcementId: ann.id },
@@ -913,6 +932,23 @@ export const sendAnnouncement = api(
       requirePermission(a, "announcements.send", null);
       if (req.title.trim().length < 3) throw APIError.invalidArgument("Add a title");
       if (req.body.trim().length < 3) throw APIError.invalidArgument("Write the message");
+      // Validate translations: each locale must have both title and body, or neither
+      const translations: Record<string, { title: string; body: string }> = {};
+      for (const [locale, t] of Object.entries(req.translations ?? {})) {
+        if (locale !== "ar" && locale !== "ru")
+          throw APIError.invalidArgument(`unsupported locale ${locale}`);
+        const hasTitle = t.title && t.title.trim().length >= 3;
+        const hasBody = t.body && t.body.trim().length >= 3;
+        if ((hasTitle && !hasBody) || (!hasTitle && hasBody))
+          throw APIError.invalidArgument(`translation for ${locale} must have both title and body`);
+        if (hasTitle && hasBody) {
+          if (t.title.trim().length > 200)
+            throw APIError.invalidArgument(`translation title for ${locale} is too long`);
+          if (t.body.trim().length > 1000)
+            throw APIError.invalidArgument(`translation body for ${locale} is too long`);
+          translations[locale] = { title: t.title.trim(), body: t.body.trim() };
+        }
+      }
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
           throw APIError.invalidArgument(`unknown channel ${c}`);
@@ -938,6 +974,7 @@ export const sendAnnouncement = api(
               channels: req.channels,
               title: req.title.trim(),
               body: req.body.trim(),
+              translations,
               pinned: req.pinned ?? false,
               sendAt,
               status: scheduled ? "scheduled" : "sent",
@@ -1011,16 +1048,23 @@ export const announcements = api(
         ),
       );
       const authors = await namesOf(rows.map((r) => r.createdBy as string));
+      // The caller reads each announcement in their own language when it was translated.
+      const locale = rows.length
+        ? await recipientLocale(a.tenantID, a.userID, await academyOf(a.tenantID))
+        : "en";
       return {
-        items: rows.map((r) => ({
-          id: r.id,
-          title: r.title,
-          body: r.body,
-          publishedAt: r.sendAt.toISOString(),
-          audience: r.audienceLabel ?? describeAudience(r.audience as never),
-          author: authors.get(r.createdBy as string) ?? "Academy",
-          pinned: r.pinned,
-        })),
+        items: rows.map((r) => {
+          const tr = r.translations?.[locale];
+          return {
+            id: r.id,
+            title: tr?.title ?? r.title,
+            body: tr?.body ?? r.body,
+            publishedAt: r.sendAt.toISOString(),
+            audience: r.audienceLabel ?? describeAudience(r.audience as never),
+            author: authors.get(r.createdBy as string) ?? "Academy",
+            pinned: r.pinned,
+          };
+        }),
       };
     }),
 );
@@ -1238,7 +1282,14 @@ export const runDeliveries = api(
       for (const ann of due) {
         await fanOut(
           t,
-          { ...ann, channels: [...ann.channels] },
+          {
+            id: ann.id,
+            title: ann.title,
+            body: ann.body,
+            translations: ann.translations ?? {},
+            channels: [...ann.channels],
+            createdAt: ann.createdAt,
+          },
           ann.recipientIds.map((u) => toPublicId("user", u)),
         );
         announcements++;

@@ -201,7 +201,7 @@ export const createLead = api(
             ? await tenancy
                 .resolveScope({ scopeId: req.branchScopeId })
                 .then((s) => ({ scopeId: s.id, path: s.path }))
-            : await homeScope(a);
+            : await homeScope(a, "leads.manage");
           requirePermission(a, "leads.manage", scope.path);
           const orm = await getOrm();
           const now = new Date();

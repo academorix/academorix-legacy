@@ -10,7 +10,7 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import { applyPayment, PAYABLE } from "./billing";
-import { DisputeRow, InvoiceRow, PaymentIntentRow } from "./entities";
+import { DisputeRow, InvoiceRow, PaymentIntentRow, ProductRow } from "./entities";
 import { invoicePayments } from "./ledger";
 import { systemActor, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -246,5 +246,85 @@ export const backdateDemoInvoice = api(
       await em.flush();
       return { issuedOn: inv.issuedOn, dueOn: inv.dueOn };
     });
+  },
+);
+
+const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+
+/**
+ * The academy's session price book (spec 058 E.7) — `price_versions`, `payg_rates`,
+ * `credit_rules` — as the pricing screens will publish it (no writer endpoint exists yet): the
+ * session pack's terms (its credits, valid 90 days), a drop-in PAYG rate, and matches costing two
+ * credits. Versions take effect from `effectiveFrom`. Writes nothing when a version exists.
+ * shortcut: inserted here until the pricing endpoints land (E.7 screens); then call those instead.
+ */
+export const seedDemoPricing = api(
+  { expose: false, method: "POST", path: "/internal/commerce/demo/pricing" },
+  async (req: {
+    tenantId: string;
+    packProductId: string;
+    paygMinor: number;
+    effectiveFrom: string;
+  }): Promise<{ created: boolean }> => {
+    assertDemoSeedAllowed();
+    fromPublicId("tenant", req.tenantId);
+    const packUuid = fromPublicId("product", req.packProductId);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.effectiveFrom))
+      throw APIError.invalidArgument("effectiveFrom is YYYY-MM-DD");
+    if (!Number.isSafeInteger(req.paygMinor) || req.paygMinor <= 0)
+      throw APIError.invalidArgument("paygMinor is a positive whole number of minor units");
+    return writeOp(
+      systemActor(req.tenantId, "Pricing (demo)"),
+      { op: "demoPricing", key: `demo-pricing:${req.tenantId}`, request: req },
+      async (tx) => {
+        const { em } = tx;
+        const [have] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM price_versions WHERE tenant_id = ${T}`,
+        );
+        if ((have?.n ?? 0) > 0) return { created: false };
+        const pack = await em.findOne(
+          ProductRow,
+          { id: req.packProductId as never },
+          { filters: { scope: false } },
+        );
+        if (!pack || pack.kind !== "session_pack")
+          throw APIError.notFound("session pack not found");
+        const at = tx.now.toISOString();
+        const version = (offerKind: string, offerUuid: string, priceMinor: number, terms: object) =>
+          em.execute(
+            `INSERT INTO price_versions (id, tenant_id, offer_kind, offer_id, version, effective_from,
+               price_minor, currency, terms, eligibility, created_at)
+             VALUES (?, ${T}, ?, ?, 1, ?, ?, ?, ?::jsonb, '{}'::jsonb, ?)`,
+            [
+              fromPublicId("priceVersion", newPublicId("priceVersion")),
+              offerKind,
+              offerUuid,
+              req.effectiveFrom,
+              priceMinor,
+              pack.currency,
+              JSON.stringify(terms),
+              at,
+            ],
+          );
+        await version("pack", packUuid, pack.priceMinor, {
+          credits: pack.sessions ?? 5,
+          validityDays: 90,
+        });
+        const rate = fromPublicId("paygRate", newPublicId("paygRate"));
+        await em.execute(
+          `INSERT INTO payg_rates (id, tenant_id, name, active, created_at, updated_at)
+           VALUES (?, ${T}, 'Drop-in session', true, ?, ?)`,
+          [rate, at, at],
+        );
+        await version("payg", rate, req.paygMinor, {});
+        await em.execute(
+          `INSERT INTO credit_rules (id, tenant_id, rule_id, version, effective_from, kind, units,
+             created_at)
+           VALUES (gen_random_uuid(), ${T}, ?, 1, ?, 'match', 2, ?)`,
+          [fromPublicId("creditRule", newPublicId("creditRule")), req.effectiveFrom, at],
+        );
+        return { created: true };
+      },
+    );
   },
 );

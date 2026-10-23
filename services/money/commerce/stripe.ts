@@ -82,7 +82,23 @@ export interface PaymentProvider {
     accountRef: string | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
-  }): Promise<{ id: string; status: string }>;
+  }): Promise<{
+    id: string;
+    status: string;
+    /**
+     * The refund's balance transaction: settlement currency and Stripe's charge → settlement rate
+     * (null rate: no conversion). Absent when Stripe has none yet — the refund then uses the ECB.
+     */
+    settlement?: { currency: string; exchangeRate: number | null } | null;
+  }>;
+  /**
+   * A refund made outside the app (the academy's Stripe Dashboard, reported by webhook): its
+   * balance transaction's settlement currency and rate. Null while Stripe has none (pending).
+   */
+  refundSettlement(p: {
+    refundRef: string;
+    accountRef: string | null;
+  }): Promise<{ currency: string; exchangeRate: number | null } | null>;
   /** Card display details of a saved PaymentMethod (brand, last 4, expiry — never the number). */
   retrievePaymentMethod(ref: string, accountRef: string | null): Promise<CardDetails>;
   /**
@@ -184,6 +200,8 @@ const fakeId = (prefix: string, key: string) =>
  */
 export const fakeStripeState = {
   balances: new Map<string, ConnectBalanceLine[]>(),
+  /** A dashboard refund's settlement (refund ref → currency + rate); none = pending. */
+  refundSettlements: new Map<string, { currency: string; exchangeRate: number | null }>(),
   payouts: new Map<string, ConnectPayout[]>(),
   /** Evidence fields each dispute was submitted with (dispute ref → fields). */
   disputes: new Map<string, Record<string, string>>(),
@@ -209,6 +227,9 @@ export const fakeProvider: PaymentProvider = {
   async createSetupIntent(p) {
     const id = fakeId("seti", p.idempotencyKey);
     return { id, clientSecret: `${id}_secret_fake`, status: "requires_payment_method" };
+  },
+  async refundSettlement(p) {
+    return fakeStripeState.refundSettlements.get(p.refundRef) ?? null;
   },
   async retrievePaymentMethod() {
     return { brand: "visa", last4: "4242", expMonth: 12, expYear: 2034 };
@@ -400,18 +421,30 @@ export function stripeProvider(key: string): PaymentProvider {
       return { id: pi.id, clientSecret: pi.client_secret, status: pi.status };
     },
     async refund(p) {
-      const re = await call<{ id: string; status: string }>(
+      const re = await call<{
+        id: string;
+        status: string;
+        balance_transaction?: { currency: string; exchange_rate?: number | null } | string | null;
+      }>(
         "refunds",
         form({
           payment_intent: p.paymentIntentRef,
           amount: p.amountMinor,
           refund_application_fee: p.accountRef ? true : undefined,
           metadata: p.metadata,
+          "expand[]": "balance_transaction",
         }),
         p.idempotencyKey,
         p.accountRef,
       );
-      return { id: re.id, status: re.status };
+      const bt = typeof re.balance_transaction === "object" ? re.balance_transaction : null;
+      return {
+        id: re.id,
+        status: re.status,
+        settlement: bt
+          ? { currency: bt.currency.toUpperCase(), exchangeRate: bt.exchange_rate ?? null }
+          : null,
+      };
     },
     async createCustomer(p) {
       const c = await call<{ id: string }>(
@@ -562,6 +595,15 @@ export function stripeProvider(key: string): PaymentProvider {
         currency: bt.currency.toUpperCase(),
         exchangeRate: bt.exchange_rate ?? null,
       };
+    },
+    async refundSettlement(p) {
+      const re = await get<{
+        balance_transaction?: { currency: string; exchange_rate?: number | null } | string | null;
+      }>(`refunds/${encodeURIComponent(p.refundRef)}?expand[]=balance_transaction`, p.accountRef);
+      const bt = typeof re.balance_transaction === "object" ? re.balance_transaction : null;
+      return bt
+        ? { currency: bt.currency.toUpperCase(), exchangeRate: bt.exchange_rate ?? null }
+        : null;
     },
     async retrievePaymentMethod(ref, accountRef) {
       const pm = await get<{

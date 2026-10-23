@@ -3,7 +3,7 @@ import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { Widget } from "@heroui-pro/react/widget";
 import { Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -15,6 +15,32 @@ import { ErrorNote } from "../ui";
  * to the report, and the four states — loading, error (with retry), empty and data. `summary`
  * is the chart in one sentence for screen readers; the chart itself is aria-hidden.
  */
+
+/**
+ * The chart behind its summary: aria-hidden, and nothing inside it in the tab order (recharts
+ * makes its SVG surface focusable — axe aria-hidden-focus). Not `inert`: hover tooltips stay.
+ */
+function HiddenChart({ hidden, children }: { hidden: boolean; children?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!hidden || !el) return;
+    const untab = () =>
+      el
+        .querySelectorAll<HTMLElement>('[tabindex]:not([tabindex="-1"])')
+        .forEach((n) => n.setAttribute("tabindex", "-1"));
+    untab();
+    // The chart draws after it measures its container, and redraws on resize.
+    const watch = new MutationObserver(untab);
+    watch.observe(el, { subtree: true, childList: true, attributeFilter: ["tabindex"] });
+    return () => watch.disconnect();
+  }, [hidden]);
+  return (
+    <div ref={ref} aria-hidden={hidden || undefined}>
+      {children}
+    </div>
+  );
+}
 
 export interface LegendItem {
   label: string;
@@ -105,7 +131,7 @@ export function ChartCard({
         ) : (
           <figure className="m-0 min-w-0">
             {summary ? <figcaption className="sr-only">{summary}</figcaption> : null}
-            <div aria-hidden={summary ? true : undefined}>{children}</div>
+            <HiddenChart hidden={!!summary}>{children}</HiddenChart>
           </figure>
         )}
       </Widget.Content>

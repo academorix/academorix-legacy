@@ -31,6 +31,7 @@ import {
   wearables,
 } from "~encore/clients";
 
+import { COVERAGE_EXEMPT } from "../../lib/seed/coverage-exempt";
 import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { openDevSeedAllowed, resetConfirmed } from "../../lib/seed/policy";
 import {
@@ -275,11 +276,15 @@ async function demoTenants(): Promise<{ id: string; slug: string; accountId: str
     .map((r) => ({ id: r.id as string, slug: r.slug, accountId: r.accountId as string }));
 }
 
-/** Rows per tenant-owned table in every service, for the demo tenants. */
+/**
+ * Rows per tenant-owned table in every service, for the demo tenants. The tables the demo world
+ * leaves empty on purpose (lib/seed/coverage-exempt.ts, each with its reason) are not counted.
+ */
 export async function demoCoverage(tenantIds: readonly string[]): Promise<DemoCoverageSummary> {
   const out: DemoCoverageSummary = { tables: 0, withRows: 0, rows: 0, empty: [], unreadable: [] };
   const add = (service: string, tables: { table: string; rows: number }[]) => {
     for (const t of tables) {
+      if (`${service}.${t.table}` in COVERAGE_EXEMPT) continue;
       out.tables++;
       out.rows += t.rows;
       if (t.rows > 0) out.withRows++;

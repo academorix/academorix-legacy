@@ -11510,7 +11510,7 @@
   "marketing.validation.blocked": "{count, plural, one {# person has} other {# people have}} opted out of all marketing and will be left out",
   "marketing.validation.fixHint": "Fix every blocking item before you continue.",
   "marketing.validation.languageFallback": "{language}: no copy for {channels}, so these readers get the English version",
-  "marketing.validation.languageMissing": "{language}: nothing written for {channels}, so these readers get nothing on it",
+  "marketing.validation.languageMissing": "{language}: nothing written for {channels}, so these readers get nothing on those channels",
   "marketing.validation.level.block": "Blocking",
   "marketing.validation.level.info": "Note",
   "marketing.validation.level.ok": "Passed",

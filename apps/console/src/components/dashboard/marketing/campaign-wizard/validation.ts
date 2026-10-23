@@ -9,7 +9,7 @@ import {
 
 /*
  * The campaign's Validation stage (spec 051 §53: Draft → Audience → Channel → Language → Content
- * → Validation → Schedule → Send): one list of checks shown on the confirm step before anything
+ * → Validation → Schedule → Send): one list of checks shown on its own step before anything
  * is sent. Opt-in counts come from the server's audience preview (it applies consent, blockers
  * and minors); this file only reads them, it never recomputes who may be messaged.
  */

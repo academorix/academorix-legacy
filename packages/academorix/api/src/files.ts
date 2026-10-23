@@ -47,6 +47,7 @@ export const UPLOAD_PURPOSES = [
   "activity_attachment",
   "staff_document",
   "entity_document",
+  "medical_media",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

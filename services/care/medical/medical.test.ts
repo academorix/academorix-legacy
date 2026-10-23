@@ -1,8 +1,11 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { medical } from "~encore/clients";
+import { files, medical } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { careWorld, code, type CareWorld } from "../safety/test-world";
 import { ClinicalRow } from "./entities";
@@ -22,6 +25,29 @@ const card = {
   bloodType: "O+",
 };
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+/** A real, clean upload by `by` (the service checks purpose, uploader and scan). */
+async function cleanUpload(by: AuthData, purpose: string): Promise<string> {
+  const up = await files.requestUpload(
+    { idempotencyKey: idem(), purpose, name: "scan.png", mime: "image/png", sizeBytes: 5 },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/png" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId: w.tenantId,
+    fileId: up.file.id,
+    purpose,
+    ownerId: null,
+    mime: "image/png",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
 
 beforeAll(async () => {
   w = await careWorld("med");
@@ -223,6 +249,48 @@ describe("profile, clinical notes and clearances", () => {
       em.execute("SELECT kind FROM injury_entries"),
     );
     expect(raw.map((r) => r.kind)).toEqual(["restriction"]);
+  });
+
+  it("injury timeline: a scan / photo is the medic's own medical_media upload, read by medical staff only", async () => {
+    const m = { authData: w.medic };
+    const hurt = await medical.recordInjury(
+      { idempotencyKey: idem(), athleteId: adam, label: "Wrist", occurredOn: day(-2) },
+      m,
+    );
+    const injuryId = hurt.injuries.find((i) => i.label === "Wrist" && i.status === "open")!.id;
+    const media = (fileId: string) => ({
+      idempotencyKey: idem(),
+      injuryId,
+      kind: "media",
+      body: "",
+      fileId,
+      enteredOn: day(-1),
+    });
+
+    // Another purpose (here a document) can't be put on the timeline.
+    const doc = await cleanUpload(w.medic, "document");
+    expect(await code(medical.addInjuryEntry(media(doc), m))).toBe("invalid_argument");
+    // Nor someone else's upload, even of the right purpose.
+    const theirs = await cleanUpload(w.owner, "medical_media");
+    expect(await code(medical.addInjuryEntry(media(theirs), m))).toBe("not_found");
+
+    const scan = await cleanUpload(w.medic, "medical_media");
+    const v = await medical.addInjuryEntry(media(scan), m);
+    expect(v.injuryEntries.find((e) => e.kind === "media")?.fileId).toBe(scan);
+    // The guardian's timeline never carries the clinical scan.
+    const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
+    expect(g.injuryEntries.some((e) => e.kind === "media")).toBe(false);
+
+    // Another medic (not the uploader) reads it through the restricted permission; owner can't.
+    const otherMedic = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("medical", w.rootPath)],
+      name: "Omar Medic",
+    });
+    expect((await files.downloadUrl({ fileId: scan }, { authData: otherMedic })).url).toBeTruthy();
+    expect(await code(files.downloadUrl({ fileId: scan }, { authData: w.owner }))).toBe(
+      "not_found",
+    );
   });
 
   it("rosters: clinical columns for medical staff; a coach sees only their teams", async () => {

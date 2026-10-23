@@ -46,8 +46,8 @@ test("old saved values: the narrower scope wins, empty values are skipped", asyn
     { page: "memberships", key: "proration", value: "daily" },
   ]);
   assert.equal(legacySalesValues([{ page: "tax", values: { zatca: true } }]).length, 0);
-  assert.equal(
-    legacyNoticeId("scp_1", values),
-    "legacy-sales-values:scp_1:invoicing.showTaxNumber,invoicing.zatca,memberships.proration,memberships.siblingPct",
-  );
+  const id = legacyNoticeId("scp_01m40yja07e42bhr99wfrtbv5f", values);
+  assert.equal(id, legacyNoticeId("scp_01m40yja07e42bhr99wfrtbv5f", [...values].reverse()));
+  assert.notEqual(id, legacyNoticeId("scp_01m40yja07e42bhr99wfrtbv5f", values.slice(1)));
+  assert.ok(id.length <= 120, id);
 });

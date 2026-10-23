@@ -31,9 +31,13 @@ export function legacySalesValues(sources: readonly { page: string; values: Stor
   return out;
 }
 
+/** Fixed bit per page + key, so the dismissal id stays short (`ui.dismissals` ids are ≤ 120 chars). */
+const BITS = Object.entries(LEGACY_SALES_KEYS).flatMap(([page, keys]) =>
+  keys.map((key) => `${page}.${key}`),
+);
+
 /** The dismissal id: a new set of saved values shows the notice again. */
 export const legacyNoticeId = (scopeId: string, values: readonly LegacyValue[]) =>
-  `legacy-sales-values:${scopeId}:${values
-    .map((v) => `${v.page}.${v.key}`)
-    .sort()
-    .join(",")}`;
+  `legacy-sales:${scopeId}:${values
+    .reduce((mask, v) => mask | (1 << BITS.indexOf(`${v.page}.${v.key}`)), 0)
+    .toString(36)}`;

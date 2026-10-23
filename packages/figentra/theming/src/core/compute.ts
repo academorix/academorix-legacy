@@ -53,7 +53,9 @@ export interface ThemeOutput {
   textScale: number;
   /** The mode preference this member gets (academy lock applied). */
   mode: ModePreference;
-  logo: { light: string | null; dark: string | null; darkDerived: boolean };
+  /** Each mode's logo; `*Derived` = that mode borrows the other slot's logo (#16: render it on a
+   *  tile of the background it was made for). */
+  logo: { light: string | null; dark: string | null; darkDerived: boolean; lightDerived: boolean };
   /** The surface and colours the "Powered by Academorix" mark sits on (4.4), per mode. */
   poweredBy: Record<ColorMode, { background: string; foreground: string; mark: string }>;
   findings: Finding[];
@@ -180,6 +182,7 @@ export function computeTheme(
     light: logoLight ?? logoDark,
     dark: logoDark ?? logoLight,
     darkDerived: !logoDark && !!logoLight,
+    lightDerived: !logoLight && !!logoDark,
   };
   const mode = effectiveMode(input, appearance);
   const poweredBy = {

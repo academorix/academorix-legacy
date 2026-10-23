@@ -94,7 +94,7 @@ function useLoaderBrand(): { name: string; light: string | null; dark: string | 
   const cached = useMemo(() => cachedBootstrap()?.payload.academy ?? null, []);
   if (cached) return { name: cached.name, light: cached.logo.light, dark: cached.logo.dark };
   return remembered
-    ? { name: remembered.name, light: remembered.logoUrl, dark: remembered.logoUrl }
+    ? { name: remembered.name, ...remembered.logo }
     : null;
 }
 
@@ -103,15 +103,22 @@ function FullScreenSpinner({ label }: { label?: string }) {
   const brand = useLoaderBrand();
   const light = brand?.light ?? brand?.dark;
   const dark = brand?.dark ?? brand?.light;
+  // #16: a lone logo sits on a tile of the background it was made for in the other mode.
+  const lightTile = !brand?.light && brand?.dark ? "bg-[#18181b] p-1" : "";
+  const darkTile = !brand?.dark && brand?.light ? "bg-white p-1" : "";
   return (
     <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
       <div className="flex flex-col items-center gap-4">
         {light && dark ? (
           <>
-            <img alt="" className="size-14 rounded-xl object-contain dark:hidden" src={light} />
             <img
               alt=""
-              className="hidden size-14 rounded-xl object-contain dark:block"
+              className={`size-14 rounded-xl object-contain dark:hidden ${lightTile}`}
+              src={light}
+            />
+            <img
+              alt=""
+              className={`hidden size-14 rounded-xl object-contain dark:block ${darkTile}`}
               src={dark}
             />
           </>

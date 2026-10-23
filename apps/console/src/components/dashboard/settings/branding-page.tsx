@@ -42,6 +42,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { brandingHealth } from "@/lib/branding-health";
+import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -137,6 +138,8 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
     Pick<Finding, "code" | "subject" | "expected">[]
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
+  // #16: the slot an uploaded logo's brightness suggests, per slot it was dropped into.
+  const [looks, setLooks] = useState<Record<LogoSlot, LogoSlot | null>>({ light: null, dark: null });
   const [uploads, setUploads] = useState<Record<"light" | "dark" | "favicon", FileRef | null>>({
     light: null,
     dark: null,
@@ -250,8 +253,32 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
                 onChange={(f) => {
                   setUploads((u) => ({ ...u, [m]: f }));
                   set({ logo: { ...draft.logo, [m]: f?.id ?? null } });
+                  if (!f) setLooks((l) => ({ ...l, [m]: null }));
+                }}
+                onPreviewChange={(url) => {
+                  if (url)
+                    void suggestLogoSlot(url).then((s) => setLooks((l) => ({ ...l, [m]: s })));
                 }}
               />
+              {looks[m] && looks[m] !== m && uploads[m] ? (
+                <div className="flex flex-wrap items-center gap-2" role="status">
+                  <p className="type-small text-muted">
+                    {t(`console.onb.branding.logoLooks.${looks[m]}`)}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => {
+                      const other = looks[m]!;
+                      setUploads((u) => ({ ...u, [other]: u[m], [m]: null }));
+                      set({ logo: { ...draft.logo, [other]: draft.logo[m], [m]: null } });
+                      setLooks({ light: null, dark: null });
+                    }}
+                  >
+                    {t(`theming.branding.logo.moveTo.${looks[m]}`)}
+                  </Button>
+                </div>
+              ) : null}
               <TextField
                 isDisabled={!canEdit}
                 isInvalid={at("logo").length > 0}

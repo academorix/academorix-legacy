@@ -130,6 +130,7 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
+import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
@@ -730,6 +731,22 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   // while it loads, the browser's own copy of the file stands in.
   const [localLogo, setLocalLogo] = useState<string | null>(null);
   const logoUrl = useLogoUrl(logo?.status === "clean" ? logo.id : null) ?? localLogo;
+  // #16: which background the logo is made for, pre-selected from its brightness.
+  const [logoSlot, setLogoSlot] = useState<LogoSlot>("light");
+  const [suggestedSlot, setSuggestedSlot] = useState<LogoSlot | null>(null);
+  useEffect(() => {
+    if (!localLogo) return;
+    let live = true;
+    void suggestLogoSlot(localLogo).then((s) => {
+      if (!live || !s) return;
+      setSuggestedSlot(s);
+      setLogoSlot(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [localLogo]);
+  const logoChecking = logo?.status === "scanning" || logo?.status === "pending";
 
   function edit(patch: Partial<TenantThemeInput>) {
     const next = { ...base, ...patch };
@@ -772,7 +789,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             primary: brandColor,
             radius: base.radius,
             fontId: base.fontId,
-            ...(logo ? { logo: { ...cur.logo, light: logo.id } } : {}),
+            ...(logo ? { logo: { ...cur.logo, [logoSlot]: logo.id } } : {}),
           }),
           ctx.writeKey("theme"),
         );
@@ -958,7 +975,31 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           onChange={setLogo}
           onPreviewChange={setLocalLogo}
         />
-        <p className="type-small text-muted">{t("console.onb.branding.logoHint")}</p>
+        {logo ? (
+          <div className="space-y-1 pt-1">
+            <p className="text-sm font-medium" id="onb-logo-slot">
+              {t("console.onb.branding.logoSlot")}
+            </p>
+            <ViewSegment<LogoSlot>
+              ariaLabel={t("console.onb.branding.logoSlot")}
+              options={[
+                { id: "light", label: t("theming.branding.logo.light") },
+                { id: "dark", label: t("theming.branding.logo.dark") },
+              ]}
+              size="sm"
+              value={logoSlot}
+              onChange={setLogoSlot}
+            />
+            {suggestedSlot ? (
+              <p className="type-small text-muted">
+                {t(`console.onb.branding.logoLooks.${suggestedSlot}`)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <p aria-live="polite" className="type-small text-muted">
+          {logoChecking ? t("console.onb.branding.logoChecking") : t("console.onb.branding.logoHint")}
+        </p>
       </div>
     </StepShell>
   );

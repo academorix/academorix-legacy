@@ -191,10 +191,10 @@ export function billingFacts(
 ): BuiltContext {
   const names = new Map(children.map((c) => [c.athleteId, firstName(c.athleteName)]));
   const shorten = (text: string) =>
-    children.reduce(
-      (t, c) => (c.athleteName.trim() ? t.split(c.athleteName.trim()).join(firstName(c.athleteName)) : t),
-      text,
-    );
+    children.reduce((t, c) => {
+      const full = c.athleteName.trim();
+      return full ? t.split(full).join(firstName(full)) : t;
+    }, text);
   const recent = invoices.slice(0, BILLING_INVOICES);
   return {
     facts: {

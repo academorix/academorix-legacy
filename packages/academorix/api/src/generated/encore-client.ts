@@ -18955,6 +18955,7 @@ export namespace commerce {
             this.createOrderEndpoint = this.createOrderEndpoint.bind(this)
             this.createPaygRate = this.createPaygRate.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
+            this.creditForecast = this.creditForecast.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -19797,6 +19798,15 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/payment-plans`, JSON.stringify(body), {headers})
             return await resp.json() as PlanOutWire
+        }
+
+        /**
+         * `GET /commerce/admin/credit-forecast` — entitlements.view.
+         */
+        public async creditForecast(): Promise<entitlements.CreditForecastWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/credit-forecast`)
+            return await resp.json() as entitlements.CreditForecastWire
         }
 
         /**
@@ -32749,6 +32759,38 @@ export namespace entitlements {
         lots: EntitlementLotWire[]
         reservations: EntitlementReservationWire[]
         history: EntitlementHistoryWire[]
+    }
+
+    export interface CreditForecastWire {
+        /**
+         * Credit units available now.
+         */
+        available: number
+
+        /**
+         * Expected units consumed next week.
+         */
+        weeklyBurn: number
+
+        /**
+         * Weeks until the available units run out at that pace; null when nothing is being used.
+         */
+        weeksOfCover: number | null
+
+        /**
+         * Units expected to expire unused (earliest-expiring lots are used first).
+         */
+        expectedExpiredUnits: number
+
+        /**
+         * Weeks of history the forecast stands on.
+         */
+        basedOn: number
+
+        /**
+         * Net units consumed per week, oldest first (each a rolling 7 days; the last is the 7 days to now).
+         */
+        weeklyConsumed: number[]
     }
 
     export interface EntitlementHistoryWire {

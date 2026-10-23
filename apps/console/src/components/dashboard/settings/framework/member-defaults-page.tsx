@@ -1,10 +1,6 @@
 import { formatDate } from "@/components/dashboard/format";
 import { SETTINGS_FORM, type SettingFormMeta } from "@academorix/api";
-import {
-  useEffectiveSettings,
-  useSettingHistory,
-  useSettingsScopes,
-} from "@academorix/api/react";
+import { useEffectiveSettings, useSettingHistory, useSettingsScopes } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 

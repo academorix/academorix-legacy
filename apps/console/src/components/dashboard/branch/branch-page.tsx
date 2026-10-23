@@ -1,6 +1,10 @@
 import { useT } from "@/lib/i18n";
-import { MapPin, Pencil } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
+import { Ellipsis, MapPin, Pencil } from "@gravity-ui/icons";
+import { Button, Chip, Dropdown } from "@heroui/react";
+import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";
+import { useFacilities } from "@academorix/api/react";
+import type { FacilityView } from "@academorix/api";
+import type { FacilityBlock } from "@academorix/domain";
 import { useNavigate, useParams, Outlet, Link } from "react-router";
 import { useOne, type HttpError } from "@refinedev/core";
 
@@ -39,16 +43,17 @@ export function BranchPage() {
   const { id } = useParams();
   const { query, branch: node } = useBranch(id);
   const canEdit = useAllowed("branches", "edit");
+  const facilities = useFacilities(node?.branch.scopeId ?? "");
 
   if (query.isError)
     return (
-      <PageShell variant="document" title={t("console.analytics.branches.branch")}>
+      <PageShell variant="list" title={t("console.analytics.branches.branch")}>
         <ErrorNote error={query.error} onRetry={() => void query.refetch()} />
       </PageShell>
     );
   if (!node)
     return (
-      <PageShell variant="document" title={t("console.analytics.branches.branch")}>
+      <PageShell variant="list" title={t("console.analytics.branches.branch")}>
         <DetailSkeleton label={t("console.common.loading.branch")} rows={6} />
       </PageShell>
     );
@@ -57,9 +62,16 @@ export function BranchPage() {
   const r = node.region;
   const terminology = node.structure.terminology;
 
+  const openMaintenance =
+    facilities.data?.facilities
+      .flatMap((f: FacilityView) =>
+        (f.blocks ?? []).filter((x: FacilityBlock) => x.kind === "maintenance"),
+      )
+      .filter((x: FacilityBlock) => !x.end || new Date(x.end) > new Date()).length ?? 0;
+
   return (
     <PageShell
-      variant="document"
+      variant="list"
       title={b.name}
       description={
         <span className="text-muted">
@@ -67,30 +79,67 @@ export function BranchPage() {
         </span>
       }
       actions={
-        canEdit ? (
-          <Button onPress={() => void navigate("edit")}>
-            <Pencil aria-hidden className="size-4" />
-            {t("console.structure.editBranch", { branch: terminology.branch.toLowerCase() })}
-          </Button>
-        ) : null
-      }
-      eyebrow={
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip size="sm" variant="soft">
-            <MapPin aria-hidden className="size-3" />
-            <Chip.Label>
-              {b.city} · {r.name}
-            </Chip.Label>
-          </Chip>
-          <Chip size="sm" variant="soft">
-            <Chip.Label className="type-data">{r.currency}</Chip.Label>
-          </Chip>
-          {b.sports.map((s) => (
-            <SportTag key={s} sportKey={s} />
-          ))}
-        </div>
+        <>
+          {canEdit ? (
+            <Button onPress={() => void navigate("edit")}>
+              <Pencil aria-hidden className="size-4" />
+              {t("console.structure.editBranch", { branch: terminology.branch.toLowerCase() })}
+            </Button>
+          ) : null}
+          <Dropdown>
+            <Button
+              isIconOnly
+              aria-label={t("console.branch.more", { branch: terminology.branch.toLowerCase() })}
+              variant="secondary"
+            >
+              <Ellipsis aria-hidden className="size-4" />
+            </Button>
+            <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+              <Dropdown.Menu
+                aria-label={t("console.branch.more", { branch: terminology.branch.toLowerCase() })}
+                onAction={(k) => {
+                  if (k === "activity") void navigate("?tab=activity");
+                  else void navigator.clipboard?.writeText(node.path);
+                }}
+              >
+                <Dropdown.Item id="activity" textValue={t("console.branch.tabs.activity")}>
+                  {t("console.branch.tabs.activity")}
+                </Dropdown.Item>
+                <Dropdown.Item id="copy" textValue={t("console.branch.copyPath")}>
+                  {t("console.branch.copyPath")}
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        </>
       }
     >
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip size="sm" variant="soft">
+          <MapPin aria-hidden className="size-3" />
+          <Chip.Label>
+            {b.city} · {r.name}
+          </Chip.Label>
+        </Chip>
+        <Chip size="sm" variant="soft">
+          <Chip.Label className="type-data">{r.currency}</Chip.Label>
+        </Chip>
+      </div>
+      <KpiStrip label={t("console.branch.kpis.label")}>
+        <MetricKpi href="?tab=teams" label={terminology.teams} value={node.teamCount} />
+        <MetricKpi href="?tab=overview" label={terminology.athletes} value={node.athleteCount} />
+        <MetricKpi
+          href="?tab=facilities"
+          label={t("console.branch.kpis.facilities")}
+          value={facilities.data ? facilities.data.facilities.length : undefined}
+        />
+        <MetricKpi
+          href="?tab=maintenance"
+          label={t("console.branch.kpis.maintenance")}
+          tone={openMaintenance > 0 ? "warning" : undefined}
+          value={facilities.data ? openMaintenance : undefined}
+        />
+      </KpiStrip>
       <PageTabs
         ariaLabel={t("console.branch.tabs.label")}
         tabs={[

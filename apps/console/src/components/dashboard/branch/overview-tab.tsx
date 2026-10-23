@@ -1,12 +1,12 @@
 import { useT } from "@/lib/i18n";
 import type { BranchRecord } from "@/components/dashboard/refine";
 import { formatBps, formatDate } from "@/components/dashboard/format";
-import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";
 import { LazyVenueMap, type VenuePin } from "@/components/dashboard/map";
 import { useBranchStaff, useFacilities, useSaveBranchNotes } from "@academorix/api/react";
 import type { FacilityView } from "@academorix/api";
-import type { FacilityBlock } from "@academorix/domain";
-import { Skeleton, TextArea, Button, TextField } from "@heroui/react";
+import { Skeleton, TextArea, Button, TextField, Card, Popover } from "@heroui/react";
+import { useNavigate } from "react-router";
+import { SportTag } from "@/components/dashboard/programme";
 import { useAllowed } from "@/components/dashboard/athletes/use-allowed";
 import { useState } from "react";
 import { notify } from "@/components/platform/notify";
@@ -42,6 +42,8 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
   const canEdit = useAllowed("branches", "edit"); // presentation only; the server re-checks
   const saveNotes = useSaveBranchNotes();
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const navigate = useNavigate();
 
   const notes = notesDraft ?? staffQuery.data?.notes ?? "";
   const hasUnsavedChanges = notesDraft !== null && notesDraft !== (staffQuery.data?.notes ?? "");
@@ -51,6 +53,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
     try {
       await saveNotes.mutateAsync({ branchScopeId: b.scopeId, notes: notesDraft });
       setNotesDraft(null);
+      setEditingNotes(false);
       notify.success(t("console.branch.notes.saved"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -77,176 +80,118 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
       }
     : null;
 
-  const maintenanceBlocks =
-    facilitiesQuery.data?.facilities.flatMap(
-      (f: FacilityView) =>
-        f.blocks?.filter((block: FacilityBlock) => block.kind === "maintenance") ?? [],
-    ) ?? [];
-  const openMaintenance = maintenanceBlocks.filter(
-    (block: FacilityBlock) => !block.end || new Date(block.end) > new Date(),
-  ).length;
+  const SPORTS_SHOWN = 6;
+  const extra = b.sports.slice(SPORTS_SHOWN);
+  const edited =
+    staffQuery.data?.notesEditedBy && staffQuery.data?.notesEditedAt
+      ? t("console.branch.notes.lastEdited", {
+          name: staffQuery.data.notesEditedBy,
+          time: formatDate(staffQuery.data.notesEditedAt),
+        })
+      : null;
+  const cap = b.capacity;
 
   return (
-    <div className="space-y-6">
-      {pin ? (
-        <div className="aspect-video overflow-hidden rounded-lg border border-separator">
-          <LazyVenueMap
-            pins={[pin]}
-            selectedId={b.scopeId}
-            ariaLabel={t("console.branch.map.location")}
-          />
-        </div>
-      ) : null}
-
-      {/* Address and region facts */}
-      <section className="space-y-3">
-        <h3 className="font-semibold">{t("console.settings.general.address")}</h3>
-        <div className="space-y-1">
-          <p>{b.address || "—"}</p>
-          <p className="text-muted">{b.city}</p>
-        </div>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <dt className="type-small text-muted">{t("console.care.safety.settings.region")}</dt>
-            <dd>{r.name}</dd>
-          </div>
-          <div>
-            <dt className="type-small text-muted">
-              {t("console.commerce.discounts.field.currency")}
-            </dt>
-            <dd className="type-data">{r.currency}</dd>
-          </div>
-          <div>
-            <dt className="type-small text-muted">{t("console.commerce.orderCreate.quote.vat")}</dt>
-            <dd className="type-data">{bps(r.taxBps)}</dd>
-          </div>
-          <div>
-            <dt className="type-small text-muted">{t("console.structure.locale")}</dt>
-            <dd>{`${r.locale} · ${r.timezone}`}</dd>
-          </div>
-        </dl>
-      </section>
-
-      {/* Capacity */}
-      <section className="space-y-3">
-        <h3 className="font-semibold">{t("console.rest.facilities.col.capacity")}</h3>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="type-small">
-              {t("console.branch.capacity.label", {
-                athletes: terminology.athletes.toLowerCase(),
-              })}
-            </span>
-            <span className="type-data">
-              {branch.athleteCount}
-              {b.capacity !== null ? ` / ${b.capacity}` : ""}
-            </span>
-          </div>
-          {b.capacity !== null && b.capacity > 0 ? (
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
-              <div
-                aria-label={t("console.branch.capacity.progress", {
-                  current: branch.athleteCount,
-                  max: b.capacity,
-                })}
-                aria-valuemax={b.capacity}
-                aria-valuemin={0}
-                aria-valuenow={branch.athleteCount}
-                className="h-full bg-accent"
-                role="progressbar"
-                style={{
-                  width: `${Math.min(100, (branch.athleteCount / b.capacity) * 100)}%`,
-                }}
-              />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="space-y-4 lg:col-span-2">
+        <Card>
+          <Card.Header>
+            <Card.Title>{t("console.branch.details.title")}</Card.Title>
+          </Card.Header>
+          <Card.Content className="space-y-4">
+            <div className="space-y-1">
+              <p className="type-small text-muted">{t("console.settings.general.address")}</p>
+              {b.address ? (
+                <p>{b.address}</p>
+              ) : canEdit ? (
+                <Button size="sm" variant="secondary" onPress={() => void navigate("edit")}>
+                  {t("console.branch.address.add")}
+                </Button>
+              ) : (
+                <p className="text-muted">{t("console.branch.address.none")}</p>
+              )}
+              <p className="text-muted">{b.city}</p>
             </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Notes */}
-      <section className="space-y-3">
-        <h3 className="font-semibold">{t("console.branch.notes.title")}</h3>
-        <div className="space-y-2">
-          {staffQuery.data ? (
-            <>
-              <TextField
-                aria-label={t("console.branch.notes.field")}
-                className="w-full"
-                value={notes}
-                onChange={canEdit ? setNotesDraft : undefined}
-              >
-                <TextArea
-                  disabled={!canEdit}
-                  placeholder={t("console.branch.notes.placeholder")}
-                  rows={4}
-                />
-              </TextField>
-              {canEdit ? (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-small text-muted">
-                    {staffQuery.data.notesEditedBy && staffQuery.data.notesEditedAt
-                      ? t("console.branch.notes.lastEdited", {
-                          name: staffQuery.data.notesEditedBy,
-                          time: formatDate(staffQuery.data.notesEditedAt),
-                        })
-                      : null}
-                  </div>
-                  <Button
-                    isDisabled={!hasUnsavedChanges}
-                    isPending={saveNotes.isPending}
-                    size="sm"
-                    variant="primary"
-                    onPress={handleSaveNotes}
-                  >
-                    {t("console.branch.notes.save")}
-                  </Button>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <dt className="type-small text-muted">
+                  {t("console.care.safety.settings.region")}
+                </dt>
+                <dd>{r.name}</dd>
+              </div>
+              <div>
+                <dt className="type-small text-muted">
+                  {t("console.commerce.discounts.field.currency")}
+                </dt>
+                <dd className="type-data">{r.currency}</dd>
+              </div>
+              <div>
+                <dt className="type-small text-muted">
+                  {t("console.commerce.orderCreate.quote.vat")}
+                </dt>
+                <dd className="type-data">{bps(r.taxBps)}</dd>
+              </div>
+              <div>
+                <dt className="type-small text-muted">{t("console.structure.locale")}</dt>
+                <dd>{`${r.locale} · ${r.timezone}`}</dd>
+              </div>
+            </dl>
+            {cap !== null && cap > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="type-small text-muted">
+                    {t("console.rest.facilities.col.capacity")}
+                  </span>
+                  <span className="type-data">
+                    {t("console.branch.capacity.value", {
+                      count: cap,
+                      athletes: terminology.athletes.toLowerCase(),
+                    })}
+                  </span>
                 </div>
-              ) : staffQuery.data.notesEditedBy && staffQuery.data.notesEditedAt ? (
-                <p className="text-small text-muted">
-                  {t("console.branch.notes.lastEdited", {
-                    name: staffQuery.data.notesEditedBy,
-                    time: formatDate(staffQuery.data.notesEditedAt),
+                <div className="relative h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
+                  <div
+                    aria-label={t("console.branch.capacity.progress", {
+                      current: branch.athleteCount,
+                      max: cap,
+                    })}
+                    aria-valuemax={cap}
+                    aria-valuemin={0}
+                    aria-valuenow={branch.athleteCount}
+                    className="h-full bg-accent"
+                    role="progressbar"
+                    style={{ width: `${Math.min(100, (branch.athleteCount / cap) * 100)}%` }}
+                  />
+                </div>
+                <p className="type-small text-muted">
+                  {t("console.branch.capacity.progress", {
+                    current: branch.athleteCount,
+                    max: cap,
                   })}
                 </p>
-              ) : null}
-            </>
-          ) : (
-            <Skeleton className="h-20 w-full rounded-lg" />
-          )}
-        </div>
-      </section>
+              </div>
+            ) : null}
+          </Card.Content>
+        </Card>
 
-      {/* KPI strip */}
-      <section>
-        {facilitiesQuery.isPending ? (
-          <div className="space-y-2">
-            <Skeleton className="h-24 w-full rounded-lg" />
+        {pin ? (
+          <div className="aspect-video overflow-hidden rounded-lg border border-separator">
+            <LazyVenueMap
+              pins={[pin]}
+              selectedId={b.scopeId}
+              ariaLabel={t("console.branch.map.location")}
+            />
           </div>
-        ) : (
-          <KpiStrip label={t("console.branch.kpis.label")}>
-            <MetricKpi label={terminology.teams} value={branch.teamCount} />
-            <MetricKpi label={terminology.athletes} value={branch.athleteCount} />
-            <MetricKpi
-              label={t("console.branch.kpis.facilities")}
-              value={facilitiesQuery.data?.facilities.length ?? 0}
-            />
-            <MetricKpi
-              label={t("console.branch.kpis.maintenance")}
-              value={openMaintenance}
-              tone={openMaintenance > 0 ? "warning" : undefined}
-            />
-          </KpiStrip>
-        )}
-      </section>
+        ) : null}
 
-      {/* Opening hours (root venue) */}
-      {rootVenue?.hours ? (
-        <section className="space-y-3">
-          <h3 className="font-semibold">{t("console.branch.hours.title")}</h3>
-          <div className="space-y-1">
-            {rootVenue.hours.map(
-              (intervals: readonly { open: string; close: string }[], dayIndex: number) => {
-                return (
+        {rootVenue?.hours ? (
+          <Card>
+            <Card.Header>
+              <Card.Title>{t("console.branch.hours.title")}</Card.Title>
+            </Card.Header>
+            <Card.Content className="space-y-1">
+              {rootVenue.hours.map(
+                (intervals: readonly { open: string; close: string }[], dayIndex: number) => (
                   <div key={dayIndex} className="flex justify-between">
                     <span className="text-muted">{t(DAY_KEY[dayIndex]!)}</span>
                     <span>
@@ -262,12 +207,113 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
                       )}
                     </span>
                   </div>
-                );
-              },
+                ),
+              )}
+            </Card.Content>
+          </Card>
+        ) : null}
+      </div>
+
+      <div className="space-y-4">
+        <Card>
+          <Card.Header>
+            <Card.Title>{t("console.branch.sports.title")}</Card.Title>
+          </Card.Header>
+          <Card.Content className="flex flex-wrap items-center gap-2">
+            {b.sports.length === 0 ? (
+              <p className="text-muted">{t("console.branch.sports.none")}</p>
+            ) : null}
+            {b.sports.slice(0, SPORTS_SHOWN).map((s) => (
+              <SportTag key={s} sportKey={s} />
+            ))}
+            {extra.length > 0 ? (
+              <Popover>
+                <Button size="sm" variant="ghost">
+                  {t("console.branch.sports.more", { count: extra.length })}
+                </Button>
+                <Popover.Content className="max-w-xs">
+                  <Popover.Dialog className="flex flex-wrap gap-2 p-3">
+                    {extra.map((s) => (
+                      <SportTag key={s} sportKey={s} />
+                    ))}
+                  </Popover.Dialog>
+                </Popover.Content>
+              </Popover>
+            ) : null}
+          </Card.Content>
+        </Card>
+
+        <Card>
+          <Card.Header className="flex items-center justify-between gap-2">
+            <Card.Title>{t("console.branch.notes.title")}</Card.Title>
+            {canEdit && staffQuery.data && !editingNotes && notes ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setNotesDraft(notes);
+                  setEditingNotes(true);
+                }}
+              >
+                {t("console.branch.notes.edit")}
+              </Button>
+            ) : null}
+          </Card.Header>
+          <Card.Content className="space-y-3">
+            {!staffQuery.data ? (
+              <Skeleton className="h-20 w-full rounded-lg" />
+            ) : editingNotes ? (
+              <>
+                <TextField
+                  aria-label={t("console.branch.notes.field")}
+                  className="w-full"
+                  value={notes}
+                  onChange={setNotesDraft}
+                >
+                  <TextArea placeholder={t("console.branch.notes.placeholder")} rows={5} />
+                </TextField>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      setNotesDraft(null);
+                      setEditingNotes(false);
+                    }}
+                  >
+                    {t("console.branch.notes.cancel")}
+                  </Button>
+                  <Button
+                    isDisabled={!hasUnsavedChanges}
+                    isPending={saveNotes.isPending}
+                    size="sm"
+                    variant="primary"
+                    onPress={handleSaveNotes}
+                  >
+                    {t("console.branch.notes.save")}
+                  </Button>
+                </div>
+              </>
+            ) : notes ? (
+              <p className="whitespace-pre-wrap">{notes}</p>
+            ) : canEdit ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  setNotesDraft("");
+                  setEditingNotes(true);
+                }}
+              >
+                {t("console.branch.notes.add")}
+              </Button>
+            ) : (
+              <p className="text-muted">{t("console.branch.notes.none")}</p>
             )}
-          </div>
-        </section>
-      ) : null}
+            {edited && !editingNotes ? <p className="type-small text-muted">{edited}</p> : null}
+          </Card.Content>
+        </Card>
+      </div>
     </div>
   );
 }

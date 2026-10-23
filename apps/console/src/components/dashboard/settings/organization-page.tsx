@@ -40,7 +40,8 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import { newIdempotencyKey, type AccountAcademy as AcademyRow } from "@academorix/api";
+import type { AccountAcademy as AcademyRow, FileRef } from "@academorix/api";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useCreateAcademy } from "@academorix/api/react";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -742,6 +743,13 @@ export function EntityEditRoute() {
           bankName: x.bankName ?? "",
           bankAccountName: x.bankAccountName ?? "",
           iban: "",
+          // A saved document was attached once its upload finished; files re-checks the scan
+          // verdict on every download.
+          documents: (x.documents ?? []).map((d): FileRef => ({
+            ...d,
+            id: d.id as FileRef["id"],
+            status: "clean",
+          })),
         }),
         steps: [
           {
@@ -751,6 +759,23 @@ export function EntityEditRoute() {
               ...entityFields(t, countryName),
               ...bankFields(t, e?.ibanMasked ?? null),
             ],
+            render: ({ values, set }) => (
+              <section className="space-y-2">
+                <h3 className="type-label">
+                  {t("console.settings.organization.documentsSection")}
+                </h3>
+                <FileDropzone
+                  multiple
+                  accept={["application/pdf", "image/*"]}
+                  description={t("console.settings.organization.documentsHint")}
+                  label={t("console.settings.organization.documentsLabel")}
+                  maxFiles={10}
+                  purpose="entity_document"
+                  value={values.documents as readonly FileRef[]}
+                  onChange={(v) => set("documents", v)}
+                />
+              </section>
+            ),
           },
         ],
       }),
@@ -763,7 +788,6 @@ export function EntityEditRoute() {
       url: "business-entities/verification",
       method: "post",
       values: { id: entity.id },
-      meta: { idempotencyKey: newIdempotencyKey() },
       successNotification: () => ({
         type: "success",
         message: t("console.settings.organization.verificationRequested", {

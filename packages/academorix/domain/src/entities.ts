@@ -28,6 +28,14 @@ export type BusinessEntityType = "company" | "individual";
 export type BusinessEntityStatus = "active" | "archived";
 export type BusinessEntityVerification = "unverified" | "pending" | "verified" | "rejected";
 
+/** A file held by platform/files (purpose `entity_document`, owned by the entity). */
+export interface BusinessEntityDocument {
+  id: string;
+  name: string;
+  mime: string;
+  sizeBytes: number;
+}
+
 export interface BusinessEntity {
   id: BusinessEntityId;
   accountId: AccountId;
@@ -44,6 +52,8 @@ export interface BusinessEntity {
   bankAccountName?: string | null;
   /** Masked server-side; the full IBAN is write-only. */
   ibanMasked?: string | null;
+  /** Uploaded legal documents (trade licence, VAT certificate …): metadata, never bytes or a URL. */
+  documents?: readonly BusinessEntityDocument[];
   verificationStatus?: BusinessEntityVerification;
   status: BusinessEntityStatus;
   /** Scopes (organizations / branches) that invoice through this entity. */

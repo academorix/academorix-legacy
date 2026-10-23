@@ -29415,6 +29415,11 @@ export namespace tenancy {
              */
             iban?: string | null
 
+            /**
+             * The whole document list (`fil_…`, the caller's `entity_document` uploads); omit to keep it.
+             */
+            documentIds?: string[]
+
             status?: "active" | "archived"
             assignedScopeIds?: string[]
         }
@@ -32248,12 +32253,24 @@ export namespace contracts {
         ibanMasked?: string | null
 
         /**
+         * Uploaded legal documents (metadata only; downloads are signed by platform/files).
+         */
+        documents?: EntityDocumentWire[]
+
+        /**
          * unverified | pending | verified | rejected
          */
         verificationStatus?: string
 
         status: string
         assignedScopeIds: string[]
+    }
+
+    export interface EntityDocumentWire {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
     }
 
     export type OrgRoleWire = "owner" | "admin" | "viewer"

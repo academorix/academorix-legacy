@@ -15,11 +15,15 @@ export interface EntityValues {
   address: string;
 }
 
-/** The edit drawer adds the bank account; the IBAN is write-only (blank keeps the saved one). */
+/**
+ * The edit drawer adds the bank account (the IBAN is write-only: blank keeps the saved one) and
+ * the legal documents — the uploads the drop zone holds, saved ones included.
+ */
 export interface EntityEditValues extends EntityValues {
   bankName: string;
   bankAccountName: string;
   iban: string;
+  documents: readonly { id: string }[];
 }
 
 /** The legal fields, trimmed; a sole trader carries no commercial registration. */
@@ -33,12 +37,14 @@ export const toVars = (v: EntityValues) => ({
 });
 
 /**
- * The edit drawer's patch: the legal fields, the bank names (blank clears), and the IBAN only
- * when one was typed — the saved IBAN is never read back, so blank means "keep it".
+ * The edit drawer's patch: the legal fields, the bank names (blank clears), the IBAN only
+ * when one was typed — the saved IBAN is never read back, so blank means "keep it" — and the
+ * whole document list (the server attaches the new uploads and keeps the order).
  */
 export const toEditPatch = (v: EntityEditValues) => ({
   ...toVars(v),
   bankName: v.bankName.trim() || null,
   bankAccountName: v.bankAccountName.trim() || null,
   ...(v.iban.trim() ? { iban: v.iban.trim() } : {}),
+  documentIds: v.documents.map((d) => d.id),
 });

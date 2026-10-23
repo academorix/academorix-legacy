@@ -65213,7 +65213,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:175"
+   "source": "services/platform/files/api.ts:177"
   },
   {
    "service": "files",
@@ -65321,7 +65321,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:229"
+   "source": "services/platform/files/api.ts:231"
   },
   {
    "service": "files",
@@ -65464,7 +65464,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:108"
+   "source": "services/platform/files/api.ts:110"
   },
   {
    "service": "files",
@@ -65580,7 +65580,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:316"
+   "source": "services/platform/files/api.ts:323"
   },
   {
    "service": "files",
@@ -65631,7 +65631,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:411"
+   "source": "services/platform/files/api.ts:418"
   },
   {
    "service": "files",
@@ -66071,7 +66071,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:438"
+   "source": "services/platform/files/api.ts:445"
   },
   {
    "service": "files",
@@ -66166,7 +66166,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:391"
+   "source": "services/platform/files/api.ts:398"
   },
   {
    "service": "files",
@@ -66216,7 +66216,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:352"
+   "source": "services/platform/files/api.ts:359"
   },
   {
    "service": "files",
@@ -66263,7 +66263,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:370"
+   "source": "services/platform/files/api.ts:377"
   },
   {
    "service": "files",
@@ -194473,7 +194473,7 @@
      "academies"
     ]
    },
-   "source": "services/platform/tenancy/account.ts:78"
+   "source": "services/platform/tenancy/account.ts:121"
   },
   {
    "service": "tenancy",
@@ -194802,6 +194802,33 @@
       "type": "string",
       "nullable": true
      },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "mime": {
+         "type": "string"
+        },
+        "sizeBytes": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "mime",
+        "sizeBytes"
+       ],
+       "name": "EntityDocumentWire"
+      }
+     },
      "verificationStatus": {
       "type": "string"
      },
@@ -194829,7 +194856,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:261"
+   "source": "services/platform/tenancy/account.ts:325"
   },
   {
    "service": "tenancy",
@@ -194908,6 +194935,33 @@
       "type": "string",
       "nullable": true
      },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "mime": {
+         "type": "string"
+        },
+        "sizeBytes": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "mime",
+        "sizeBytes"
+       ],
+       "name": "EntityDocumentWire"
+      }
+     },
      "verificationStatus": {
       "type": "string"
      },
@@ -194935,7 +194989,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:287"
+   "source": "services/platform/tenancy/account.ts:351"
   },
   {
    "service": "tenancy",
@@ -195016,6 +195070,12 @@
         "type": "string",
         "nullable": true
        },
+       "documentIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
        "status": {
         "type": "string",
         "enum": [
@@ -195074,6 +195134,33 @@
       "type": "string",
       "nullable": true
      },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "mime": {
+         "type": "string"
+        },
+        "sizeBytes": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "mime",
+        "sizeBytes"
+       ],
+       "name": "EntityDocumentWire"
+      }
+     },
      "verificationStatus": {
       "type": "string"
      },
@@ -195101,7 +195188,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:192"
+   "source": "services/platform/tenancy/account.ts:237"
   },
   {
    "service": "tenancy",
@@ -195164,6 +195251,33 @@
          "type": "string",
          "nullable": true
         },
+        "documents": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "mime": {
+            "type": "string"
+           },
+           "sizeBytes": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "id",
+           "name",
+           "mime",
+           "sizeBytes"
+          ],
+          "name": "EntityDocumentWire"
+         }
+        },
         "verificationStatus": {
          "type": "string"
         },
@@ -195197,7 +195311,7 @@
      "entities"
     ]
    },
-   "source": "services/platform/tenancy/account.ts:98"
+   "source": "services/platform/tenancy/account.ts:141"
   },
   {
    "service": "tenancy",
@@ -195325,6 +195439,33 @@
       "type": "string",
       "nullable": true
      },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "mime": {
+         "type": "string"
+        },
+        "sizeBytes": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "mime",
+        "sizeBytes"
+       ],
+       "name": "EntityDocumentWire"
+      }
+     },
      "verificationStatus": {
       "type": "string"
      },
@@ -195352,7 +195493,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:124"
+   "source": "services/platform/tenancy/account.ts:167"
   },
   {
    "service": "tenancy",
@@ -195392,7 +195533,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:58"
+   "source": "services/platform/tenancy/account.ts:101"
   },
   {
    "service": "tenancy",
@@ -195451,7 +195592,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:319"
+   "source": "services/platform/tenancy/account.ts:383"
   },
   {
    "service": "tenancy",
@@ -202405,7 +202546,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:372"
+   "source": "services/platform/tenancy/account.ts:436"
   },
   {
    "service": "tenancy",
@@ -202526,7 +202667,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:391"
+   "source": "services/platform/tenancy/account.ts:455"
   },
   {
    "service": "tenancy",

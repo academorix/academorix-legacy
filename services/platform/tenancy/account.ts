@@ -2,6 +2,7 @@ import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academ
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { files } from "~encore/clients";
 
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -21,6 +22,7 @@ import type {
   AccountAcademyWire,
   AccountWire,
   BusinessEntityWire,
+  EntityDocumentWire,
 } from "../../lib/contracts/tenancy";
 
 /*
@@ -41,10 +43,51 @@ function entityWire(e: BusinessEntity): BusinessEntityWire {
     bankName: e.bankName ?? null,
     bankAccountName: e.bankAccountName ?? null,
     ibanMasked: e.iban ? maskIban(e.iban) : null,
+    documents: [...(e.documents ?? [])],
     verificationStatus: e.verificationStatus,
     status: e.status,
     assignedScopeIds: [...e.assignedScopeIds],
   };
+}
+
+/** Most legal documents one entity holds. */
+const MAX_ENTITY_DOCUMENTS = 10;
+
+/**
+ * The entity's documents after an edit that sends `ids` (the whole list, in order). Files new to
+ * the entity must be the caller's own `entity_document` uploads; platform/files then attaches
+ * them to the entity, which lets `settings.tenant.view` download them. Answers the metadata kept
+ * on the entity row.
+ * shortcut: a removed document is only dropped from the list (the file stays owned by the
+ * entity and in the bucket); add an owner-scoped single-file removal to platform/files when the
+ * retention policy for legal papers is set.
+ * shortcut: files are tenant-owned, so a sibling academy of the same account sees the list but
+ * can't download a file uploaded from another academy; move entity files to an account-level
+ * owner when platform/files gets one.
+ */
+async function entityDocuments(
+  prev: readonly EntityDocumentWire[],
+  ids: readonly string[],
+  entityId: string,
+): Promise<EntityDocumentWire[]> {
+  const wanted = [...new Set(ids)];
+  if (wanted.length > MAX_ENTITY_DOCUMENTS)
+    throw APIError.invalidArgument(`an entity holds at most ${MAX_ENTITY_DOCUMENTS} documents`);
+  const known = new Map(prev.map((d) => [d.id, d]));
+  const fresh = wanted.filter((id) => !known.has(id));
+  if (fresh.length) {
+    const { files: info } = await files.fileInfo({ fileIds: fresh });
+    if (info.length !== fresh.length || info.some((f) => f.purpose !== "entity_document"))
+      throw APIError.invalidArgument("documents must be uploaded entity documents");
+    const { files: attached } = await files.attachFiles({
+      fileIds: fresh,
+      ownerId: entityId,
+      readers: [],
+    });
+    for (const f of attached)
+      known.set(f.id, { id: f.id, name: f.name, mime: f.mime, sizeBytes: f.sizeBytes });
+  }
+  return wanted.map((id) => known.get(id)!);
 }
 
 async function accountOf(em: EntityManager, tenantId: string) {
@@ -183,6 +226,8 @@ interface UpdateEntityRequest {
     bankAccountName?: string | null;
     /** Write-only; null clears it. */
     iban?: string | null;
+    /** The whole document list (`fil_…`, the caller's `entity_document` uploads); omit to keep it. */
+    documentIds?: string[];
     status?: "active" | "archived";
     assignedScopeIds?: string[];
   };
@@ -206,10 +251,27 @@ export const updateBusinessEntity = api(
         { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
+          const { iban, documentIds, ...rest } = req.patch;
+          // Attached before the save (files is another service); a failed save leaves the files
+          // owned by the entity but unlisted, which reads nothing new.
+          const documents =
+            documentIds === undefined
+              ? undefined
+              : await entityDocuments(
+                  await withTenant(orm, a, async (em) => {
+                    const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+                    if (!e) throw APIError.notFound("business entity not found");
+                    return e.documents ?? [];
+                  }),
+                  documentIds,
+                  req.id,
+                );
           return withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
             if (!e) throw APIError.notFound("business entity not found");
-            const { iban, ...rest } = req.patch;
+            const docsChanged =
+              documents !== undefined &&
+              documents.map((d) => d.id).join() !== (e.documents ?? []).map((d) => d.id).join();
             const next = iban === undefined ? undefined : iban ? normalizeIban(iban) : null;
             if (next && !isValidIban(next)) throw APIError.invalidArgument("invalid IBAN");
             // A pending / verified / rejected entity whose legal or bank details actually change
@@ -226,11 +288,13 @@ export const updateBusinessEntity = api(
               "bankAccountName",
             ] as const;
             const changed =
+              docsChanged ||
               (next !== undefined && next !== (e.iban ?? null)) ||
               legal.some((k) => req.patch[k] !== undefined && req.patch[k] !== (e[k] ?? null));
             em.assign(e, {
               ...rest,
               ...(next === undefined ? {} : { iban: next }),
+              ...(documents === undefined ? {} : { documents }),
               updatedAt: new Date(),
             });
             if (e.verificationStatus !== "unverified" && changed)

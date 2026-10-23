@@ -45,8 +45,13 @@ export interface BusinessEntityInput {
 }
 
 export type BusinessEntityPatch = Partial<
-  Omit<BusinessEntity, "id" | "accountId" | "ibanMasked" | "verificationStatus">
-> & { /** Write-only; null clears it. */ iban?: string | null };
+  Omit<BusinessEntity, "id" | "accountId" | "ibanMasked" | "documents" | "verificationStatus">
+> & {
+  /** Write-only; null clears it. */
+  iban?: string | null;
+  /** The whole document list: `entity_document` uploads (`fil_…`); omit to keep it. */
+  documentIds?: string[];
+};
 
 export interface SettingsApi {
   /** `GET /account` — the account that owns the active academy. */

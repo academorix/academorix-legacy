@@ -140,6 +140,10 @@ export const BusinessEntityRow = defineEntity({
     bankName: p.text().nullable(),
     bankAccountName: p.text().nullable(),
     iban: p.text().nullable(),
+    /** Legal documents for verification: file metadata only (platform/files holds the bytes). */
+    documents: p
+      .json<{ id: string; name: string; mime: string; sizeBytes: number }[]>()
+      .defaultRaw("'[]'"),
     verificationStatus: p.text().default("unverified"),
     status: p.text(),
     assignedScopeIds: p.array().columnType("text[]").defaultRaw("'{}'"),

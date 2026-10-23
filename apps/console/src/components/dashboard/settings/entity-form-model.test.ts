@@ -13,6 +13,7 @@ const form = (over: Partial<EntityEditValues> = {}): EntityEditValues => ({
   bankName: "",
   bankAccountName: "",
   iban: "",
+  documents: [],
   ...over,
 });
 
@@ -47,5 +48,13 @@ describe("toEditPatch", () => {
     assert.equal(patch.bankName, "Emirates NBD");
     assert.equal(patch.bankAccountName, null);
     assert.equal(patch.legalName, "Elite Sports LLC");
+  });
+
+  it("sends the whole document list in order, an empty list clearing it", () => {
+    assert.deepEqual(
+      toEditPatch(form({ documents: [{ id: "fil_b" }, { id: "fil_a" }] })).documentIds,
+      ["fil_b", "fil_a"],
+    );
+    assert.deepEqual(toEditPatch(form()).documentIds, []);
   });
 });

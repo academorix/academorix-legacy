@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { payFeeBps } from "./api-connect";
+import { kybGate, payFeeBps } from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -36,6 +36,15 @@ async function accountRef(w: World): Promise<string> {
   );
   return rows[0]!.account_ref;
 }
+
+describe("KYB before Academorix Pay (row 17.6)", () => {
+  it("refuses only a new account while the flag is on and the business is unverified", () => {
+    expect(kybGate({ required: true, hasAccount: false, verified: false })).toMatch(/business/);
+    expect(kybGate({ required: true, hasAccount: false, verified: true })).toBeNull();
+    expect(kybGate({ required: true, hasAccount: true, verified: false })).toBeNull();
+    expect(kybGate({ required: false, hasAccount: false, verified: false })).toBeNull();
+  });
+});
 
 describe("Stripe Connect onboarding", () => {
   it("starts not connected; onboarding creates one account and a fresh hosted link", async () => {

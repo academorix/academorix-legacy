@@ -67,6 +67,17 @@ describe("verification provider kill switch", () => {
   });
 });
 
+describe("KYB before Academorix Pay (row 17.6)", () => {
+  it("is on in staging only by default, and an academy can't switch it off for itself", () => {
+    const key = "pay.requireBusinessVerification";
+    expect(defaultFlags("staging")[key]).toBe(true);
+    expect(defaultFlags("development")[key]).toBe(false);
+    expect(defaultFlags("production")[key]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", false)).toBe("not_overridable");
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

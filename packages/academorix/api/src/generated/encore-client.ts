@@ -31650,6 +31650,7 @@ export namespace verification {
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
@@ -31765,6 +31766,21 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        /**
+         * `GET /verification/mine` (17.6): the caller's own identity checks in the active academy —
+         * what an admin asked of them (staff onboarding, guardian step-up) and their part in the
+         * academy's business check — newest first, so they can consent and start each one.
+         */
+        public async myCases(): Promise<{
+    items: VerificationCaseWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/mine`)
+            return await resp.json() as {
+    items: VerificationCaseWire[]
+}
         }
 
         public async openBusinessCase(params: {

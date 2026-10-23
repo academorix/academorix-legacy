@@ -329,6 +329,21 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * Academy KYB before Academorix Pay (row 17.6, decision D4): with it on, a new Stripe connected
+   * account is created only once the academy's business check is verified (an account started
+   * earlier keeps onboarding). On in staging; off in development (no Didit) and in production
+   * until the KYB launch gate (17.7) passes — a Platform Operator flips it globally. An academy
+   * can never switch it off for itself.
+   */
+  "pay.requireBusinessVerification": {
+    label: "Academorix Pay: require a verified business",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

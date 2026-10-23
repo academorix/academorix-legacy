@@ -10,6 +10,7 @@ import { workspaceHost } from "@/lib/workspace-host";
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
@@ -324,6 +325,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       title: t("console.settings.specs.payments.title"),
       description: t("console.settings.specs.payments.description"),
       cards: [
+        {
+          id: "kyb",
+          title: t("console.verification.business.cardTitle"),
+          helper: t("console.verification.business.cardHelper"),
+          flush: true,
+          render: () => <BusinessVerificationRows />,
+        },
         {
           id: "stripe",
           title: "Stripe", // i18n-ignore: product name

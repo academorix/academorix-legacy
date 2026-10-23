@@ -3,7 +3,7 @@ import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { tenancy } from "~encore/clients";
+import { config, tenancy, verification } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
@@ -160,6 +160,30 @@ export async function chargeAccount(
     : null;
 }
 
+/**
+ * KYB before Academorix Pay (row 17.6, D4): the refusal for a first onboarding, or null to go on.
+ * Only a NEW connected account is gated (one started earlier keeps onboarding), and only while
+ * `pay.requireBusinessVerification` is on. A verified business never grants a role.
+ */
+export function kybGate(p: {
+  required: boolean;
+  hasAccount: boolean;
+  verified: boolean;
+}): string | null {
+  if (!p.required || p.hasAccount || p.verified) return null;
+  return "Verify the academy's business first (Settings → Payments → Business verification)";
+}
+
+async function assertKybForNewAccount(hasAccount: boolean): Promise<void> {
+  if (hasAccount) return;
+  // Both calls run as the caller (tenant from AuthData) and fail closed on an outage.
+  const required = (await config.capabilityFlag({ key: "pay.requireBusinessVerification" })).on;
+  if (!required) return;
+  const { verified } = await verification.businessVerified();
+  const refusal = kybGate({ required, hasAccount, verified });
+  if (refusal) throw APIError.failedPrecondition(refusal);
+}
+
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
 function checkUrl(u: string, field: string): string {
   let url: URL;
@@ -241,6 +265,7 @@ export const startConnectOnboarding = api(
           : null;
         country = issuer?.entity?.country ?? "AE";
       }
+      await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
         { op: "connectAccount", key: `connect-account:${a.tenantID}`, request: {} },

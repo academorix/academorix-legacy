@@ -18,6 +18,7 @@ import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
 import { PageShell } from "@/components/dashboard/layout";
+import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
@@ -60,6 +61,7 @@ export function MySecurityPage() {
         <PasskeysCard />
         <TwoFactorCard />
         <UaePassCard />
+        <MyVerificationChecks />
         <SessionsCard />
       </div>
     </PageShell>

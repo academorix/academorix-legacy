@@ -187,7 +187,11 @@ describe("organizations", () => {
     it("the viewer's switcher shows only the academy in reach, without actions", async () => {
       const { organizations } = await tenancy.myOrganizations({ authData: viewer.auth });
       const org = organizations.find((o) => o.id === orgId)!;
-      expect(org).toMatchObject({ role: "viewer", canCreateAcademy: false, canManageMembers: false });
+      expect(org).toMatchObject({
+        role: "viewer",
+        canCreateAcademy: false,
+        canManageMembers: false,
+      });
       expect(org.academies.map((x) => x.id)).toEqual([second.tenantId]);
       await expect(
         tenancy.organizationMembersList({ id: orgId }, { authData: viewer.auth }),
@@ -229,13 +233,27 @@ describe("organizations", () => {
     it("an unknown address gets an unverified account; its access is pending", async () => {
       const email = `${testSlug("new")}@example.test`;
       const r = await tenancy.addOrganizationMember(
-        { idempotencyKey: idem(), id: orgId, email, name: "New Person", role: "viewer", academyIds: null },
+        {
+          idempotencyKey: idem(),
+          id: orgId,
+          email,
+          name: "New Person",
+          role: "viewer",
+          academyIds: null,
+        },
         { authData: owner.auth },
       );
       expect(r.member).toMatchObject({ email, pending: true });
       await expect(
         tenancy.addOrganizationMember(
-          { idempotencyKey: idem(), id: orgId, email, name: "New Person", role: "viewer", academyIds: null },
+          {
+            idempotencyKey: idem(),
+            id: orgId,
+            email,
+            name: "New Person",
+            role: "viewer",
+            academyIds: null,
+          },
           { authData: owner.auth },
         ),
       ).rejects.toMatchObject({ code: "already_exists" });
@@ -245,13 +263,27 @@ describe("organizations", () => {
       const p = await person("bad-reach");
       await expect(
         tenancy.addOrganizationMember(
-          { idempotencyKey: idem(), id: orgId, email: p.email, name: "X Y", role: "owner", academyIds: [first.tenantId] },
+          {
+            idempotencyKey: idem(),
+            id: orgId,
+            email: p.email,
+            name: "X Y",
+            role: "owner",
+            academyIds: [first.tenantId],
+          },
           { authData: owner.auth },
         ),
       ).rejects.toMatchObject({ code: "invalid_argument" });
       await expect(
         tenancy.addOrganizationMember(
-          { idempotencyKey: idem(), id: orgId, email: p.email, name: "X Y", role: "viewer", academyIds: ["ten_notours"] },
+          {
+            idempotencyKey: idem(),
+            id: orgId,
+            email: p.email,
+            name: "X Y",
+            role: "viewer",
+            academyIds: ["ten_notours"],
+          },
           { authData: owner.auth },
         ),
       ).rejects.toMatchObject({ code: "invalid_argument" });
@@ -343,7 +375,14 @@ describe("organizations", () => {
 
       const v = await person("rollup-viewer");
       await tenancy.addOrganizationMember(
-        { idempotencyKey: idem(), id: orgId, email: v.email, name: "V H", role: "viewer", academyIds: [first.tenantId] },
+        {
+          idempotencyKey: idem(),
+          id: orgId,
+          email: v.email,
+          name: "V H",
+          role: "viewer",
+          academyIds: [first.tenantId],
+        },
         { authData: owner.auth },
       );
       const vh = await tenancy.organizationHome({ id: orgId }, { authData: v.auth });
@@ -374,9 +413,9 @@ describe("organizations", () => {
         authData: owner.auth,
       });
       const orm = await getOrm();
-      const from = (await withGlobal(orm, (em) =>
-        em.findOneOrFail(TenantRow, { id: moving.tenantId as never }),
-      )).accountId as string;
+      const from = (
+        await withGlobal(orm, (em) => em.findOneOrFail(TenantRow, { id: moving.tenantId as never }))
+      ).accountId as string;
       const now = new Date();
       await withTenant(orm, { tenantID: moving.tenantId }, async (em) => {
         em.create(BusinessEntityRow, {

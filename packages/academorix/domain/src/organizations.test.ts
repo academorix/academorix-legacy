@@ -71,8 +71,12 @@ describe("member changes", () => {
   });
 
   it("admins manage viewers only", () => {
-    expect(memberChangeProblem({ ...base, actor: "admin", current: null, next: "viewer" })).toBeNull();
-    expect(memberChangeProblem({ ...base, actor: "admin", current: "viewer", next: null })).toBeNull();
+    expect(
+      memberChangeProblem({ ...base, actor: "admin", current: null, next: "viewer" }),
+    ).toBeNull();
+    expect(
+      memberChangeProblem({ ...base, actor: "admin", current: "viewer", next: null }),
+    ).toBeNull();
     expect(memberChangeProblem({ ...base, actor: "admin", current: null, next: "admin" })).toMatch(
       /only an owner/,
     );
@@ -86,11 +90,17 @@ describe("member changes", () => {
 
   it("anyone may leave; a viewer manages nobody else", () => {
     expect(
-      memberChangeProblem({ actor: "viewer", self: true, current: "viewer", next: null, owners: 1 }),
+      memberChangeProblem({
+        actor: "viewer",
+        self: true,
+        current: "viewer",
+        next: null,
+        owners: 1,
+      }),
     ).toBeNull();
-    expect(memberChangeProblem({ ...base, actor: "viewer", current: null, next: "viewer" })).toMatch(
-      /can't manage/,
-    );
+    expect(
+      memberChangeProblem({ ...base, actor: "viewer", current: null, next: "viewer" }),
+    ).toMatch(/can't manage/);
   });
 });
 
@@ -110,7 +120,13 @@ describe("roll-up", () => {
     const t = rollupTotals([
       row({}),
       row({ tenantId: "ten_b", overdueMinor: 1_000, collected30dMinor: 2_000 }),
-      row({ tenantId: "ten_c", currency: "BHD", overdueMinor: 7, collected30dMinor: 9, safeguardingConcerns30d: null }),
+      row({
+        tenantId: "ten_c",
+        currency: "BHD",
+        overdueMinor: 7,
+        collected30dMinor: 9,
+        safeguardingConcerns30d: null,
+      }),
     ]);
     expect(t).toEqual({
       academies: 3,
@@ -125,7 +141,9 @@ describe("roll-up", () => {
   });
 
   it("hides the safeguarding total when no row shows it", () => {
-    expect(rollupTotals([row({ safeguardingConcerns30d: null })]).safeguardingConcerns30d).toBeNull();
+    expect(
+      rollupTotals([row({ safeguardingConcerns30d: null })]).safeguardingConcerns30d,
+    ).toBeNull();
     expect(rollupTotals([]).money).toEqual([]);
   });
 
@@ -134,7 +152,10 @@ describe("roll-up", () => {
     expect(rollupStale({ dirty: true, refreshedAt: now }, now)).toBe(true);
     expect(rollupStale({ dirty: false, refreshedAt: null }, now)).toBe(true);
     expect(
-      rollupStale({ dirty: false, refreshedAt: new Date(now.getTime() - ROLLUP_MAX_AGE_MS - 1) }, now),
+      rollupStale(
+        { dirty: false, refreshedAt: new Date(now.getTime() - ROLLUP_MAX_AGE_MS - 1) },
+        now,
+      ),
     ).toBe(true);
     expect(rollupStale({ dirty: false, refreshedAt: now }, now)).toBe(false);
   });

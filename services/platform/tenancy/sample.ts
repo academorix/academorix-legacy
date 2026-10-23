@@ -1,11 +1,12 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { info, warn } from "encore.dev/log";
+import { error as logError, info, warn } from "encore.dev/log";
 import { attendance, commerce, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { purgeSampleRows } from "../../lib/seed/sample-data";
+import { mapLimit, DEMO_RPC_LIMIT } from "../../lib/seed/map-limit";
 import { SERVICES } from "./demo-run";
 import { TenantRow } from "./entities";
 import { loadConfig } from "./tree";
@@ -54,6 +55,17 @@ function localOf(at: Date, zone: string): string {
   return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
 }
 
+/** The job's `step` key (the console words it) once a kind of record is in. */
+const STEP: Record<string, string> = {
+  branch: "structure",
+  season: "structure",
+  plan: "plan",
+  staff: "coach",
+  team: "squads",
+  athlete: "athletes",
+  session: "sessions",
+};
+
 const PLURAL: Record<string, string> = {
   branch: "branches",
   team: "teams",
@@ -62,17 +74,18 @@ const PLURAL: Record<string, string> = {
   athlete: "athletes",
   session: "sessions",
   register: "registers",
+  staff: "coaches",
 };
 
 /**
  * Records the seed creates for `size` — the progress bar's total (rows 20.3 / 20.14): an optional
- * branch, a season, a plan, then per squad its node, athletes and session, and one register.
+ * branch, a season, a plan, the sample coach, then per squad its node, athletes and session, and one register.
  */
 export function sampleRecordTotal(size: SampleEngineSize, withBranch: boolean): number {
   if (size === "none") return 0;
   const squads = size === "full" ? 2 : 1;
   const perSquad = size === "full" ? 6 : 3;
-  return (withBranch ? 1 : 0) + 2 + squads * (perSquad + 2) + 1;
+  return (withBranch ? 1 : 0) + 3 + squads * (perSquad + 2) + 1;
 }
 
 async function record(tenantId: string, recordId: string, service: string, kind: string) {
@@ -97,11 +110,12 @@ export const seedSampleTenant = api(
       let done = 0;
       let total: number | null = null;
       // Progress on the member's background job; best effort — a missed tick never fails the seed.
+      let step: string | null = null;
       const tick = async () => {
         done++;
         if (!req.jobId) return;
         await notifications
-          .updateBackgroundJob({ jobId: req.jobId, done, total })
+          .updateBackgroundJob({ jobId: req.jobId, done, total, step })
           .catch((e: unknown) =>
             warn("tenancy: sample progress not reported", {
               error: e instanceof Error ? e.message : String(e),
@@ -109,6 +123,7 @@ export const seedSampleTenant = api(
           );
       };
       const note = async (id: string, service: string, kind: string) => {
+        step = STEP[kind] ?? step;
         await record(a.tenantID, id, service, kind);
         const k = PLURAL[kind] ?? kind;
         counts[k] = (counts[k] ?? 0) + 1;
@@ -169,6 +184,15 @@ export const seedSampleTenant = api(
       });
       await note(plan.id, "commerce", "plan");
 
+      // A session with athletes needs a coach (the ratio rule stays): the sample's own coach, a
+      // staff record without a login, heads every sample squad.
+      const coach = await tenancy.saveStaff({
+        userId: null,
+        name: "Sample coach",
+        title: "Head coach",
+      });
+      await note(coach.staffId, "tenancy", "staff");
+
       const { timeZone } = await scheduling.scheduleCalendar();
       const soon = new Date(now + 20 * 60_000);
       soon.setUTCSeconds(0, 0);
@@ -201,7 +225,7 @@ export const seedSampleTenant = api(
             name: "Sample monthly membership",
             price: { amountMinor: priceMinor, currency },
           },
-          coaches: [],
+          coaches: [{ staffId: coach.staffId, role: "head_coach" }],
         });
         await people.syncTeam({
           tenantId: a.tenantID,
@@ -234,7 +258,7 @@ export const seedSampleTenant = api(
           ageGroup: snap.ageGroup,
           branchScopeId: snap.branch?.scopeId ?? null,
           branchName: snap.branch?.name ?? "",
-          coachStaffIds: [],
+          coachStaffIds: [coach.staffId],
           status: "active",
         });
 
@@ -268,7 +292,7 @@ export const seedSampleTenant = api(
           startLocal: localOf(new Date(soon.getTime() + s * 90 * 60_000), timeZone),
           durationMinutes: 60,
           resourceIds: [],
-          coachStaffIds: [],
+          coachStaffIds: [coach.staffId],
           recurrence: null,
           skipBreaks: false,
           rsvp: {
@@ -335,14 +359,39 @@ export const removeSampleData = api(
         counts[k] = (counts[k] ?? 0) + 1;
       }
       const req = { tenantId: a.tenantID, ids: rows.map((r) => r.record_id), protect: [a.userID] };
+      // Idempotent and tolerant: a purge deletes only rows that still reference a registered id, so
+      // running it twice (or after a half-finished seed) is a no-op for what is already gone, and a
+      // service that fails is reported by name after the rest ran — the registry stays until every
+      // service finished, so the next run picks up where this one stopped.
+      const failures: string[] = [];
+      const run = async <T>(name: string, f: () => Promise<T>): Promise<T | null> => {
+        try {
+          return await f();
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          logError("tenancy: sample purge failed", { service: name, error: msg.slice(0, 300) });
+          failures.push(name);
+          return null;
+        }
+      };
       // Dry run everywhere first: a record the academy added under the sample data (a real team
       // under "Sample branch", a real athlete on a sample plan) refuses removal before any delete.
       const conflicts: string[] = [];
-      for (const s of SERVICES)
-        for (const c of (await s.purgeSample({ ...req, check: true })).conflicts)
-          conflicts.push(`${s.name}.${c}`);
-      for (const c of (await purgeSampleRows("tenancy", orm, { ...req, check: true })).conflicts)
-        conflicts.push(`tenancy.${c}`);
+      const checks = await mapLimit(SERVICES, DEMO_RPC_LIMIT, (s) =>
+        run(s.name, () => s.purgeSample({ ...req, check: true })),
+      );
+      SERVICES.forEach((s, i) =>
+        checks[i]?.conflicts.forEach((c) => conflicts.push(`${s.name}.${c}`)),
+      );
+      const own = await run("tenancy", () =>
+        purgeSampleRows("tenancy", orm, { ...req, check: true }),
+      );
+      own?.conflicts.forEach((c) => conflicts.push(`tenancy.${c}`));
+      // Without the full picture nothing is deleted.
+      if (failures.length)
+        throw APIError.unavailable(
+          `Sample data couldn't be checked for removal (${failures.join(", ")}). Try again in a minute.`,
+        );
       if (conflicts.length) {
         info("tenancy: sample removal refused", { conflicts: conflicts.slice(0, 50) });
         throw APIError.failedPrecondition(
@@ -351,7 +400,14 @@ export const removeSampleData = api(
       }
       let rowsDeleted = 0;
       // Dependants first; tenancy's own rows (the scope nodes, the registry) last.
-      for (const s of SERVICES) rowsDeleted += (await s.purgeSample(req)).deleted;
+      const purged = await mapLimit(SERVICES, DEMO_RPC_LIMIT, (s) =>
+        run(s.name, () => s.purgeSample(req)),
+      );
+      for (const r of purged) rowsDeleted += r?.deleted ?? 0;
+      if (failures.length)
+        throw APIError.unavailable(
+          `Sample data removal didn't finish (${failures.join(", ")}). It is safe to try again.`,
+        );
       rowsDeleted += (await purgeSampleRows("tenancy", orm, req)).deleted;
       // The registry's own rows reference the ids, so the purge took them; make sure.
       await withTenant(orm, a, (em) =>

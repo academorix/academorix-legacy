@@ -115,6 +115,7 @@ export const BackgroundJobRow = defineEntity({
     status: p.text(),
     done: p.integer(),
     total: p.integer().nullable(),
+    step: p.text().nullable(),
     link: p.text().nullable(),
     error: p.text().nullable(),
     startedAt: ts(),

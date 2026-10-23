@@ -41,6 +41,7 @@ function toWire(r: BackgroundJobE, now = new Date()): BackgroundJob {
     status: stale ? "failed" : (r.status as BackgroundJobStatus),
     done: r.done,
     total: r.total ?? null,
+    step: r.step ?? null,
     link: r.link ?? null,
     error: stale ? "It stopped responding. Try again." : (r.error ?? null),
     startedAt: r.startedAt.toISOString(),
@@ -96,6 +97,7 @@ export const startBackgroundJob = api(
           status: "running",
           done: 0,
           total: req.total,
+          step: null,
           link: req.link,
           error: null,
           startedAt: now,
@@ -112,6 +114,7 @@ interface UpdateJobRequest {
   jobId: string;
   done?: number;
   total?: number | null;
+  step?: string | null;
   status?: BackgroundJobStatus;
   error?: string | null;
 }
@@ -135,6 +138,7 @@ export const updateBackgroundJob = api(
             status: job.status as BackgroundJobStatus,
             done: job.done,
             total: job.total ?? null,
+            step: job.step ?? null,
             error: job.error ?? null,
           },
           req,
@@ -142,6 +146,7 @@ export const updateBackgroundJob = api(
         job.status = next.status;
         job.done = next.done;
         job.total = next.total;
+        job.step = next.step;
         job.error = next.error;
         job.updatedAt = now;
         if (next.finished) job.finishedAt = now;

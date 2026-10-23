@@ -5,15 +5,18 @@ import { providerFailure } from "./engine";
 
 /*
  * Row 20.23: every Bedrock call failed — the Converse API with an `eu.` inference-profile id
- * doesn't serve current Claude models. Bedrock is now the Messages API at its Mantle endpoint
- * with the `anthropic.`-prefixed id; provider failures are logged with status + message.
+ * doesn't serve current Claude models, and Sonnet 5.5 isn't on the Mantle endpoint in the EU (404).
+ * Bedrock is the Messages API on bedrock-runtime with the EU geo profile id; provider failures are
+ * logged with status + message.
  */
 
 describe("provider config", () => {
-  it("calls Claude in Amazon Bedrock in-region, with the anthropic.-prefixed id", () => {
-    expect(BEDROCK_BASE_URL).toBe(`https://bedrock-mantle.${BEDROCK_REGION}.api.aws/anthropic/v1`);
-    expect(MODEL_ID.bedrock).toBe("anthropic.claude-sonnet-5-5");
-    expect(MODEL_ID.bedrock).not.toMatch(/^(eu|us|global)\./);
+  it("calls Claude in Amazon Bedrock via the EU geo profile, so data stays in EU Regions", () => {
+    expect(BEDROCK_REGION).toMatch(/^eu-/);
+    expect(BEDROCK_BASE_URL).toBe(
+      `https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/anthropic/v1`,
+    );
+    expect(MODEL_ID.bedrock).toBe("eu.anthropic.claude-sonnet-5-5");
     expect(MODEL_ID.anthropic).toBe("claude-sonnet-5-5");
   });
 });

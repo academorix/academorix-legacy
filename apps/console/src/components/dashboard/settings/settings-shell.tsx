@@ -31,7 +31,7 @@ import {
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
  * icon rail (ConsoleShell does that for /settings/*) and this secondary sidebar sits next
  * to it — back link, search, the tenant block (owners/admins only), the scope block, the
- * user. Content is a centred ~720px column. Below 900px the sidebar IS the /settings
+ * user. Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
  * index page and each item pushes its own page.
  */
 
@@ -330,7 +330,7 @@ function FirstItemRedirect() {
 function ContentSkeleton() {
   const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 py-6">
+    <div className="mx-auto w-full max-w-[1024px] px-4 py-6">
       <FormSkeleton label={t("console.settings.loading")} rows={6} />
     </div>
   );
@@ -371,7 +371,7 @@ export function SettingsLayout() {
           </div>
         </div>
       ) : atIndex ? (
-        <div className="mx-auto w-full max-w-[720px] px-4 py-5">
+        <div className="mx-auto w-full max-w-[1024px] px-4 py-5">
           <title>{t("console.settings.documentTitle")}</title>
           <TitleWithHelp className="mb-4">
             <h1 className="type-h2">{t("console.settings.title")}</h1>
@@ -383,7 +383,7 @@ export function SettingsLayout() {
         </div>
       ) : (
         <div>
-          <div className="mx-auto w-full max-w-[720px] px-4 pt-4">
+          <div className="mx-auto w-full max-w-[1024px] px-4 pt-4">
             <Link
               className="type-small inline-flex items-center gap-1.5 font-semibold"
               to="/settings"

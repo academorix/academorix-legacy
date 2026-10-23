@@ -45,6 +45,20 @@ export function ShortcutsSheet({
                 </div>
               ))}
               <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-sm">{t("console.shortcuts.goto")}</dt>
+                <dd className="bidi-ltr inline-flex shrink-0 items-center gap-1">
+                  <Kbd>
+                    <Kbd.Content>G</Kbd.Content>
+                  </Kbd>
+                  <span aria-hidden className="text-muted">
+                    +
+                  </span>
+                  <Kbd>
+                    <Kbd.Content>O T A S F R</Kbd.Content>
+                  </Kbd>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
                 <dt className="text-sm">{t("console.shortcuts.close")}</dt>
                 <dd className="bidi-ltr shrink-0">
                   <Kbd>

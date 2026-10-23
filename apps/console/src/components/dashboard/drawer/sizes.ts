@@ -8,7 +8,7 @@ import { useMediaQuery } from "../crud/use-media-query";
  *
  * | size   | width  | for                                                        |
  * |--------|--------|------------------------------------------------------------|
- * | `sm`   | 400px  | quick edit (one or two fields), filters                    |
+ * | `sm`   | 440px  | quick edit (one or two fields), filters                    |
  * | `md`   | 560px  | standard create / edit form — the default                  |
  * | `lg`   | 760px  | a record's detail, with sections or tabs                   |
  * | `xl`   | 1040px | a drawer holding a sub-table (a branch's teams)            |
@@ -21,7 +21,7 @@ import { useMediaQuery } from "../crud/use-media-query";
 export type OverlaySize = "sm" | "md" | "lg" | "xl" | "full";
 
 export const OVERLAY_WIDTH: Readonly<Record<Exclude<OverlaySize, "full">, number>> = {
-  sm: 400,
+  sm: 440,
   md: 560,
   lg: 760,
   xl: 1040,

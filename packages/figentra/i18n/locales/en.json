@@ -8706,6 +8706,7 @@
   "console.shell.version": "Version {version}",
   "console.shortcuts.assistant": "Ask the assistant",
   "console.shortcuts.close": "Close a dialog or drawer",
+  "console.shortcuts.goto": "Go to Overview, Teams, Athletes, Schedule, Finance or Reports",
   "console.shortcuts.create": "Register an athlete",
   "console.shortcuts.help": "Show this list",
   "console.shortcuts.palette": "Open the command centre",

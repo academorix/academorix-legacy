@@ -1118,6 +1118,13 @@ const CardRow = React.memo(function CardRow<T>({
 
 function LoadingRows({ desktop }: { desktop: boolean }) {
   const t = useT();
+  // No flash for fast loads: show the skeleton only after ~300 ms.
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), 300);
+    return () => clearTimeout(id);
+  }, []);
+  if (!late) return <div aria-busy="true" className="h-64" role="status" />;
   return (
     <div
       aria-busy="true"

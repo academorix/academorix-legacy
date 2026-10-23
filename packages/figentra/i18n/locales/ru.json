@@ -8706,6 +8706,7 @@
   "console.shell.version": "Версия {version}",
   "console.shortcuts.assistant": "Спросить ассистента",
   "console.shortcuts.close": "Закрыть окно или панель",
+  "console.shortcuts.goto": "Перейти в «Обзор», «Команды», «Спортсмены», «Расписание», «Финансы» или «Отчёты»",
   "console.shortcuts.create": "Зарегистрировать спортсмена",
   "console.shortcuts.help": "Показать этот список",
   "console.shortcuts.palette": "Открыть командный центр",

@@ -42,6 +42,7 @@ import {
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
+  isTypingTarget,
   PreferencesDrawer,
   resolveSidebarOpen,
   SHORTCUTS,
@@ -674,6 +675,16 @@ const NEW_ATHLETE = "/people/athletes/new";
  * the ✨ header button opens the Academorix Assistant. The nav and the palette list only
  * the areas the role may open (a coach: their teams' areas).
  */
+/** "G" then a letter (spec #61). Keep in step with the ShortcutsSheet rows. */
+const GO_TO: Record<string, string> = {
+  o: "/",
+  t: "/teams",
+  a: "/people/athletes",
+  s: "/schedule/training",
+  f: "/finance/invoices",
+  r: "/reports",
+};
+
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const canOpenRoute = useCanOpen();
@@ -785,6 +796,24 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     ),
     ...own.map(([id, run]): ShortcutBinding => ({ id, shortcut: SHORTCUTS[id], run })),
   ]);
+
+  // "G" then a letter (within 1.2 s) goes to a page; the registry has no key sequences.
+  useEffect(() => {
+    let armedAt = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.code === "KeyG") {
+        armedAt = Date.now();
+        return;
+      }
+      if (!armedAt || Date.now() - armedAt > 1200) return;
+      armedAt = 0;
+      const to = GO_TO[e.code.replace(/^Key/, "").toLowerCase()];
+      if (to) void navigate(to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
 
   return (
     <TenantLabels>

@@ -8706,6 +8706,7 @@
   "console.shell.version": "الإصدار {version}",
   "console.shortcuts.assistant": "اسأل المساعد",
   "console.shortcuts.close": "إغلاق نافذة أو درج",
+  "console.shortcuts.goto": "الانتقال إلى النظرة العامة أو الفرق أو الرياضيين أو الجدول أو المالية أو التقارير",
   "console.shortcuts.create": "تسجيل رياضي",
   "console.shortcuts.help": "عرض هذه القائمة",
   "console.shortcuts.palette": "فتح مركز الأوامر",

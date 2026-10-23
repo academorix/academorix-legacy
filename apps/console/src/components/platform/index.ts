@@ -16,7 +16,12 @@ export {
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { ShortcutKbd } from "./command-center/shortcut-kbd";
-export { ariaKeyShortcuts, SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export {
+  ariaKeyShortcuts,
+  isTypingTarget,
+  SHORTCUTS,
+  type ShortcutId,
+} from "./command-center/shortcuts";
 export { useShortcut } from "./command-center/use-shortcut";
 export { useShortcuts, type ShortcutBinding } from "./command-center/use-shortcuts";
 export { usePageCommandGroups } from "./command-center/registry";

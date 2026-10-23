@@ -489,6 +489,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
+  "debit_note.issued": a("Debit note issued", "billing", "invoice", "create", "financial"),
+  "invoice.late_fee_charged": a("Late fee charged", "billing", "invoice", "create", "financial"),
+  "refund.failed": a("Refund failed", "billing", "refund", "transition", "financial"),
+  "refund.recorded": a("Refund recorded", "billing", "refund", "create", "financial"),
+  "refund.resolved": a("Refund resolved", "billing", "refund", "transition", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
   "session_units.expired": a(
     "Session units expired",

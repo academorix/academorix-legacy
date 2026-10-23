@@ -16918,5 +16918,10 @@
   "mobile.referral.share": "Поделиться приглашением",
   "mobile.referral.message": "Присоединяйтесь ко мне в {academy} на Academorix: {url}",
   "mobile.referral.row": "Пригласить друга",
-  "mobile.referral.rowHint": "Поделитесь реферальной ссылкой и получите бесплатные месяцы"
+  "mobile.referral.rowHint": "Поделитесь реферальной ссылкой и получите бесплатные месяцы",
+  "console.settings.website.addPolicy": "Добавить страницу политики",
+  "console.settings.website.policy.privacy": "Политика конфиденциальности",
+  "console.settings.website.policy.terms": "Условия и положения",
+  "console.settings.website.policy.refunds": "Политика возврата",
+  "console.settings.website.policy.safeguarding": "Политика защиты детей"
 }

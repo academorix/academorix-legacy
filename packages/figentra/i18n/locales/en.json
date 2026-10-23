@@ -16918,5 +16918,10 @@
   "mobile.referral.share": "Share invite",
   "mobile.referral.message": "Join me at {academy} on Academorix: {url}",
   "mobile.referral.row": "Invite a friend",
-  "mobile.referral.rowHint": "Share your referral link and earn free months"
+  "mobile.referral.rowHint": "Share your referral link and earn free months",
+  "console.settings.website.addPolicy": "Add policy page",
+  "console.settings.website.policy.privacy": "Privacy policy",
+  "console.settings.website.policy.terms": "Terms and conditions",
+  "console.settings.website.policy.refunds": "Refund policy",
+  "console.settings.website.policy.safeguarding": "Safeguarding policy"
 }

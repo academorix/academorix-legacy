@@ -1,13 +1,17 @@
 import type { SiteEditorView } from "@academorix/api";
 import { usePublishSite, useSaveSite, useSiteEditor } from "@academorix/api/react";
 import {
+  addPolicyPage,
   SITE_LIMITS,
   SITE_LOCALES,
+  SITE_POLICY_KINDS,
+  SITE_POLICY_PATHS,
   SITE_SECTION_KINDS,
   type SiteDocument,
   type SiteLink,
   type SiteLocale,
   type SitePage,
+  type SitePolicyKind,
   type SiteSection,
   type SiteSeo,
   type SiteText,
@@ -92,6 +96,9 @@ function Editor({
   const publish = usePublishSite();
   const dirty = isDirty(doc, view.draft);
   const edit = (f: Edit) => setDoc((d) => f(d));
+  const missingPolicies = SITE_POLICY_KINDS.filter(
+    (k) => !doc.pages.some((p) => p.path === SITE_POLICY_PATHS[k]),
+  );
   const canPublish =
     !dirty && view.version > 0 && (view.unpublishedChanges || view.published === null);
 
@@ -198,15 +205,44 @@ function Editor({
               onRemove={() => edit((d) => ({ ...d, pages: removeAt(d.pages, i) }))}
             />
           ))}
-          <Button
-            isDisabled={doc.pages.length >= SITE_LIMITS.pages}
-            size="sm"
-            variant="secondary"
-            onPress={() => edit((d) => addPage(d) ?? d)}
-          >
-            <Plus aria-hidden />
-            {t("console.settings.website.addPage")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              isDisabled={doc.pages.length >= SITE_LIMITS.pages}
+              size="sm"
+              variant="secondary"
+              onPress={() => edit((d) => addPage(d) ?? d)}
+            >
+              <Plus aria-hidden />
+              {t("console.settings.website.addPage")}
+            </Button>
+            <Dropdown>
+              <Button
+                isDisabled={doc.pages.length >= SITE_LIMITS.pages || missingPolicies.length === 0}
+                size="sm"
+                variant="secondary"
+              >
+                <Plus aria-hidden />
+                {t("console.settings.website.addPolicy")}
+              </Button>
+              <Dropdown.Popover placement="bottom start">
+                <Dropdown.Menu
+                  aria-label={t("console.settings.website.addPolicy")}
+                  disabledKeys={SITE_POLICY_KINDS.filter((k) => !missingPolicies.includes(k))}
+                  onAction={(k) => edit((d) => addPolicyPage(d, k as SitePolicyKind) ?? d)}
+                >
+                  {SITE_POLICY_KINDS.map((k) => (
+                    <Dropdown.Item
+                      key={k}
+                      id={k}
+                      textValue={t.dynamic(`console.settings.website.policy.${k}`, k)}
+                    >
+                      {t.dynamic(`console.settings.website.policy.${k}`, k)}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </div>
         </div>
       </Group>
     </div>

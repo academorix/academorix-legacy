@@ -1,4 +1,4 @@
-import { usePaymentQuote, usePayWithSplit } from "@academorix/api/react";
+import { useFlag, usePaymentQuote, usePayWithSplit } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   describeMethod,
@@ -15,12 +15,14 @@ import { Button, FieldError, Input, Label, Radio, TextField } from "heroui-nativ
 import { RadioButtonGroup } from "heroui-native-pro";
 import { Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { canSlideToPay } from "@/components/commerce/slide-to-pay";
+import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -58,6 +60,8 @@ export default function PaySplit() {
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
+  const slideFlag = useFlag("earlyAccess");
+  const screenReader = useScreenReader();
 
   const qd = quote.data;
   const today = toIsoDate(new Date());
@@ -322,22 +326,30 @@ export default function PaySplit() {
           </Text>
         </Card>
 
-        <Button
-          size="lg"
-          isDisabled={blocked || pay.isPending || sheetBusy}
-          onPress={() => void submit()}
-          accessibilityLabel={t("mobile.pay.split.payA11y", {
-            amount: formatMoney(qd.amountDue),
-            breakdown,
-          })}
-        >
-          {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {pay.isPending || sheetBusy
-              ? t("mobile.pay.split.paying")
-              : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
-          </Button.Label>
-        </Button>
+        {canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
+          <SlideToPayButton
+            label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
+            disabled={blocked || pay.isPending || sheetBusy}
+            onConfirm={() => void submit()}
+          />
+        ) : (
+          <Button
+            size="lg"
+            isDisabled={blocked || pay.isPending || sheetBusy}
+            onPress={() => void submit()}
+            accessibilityLabel={t("mobile.pay.split.payA11y", {
+              amount: formatMoney(qd.amountDue),
+              breakdown,
+            })}
+          >
+            {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {pay.isPending || sheetBusy
+                ? t("mobile.pay.split.paying")
+                : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
+            </Button.Label>
+          </Button>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

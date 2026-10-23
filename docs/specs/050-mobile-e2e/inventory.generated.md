@@ -81,7 +81,7 @@
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
-| `/pay-split` | — | — | PayWithSplit, PaymentQuote |
+| `/pay-split` | Flag | — | PayWithSplit, PaymentQuote |
 | `/pay/[invoiceId]` | — | invoices | — |
 | `/payment-methods/new` | — | invoices | CreateCardSetup |
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |

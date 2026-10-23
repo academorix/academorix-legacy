@@ -13599,6 +13599,7 @@
   "mobile.pay.split.paidDetail": "{breakdown}. Баланс кошелька: {balance}.",
   "mobile.pay.split.payA11y": "Оплатить {amount}: {breakdown}",
   "mobile.pay.split.paying": "Оплата…",
+  "mobile.pay.split.slide": "Проведите, чтобы оплатить {amount}",
   "mobile.pay.split.stillDue": "Часть, оплачиваемая картой, ещё не оплачена. Откройте счёт, чтобы повторить попытку.",
   "mobile.pay.split.title": "Оплатить {amount}",
   "mobile.pay.split.tryAgainPasscode": "Повторите попытку или введите код-пароль.",

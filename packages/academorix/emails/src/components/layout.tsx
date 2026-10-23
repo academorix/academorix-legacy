@@ -281,7 +281,8 @@ export function Layout({
                   <tbody>
                     <tr>
                       <td
-                        bgcolor={color.paper}
+                        // `bgcolor` (not in React's td types): the ground old clients read.
+                        {...({ bgcolor: color.paper } as object)}
                         style={{
                           ...solidBackground(color.paper),
                           padding: "6px 8px",

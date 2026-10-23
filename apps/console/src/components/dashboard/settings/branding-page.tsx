@@ -139,7 +139,10 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
   >([]);
   const [confirmReset, setConfirmReset] = useState(false);
   // #16: the slot an uploaded logo's brightness suggests, per slot it was dropped into.
-  const [looks, setLooks] = useState<Record<LogoSlot, LogoSlot | null>>({ light: null, dark: null });
+  const [looks, setLooks] = useState<Record<LogoSlot, LogoSlot | null>>({
+    light: null,
+    dark: null,
+  });
   const [uploads, setUploads] = useState<Record<"light" | "dark" | "favicon", FileRef | null>>({
     light: null,
     dark: null,

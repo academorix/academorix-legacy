@@ -32,7 +32,10 @@ export function BrandLogo({
   const reduce = useReducedMotion();
   const pair = logo ?? theme.output.logo;
   // The theme output fills both modes; the slots the academy actually uploaded decide the tile.
-  const pick = logoForMode(ownLogos(pair), (mode ?? theme.resolvedTheme) === "dark" ? "dark" : "light");
+  const pick = logoForMode(
+    ownLogos(pair),
+    (mode ?? theme.resolvedTheme) === "dark" ? "dark" : "light",
+  );
   // An https address as is; an uploaded `fil_…` logo through a signed URL (files service).
   const src = useLogoUrl(pick.logo);
   const tile = pick.tile ? { backgroundColor: LOGO_TILE[pick.tile], padding: 2 } : null;

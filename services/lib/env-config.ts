@@ -339,7 +339,9 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
     customDomainTarget: CUSTOM_DOMAIN_TARGET[name === "test" ? "local" : name],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[name === "test" ? "local" : name],
     sites: SITES[name === "test" ? "local" : name],
-    shortLinkOrigin: sandbox ? "" : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
+    shortLinkOrigin: sandbox
+      ? ""
+      : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? { metaPixelId: "", ga4MeasurementId: "" }

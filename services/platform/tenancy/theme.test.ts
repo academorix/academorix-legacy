@@ -77,7 +77,10 @@ describe("academy theme", () => {
 
   it("the picked colour is the academy's brand colour everywhere (#18)", async () => {
     const C = await academy("thmc");
-    await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme({ primary: "#2A0F0F" }) }, C.owner);
+    await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ primary: "#2A0F0F" }) },
+      C.owner,
+    );
     const profile = (await tenancy.academyProfile({ tenantId: C.tenantId })).academy;
     expect(profile?.brandColor).toBe("#2A0F0F");
     const [summary] = (await tenancy.tenantSummaries({ ids: [C.tenantId] })).tenants;

@@ -6,7 +6,7 @@ import { beforeEach, describe, it } from "node:test";
 import { forgetInvite, pendingInvite, rememberInvite } from "../src/lib/invite-flow.ts";
 
 function memoryStorage() {
-  const m = new Map<string, string>();
+  const m = new Map();
   return {
     get length() {
       return m.size;

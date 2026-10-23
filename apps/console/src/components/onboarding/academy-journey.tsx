@@ -136,11 +136,7 @@ import { THEME_DEFS } from "@/lib/theme-defs";
 
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
-import {
-  useSaveAcademyTheme,
-  useSaveAppearanceChoice,
-  useSaveUserSettings,
-} from "./integrations";
+import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
@@ -712,8 +708,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       readTenantTheme(saved) ?? { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo } },
     [draft, saved],
   );
-  const color =
-    base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
+  const color = base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
   const picked = ariaColour(color);
@@ -998,7 +993,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           </div>
         ) : null}
         <p aria-live="polite" className="type-small text-muted">
-          {logoChecking ? t("console.onb.branding.logoChecking") : t("console.onb.branding.logoHint")}
+          {logoChecking
+            ? t("console.onb.branding.logoChecking")
+            : t("console.onb.branding.logoHint")}
         </p>
       </div>
     </StepShell>

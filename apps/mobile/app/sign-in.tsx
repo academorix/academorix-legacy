@@ -408,7 +408,8 @@ function Hero({
   const themedPick = logoForMode(own, output.mode === "light" ? "light" : "dark");
   const themed = themedPick.logo?.startsWith("https://") ? themedPick.logo : null;
   const logo = academyLogo?.startsWith("https://") ? academyLogo : themed;
-  const tile = logo === academyLogo ? academyLogoTile : themedPick.tile && LOGO_TILE[themedPick.tile];
+  const tile =
+    logo === academyLogo ? academyLogoTile : themedPick.tile && LOGO_TILE[themedPick.tile];
   return (
     <View className="gap-5 pt-2">
       {logo ? (

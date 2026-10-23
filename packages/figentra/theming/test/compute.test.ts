@@ -103,7 +103,11 @@ describe("input (requirement 1)", () => {
       null,
       defs,
     );
-    expect(o.logo).toMatchObject({ light: "fil_white12345", lightDerived: true, darkDerived: false });
+    expect(o.logo).toMatchObject({
+      light: "fil_white12345",
+      lightDerived: true,
+      darkDerived: false,
+    });
   });
 
   it("favicon: a file ref or https URL; anything else is refused; old rows read as none", () => {

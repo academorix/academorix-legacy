@@ -25,9 +25,9 @@ describe("shortLinkUrl (#15)", () => {
     expect(shortLinkUrl(prod, "l/xyz")).toBe("https://go.academorix.com/l/xyz");
     const staging = configFor("staging", API);
     expect(shortLinkUrl(staging, "l/xyz")).toBe("https://staging.api.academorix.com/go/l/xyz");
-    expect(shortLinkUrl({ shortLinkOrigin: "https://go.academorix.dev", apiBaseUrl: "x" }, "a")).toBe(
-      "https://go.academorix.dev/a",
-    );
+    expect(
+      shortLinkUrl({ shortLinkOrigin: "https://go.academorix.dev", apiBaseUrl: "x" }, "a"),
+    ).toBe("https://go.academorix.dev/a");
   });
 });
 

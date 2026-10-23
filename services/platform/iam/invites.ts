@@ -292,9 +292,7 @@ export async function inviteStaffAs(
 }
 
 /** The inviting academy's name, crest and language for the invite email (best effort). */
-async function academyFor(
-  tenantId: string,
-): Promise<{
+async function academyFor(tenantId: string): Promise<{
   name: string;
   logoUrl: string | null;
   logoOn: "light" | "dark";

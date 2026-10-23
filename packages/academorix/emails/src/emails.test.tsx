@@ -286,7 +286,9 @@ describe("dark mode (Outlook recolouring)", () => {
     const { html } = await renderEmail("staff-invite", preview("staff-invite"));
     expect(html).toContain(`-webkit-text-fill-color:${color.chalk}`);
     expect(html).toMatch(
-      new RegExp(`linear-gradient\\(${color.paper}, ${color.paper}\\)[^>]*>\\s*<img[^>]*wordmark-en-light`),
+      new RegExp(
+        `linear-gradient\\(${color.paper}, ${color.paper}\\)[^>]*>\\s*<img[^>]*wordmark-en-light`,
+      ),
     );
   });
 
@@ -296,7 +298,9 @@ describe("dark mode (Outlook recolouring)", () => {
       ...base,
       academy: { name: "Elite", logoUrl: "https://x/l.png" },
     });
-    expect(onLight.html).toMatch(/src="https:\/\/x\/l.png"[^>]*linear-gradient\(#ffffff, #ffffff\)/);
+    expect(onLight.html).toMatch(
+      /src="https:\/\/x\/l.png"[^>]*linear-gradient\(#ffffff, #ffffff\)/,
+    );
     const onDark = await renderEmail("staff-invite", {
       ...base,
       academy: { name: "Elite", logoUrl: "https://x/d.png", logoOn: "dark" },

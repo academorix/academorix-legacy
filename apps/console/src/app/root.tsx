@@ -93,9 +93,7 @@ function useLoaderBrand(): { name: string; light: string | null; dark: string | 
   const remembered = useAuthAcademy();
   const cached = useMemo(() => cachedBootstrap()?.payload.academy ?? null, []);
   if (cached) return { name: cached.name, light: cached.logo.light, dark: cached.logo.dark };
-  return remembered
-    ? { name: remembered.name, ...remembered.logo }
-    : null;
+  return remembered ? { name: remembered.name, ...remembered.logo } : null;
 }
 
 function FullScreenSpinner({ label }: { label?: string }) {

@@ -86,7 +86,10 @@ export interface MeWire {
     firstName: string;
     lastName: string;
     email: string;
+    /** The verified phone (E.164) attached through the phone-code flow; null until then. */
     phone: string | null;
+    /** What the member asked to be called (spec 057 V.35); null until set. */
+    preferredName: string | null;
     avatarUrl: string | null;
     locale: "en" | "ar" | "ru";
     /** false until the address is verified; the app offers a soft, skippable prompt. */
@@ -124,8 +127,13 @@ export const me = api(
         image: string | null;
         locale: string | null;
         emailVerified: boolean;
+        phoneNumber: string | null;
+        phoneNumberVerified: boolean | null;
+        preferredName: string | null;
       }>`
-        SELECT name, email, image, locale, "emailVerified" FROM "user" WHERE id = ${internalUserId}`;
+        SELECT name, email, image, locale, "emailVerified", "phoneNumber", "phoneNumberVerified",
+               "preferredName"
+          FROM "user" WHERE id = ${internalUserId}`;
       const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
@@ -182,7 +190,8 @@ export const me = api(
           firstName: first ?? "",
           lastName: rest.join(" "),
           email: user?.email ?? "",
-          phone: null,
+          phone: user?.phoneNumberVerified ? user.phoneNumber : null,
+          preferredName: user?.preferredName ?? null,
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,

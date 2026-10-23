@@ -28,6 +28,9 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `createPrivateBooking` | POST   | `/private-sessions/bookings`              | yes      | priced bookings place orders via `commerce.placeExternalOrder`; never charges here        |
 | `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |
 | `savePrivateCoach`     | PUT    | `/private-sessions/coaches/:staffId`      | yes      | weekly windows (branch-local) and hourly rate in minor units                              |
+| `requestPrivateSession` | POST  | `/private-sessions/requests`              | yes      | a family asks for its own athletes with 1–3 preferred times; no price, no order           |
+| `proposePrivateSession` | PUT   | `/private-sessions/bookings/:id/propose`  | yes      | staff pick one preferred time; availability + clash checks; priced, still no order        |
+| `acceptPrivateSession` | PUT    | `/private-sessions/bookings/:id/accept`   | yes      | the requester accepts: re-checked, booked, then orders via `commerce.placeExternalOrder`  |
 | `calendarFeeds`        | GET    | `/calendar/feeds`                         | yes      | the caller's feeds (last 4 of the token only)                                             |
 | `createCalendarFeed`   | POST   | `/calendar/feeds`                         | yes      | the token is shown once; only its hash is stored                                          |
 | `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |
@@ -35,7 +38,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
 
 **Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and
-insights/reports subscribe), `trial-session-changed`, `roster-changed`, `record-changed` and
+insights/reports subscribe), `trial-session-changed`, `session-booking-changed` (a seat booked /
+cancelled; commerce applies the booking's locked cancel policy), `roster-changed`, `record-changed` and
 `audit-recorded`. Subscribes to people (`team-changed`, `staff-changed`, `guardian-linked`,
 `athlete-registered`, `enrollment-changed`), medical's `medical-status-changed` (eligibility),
 competition's `fixture-changed` (becomes a `match` event), facilities'

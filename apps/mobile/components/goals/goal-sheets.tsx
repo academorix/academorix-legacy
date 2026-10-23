@@ -7,7 +7,7 @@ import {
   useExtendGoal,
 } from "@academorix/api/react";
 import { GOAL_CHEER_MAX, validateCheer, validateCheckIn } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, Input, Label, TextArea, TextField } from "heroui-native";
 import { useState, type ReactNode } from "react";

@@ -1,0 +1,54 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { Subscription } from "encore.dev/pubsub";
+
+import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
+import {
+  tenantErasureRequested,
+  type TenantErasureRequestedV1,
+} from "../../platform/tenancy/events";
+import { brandAssets, careFiles, variantKey } from "./bucket";
+import { VARIANTS } from "./derive";
+import { getOrm } from "./orm";
+
+/*
+ * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
+ * academy's objects go first — every `files` row's key in the private `care-files` bucket, its
+ * derived variants, and the same key in the public `brand-assets` bucket when a logo was
+ * promoted there — then every tenant-owned row and the global `scan_queue` keys. Keys come from
+ * the academy's own rows (read inside withTenant), never from a listing; a missing object on a
+ * redelivery is ignored, so the whole pass is idempotent. `requested` / `cancelled` change
+ * nothing.
+ */
+async function removeObjects(tenantId: string): Promise<number> {
+  const orm = await getOrm();
+  const keys = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<{ object_key: string }[]>(
+      `SELECT object_key FROM files WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return rows.map((r) => r.object_key);
+  });
+  for (const key of keys) {
+    await careFiles.remove(key).catch(() => undefined);
+    for (const v of VARIANTS) await careFiles.remove(variantKey(key, v)).catch(() => undefined);
+    // A promoted brand logo is copied under the same key in the public bucket.
+    await brandAssets.remove(key).catch(() => undefined);
+    for (const v of VARIANTS) await brandAssets.remove(variantKey(key, v)).catch(() => undefined);
+  }
+  return keys.length;
+}
+
+export async function onTenantErasure(
+  msg: TenantErasureRequestedV1,
+): Promise<TenantErasureResult | null> {
+  if (msg.version !== 1 || msg.kind !== "due")
+    return handleTenantErasure("files", await getOrm(), msg);
+  await removeObjects(msg.tenantId);
+  return handleTenantErasure("files", await getOrm(), msg, {
+    globalTables: { scan_queue: "tenant_id" },
+  });
+}
+
+export const _tenantErasure = new Subscription(tenantErasureRequested, "files-tenant-erasure", {
+  handler: onTenantErasure,
+});

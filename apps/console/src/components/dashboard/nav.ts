@@ -136,6 +136,15 @@ export const NAV: readonly NavEntry[] = [
           "map",
         ],
       },
+      {
+        id: "onboarding-funnel",
+        label: "Onboarding funnel", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports/onboarding`,
+        pictogram: "report",
+        module: "M1",
+        status: "live",
+        keywords: ["setup", "journey", "first run", "completion", "drop-off"],
+      },
     ],
   },
   {
@@ -961,6 +970,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["referral", "invite", "refer a friend", "free month", "reward"],
+      },
+      {
+        id: "marketing-short-links",
+        label: "Short links", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/short-links`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["short link", "qr", "qr code", "poster", "utm", "scans"],
       },
       {
         id: "marketing-settings",

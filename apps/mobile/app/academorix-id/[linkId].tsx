@@ -4,7 +4,7 @@ import {
   useRevokePersonLink,
 } from "@academorix/api/react";
 import { NEVER_SHARED, type ShareField } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Check, Lock, SearchX, ShieldCheck } from "lucide-react-native";

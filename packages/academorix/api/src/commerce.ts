@@ -162,6 +162,8 @@ export interface OrderView extends Omit<Order, "lines"> {
     /** Console: settle the invoice at reception (cash / card terminal) — `payments.record_desk`. */
     takePayment: boolean;
   };
+  /** Cash to collect at the desk (amount due rounded to the branch's cash step); only with `can.takePayment`. */
+  cashDue?: Money;
 }
 
 export interface IssuerView {

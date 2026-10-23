@@ -1,7 +1,7 @@
 import { aiFailureOf, assistantLocale, type StudioAiProposal } from "@academorix/api";
 import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, Input, TextField } from "heroui-native";
 import { Send, Sparkles, X } from "lucide-react-native";
 import { useRef, useState } from "react";

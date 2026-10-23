@@ -211,6 +211,32 @@ export const HTTP_ROUTES: HttpRoutes = {
         idempotencyKey: input.idempotencyKey,
       }),
   },
+  confirmSecondFactor: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up",
+    impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
+  },
+  saveMyProfile: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/profile",
+    impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
+  },
+  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
+  academyClosure: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/close",
+    impl: (c) => () => wire(c.enc.tenancy.closureStatus()),
+  },
+  closeAcademy: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/close",
+    impl: (c) => (input) => wire(c.enc.tenancy.closeAcademy({ ...input })),
+  },
+  cancelAcademyClosure: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/close/cancel",
+    impl: (c) => (input) => wire(c.enc.tenancy.cancelClosing({ ...input })),
+  },
   saveScopeNode: {
     service: "tenancy",
     endpoint: "POST /tenancy/scopes",
@@ -568,6 +594,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/athletes/import",
     impl: (c) => (i) => wire(c.enc.people.importAthletes(w(i))),
+  },
+  importGuardians: {
+    service: "people",
+    endpoint: "POST /people/guardians/import",
+    impl: (c) => (i) => wire(c.enc.people.importGuardians(w(i))),
   },
   joinWaitlist: {
     service: "people",

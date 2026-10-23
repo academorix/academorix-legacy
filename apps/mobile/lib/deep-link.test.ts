@@ -84,6 +84,8 @@ describe("needsPrivacyCover", () => {
       "/safety/pickup/ath_1",
       "/safety/pickup-person",
       "/safety/incident/inc_1",
+      "/safety/incidents",
+      "/staff/incidents",
       "/safety/concern",
     ])
       expect(needsPrivacyCover(p, false)).toBe(true);

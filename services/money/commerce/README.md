@@ -19,6 +19,13 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   COMMIT); every txn key is unique per tenant. `price_versions`, `credit_rules` and
   `policy_versions` are append-only (archive once, never edit); `booking_fundings` locks the
   quoted terms on a booking.
+- **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
+  `session_pack` order line into a credit lot inside the payment's transaction
+  (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts
+  (`allowance:<membership>:<cycleStart>`). Scheduling calls the internal
+  `POST /internal/commerce/funding/{quote,reserve,confirm,release}`: reserve takes an advisory
+  lock on (tenant, athlete) and the athlete's grant rows `FOR UPDATE`, so the last unit is spent
+  once; a hold nobody confirms is expired by the `commerce-funding-holds` cron (every minute).
 - **One transaction per financial operation** (`op.ts` `writeOp`): the ledger posting, the record
   change, the durable idempotency row (`financial_idempotency`, keyed on tenant + op +
   Idempotency-Key; a key reused for another request is refused) and the staged audit event
@@ -130,6 +137,11 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `w
 `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
+Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
+`attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
+applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
+cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
+cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
 
 ## Crons
 

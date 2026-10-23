@@ -1,5 +1,5 @@
 import { isApiError } from "@academorix/api";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 
 import { tr } from "@/lib/format";
 

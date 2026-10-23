@@ -4,7 +4,7 @@ import {
   useCreateCalendarFeed,
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { CalendarCheck, Check, Share2 } from "lucide-react-native";
 import { useState } from "react";
@@ -75,9 +75,10 @@ export default function CalendarSubscribe() {
               <Button
                 accessibilityLabel={t("mobile.calendar.openA11y")}
                 onPress={() =>
-                  void Linking.openURL(created.webcalUrl).catch(() =>
-                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") }),
-                  )
+                  void Linking.openURL(created.webcalUrl).catch(() => {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") });
+                  })
                 }
               >
                 <Button.Label className="font-body-semibold">

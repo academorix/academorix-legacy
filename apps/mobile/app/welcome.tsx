@@ -1,9 +1,9 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";

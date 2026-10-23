@@ -374,6 +374,8 @@ export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS)
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
 export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
+/** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
+export const useImportGuardians = () => useWrite("importGuardians", ATHLETE_ROOTS);
 export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
 export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
 // The card portrait falls back to the silhouette when photo consent is withdrawn.

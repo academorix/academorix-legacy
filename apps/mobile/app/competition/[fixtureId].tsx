@@ -2,7 +2,7 @@ import type { FixtureDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useCancelFixture, useEnterFixtureResult, useFixture } from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Minus, Plus } from "lucide-react-native";
@@ -299,6 +299,7 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
         const [eventKey, athleteId] = k.split(":") as [string, Id<"athlete">];
         const secs = raw.trim().toUpperCase() === "DQ" ? null : parseSwimTime(raw);
         if (secs === undefined || (secs === null && raw.trim().toUpperCase() !== "DQ")) {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.competition.fixture.checkTimes"),

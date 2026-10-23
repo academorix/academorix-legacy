@@ -13,7 +13,7 @@ import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-car
 import { CustomDomainsBody } from "./domains-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
-import { DataExportBody, RetentionRows } from "./privacy-cards";
+import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
 
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
@@ -282,6 +282,11 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             },
           ],
         },
+        {
+          id: "close",
+          title: t("console.settings.privacy.close.title"),
+          render: () => <CloseAcademyBody />,
+        },
       ],
     },
     seasons: {
@@ -412,7 +417,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               id: "entity",
               label: t("console.settings.specs.invoicing.entity"),
               value: () => t("console.settings.specs.invoicing.entityValue"),
-              to: "/settings/organization",
+              to: "/settings/invoicing",
             },
           ],
           fields: () => [

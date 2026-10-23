@@ -19,6 +19,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceWire, money, PAYABLE } from "./billing";
+import { methodBlocker } from "./refund-cancel-rules";
+import { refundCancelPolicyAt } from "./tax-policy";
 import {
   CaseRow,
   InvoiceRow,
@@ -452,6 +454,11 @@ export const payWithSplit = api(
           if (req.walletMinor > due)
             throw APIError.invalidArgument("That's more credit than the amount due");
           const card = due - req.walletMinor;
+          const methods = await refundCancelPolicyAt(tx.actor, inv.scopeId);
+          const off =
+            (req.walletMinor > 0 ? methodBlocker(methods, "wallet") : null) ??
+            (card > 0 ? methodBlocker(methods, "card", "applePay") : null);
+          if (off) throw APIError.failedPrecondition(off);
           let pm: PaymentMethodE | null = null;
           if (card > 0 && req.paymentMethodId) {
             pm = await em.findOne(PaymentMethodRow, {

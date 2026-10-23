@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { MailX } from "lucide-react-native";

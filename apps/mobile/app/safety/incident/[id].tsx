@@ -1,6 +1,6 @@
 import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextArea, TextField } from "heroui-native";
 import { Brain, ChevronsRight, CircleCheck, MessageCircleWarning } from "lucide-react-native";

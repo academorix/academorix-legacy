@@ -79,6 +79,12 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"scheduling", "cancelPrivateBooking">, Out<"cancelPrivateBooking">>>(true),
   markPrivateNoShow:
     fits<Serves<Wire<"scheduling", "markPrivateNoShow">, Out<"markPrivateNoShow">>>(true),
+  requestPrivateSession:
+    fits<Serves<Wire<"scheduling", "requestPrivateSession">, Out<"requestPrivateSession">>>(true),
+  proposePrivateSession:
+    fits<Serves<Wire<"scheduling", "proposePrivateSession">, Out<"proposePrivateSession">>>(true),
+  acceptPrivateSession:
+    fits<Serves<Wire<"scheduling", "acceptPrivateSession">, Out<"acceptPrivateSession">>>(true),
   savePrivateCoach:
     fits<Serves<Wire<"scheduling", "savePrivateCoach">, Out<"savePrivateCoach">>>(true),
   assistantRun: fits<Serves<Wire<"assistant", "assistantRun">, Out<"assistantRun">>>(true),

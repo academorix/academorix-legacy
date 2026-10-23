@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { ListGroup, Switch } from "heroui-native";
 import { Alert, View } from "react-native";
@@ -24,11 +24,13 @@ export function ToursSettings() {
   const { toast } = useToast();
   if (!enabled) return null;
 
-  const fail = (e: unknown) =>
+  const fail = (e: unknown) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({
       variant: "danger",
       label: isApiError(e) ? e.message : t("mobile.tours.failed"),
     });
+  };
 
   const confirmReset = () =>
     Alert.alert(t("mobile.tours.reset"), t("mobile.tours.resetBody"), [

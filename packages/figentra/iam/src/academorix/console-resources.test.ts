@@ -236,6 +236,16 @@ describe("console access control beyond the legacy matrix", () => {
     });
   });
 
+  it("gates making short links on marketing.manage (row 11.7)", () => {
+    const decide = (role: Role) =>
+      createConsoleAccessControl({ getMe: () => meFor(role), moduleLater: availableIn }).decide({
+        resource: "short-links",
+        action: "create",
+      });
+    expect(decide("owner")).toEqual({ can: true });
+    expect(decide("front_desk").can).toBe(false);
+  });
+
   it("honours an active scope: a branch grant doesn't reach a sibling branch", () => {
     const me = {
       user: { id: "usr_bm" },

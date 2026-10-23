@@ -1,4 +1,10 @@
-import { chooseFxQuote, convertMinor, parseEcbDaily, type EcbDaily } from "@academorix/domain";
+import {
+  chooseFxQuote,
+  convertMinor,
+  parseEcbDaily,
+  parseEcbHistory,
+  type EcbDaily,
+} from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
@@ -12,12 +18,18 @@ import type { Settings } from "./settings";
  * conversion into the academy's reporting currency (`fx_conversions`, append-only). Card
  * payments use Stripe's balance-transaction rate when Stripe settled into the reporting
  * currency; everything else uses the ECB daily reference rate, cached once a day in the global
- * `fx_rates`. Public data only — no key, no person.
+ * `fx_rates`; a currency the ECB has none for (KWD) uses the rate the academy entered
+ * (`fx_manual_rates`). Public data only — no key, no person.
  */
 
-const ECB_DAILY = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+const ECB_FILES = {
+  daily: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "hist-90d": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
+  hist: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml",
+} as const;
+type EcbFile = keyof typeof ECB_FILES;
 
-type EcbFetch = () => Promise<string | null>;
+type EcbFetch = (file: EcbFile) => Promise<string | null>;
 let fetchOverride: EcbFetch | null = null;
 
 /** The test seam: answer the ECB fetch from a fixture. Refuses outside `test`. */
@@ -27,11 +39,13 @@ export function overrideEcbFetch(f: EcbFetch | null) {
   fetchOverride = f;
 }
 
-async function fetchEcb(): Promise<string | null> {
-  if (fetchOverride) return fetchOverride();
+async function fetchEcb(file: EcbFile = "daily"): Promise<string | null> {
+  if (fetchOverride) return fetchOverride(file);
   if (appMeta().environment.type === "test") return null; // tests never reach the network
   try {
-    const r = await fetch(ECB_DAILY, { signal: AbortSignal.timeout(5_000) });
+    const r = await fetch(ECB_FILES[file], {
+      signal: AbortSignal.timeout(file === "hist" ? 30_000 : 5_000),
+    });
     return r.ok ? await r.text() : null;
   } catch (e) {
     warn("fx: ECB fetch failed", { error: String(e) });
@@ -80,8 +94,89 @@ export async function ecbRates(
 }
 
 /**
- * Freeze one movement's conversion into `to`. A replay is a no-op (one row per subject). When no
- * source has a rate (a currency the ECB does not publish, or no ECB data yet) nothing is stored.
+ * Make sure the stored ECB history reaches back to `oldest` (a backfill's earliest movement
+ * day): the 90-day file when that covers it, else the full history. Stored days are never
+ * rewritten. False when the ECB was unreachable (the backfill converts what it can, retries
+ * the rest the next day).
+ */
+export async function ensureEcbHistory(
+  em: EntityManager,
+  oldest: string,
+  now: Date,
+): Promise<boolean> {
+  const [have] = await em.execute<{ min: string | null }[]>(
+    `SELECT min(rate_date)::text AS min FROM fx_rates`,
+  );
+  if (have?.min && have.min <= oldest) return true;
+  const ninetyDaysAgo = new Date(now.getTime() - 85 * 86_400_000).toISOString().slice(0, 10);
+  const days = parseEcbHistory(
+    (await fetchEcb(oldest >= ninetyDaysAgo ? "hist-90d" : "hist")) ?? "",
+  );
+  if (!days.length) return false;
+  const rows = days.flatMap((d) =>
+    Object.entries(d.perEur).map(([c, r]) => [d.date, c, r, now] as const),
+  );
+  // Chunked: the full history is ~6,000 days × ~30 currencies.
+  for (let i = 0; i < rows.length; i += 2_000) {
+    const chunk = rows.slice(i, i + 2_000);
+    await em.execute(
+      `INSERT INTO fx_rates (rate_date, currency, per_eur, fetched_at)
+       VALUES ${chunk.map(() => "(?::date, ?, ?, ?)").join(", ")}
+       ON CONFLICT (rate_date, currency) DO NOTHING`,
+      chunk.flat(),
+    );
+  }
+  return true;
+}
+
+/** The ECB publication in effect on `day` (the latest on or before it); null before the history. */
+export async function ecbRatesOn(
+  em: EntityManager,
+  day: string,
+): Promise<(EcbDaily & { fetchedAt: Date }) | null> {
+  const rows = await em.execute<
+    { rate_date: string; currency: string; per_eur: string; fetched_at: string | Date }[]
+  >(
+    `SELECT rate_date::text AS rate_date, currency, per_eur::text AS per_eur, fetched_at
+       FROM fx_rates
+      WHERE rate_date = (SELECT max(rate_date) FROM fx_rates WHERE rate_date <= ?::date)`,
+    [day],
+  );
+  if (!rows.length) return null;
+  return {
+    date: rows[0]!.rate_date,
+    perEur: Object.fromEntries(rows.map((r) => [r.currency, Number(r.per_eur)])),
+    fetchedAt: new Date(Math.max(...rows.map((r) => new Date(r.fetched_at).getTime()))),
+  };
+}
+
+/** The academy's entered rate `from → to` in effect on `day` (the newest entry wins), or null. */
+export async function manualRateOn(
+  em: EntityManager,
+  from: string,
+  to: string,
+  day: string,
+): Promise<{ rate: number; rateDate: string; fetchedAt: Date } | null> {
+  const [r] = await em.execute<{ rate: string; rate_date: string; created_at: string | Date }[]>(
+    `SELECT rate::text AS rate, rate_date::text AS rate_date, created_at
+       FROM fx_manual_rates
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND from_currency = ? AND to_currency = ? AND rate_date <= ?::date
+      ORDER BY rate_date DESC, id DESC LIMIT 1`,
+    [from, to, day],
+  );
+  return r
+    ? { rate: Number(r.rate), rateDate: r.rate_date, fetchedAt: new Date(r.created_at) }
+    : null;
+}
+
+/**
+ * Freeze one movement's conversion into `to`. A replay is a no-op (one row per subject). The
+ * sources in order: identity, Stripe's settlement, the ECB, the academy's entered rate. When none
+ * has a rate nothing is stored and false is returned (the daily backfill, fx-backfill.ts, retries).
+ *
+ * `on`: a backfill of a movement written earlier — the ECB publication in effect that day (from
+ * the stored history) instead of today's, and the academy's rate in effect that day.
  */
 export async function freezeFx(
   tx: Pick<Tx, "em" | "now" | "today">,
@@ -93,20 +188,26 @@ export async function freezeFx(
     amountMinor: number;
     to: string;
     stripe?: { settlementCurrency: string; exchangeRate: number | null } | null;
+    on?: string;
   },
-): Promise<void> {
-  const base = { from: p.currency, to: p.to, day: tx.today };
-  let quote = chooseFxQuote({ ...base, stripe: p.stripe });
+): Promise<boolean> {
+  const day = p.on ?? tx.today;
+  const base = { from: p.currency, to: p.to, day };
+  let quote = chooseFxQuote({ ...base, stripe: p.on ? null : p.stripe });
   let fetchedAt = tx.now;
   if (!quote) {
-    const ecb = await ecbRates(tx.em, tx.now);
+    const ecb = p.on ? await ecbRatesOn(tx.em, day) : await ecbRates(tx.em, tx.now);
     quote = chooseFxQuote({ ...base, ecb });
-    if (ecb) fetchedAt = ecb.fetchedAt;
+    if (quote && ecb) fetchedAt = ecb.fetchedAt;
+    if (!quote) {
+      const manual = await manualRateOn(tx.em, p.currency, p.to, day);
+      quote = chooseFxQuote({ ...base, manual });
+      if (quote && manual) fetchedAt = manual.fetchedAt;
+    }
   }
   if (!quote) {
-    // shortcut: an unconverted movement stays out of converted totals; add a backfill when a source for it exists.
     warn("fx: no rate", { from: p.currency, to: p.to, subject: p.subject });
-    return;
+    return false;
   }
   await tx.em.execute(
     `INSERT INTO fx_conversions
@@ -129,6 +230,7 @@ export async function freezeFx(
       tx.now,
     ],
   );
+  return true;
 }
 
 /** One frozen conversion row, for the events (null: none frozen — an old row or no rate then). */

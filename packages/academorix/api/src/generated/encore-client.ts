@@ -17840,6 +17840,30 @@ export namespace commerce {
         reason: string
     }
 
+    export interface FxManualRateWire {
+        from: string
+        to: string
+        /**
+         * Units of `to` per 1 unit of `from` (major units).
+         */
+        rate: number
+
+        rateDate: string
+        setAt: string
+    }
+
+    export interface FxRatesWire {
+        reportingCurrency: string
+        rates: FxManualRateWire[]
+        /**
+         * Movements still not converted into the reporting currency, per original currency.
+         */
+        unconverted: {
+            currency: string
+            count: number
+        }[]
+    }
+
     export type GrantSource = "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception"
 
     export interface Idem {
@@ -18960,6 +18984,7 @@ export namespace commerce {
             this.familyInvoice = this.familyInvoice.bind(this)
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
+            this.fxRates = this.fxRates.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePdf = this.invoicePdf.bind(this)
@@ -19002,6 +19027,7 @@ export namespace commerce {
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
+            this.setFxRate = this.setFxRate.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
@@ -19884,6 +19910,15 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/memberships/${encodeURIComponent(id)}/freeze`, JSON.stringify(body), {headers})
             return await resp.json() as MembershipWire
+        }
+
+        /**
+         * `GET /commerce/admin/fx/rates` — entered rates and what is still unconverted.
+         */
+        public async fxRates(): Promise<FxRatesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/fx/rates`)
+            return await resp.json() as FxRatesWire
         }
 
         /**
@@ -20789,6 +20824,57 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/discounts/active`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/fx/rates` — enter a rate from `from` into the reporting currency, in
+         * effect from `rateDate` (today or earlier), then convert the movements it now covers.
+         */
+        public async setFxRate(params: {
+    idempotencyKey: string
+    from: string
+    rate: number
+    rateDate: string
+}): Promise<{
+    reportingCurrency: string
+    rates: FxManualRateWire[]
+    /**
+     * Movements still not converted into the reporting currency, per original currency.
+     */
+    unconverted: {
+        currency: string
+        count: number
+    }[]
+
+    converted: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:     params.from,
+                rate:     params.rate,
+                rateDate: params.rateDate,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/fx/rates`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reportingCurrency: string
+    rates: FxManualRateWire[]
+    /**
+     * Movements still not converted into the reporting currency, per original currency.
+     */
+    unconverted: {
+        currency: string
+        count: number
+    }[]
+
+    converted: number
+}
         }
 
         /**

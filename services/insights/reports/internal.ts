@@ -314,7 +314,73 @@ export async function applyRefundChanged(em: Em, m: RefundChangedV1) {
   await em.flush();
 }
 
+/**
+ * commerce's FX backfill (row 2.48): conversions it froze later for movements that had none (rows
+ * from before conversion existed, or a currency with no rate then). Only rows still unconverted
+ * take them, so a redelivery or an already-converted row changes nothing.
+ */
+export interface FxBackfillSync {
+  tenantId: string;
+  invoices: {
+    invoiceId: string;
+    reporting: { currency: string; totalMinor: number; amountDueMinor: number };
+  }[];
+  refunds: { refundId: string; reporting: { currency: string; amountMinor: number } }[];
+}
+
+export async function applyFxBackfill(em: Em, m: FxBackfillSync): Promise<number> {
+  let n = 0;
+  for (const { invoiceId, reporting: fx } of m.invoices) {
+    const row = await em.findOne(RptInvoiceRow, { invoiceId: invoiceId as never });
+    if (!row || row.reportingCurrency !== null) continue;
+    row.reportingCurrency = fx.currency;
+    row.reportingTotalMinor = fx.totalMinor;
+    row.reportingAmountDueMinor = fx.amountDueMinor;
+    // The invoice's collections share what its payments froze (total less the frozen due).
+    // shortcut: split pro rata over the collection rows (exact for the usual single "paid" row);
+    // carry the payment key on rpt_collections if per-payment amounts are ever needed.
+    const open = (
+      await em.find(
+        RptCollectionRow,
+        { invoiceId: invoiceId as never, reportingCurrency: null },
+        { orderBy: { at: "asc" } },
+      )
+    ).filter((c) => c.currency === row.currency);
+    const collected = fx.totalMinor - fx.amountDueMinor;
+    const original = open.reduce((s, c) => s + c.amountMinor, 0);
+    let given = 0;
+    open.forEach((c, i) => {
+      const share =
+        i === open.length - 1
+          ? collected - given
+          : Math.round((collected * c.amountMinor) / original);
+      given += share;
+      c.reportingCurrency = fx.currency;
+      c.reportingAmountMinor = share;
+    });
+    n++;
+  }
+  for (const { refundId, reporting: fx } of m.refunds) {
+    const row = await em.findOne(RptRefundRow, { refundId: refundId as never });
+    if (!row || row.reportingCurrency !== null) continue;
+    row.reportingCurrency = fx.currency;
+    row.reportingAmountMinor = fx.amountMinor;
+    n++;
+  }
+  await em.flush();
+  return n;
+}
+
 // --- internal sync endpoints ------------------------------------------------------------------------
+
+/** commerce pushes the conversions its FX backfill froze (row 2.48). */
+export const syncFxBackfill = api(
+  { expose: false, method: "POST", path: "/internal/reports/fx-backfill" },
+  async (req: FxBackfillSync): Promise<{ updated: number }> =>
+    guard(async () => ({
+      updated: await inTenant(req.tenantId, (em) => applyFxBackfill(em, req)),
+    })),
+);
 
 export interface RptTeamSync {
   id: string;

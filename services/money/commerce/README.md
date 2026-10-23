@@ -46,10 +46,17 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   reporting currency (`reportingCurrency` setting; null = `currency`). A card payment takes Stripe's
   balance-transaction rate when Stripe settled into that currency; cash, transfer, manual, refunds
   and open invoices take the ECB daily reference rate, fetched at most once a day into the global
-  `fx_rates` (GCC currencies through their USD peg; KWD has no rate and stays unconverted). The
-  `invoice-changed` / `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports
-  sum them without ever recomputing a historic row; money with no frozen rate is listed apart, in
-  its own currency.
+  `fx_rates` (GCC currencies through their USD peg). A pair the ECB has no rate for (KWD) takes the
+  rate the academy's finance staff entered (`fx_manual_rates`, migration 24, `GET` / `POST
+  /commerce/admin/fx/rates`, `finance.manage`; source `manual`). The `invoice-changed` /
+  `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports sum them without
+  ever recomputing a historic row; money with no frozen rate is listed apart, in its own currency.
+- **FX backfill** (`fx-backfill.ts`, cron `commerce-fx-backfill`, 04:40 UTC daily, and right after
+  a rate is entered): a movement with no conversion (written before migration 17, or with no rate
+  then) is converted once at the rate in effect on the day its money moved — the ECB publication
+  of that day (the 90-day or full history fetched on demand), else the entered rate. Up to 500 of
+  each kind per academy per run; the new conversions are pushed to reports (`syncFxBackfill`),
+  which fills only rows still unconverted.
 
 ## Endpoints
 

@@ -3353,6 +3353,12 @@ export namespace people {
          * Owner / admin only: outside the age group (playing up).
          */
         ageOverride?: boolean
+
+        /**
+         * The academy's custom fields (row 2.52b), validated against structure's definitions for the
+         * team's sport. Sent by forms that show the fields — only then are required fields enforced.
+         */
+        customAttributes?: { [key: string]: string | number | boolean }
     }
 
     export interface EnrollmentWire {
@@ -4462,6 +4468,7 @@ export namespace people {
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
+            this.setEnrollmentCustomAttributes = this.setEnrollmentCustomAttributes.bind(this)
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
@@ -5024,12 +5031,13 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                ageOverride:  params.ageOverride,
-                athleteId:    params.athleteId,
-                jerseyNumber: params.jerseyNumber,
-                squadRole:    params.squadRole,
-                startedOn:    params.startedOn,
-                teamId:       params.teamId,
+                ageOverride:      params.ageOverride,
+                athleteId:        params.athleteId,
+                customAttributes: params.customAttributes,
+                jerseyNumber:     params.jerseyNumber,
+                squadRole:        params.squadRole,
+                startedOn:        params.startedOn,
+                teamId:           params.teamId,
             }
 
             // Now make the actual call to the API
@@ -5809,6 +5817,30 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/athletes/${encodeURIComponent(athleteId)}/consents`, JSON.stringify(body), {headers})
             return await resp.json() as GuardianViewWire
+        }
+
+        /**
+         * `PUT /people/enrollments/:enrollmentId/custom-attributes` — set the academy's custom fields on
+         * an active enrollment. `athletes.enroll` on the team. `values` carries every live field the form
+         * shows; an absent or empty answer clears it. Coded sport values and archived fields are kept.
+         */
+        public async setEnrollmentCustomAttributes(enrollmentId: string, params: {
+    idempotencyKey: string
+    values: { [key: string]: string | number | boolean }
+}): Promise<EnrollmentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                values: params.values,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/enrollments/${encodeURIComponent(enrollmentId)}/custom-attributes`, JSON.stringify(body), {headers})
+            return await resp.json() as EnrollmentWire
         }
 
         /**

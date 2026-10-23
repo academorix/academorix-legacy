@@ -1,19 +1,23 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
-import type { AdminAthleteDetail, AdminTeamRow } from "@academorix/api";
+import type { AdminAthleteDetail, AdminTeamRow, CustomAttributeField } from "@academorix/api";
 import {
   useAdminEligibilityPreview,
   useAdminTeams,
+  useCustomAttributes,
   useEndEnrollment,
   useEnrollAthlete,
+  useSetEnrollmentCustomAttributes,
 } from "@academorix/api/react";
 import {
+  customAttributesFor,
   ENROLLMENT_END_REASONS,
   OPEN_TRANSFER_STATUSES,
   SQUAD_ROLES,
   type EnrollmentEndReason,
   type Id,
   type IsoDate,
+  type SportKey,
   type SquadRole,
 } from "@academorix/domain";
 import { Plus } from "@gravity-ui/icons";
@@ -23,7 +27,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
 import { useStackedOverlay } from "../drawer";
@@ -32,6 +36,12 @@ import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { formatDate } from "../format";
 import { SportTag } from "../programme";
 import { CheckLine } from "./chips";
+import {
+  customFormFields,
+  customValueLines,
+  customValuesFrom,
+  initialCustomValues,
+} from "./enrollment-fields";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { StepNote, today } from "./register-flow";
 
@@ -39,7 +49,8 @@ import { StepNote, today } from "./register-flow";
  * Profile tab: Enrollments. Active placements first; "Request transfer" opens the stepped
  * transfer flow (/people/athletes/:id/transfer) — deciding and completing it is the Transfers
  * tab (profile-transfers.tsx). Enroll in another team (multi-sport) and end an enrollment are
- * stacked drawers. The server's `can` decides.
+ * stacked drawers. The server's `can` decides. The academy's custom fields (row 2.52b) are asked
+ * when enrolling and edited per active enrollment; structure owns their definitions.
  */
 
 type T = Translate<AcademorixMessageKey>;
@@ -66,7 +77,19 @@ interface EnrollData {
   athleteId: Id<"athlete">;
   teams: readonly AdminTeamRow[];
   current: ReadonlySet<string>;
+  /** Live custom fields, every sport. */
+  fields: readonly CustomAttributeField[];
 }
+
+/** The live custom fields for the chosen team's sport. */
+const fieldsForTeam = (
+  teams: readonly AdminTeamRow[],
+  fields: readonly CustomAttributeField[],
+  teamId: string | null,
+) => {
+  const sportKey = teams.find((r) => r.team.id === teamId)?.team.sportKey;
+  return sportKey ? customAttributesFor(fields, "enrollment", sportKey as SportKey) : [];
+};
 
 function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, EnrollData>) {
   const t = useT();
@@ -123,7 +146,7 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
   );
 }
 
-const makeEnrollFlow = (t: T) =>
+const makeEnrollFlow = (t: T, locale: string) =>
   defineCreateFlow<EnrollValues, EnrollData>({
     id: "m2.enroll",
     resource: "athletes",
@@ -148,7 +171,7 @@ const makeEnrollFlow = (t: T) =>
       {
         id: "enroll",
         title: t("console.athletes.register.team"),
-        fields: (d) => [
+        fields: (d, v) => [
           {
             name: "teamId",
             label: t("console.athletes.register.team"),
@@ -179,10 +202,45 @@ const makeEnrollFlow = (t: T) =>
             kind: "date",
             required: true,
           },
+          ...customFormFields(
+            fieldsForTeam(d.teams, d.fields, v.teamId),
+            locale,
+            t,
+            t("console.athletes.enrollments.fields"),
+          ),
         ],
         render: (p) => <EnrollEligibility {...p} />,
         validate: (v): Record<string, string> =>
           v.teamId && v.blocked && !(v.canOverride && v.ageOverride) ? { teamId: v.blocked } : {},
+      },
+    ],
+  });
+
+// --- custom fields on an active enrollment (stacked drawer) ------------------------------------
+
+interface FieldsData {
+  fields: readonly CustomAttributeField[];
+  stored: AdminAthleteDetail["enrollments"][number]["attributes"];
+}
+
+const makeFieldsFlow = (t: T, locale: string) =>
+  defineCreateFlow<Record<string, FieldValue>, FieldsData>({
+    id: "m2.enrollment-fields",
+    resource: "athletes",
+    tier: "drawer",
+    module: "M2",
+    title: t("console.athletes.enrollments.fields"),
+    description: t("console.athletes.enrollments.fieldsHint"),
+    submitLabel: t("console.athletes.enrollments.editFields"),
+    review: false,
+    draft: false,
+    action: "edit",
+    initialValues: (d) => initialCustomValues(d.fields, d.stored),
+    steps: [
+      {
+        id: "fields",
+        title: t("console.athletes.enrollments.fields"),
+        fields: (d) => customFormFields(d.fields, locale, t),
       },
     ],
   });
@@ -237,15 +295,28 @@ const makeEndFlow = (t: T) =>
 
 export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
-  const enrollFlow = useMemo(() => makeEnrollFlow(t), [t]);
+  const { locale } = useI18n();
+  const enrollFlow = useMemo(() => makeEnrollFlow(t, locale), [t, locale]);
+  const fieldsFlow = useMemo(() => makeFieldsFlow(t, locale), [t, locale]);
   const endFlow = useMemo(() => makeEndFlow(t), [t]);
   const navigate = useNavigate();
   const stack = useStackedOverlay();
   const teams = useAdminTeams();
   const enroll = useEnrollAthlete();
   const end = useEndEnrollment();
+  // Archived fields too: their stored answers keep showing; forms ask only live ones.
+  const customFields = useCustomAttributes({ entityType: "enrollment", includeArchived: true });
+  const allFields = customFields.data?.items ?? [];
+  const liveFields = allFields.filter((f) => !f.archived);
+  const setFields = useSetEnrollmentCustomAttributes();
   const [session, setSession] = useState(0);
   const [ending, setEnding] = useState<{ id: Id<"enrollment">; teamName: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    id: Id<"enrollment">;
+    teamName: string;
+    fields: readonly CustomAttributeField[];
+    stored: FieldsData["stored"];
+  } | null>(null);
 
   const active = detail.enrollments.filter((e) => e.endedOn === null);
   const past = detail.enrollments.filter((e) => e.endedOn !== null);
@@ -291,6 +362,8 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
         <ul className="space-y-2">
           {active.map((e) => {
             const open = openTransferFor(e.id);
+            const editable = customAttributesFor(liveFields, "enrollment", e.sportKey);
+            const answers = customValueLines(allFields, e.attributes, locale, t);
             return (
               <li key={e.id} className="rounded-lg border border-separator px-4 py-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -304,6 +377,19 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                       {e.jerseyNumber !== null ? ` · #${e.jerseyNumber}` : ""} ·{" "}
                       {t("console.athletes.enrollments.since", { date: formatDate(e.startedOn) })}
                     </p>
+                    {answers.length > 0 ? (
+                      <dl
+                        aria-label={t("console.athletes.enrollments.fields")}
+                        className="type-small mt-1 flex flex-wrap gap-x-4 gap-y-0.5"
+                      >
+                        {answers.map((a) => (
+                          <div key={a.key} className="flex gap-1">
+                            <dt className="text-muted">{a.label}:</dt>
+                            <dd>{a.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
                     {open ? (
                       <p className="type-small mt-1 text-muted">
                         {t(
@@ -323,6 +409,27 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                         onPress={() => void navigate(`transfer?enrollment=${e.id}`)}
                       >
                         {t("console.athletes.enrollments.requestTransfer")}
+                      </Button>
+                    ) : null}
+                    {detail.can.enroll && editable.length > 0 ? (
+                      <Button
+                        aria-label={t("console.athletes.enrollments.editFieldsTeam", {
+                          team: e.team.name,
+                        })}
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => {
+                          setEditing({
+                            id: e.id,
+                            teamName: e.team.name,
+                            fields: editable,
+                            stored: e.attributes,
+                          });
+                          setSession((s) => s + 1);
+                          stack.setIsOpen("profile-enrollment-fields", true);
+                        }}
+                      >
+                        {t("console.athletes.enrollments.editFields")}
                       </Button>
                     ) : null}
                     {detail.can.enroll && !open ? (
@@ -369,17 +476,19 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
           <CreateFlow
             key={`enroll-${session}`}
             data={
-              teams.data
+              teams.data && !customFields.isPending
                 ? {
                     athleteId: detail.athlete.id,
                     teams: teams.data,
                     current: new Set(active.map((e) => e.teamId as string)),
+                    fields: liveFields,
                   }
                 : undefined
             }
             flow={enrollFlow}
             mode={{ kind: "stacked", id: "profile-enroll" }}
             onSubmit={async (v) => {
+              const asked = fieldsForTeam(teams.data ?? [], liveFields, v.teamId);
               await enroll.mutateAsync({
                 athleteId: detail.athlete.id,
                 teamId: v.teamId as Id<"team">,
@@ -387,8 +496,29 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                 jerseyNumber: v.jerseyNumber,
                 startedOn: (v.startedOn ?? today()) as IsoDate,
                 ageOverride: v.ageOverride || undefined,
+                ...(asked.length > 0 ? { customAttributes: customValuesFrom(asked, v) } : {}),
               });
               notify.success(t("console.athletes.enrollments.enrolled"));
+            }}
+          />
+          <CreateFlow
+            key={`fields-${session}`}
+            data={editing ? { fields: editing.fields, stored: editing.stored } : undefined}
+            flow={{
+              ...fieldsFlow,
+              title: editing
+                ? t("console.athletes.enrollments.editFieldsTeam", { team: editing.teamName })
+                : fieldsFlow.title,
+            }}
+            mode={{ kind: "stacked", id: "profile-enrollment-fields" }}
+            size="sm"
+            onSubmit={async (v) => {
+              if (!editing) return;
+              await setFields.mutateAsync({
+                enrollmentId: editing.id,
+                values: customValuesFrom(editing.fields, v),
+              });
+              notify.success(t("console.athletes.enrollments.fieldsSaved"));
             }}
           />
           <CreateFlow

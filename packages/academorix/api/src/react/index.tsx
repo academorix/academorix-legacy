@@ -389,6 +389,8 @@ export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS)
 export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
 export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
 export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
+export const useSetEnrollmentCustomAttributes = () =>
+  useWrite("setEnrollmentCustomAttributes", ATHLETE_ROOTS);
 export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
 export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
 export const useDecideTransfer = () => useWrite("decideTransfer", ATHLETE_ROOTS);

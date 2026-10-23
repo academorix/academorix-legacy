@@ -580,6 +580,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/enrollments",
     impl: (c) => (i) => wire(c.enc.people.enrollAthlete(w(i))),
   },
+  setEnrollmentCustomAttributes: {
+    service: "people",
+    endpoint: "PUT /people/enrollments/:enrollmentId/custom-attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.setEnrollmentCustomAttributes(i.enrollmentId, {
+          idempotencyKey: i.idempotencyKey,
+          values: { ...i.values },
+        }),
+      ),
+  },
   facilityDay: {
     service: "facilities",
     endpoint: "GET /facilities/day",

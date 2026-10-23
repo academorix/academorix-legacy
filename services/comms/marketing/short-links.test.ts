@@ -59,7 +59,8 @@ describe("short links", () => {
       "https://example.com/trials?utm_source=qr&utm_medium=print&utm_campaign=spring-trials",
     );
     expect(link.status).toBe("active");
-    expect(link.url.endsWith(`/public/marketing/l/${link.code}`)).toBe(true);
+    // #15: on the shared short-link origin (`<api>/go` without one in tests).
+    expect(link.url.endsWith(`/go/l/${link.code}`)).toBe(true);
 
     expect(await resolveShortCode(link.code)).toEqual({ status: "active", url: link.targetUrl });
     await resolveShortCode(link.code);

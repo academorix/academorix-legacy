@@ -181,6 +181,8 @@ async function academyOf(tenantId: string) {
   return {
     name: t.name,
     logoUrl: t.logoUrl ?? null,
+    // #16: the public logo copy is the light logo, else the dark one.
+    logoOn: !t.theme?.logo.light && t.theme?.logo.dark ? ("dark" as const) : ("light" as const),
     locale: emailLocale(t.defaultLocale),
   };
 }
@@ -193,11 +195,12 @@ async function deliver(tenantId: string, invite: FamilyInviteEntity, token: stri
     const academy = (await academyOf(tenantId)) ?? {
       name: "Academorix",
       logoUrl: null,
+      logoOn: "light" as const,
       locale: "en" as const,
     };
     const joinUrl = `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`;
     const mail = await renderEmail("family-invite", {
-      academy: { name: academy.name, logoUrl: academy.logoUrl },
+      academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
       joinUrl,
       expiresInDays: TTL_DAYS,
       locale: academy.locale,

@@ -21,3 +21,9 @@ test("a named branch without a city is reported by row; blank rows are ignored",
 test("the plan limit caps the rows", () => {
   assert.equal(branchRows(["A", "B"], ["x", "x"], 1).rows.length, 1);
 });
+
+test("the payload digest is stable and changes with the input", async () => {
+  const { payloadDigest } = await import("../src/components/onboarding/branch-rows.ts");
+  assert.equal(payloadDigest({ a: 1 }), payloadDigest({ a: 1 }));
+  assert.notEqual(payloadDigest({ a: 1 }), payloadDigest({ a: 2 }));
+});

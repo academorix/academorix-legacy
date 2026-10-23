@@ -88,6 +88,12 @@ export const SETTINGS_ROUTES: Routes = {
     endpoint: "GET /tenancy/domains",
     impl: (c) => () => wire(c.enc.tenancy.customDomains()),
   },
+  changeWorkspaceSlug: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/workspace-slug",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.changeWorkspaceSlug({ idempotencyKey: i.idempotencyKey, slug: i.slug })),
+  },
   addCustomDomain: {
     service: "tenancy",
     endpoint: "POST /tenancy/domains",

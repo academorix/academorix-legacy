@@ -229,6 +229,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/branches",
     impl: (c) => (i) => wire(c.enc.tenancy.upsertBranch(w(i))),
   },
+  applyOnboardingStructure: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/onboarding/structure",
+    impl: (c) => (i) => wire(c.enc.tenancy.applyOnboardingStructure(w(i))),
+  },
 
   // --- regions (the scope level) -------------------------------------------------------------
   adminRegions: {

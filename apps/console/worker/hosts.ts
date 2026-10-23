@@ -1,14 +1,18 @@
-// Production host map (ADR 0014 §1, row 20.37), applied by the console Worker before assets:
-//   console.academorix.com → 301 app.academorix.com (path + query kept: old links, desktop)
-//   auth.academorix.com    serves the sign-in screens only; anything else → app.
-//   app. / <slug>.         sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
-//                          branded and sign-in returns to the academy host (a hint, checked by the SPA)
-// Staging, workers.dev, localhost and custom domains are left alone (staging keeps today's hosts
-// until it has its own domain, §3; custom domains sign in by redirect, §4 — not built yet).
+// Host map (ADR 0014 §1, row 20.37), applied by the console Worker before assets, under the
+// environment's base domain (`APEX` var in wrangler.jsonc — `academorix.com` in production, the
+// staging domain once it exists, "" = no host map):
+//   console.<apex>   → 301 app.<apex> (path + query kept: old links, desktop)
+//   auth.<apex>      serves the sign-in screens only; anything else → app.
+//   app. / <slug>.   sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
+//                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
+//   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
+//   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
+// workers.dev, localhost and custom domains are left alone (custom domains sign in by redirect, §4).
 
+/** Production's base domain; the Worker reads its own from `env.APEX`. */
 export const APEX = "academorix.com";
-export const AUTH_HOST = `auth.${APEX}`;
-export const APP_HOST = `app.${APEX}`;
+export const authHost = (apex: string = APEX) => `auth.${apex}`;
+export const appHost = (apex: string = APEX) => `app.${apex}`;
 
 /** SPA routes that belong on the sign-in host. */
 export const AUTH_PATHS: ReadonlySet<string> = new Set([
@@ -28,31 +32,38 @@ export interface Redirect {
 // Files (`/assets/x.js`, `/favicon.svg`) are served on every host; only page routes move.
 const isFile = (path: string) => path.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(path);
 
-export function hostRedirect(url: URL): Redirect | null {
+export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
+  if (!apex) return null;
   const host = url.hostname.toLowerCase();
   const route = url.pathname.replace(/\/+$/, "") || "/";
-  if (host === `console.${APEX}`)
-    return { status: 301, location: `https://${APP_HOST}${url.pathname}${url.search}` };
+  const app = appHost(apex);
+  const auth = authHost(apex);
+  if (host === `console.${apex}`)
+    return { status: 301, location: `https://${app}${url.pathname}${url.search}` };
+  if (host === `go.${apex}`)
+    return route === "/app"
+      ? { status: 302, location: `https://${apex}/app${url.search}` }
+      : { status: 302, location: `https://api.${apex}/go${route === "/" ? "" : route}` };
   if (isFile(url.pathname)) return null;
-  if (host === AUTH_HOST)
+  if (host === auth)
     return AUTH_PATHS.has(route)
       ? null
-      : { status: 302, location: `https://${APP_HOST}${url.pathname}${url.search}` };
-  if (!AUTH_PATHS.has(route) || !host.endsWith(`.${APEX}`)) return null;
-  const label = host.slice(0, -(APEX.length + 1));
+      : { status: 302, location: `https://${app}${url.pathname}${url.search}` };
+  if (!AUTH_PATHS.has(route) || !host.endsWith(`.${apex}`)) return null;
+  const label = host.slice(0, -(apex.length + 1));
   if (label.includes(".")) return null;
   const q = new URLSearchParams(url.search);
-  if (host !== APP_HOST) q.set("workspace", label);
+  if (host !== app) q.set("workspace", label);
   const search = q.toString();
   return {
     status: 302,
-    location: `https://${AUTH_HOST}${url.pathname}${search ? `?${search}` : ""}`,
+    location: `https://${auth}${url.pathname}${search ? `?${search}` : ""}`,
   };
 }
 
 /** Where a sign-in on the auth host continues: the academy host it came from, else `app.`. */
-export function afterSignInOrigin(workspace: string | null): string {
-  return `https://${workspace ? `${workspace}.${APEX}` : APP_HOST}`;
+export function afterSignInOrigin(workspace: string | null, apex: string = APEX): string {
+  return `https://${workspace ? `${workspace}.${apex}` : appHost(apex)}`;
 }
 
 /**

@@ -51,9 +51,19 @@
           document.documentElement.setAttribute("data-density", p.density);
       } catch (e) {}
     </script>
+    <style>
+      /* #57: branded boot splash until React mounts (replaced inside #root), mode-aware via the pre-paint class. */
+      #boot{display:grid;min-height:100dvh;place-items:center;background:#f9fbf5;color:#090b08;font:600 14px system-ui,sans-serif}
+      html.dark #boot{background:#090b08;color:#f9fbf5}
+      #boot div{display:flex;flex-direction:column;align-items:center;gap:16px}
+      #boot i{display:block;width:160px;height:2px;overflow:hidden;border-radius:2px;background:rgba(127,127,127,.25)}
+      #boot b{display:block;width:33%;height:100%;border-radius:2px;background:currentColor;animation:bootbar 1.2s ease-in-out infinite}
+      @keyframes bootbar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+      @media (prefers-reduced-motion:reduce){#boot b{animation:none}}
+    </style>
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
-    <div id="root"></div>
+    <div id="root"><div id="boot" role="status" aria-label="Academorix"><div><span>Academorix</span><i><b></b></i></div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

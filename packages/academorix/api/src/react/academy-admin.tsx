@@ -83,6 +83,20 @@ export const useCustomDomains = (enabled = true) => {
   });
 };
 
+/** Settings → Domains: change the workspace address; the session's academy list carries the slug. */
+export const useChangeWorkspaceSlug = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { slug: string; idempotencyKey?: string }) =>
+      api.changeWorkspaceSlug({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+};
+
 export const useAddCustomDomain = () => {
   const api = useApi();
   const qc = useQueryClient();

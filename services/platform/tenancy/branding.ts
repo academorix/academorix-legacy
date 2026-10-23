@@ -39,6 +39,8 @@ export interface AcademyBranding {
   academy: { id: string; name: string; shortName: string | null };
   /** The academy logo for email (absolute URL), null = name only. */
   logoUrl: string | null;
+  /** #16: the background `logoUrl` was made for (the light slot wins when both exist). */
+  logoOn: "light" | "dark";
   /** Email band / keyline, contrast-checked; null = the Academorix night band and volt rule. */
   palette: EmailPalette | null;
   theme: TenantThemeInputWire | null;
@@ -93,6 +95,7 @@ export function resolveBranding(
     return {
       ...base,
       logoUrl: null,
+      logoOn: "light",
       palette: null,
       theme: null,
       email: { fromName: null, replyTo: null },
@@ -101,6 +104,7 @@ export function resolveBranding(
   return {
     ...base,
     logoUrl: t.logoUrl,
+    logoOn: logoSlotOf(t.theme),
     palette: academyEmailPalette(t.theme),
     theme: themeWire(t.theme),
     email: {
@@ -109,6 +113,15 @@ export function resolveBranding(
     },
     source: "academy",
   };
+}
+
+/**
+ * The slot the public `logoUrl` copy came from (theme.ts publishes the light logo, else the
+ * dark one).
+ */
+export function logoSlotOf(theme: unknown): "light" | "dark" {
+  const logo = (theme as { logo?: { light?: unknown; dark?: unknown } } | null)?.logo;
+  return !logo?.light && logo?.dark ? "dark" : "light";
 }
 
 /** Pure: `branding.*` settings entries → prefs; a missing or mistyped value keeps its default. */

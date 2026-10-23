@@ -27,6 +27,7 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
+import { browserPeers, startupSession } from "./session-check";
 import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
@@ -121,11 +122,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
-    identity
-      .session()
-      .then((s) => live && setSignedIn(s !== null))
-      // A failed check (network, 5xx) is not "signed out": `me` decides, and clears on a 401.
-      .catch(() => live && setSignedIn(true));
+    // Retries, shares the answer between tabs, and treats a failed check as "ask `me`" — never
+    // as signed out (#41).
+    void startupSession({
+      check: async () => (await identity.session()) !== null,
+      peers: browserPeers(),
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      random: Math.random,
+    }).then((v) => live && setSignedIn(v));
     return () => {
       live = false;
     };

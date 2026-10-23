@@ -181,6 +181,8 @@ Production builds require:
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
+| `VITE_CONSOLE_APEX` | `academorix.com` | Optional: base domain of workspace hosts (`<slug>.<apex>`); defaults per `VITE_APP_ENV` (staging: none until it has its own domain). Must match the Worker's `APEX` var in `wrangler.jsonc` |
+| `VITE_APP_LINK_URL` | `https://go.academorix.com/app` | Optional: the app smart link in the onboarding QR; defaults to the landing's `/app` |
 
 ## Testing
 

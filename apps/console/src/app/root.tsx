@@ -14,7 +14,7 @@ import {
 
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
-import { PageHelpProvider } from "@/components/dashboard/help";
+import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
@@ -93,31 +93,41 @@ function useLoaderBrand(): { name: string; light: string | null; dark: string | 
   const remembered = useAuthAcademy();
   const cached = useMemo(() => cachedBootstrap()?.payload.academy ?? null, []);
   if (cached) return { name: cached.name, light: cached.logo.light, dark: cached.logo.dark };
-  return remembered
-    ? { name: remembered.name, light: remembered.logoUrl, dark: remembered.logoUrl }
-    : null;
+  return remembered ? { name: remembered.name, ...remembered.logo } : null;
 }
 
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
   const brand = useLoaderBrand();
+  const welcome = new URLSearchParams(window.location.search).get("welcome") === "1";
   const light = brand?.light ?? brand?.dark;
   const dark = brand?.dark ?? brand?.light;
+  // #16: a lone logo sits on a tile of the background it was made for in the other mode.
+  const lightTile = !brand?.light && brand?.dark ? "bg-zinc-900 p-1" : "";
+  const darkTile = !brand?.dark && brand?.light ? "bg-white p-1" : "";
   return (
     <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
       <div className="flex flex-col items-center gap-4">
         {light && dark ? (
           <>
-            <img alt="" className="size-14 rounded-xl object-contain dark:hidden" src={light} />
             <img
               alt=""
-              className="hidden size-14 rounded-xl object-contain dark:block"
+              className={`size-14 rounded-xl object-contain dark:hidden ${lightTile}`}
+              src={light}
+            />
+            <img
+              alt=""
+              className={`hidden size-14 rounded-xl object-contain dark:block ${darkTile}`}
               src={dark}
             />
           </>
         ) : null}
         {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
         <Spinner aria-label={label ?? t("console.state.loading")} />
+        {welcome ? <p className="type-small text-muted">{t("boot.settingUp")}</p> : null}
+        <div className="h-0.5 w-40 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+          <div className="boot-bar h-full w-1/3 rounded-full bg-accent" />
+        </div>
       </div>
     </div>
   );
@@ -163,6 +173,7 @@ export function ConsoleGate() {
               <Suspense fallback={<PageSkeleton />}>
                 {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
                 <RouteGate>
+                  <GetStartedCard />
                   <Outlet />
                 </RouteGate>
               </Suspense>

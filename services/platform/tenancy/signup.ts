@@ -23,12 +23,13 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
-import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
+import { AccountMemberRow, TenantPlanRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
+import { slugHolder } from "./workspace-slug";
 import { activateNode, publishScope, saveNode } from "./tree";
 
 /*
@@ -77,7 +78,8 @@ export interface SlugAvailabilityWire {
 
 async function slugTaken(slug: string): Promise<boolean> {
   const orm = await getOrm();
-  return withGlobal(orm, async (em) => !!(await em.findOne(TenantRow, { slug })));
+  // An old address still redirecting (workspace-slug.ts) is taken too.
+  return withGlobal(orm, async (em) => !!(await slugHolder(em, slug)));
 }
 
 async function suggestion(slug: string): Promise<string | null> {

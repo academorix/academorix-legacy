@@ -616,6 +616,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
+  "structure.onboarding_applied": a("Onboarding structure applied", "structure", "scope", "create"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),

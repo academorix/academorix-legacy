@@ -76,6 +76,15 @@ describe("subscription billing", () => {
       canManage: true,
       subscription: null,
       invoices: [],
+      aiTopUps: {
+        remaining: 0,
+        nextExpiresAt: null,
+        packs: [
+          { id: "ai_100", credits: 100, price: { amountMinor: 5_900, currency: "AED" } },
+          { id: "ai_500", credits: 500, price: { amountMinor: 24_900, currency: "AED" } },
+          { id: "ai_2000", credits: 2_000, price: { amountMinor: 89_900, currency: "AED" } },
+        ],
+      },
     });
     expect((await tenancy.academyBilling({ authData: A.coach })).canManage).toBe(false);
     await expect(

@@ -352,6 +352,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/portal",
     impl: (c) => (input) => wire(c.enc.tenancy.billingPortal({ returnUrl: input.returnUrl })),
   },
+  buyAiTopUp: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/ai-top-up",
+    impl: (c) => (input) => wire(c.enc.tenancy.buyAiTopUp({ ...input })),
+  },
   // --- access grants (services/platform/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",

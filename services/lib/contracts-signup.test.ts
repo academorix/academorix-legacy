@@ -1,6 +1,7 @@
 import type {
   AcademyBillingView,
   AcademyPlanView,
+  BuyAiTopUpResult,
   CreatedAcademy,
   RegisterAccountResult,
   SignupOutboxEntry,
@@ -10,6 +11,7 @@ import type {
 import { describe, expect, it } from "vitest";
 
 import type { RegisterAccountResponse, SignupOutboxResponse } from "../platform/identity/signup";
+import type { BuyTopUpResponse } from "../platform/tenancy/ai-top-ups";
 import type { AcademyBillingWire, SubscribeResponse } from "../platform/tenancy/billing";
 import type { AcademyPlanWire } from "../platform/tenancy/plans";
 import type { CreatedAcademyWire, SlugAvailabilityWire } from "../platform/tenancy/signup";
@@ -42,6 +44,7 @@ describe("sign-up wire types cover the client contract", () => {
       fits<Fits<AcademyPlanView, AcademyPlanWire>>(true),
       fits<Fits<AcademyBillingView, AcademyBillingWire>>(true),
       fits<Fits<SubscribeAcademyPlanResult, SubscribeResponse>>(true),
-    ]).toHaveLength(7);
+      fits<Fits<BuyAiTopUpResult, BuyTopUpResponse>>(true),
+    ]).toHaveLength(8);
   });
 });

@@ -28341,6 +28341,11 @@ export namespace tenancy {
          * Newest first; only for `settings.billing.manage`.
          */
         invoices: BillingInvoiceWire[]
+
+        /**
+         * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
+         */
+        aiTopUps: AiTopUpsWire
     }
 
     export interface AcademyPlanWire {
@@ -28478,6 +28483,32 @@ export namespace tenancy {
         maxAge: number
     }
 
+    export interface AiTopUpPackOffer {
+        id: string
+        credits: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface AiTopUpsWire {
+        /**
+         * Purchased credits not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent credits expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs sold in the academy's billing currency ([] where none is priced).
+         */
+        packs: AiTopUpPackOffer[]
+    }
+
     export interface ArchiveResultWire {
         archived: string[]
         failed: {
@@ -28555,6 +28586,27 @@ export namespace tenancy {
             lat: number
             lng: number
         } | null
+    }
+
+    export interface BuyTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the credits arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the credits were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        aiTopUps: AiTopUpsWire
     }
 
     export interface ChoosePlanRequest {
@@ -29465,6 +29517,7 @@ export namespace tenancy {
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
@@ -30058,6 +30111,27 @@ export namespace tenancy {
             return await resp.json() as {
     entities: contracts.BusinessEntityWire[]
 }
+        }
+
+        /**
+         * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout).
+         */
+        public async buyAiTopUp(params: BuyTopUpRequest): Promise<BuyTopUpResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelUrl:  params.cancelUrl,
+                pack:       params.pack,
+                successUrl: params.successUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/ai-top-up`, JSON.stringify(body), {headers})
+            return await resp.json() as BuyTopUpResponse
         }
 
         public async cancelClosing(params: {

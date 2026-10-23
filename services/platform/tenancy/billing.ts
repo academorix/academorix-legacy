@@ -1,5 +1,6 @@
 import {
   ACADEMY_PLANS,
+  isAiTopUpPack,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
@@ -23,6 +24,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { systemAuditMessage } from "../../lib/system-audit";
+import { aiTopUpsView, grantTopUp, topUpAudit, type AiTopUpsWire } from "./ai-top-ups";
 import { recordAudit } from "./audit-publish";
 import { applyCountryGuard } from "./country-guard";
 import {
@@ -36,6 +38,7 @@ import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
 import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
 /*
@@ -94,6 +97,8 @@ export interface AcademyBillingWire {
   subscription: SubscriptionWire | null;
   /** Newest first; only for `settings.billing.manage`. */
   invoices: BillingInvoiceWire[];
+  /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
+  aiTopUps: AiTopUpsWire;
 }
 
 function subscriptionWire(r: Row | null): SubscriptionWire | null {
@@ -118,20 +123,6 @@ function provider(): BillingProvider {
   return p;
 }
 
-/** Only our own app origins (https, or http on localhost) — never an open redirect. */
-function checkUrl(u: string, field: string): string {
-  let url: URL;
-  try {
-    url = new URL(u);
-  } catch {
-    throw APIError.invalidArgument(`${field} must be an absolute URL`);
-  }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
-    throw APIError.invalidArgument(`${field} must be https`);
-  return url.toString();
-}
-
 const rootPath = (paths: readonly string[]) =>
   [...paths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "root";
 
@@ -143,7 +134,10 @@ export const academyBilling = api(
       const a = tenantCaller();
       const canManage = can(a, "settings.billing.manage", null);
       const p = billingProvider();
-      const row = await withTenant(await getOrm(), a, subscriptionRow);
+      const { row, aiTopUps } = await withTenant(await getOrm(), a, async (em) => ({
+        row: await subscriptionRow(em),
+        aiTopUps: await aiTopUpsView(em),
+      }));
       let invoices: BillingInvoiceWire[] = [];
       if (canManage && p && row) {
         try {
@@ -164,7 +158,13 @@ export const academyBilling = api(
           });
         }
       }
-      return { configured: !!p, canManage, subscription: subscriptionWire(row), invoices };
+      return {
+        configured: !!p,
+        canManage,
+        subscription: subscriptionWire(row),
+        invoices,
+        aiTopUps,
+      };
     }),
 );
 
@@ -374,9 +374,10 @@ export const subscribeAcademyPlan = api(
 
 async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<SubscribeResponse> {
   const orm = await getOrm();
-  const { row, plan } = await withTenant(orm, a, async (em) => ({
+  const { row, plan, aiTopUps } = await withTenant(orm, a, async (em) => ({
     row: await subscriptionRow(em),
     plan: await planView(em),
+    aiTopUps: await aiTopUpsView(em),
   }));
   return {
     checkoutUrl,
@@ -385,6 +386,7 @@ async function billingAndPlan(a: AuthData, checkoutUrl: string | null): Promise<
       canManage: true,
       subscription: subscriptionWire(row),
       invoices: [],
+      aiTopUps,
     },
     plan,
   };
@@ -426,6 +428,10 @@ interface BillingObject {
   cancel_at_period_end?: boolean;
   current_period_end?: number | null;
   trial_end?: number | null;
+  /** On a checkout.session: whether it was paid, and the total charged (minor units). */
+  payment_status?: string | null;
+  amount_total?: number | null;
+  currency?: string | null;
   /** On a payment_method event: the attached card. */
   card?: { country?: string | null } | null;
   items?: { data?: { id: string; current_period_end?: number | null }[] };
@@ -474,6 +480,14 @@ export async function handleBillingWebhook(
   }
   const obj = event.data?.object;
   if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  if (
+    (event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded") &&
+    obj.object === "checkout.session" &&
+    obj.metadata?.kind === "ai_top_up"
+  )
+    // A one-off payment: no subscription to re-check (the guard runs on the subscription's events).
+    return { status: 200, outcome: await applyTopUpSession(obj) };
   const guardOnly = COUNTRY_GUARD_EVENTS.has(event.type);
   if (guardOnly) {
     // checkout.session.completed / payment_method.attached / customer.updated (default card):
@@ -573,6 +587,37 @@ export async function handleBillingWebhook(
     await auditRecorded.publish(systemAuditMessage(tenantId, "Stripe billing", input));
   }
   return { status: 200, outcome: res.outcome };
+}
+
+/**
+ * Grant the AI top-up pack a paid Checkout Session bought (row 20.32). The tenant comes from our
+ * metadata and must own the session's customer; the credits come from the catalogue, never from
+ * the event. Granting twice is a no-op (`source_ref` unique).
+ */
+async function applyTopUpSession(
+  obj: BillingObject,
+): Promise<"applied" | "ignored" | "unknown_tenant"> {
+  const tenantId = tenantOf(obj);
+  if (!tenantId) return "unknown_tenant";
+  const pack = obj.metadata?.pack;
+  if (obj.payment_status !== "paid" || !isAiTopUpPack(pack) || !obj.currency) return "ignored";
+  const purchasedBy = obj.metadata?.purchased_by ?? null;
+  const g = { pack, sourceRef: obj.id, amountMinor: obj.amount_total ?? 0, currency: obj.currency };
+  const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const row = await subscriptionRow(em);
+    if (!row || !obj.customer || row.customer_ref !== obj.customer) return null;
+    if (!(await grantTopUp(em, { ...g, purchasedBy }))) return null;
+    const r = await em.execute<{ path: string }[]>(
+      `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r[0]?.path ?? "root";
+  });
+  if (root === null) return "ignored";
+  await auditRecorded.publish(
+    systemAuditMessage(tenantId, "Stripe billing", topUpAudit(tenantId, root, g)),
+  );
+  return "applied";
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {

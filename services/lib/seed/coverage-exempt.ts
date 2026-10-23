@@ -25,6 +25,8 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "written only after a real WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
   "tenancy.sample_records":
     "the sample-data registry of a new academy; a demo row would make purgeSample delete demo records",
+  "tenancy.ai_credit_top_ups":
+    "an AI top-up pack paid through platform Stripe Checkout; Elite's plan is sales-arranged with no checkout",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
 };

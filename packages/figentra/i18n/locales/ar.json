@@ -570,6 +570,8 @@
   "console.assistant.aiLabel": "مسودات ذكاء اصطناعي · راجِعها قبل الاستخدام",
   "console.assistant.avatar": "مساعد Academorix",
   "console.assistant.close": "إغلاق المساعد",
+  "console.assistant.widen": "توسيع المساعد",
+  "console.assistant.narrow": "تضييق المساعد",
   "console.assistant.context": "بخصوص",
   "console.assistant.contextLabel": "{kind} · {label}",
   "console.assistant.copied": "تم النسخ",

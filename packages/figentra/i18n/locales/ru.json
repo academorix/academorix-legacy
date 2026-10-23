@@ -570,6 +570,8 @@
   "console.assistant.aiLabel": "Черновики ИИ · проверьте перед использованием",
   "console.assistant.avatar": "Ассистент Academorix",
   "console.assistant.close": "Закрыть ассистента",
+  "console.assistant.widen": "Расширить ассистента",
+  "console.assistant.narrow": "Сузить ассистента",
   "console.assistant.context": "О чём",
   "console.assistant.contextLabel": "{kind} · {label}",
   "console.assistant.copied": "Скопировано",

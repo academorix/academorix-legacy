@@ -3,15 +3,7 @@ import type { Answers } from "@academorix/api";
 import { useJourney, type UseJourney } from "@academorix/api/react";
 import { stepWriteKey, type JourneyId, type StepId } from "@academorix/domain";
 import { Spinner } from "@heroui/react";
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
@@ -63,15 +55,15 @@ export function JourneyRunner({
   docTitle,
   steps,
   celebrate,
-  frameStyle,
+  headerChip,
   assist,
 }: {
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
   celebrate: (j: UseJourney) => ReactNode;
-  /** Draft theme variables for the whole frame (the branding step's live preview). */
-  frameStyle?: CSSProperties;
+  /** A small chip beside the Academorix wordmark (the academy being set up). */
+  headerChip?: ReactNode;
   /**
    * Optional helper beside the step (the AI guide, row 20.20). `apply` merges accepted answers
    * into the draft and remounts the step so its form shows them.
@@ -192,7 +184,7 @@ export function JourneyRunner({
 
   return (
     <WizardNavProvider value={nav}>
-      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)} style={frameStyle}>
+      <WizardFrame docTitle={docTitle} nav={nav} stepKey={String(view.step)} chip={headerChip}>
         {ctx && def ? (
           <>
             {assist?.(def.id, (patch) => {

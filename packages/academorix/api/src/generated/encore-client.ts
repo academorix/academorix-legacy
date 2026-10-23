@@ -14637,6 +14637,7 @@ export namespace marketing {
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
+            this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
@@ -15096,6 +15097,14 @@ export namespace marketing {
          */
         public async resolveShortLink(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/public/marketing/l/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * `GET /go/l/:code` — the same resolver on the shared short-link origin (#15); the old
+         * `/public/marketing/l/` address keeps working for QR codes already printed.
+         */
+        public async resolveShortLinkGo(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/go/l/${encodeURIComponent(code)}`, body, options)
         }
 
         /**
@@ -29348,6 +29357,13 @@ export namespace tenancy {
         amountMinor: number
     }
 
+    export interface OnboardingStructureResult {
+        branchScopeIds: string[]
+        seasonId: string
+        teamsCreated: number
+        teamsSkipped: number
+    }
+
     export interface OpsResetRequest {
         /**
          * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
@@ -29900,6 +29916,19 @@ export namespace tenancy {
         teamId: string
     }
 
+    export interface WorkspaceSlugWire {
+        slug: string
+        /**
+         * The address it replaced; null when nothing changed.
+         */
+        previousSlug: string | null
+
+        /**
+         * Until when the previous address redirects (ISO), or null.
+         */
+        redirectsUntil: string | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -29919,6 +29948,7 @@ export namespace tenancy {
             this.adminStaff = this.adminStaff.bind(this)
             this.adminStructure = this.adminStructure.bind(this)
             this.adminTeams = this.adminTeams.bind(this)
+            this.applyOnboardingStructure = this.applyOnboardingStructure.bind(this)
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
             this.assignStaff = this.assignStaff.bind(this)
@@ -29926,6 +29956,7 @@ export namespace tenancy {
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
@@ -30418,6 +30449,59 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/onboarding/structure` — the wizard's Structure step (feedback #12, #29): the
+         * branches, the school year and the template teams in one request, instead of one round trip
+         * (and one auth check) per record. Everything is validated before the first write, so a bad
+         * row (a missing city) refuses the whole step and nothing is half-created; the writes then run
+         * in-process in order, each with a key derived from this request's, and a retry of the same
+         * request returns the first answer. Records that already exist are reused (branch by scope id,
+         * a live season, a team by name). The first branch gets the teams.
+         */
+        public async applyOnboardingStructure(params: {
+    idempotencyKey: string
+    organizationScopeId: string
+    regionId: string
+    sports: string[]
+    branches: {
+        scopeId?: string
+        name: string
+        city: string
+    }[]
+    season: {
+        name: string
+        startsOn: string
+        endsOn: string
+        ageCutoff: string
+    }
+    teams: {
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+        capacity: number
+    }[]
+}): Promise<OnboardingStructureResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branches:            params.branches,
+                organizationScopeId: params.organizationScopeId,
+                regionId:            params.regionId,
+                season:              params.season,
+                sports:              params.sports,
+                teams:               params.teams,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/onboarding/structure`, JSON.stringify(body), {headers})
+            return await resp.json() as OnboardingStructureResult
+        }
+
+        /**
          * `PUT /tenancy/regions/:regionId/archive` — refused while it still holds active branches.
          */
         public async archiveRegion(regionId: string, params: {
@@ -30531,6 +30615,25 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close/cancel`, undefined, {headers})
             return await resp.json() as ClosureWire
+        }
+
+        public async changeWorkspaceSlug(params: {
+    idempotencyKey: string
+    slug: string
+}): Promise<WorkspaceSlugWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                slug: params.slug,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/workspace-slug`, JSON.stringify(body), {headers})
+            return await resp.json() as WorkspaceSlugWire
         }
 
         /**

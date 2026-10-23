@@ -138,11 +138,20 @@ export interface AthleteDataExport {
   timeline: readonly Record<string, unknown>[];
 }
 
+/** A changed workspace address (Settings → Domains); the old one redirects until `redirectsUntil`. */
+export interface WorkspaceSlugChange {
+  slug: string;
+  previousSlug: string | null;
+  redirectsUntil: string | null;
+}
+
 export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
   createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
   customDomains(): Promise<CustomDomainList>;
+  /** `settings.tenant.edit`: move the academy to a new workspace address. */
+  changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   addCustomDomain(
     input: Idempotent & { hostname: string; purpose?: CustomDomainPurpose },
   ): Promise<CustomDomainView>;

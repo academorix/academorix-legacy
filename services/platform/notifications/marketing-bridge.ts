@@ -174,7 +174,7 @@ export async function testOne(
     const c = await emailRecipient(tenantId, userId, academy);
     if (!c) return { channel, status: "skipped", note: "No email address on your account here" };
     const mail = await renderEmail("marketing-campaign", {
-      academy: { name: academy.name, logoUrl: academy.logoUrl },
+      academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
       locale: m.locale,
       subject,
       body: m.body,

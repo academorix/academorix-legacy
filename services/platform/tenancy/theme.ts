@@ -21,6 +21,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
+import { brandColorOf } from "./brand-color";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { tenantUpdated } from "./events";
@@ -213,6 +214,8 @@ export const saveTenantTheme = api(
             const t = await tenantById(em, a.tenantID);
             const prev = storedTheme(t.theme);
             t.theme = input ? { version: 1, ...input } : null;
+            // #18: the theme is the brand colour's source; keep the legacy column in step.
+            if (input?.primary) t.brandColor = brandColorOf(t);
             // The legacy column now carries the logo's public address: emails and the
             // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
             t.logoUrl = logoUrl;

@@ -1,6 +1,6 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 
-import { afterSignInOrigin, AUTH_HOST } from "../../worker/hosts";
+import { afterSignInOrigin, authHost } from "../../worker/hosts";
 
 /*
  * Workspace hint from the URL: `<slug>.<apex>`, `?workspace=<slug>` in dev, or a verified
@@ -35,6 +35,20 @@ export const CONSOLE_APEX: string = (
 export const workspaceHost = (slug: string): string | null =>
   CONSOLE_APEX ? `${slug}.${CONSOLE_APEX}` : null;
 
+/**
+ * The address an academy is reached at, from sign-up on: its workspace host where this
+ * environment has one, else this console with `?workspace=<slug>` (staging until it has its own
+ * domain, ADR 0014 §3). `label` drops the scheme for display.
+ */
+export function workspaceAddress(
+  slug: string,
+  origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  apex: string = CONSOLE_APEX,
+): { url: string; label: string } {
+  const url = apex ? `https://${slug}.${apex}` : `${origin}/?workspace=${slug}`;
+  return { url, label: url.replace(/^https?:\/\//, "") };
+}
+
 /** Same rules as sign-up: format plus the reserved list (`www`, `app`, `auth`, `ops` …). */
 export function isWorkspaceSlug(s: string): boolean {
   return workspaceSlugProblem(s) === null;
@@ -49,17 +63,22 @@ const PLATFORM_SUFFIXES = [
   "localhost",
 ];
 
+/** The workspace slug named by the host itself (`kouta.<apex>`), or null. */
+export function workspaceFromHost(host: string, apex: string = CONSOLE_APEX): string | null {
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+  if (!apex || !h.endsWith(`.${apex}`)) return null;
+  const label = h.slice(0, -(apex.length + 1));
+  return !label.includes(".") && isWorkspaceSlug(label) ? label : null;
+}
+
 /** The workspace slug hinted by `host` / `search`, or null. */
 export function workspaceFromLocation(
   host: string,
   search: string,
   apex: string = CONSOLE_APEX,
 ): string | null {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (apex && h.endsWith(`.${apex}`)) {
-    const label = h.slice(0, -(apex.length + 1));
-    if (!label.includes(".") && isWorkspaceSlug(label)) return label;
-  }
+  const fromHost = workspaceFromHost(host, apex);
+  if (fromHost) return fromHost;
   const q = new URLSearchParams(search).get("workspace")?.trim().toLowerCase();
   return q && isWorkspaceSlug(q) ? q : null;
 }
@@ -68,7 +87,8 @@ export function workspaceFromLocation(
 export function customDomainFromLocation(host: string): string | null {
   const h = host.toLowerCase().replace(/:\d+$/, "");
   if (!h.includes(".") || /^[\d.]+$/.test(h) || h.startsWith("[")) return null;
-  if (PLATFORM_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
+  if ([...PLATFORM_SUFFIXES, CONSOLE_APEX].some((s) => s && (h === s || h.endsWith(`.${s}`))))
+    return null;
   return h;
 }
 
@@ -83,9 +103,13 @@ export function currentWorkspaceHint(): string | null {
  * the person came from (`?workspace=`, already a validated slug) or `app.`; elsewhere null —
  * stay on this host. `next` is a same-origin path (`safeNext`).
  */
-export function afterSignInUrl(next: string, host = currentHost()): string | null {
-  if (host !== AUTH_HOST) return null;
-  return `${afterSignInOrigin(currentWorkspaceHint())}${next}`;
+export function afterSignInUrl(
+  next: string,
+  host = currentHost(),
+  apex: string = CONSOLE_APEX,
+): string | null {
+  if (!apex || host !== authHost(apex)) return null;
+  return `${afterSignInOrigin(currentWorkspaceHint(), apex)}${next}`;
 }
 
 const currentHost = () =>

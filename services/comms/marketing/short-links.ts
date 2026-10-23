@@ -8,11 +8,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { MaxLen, MinLen } from "encore.dev/validate";
 
 import { requirePermission } from "../../lib/authz";
-import { envConfig } from "../../lib/env-config";
+import { envConfig, shortLinkUrl } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
@@ -43,11 +44,8 @@ const manage = (a: Caller) => requirePermission(a, "marketing.manage", null);
 /** Per scanning IP: generous for a poster in a busy reception, tight enough to stop inflation. */
 const SCAN_LIMIT = { bucket: "short-link-scan-ip", max: 60, windowMs: 60_000 };
 
-const RESOLVE_PATH = "/public/marketing/l";
-
-// shortcut: links point at the API host; switch to `https://go.academorix.com/<code>` once the
-// go. Worker (ADR-0014) proxies to this endpoint.
-const publicUrl = (code: string) => `${envConfig().apiBaseUrl}${RESOLVE_PATH}/${code}`;
+/** #15: on the one short-link origin, next to the notification links (`/go/l/:code` below). */
+const publicUrl = (code: string) => shortLinkUrl(envConfig(), `l/${code}`);
 
 export interface ShortLinkWire {
   id: string;
@@ -333,25 +331,36 @@ const GONE_BODY = "This link is no longer available.";
  */
 export const resolveShortLink = api.raw(
   { expose: true, auth: false, method: "GET", path: "/public/marketing/l/:code" },
-  async (req, res) => {
-    const code = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("Referrer-Policy", "no-referrer");
-    try {
-      await hitIp(sendLimits, SCAN_LIMIT);
-    } catch {
-      res.writeHead(429, { "Content-Type": "text/plain; charset=utf-8" }).end("Too many requests.");
-      return;
-    }
-    const r = await resolveShortCode(code);
-    if (r.status === "active") {
-      res.writeHead(302, { Location: r.url }).end();
-      return;
-    }
-    res
-      .writeHead(r.status === "not_found" ? 404 : 410, {
-        "Content-Type": "text/plain; charset=utf-8",
-      })
-      .end(GONE_BODY);
-  },
+  (req, res) => serveShortLink(req, res),
 );
+
+/**
+ * `GET /go/l/:code` — the same resolver on the shared short-link origin (#15); the old
+ * `/public/marketing/l/` address keeps working for QR codes already printed.
+ */
+export const resolveShortLinkGo = api.raw(
+  { expose: true, auth: false, method: "GET", path: "/go/l/:code" },
+  (req, res) => serveShortLink(req, res),
+);
+
+async function serveShortLink(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const code = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  try {
+    await hitIp(sendLimits, SCAN_LIMIT);
+  } catch {
+    res.writeHead(429, { "Content-Type": "text/plain; charset=utf-8" }).end("Too many requests.");
+    return;
+  }
+  const r = await resolveShortCode(code);
+  if (r.status === "active") {
+    res.writeHead(302, { Location: r.url }).end();
+    return;
+  }
+  res
+    .writeHead(r.status === "not_found" ? 404 : 410, {
+      "Content-Type": "text/plain; charset=utf-8",
+    })
+    .end(GONE_BODY);
+}

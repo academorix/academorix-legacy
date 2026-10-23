@@ -3,6 +3,7 @@
  * Related, plus "Ask the assistant") and FieldHelp (ⓘ beside a field label → popover with
  * an optional "Learn more" into the drawer). Content: `help.*` keys in packages/figentra/i18n.
  */
+export { GetStartedCard } from "./get-started-card";
 export { FieldHelp, WithFieldHelp } from "./field-help";
 export {
   PageHelpButton,

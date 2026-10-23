@@ -3,10 +3,12 @@
 // nothing about a child, amount or document can reach og:*. Everything else keeps index.html's
 // noindex + generic card. Before that it applies the production host map and adds the security
 // headers (hosts.ts, ADR 0014 §1 / §9).
-import { hostRedirect, SECURITY_HEADERS } from "./hosts";
+import { APEX, hostRedirect, SECURITY_HEADERS } from "./hosts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
+  /** This environment's base domain (wrangler.jsonc `vars`); "" = no host map. */
+  APEX?: string;
 }
 
 export interface PublicMeta {
@@ -57,7 +59,7 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    const moved = hostRedirect(url);
+    const moved = hostRedirect(url, (env.APEX ?? APEX).toLowerCase());
     if (moved) return secured(Response.redirect(moved.location, moved.status));
     return secured(await page(req, env, url));
   },

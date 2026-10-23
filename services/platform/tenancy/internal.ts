@@ -10,6 +10,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
@@ -18,6 +19,7 @@ import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
+import { tenantOfOldSlug } from "./workspace-slug";
 
 /*
  * Internal endpoints (expose: false): callable only from other services in this app.
@@ -100,7 +102,7 @@ export const tenantSummaries = api(
             name: t.name,
             slug: t.slug,
             logoUrl: t.logoUrl ?? null,
-            brandColor: t.brandColor,
+            brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
@@ -167,12 +169,14 @@ export const academyProfile = api(
           : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
-      const t = await withGlobal(orm, (em) =>
-        em.findOne(
-          TenantRow,
-          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
-        ),
-      );
+      const t = await withGlobal(orm, async (em) => {
+        if (!slug) return em.findOne(TenantRow, { id: tenantId as never, status: "active" });
+        const bySlug = await em.findOne(TenantRow, { slug, status: "active" });
+        if (bySlug || site) return bySlug;
+        // A changed address keeps resolving for 90 days; the answer carries the new slug.
+        const moved = await tenantOfOldSlug(em, slug);
+        return moved ? em.findOne(TenantRow, { id: moved as never, status: "active" }) : null;
+      });
       if (!t) return { academy: null };
       return {
         academy: {
@@ -180,7 +184,7 @@ export const academyProfile = api(
           slug: t.slug,
           name: t.name,
           logoUrl: t.logoUrl ?? null,
-          brandColor: t.brandColor,
+          brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,

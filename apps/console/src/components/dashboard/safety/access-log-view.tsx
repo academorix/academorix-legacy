@@ -3,6 +3,7 @@ import { useAdminAccessLog } from "@academorix/api/react";
 import { ACCESS_RESOURCE_LABELS, type AccessResource, type Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
 
+import { ResourceKpis } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -130,11 +131,42 @@ export function AccessLogView() {
         status="live"
         title={t("console.care.safety.accessLog.title")}
       />
+      {/* Figures over the same (filtered) entries the table shows. */}
+      <ResourceKpis
+        items={[
+          {
+            id: "entries",
+            label: t("console.care.safety.accessLog.kpi.entries"),
+            value: (r) => r.length,
+          },
+          {
+            id: "staff",
+            label: t("console.care.safety.accessLog.kpi.staff"),
+            value: (r) => new Set(r.map((x) => x.actorUserId)).size,
+          },
+          {
+            id: "athletes",
+            label: t("console.care.safety.accessLog.kpi.athletes"),
+            value: (r) => new Set(r.map((x) => x.athleteId)).size,
+          },
+          {
+            id: "exports",
+            label: t("console.care.safety.accessLog.kpi.exports"),
+            warn: "warning",
+            value: (r) => r.filter((x) => x.action === "export").length,
+          },
+        ]}
+        label={t("console.care.safety.accessLog.kpi.label")}
+        rows={list.data ?? null}
+      />
       <ResourceTable
         ariaLabel={t("console.care.safety.accessLog.title")}
         columns={cols}
         csvFilename="access-log"
-        empty={{ title: t("console.care.safety.accessLog.empty") }}
+        empty={{
+          title: t("console.care.safety.accessLog.empty"),
+          description: t("console.care.safety.accessLog.emptyWhy"),
+        }}
         filters={[
           {
             id: "athlete",

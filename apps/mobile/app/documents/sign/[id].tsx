@@ -18,6 +18,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { useToast } from "@/lib/toast";
 import { SignaturePad } from "@/components/care/signature-pad";
+import { TemplateText } from "@/components/care/template-text";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill } from "@/components/ui/pill";
@@ -80,7 +81,7 @@ export default function SignForm() {
                   })}
                 </Text>
               </Card>
-              <Text className="font-body text-base text-foreground">{doc.text}</Text>
+              <TemplateText text={doc.text} />
             </ScrollView>
           );
         const problem = doc.signerName
@@ -142,7 +143,7 @@ export default function SignForm() {
                 </Text>
               </View>
               <Card>
-                <Text className="font-body text-base leading-6 text-foreground">{doc.text}</Text>
+                <TemplateText text={doc.text} />
               </Card>
               {doc.signBlocked ? (
                 <Text className="px-1 font-body-semibold text-sm text-danger">

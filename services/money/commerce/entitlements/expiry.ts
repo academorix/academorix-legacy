@@ -1,8 +1,15 @@
-import { entitlementKeys, unitMoves } from "@academorix/domain";
+import {
+  addDaysIso,
+  addMonthsIso,
+  carryoverGrant,
+  entitlementKeys,
+  unitMoves,
+} from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 
 import { tenantRoot, type Tx } from "../op";
 import { lockAthleteUnits, postUnits } from "./consumption";
+import { grantUnits } from "./units";
 
 /*
  * Spec 058 E.18 — unit lots past their last day (`expires_on`, inclusive) expire, and families
@@ -19,6 +26,12 @@ import { lockAthleteUnits, postUnits } from "./consumption";
  *       table if the cron proves unreliable.
  *       Allowance lots are left out: they end with every billing cycle by design.
  *
+ *   carryover (E.38): an allowance lot ending with units left, on a membership that renews into
+ *       the next cycle (active / past_due, not cancelling, next bill = the day after the lot),
+ *       carries up to its plan version's `carryoverMax` into a `carryover` lot expiring at the
+ *       next cycle's end (`carryover:<membership>:<nextStart>`, granted once). The carried units
+ *       leave the old lot as the `expire` txn `carryover:<grant>`; the rest expire as usual.
+ *
  * INTEGRATION(spec 058 E.17): a paid pack's expired units become deferred_breakage on the money
  * ledger once deferred revenue lands; this slice moves units only.
  */
@@ -28,6 +41,68 @@ const AVAILABLE = `(SELECT COALESCE(SUM(e.units), 0)::int FROM entitlement_entri
    WHERE e.tenant_id = ${TENANT} AND e.grant_id = g.id AND e.bucket = 'available')`;
 
 export const UNIT_EXPIRY_NOTICE_DAYS = [7, 1] as const;
+
+// The cycle lengths the renewal cron uses (internal.ts PERIOD_MONTHS).
+const CYCLE_MONTHS: Record<string, number> = { monthly: 1, termly: 4, annual: 12 };
+
+/** E.38: carry up to the plan's cap of an ending allowance lot into the next cycle; units carried. */
+async function carryOver(tx: Tx, grantId: string, units: number): Promise<number> {
+  const [row] = await tx.em.execute<
+    {
+      athlete_id: string;
+      payer_user_id: string;
+      membership_id: string;
+      next_start: string;
+      cadence: string;
+      cap: number;
+      price_version_id: string;
+      eligibility: Record<string, unknown>;
+    }[]
+  >(
+    `SELECT g.athlete_id::text AS athlete_id, g.payer_user_id::text AS payer_user_id,
+            g.membership_id::text AS membership_id, (g.cycle_end + 1)::text AS next_start,
+            m.cadence, g.price_version_id::text AS price_version_id, g.eligibility,
+            CASE WHEN jsonb_typeof(pv.terms->'carryoverMax') = 'number'
+                 THEN (pv.terms->>'carryoverMax')::int ELSE 0 END AS cap
+       FROM entitlement_grants g
+       JOIN price_versions pv ON pv.id = g.price_version_id
+       JOIN memberships m ON m.tenant_id = g.tenant_id AND m.id = g.membership_id
+      WHERE g.tenant_id = ${TENANT} AND g.id = ? AND g.source = 'allowance'
+        AND g.cycle_end IS NOT NULL AND m.status IN ('active', 'past_due')
+        AND NOT m.cancel_at_period_end AND m.next_bill_on = g.cycle_end + 1`,
+    [grantId],
+  );
+  const months = row ? CYCLE_MONTHS[row.cadence] : undefined;
+  if (!row || !months) return 0;
+  const c = carryoverGrant({
+    unusedUnits: units,
+    carryoverMax: row.cap,
+    membershipId: row.membership_id,
+    nextPeriodStart: row.next_start,
+    nextPeriodEnd: addDaysIso(addMonthsIso(row.next_start, months), -1),
+  });
+  if (!c) return 0;
+  const granted = await grantUnits(tx, {
+    key: c.key,
+    source: c.source,
+    athleteUuid: row.athlete_id,
+    payerUuid: row.payer_user_id,
+    units: c.units,
+    validFrom: row.next_start,
+    expiresOn: c.expiresOn,
+    membershipUuid: row.membership_id,
+    priceVersionId: row.price_version_id,
+    eligibility: row.eligibility,
+  });
+  // Already carried (a unit released after the first run): what is left now simply expires.
+  if (!granted.created) return 0;
+  await postUnits(
+    tx,
+    { kind: "expire", key: `carryover:${grantId}`, athleteId: row.athlete_id },
+    unitMoves.expire(grantId, c.units),
+  );
+  return c.units;
+}
 
 /** Expire the available units of every lot whose last day is before `tx.today`. */
 export async function expireUnits(tx: Tx): Promise<number> {
@@ -47,22 +122,34 @@ export async function expireUnits(tx: Tx): Promise<number> {
       [lot.id],
     );
     if (units <= 0) continue;
+    const target = {
+      type: "session_units",
+      id: toPublicId("entitlementGrant", lot.id),
+      athleteId: toPublicId("athlete", lot.athlete_id),
+    };
+    const carried = await carryOver(tx, lot.id, units);
+    if (carried > 0)
+      await tx.audit({
+        action: "session_units.carried_over",
+        scopePath: root,
+        target,
+        changes: [{ field: "carriedUnits", after: carried, class: "public" }],
+        dedupeKey: `session_units.carried_over:${lot.id}`,
+      });
+    const left = units - carried;
+    if (left <= 0) continue;
     const posted = await postUnits(
       tx,
       { kind: "expire", key: entitlementKeys.expire(lot.id, tx.today), athleteId: lot.athlete_id },
-      unitMoves.expire(lot.id, units),
+      unitMoves.expire(lot.id, left),
     );
     if (!posted.fresh) continue;
-    expired += units;
+    expired += left;
     await tx.audit({
       action: "session_units.expired",
       scopePath: root,
-      target: {
-        type: "session_units",
-        id: toPublicId("entitlementGrant", lot.id),
-        athleteId: toPublicId("athlete", lot.athlete_id),
-      },
-      changes: [{ field: "expiredUnits", after: units, class: "public" }],
+      target,
+      changes: [{ field: "expiredUnits", after: left, class: "public" }],
       dedupeKey: `session_units.expired:${lot.id}:${tx.today}`,
     });
   }

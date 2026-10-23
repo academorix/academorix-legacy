@@ -36,7 +36,7 @@ import {
   CONSOLE_APEX,
   currentCustomDomainHint,
   currentWorkspaceHint,
-  workspaceAddress,
+  movedWorkspaceUrl,
   workspaceFromHost,
 } from "@/lib/workspace-host";
 import { landingUrl } from "@/lib/landing";
@@ -131,6 +131,14 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   // An invite's academy is not this tab's: only a host (or ?workspace=) hint names it.
   setHostAcademy(input.hint?.invite ? null : (config?.academy?.id ?? null));
 
+  // An old workspace slug (changed within 90 days) brands the academy under its new slug: move
+  // the browser there, path kept (ADR 0014 §2). Live answers only, never a cached one.
+  const movedTo = live && !input.hint?.invite ? (config?.academy?.slug ?? null) : null;
+  useEffect(() => {
+    const to = movedTo ? movedWorkspaceUrl(window.location.href, movedTo) : null;
+    if (to) window.location.replace(to);
+  }, [movedTo]);
+
   const tracked = useRef<string | null>(null);
   useEffect(() => {
     if (!q.data || !live) return;
@@ -180,23 +188,14 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   }, [maintenance, decision, cached, track]);
 
   // A workspace or custom-domain host (#28): a renamed academy's old address moves on to the
-  // new one; an address no academy answers to gets a clean "not found" page, never a blank form.
-  const hinted = input.hint?.workspace ?? null;
-  const moved = live && hinted && q.data?.academy && q.data.academy.slug !== hinted;
+  // new one (the effect above); an address no academy answers to gets a clean "not found" page,
+  // never a blank form.
   // Only an academy host proves an address was typed; a null answer can also mean the hint was
   // rate-limited, so the public slug check confirms no academy holds it before saying so.
   const hostSlug = typeof window === "undefined" ? null : workspaceFromHost(window.location.host);
   const unknownHost =
     useWorkspaceSlugAvailability(hostSlug ?? "", live && hostSlug !== null && !q.data?.academy).data
       ?.available === true;
-  useEffect(() => {
-    if (!moved || !q.data?.academy) return;
-    const to = new URL(workspaceAddress(q.data.academy.slug).url);
-    const here = new URLSearchParams(window.location.search);
-    if (to.searchParams.has("workspace")) here.set("workspace", q.data.academy.slug);
-    const search = here.toString();
-    window.location.replace(`${to.origin}${window.location.pathname}${search ? `?${search}` : ""}`);
-  }, [moved, q.data?.academy]);
 
   if (decision === "force") return <UpdateScreen url={policy?.updateUrl ?? null} />;
   if (live && unknownHost && !q.data?.academy && !input.hint?.invite) return <AcademyNotFound />;

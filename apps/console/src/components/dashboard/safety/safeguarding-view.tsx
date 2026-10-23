@@ -173,6 +173,9 @@ function CasesTable({
         title: closed
           ? t("console.care.safety.safeguarding.noClosedCases")
           : t("console.care.safety.safeguarding.noOpenCases"),
+        description: closed
+          ? t("console.care.safety.safeguarding.noClosedCasesWhy")
+          : t("console.care.safety.safeguarding.noOpenCasesWhy"),
       }}
       filters={[
         {

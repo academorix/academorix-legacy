@@ -21,7 +21,7 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -74,7 +74,7 @@ export default function RequestRefund() {
     if (o && amountText === null) setAmountText(minorToInput(o.refundable.amountMinor, o.currency));
   }, [o, amountText]);
 
-  if (!o || amountText === null) return <ListSkeleton rows={3} />;
+  if (!o || amountText === null) return <QueryPending query={q} rows={3} />;
 
   const refundable = o.refundable.amountMinor;
   const amountMinor = parseMinor(amountText, o.currency);

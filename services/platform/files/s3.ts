@@ -1,4 +1,6 @@
-import { createHash, createHmac } from "node:crypto";
+import { amzDate, sha256Hex as sha256, signV4 } from "../../lib/sigv4";
+
+export { signV4 };
 
 /*
  * The smallest S3 REST client the virus scan needs (ADR 0004): PUT an object, read its tags,
@@ -13,9 +15,6 @@ export interface S3Target {
   secretAccessKey: string;
 }
 
-const sha256 = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
-const hmac = (k: string | Buffer, s: string) => createHmac("sha256", k).update(s).digest();
-
 // RFC 3986 encoding S3 expects in the canonical URI (each segment; "/" kept).
 const encodeKey = (key: string) =>
   key
@@ -27,39 +26,6 @@ const encodeKey = (key: string) =>
       ),
     )
     .join("/");
-
-/**
- * SigV4 `Authorization` for one request (pure; exported for the AWS test vector). `headers` are
- * lower-case names and must include `host`, `x-amz-date` and `x-amz-content-sha256`.
- */
-export function signV4(opts: {
-  method: string;
-  path: string;
-  query: string;
-  headers: Record<string, string>;
-  payloadHash: string;
-  region: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-}): string {
-  const amzDate = opts.headers["x-amz-date"]!;
-  const day = amzDate.slice(0, 8);
-  const names = Object.keys(opts.headers).sort();
-  const canonical = [
-    opts.method,
-    opts.path,
-    opts.query,
-    names.map((n) => `${n}:${opts.headers[n]!.trim()}\n`).join(""),
-    names.join(";"),
-    opts.payloadHash,
-  ].join("\n");
-  const scope = `${day}/${opts.region}/s3/aws4_request`;
-  const toSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonical)].join("\n");
-  let key: Buffer = hmac(`AWS4${opts.secretAccessKey}`, day);
-  for (const part of [opts.region, "s3", "aws4_request"]) key = hmac(key, part);
-  const signature = createHmac("sha256", key).update(toSign).digest("hex");
-  return `AWS4-HMAC-SHA256 Credential=${opts.accessKeyId}/${scope},SignedHeaders=${names.join(";")},Signature=${signature}`;
-}
 
 async function s3(
   t: S3Target,
@@ -73,10 +39,7 @@ async function s3(
   const headers: Record<string, string> = {
     host,
     "x-amz-content-sha256": payloadHash,
-    "x-amz-date": new Date()
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}/, ""),
+    "x-amz-date": amzDate(new Date()),
   };
   if (opts.contentType) headers["content-type"] = opts.contentType;
   const authorization = signV4({

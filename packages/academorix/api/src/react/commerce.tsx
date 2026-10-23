@@ -25,6 +25,8 @@ import { useApi } from "./api-context";
 export const commerceKeys = {
   wallet: ["commerce", "wallet"] as const,
   entitlements: ["commerce", "entitlements"] as const,
+  /** Under `entitlements`, so a unit write refreshes the forecast too. */
+  creditForecast: ["commerce", "entitlements", "forecast"] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -258,6 +260,11 @@ export const useAdminDunning = () => {
 export const useCommerceSettings = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
+};
+/** Spec 058 E.43 — credit burn forecast (finance; entitlements.view). */
+export const useCreditForecast = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.creditForecast, queryFn: () => api.creditForecast() });
 };
 /** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
 export const useMembershipRecommendation = (membershipId: string | null) => {

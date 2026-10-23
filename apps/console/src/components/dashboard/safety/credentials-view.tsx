@@ -188,7 +188,10 @@ export function CredentialsView() {
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyState title={t("console.care.safety.credentials.noMatch")} />
+          <EmptyState
+            title={t("console.care.safety.credentials.noMatch")}
+            why={t("console.care.safety.credentials.noMatchWhy")}
+          />
         </Card>
       ) : (
         <Board board={q.data} rows={rows} onRenew={canManage ? renew : undefined} />

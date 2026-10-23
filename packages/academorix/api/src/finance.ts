@@ -344,6 +344,35 @@ export interface FinanceOverview {
   budgets?: readonly BudgetLine[];
 }
 
+// --- budgets + the ledger journal (row 2.60) ------------------------------------------------------
+
+/** One budget cell: branch × expense category × calendar month. */
+export interface BudgetView {
+  id: string;
+  branchScopeId: string;
+  categoryId: string;
+  /** Ledger account the actuals come from: `expense:<code>`. */
+  account: string;
+  /** "YYYY-MM". */
+  period: string;
+  amountMinor: number;
+  currency: string;
+}
+
+export interface SaveBudgetInput extends Idempotent {
+  branchScopeId: string;
+  categoryId: string;
+  /** "YYYY-MM". */
+  period: string;
+  /** Integer minor units; 0 clears the cell. */
+  amountMinor: number;
+}
+
+export interface LedgerExportInput {
+  from: IsoDate;
+  to: IsoDate;
+}
+
 // --- the staff file (spec 056 §13: Staff 360 / Coach 360) ------------------------------------
 
 export const STAFF_DOCUMENT_KINDS = [
@@ -553,6 +582,12 @@ export interface FinanceApi {
   markPayRunPaid(input: { runId: PayRunId } & Idempotent): Promise<PayRunView>;
 
   financeOverview(input: FinanceOverviewInput): Promise<FinanceOverview>;
+  /** Budget cells under the caller's scopes — one month ("YYYY-MM") or all (expenses.manage). */
+  budgets(q?: { period?: string }): Promise<readonly BudgetView[]>;
+  /** Set one branch × category × month budget; 0 clears it (expenses.manage at the branch). */
+  saveBudget(input: SaveBudgetInput): Promise<BudgetView>;
+  /** The ledger journal CSV for a period (reports.finance or finance.manage; audited). */
+  exportLedgerJournal(input: LedgerExportInput): Promise<PayrollExportFile>;
 
   staffFile(staffId: Id<"staff">): Promise<StaffFile>;
   saveStaffDocument(input: SaveStaffDocumentInput): Promise<StaffDocumentView>;

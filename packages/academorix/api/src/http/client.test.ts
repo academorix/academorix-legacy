@@ -142,6 +142,21 @@ describe("createHttpClient — http-backed methods", () => {
     const { api } = client(() => json({ academies: [{ id: "ten_1", slug: "elite" }] }));
     expect(await api.accountAcademies()).toEqual([{ id: "ten_1", slug: "elite" }]);
   });
+
+  it("sends a business entity for verification with only the idempotency key", async () => {
+    const { api, calls } = client(() =>
+      json({ id: "ent_1", ibanMasked: "AE07 •••• 3456", verificationStatus: "pending" }),
+    );
+    const e = await api.requestEntityVerification({
+      idempotencyKey: "k-ver",
+      id: "ent_1" as never,
+    });
+    expect(e.verificationStatus).toBe("pending");
+    expect(calls[0]!.method).toBe("PUT");
+    expect(calls[0]!.url).toBe(`${BASE}/account/entities/ent_1/verification`);
+    expect(calls[0]!.headers["idempotency-key"]).toBe("k-ver");
+    expect(calls[0]!.body).toBeNull();
+  });
 });
 
 describe("createHttpClient — bearer auth", () => {

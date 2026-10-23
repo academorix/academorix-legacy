@@ -1,121 +1,145 @@
-import {
-  useChangeWorkspaceSlug,
-  useCustomDomains,
-  useWorkspaceSlugAvailability,
-} from "@academorix/api/react";
+import { isApiError, type WorkspaceSlugChange } from "@academorix/api";
+import { useChangeWorkspaceSlug, useCustomDomains } from "@academorix/api/react";
 import { normalizeWorkspaceSlug, workspaceSlugProblem } from "@academorix/domain";
-import { Button, Description, Input, Label, TextField } from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { CopyValue, notify } from "@/components/platform";
-import { SlugStatus, useDebounced } from "@/components/signup/academy-step";
+import { notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
-import { currentWorkspaceHint, workspaceAddress, workspaceFromHost } from "@/lib/workspace-host";
+import { movedWorkspaceUrl, workspaceAddress } from "@/lib/workspace-host";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 
 /*
- * Settings → Domains → Workspace address (launch feedback #28, ADR 0014 §2): the academy's own
- * address from sign-up on, and — for owners / admins (the server's `canManage`) — changing it.
- * The old address keeps sending people to the new one for 90 days and stays reserved meanwhile;
- * the API checks format, reserved words and availability again on save.
+ * Settings → Domains → Workspace address (row 20.15, ADR 0014 §2): the academy's `<slug>.`
+ * address and, for owners / admins, a change to a new slug (`PUT /tenancy/workspace-slug`). The
+ * old address keeps leading here for 90 days. Who may change it is the server's answer — the
+ * Domains list's `canManage` (the same `settings.tenant.edit`); the API decides on save.
  */
+
 export function WorkspaceAddressBody({ slug }: { slug: string | null }) {
-  const { t } = useI18n();
-  const canManage = useCustomDomains().data?.canManage ?? false;
+  const { t, formatLocale } = useI18n();
+  const domains = useCustomDomains();
   const change = useChangeWorkspaceSlug();
-  const [draft, setDraft] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const next = normalizeWorkspaceSlug(draft);
-  const debounced = useDebounced(next, 350);
-  const checkable = debounced.length > 0 && debounced !== slug && !workspaceSlugProblem(debounced);
-  const availability = useWorkspaceSlugAvailability(debounced, checkable);
-  const settled = debounced === next;
-  const problem = next ? workspaceSlugProblem(next) : null;
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [done, setDone] = useState<WorkspaceSlugChange | null>(null);
 
-  if (!slug) return <p className="type-small px-4 py-3 text-muted">—</p>;
-  const address = workspaceAddress(slug);
+  // `<slug>.<apex>`, or this console with `?workspace=` where there are no workspace hosts.
+  const host = (s: string) => workspaceAddress(s).label;
+  const problemText = (p: "invalid" | "reserved" | "taken") =>
+    p === "reserved"
+      ? t("console.settings.workspaceAddress.errReserved")
+      : p === "taken"
+        ? t("console.settings.workspaceAddress.errTaken")
+        : t("console.settings.workspaceAddress.errInvalid");
 
-  const save = async () => {
+  const review = () => {
+    const next = normalizeWorkspaceSlug(value);
+    const problem = workspaceSlugProblem(next);
+    if (problem) return setError(problemText(problem));
+    if (next === slug) return setError(null);
+    setConfirm(next);
+  };
+
+  const save = async (next: string) => {
     try {
+      // The hook adds the idempotency key.
       const r = await change.mutateAsync({ slug: next });
-      setDraft("");
-      notify.success(
-        t("console.settings.domains.slug.changed", { address: workspaceAddress(r.slug).label }),
-      );
-      // On the old address (its host or `?workspace=`), carry on at the new one.
-      const onOld =
-        workspaceFromHost(window.location.host) === slug || currentWorkspaceHint() === slug;
-      if (onOld && r.slug !== slug) {
-        const to = new URL(workspaceAddress(r.slug).url);
-        window.location.assign(`${to.origin}${window.location.pathname}${to.search}`);
-      }
+      setDone(r);
+      setValue("");
+      notify.success(t("console.settings.workspaceAddress.changed", { host: host(r.slug) }));
+      // On the old address now: continue on the new one (same path).
+      const to = movedWorkspaceUrl(window.location.href, r.slug);
+      if (to) window.location.assign(to);
     } catch (e) {
-      notify.apiError(e);
+      const field = isApiError(e) ? e.details.find((d) => d.field === "slug") : undefined;
+      if (field)
+        setError(
+          problemText(
+            field.message === "taken" || field.message === "reserved" ? field.message : "invalid",
+          ),
+        );
+      else notify.apiError(e);
     }
   };
 
+  const dateFormat = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
+
   return (
     <div className="divide-y divide-separator">
-      <div className="px-4 py-4 sm:px-5">
-        <CopyValue label={t("console.settings.specs.domains.address")} value={address.label} />
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
+        <span className="type-small min-w-24 text-muted">
+          {t("console.settings.specs.domains.address")}
+        </span>
+        <span className="min-w-0 flex-1 truncate font-mono" dir="ltr">
+          {slug ? host(slug) : "—"}
+        </span>
       </div>
-      {canManage ? (
+      {done?.previousSlug && done.redirectUntil ? (
+        <p className="type-small px-4 py-3 text-muted sm:px-5" role="status">
+          {t("console.settings.workspaceAddress.redirecting", {
+            old: host(done.previousSlug),
+            date: dateFormat.format(new Date(done.redirectUntil)),
+          })}
+        </p>
+      ) : null}
+      {slug && domains.data?.canManage ? (
         <form
+          aria-label={t("console.settings.workspaceAddress.changeLabel")}
           className="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_auto] sm:items-start sm:px-5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (next && next !== slug && !problem) setConfirming(true);
+            if (value.trim()) review();
           }}
         >
-          <div className="space-y-1">
-            <TextField isInvalid={problem !== null} value={draft} onChange={(v) => setDraft(v)}>
-              <Label>{t("console.settings.domains.slug.label")}</Label>
-              <Input dir="ltr" autoCapitalize="none" autoCorrect="off" placeholder={slug} />
-              <Description>{t("console.settings.domains.slug.help")}</Description>
-            </TextField>
-            {next && next !== slug ? (
-              <SlugStatus
-                availability={settled && checkable ? (availability.data ?? null) : null}
-                checking={!problem && (!settled || availability.isFetching)}
-                failed={settled && checkable && availability.isError}
-                onUse={(s) => setDraft(s)}
-              />
-            ) : null}
-            {problem ? (
-              <p className="type-small text-danger" role="alert">
-                {problem === "reserved"
-                  ? t("console.signup.slug.reserved")
-                  : t("console.signup.slug.invalid")}
-              </p>
-            ) : null}
-          </div>
+          <TextField
+            isRequired
+            isInvalid={error !== null}
+            value={value}
+            onChange={(v) => {
+              setValue(v);
+              setError(null);
+            }}
+          >
+            <Label>{t("console.settings.workspaceAddress.label")}</Label>
+            <Input autoCapitalize="none" dir="ltr" placeholder={slug} spellCheck={false} />
+            <Description>{t("console.settings.workspaceAddress.help")}</Description>
+            <FieldError>{error}</FieldError>
+          </TextField>
           <Button
             className="sm:mt-6"
-            isDisabled={!next || next === slug || problem !== null}
+            isDisabled={!value.trim()}
             isPending={change.isPending}
             type="submit"
             variant="secondary"
           >
-            {t("console.settings.domains.slug.change")}
+            {t("console.settings.workspaceAddress.change")}
           </Button>
         </form>
+      ) : domains.data && !domains.data.canManage ? (
+        <p className="type-small px-4 py-3 text-muted sm:px-5">
+          {t("console.settings.workspaceAddress.ownersOnly")}
+        </p>
       ) : null}
+
       <ConfirmDialog
-        isOpen={confirming}
+        isOpen={confirm !== null}
         spec={
-          confirming
+          confirm && slug
             ? {
-                title: t("console.settings.domains.slug.confirmTitle", {
-                  address: workspaceAddress(next).label,
-                }),
-                body: t("console.settings.domains.slug.confirmBody", { old: address.label }),
-                confirmLabel: t("console.settings.domains.slug.change"),
+                title: t("console.settings.workspaceAddress.confirmTitle", { host: host(confirm) }),
+                body: t("console.settings.workspaceAddress.confirmBody", { old: host(slug) }),
+                confirmLabel: t("console.settings.workspaceAddress.change"),
+                tone: "default",
               }
             : null
         }
-        onConfirm={save}
-        onOpenChange={(open) => !open && setConfirming(false)}
+        onConfirm={async () => {
+          if (confirm) await save(confirm);
+        }}
+        onOpenChange={(open) => !open && setConfirm(null)}
       />
     </div>
   );

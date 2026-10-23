@@ -124,6 +124,25 @@ export interface BillingProvider {
     description: string;
     idempotencyKey: string;
   }): Promise<string>;
+  /**
+   * A one-time Checkout payment for an AI top-up pack (row 20.32). `paid` is true when the
+   * provider settled it at once (the fake); Stripe reports it by `checkout.session.completed`.
+   */
+  topUpCheckout(p: TopUpCheckoutInput): Promise<{ url: string; sessionRef: string; paid: boolean }>;
+}
+
+export interface TopUpCheckoutInput {
+  customerRef: string;
+  tenantId: string;
+  pack: string;
+  credits: number;
+  amountMinor: number;
+  currency: string;
+  /** The user starting the purchase (usr_…), stamped as metadata for the grant. */
+  purchasedBy: string;
+  successUrl: string;
+  cancelUrl: string;
+  idempotencyKey: string;
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -186,6 +205,9 @@ export const fakeBillingProvider: BillingProvider = {
   },
   async credit(p) {
     return fakeId("cbtxn", p.idempotencyKey);
+  },
+  async topUpCheckout(p) {
+    return { url: p.successUrl, sessionRef: fakeId("cs", p.idempotencyKey), paid: true };
   },
 };
 
@@ -256,6 +278,34 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
     "metadata[tenant_id]": p.tenantId,
+  };
+}
+
+/** The Checkout Session form of an AI top-up pack: a one-time payment, priced inline. */
+export function topUpSessionForm(
+  p: TopUpCheckoutInput,
+): Record<string, string | number | undefined> {
+  return {
+    mode: "payment",
+    customer: p.customerRef,
+    client_reference_id: p.tenantId,
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": p.currency.toLowerCase(),
+    "line_items[0][price_data][unit_amount]": p.amountMinor,
+    "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
+    "line_items[0][price_data][product_data][metadata][pack]": p.pack,
+    success_url: p.successUrl,
+    cancel_url: p.cancelUrl,
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
+    "customer_update[address]": "auto",
+    "customer_update[name]": "auto",
+    "metadata[tenant_id]": p.tenantId,
+    "metadata[kind]": "ai_top_up",
+    "metadata[pack]": p.pack,
+    "metadata[purchased_by]": p.purchasedBy,
+    "payment_intent_data[metadata][tenant_id]": p.tenantId,
+    "payment_intent_data[metadata][kind]": "ai_top_up",
   };
 }
 
@@ -431,6 +481,15 @@ function stripeBilling(key: string): BillingProvider {
         p.idempotencyKey,
       );
       return t.id;
+    },
+    async topUpCheckout(p) {
+      const s = await req<{ id: string; url: string }>(
+        "POST",
+        "checkout/sessions",
+        topUpSessionForm(p),
+        p.idempotencyKey,
+      );
+      return { url: s.url, sessionRef: s.id, paid: false };
     },
   };
 }

@@ -243,8 +243,13 @@ function HelpHome({
                   target="_blank"
                 >
                   <BookOpen aria-hidden className="size-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1" dir="auto">
-                    {a.title}
+                  <span className="min-w-0 flex-1 py-1.5" dir="auto">
+                    <span className="block">{a.title}</span>
+                    {a.summary ? (
+                      <span className="type-caption line-clamp-2 block text-muted">
+                        {a.summary}
+                      </span>
+                    ) : null}
                   </span>
                   <ArrowUpRightFromSquare
                     aria-hidden

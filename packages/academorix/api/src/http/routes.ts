@@ -1,4 +1,4 @@
-import type { Me } from "@academorix/domain";
+import { attendanceAtRisk, coachWorkload, type Me } from "@academorix/domain";
 
 import type { AcademorixClient, AdminAthleteQuery, AthleteDetail, EventDetail } from "../client";
 import { ApiError } from "../errors";
@@ -36,6 +36,7 @@ import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
+import { FORMS_ROUTES } from "./routes-forms";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -176,6 +177,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "webhooks",
   // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
   "structure",
+  // Academy-authored forms (row 12.37): list, drafts, publish, the published renderer (routes-forms.ts).
+  "forms",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -362,6 +365,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/portal",
     impl: (c) => (input) => wire(c.enc.tenancy.billingPortal({ returnUrl: input.returnUrl })),
   },
+  buyAiTopUp: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/ai-top-up",
+    impl: (c) => (input) => wire(c.enc.tenancy.buyAiTopUp({ ...input })),
+  },
   // --- access grants (services/platform/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
@@ -512,6 +520,16 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  requestEntityVerification: {
+    service: "tenancy",
+    endpoint: "PUT /account/entities/:id/verification",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.requestEntityVerification(input.id, {
+          idempotencyKey: input.idempotencyKey,
+        }),
+      ),
+  },
 
   // --- audit (services/platform/audit) -------------------------------------------------------------
   auditLog: {
@@ -589,6 +607,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/enrollments",
     impl: (c) => (i) => wire(c.enc.people.enrollAthlete(w(i))),
+  },
+  setEnrollmentCustomAttributes: {
+    service: "people",
+    endpoint: "PUT /people/enrollments/:enrollmentId/custom-attributes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.setEnrollmentCustomAttributes(i.enrollmentId, {
+          idempotencyKey: i.idempotencyKey,
+          values: { ...i.values },
+        }),
+      ),
   },
   facilityDay: {
     service: "facilities",
@@ -1082,8 +1111,9 @@ export const HTTP_ROUTES: HttpRoutes = {
       const start = new Date(now);
       start.setHours(0, 0, 0, 0);
       const end = new Date(start.getTime() + DAY_MS);
+      // 4 weeks back: the workload baseline (C1) and the at-risk window (C3) need them.
       const { items } = await c.enc.scheduling.events({
-        from: new Date(now.getTime() - 7 * DAY_MS).toISOString(),
+        from: new Date(start.getTime() - 28 * DAY_MS).toISOString(),
         to: new Date(end.getTime() + 7 * DAY_MS).toISOString(),
         view: "coach",
       });
@@ -1092,23 +1122,76 @@ export const HTTP_ROUTES: HttpRoutes = {
       const upcoming = items.filter(
         (s) => at(s) >= end.getTime() && s.event.status === "scheduled",
       );
-      // Started in the last 7 days and the register isn't submitted yet (attendance owns it).
       const started = items.filter((s) => s.event.status !== "cancelled" && at(s) <= now.getTime());
-      const due = await Promise.all(
-        started.map(async (s) => {
-          const sheet = await c.enc.attendance.attendance(s.event.id).catch(() => null);
-          return sheet && (sheet.state === "draft" || sheet.state === "rejected") ? s : null;
-        }),
+      const sheets = await Promise.all(
+        started.map((s) => c.enc.attendance.attendance(s.event.id).catch(() => null)),
       );
+      // Started in the last 7 days and the register isn't submitted yet (attendance owns it).
+      const weekAgo = now.getTime() - 7 * DAY_MS;
+      const attendanceDue = started.filter((s, i) => {
+        const sheet = sheets[i];
+        return at(s) >= weekAgo && sheet && (sheet.state === "draft" || sheet.state === "rejected");
+      });
       const pendingRsvps = [...today, ...upcoming]
         .filter((s) => s.event.status === "scheduled")
         .reduce((n, s) => n + s.rsvp.pending, 0);
-      return wire({
-        today,
-        upcoming,
-        attendanceDue: due.filter((s) => s !== null),
-        pendingRsvps,
+      const workload = coachWorkload(
+        items.map((s) => ({
+          startsAt: s.event.startsAt,
+          endsAt: s.event.endsAt,
+          status: s.event.status,
+          athletes: s.rsvp.total,
+        })),
+        start.getTime(),
+      );
+      const risks = attendanceAtRisk(
+        started.flatMap((s, i) => {
+          const sheet = sheets[i];
+          return sheet
+            ? [
+                {
+                  eventId: s.event.id,
+                  teamId: s.team.id,
+                  startsAt: s.event.startsAt,
+                  state: sheet.state,
+                  marks: sheet.marks,
+                },
+              ]
+            : [];
+        }),
+      );
+      // Names from the team roster: an athlete who has since left it drops off the list.
+      const teams = new Map(started.map((s) => [s.team.id, s.team]));
+      const rosters = new Map(
+        await Promise.all(
+          [...new Set(risks.map((r) => r.teamId))].map(
+            async (id) =>
+              [
+                id,
+                await c.enc.people
+                  .teamRosterEntries(id)
+                  .then((r) => r.entries)
+                  .catch(() => []),
+              ] as const,
+          ),
+        ),
+      );
+      const atRisk = risks.flatMap((r) => {
+        const entry = rosters.get(r.teamId)?.find((e) => e.athlete.id === r.athleteId);
+        const team = teams.get(r.teamId);
+        if (!entry || !team) return [];
+        const { id, firstName, lastName, photoUrl } = entry.athlete;
+        return [
+          {
+            athlete: { id, firstName, lastName, photoUrl },
+            team,
+            missed: r.missed,
+            of: r.of,
+            lastAttendedAt: r.lastAttendedAt,
+          },
+        ];
       });
+      return wire({ today, upcoming, attendanceDue, pendingRsvps, workload, atRisk });
     },
   },
   event: {
@@ -1376,6 +1459,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...VERIFICATION_ROUTES,
   ...WALLET_ROUTES,
   ...WEBHOOKS_ROUTES,
+  ...FORMS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

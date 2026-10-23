@@ -9,7 +9,7 @@ import { Text, View } from "react-native";
 import { KIND_LABEL } from "@/components/staff/decision-bar";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -23,13 +23,16 @@ export function useNeedsAction() {
   const expensesOn = useCan("expenses.view") && expensesModule;
   const approvals = useApprovals(undefined, approvalsOn);
   const expenses = useExpenses({ status: "submitted" }, expensesOn);
-  const loading = (approvalsOn && approvals.isLoading) || (expensesOn && expenses.isLoading);
+  const queries = [...(approvalsOn ? [approvals] : []), ...(expensesOn ? [expenses] : [])];
+  // Until every switched-on query has data, so a failed one shows its error, not "all caught up".
+  const loading = queries.some((q) => q.data === undefined);
   return {
     items: needsAction(
       approvalsOn ? (approvals.data?.rows ?? []) : [],
       expensesOn ? (expenses.data ?? []) : [],
     ),
     loading,
+    queries,
     refetch: () =>
       Promise.all([approvalsOn && approvals.refetch(), expensesOn && expenses.refetch()]),
   };
@@ -41,7 +44,7 @@ export const needsActionHref = (i: Pick<NeedsActionItem, "type" | "id">) =>
 /** The Inbox "Needs action" segment (spec 054 D6): oldest first, SLA badge, tap for the sheet. */
 export function NeedsActionList({ data }: { data: ReturnType<typeof useNeedsAction> }) {
   const { t } = useI18n();
-  if (data.loading) return <ListSkeleton />;
+  if (data.loading) return <QueryPending query={data.queries} />;
   if (!data.items.length) return <Empty icon={Inbox} title={t("mobile.staff.needsAction.empty")} />;
   const now = new Date();
   return (

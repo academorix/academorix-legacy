@@ -35,7 +35,8 @@
   // `console.` (kept only to 301 to `app.`, worker/hosts.ts) are Custom Domains of this Worker.
   // The base domain of the host map (worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
   // Must match the build's VITE_CONSOLE_APEX (src/lib/workspace-host.ts).
-  "vars": { "APEX": "academorix.com" },
+  // API_ORIGIN: the API academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
+  "vars": { "APEX": "academorix.com", "API_ORIGIN": "https://api.academorix.com" },
   "routes": [
     { "pattern": "app.academorix.com", "custom_domain": true },
     { "pattern": "auth.academorix.com", "custom_domain": true },
@@ -55,7 +56,7 @@
       // ADR 0014 §3: no host map until staging has its own domain. Once academorix.dev exists:
       // APEX "academorix.dev", build with VITE_CONSOLE_APEX=academorix.dev, and add the
       // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
-      "vars": { "APEX": "" },
+      "vars": { "APEX": "", "API_ORIGIN": "https://staging.api.academorix.com" },
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
   },

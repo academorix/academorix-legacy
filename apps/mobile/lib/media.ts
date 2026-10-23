@@ -3,11 +3,10 @@ import * as ImagePicker from "expo-image-picker";
 import * as SecureStore from "expo-secure-store";
 
 /*
- * Photos for pickup people and document scans, over expo-image-picker. There is no object
- * storage yet (files service, 2C-1), so a picked image is copied into the app's own document
- * directory — `pending-uploads/` — and its local `file://` URI is what the record keeps. When
- * storage exists, the upload step replaces the URI with the stored object's reference.
- * Nothing leaves the phone today.
+ * Photos for pickup people and document scans, over expo-image-picker. A picked image is
+ * copied into the app's own document directory — `pending-uploads/` — until its screen saves
+ * it: a document photo is then uploaded through the files service (`useFileUpload`) and the
+ * local copy discarded; a pickup photo still stays on the phone (its record keeps the URI).
  */
 
 export type ImageSource = "camera" | "library";

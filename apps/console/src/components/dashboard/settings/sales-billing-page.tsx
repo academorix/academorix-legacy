@@ -2,6 +2,7 @@ import { useSettingsScopes } from "@academorix/api/react";
 import type { SettingsScopeSelector } from "@academorix/api";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
 import { EnumCombobox } from "../pickers";
@@ -9,6 +10,7 @@ import { RowsSkeleton } from "../ui";
 import { FrameworkCards, useFrameworkScope, useScopeLabels } from "./framework/framework-page";
 import { SALES_SECTIONS, kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { LegacyValuesNotice } from "./legacy-notice";
 
 /*
  * Settings → Sales & billing (settings audit §5.2): invoices, tax, currency, payment methods,
@@ -52,12 +54,13 @@ export function SalesBillingPage() {
       itemId="sales-billing"
       title={title}
     >
+      <LegacyValuesNotice />
       {scopes.isError ? (
         <p className="type-small text-danger">{t("settings.fw.loadError")}</p>
       ) : !scopes.data ? (
         <RowsSkeleton label={title} rows={4} />
       ) : !scope ? (
-        <p className="type-small text-muted">{t("settings.fw.empty")}</p>
+        <EmptyState title={t("settings.fw.empty")} why={t("settings.fw.emptyWhy")} />
       ) : (
         SALES_SECTIONS.filter((s) => pageGroups(s.page, kindOf(scope), s.groups).length > 0).map(
           (s) => (

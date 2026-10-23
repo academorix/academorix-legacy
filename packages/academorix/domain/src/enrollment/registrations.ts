@@ -135,6 +135,8 @@ export interface RegistrationRequestDraft {
   /** The public link must confirm the terms; the family app did at sign-up. */
   acceptTerms?: boolean;
   message?: string | null;
+  /** Row 15.25: a friend's referral code from the join link (`?ref=`); the server drops an unusable one. */
+  referralCode?: string | null;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

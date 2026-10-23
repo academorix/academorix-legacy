@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RouteContext } from "./routes";
+import { REVIEW_ACTIONS, REVIEW_REASONS } from "../verification";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 
 function ctx() {
@@ -19,13 +20,101 @@ function ctx() {
     createdAt: "2026-10-18T00:00:00Z",
     verifiedAt: null,
   }));
+  const calls: string[] = [];
+  const bizCase = {
+    id: "vcs_biz",
+    purpose: "business_payouts",
+    status: "not_started",
+    reason: null,
+    policyVersion: "v1",
+    attempts: 0,
+    attemptsLeft: 3,
+    consented: false,
+    createdAt: "2026-10-18T00:00:00Z",
+    verifiedAt: null,
+  };
+  const party = {
+    id: "vpt_1",
+    role: "authorized_representative",
+    userId: "usr_a",
+    required: true,
+    caseId: "vcs_rep",
+    status: "not_started",
+  };
+  const getBusinessCase = vi.fn(async () => ({ businessCase: null, parties: [] }));
+  const openBusinessCase = vi.fn(async () => ({ businessCase: bizCase, parties: [party] }));
+  const recordConsent = vi.fn(async (id: string) => {
+    calls.push(`consent:${id}`);
+    return { ...bizCase, consented: true };
+  });
+  const createSession = vi.fn(async (id: string) => {
+    calls.push(`session:${id}`);
+    return { attemptId: "vat_1", launchUrl: "https://verify.example.test/s/1" };
+  });
   const c = {
-    enc: { verification: { badges, requestCheck } },
+    enc: {
+      verification: {
+        badges,
+        requestCheck,
+        getBusinessCase,
+        openBusinessCase,
+        recordConsent,
+        createSession,
+        myCases: async () => ({ items: [bizCase] }),
+      },
+    },
     now: () => 0,
     tenancyChanged: () => undefined,
   } as unknown as RouteContext;
-  return { c, badges, requestCheck };
+  return { c, badges, requestCheck, openBusinessCase, recordConsent, createSession, calls };
 }
+
+describe("business verification routes (row 17.6)", () => {
+  it("reads and opens the academy's business check without the wire's internals", async () => {
+    const { c, openBusinessCase } = ctx();
+    expect(await VERIFICATION_ROUTES.businessVerification!.impl(c)()).toEqual({
+      businessCase: null,
+      parties: [],
+    });
+    const r = await VERIFICATION_ROUTES.openBusinessVerification!.impl(c)({ idempotencyKey: "k2" });
+    expect(openBusinessCase).toHaveBeenCalledWith({ idempotencyKey: "k2" });
+    expect(r.businessCase).toEqual({
+      id: "vcs_biz",
+      purpose: "business_payouts",
+      status: "not_started",
+      reason: null,
+      attemptsLeft: 3,
+      consented: false,
+      verifiedAt: null,
+    });
+    expect(r.parties[0]).toMatchObject({ role: "authorized_representative", required: true });
+    const mine = await VERIFICATION_ROUTES.myVerificationChecks!.impl(c)();
+    expect(mine.items).toEqual([r.businessCase]);
+  });
+
+  it("start: records consent before the session, then returns only the launch URL", async () => {
+    const { c, recordConsent, createSession, calls } = ctx();
+    const r = await VERIFICATION_ROUTES.startVerificationCheck!.impl(c)({
+      idempotencyKey: "k3",
+      caseId: "vcs_biz",
+      noticeVersion: "kyb-2026-10",
+      locale: "ar",
+      returnUrl: "https://app.academorix.test/settings/payments",
+    });
+    expect(calls).toEqual(["consent:vcs_biz", "session:vcs_biz"]);
+    expect(recordConsent).toHaveBeenCalledWith("vcs_biz", {
+      idempotencyKey: "k3",
+      noticeVersion: "kyb-2026-10",
+      locale: "ar",
+    });
+    expect(createSession).toHaveBeenCalledWith("vcs_biz", {
+      idempotencyKey: "k3",
+      locale: "ar",
+      returnUrl: "https://app.academorix.test/settings/payments",
+    });
+    expect(r).toEqual({ launchUrl: "https://verify.example.test/s/1" });
+  });
+});
 
 describe("verification routes (row 17.6)", () => {
   it("request: forwards the idempotency key, subject and purpose only", async () => {
@@ -41,5 +130,83 @@ describe("verification routes (row 17.6)", () => {
       purpose: "guardian_step_up",
     });
     expect(r.id).toBe("vcs_1");
+  });
+});
+
+describe("verification review routes (row 17.5)", () => {
+  const reviewCase = {
+    id: "vcs_1",
+    tenantId: "ten_1",
+    purpose: "staff_onboarding",
+    country: "AE",
+    status: "needs_review",
+    reason: "manual_review_required",
+    policyVersion: "v1",
+    attempts: 1,
+    escalated: false,
+    createdAt: "2026-10-18T00:00:00Z",
+    updatedAt: "2026-10-18T00:00:00Z",
+    attemptAllowance: 3,
+    verifiedAt: null,
+    attemptList: [],
+    decisions: [],
+  };
+  function reviewCtx() {
+    const reviewQueue = vi.fn(async () => ({ items: [reviewCase], nextCursor: null }));
+    const decideCase = vi.fn(async () => ({ ...reviewCase, status: "verified" }));
+    const getCase = vi.fn(async () => reviewCase);
+    const c = {
+      enc: { verification: { reviewQueue, decideCase, reviewCase: getCase } },
+      now: () => 0,
+      tenancyChanged: () => undefined,
+    } as unknown as RouteContext;
+    return { c, reviewQueue, decideCase, getCase };
+  }
+
+  it("queue: forwards only the filter fields", async () => {
+    const { c, reviewQueue } = reviewCtx();
+    const r = await VERIFICATION_ROUTES.verificationReviewQueue!.impl(c)({
+      escalated: true,
+      purpose: "staff_onboarding",
+    });
+    expect(reviewQueue).toHaveBeenCalledWith({
+      cursor: undefined,
+      limit: undefined,
+      purpose: "staff_onboarding",
+      country: undefined,
+      escalated: true,
+    });
+    expect(r).toEqual({ items: [reviewCase], nextCursor: null });
+  });
+
+  it("case: reads by id", async () => {
+    const { c, getCase } = reviewCtx();
+    await VERIFICATION_ROUTES.verificationReviewCase!.impl(c)("vcs_1");
+    expect(getCase).toHaveBeenCalledWith("vcs_1");
+  });
+
+  it("decision: sends the id in the path and the key, action, code and notes in the body", async () => {
+    const { c, decideCase } = reviewCtx();
+    const r = await VERIFICATION_ROUTES.decideVerificationCase!.impl(c)({
+      idempotencyKey: "k2",
+      id: "vcs_1",
+      action: "approve",
+      reasonCode: "documents_consistent",
+      notes: "checked",
+    });
+    expect(decideCase).toHaveBeenCalledWith("vcs_1", {
+      idempotencyKey: "k2",
+      action: "approve",
+      reasonCode: "documents_consistent",
+      notes: "checked",
+    });
+    expect(r.status).toBe("verified");
+  });
+});
+
+describe("REVIEW_REASONS (row 17.5)", () => {
+  it("gives every action at least one reason and keeps fraud codes off approve", () => {
+    for (const a of REVIEW_ACTIONS) expect(REVIEW_REASONS[a].length).toBeGreaterThan(0);
+    expect(REVIEW_REASONS.approve).not.toContain("suspected_fraud");
   });
 });

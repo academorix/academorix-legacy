@@ -1,5 +1,10 @@
 import type { AthleteDetail, PlayerCardExtras } from "@academorix/api";
-import { useAthleteGoals, usePlayerCardExtras, useSetCardPhoto } from "@academorix/api/react";
+import {
+  useAthleteGoals,
+  useCardPortrait,
+  usePlayerCardExtras,
+  useSetCardPhoto,
+} from "@academorix/api/react";
 import {
   buildPlayerCard,
   cardHistory,
@@ -100,6 +105,8 @@ function Loaded({
   const theme = sportTheme(t, enrollment.sportKey);
   const wide = useIsWide();
   const hide = x.numbersHidden;
+  // The stylised avatar (row 12.25) once its render is signed; the server's portrait until then.
+  const portrait = useCardPortrait(x) ?? x.portrait;
 
   const base = useMemo(() => {
     const c = buildPlayerCard({
@@ -187,7 +194,7 @@ function Loaded({
         <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, base.tier)}>
           <PlayerCard
             card={card}
-            portrait={x.portrait}
+            portrait={portrait}
             badges={badges}
             extraBadges={extraBadges}
             size={wide ? "large" : "regular"}
@@ -233,7 +240,7 @@ function Loaded({
         ) : null}
         <ShareCardButton
           card={card}
-          portrait={x.portrait}
+          portrait={portrait}
           sportKey={enrollment.sportKey}
           athlete={{
             id: a.id,

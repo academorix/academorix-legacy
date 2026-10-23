@@ -64,6 +64,10 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"updateBusinessEntity">, Wire<"tenancy", "updateBusinessEntity">>>(true),
   setBusinessEntityStatus:
     fits<Fits<Out<"setBusinessEntityStatus">, Wire<"tenancy", "setBusinessEntityStatus">>>(true),
+  requestEntityVerification:
+    fits<Fits<Out<"requestEntityVerification">, Wire<"tenancy", "requestEntityVerification">>>(
+      true,
+    ),
   recordHistory: fits<Fits<Out<"recordHistory">, Wire<"audit", "recordHistory">>>(true),
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),
@@ -80,6 +84,10 @@ export const ROUTE_FITS = {
   createPaymentPlan:
     fits<Fits<Out<"createPaymentPlan">, Wire<"commerce", "createPaymentPlan">>>(true),
   enrollAthlete: fits<Fits<Out<"enrollAthlete">, Wire<"people", "enrollAthlete">>>(true),
+  setEnrollmentCustomAttributes:
+    fits<
+      Fits<Out<"setEnrollmentCustomAttributes">, Wire<"people", "setEnrollmentCustomAttributes">>
+    >(true),
   facilityDay: fits<Fits<Out<"facilityDay">, Wire<"facilities", "facilityDay">>>(true),
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),
@@ -329,6 +337,14 @@ export const ROUTE_SERVES = {
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
+  businessVerification:
+    fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
+  myVerificationChecks:
+    fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
+  verificationReviewCase:
+    fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
+  decideVerificationCase:
+    fits<Serves<Wire<"verification", "decideCase">, Out<"decideVerificationCase">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

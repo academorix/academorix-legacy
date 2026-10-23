@@ -90,6 +90,11 @@ export interface PrivateBookingView {
   /** The payer cancelled after the academy's cutoff (`privateSessions.cancelHoursBefore`): the order stands. */
   lateCancel: boolean;
   /**
+   * The coach's vetting clearance lapsed after this upcoming booking was made: staff and the
+   * coach see "Not cleared" and find a cover coach. Always false for families.
+   */
+  coachNotCleared: boolean;
+  /**
    * The server's answer: `cancel` for staff and for the paying guardian before the start;
    * `markNoShow` for the session's coach or staff once it has started; `propose` for staff on
    * a request; `accept` for the requester (or payer) on a proposal. A request or proposal is
@@ -180,6 +185,16 @@ export interface PrivateSessionsApi {
       staffId: Id<"staff">;
       availability: readonly { weekday: number; from: string; to: string }[];
       hourlyRate: Money;
+    },
+  ): Promise<PrivateCoachView>;
+  /**
+   * A coach sets his own weekly windows (spec 057 V.37); staff with `facilities.book` may too.
+   * The rate is kept. Anyone else gets `not_found`.
+   */
+  savePrivateAvailability(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      availability: readonly { weekday: number; from: string; to: string }[];
     },
   ): Promise<PrivateCoachView>;
 }

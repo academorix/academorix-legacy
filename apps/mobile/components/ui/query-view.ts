@@ -19,3 +19,7 @@ export function queryView(
   }
   return !online || q.fetchStatus === "paused" ? "offline" : "loading";
 }
+
+/** The query a waiting screen reports on: the first without data, else the first (`QueryPending`). */
+export const firstPending = <Q extends { data: unknown }>(queries: readonly Q[]): Q =>
+  queries.find((q) => q.data === undefined) ?? queries[0]!;

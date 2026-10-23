@@ -45,8 +45,13 @@ export interface BusinessEntityInput {
 }
 
 export type BusinessEntityPatch = Partial<
-  Omit<BusinessEntity, "id" | "accountId" | "ibanMasked" | "verificationStatus">
-> & { /** Write-only; null clears it. */ iban?: string | null };
+  Omit<BusinessEntity, "id" | "accountId" | "ibanMasked" | "documents" | "verificationStatus">
+> & {
+  /** Write-only; null clears it. */
+  iban?: string | null;
+  /** The whole document list: `entity_document` uploads (`fil_…`); omit to keep it. */
+  documentIds?: string[];
+};
 
 export interface SettingsApi {
   /** `GET /account` — the account that owns the active academy. */
@@ -70,6 +75,15 @@ export interface SettingsApi {
     idempotencyKey: string;
     id: BusinessEntityId;
     status: BusinessEntityStatus;
+  }): Promise<BusinessEntity>;
+  /**
+   * `PUT /account/entities/:id/verification` — send the entity for verification (KYB). Needs an
+   * IBAN on file and complete tax details (`failed_precondition` names what is missing); a repeat
+   * while pending is a no-op. Any later legal or bank edit resets it to unverified.
+   */
+  requestEntityVerification(input: {
+    idempotencyKey: string;
+    id: BusinessEntityId;
   }): Promise<BusinessEntity>;
   /** `GET /account/academies` */
   accountAcademies(): Promise<readonly AccountAcademy[]>;

@@ -264,7 +264,11 @@ function Editor({
       }
     >
       {!channels.length ? (
-        <EmptyState pictogram="message" title={t("console.ops.notifications.copy.noChannels")} />
+        <EmptyState
+          pictogram="message"
+          title={t("console.ops.notifications.copy.noChannels")}
+          why={t("console.ops.notifications.copy.noChannelsWhy")}
+        />
       ) : error ? (
         <ErrorState compact error={error} onRetry={onRetry} />
       ) : !ready || !row ? (

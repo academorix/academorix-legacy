@@ -157,6 +157,19 @@ describe("templates", () => {
     }
   });
 
+  it("account links take the academy frame only when one is passed (spec 057 V.14)", async () => {
+    for (const name of ["verify-email", "magic-link", "reset-password"] as const) {
+      const plain = await renderEmail(name, preview(name));
+      expect(plain.html).not.toContain("Harbour Lions");
+      const framed = await renderEmail(name, {
+        ...preview(name),
+        academy: { name: "Harbour Lions", logoUrl: null },
+      });
+      expect(framed.html).toContain("Harbour Lions");
+      expect(framed.html).toContain(preview(name).url);
+    }
+  });
+
   it("emailLocale resolves ru-RU to ru", () => {
     expect(emailLocale("ru-RU")).toBe("ru");
     expect(emailLocale("ru")).toBe("ru");

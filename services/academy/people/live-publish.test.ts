@@ -117,3 +117,94 @@ describe("live-publish: enrollment", () => {
     expect(enrollmentCalls.length).toBe(0);
   });
 });
+
+describe("live-publish: guardians and transfers (row 15.26)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let spy: any;
+  const sent = (resource: string): RecordChangedV1[] =>
+    spy.mock.calls
+      .map((c: [RecordChangedV1]) => c[0])
+      .filter((m: RecordChangedV1) => m.resource === resource);
+
+  beforeEach(() => {
+    spy = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
+  });
+
+  afterEach(() => {
+    spy.mockRestore();
+  });
+
+  it("consents and preferences publish athlete update at the athlete's path", async () => {
+    const W = await buildTestWorld("lg");
+    const r = await people.createAthlete(draft(W.teams.u10.id), { authData: W.owner });
+    const mona = r.guardians[0]!.userId;
+    spy.mockClear();
+
+    await people.setConsents(
+      {
+        idempotencyKey: idem(),
+        athleteId: r.athlete.id,
+        consents: { transport: true },
+        guardianUserId: mona,
+      },
+      { authData: W.owner },
+    );
+    expect(sent("athlete")).toEqual([
+      expect.objectContaining({
+        version: 1,
+        tenantId: W.tenantId,
+        resource: "athlete",
+        id: r.athlete.id,
+        op: "update",
+      }),
+    ]);
+    // The athlete's stored scope (inside the academy), never a client value.
+    expect(sent("athlete")[0]!.scopePath.startsWith(W.rootPath)).toBe(true);
+
+    spy.mockClear();
+    const prefs = {
+      idempotencyKey: idem(),
+      athleteId: r.athlete.id,
+      communication: { channels: ["email"], language: "en" },
+      guardianUserId: mona,
+    };
+    await people.setGuardianPreferences(prefs, { authData: W.owner });
+    expect(sent("athlete").map((m) => m.id)).toEqual([r.athlete.id]);
+    // A replay answers from the idempotency store and publishes nothing.
+    spy.mockClear();
+    await people.setGuardianPreferences(prefs, { authData: W.owner });
+    expect(sent("athlete")).toEqual([]);
+
+    const payload = JSON.stringify(spy.mock.calls);
+    expect(payload).not.toContain("Mona");
+    expect(payload).not.toContain("Tariq");
+  });
+
+  it("requestTransfer publishes transfer create; a decision publishes update", async () => {
+    const W = await buildTestWorld("lt");
+    const r = await people.createAthlete(draft(W.teams.u10.id), { authData: W.owner });
+    spy.mockClear();
+
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: new Date().toISOString().slice(0, 10),
+        reason: "Closer to home",
+      },
+      { authData: W.owner },
+    );
+    expect(sent("transfer")).toEqual([
+      expect.objectContaining({ tenantId: W.tenantId, id: t.id, op: "create" }),
+    ]);
+
+    spy.mockClear();
+    await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t.id, decision: "cancel" },
+      { authData: W.owner },
+    );
+    expect(sent("transfer")).toEqual([expect.objectContaining({ id: t.id, op: "update" })]);
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("Closer to home");
+  });
+});

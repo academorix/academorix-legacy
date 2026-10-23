@@ -68,6 +68,8 @@ export type AssistantCapability =
   | "family.week"
   | "family.thread-summary"
   | "family.translate"
+  /** Spec 058 E.42: the payer's balances and charges explained (read-only; `text` optional). */
+  | "family.billing"
   /** Onboarding "Describe it": `text` is the description → `structure`. */
   | "onboarding.structure"
   /**

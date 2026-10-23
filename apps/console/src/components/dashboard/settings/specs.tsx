@@ -9,6 +9,7 @@ import type { useT } from "@/lib/i18n";
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
 import { WebsiteEditorBody } from "./website-editor";
@@ -326,6 +327,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               to: "/settings/pay",
             },
           ],
+        },
+        {
+          id: "kyb",
+          title: t("console.verification.business.cardTitle"),
+          helper: t("console.verification.business.cardHelper"),
+          flush: true,
+          render: () => <BusinessVerificationRows />,
         },
         {
           id: "stripe",

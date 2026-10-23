@@ -24,13 +24,15 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
-| `changeWorkspaceSlug`       | PUT    | `/tenancy/workspace-slug`                  | owner    | `settings.tenant.edit`; the old slug redirects and stays reserved for 90 days (`tenant_slug_history`) |
+| `changeWorkspaceSlug`       | PUT    | `/tenancy/workspace-slug`                  | yes      | row 20.15, ADR 0014 §2: new `<slug>.` (`settings.tenant.edit`, sign-up's rules); the old slug still brands the academy for 90 days and counts as taken; audited `workspace.slug_changed`; `Idempotency-Key` |
 | `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → academy on a 15-day Pro trial (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
 | `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, status (trialing / active / read_only), trial end, days left, limits, branch usage |
 | `choosePlan`                | POST   | `/tenancy/plan/choose`                     | yes      | Starter / Pro / Business (`settings.billing.manage`); record-only where Stripe isn't configured (refused where it is); works while read-only |
 | `academyBilling`            | GET    | `/tenancy/billing`                         | yes      | Stripe Billing subscription + invoices (invoices for `settings.billing.manage`); `configured: false` without a key |
 | `subscribeAcademyPlan`      | POST   | `/tenancy/billing/subscribe`               | yes      | `settings.billing.manage`; Checkout the first time (trial carries over), then in-place change with proration; `Idempotency-Key`; read-only exempt |
 | `billingPortal`             | POST   | `/tenancy/billing/portal`                  | yes      | `settings.billing.manage`; Stripe-hosted portal link (card, receipts, cancel); read-only exempt |
+| `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased` |
+| `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first |
 | `stripeBillingWebhook`      | POST (raw) | `/webhooks/stripe/billing`             | **public** | `StripeBillingWebhookSecret`; `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → dunning → plan status |
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
@@ -113,6 +115,8 @@ operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-ho
 `PUT /tenancy/seasons/:seasonId/status` · `GET /tenancy/sports` ·
 `PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
 `GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
+`POST /tenancy/billing-regions` (`saveBillingRegion`, row 2.32: create / edit a commercial region —
+currency, tax, locale, time zone, countries — and move branches under it; `structure.edit`) ·
 `GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches; the coach list is
 the source of truth for coach grants — iam follows `team-changed`, see iam's README) ·
 `GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · `GET /tenancy/search/staff` (⌘K staff hits) · internal

@@ -581,6 +581,22 @@ export interface MembershipRecommendation {
   } | null;
 }
 
+/** Spec 058 E.43 — the academy's credit burn forecast (counts only; allowance lots left out). */
+export interface CreditForecast {
+  /** Credit units available now. */
+  available: number;
+  /** Net units consumed per rolling week, oldest first (the last is the 7 days to now). */
+  weeklyConsumed: readonly number[];
+  /** Expected units consumed next week. */
+  weeklyBurn: number;
+  /** Weeks until the available units run out at that pace; null when nothing is being used. */
+  weeksOfCover: number | null;
+  /** Units expected to expire unused. */
+  expectedExpiredUnits: number;
+  /** Weeks of history the forecast stands on. */
+  basedOn: number;
+}
+
 export interface ZatcaProfile {
   entityId: string;
   enabled: boolean;
@@ -954,6 +970,8 @@ export interface CommerceApi {
 
   /** Spec 058 E.44: a cheaper plan or pack for how the child attends (payer or finance staff). */
   membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
+  /** Spec 058 E.43: credit burn and expected breakage (entitlements.view). */
+  creditForecast(): Promise<CreditForecast>;
 
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;

@@ -3,7 +3,9 @@ import type { Id } from "@academorix/domain";
 
 import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
+import type { EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Settings → Integrations & API (API keys), Domains (custom domains) and Data & privacy (an
@@ -83,20 +85,6 @@ export const useCustomDomains = (enabled = true) => {
   });
 };
 
-/** Settings → Domains: change the workspace address; the session's academy list carries the slug. */
-export const useChangeWorkspaceSlug = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { slug: string; idempotencyKey?: string }) =>
-      api.changeWorkspaceSlug({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["me"] }),
-  });
-};
-
 export const useAddCustomDomain = () => {
   const api = useApi();
   const qc = useQueryClient();
@@ -133,6 +121,20 @@ export const useRemoveCustomDomain = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.domains }),
   });
 };
+
+const changeWorkspaceSlug: EndpointSpec = {
+  resource: "workspaceSlug",
+  op: "update",
+  method: "PUT",
+  invalidates: ["me"],
+};
+
+/** Change the workspace address; the session's academy list (`me`) carries the new slug. */
+export const useChangeWorkspaceSlug = () =>
+  useEndpointMutation(
+    changeWorkspaceSlug,
+    (api, input: Parameters<typeof api.changeWorkspaceSlug>[0]) => api.changeWorkspaceSlug(input),
+  );
 
 /** One athlete's data export (DSAR); the answer is the document to hand over. */
 export const useAthleteDataExport = () => {

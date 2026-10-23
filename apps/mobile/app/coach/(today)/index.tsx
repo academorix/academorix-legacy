@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
+import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
@@ -366,6 +367,10 @@ export default function CoachToday() {
                 </Text>
               )}
             </Section>
+
+            {/* Spec 057 V.43: who is drifting away, then this week's load. */}
+            {d.atRisk ? <AtRiskList athletes={d.atRisk} /> : null}
+            {d.workload ? <WorkloadCard workload={d.workload} /> : null}
 
             <CoachPrivateSessions now={now} />
 

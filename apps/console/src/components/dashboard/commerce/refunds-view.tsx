@@ -396,7 +396,11 @@ export function RefundsView() {
         bulkActions={bulkActions}
         columns={columns}
         csvFilename="refunds"
-        empty={{ title: t("console.commerce.refunds.empty"), illustration: "payment" }}
+        empty={{
+          title: t("console.commerce.refunds.empty"),
+          description: t("console.commerce.refunds.emptyWhy"),
+          illustration: "payment",
+        }}
         filters={[
           {
             id: "status",

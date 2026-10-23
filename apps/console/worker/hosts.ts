@@ -7,7 +7,8 @@
 //                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
 //   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
 //   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
-// workers.dev, localhost and custom domains are left alone (custom domains sign in by redirect, §4).
+// workers.dev, localhost and custom domains are left alone (custom domains sign in by PKCE
+// redirect, §4 — custom-host.ts).
 
 /** Production's base domain; the Worker reads its own from `env.APEX`. */
 export const APEX = "academorix.com";
@@ -22,6 +23,8 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/reset-password",
   "/session-expired",
   "/signed-out",
+  // Mints the one-time code a custom domain exchanges for its own session (custom-host.ts).
+  "/custom-host",
 ]);
 
 export interface Redirect {
@@ -59,6 +62,38 @@ export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
     status: 302,
     location: `https://${auth}${url.pathname}${search ? `?${search}` : ""}`,
   };
+}
+
+/** Our own hosts on the apex that are never a workspace. */
+const OWN_LABELS: ReadonlySet<string> = new Set([
+  "app",
+  "auth",
+  "console",
+  "api",
+  "www",
+  "ops",
+  "go",
+]);
+
+/**
+ * The workspace label of a page request on `<slug>.academorix.com`, else null. The Worker asks
+ * the API whether that slug moved (an address change keeps a 301 for 90 days, ADR 0014 §2).
+ */
+export function workspaceLabel(url: URL, apex: string = APEX): string | null {
+  const host = url.hostname.toLowerCase();
+  if (!apex || isFile(url.pathname) || !host.endsWith(`.${apex}`)) return null;
+  const label = host.slice(0, -(apex.length + 1));
+  return !OWN_LABELS.has(label) && /^[a-z][a-z0-9-]{2,62}$/.test(label) ? label : null;
+}
+
+/** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */
+export const slugMoveUrl = (label: string, apex: string = APEX) =>
+  `https://api.${apex}/public/tenancy/slug-moves/${encodeURIComponent(label)}`;
+
+/** The permanent move from an old workspace host to the academy's new one, path + query kept. */
+export function slugMoveRedirect(url: URL, slug: string, apex: string = APEX): Redirect | null {
+  if (!/^[a-z][a-z0-9-]{2,62}$/.test(slug) || slug === workspaceLabel(url, apex)) return null;
+  return { status: 301, location: `https://${slug}.${apex}${url.pathname}${url.search}` };
 }
 
 /** Where a sign-in on the auth host continues: the academy host it came from, else `app.`. */

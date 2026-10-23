@@ -11,6 +11,8 @@ KYC orchestration (backlog 17.4, first slice). Didit is the first provider behin
 | `POST /verification/cases/:id/sessions` | start a provider session, returns the launch URL |
 | `POST /verification/requests` | owner / admin asks a member to verify (staff onboarding, guardian step-up; 17.6) |
 | `GET /verification/badges?userIds=` | verified yes / no + when, for members (display only, never grants access) |
+| `GET /verification/mine` | my own checks in the active academy, newest first (what an admin asked, my part of the KYB; 17.6) |
+| `GET /internal/verification/business-verified` | internal: is the caller's academy's latest business case verified (commerce's Pay gate, 17.6) |
 | `POST /verification/cases/:id/appeal` | the subject asks for another look at a rejection (once, 30 days) |
 | `POST /verification/business` | owner / admin opens (or reuses) the academy's KYB case; the caller is linked as authorized representative |
 | `GET /verification/business` | owner / admin: the latest KYB case and its linked people with their check status |
@@ -32,9 +34,16 @@ AND every required person (`KYB_REQUIRED_ROLES`: representative, UBO) verified t
 (`aggregateKyb`); until then it waits as `in_progress` / `linked_persons_pending`, and a failed
 person sends it to review. Re-aggregation runs on each linked person's webhook and reviewer decision.
 
-Not built yet (rest of 17.4): registry / document party sources and non-member officers (invite),
-Pay activation reading the KYB case (17.6), guardian-led cases for a minor and the console / mobile UI for requests and badges (17.6), academy
-KYB before Pay activation (needs the KYB adapter), the console screen for the review queue (17.5).
+Pay gate (17.6): with the global capability flag `pay.requireBusinessVerification` on (default: staging
+only), `POST /commerce/admin/connect/onboarding` refuses to create a NEW connected account until
+`business-verified` answers yes; an account started earlier keeps onboarding. Console: Settings →
+Payments → Business verification (owner / admin: start / continue, the required people and their
+status, "Verify my identity" for the caller's own part) and Sign-in & security → Identity checks (the
+checks asked of me: consent to the notice shown, then the provider's page).
+
+Not built yet: registry / document party sources and non-member officers (invite), guardian-led
+cases for a minor, the mobile "Identity checks" screen, the subject's appeal button.
+The reviewer screen is the ops console's **Identity review** module (`apps/operator`, `/verification`).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
 

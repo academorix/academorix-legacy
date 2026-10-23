@@ -14,7 +14,11 @@
  * Preview rule (docs/SHARE-SURFACES.md): the page never resolves the token, so a crawler learns
  * nothing about the academy, the guardian or the child — generic title, the layout's brand card,
  * `noindex`, no Referer. The token is only placed in the app button.
+ *
+ * A family's referral link (`/join/<academy>?ref=<code>`, row 15.25) says a friend invited them
+ * and shows the code to type in the app; the app button carries it too.
  */
+import { normalizeReferralCode } from "@academorix/domain";
 import type { Metadata } from "next";
 
 import { Display, Eyebrow } from "@/components/marketing/display";
@@ -105,8 +109,30 @@ const LABELS: Record<OpenInAppKind, Record<Locale, JoinLabels>> = {
 // Invite tokens are `<tenantId>.<base64url>`; academy links carry a slug.
 const TOKEN = /^[\w.-]{2,256}$/;
 
+/** Row 15.25: shown when the join link carries a friend's referral code. */
+const REFERRAL: Record<Locale, { title: string; body: string; code: string }> = {
+  en: {
+    title: "A friend invited you to their academy",
+    body: "Install the Academorix app and open this link again on your phone, then request a place for your child. Once your family starts, you both get the academy's reward.",
+    code: "Referral code",
+  },
+  ar: {
+    title: "دعاك صديق إلى أكاديميته",
+    body: "ثبّت تطبيق Academorix وافتح هذا الرابط مرة أخرى على هاتفك، ثم اطلب مكانًا لطفلك. عندما تبدأ عائلتك، تحصلان كلاكما على مكافأة الأكاديمية.",
+    code: "رمز الإحالة",
+  },
+  ru: {
+    title: "Друг пригласил вас в свою академию",
+    body: "Установите приложение Academorix и снова откройте эту ссылку на телефоне, затем отправьте заявку на место для ребёнка. Когда ваша семья начнёт занятия, вы оба получите награду академии.",
+    code: "Реферальный код",
+  },
+};
+
 // The segment is `[token]` under /join and /pay, `[id]` under /documents/sign.
-type Params = { params: Promise<{ locale: string; token?: string; id?: string }> };
+type Params = {
+  params: Promise<{ locale: string; token?: string; id?: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 const localeOf = (raw: string): Locale => (isLocale(raw) ? raw : DEFAULT_LOCALE);
 
@@ -122,12 +148,14 @@ export function joinRoute(kind: OpenInAppKind = "join") {
         referrer: "no-referrer",
       };
     },
-    async Page({ params }: Params) {
+    async Page({ params, searchParams }: Params) {
       const { locale: raw, token: t, id } = await params;
       const rawToken = t ?? id ?? "";
       const locale = localeOf(raw);
-      const labels = byLocale[locale];
       const token = TOKEN.test(rawToken) ? rawToken : null;
+      const rawRef = kind === "join" ? (await searchParams)?.ref : undefined;
+      const ref = normalizeReferralCode(typeof rawRef === "string" ? rawRef : null);
+      const labels = ref ? { ...byLocale[locale], ...REFERRAL[locale] } : byLocale[locale];
       const settings = await getSiteSettings(locale);
       return (
         <section
@@ -143,11 +171,19 @@ export function joinRoute(kind: OpenInAppKind = "join") {
               {labels.title}
             </Display>
             <p className="text-lg text-muted">{labels.body}</p>
+            {ref ? (
+              <p className="flex flex-col gap-1">
+                <span className="text-sm text-muted">{REFERRAL[locale].code}</span>
+                <span dir="ltr" className="font-mono text-2xl font-semibold tracking-widest">
+                  {ref}
+                </span>
+              </p>
+            ) : null}
             <StoreBadges labels={settings.labels.store} locale={locale} />
             {token ? (
               <p>
                 <a
-                  href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}`}
+                  href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}${ref ? `?ref=${ref}` : ""}`}
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center rounded-(--radius) bg-volt px-5 font-semibold text-ink"
                 >

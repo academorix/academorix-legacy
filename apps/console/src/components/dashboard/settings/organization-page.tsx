@@ -1,7 +1,9 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import {
+  canRequestVerification,
   isSignupCountry,
   isSignupLanguage,
+  isValidIban,
   maskTaxNumber,
   missingTaxDetails,
   normalizeWorkspaceSlug,
@@ -9,19 +11,37 @@ import {
   SIGNUP_LANGUAGES,
   SIGNUP_SPORTS,
   sport,
+  verificationBlockers,
   workspaceSlugProblem,
   type Account,
   type BusinessEntity,
   type BusinessEntityType,
+  type BusinessEntityVerification,
   type SignupLanguage,
 } from "@academorix/domain";
-import { CircleCheck, Clock, Plus, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleXmark,
+  Clock,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Button, Chip, SearchField, Tooltip } from "@heroui/react";
-import { useCan, useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";
+import {
+  useCan,
+  useCreate,
+  useCustomMutation,
+  useInvalidate,
+  useOne,
+  useUpdate,
+  type HttpError,
+} from "@refinedev/core";
 import { useCallback, useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import type { AccountAcademy as AcademyRow } from "@academorix/api";
+import type { AccountAcademy as AcademyRow, FileRef } from "@academorix/api";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useCreateAcademy } from "@academorix/api/react";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -29,6 +49,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
+import { toEditPatch, toVars, type EntityEditValues, type EntityValues } from "./entity-form-model";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
@@ -65,14 +86,64 @@ const TYPE_LABEL = {
   individual: "console.settings.organization.type.individual",
 } as const satisfies Record<BusinessEntityType, string>;
 
-/** `missingTaxDetails()` names fields in English; show them in the reader's language. */
+/** `missingTaxDetails()` / `verificationBlockers()` name fields in English; show them translated. */
 const MISSING_LABEL: Record<
   string,
-  "console.settings.organization.vatNumber" | "console.settings.organization.commercialRegistration"
+  | "console.settings.organization.vatNumber"
+  | "console.settings.organization.commercialRegistration"
+  | "console.settings.organization.iban"
 > = {
   "VAT number": "console.settings.organization.vatNumber",
   "Commercial registration": "console.settings.organization.commercialRegistration",
+  IBAN: "console.settings.organization.iban",
 };
+
+/** Verification (KYB) status: a word and an icon, never colour alone. */
+const VERIFICATION: Record<
+  BusinessEntityVerification,
+  {
+    labelKey:
+      | "console.settings.organization.verification.unverified"
+      | "console.settings.organization.verification.pending"
+      | "console.settings.organization.verification.verified"
+      | "console.settings.organization.verification.rejected";
+    color: "default" | "warning" | "success" | "danger";
+    icon: typeof Clock;
+  }
+> = {
+  unverified: {
+    labelKey: "console.settings.organization.verification.unverified",
+    color: "default",
+    icon: CircleDashed,
+  },
+  pending: {
+    labelKey: "console.settings.organization.verification.pending",
+    color: "warning",
+    icon: Clock,
+  },
+  verified: {
+    labelKey: "console.settings.organization.verification.verified",
+    color: "success",
+    icon: CircleCheck,
+  },
+  rejected: {
+    labelKey: "console.settings.organization.verification.rejected",
+    color: "danger",
+    icon: CircleXmark,
+  },
+};
+
+function VerificationChip({ status }: { status: BusinessEntityVerification | undefined }) {
+  const t = useT();
+  const v = VERIFICATION[status ?? "unverified"];
+  return (
+    <Chip color={v.color} size="sm" variant="soft">
+      <v.icon aria-hidden className="size-3" />
+      <Chip.Label>{t(v.labelKey)}</Chip.Label>
+    </Chip>
+  );
+}
+
 const missingLabel = (t: Translate, x: string) => {
   const key = MISSING_LABEL[x];
   return key ? t(key) : x;
@@ -144,6 +215,13 @@ function useEntityColumns(): readonly ResourceColumn<BusinessEntity>[] {
         ),
       },
       {
+        id: "verification",
+        header: t("console.settings.organization.verification"),
+        sortable: true,
+        value: (e) => t(VERIFICATION[e.verificationStatus ?? "unverified"].labelKey),
+        cell: (e) => <VerificationChip status={e.verificationStatus} />,
+      },
+      {
         id: "scopes",
         header: t("console.settings.organization.scopes"),
         align: "end",
@@ -167,7 +245,12 @@ function EntitiesTable({
   const t = useT();
   const columns = useEntityColumns();
   if (rows.length === 0)
-    return <EmptyState title={t("console.settings.organization.noEntities")} />;
+    return (
+      <EmptyState
+        title={t("console.settings.organization.noEntities")}
+        why={t("console.settings.organization.noEntitiesWhy")}
+      />
+    );
   return (
     <ResourceTable
       ariaLabel={t("console.settings.organization.entitiesTitle")}
@@ -504,16 +587,6 @@ export function OrganizationSettingsPage() {
 
 // --- drawers ---------------------------------------------------------------------------
 
-interface EntityValues {
-  [k: string]: unknown;
-  legalName: string;
-  country: string;
-  type: string;
-  vatNumber: string;
-  crNumber: string;
-  address: string;
-}
-
 type Translate = ReturnType<typeof useT>;
 
 const entityFields = (t: Translate, countryName: (c: string) => string) =>
@@ -561,14 +634,37 @@ const entityFields = (t: Translate, countryName: (c: string) => string) =>
     },
   ] as const;
 
-const toVars = (v: EntityValues) => ({
-  legalName: v.legalName.trim(),
-  country: v.country,
-  type: v.type as BusinessEntityType,
-  vatNumber: v.vatNumber.trim() || null,
-  crNumber: v.type === "company" ? v.crNumber.trim() || null : null,
-  address: v.address.trim(),
-});
+/** Bank account fields for the edit drawer; `saved` is the masked IBAN on file, if any. */
+const bankFields = (t: Translate, saved: string | null) =>
+  [
+    {
+      name: "bankName",
+      label: t("console.settings.organization.bankName"),
+      kind: "text" as const,
+      section: t("console.settings.organization.bankSection"),
+    },
+    {
+      name: "bankAccountName",
+      label: t("console.settings.organization.bankAccountName"),
+      kind: "text" as const,
+      section: t("console.settings.organization.bankSection"),
+    },
+    {
+      name: "iban",
+      label: t("console.settings.organization.iban"),
+      kind: "text" as const,
+      wide: true,
+      section: t("console.settings.organization.bankSection"),
+      placeholder: saved ?? "AE07 0331 2345 6789 0123 456",
+      description: saved
+        ? t("console.settings.organization.ibanSaved", { iban: saved })
+        : t("console.settings.organization.ibanHint"),
+      validate: (value: unknown) =>
+        typeof value === "string" && value.trim() && !isValidIban(value)
+          ? t("console.settings.organization.ibanInvalid")
+          : null,
+    },
+  ] as const;
 
 export function EntityCreateRoute() {
   const t = useT();
@@ -629,9 +725,11 @@ export function EntityEditRoute() {
   const list = useConsoleList<BusinessEntity>("business-entities");
   const e = list.data?.find((x) => x.id === entityId);
   const update = useUpdate<BusinessEntity, HttpError>();
+  const verify = useCustomMutation<BusinessEntity, HttpError>();
+  const invalidate = useInvalidate();
   const flow = useMemo(
     () =>
-      defineCreateFlow<EntityValues, BusinessEntity>({
+      defineCreateFlow<EntityEditValues, BusinessEntity>({
         id: "settings.entity.edit",
         resource: "business-entities",
         action: "edit",
@@ -647,18 +745,63 @@ export function EntityEditRoute() {
           vatNumber: x.vatNumber ?? "",
           crNumber: x.crNumber ?? "",
           address: x.address,
+          bankName: x.bankName ?? "",
+          bankAccountName: x.bankAccountName ?? "",
+          iban: "",
+          // A saved document was attached once its upload finished; files re-checks the scan
+          // verdict on every download.
+          documents: (x.documents ?? []).map((d): FileRef => ({
+            ...d,
+            id: d.id as FileRef["id"],
+            status: "clean",
+          })),
         }),
         steps: [
           {
             id: "entity",
             title: t("console.settings.organization.entity"),
-            fields: () => [...entityFields(t, countryName)],
+            fields: () => [
+              ...entityFields(t, countryName),
+              ...bankFields(t, e?.ibanMasked ?? null),
+            ],
+            render: ({ values, set }) => (
+              <section className="space-y-2">
+                <h3 className="type-label">
+                  {t("console.settings.organization.documentsSection")}
+                </h3>
+                <FileDropzone
+                  multiple
+                  accept={["application/pdf", "image/*"]}
+                  description={t("console.settings.organization.documentsHint")}
+                  label={t("console.settings.organization.documentsLabel")}
+                  maxFiles={10}
+                  purpose="entity_document"
+                  value={values.documents as readonly FileRef[]}
+                  onChange={(v) => set("documents", v)}
+                />
+              </section>
+            ),
           },
         ],
       }),
     [e, t, countryName],
   );
   const missing = e ? missingTaxDetails(e) : [];
+  const blockers = e ? verificationBlockers(e) : [];
+  const requestVerification = async (entity: BusinessEntity) => {
+    await verify.mutateAsync({
+      url: "business-entities/verification",
+      method: "post",
+      values: { id: entity.id },
+      successNotification: () => ({
+        type: "success",
+        message: t("console.settings.organization.verificationRequested", {
+          name: entity.legalName,
+        }),
+      }),
+    });
+    await invalidate({ resource: "business-entities", invalidates: ["list"] });
+  };
   return (
     <CreateFlow
       data={e}
@@ -666,6 +809,20 @@ export function EntityEditRoute() {
       secondary={
         e
           ? [
+              ...(e.status === "active" &&
+              (e.verificationStatus ?? "unverified") !== "verified" &&
+              e.verificationStatus !== "pending"
+                ? [
+                    {
+                      label: t("console.settings.organization.requestVerification"),
+                      variant: "secondary" as const,
+                      access: { resource: "business-entities", action: "edit" },
+                      isPending: verify.mutation.isPending,
+                      isDisabled: !canRequestVerification(e),
+                      onPress: () => void requestVerification(e).catch(() => undefined),
+                    },
+                  ]
+                : []),
               {
                 label:
                   e.status === "active"
@@ -696,6 +853,23 @@ export function EntityEditRoute() {
         e ? (
           <>
             {t("console.settings.organization.scopesInvoice", { count: e.assignedScopeIds.length })}
+            <span className="mt-1.5 flex flex-wrap items-center gap-2">
+              <VerificationChip status={e.verificationStatus} />
+              {blockers.length && e.status === "active" ? (
+                <span className="type-small text-muted">
+                  {t("console.settings.organization.verificationBlocked", {
+                    items: blockers
+                      .map((x) => missingLabel(t, x))
+                      .join(t("console.settings.organization.and")),
+                  })}
+                </span>
+              ) : null}
+            </span>
+            {(e.verificationStatus ?? "unverified") !== "unverified" ? (
+              <span className="type-small block text-muted">
+                {t("console.settings.organization.verificationEditNote")}
+              </span>
+            ) : null}
             {missing.length ? (
               <span className="block text-warning">
                 {t("console.settings.organization.missingSentence", {
@@ -712,7 +886,7 @@ export function EntityEditRoute() {
         await update.mutateAsync({
           resource: "business-entities",
           id: entityId,
-          values: toVars(v),
+          values: toEditPatch(v),
           successNotification: () => ({
             type: "success",
             message: t("console.settings.organization.entitySaved", { name: v.legalName.trim() }),

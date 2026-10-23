@@ -2,7 +2,13 @@ import type { PrivateBookingView } from "@academorix/api";
 import type { Iso } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { toggleSlot, upcomingPrivate } from "./private-sessions";
+import {
+  DEFAULT_WINDOW,
+  setDayTime,
+  toggleDay,
+  toggleSlot,
+  upcomingPrivate,
+} from "./private-sessions";
 
 const b = (id: string, startsAt: string, endsAt: string, status = "booked") =>
   ({ id, startsAt, endsAt, status }) as unknown as PrivateBookingView;
@@ -37,5 +43,29 @@ describe("toggleSlot", () => {
   });
   it("keeps at most three", () => {
     expect(toggleSlot([s(9), s(10), s(11)], s(12))).toEqual([s(9), s(10), s(11)]);
+  });
+});
+
+describe("toggleDay / setDayTime (spec 057 V.37)", () => {
+  const mon = { weekday: 1, from: "09:00", to: "11:00" };
+  const wed = { weekday: 3, from: "17:00", to: "20:00" };
+  it("switching a day on adds the default window, kept by day", () => {
+    expect(toggleDay([wed], 1, true)).toEqual([{ weekday: 1, ...DEFAULT_WINDOW }, wed]);
+  });
+  it("switching on a day that has a window leaves it alone", () => {
+    expect(toggleDay([mon, wed], 1, true)).toEqual([mon, wed]);
+  });
+  it("switching a day off removes all of its windows", () => {
+    const late = { weekday: 1, from: "18:00", to: "19:00" };
+    expect(toggleDay([mon, late, wed], 1, false)).toEqual([wed]);
+  });
+  it("edits only the day's first window", () => {
+    const late = { weekday: 1, from: "18:00", to: "19:00" };
+    expect(setDayTime([mon, late, wed], 1, "to", "12:00")).toEqual([
+      { ...mon, to: "12:00" },
+      late,
+      wed,
+    ]);
+    expect(setDayTime([wed], 2, "from", "08:00")).toEqual([wed]);
   });
 });

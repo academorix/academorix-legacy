@@ -106,6 +106,16 @@ describe("assistant run", () => {
     expect(r.text).not.toContain("Tariq");
   });
 
+  it("family billing (spec 058 E.42): the payer's own wallet and invoices, read-only", async () => {
+    const r = await run(A.guardian, "family.billing", { text: "Why was I charged twice?" });
+    expect(r).toMatchObject({ capability: "family.billing", aiGenerated: true });
+    expect(r.text).toContain('"children"');
+    expect(r.text).toContain('"invoices"');
+    expect(r.text).toContain("Why was I charged twice?");
+    expect(r.text).not.toContain("payerUserId");
+    expect(r.text).not.toContain("Tariq");
+  });
+
   it("assistant.ask: a free question about the record on screen; never a medical record", async () => {
     const r = await run(A.owner, "assistant.ask", {
       text: "How is he doing?",

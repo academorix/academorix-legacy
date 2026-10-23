@@ -4,6 +4,7 @@ import { useTenant } from "@academorix/tenancy";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
 import { EnumCombobox } from "../../pickers";
@@ -112,7 +113,7 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
       ) : !scopes.data ? (
         <RowsSkeleton label={title} rows={4} />
       ) : !scope ? (
-        <p className="type-small text-muted">{t("settings.fw.empty")}</p>
+        <EmptyState title={t("settings.fw.empty")} why={t("settings.fw.emptyWhy")} />
       ) : (
         <FrameworkCards page={page} scope={scope} />
       )}
@@ -164,7 +165,8 @@ export function FrameworkCards({
     return <p className="type-small text-danger">{t("settings.fw.loadError")}</p>;
   if (!scopes.data || !set.data)
     return <RowsSkeleton label={t.dynamic(`settingPage.${page}`, page)} rows={2} />;
-  if (!groups.length) return <p className="type-small text-muted">{t("settings.fw.empty")}</p>;
+  if (!groups.length)
+    return <EmptyState title={t("settings.fw.empty")} why={t("settings.fw.emptyWhy")} />;
   return (
     <>
       {groups.map((g) => (

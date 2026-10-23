@@ -149,6 +149,27 @@ export const FINANCE_ROUTES: HttpRoutes = {
       wire(c.enc.finance.markPayRunPaid(i.runId, { idempotencyKey: i.idempotencyKey })),
   },
 
+  // --- budgets + the ledger journal (row 2.60) -------------------------------------------------
+  budgets: {
+    service: "finance",
+    endpoint: "GET /finance/budgets",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire((await c.enc.finance.budgets(q.period ? { period: q.period } : {})).items),
+  },
+  saveBudget: {
+    service: "finance",
+    endpoint: "POST /finance/budgets",
+    impl: (c) => (i) => wire(c.enc.finance.saveBudget(w(i))),
+  },
+  exportLedgerJournal: {
+    service: "finance",
+    endpoint: "GET /finance/ledger/export",
+    impl: (c) => (i) =>
+      wire(c.enc.finance.exportLedgerJournal({ from: i.from, to: i.to, format: "csv" })),
+  },
+
   // --- the staff file (Staff 360 / Coach 360) ---------------------------------------------------
   staffFile: {
     service: "finance",

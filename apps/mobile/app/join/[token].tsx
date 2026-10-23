@@ -4,13 +4,16 @@ import {
   useFamilyInvitePreview,
 } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
+import { normalizeReferralCode } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
+import { useEffect } from "react";
 import { Text } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
+import { savePendingReferral } from "@/lib/referral";
 import { useSession } from "@/lib/session";
 
 /**
@@ -19,9 +22,43 @@ import { useSession } from "@/lib/session";
  * invite was made for; anyone else gets "not found" from the server. "This isn't me" revokes the
  * invite and removes the pending links made for that address. An unknown, expired or used link
  * answers not-found with no reason.
+ *
+ * A friend's referral link (`/join/<academy>?ref=<code>`, row 15.25) is not an invite: the code is
+ * kept on the device and sent with the family's first place request.
  */
 export default function JoinScreen() {
-  const { token } = useLocalSearchParams<{ token: string }>();
+  const { token, ref } = useLocalSearchParams<{ token: string; ref?: string }>();
+  // A malformed `?ref=` (hand-typed deep link) falls back to the plain invite screen.
+  const code = normalizeReferralCode(ref);
+  if (code) return <ReferralWelcome code={code} />;
+  return <InviteScreen token={token} />;
+}
+
+function ReferralWelcome({ code }: { code: string }) {
+  const { status } = useSession();
+  const { t } = useI18n();
+  useEffect(() => void savePendingReferral(code), [code]);
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: t("mobile.join.title") }} />
+      <Text accessibilityRole="header" className="font-heading text-2xl text-foreground">
+        {t("mobile.join.referral.heading")}
+      </Text>
+      <Text className="font-body text-base text-muted">{t("mobile.join.referral.body")}</Text>
+      {status === "signedIn" ? (
+        <Button onPress={() => router.replace("/enrollment/register")}>
+          <Button.Label>{t("mobile.join.referral.requestPlace")}</Button.Label>
+        </Button>
+      ) : (
+        <Button onPress={() => router.push("/sign-in")}>
+          <Button.Label>{t("mobile.join.signIn")}</Button.Label>
+        </Button>
+      )}
+    </Screen>
+  );
+}
+
+function InviteScreen({ token }: { token: string }) {
   const q = useFamilyInvitePreview(token);
   const { status } = useSession();
   const accept = useAcceptFamilyInvite();

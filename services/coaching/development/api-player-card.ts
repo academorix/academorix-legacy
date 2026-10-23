@@ -18,6 +18,7 @@ import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  CardAvatarRow,
   CardPhotoRow,
   CardSettingsRow,
   SpecialCardRow,
@@ -117,6 +118,9 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
   const settings = await devSettings(em);
   const consent = x.athlete.photoConsent;
   const photo = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+  // The render id only while consent stands (a withdrawal deletes the row anyway); the client
+  // signs it through platform/files, which lets any member read an attached avatar_render.
+  const avatar = consent ? await em.findOne(CardAvatarRow, { athleteId: x.athlete.id }) : null;
   const hidden = cardNumbersHidden(settings, ageOn(x.athlete.dateOfBirth as never, new Date()));
   const specials = await em.find(
     SpecialCardRow,
@@ -134,7 +138,8 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
       cutoutUri: photo?.cutoutUri ?? null,
     }),
     photoConsent: consent,
-    can: { awardSpecial: x.award, setPhoto: consent && x.photo },
+    avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,
+    can: { awardSpecial: x.award, setPhoto: consent && x.photo, makeAvatar: consent && x.photo },
   };
 }
 

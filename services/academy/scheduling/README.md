@@ -28,6 +28,7 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `createPrivateBooking` | POST   | `/private-sessions/bookings`              | yes      | priced bookings place orders via `commerce.placeExternalOrder`; never charges here        |
 | `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |
 | `savePrivateCoach`     | PUT    | `/private-sessions/coaches/:staffId`      | yes      | weekly windows (branch-local) and hourly rate in minor units                              |
+| `savePrivateAvailability` | PUT | `/private-sessions/coaches/:staffId/availability` | yes | weekly windows only: the coach himself or `facilities.book`; the rate is kept (spec 057 V.37) |
 | `requestPrivateSession` | POST  | `/private-sessions/requests`              | yes      | a family asks for its own athletes with 1–3 preferred times; no price, no order           |
 | `proposePrivateSession` | PUT   | `/private-sessions/bookings/:id/propose`  | yes      | staff pick one preferred time; availability + clash checks; priced, still no order        |
 | `acceptPrivateSession` | PUT    | `/private-sessions/bookings/:id/accept`   | yes      | the requester accepts: re-checked, booked, then orders via `commerce.placeExternalOrder`  |

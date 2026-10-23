@@ -59,14 +59,27 @@ async function trySend(send: () => Promise<void>): Promise<void> {
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
 /**
- * This month's call limit: the plan's AI credits (row 20.32), lowered by the admin's monthlyCap.
- * No plan record (an academy we provisioned) has no plan limit — the plan-limits rule.
- * null = unlimited (Enterprise with no cap).
+ * Whether this month's call may go ahead (row 20.32): `plan` inside the plan's allowance (or no
+ * plan limit), `top_up` past it — spent from purchased credits when any are left — and `stop` at
+ * the admin's monthlyCap, which top-ups never lift.
  */
-export function monthlyLimit(plan: string | null, monthlyCap: number | null): number | null {
+export function creditSource(
+  plan: string | null,
+  monthlyCap: number | null,
+  used: number,
+): "plan" | "top_up" | "stop" {
+  if (monthlyCap !== null && used >= monthlyCap) return "stop";
   const allowance = plan === null ? null : aiCreditAllowance(plan);
-  if (allowance === null) return monthlyCap;
-  return monthlyCap === null ? allowance : Math.min(allowance, monthlyCap);
+  return allowance === null || used < allowance ? "plan" : "top_up";
+}
+
+/** Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). */
+async function topUpRemaining(): Promise<number> {
+  try {
+    return (await tenancy.aiTopUpBalance()).remaining;
+  } catch {
+    return 0;
+  }
 }
 
 /** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
@@ -134,6 +147,8 @@ interface Prepared {
   maxOutputTokens: number;
   redactions: number;
   tools?: EngineTool[];
+  /** This call is past the plan allowance: an answered call spends one purchased credit. */
+  fromTopUp: boolean;
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -191,10 +206,9 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  // shortcut: no top-up packs yet (nothing sells them), so the plan allowance is the ceiling;
-  // add purchased credits here when platform billing sells them (docs/AI.md §4.2).
-  const limit = monthlyLimit(await currentPlan(), settings.monthlyCap ?? null);
-  if (limit !== null && used >= limit) throw APIError.resourceExhausted(AI_CAP_REACHED);
+  const source = creditSource(await currentPlan(), settings.monthlyCap ?? null, used);
+  if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
+    throw APIError.resourceExhausted(AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
 
@@ -207,6 +221,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     prompt: p.text,
     maxOutputTokens,
     redactions: s.count + p.count,
+    fromTopUp: source === "top_up",
     ...(tools ? { tools } : {}),
   };
 }
@@ -238,6 +253,11 @@ async function meter(
     });
     await em.flush();
   });
+  if (outcome === "ok" && x.fromTopUp) {
+    // A race may have spent the last credit meanwhile; the call already ran, so it is kept.
+    const spent = await tenancy.consumeAiTopUp().catch(() => ({ consumed: false }));
+    if (!spent.consumed) warn("ai top-up credit not spent", { capability: req.capability });
+  }
   await recordAudit(x.a, x.a.tenantID, {
     action: "ai.generated",
     scopePath: rootOf(x.a),

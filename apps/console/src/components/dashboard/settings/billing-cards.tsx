@@ -1,9 +1,10 @@
-import type { AcademyBillingInvoice } from "@academorix/api";
+import type { AcademyBillingInvoice, AiTopUpsView } from "@academorix/api";
 import {
   useAcademyBilling,
   useAcademyBillingPortal,
   useAcademyPlan,
   useAiSettings,
+  useBuyAiTopUp,
 } from "@academorix/api/react";
 import {
   aiCreditAllowance,
@@ -33,7 +34,9 @@ import { pricingQuote, useCheckoutReturn } from "./plan-shared";
  * (`POST /tenancy/billing/portal`). Plans are chosen / changed on Settings → Plan. Where an
  * environment has no Stripe key the card says so. Row 20.32: entitlements with usage meters,
  * the month's AI credits (plan allowance, used, per-feature breakdown), and "Contact billing",
- * which opens a support case with category Billing in the help panel.
+ * which opens a support case with category Billing in the help panel. AI top-up packs: purchased
+ * credits left (spent after the allowance, 12 months) and, for billing managers on a paid plan,
+ * the packs on sale (`POST /tenancy/billing/ai-top-up` → Stripe Checkout, back to ?checkout=done).
  */
 
 const SUB_TONE: Record<string, StatusTone> = {
@@ -308,6 +311,7 @@ export function AiCreditRows() {
   const { t, locale } = useI18n();
   const plan = useAcademyPlan();
   const ai = useAiSettings();
+  const billing = useAcademyBilling();
   if (plan.isPending || ai.isPending)
     return (
       <div className="p-4">
@@ -343,7 +347,75 @@ export function AiCreditRows() {
           value={t("console.settings.billing.ai.calls", { count: c.calls })}
         />
       ))}
+      {billing.data ? (
+        <AiTopUpRows
+          canBuy={billing.data.canManage && billing.data.configured && !!billing.data.subscription}
+          topUps={billing.data.aiTopUps}
+        />
+      ) : null}
     </SettingsRows>
+  );
+}
+
+/** Purchased AI credits left, and the packs a billing manager can buy (Stripe Checkout). */
+function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean }) {
+  const { t, locale } = useI18n();
+  const buy = useBuyAiTopUp();
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
+  const purchase = async (pack: AiTopUpsView["packs"][number]["id"]) => {
+    try {
+      const back = `${window.location.origin}/settings/billing`;
+      const r = await buy.mutateAsync({
+        pack,
+        successUrl: `${back}?checkout=done`,
+        cancelUrl: `${back}?checkout=cancelled`,
+      });
+      window.location.assign(r.checkoutUrl);
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+  return (
+    <>
+      <SettingsRow
+        description={
+          topUps.nextExpiresAt
+            ? t("console.settings.billing.ai.topUpExpires", { date: date(topUps.nextExpiresAt) })
+            : t("console.settings.billing.ai.topUpBody")
+        }
+        label={t("console.settings.billing.ai.topUpLeft")}
+        value={t("console.settings.billing.ai.calls", { count: topUps.remaining })}
+      />
+      {canBuy
+        ? topUps.packs.map((p) => {
+            const price = formatMoney(p.price, locale);
+            return (
+              <SettingsRow
+                key={p.id}
+                label={t("console.settings.billing.ai.pack", { count: p.credits })}
+                trailing={
+                  <span className="flex items-center gap-3">
+                    <span className="text-sm tabular-nums">{price}</span>
+                    <Button
+                      aria-label={t("console.settings.billing.ai.buyLabel", {
+                        count: p.credits,
+                        price,
+                      })}
+                      isDisabled={buy.isPending}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => void purchase(p.id)}
+                    >
+                      {t("console.settings.billing.ai.buy")}
+                    </Button>
+                  </span>
+                }
+              />
+            );
+          })
+        : null}
+    </>
   );
 }
 

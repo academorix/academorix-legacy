@@ -89,6 +89,41 @@ describe("billing (one payer per membership)", () => {
     expect(home.memberships.find((x) => x.id === m.id)!.status).toBe("active");
   });
 
+  // Spec 058 E.40: dunning suspension pauses without `pausedAt`; paying reinstates it. A pause the
+  // family chose (pausedAt set) is theirs to resume, so paying leaves it paused.
+  it.each([
+    { label: "dunning suspension", pausedAt: null, after: "active" },
+    { label: "family pause", pausedAt: new Date(), after: "paused" },
+  ])("paying the overdue invoice after a $label → $after", async ({ pausedAt, after }) => {
+    const m = await membership(W.athleteId);
+    await withTenant(await getOrm(), W.owner, async (em) => {
+      const inv = await em.findOneOrFail(InvoiceRow, {
+        id: toPublicId("invoice", fromPublicId("invoice", m.invoiceId)),
+      });
+      inv.status = "overdue";
+      const row = await em.findOneOrFail(MembershipRow, {
+        id: toPublicId("membership", fromPublicId("membership", m.id)),
+      });
+      row.status = "paused";
+      row.pausedAt = pausedAt;
+      await em.flush();
+    });
+    const due = (await commerce.familyInvoice({ id: m.invoiceId }, { authData: W.family }))
+      .amountDue.amountMinor;
+    await commerce.recordInvoicePayment(
+      {
+        id: m.invoiceId,
+        idempotencyKey: idem(),
+        method: "transfer",
+        amountMinor: due,
+        reference: "TRX-RS",
+      },
+      { authData: W.finance },
+    );
+    const home = await commerce.familyBilling({ authData: W.family });
+    expect(home.memberships.find((x) => x.id === m.id)!.status).toBe(after);
+  });
+
   it("the payer pauses and resumes; a second pause is refused; another family can't", async () => {
     const m = await membership(W.athlete2Id);
     const paused = await commerce.payerUpdateMembership(

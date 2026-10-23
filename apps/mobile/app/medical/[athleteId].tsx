@@ -1,6 +1,12 @@
 import type { MedicalProfileView } from "@academorix/api";
 import { useMedicalProfile } from "@academorix/api/react";
-import type { ClearanceKind, ClearanceOutcome, Id, MedicalCard } from "@academorix/domain";
+import type {
+  ClearanceKind,
+  ClearanceOutcome,
+  Id,
+  InjuryEntryKind,
+  MedicalCard,
+} from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
@@ -19,6 +25,14 @@ import type { AcademorixMessageKey } from "@/lib/message";
 const KIND_LABEL: Record<ClearanceKind, AcademorixMessageKey> = {
   pre_participation: "mobile.medical.kind.preParticipation",
   return_to_play: "mobile.medical.kind.returnToPlay",
+};
+
+const ENTRY_LABEL: Record<InjuryEntryKind, AcademorixMessageKey> = {
+  diagnosis: "mobile.medical.entry.diagnosis",
+  treatment: "mobile.medical.entry.treatment",
+  media: "mobile.medical.entry.media",
+  restriction: "mobile.medical.entry.restriction",
+  progress: "mobile.medical.entry.progress",
 };
 
 const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
@@ -161,6 +175,62 @@ function Profile({ p }: { p: MedicalProfileView }) {
           </Card>
         </Section>
       ) : null}
+
+      {p.injuries.length ? (
+        <Section title={t("mobile.medical.injuries")}>
+          <Card className="gap-4">
+            {p.injuries.map((i) => (
+              <InjuryRow
+                key={i.id}
+                injury={i}
+                entries={p.injuryEntries.filter((e) => e.injuryId === i.id)}
+              />
+            ))}
+          </Card>
+        </Section>
+      ) : null}
     </>
+  );
+}
+
+/**
+ * One injury and its recovery timeline (row 12.5), oldest first, exactly as the server filtered
+ * it for this viewer: families and coaches get restrictions and recovery updates only.
+ */
+function InjuryRow({
+  injury,
+  entries,
+}: {
+  injury: MedicalProfileView["injuries"][number];
+  entries: MedicalProfileView["injuryEntries"];
+}) {
+  const { t } = useI18n();
+  return (
+    <View className="gap-1">
+      <Text className="font-body-semibold text-base text-foreground">{injury.label}</Text>
+      <Text className="font-body text-sm text-muted">
+        {shortDate(injury.occurredOn)} ·{" "}
+        {injury.status === "open"
+          ? t("mobile.medical.injuryOpen")
+          : t("mobile.medical.injuryResolved", { date: shortDate(injury.resolvedOn ?? "") })}
+      </Text>
+      {entries.length ? (
+        <View
+          accessibilityLabel={t("mobile.medical.recoveryTimeline")}
+          className="ms-2 gap-1 border-s border-border ps-3"
+        >
+          {entries.map((e) => (
+            // shortcut: a scan / photo shows its label only; opening the file is console-only
+            // (medical staff), add a signed-URL viewer here if medical staff use the app.
+            <Text key={e.id} className="font-body text-sm text-foreground">
+              <Text className="text-muted">
+                {shortDate(e.enteredOn)} · {t(ENTRY_LABEL[e.kind])}
+              </Text>
+              {e.body ? ` — ${e.body}` : ""}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -75,6 +75,7 @@ import type {
   CustomAttributeLabel,
   CustomAttributeType,
   CustomAttributeValidation,
+  CustomAttributeValue,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -138,6 +139,7 @@ import type { SecurityApi } from "./security";
 import type { VerificationApi } from "./verification";
 import type { WalletPassesApi } from "./wallet-passes";
 import type { WebhooksApi } from "./webhooks";
+import type { FormsApi } from "./forms";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -263,6 +265,18 @@ export interface CoachToday {
   /** Past events whose attendance is still draft/not taken. */
   attendanceDue: readonly EventSummary[];
   pendingRsvps: number;
+  /** C1 (spec 057 V.43): this week's planned load vs the last 4 weeks; absent on older servers. */
+  workload?: import("@academorix/domain").CoachWorkload;
+  /** C3: the coach's athletes who missed 2 of their last 3 recorded sessions. */
+  atRisk?: readonly CoachAtRiskAthlete[];
+}
+
+export interface CoachAtRiskAthlete {
+  athlete: Pick<Athlete, "id" | "firstName" | "lastName" | "photoUrl">;
+  team: TeamRef;
+  missed: number;
+  of: number;
+  lastAttendedAt: string | null;
 }
 
 export interface EventQuery {
@@ -359,6 +373,7 @@ export interface AcademorixClient
     VerificationApi,
     WalletPassesApi,
     WebhooksApi,
+    FormsApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
@@ -706,6 +721,22 @@ export interface AcademorixClient
       startedOn?: IsoDate;
       /** Owner/admin only: enroll outside the age group (playing up). */
       ageOverride?: boolean;
+      /**
+       * The academy's custom fields for the team's sport (row 2.52b), keyed by field key. Send it
+       * from a form that shows the fields: required ones are enforced only then.
+       */
+      customAttributes?: Readonly<Record<string, CustomAttributeValue>>;
+    },
+  ): Promise<Enrollment>;
+  /**
+   * Sets the custom fields on an active enrollment (`athletes.enroll`). `values` carries every
+   * live field the form shows; an absent or empty answer clears it. Coded sport values and
+   * archived fields are kept.
+   */
+  setEnrollmentCustomAttributes(
+    input: Idempotent & {
+      enrollmentId: Id<"enrollment">;
+      values: Readonly<Record<string, CustomAttributeValue>>;
     },
   ): Promise<Enrollment>;
   endEnrollment(

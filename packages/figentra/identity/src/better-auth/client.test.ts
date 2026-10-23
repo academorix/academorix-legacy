@@ -140,6 +140,35 @@ describe("Better Auth adapter", () => {
     expect(calls[1]!.body).toEqual({ token: "t1" });
   });
 
+  it("asks identity for a custom-host code and rejects a host it won't open", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { host: string };
+      calls.push({ url, body });
+      return body.host === "portal.example.com"
+        ? new Response(JSON.stringify({ code: "c1", expiresAt: "2026-10-23T00:01:00Z" }))
+        : new Response(JSON.stringify({ code: "not_found", message: "address not found" }), {
+            status: 404,
+          });
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer: memoryTokenStore("tok"),
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const challenge = "a".repeat(43);
+    expect(
+      (await id.authorizeCustomHost({ host: "portal.example.com", codeChallenge: challenge })).code,
+    ).toBe("c1");
+    expect(calls[0]).toEqual({
+      url: "https://api.test/identity/custom-host/authorize",
+      body: { host: "portal.example.com", codeChallenge: challenge },
+    });
+    await expect(
+      id.authorizeCustomHost({ host: "other.example.com", codeChallenge: challenge }),
+    ).rejects.toBeTruthy();
+  });
+
   it("registers a passkey through identity's native endpoints when given the platform ceremony", async () => {
     const bearer = memoryTokenStore("tok");
     const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];

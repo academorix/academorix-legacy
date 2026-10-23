@@ -22,7 +22,7 @@ export interface DocumentTemplate {
   id: Id<"documentTemplate">;
   kind: TemplateKind;
   title: string;
-  /** Plain text with paragraphs; `{athlete}` and `{academy}` are filled at signing. */
+  /** Plain text in the ADR 0031 format (`templateBlocks`); `{athlete}` / `{academy}` filled at signing. */
   body: string;
   version: number;
   /** Months a signature stays valid; null = until the template changes. */

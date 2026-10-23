@@ -1,4 +1,4 @@
-import { Layout } from "../components/layout";
+import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
 
@@ -7,6 +7,8 @@ export interface VerifyEmailProps {
   /** The verification link — a credential: never logged. */
   url: string;
   firstName?: string | null;
+  /** Spec 057 V.14: the academy frame when exactly one academy is known; null = Academorix. */
+  academy?: Academy | null;
   locale?: EmailLocale;
 }
 
@@ -49,7 +51,12 @@ export const subject = (p: VerifyEmailProps) => copy(p.locale).subject;
 export default function VerifyEmail(p: VerifyEmailProps) {
   const t = copy(p.locale);
   return (
-    <Layout academy={null} preview={t.preview} locale={p.locale} mandatoryReason={t.reason}>
+    <Layout
+      academy={p.academy ?? null}
+      preview={t.preview}
+      locale={p.locale}
+      mandatoryReason={t.reason}
+    >
       <Title>{t.title}</Title>
       <Paragraph>{t.greeting(p.firstName)}</Paragraph>
       <Paragraph>{t.body}</Paragraph>

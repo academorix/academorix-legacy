@@ -1,4 +1,4 @@
-import { Layout } from "../components/layout";
+import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
 
@@ -8,6 +8,8 @@ export interface ResetPasswordEmailProps {
   url: string;
   /** How long the link works. */
   expiresInMinutes: number;
+  /** Spec 057 V.14: the academy frame when exactly one academy is known; null = Academorix. */
+  academy?: Academy | null;
   locale?: EmailLocale;
 }
 
@@ -50,7 +52,12 @@ export const subject = (p: ResetPasswordEmailProps) => copy(p.locale).subject;
 export default function ResetPasswordEmail(p: ResetPasswordEmailProps) {
   const t = copy(p.locale);
   return (
-    <Layout academy={null} preview={t.preview} locale={p.locale} mandatoryReason={t.reason}>
+    <Layout
+      academy={p.academy ?? null}
+      preview={t.preview}
+      locale={p.locale}
+      mandatoryReason={t.reason}
+    >
       <Title>{t.title}</Title>
       <Paragraph>{t.body(p.expiresInMinutes)}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>

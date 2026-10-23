@@ -351,7 +351,10 @@ function ExportsHistory() {
       title={t("console.ops.reports.home.exportsTitle")}
     >
       {events.length === 0 ? (
-        <EmptyState title={t("console.ops.reports.home.noExports")} />
+        <EmptyState
+          title={t("console.ops.reports.home.noExports")}
+          why={t("console.ops.reports.home.noExportsWhy")}
+        />
       ) : (
         <ul className="divide-y divide-separator">
           {events.map((e) => (
@@ -400,7 +403,10 @@ function ScheduleList({ canSchedule }: { canSchedule: boolean }) {
       title={t("console.ops.reports.home.schedulesTitle")}
     >
       {q.data.length === 0 ? (
-        <EmptyState title={t("console.ops.reports.home.noSchedules")} />
+        <EmptyState
+          title={t("console.ops.reports.home.noSchedules")}
+          why={t("console.ops.reports.home.noSchedulesWhy")}
+        />
       ) : (
         <ul className="divide-y divide-separator">
           {q.data.map((s) => (
@@ -502,7 +508,10 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
   if (!can.export)
     return (
       <ResourceDrawer title={t("console.ops.reports.home.scheduleTitle")}>
-        <EmptyState title={t("console.ops.reports.home.noScheduleAccess")} />
+        <EmptyState
+          title={t("console.ops.reports.home.noScheduleAccess")}
+          why={t("console.ops.reports.home.noScheduleAccessWhy")}
+        />
       </ResourceDrawer>
     );
   if (saved.isPending || schedules.isPending)
@@ -514,7 +523,10 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
   if (id && !existing)
     return (
       <ResourceDrawer title={t("console.ops.reports.view.schedule")}>
-        <EmptyState title={t("console.ops.reports.home.scheduleNotFound")} />
+        <EmptyState
+          title={t("console.ops.reports.home.scheduleNotFound")}
+          why={t("console.ops.reports.home.scheduleNotFoundWhy")}
+        />
       </ResourceDrawer>
     );
   if (!saved.data?.length)
@@ -671,7 +683,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
         {existing ? (
           <DrawerSection title={t("console.ops.reports.home.previewTitle")}>
             {preview.isError ? (
-              <ErrorNote error={preview.error} />
+              <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
             ) : !preview.data ? (
               <RowsSkeleton rows={3} />
             ) : (

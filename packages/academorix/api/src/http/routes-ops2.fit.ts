@@ -87,6 +87,10 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"scheduling", "acceptPrivateSession">, Out<"acceptPrivateSession">>>(true),
   savePrivateCoach:
     fits<Serves<Wire<"scheduling", "savePrivateCoach">, Out<"savePrivateCoach">>>(true),
+  savePrivateAvailability:
+    fits<Serves<Wire<"scheduling", "savePrivateAvailability">, Out<"savePrivateAvailability">>>(
+      true,
+    ),
   assistantRun: fits<Serves<Wire<"assistant", "assistantRun">, Out<"assistantRun">>>(true),
   aiSettings: fits<Serves<Wire<"ai", "aiSettings">, Out<"aiSettings">>>(true),
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),

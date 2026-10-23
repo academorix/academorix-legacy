@@ -25,7 +25,7 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { safety, scheduling } from "~encore/clients";
+import { files, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
@@ -794,10 +794,19 @@ export const addInjuryEntry = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "addInjuryEntry", key: req.idempotencyKey },
         async () => {
+          const entryId = newPublicId("injuryEntry");
+          if (req.fileId) {
+            // A scan / photo must be a `medical_media` upload; attaching it (only the caller's own,
+            // finished upload) is what lets medical staff (`medical.profile.read`) download it.
+            const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
+            if (!f || f.purpose !== "medical_media")
+              throw APIError.invalidArgument("Attach a scan or photo uploaded for this injury");
+            await files.attachFiles({ fileIds: [req.fileId], ownerId: entryId, readers: [] });
+          }
           await withTenant(await getOrm(), a, async (em) => {
             const write = async () => {
               em.create(InjuryEntryRow, {
-                id: newPublicId("injuryEntry") as never,
+                id: entryId as never,
                 tenantId: a.tenantID as never,
                 injuryId: injury.id,
                 kind: req.kind,

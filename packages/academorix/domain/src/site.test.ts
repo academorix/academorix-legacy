@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addPolicyPage,
   emptySite,
+  SITE_LIMITS,
+  SITE_POLICY_KINDS,
+  SITE_POLICY_PATHS,
+  sitePolicies,
   sitePage,
   sitePath,
   siteSeoFor,
@@ -115,5 +120,49 @@ describe("rendering helpers", () => {
     });
     d.pages[1]!.seo = { noIndex: true };
     expect(siteSeoFor(d, d.pages[1]!, "en").noIndex).toBe(true);
+  });
+});
+
+describe("policy pages", () => {
+  it("adds a titled page at the well-known path with a footer link", () => {
+    const d = addPolicyPage(site(), "privacy")!;
+    const page = d.pages.find((p) => p.path === "/privacy")!;
+    expect(page.title.en).toBe("Privacy policy");
+    expect(page.title.ar).toBeTruthy();
+    expect(d.menus.footer.at(-1)).toEqual({ label: page.title, href: "/privacy" });
+    expect(sitePolicies(d).map((x) => x.kind)).toEqual(["privacy"]);
+  });
+
+  it("asks for the policy text before the site is valid", () => {
+    const d = addPolicyPage(site(), "terms")!;
+    expect(validateSite(d).some((m) => m.includes("body"))).toBe(true);
+    const terms = d.pages.find((p) => p.path === "/terms")!;
+    terms.sections = [{ kind: "text", body: { en: "Fees are due monthly." } }];
+    expect(validateSite(d)).toEqual([]);
+  });
+
+  it("refuses a duplicate or a full site and skips a full footer", () => {
+    const once = addPolicyPage(site(), "refunds")!;
+    expect(addPolicyPage(once, "refunds")).toBeNull();
+
+    const full = site();
+    while (full.pages.length < SITE_LIMITS.pages)
+      full.pages.push({ path: `/p${full.pages.length}`, title: { en: "P" }, sections: [] });
+    expect(addPolicyPage(full, "privacy")).toBeNull();
+
+    const busy = site();
+    busy.menus.footer = Array.from({ length: SITE_LIMITS.menuLinks }, () => ({
+      label: { en: "Email" },
+      href: "mailto:a@b.co",
+    }));
+    const d = addPolicyPage(busy, "safeguarding")!;
+    expect(d.menus.footer).toHaveLength(SITE_LIMITS.menuLinks);
+    expect(d.pages.some((p) => p.path === SITE_POLICY_PATHS.safeguarding)).toBe(true);
+  });
+
+  it("lists policies in kind order", () => {
+    let d = site();
+    for (const k of [...SITE_POLICY_KINDS].reverse()) d = addPolicyPage(d, k)!;
+    expect(sitePolicies(d).map((x) => x.kind)).toEqual([...SITE_POLICY_KINDS]);
   });
 });

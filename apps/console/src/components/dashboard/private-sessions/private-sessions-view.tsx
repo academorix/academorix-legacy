@@ -192,6 +192,12 @@ export function PrivateSessionsView() {
         card: "field",
         sortable: true,
         value: (b) => b.coach.name,
+        cell: (b) => (
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="truncate">{b.coach.name}</span>
+            {b.coachNotCleared ? <CoachNotCleared /> : null}
+          </span>
+        ),
       },
       {
         id: "kind",
@@ -458,6 +464,18 @@ function CancelDialog({
   );
 }
 
+/** The coach's vetting clearance lapsed after the booking was made (row 2.56): find a cover. */
+function CoachNotCleared() {
+  const t = useT();
+  return (
+    <ToneChip
+      icon={CircleExclamation}
+      label={t("console.enrollment.privateSessions.notCleared")}
+      tone="danger"
+    />
+  );
+}
+
 function Availability({
   coaches,
   canEdit,
@@ -578,7 +596,12 @@ export function PrivateBookingRoute() {
       ) : (
         <ResourceDrawer
           cancelLabel={t("console.enrollment.privateSessions.close")}
-          meta={<ToneChip {...chips.status(b.status)} />}
+          meta={
+            <span className="flex flex-wrap items-center gap-1.5">
+              <ToneChip {...chips.status(b.status)} />
+              {b.coachNotCleared ? <CoachNotCleared /> : null}
+            </span>
+          }
           secondary={[
             ...(b.can.markNoShow
               ? [

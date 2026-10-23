@@ -115,6 +115,32 @@ async function payableLinkInvoice(em: EntityManager, invoiceId: string): Promise
   return inv;
 }
 
+/** Store a new link row for one invoice; the token itself is returned once and never stored. */
+async function insertPayLink(
+  em: EntityManager,
+  tenantID: string,
+  invoiceId: string,
+  createdBy: string | null,
+  now: Date,
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = newPayToken();
+  const expiresAt = new Date(now.getTime() + PAY_LINK_TTL_DAYS * 86_400_000);
+  await em.execute(
+    `INSERT INTO invoice_pay_links
+       (token_hash, tenant_id, invoice_id, token_hint, created_by, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, now())`,
+    [
+      hashPayToken(token),
+      fromPublicId("tenant", tenantID),
+      fromPublicId("invoice", invoiceId),
+      token.slice(-4),
+      createdBy,
+      expiresAt,
+    ],
+  );
+  return { token, expiresAt };
+}
+
 // --- staff: mint ---------------------------------------------------------------------------------
 
 export interface PaymentLinkWire {
@@ -159,27 +185,17 @@ export const createInvoicePaymentLink = api(
             throw APIError.notFound("invoice not found");
           if (!PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
-          const token = newPayToken();
-          const expiresAt = new Date(tx.now.getTime() + PAY_LINK_TTL_DAYS * 86_400_000);
-          const tenantUuid = fromPublicId("tenant", tx.tenantID);
-          const invoiceUuid = fromPublicId("invoice", inv.id);
           await tx.em.execute(
             `UPDATE invoice_pay_links SET revoked_at = now()
               WHERE tenant_id = ? AND invoice_id = ? AND revoked_at IS NULL`,
-            [tenantUuid, invoiceUuid],
+            [fromPublicId("tenant", tx.tenantID), fromPublicId("invoice", inv.id)],
           );
-          await tx.em.execute(
-            `INSERT INTO invoice_pay_links
-               (token_hash, tenant_id, invoice_id, token_hint, created_by, expires_at, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, now())`,
-            [
-              hashPayToken(token),
-              tenantUuid,
-              invoiceUuid,
-              token.slice(-4),
-              fromPublicId("user", a.userID),
-              expiresAt,
-            ],
+          const { token, expiresAt } = await insertPayLink(
+            tx.em,
+            tx.tenantID,
+            inv.id,
+            fromPublicId("user", a.userID),
+            tx.now,
           );
           await tx.audit({
             action: "invoice.payment_link_created",
@@ -201,6 +217,41 @@ export const createInvoicePaymentLink = api(
           "This link was already created — create a new one to get its address",
         );
       return minted;
+    }),
+);
+
+// --- internal: the link a payment reminder carries -----------------------------------------------
+
+export interface ReminderPayLinkWire {
+  /** null: nothing to pay by link (paid, void, cancelled order, nothing due, not this payer's). */
+  url: string | null;
+  expiresAt: string | null;
+}
+
+/**
+ * Internal (expose: false): a hosted pay link for the `payments.payment_due` reminder, minted by
+ * notifications only once a message is really going out (SMS / WhatsApp shorten it; e-mail keeps
+ * it whole). The caller is the tenant's system identity; RLS bounds the invoice and it must
+ * belong to the reminder's recipient. Unlike a staff mint it leaves earlier links live, so the
+ * e-mail and the SMS of one reminder (and a link staff already sent) all still work; each dies
+ * on paid / void / expiry like any other.
+ */
+export const reminderPayLink = api(
+  { expose: false, method: "POST", path: "/commerce/internal/invoices/reminder-pay-link" },
+  async (req: { invoiceId: string; payerUserId: string }): Promise<ReminderPayLinkWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.invoiceId);
+      const none = { url: null, expiresAt: null };
+      return withTenant(await getOrm(), a, async (em) => {
+        const inv = await payableLinkInvoice(em, req.invoiceId).catch(() => null);
+        if (!inv || inv.payerUserId !== req.payerUserId) return none;
+        if ((await invoiceWire(em, inv)).amountDue.amountMinor <= 0) return none;
+        // shortcut: no audit row per reminder link (the dunning step is already recorded); add
+        // one if staff need system-minted links in the invoice's history.
+        const { token, expiresAt } = await insertPayLink(em, a.tenantID, inv.id, null, new Date());
+        return { url: payLinkUrl(envConfig().siteUrl, token), expiresAt: expiresAt.toISOString() };
+      });
     }),
 );
 

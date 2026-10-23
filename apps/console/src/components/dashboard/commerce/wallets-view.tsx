@@ -344,7 +344,11 @@ export function WalletsView() {
             ariaLabel={t("console.commerce.wallets.balancesLabel")}
             columns={balanceColumns}
             csvFilename="wallet-balances"
-            empty={{ title: t("console.commerce.wallets.balancesEmpty"), pictogram: "payment" }}
+            empty={{
+              title: t("console.commerce.wallets.balancesEmpty"),
+              description: t("console.commerce.wallets.balancesEmptyWhy"),
+              pictogram: "payment",
+            }}
             filters={[
               {
                 id: "expiring",
@@ -386,7 +390,11 @@ export function WalletsView() {
             ariaLabel={t("console.commerce.wallets.activityLabel")}
             columns={activityColumns}
             csvFilename="wallet-activity"
-            empty={{ title: t("console.commerce.wallets.activityEmpty"), illustration: "payment" }}
+            empty={{
+              title: t("console.commerce.wallets.activityEmpty"),
+              description: t("console.commerce.wallets.activityEmptyWhy"),
+              illustration: "payment",
+            }}
             filters={[
               {
                 id: "direction",

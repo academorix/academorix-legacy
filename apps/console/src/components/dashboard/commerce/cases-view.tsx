@@ -331,7 +331,11 @@ export function CasesView() {
         bulkActions={bulkActions}
         columns={columns}
         csvFilename="cases"
-        empty={{ title: t("console.commerce.cases.empty"), pictogram: "message" }}
+        empty={{
+          title: t("console.commerce.cases.empty"),
+          description: t("console.commerce.cases.emptyWhy"),
+          pictogram: "message",
+        }}
         filters={[
           {
             id: "status",

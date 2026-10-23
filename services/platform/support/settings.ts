@@ -7,6 +7,8 @@ import { defineSettings } from "@academorix/settings";
  *
  *   support.chat.enabled     the academy turns the Intercom Messenger on for its staff (off by default)
  *   support.chat.mobile      operator flag for the mobile Messenger (guardian consent, spec 046 6.10)
+ *   support.chat.consent     the guardian's own consent to the mobile Messenger (user scope; its
+ *                            history is the consent record: who + when)
  *   support.intercom.appId   the Messenger's public app id (Intercom › Settings › Installation)
  *   support.intercom.region  the Intercom data region (owner decision 2026-10-04: EU)
  *   support.helpCentre.url   where help articles live
@@ -46,6 +48,22 @@ export default defineSettings("support", {
     group: "chat",
     order: 2,
     surfaces: ["console"],
+  },
+  "support.chat.consent": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.chat.consent",
+      description: "setting.support.chat.consent.description",
+    },
+    keywords: ["intercom", "chat", "consent", "mobile"],
+    page: "support",
+    group: "chat",
+    order: 5,
+    surfaces: ["mobile"],
   },
   "support.intercom.appId": {
     type: "string",

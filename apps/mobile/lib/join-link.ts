@@ -1,14 +1,19 @@
+import { normalizeReferralCode } from "@academorix/domain";
+
 /*
  * Family-invite links, `https://academorix.com/join/<token>` (also `/ar/join/…`, `/ru/join/…`),
  * full URL or path. The invite email carries it; iOS / Android open the app on it (associated
  * domains, `/join/*`), `+native-intent.tsx` routes it to `app/join/[token].tsx`.
  */
 const JOIN_PATH =
-  /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]*)?\/(?:(?:ar|ru)\/)?join\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/i;
+  /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]*)?\/(?:(?:ar|ru)\/)?join\/([A-Za-z0-9_-]+)\/?(\?[^#]*)?(?:#.*)?$/i;
 
+/** The join route; a friend's referral code (`?ref=`, row 15.25) survives, nothing else does. */
 export function joinPathOf(path: string): string | null {
   const m = JOIN_PATH.exec(path);
-  return m ? `/join/${m[1]}` : null;
+  if (!m) return null;
+  const ref = normalizeReferralCode(new URLSearchParams(m[2] ?? "").get("ref"));
+  return ref ? `/join/${m[1]}?ref=${ref}` : `/join/${m[1]}`;
 }
 
 /** A bare invite code (the token part of the link), as typed on "I have an invite". */

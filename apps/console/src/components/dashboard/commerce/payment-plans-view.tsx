@@ -392,7 +392,11 @@ export function PaymentPlansView() {
             ariaLabel={t("console.commerce.plans.tab.dunning")}
             columns={dunningColumns}
             csvFilename="dunning"
-            empty={{ title: t("console.commerce.plans.dunningEmpty"), illustration: "pennant-win" }}
+            empty={{
+              title: t("console.commerce.plans.dunningEmpty"),
+              description: t("console.commerce.plans.dunningEmptyWhy"),
+              illustration: "pennant-win",
+            }}
             filters={[
               {
                 id: "stage",

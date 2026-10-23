@@ -404,6 +404,37 @@ function AssistantButton({ wide }: { wide: boolean }) {
   );
 }
 
+/**
+ * The academy's brand banner at the top of the phone account sheet: its logo (or monogram)
+ * and name on the brand's soft accent, with the member's role, so the sheet says which
+ * academy this account is acting in.
+ */
+function AccountBrandBanner({ role }: { role: string | null | undefined }) {
+  const ctx = useTenantContext();
+  const { tenant } = useTenant();
+  const t = useT();
+  const academy = tenant ?? ctx.data?.tenant ?? null;
+  if (!academy) return null;
+  return (
+    <div
+      className="mb-3 flex items-center gap-3 rounded-lg bg-accent-soft px-3 py-3 text-accent-soft-foreground"
+      data-testid="account-brand-banner"
+    >
+      <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+          {academy.name}
+        </span>
+        {role ? (
+          <span className="type-small block truncate">
+            {t.dynamic(`console.shell.role.${role}`, roleLabel(role))}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
 /** The account menu (spec 056 §2, launch feedback #33): who you are, theme + language, the
  * academy switch, help and shortcuts, sign-out and the build. A bottom sheet on phones. */
 function UserMenu({ phone }: { phone: boolean }) {
@@ -566,10 +597,7 @@ function UserMenu({ phone }: { phone: boolean }) {
           onOpenChange={setSheetOpen}
         >
           <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
-            <div className="mb-3 flex items-center gap-3">
-              {avatar}
-              <span className="type-small text-muted">{role}</span>
-            </div>
+            <AccountBrandBanner role={me.consoleRole} />
             <div className="mb-3">
               <AccountQuickSettings />
             </div>
@@ -919,8 +947,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       className="size-11 shrink-0 sm:size-9"
                     />
                   ) : null}
-                  {/* The language switcher lives in the header (spec 056 §2); phones keep it in
-                      the Preferences sheet to leave room for the title. */}
+                  {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
+                      44px target would clip the page title, so phones carry it in the nav
+                      sheet's header, beside its close button. */}
                   {sm ? <LanguageMenu /> : null}
                   <UserMenu phone={!sm} />
                 </div>
@@ -993,7 +1022,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       <Sheet.Heading className="type-label text-muted">
                         {t("console.shell.menu")}
                       </Sheet.Heading>
-                      <Sheet.CloseTrigger />
+                      <span className="flex items-center gap-1">
+                        {!sm ? <LanguageMenu /> : null}
+                        <Sheet.CloseTrigger />
+                      </span>
                     </Sheet.Header>
                     <Sheet.Body className="flex min-h-0 flex-1 flex-col p-0">
                       {!sm ? (

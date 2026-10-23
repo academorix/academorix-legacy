@@ -22,11 +22,17 @@ import {
 } from "@academorix/api/react";
 import {
   fillTemplate,
+  insertAtSelection,
   REJECTION_REASONS,
   TEMPLATE_KINDS,
   TEMPLATE_VARIABLES,
+  templateBlocks,
+  toggleBold,
+  toggleLinePrefix,
   validateTemplate,
   type DocumentReviewState,
+  type TemplateEdit,
+  type TemplateInline,
   type Id,
   type TemplateKind,
 } from "@academorix/domain";
@@ -35,7 +41,7 @@ import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
 import { useTenant } from "@academorix/tenancy";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
@@ -482,7 +488,11 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
         ariaLabel={t("console.care.care.documents.signatureRequests")}
         columns={columns}
         csvFilename="signature-requests"
-        empty={{ title: t("console.care.care.documents.noFormsSent"), pictogram: "report" }}
+        empty={{
+          title: t("console.care.care.documents.noFormsSent"),
+          description: t("console.care.care.documents.noFormsSentWhy"),
+          pictogram: "report",
+        }}
         filters={[
           {
             id: "status",
@@ -825,6 +835,17 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
   const [required, setRequired] = useState(t?.requiredForRegistration ?? false);
   const [archived, setArchived] = useState(t?.status === "archived");
   const [shown, setShown] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** Apply a formatting edit at the textarea's selection, then put the cursor back. */
+  const edit = (fn: (body: string, start: number, end: number) => TemplateEdit) => {
+    const el = bodyRef.current?.querySelector("textarea");
+    const r = fn(body, el?.selectionStart ?? body.length, el?.selectionEnd ?? body.length);
+    setBody(r.body);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(r.start, r.end);
+    });
+  };
   const draft = {
     kind,
     title,
@@ -907,32 +928,55 @@ function TemplateForm({ t, onDone }: { t: TemplateView | null; onDone: () => voi
             value={title}
             onChange={(v) => setTitle(String(v ?? ""))}
           />
-          <Bound
-            field={{
-              name: "body",
-              label: tr("console.care.care.documents.textField"),
-              kind: "textarea",
-              required: true,
-            }}
-            value={body}
-            onChange={(v) => setBody(String(v ?? ""))}
-          />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="type-small text-muted">
+          <div ref={bodyRef}>
+            <Bound
+              field={{
+                name: "body",
+                label: tr("console.care.care.documents.textField"),
+                kind: "textarea",
+                required: true,
+              }}
+              value={body}
+              onChange={(v) => setBody(String(v ?? ""))}
+            />
+          </div>
+          <div
+            aria-label={tr("console.care.care.documents.formatting")}
+            className="flex flex-wrap items-center gap-1.5"
+            role="toolbar"
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => edit((b, s, e) => toggleLinePrefix(b, s, e, "# "))}
+            >
+              {tr("console.care.care.documents.formatHeading")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => edit((b, s, e) => toggleLinePrefix(b, s, e, "- "))}
+            >
+              {tr("console.care.care.documents.formatBullet")}
+            </Button>
+            <Button size="sm" variant="ghost" onPress={() => edit(toggleBold)}>
+              {tr("console.care.care.documents.formatBold")}
+            </Button>
+            <span className="type-small ms-2 text-muted">
               {tr("console.care.care.documents.insertVariable")}
             </span>
             {TEMPLATE_VARIABLES.map((v) => (
-              // shortcut: appends at the end, not at the cursor; upgrade with the rich-text editor.
               <Button
                 key={v}
                 size="sm"
                 variant="ghost"
-                onPress={() => setBody((b) => `${b}${b && !b.endsWith(" ") ? " " : ""}{${v}}`)}
+                onPress={() => edit((b, s, e) => insertAtSelection(b, s, e, `{${v}}`))}
               >
                 {tr.dynamic(`console.care.care.documents.variable.${v}`, `{${v}}`)}
               </Button>
             ))}
           </div>
+          <p className="type-small text-muted">{tr("console.care.care.documents.formatHint")}</p>
           <TemplatePreview title={title} body={body} />
           {t ? (
             <TemplateVersions
@@ -1013,9 +1057,38 @@ function TemplatePreview({ title, body }: { title: string; body: string }) {
           <span className="type-small text-muted">{academy}</span>
         </div>
         <p className="font-heading text-lg">{title}</p>
-        <p className="type-small whitespace-pre-wrap">{text}</p>
+        <TemplateText text={text} />
       </Card>
     </section>
+  );
+}
+
+/** A filled template body in the ADR 0031 format (headings, bullets, bold). */
+function TemplateText({ text }: { text: string }) {
+  const inline = (runs: TemplateInline[]) =>
+    runs.map((r, i) =>
+      r.bold ? <strong key={i}>{r.text}</strong> : <span key={i}>{r.text}</span>,
+    );
+  return (
+    <div className="type-small space-y-2">
+      {templateBlocks(text).map((b, i) =>
+        b.kind === "heading" ? (
+          <p key={i} className="font-heading text-base">
+            {inline(b.inline)}
+          </p>
+        ) : b.kind === "list" ? (
+          <ul key={i} className="list-disc space-y-1 ps-5">
+            {b.items.map((item, j) => (
+              <li key={j}>{inline(item)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="whitespace-pre-wrap">
+            {inline(b.inline)}
+          </p>
+        ),
+      )}
+    </div>
   );
 }
 

@@ -509,6 +509,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "session_units.carried_over": a(
+    "Session units carried over",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -544,6 +551,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "membership.frozen": a("Membership frozen", "billing", "membership", "update", "financial"),
   "membership.suspended": a(
     "Membership suspended",
+    "billing",
+    "membership",
+    "transition",
+    "financial",
+  ),
+  "membership.reinstated": a(
+    "Membership reinstated",
     "billing",
     "membership",
     "transition",
@@ -755,6 +769,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
+  "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
@@ -771,6 +787,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
+  // AI top-up pack paid (row 20.32): pack, credits and amount only
+  "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
@@ -1277,6 +1295,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
   "region.updated": a("Region updated", "structure", "region", "update"),
+  "region.billing_saved": a("Billing region saved", "structure", "region", "update"),
   "ledger.exported": a("Ledger exported", "billing", "ledger", "export", "financial"),
   "referral.qualified": a("Referral qualified", "marketing", "referral", "transition"),
   "referral.reward_applied": a(

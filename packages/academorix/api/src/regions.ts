@@ -4,10 +4,10 @@ import type { Id, Region, ScopeNode } from "@academorix/domain";
  * Regions — the scope tree's optional "region" level (`platform/tenancy` scope types):
  * academy / organization → region → branch. A region is a scope node, so grants, filters and
  * reports can target it; its branches keep their own commercial region (currency, tax,
- * locale, time zone), which the board shows read-only.
+ * locale, time zone), listed in `billingRegions` and edited with `saveBillingRegion`.
  *
  * Writes go through the tenancy scope-node contract (`saveScopeNode`: create, rename, move a
- * branch under a region) plus `archiveRegion` here. Owners and admins only (`structure.edit`);
+ * branch under a region) plus `updateRegion` / `archiveRegion` / `saveBillingRegion` here. Owners and admins only (`structure.edit`);
  * everyone else with the workspace reads. Coaches never open /regions.
  */
 
@@ -51,8 +51,21 @@ export interface RegionsBoard {
   regions: readonly RegionRow[];
   /** Branches not under any region. */
   unassigned: readonly RegionBranch[];
+  /**
+   * The commercial regions branches bill under (currency, tax, locale, time zone) — a different
+   * thing from the scope-level regions above. `saved` is false for the one derived from the
+   * academy's country until someone edits it.
+   */
+  billingRegions: readonly BillingRegionRow[];
   /** `structure.edit` (owners / admins). */
   canManage: boolean;
+}
+
+export interface BillingRegionRow {
+  region: Region;
+  saved: boolean;
+  /** The branches that bill under it. */
+  branches: readonly { scopeId: Id<"scope">; name: string }[];
 }
 
 export interface RegionsApi {
@@ -80,6 +93,24 @@ export interface RegionsApi {
       timezone?: string;
     },
   ): Promise<RegionRow>;
+  /**
+   * `POST /tenancy/billing-regions` — create (no `id`) or edit a commercial region: currency
+   * (ISO 4217), tax (basis points), locale, time zone, countries — and move branches under it
+   * (`branchIds`; others keep theirs). The commercial `Region` stays on each branch; this edits
+   * what it says. Owners and admins (`structure.edit`).
+   */
+  saveBillingRegion(
+    input: Idempotent & {
+      id?: Id<"region">;
+      name: string;
+      currency: string;
+      locale: string;
+      timezone: string;
+      taxBps: number;
+      countries: readonly string[];
+      branchIds?: readonly Id<"scope">[];
+    },
+  ): Promise<RegionsBoard>;
   /** `failed_precondition` while it still holds active branches. History is kept. */
   archiveRegion(input: Idempotent & { regionId: Id<"scope"> }): Promise<ScopeNode>;
 }

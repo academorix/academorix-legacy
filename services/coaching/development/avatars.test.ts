@@ -103,6 +103,10 @@ describe("stylised avatars (row 12.25)", () => {
       ["avatar_render", "image/png"],
     ]);
     expect(await avatarRow(kid)).not.toBeNull();
+    // The card extras hand the render id to the athlete's coach (the client signs it once clean).
+    const extras = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
+    expect(extras.avatarFileId).toBe(out.renderFileId);
+    expect(extras.can.makeAvatar).toBe(true);
 
     const withdrawn = {
       version: 1 as const,
@@ -122,6 +126,9 @@ describe("stylised avatars (row 12.25)", () => {
     await onAthleteUpdated(withdrawn);
     expect(await avatarRow(kid)).toBeNull();
     expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+    const after = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
+    expect(after.avatarFileId).toBeNull();
+    expect(after.can.makeAvatar).toBe(false);
     expect(
       (
         await files.fileInfo(

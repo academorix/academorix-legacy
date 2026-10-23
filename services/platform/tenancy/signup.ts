@@ -29,8 +29,8 @@ import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
-import { slugHolder } from "./workspace-slug";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { slugHeld } from "./workspace-slug";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
@@ -79,7 +79,7 @@ export interface SlugAvailabilityWire {
 async function slugTaken(slug: string): Promise<boolean> {
   const orm = await getOrm();
   // An old address still redirecting (workspace-slug.ts) is taken too.
-  return withGlobal(orm, async (em) => !!(await slugHolder(em, slug)));
+  return withGlobal(orm, (em) => slugHeld(em, slug));
 }
 
 async function suggestion(slug: string): Promise<string | null> {

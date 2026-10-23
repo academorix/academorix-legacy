@@ -63,6 +63,35 @@ export function missingTaxDetails(
   return missing;
 }
 
+/**
+ * What still stops an entity being sent for verification (KYB): its missing tax details plus
+ * "IBAN" when no bank account is on file. Mirrors `PUT /account/entities/:id/verification`,
+ * which answers `failed_precondition` with the same list; the console only uses it to explain
+ * why the action is unavailable.
+ */
+export function verificationBlockers(
+  e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked">,
+): string[] {
+  const missing = missingTaxDetails(e);
+  if (!e.ibanMasked) missing.push("IBAN");
+  return missing;
+}
+
+/** Whether "Request verification" applies: not yet submitted (or rejected) and nothing missing. */
+export function canRequestVerification(
+  e: Pick<
+    BusinessEntity,
+    "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked" | "verificationStatus" | "status"
+  >,
+): boolean {
+  const st = e.verificationStatus ?? "unverified";
+  return (
+    e.status === "active" &&
+    (st === "unverified" || st === "rejected") &&
+    verificationBlockers(e).length === 0
+  );
+}
+
 /** Show only the last 4 characters of a tax / registration number. */
 export function maskTaxNumber(n: string | null | undefined): string {
   if (!n) return "—";

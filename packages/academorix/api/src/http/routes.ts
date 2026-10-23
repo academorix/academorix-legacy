@@ -502,6 +502,16 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  requestEntityVerification: {
+    service: "tenancy",
+    endpoint: "PUT /account/entities/:id/verification",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.requestEntityVerification(input.id, {
+          idempotencyKey: input.idempotencyKey,
+        }),
+      ),
+  },
 
   // --- audit (services/platform/audit) -------------------------------------------------------------
   auditLog: {

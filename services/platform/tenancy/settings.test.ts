@@ -101,6 +101,54 @@ describe("account + business entities", () => {
     ).toBe("ok");
   });
 
+  it("keeps a pending verification through a save that changes nothing; a real edit resets it", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(
+      { ...entity("Set Review Co"), vatNumber: "300000000000003", crNumber: "1010101010" },
+      as,
+    );
+    const patch = (p: object) =>
+      tenancy.updateBusinessEntity({ idempotencyKey: idem(), id: e.id, patch: p }, as);
+    await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
+    const pending = await tenancy.requestEntityVerification(
+      { idempotencyKey: idem(), id: e.id },
+      as,
+    );
+    expect(pending.verificationStatus).toBe("pending");
+    // The console's drawer re-sends the whole form, the same IBAN included.
+    const same = await patch({
+      legalName: "Set Review Co",
+      country: "SA",
+      type: "company",
+      vatNumber: "300000000000003",
+      crNumber: "1010101010",
+      address: "Riyadh",
+      bankName: "Bank",
+      iban: "AE070331234567890123456",
+    });
+    expect(same.verificationStatus).toBe("pending");
+    const edited = await patch({ address: "Jeddah" });
+    expect(edited.verificationStatus).toBe("unverified");
+    // Bank account changes count too.
+    await tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as);
+    expect((await patch({ bankAccountName: "Set Review Co" })).verificationStatus).toBe(
+      "unverified",
+    );
+  });
+
+  it("only an owner / admin can send an entity for verification", async () => {
+    const e = await tenancy.createBusinessEntity(entity("Set Perm Co"), { authData: A.owner });
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(
+      await code(
+        tenancy.requestEntityVerification(
+          { idempotencyKey: idem(), id: e.id },
+          { authData: coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
   it("archives an entity through its status; a repeat is a no-op", async () => {
     const as = { authData: A.owner };
     const e = await tenancy.createBusinessEntity(entity("Set Archive Co"), as);

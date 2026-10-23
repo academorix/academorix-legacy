@@ -71,6 +71,15 @@ export interface SettingsApi {
     id: BusinessEntityId;
     status: BusinessEntityStatus;
   }): Promise<BusinessEntity>;
+  /**
+   * `PUT /account/entities/:id/verification` — send the entity for verification (KYB). Needs an
+   * IBAN on file and complete tax details (`failed_precondition` names what is missing); a repeat
+   * while pending is a no-op. Any later legal or bank edit resets it to unverified.
+   */
+  requestEntityVerification(input: {
+    idempotencyKey: string;
+    id: BusinessEntityId;
+  }): Promise<BusinessEntity>;
   /** `GET /account/academies` */
   accountAcademies(): Promise<readonly AccountAcademy[]>;
   /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */

@@ -212,12 +212,9 @@ export const updateBusinessEntity = api(
             const { iban, ...rest } = req.patch;
             const next = iban === undefined ? undefined : iban ? normalizeIban(iban) : null;
             if (next && !isValidIban(next)) throw APIError.invalidArgument("invalid IBAN");
-            em.assign(e, {
-              ...rest,
-              ...(next === undefined ? {} : { iban: next }),
-              updatedAt: new Date(),
-            });
-            // A verified / rejected entity whose legal or bank details change must be re-checked.
+            // A pending / verified / rejected entity whose legal or bank details actually change
+            // must be re-checked. Compared before the assign: the console's edit drawer sends the
+            // whole form, so a save that changes nothing keeps the status.
             const legal = [
               "legalName",
               "country",
@@ -225,11 +222,18 @@ export const updateBusinessEntity = api(
               "vatNumber",
               "crNumber",
               "address",
+              "bankName",
+              "bankAccountName",
             ] as const;
-            if (
-              e.verificationStatus !== "unverified" &&
-              (next !== undefined || legal.some((k) => req.patch[k] !== undefined))
-            )
+            const changed =
+              (next !== undefined && next !== (e.iban ?? null)) ||
+              legal.some((k) => req.patch[k] !== undefined && req.patch[k] !== (e[k] ?? null));
+            em.assign(e, {
+              ...rest,
+              ...(next === undefined ? {} : { iban: next }),
+              updatedAt: new Date(),
+            });
+            if (e.verificationStatus !== "unverified" && changed)
               e.verificationStatus = "unverified";
             if (
               e.status === "active" &&

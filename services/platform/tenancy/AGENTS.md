@@ -13,6 +13,13 @@
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, online payments off, staff-only notifications. Create and
   copy-to-live run from the live academy; copy-to-live never touches people, money or files.
+- Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
+  keyed on the caller's own user id or an organization they belong to; anything else is
+  `not_found`. An organization role reaches an academy only as that academy's grant
+  (`org-access.ts` → `iam.syncOrganizationGrant`, AuthData bound per academy); never add a
+  cross-tenant policy or query for it. The roll-up (`academy_rollups`, `rollup_concerns`) is
+  tenant-owned and read per academy; safeguarding is a count of `concern_raised` alerts, never a
+  read of safety's cases.
 
 ## PII
 
@@ -20,6 +27,9 @@
 | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Business legal name, address, VAT / CR numbers  | `business_entities`                                         | internal (company data; an individual sole trader's name is personal) | owners / admins only; mask tax numbers with `maskTaxNumber` in any list view |
 | Account and academy names, slugs, brand colours | `accounts`, `tenants`                                       | public                                                                | shown in switchers                                                           |
+| Organization members (user id, role, reach, who added them) | `account_members` | internal | the member themself (switcher); the organization's owners / admins (member list, with name + email read from identity at request time, never stored here) |
+| Academy roll-up figures (athlete count, overdue / collected amounts, safeguarding concern count) | `academy_rollups` | internal | counts and integer minor units only — no names; the organization's members for academies in reach; the safeguarding count to owners / admins only |
+| Safeguarding concern alerts (alert dedupe key + time) | `rollup_concerns` | internal | ids and time only — no child, case or detail; only counted |
 | Academorix subscription: Stripe customer / subscription ids, status, period and trial dates, last payment failure time | `tenant_subscriptions` | internal | ids and dates only — no card or bank data (the card lives on Stripe, changed in its hosted portal); owners / `settings.billing.manage` |
 | Academy theme (logo refs, colours, radius, font id, default mode) — spec 043 | `tenants.theme` | public | any member reads (`GET /tenancy/theme`); `settings.tenant.edit` writes; audited; no personal data |
 | Academy email Reply-To address (row 2.36) | settings `branding.email.replyTo` (settings service); cached in `brandingFor` | pii | `settings.tenant.edit` writes; masked in the settings audit; sent only as the Reply-To header of academy mail |

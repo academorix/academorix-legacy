@@ -115,6 +115,8 @@ operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-ho
 `PUT /tenancy/seasons/:seasonId/status` · `GET /tenancy/sports` ·
 `PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
 `GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
+`POST /tenancy/billing-regions` (`saveBillingRegion`, row 2.32: create / edit a commercial region —
+currency, tax, locale, time zone, countries — and move branches under it; `structure.edit`) ·
 `GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches; the coach list is
 the source of truth for coach grants — iam follows `team-changed`, see iam's README) ·
 `GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · `GET /tenancy/search/staff` (⌘K staff hits) · internal

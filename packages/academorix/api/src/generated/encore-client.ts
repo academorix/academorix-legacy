@@ -29226,6 +29226,19 @@ export namespace tenancy {
         }[]
         regions: RegionRowWire[]
         unassigned: RegionBranchWire[]
+        /**
+         * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+         * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+         */
+        billingRegions: {
+            region: RegionWire
+            saved: boolean
+            branches: {
+                scopeId: string
+                name: string
+            }[]
+        }[]
+
         canManage: boolean
     }
 
@@ -29292,6 +29305,26 @@ export namespace tenancy {
          * The caller may create the sandbox and copy its settings to live.
          */
         canManage: boolean
+    }
+
+    export interface SaveBillingRegionRequest {
+        /**
+         * `reg_…` of the commercial region to edit; omitted creates one.
+         */
+        id?: string
+
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        /**
+         * Branches (scope ids) that bill under this region from now on; others keep theirs.
+         */
+        branchIds?: string[]
+
+        idempotencyKey: string
     }
 
     export interface SaveScopeNodeRequest {
@@ -29722,6 +29755,7 @@ export namespace tenancy {
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.sandboxStatus = this.sandboxStatus.bind(this)
+            this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -30947,6 +30981,36 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/sandbox`)
             return await resp.json() as SandboxStatusWire
+        }
+
+        /**
+         * `POST /tenancy/billing-regions` — create or edit a commercial region (currency, tax, locale,
+         * time zone, countries) and optionally move branches under it (`structure.edit`). The commercial
+         * `Region` stays on each branch; this edits what it says. The first save materialises the region
+         * derived from the academy's country so branches that point at it keep pointing at it. Issued
+         * invoices keep the currency / tax they were issued with. Returns the refreshed Regions board.
+         */
+        public async saveBillingRegion(params: SaveBillingRegionRequest): Promise<RegionsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branchIds: params.branchIds,
+                countries: params.countries,
+                currency:  params.currency,
+                id:        params.id,
+                locale:    params.locale,
+                name:      params.name,
+                taxBps:    params.taxBps,
+                timezone:  params.timezone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing-regions`, JSON.stringify(body), {headers})
+            return await resp.json() as RegionsBoardWire
         }
 
         /**

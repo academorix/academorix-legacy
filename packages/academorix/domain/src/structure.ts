@@ -272,6 +272,54 @@ export function validateBranch(
   return null;
 }
 
+export type BillingRegionDraft = Pick<
+  Region,
+  "name" | "currency" | "locale" | "timezone" | "taxBps" | "countries"
+>;
+
+const LOCALE_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
+/**
+ * Why a commercial (billing) region is invalid, or null: a name unique among the regions, an
+ * ISO 4217 currency, a BCP 47 locale, a real IANA time zone, a tax rate of 0–100% in basis
+ * points and at least one ISO 3166-1 alpha-2 country (each listed once).
+ */
+export function validateBillingRegion(
+  draft: BillingRegionDraft,
+  others: readonly Pick<Region, "id" | "name">[],
+  ownId?: string,
+): string | null {
+  const name = draft.name.trim();
+  if (!name) return "A billing region needs a name";
+  if (name.length > 60) return "Billing region names are at most 60 characters";
+  if (others.some((r) => r.id !== ownId && r.name.trim().toLowerCase() === name.toLowerCase()))
+    return `${name} already exists`;
+  if (!/^[A-Z]{3}$/.test(draft.currency)) return "Currency is an ISO 4217 code such as AED";
+  const known = (
+    Intl as unknown as { supportedValuesOf?: (key: string) => string[] }
+  ).supportedValuesOf?.("currency");
+  if (known && !known.includes(draft.currency)) return `${draft.currency} is not a known currency`;
+  if (!LOCALE_TAG.test(draft.locale)) return "Locale is a language tag such as en-AE or ar-SA";
+  try {
+    Intl.getCanonicalLocales(draft.locale);
+  } catch {
+    return `${draft.locale} is not a valid locale`;
+  }
+  try {
+    Intl.DateTimeFormat("en", { timeZone: draft.timezone }).resolvedOptions();
+  } catch {
+    return `${draft.timezone || "That time zone"} is not a known time zone`;
+  }
+  if (!Number.isInteger(draft.taxBps) || draft.taxBps < 0 || draft.taxBps > 10_000)
+    return "Tax is 0–100% (whole basis points)";
+  if (draft.countries.length === 0) return "Choose at least one country";
+  for (const c of draft.countries)
+    if (!/^[A-Z]{2}$/.test(c)) return `${c} is not an ISO country code`;
+  if (new Set(draft.countries).size !== draft.countries.length)
+    return "Each country is listed once";
+  return null;
+}
+
 /** Turns a display name into an ltree label (`"Riyadh Aquatics"` → `riyadh_aquatics`). */
 export function scopeLabel(name: string): string {
   const s = name

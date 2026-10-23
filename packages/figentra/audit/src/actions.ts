@@ -1256,6 +1256,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
   "region.updated": a("Region updated", "structure", "region", "update"),
+  "region.billing_saved": a("Billing region saved", "structure", "region", "update"),
   "ledger.exported": a("Ledger exported", "billing", "ledger", "export", "financial"),
   "referral.qualified": a("Referral qualified", "marketing", "referral", "transition"),
   "referral.reward_applied": a(

@@ -39,7 +39,12 @@ describe("organization grants", () => {
     A = await provision("org-a");
     B = await provision("org-b");
     userId = newPublicId("user");
-    await identity.addMembership({ userId, tenantId: A.tenantId, personas: [], requireVerified: false });
+    await identity.addMembership({
+      userId,
+      tenantId: A.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
   });
 
   const sync = (tenantId: string, role: string | null) =>
@@ -80,7 +85,12 @@ describe("organization grants", () => {
 
   it("rootOwners lists active root owners only", async () => {
     const owner = newPublicId("user");
-    await identity.addMembership({ userId: owner, tenantId: B.tenantId, personas: [], requireVerified: false });
+    await identity.addMembership({
+      userId: owner,
+      tenantId: B.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
     await iam.grantFounder({ authData: authAs({ tenantID: B.tenantId, userID: owner }) });
     const { userIds } = await iam.rootOwners({ authData: authAs({ tenantID: B.tenantId }) });
     expect(userIds).toEqual([owner]);

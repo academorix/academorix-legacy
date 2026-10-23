@@ -15752,6 +15752,8 @@
   "setting.security.session.maxAgeHours.description": "أطول مدة تبقى فيها الجلسة مسجلة. يمكن للأكاديميات تقصيرها فقط.",
   "setting.security.staff.requireVerifiedIdentity": "يجب أن تكون هوية الموظفين موثّقة",
   "setting.security.staff.requireVerifiedIdentity.description": "على الموظفين الجدد تسجيل الدخول بحساب UAE PASS موثّق قبل قبول الدعوة.",
+  "setting.support.chat.consent": "الموافقة على محادثة الدعم",
+  "setting.support.chat.consent.description": "اسمح بفتح محادثة دعم Academorix لك في التطبيق. ترى معرّف المستخدم والدور والأكاديمية واللغة فقط، ولا ترى أبدًا تفاصيل طفلك.",
   "setting.support.chat.enabled": "محادثة الدعم",
   "setting.support.chat.enabled.description": "اعرض محادثة دعم Academorix لموظفيك في لوحة التحكم.",
   "setting.support.chat.mobile": "محادثة الدعم في تطبيق الجوال",

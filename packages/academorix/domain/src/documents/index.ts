@@ -6,3 +6,4 @@ export * from "./files";
 export * from "./verification";
 export * from "./reminders";
 export * from "./signatures";
+export * from "./template-format";

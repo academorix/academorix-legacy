@@ -34,3 +34,4 @@ Decision, Consequences, Revival trigger.
 | [0027](0027-tenant-form-builder-service.md) | Tenant form builder: `services/platform/forms` stores academy-authored, versioned forms; renderers read published versions only | Proposed |
 | [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
+| [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |

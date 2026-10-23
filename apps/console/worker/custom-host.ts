@@ -94,7 +94,9 @@ export async function startSignIn(url: URL, apex: string = APEX): Promise<Respon
   // `.` separates the parts: none of them can contain one (base64url, and a validated path is
   // encoded).
   const pkce = `${state}.${verifier}.${encodeURIComponent(next).replace(/\./g, "%2E")}`;
-  return redirect(`https://${authHost(apex)}/custom-host?${q}`, [cookie(PKCE_COOKIE, pkce, PKCE_TTL_S)]);
+  return redirect(`https://${authHost(apex)}/custom-host?${q}`, [
+    cookie(PKCE_COOKIE, pkce, PKCE_TTL_S),
+  ]);
 }
 
 /** `/auth/callback`: exchange the one-time code for this host's session cookie. */

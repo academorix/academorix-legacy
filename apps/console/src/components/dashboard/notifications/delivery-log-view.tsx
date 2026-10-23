@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -27,8 +28,15 @@ import { DeliveryStatusChip, useNotificationLabels } from "./labels";
 /**
  * /notifications/log — every delivery per message and channel (queued / sent / delivered /
  * failed / bounced) with its attempts, filterable server-side; failed rows can be retried
- * (bounced ones can't — the address or device is bad).
+ * (bounced ones can't — the address or device is bad). The KPI group is the academy-wide count
+ * per status (server totals, not just this page); a tile filters the table to its status.
  */
+/** Problem statuses colour their tile (with the word beside it, never colour alone). */
+const STATUS_TONE: Partial<Record<DeliveryStatus, "danger" | "warning">> = {
+  failed: "danger",
+  bounced: "warning",
+};
+
 export function DeliveryLogView() {
   const t = useT();
   const labels = useNotificationLabels();
@@ -129,6 +137,7 @@ export function DeliveryLogView() {
   );
 
   const totals = q.data?.totals;
+  const toggle = filterToggle(status, setStatus);
 
   return (
     <div className="space-y-6">
@@ -138,18 +147,25 @@ export function DeliveryLogView() {
         module="M10"
         status="live"
         title={t("console.ops.notifications.deliveryLog")}
-      >
-        {totals ? (
-          <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {DELIVERY_STATUSES.map((s) => (
-              <div key={s} className="flex items-center gap-2">
-                <dt className="text-muted">{labels.status(s)}</dt>
-                <dd className="type-data font-semibold tabular-nums">{totals[s]}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </ResourcePageHeader>
+      />
+      {totals ? (
+        <KpiStrip label={t("console.ops.notifications.log.kpiLabel")}>
+          {DELIVERY_STATUSES.map((s) => (
+            <MetricKpi
+              key={s}
+              label={labels.status(s)}
+              tone={totals[s] > 0 ? STATUS_TONE[s] : undefined}
+              value={totals[s]}
+              {...toggle(s)}
+            />
+          ))}
+        </KpiStrip>
+      ) : q.isPending ? (
+        <KpiStripSkeleton
+          count={DELIVERY_STATUSES.length}
+          label={t("console.ops.notifications.log.kpiLabel")}
+        />
+      ) : null}
       <ResourceTable
         ariaLabel={t("console.ops.notifications.deliveryLog")}
         columns={columns}

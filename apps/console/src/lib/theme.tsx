@@ -181,10 +181,11 @@ export function ThemeProvider({
       setTenantId(f.tenantId);
       if (f.tenantId === null) storage.setActive(null);
     }
-    if (f.tenantInput !== undefined) {
+    const input = f.tenantInput;
+    if (input !== undefined) {
       // Same content, new object (a refetched Member Config): keep the old one so nothing re-renders.
       setTenantInput((prev) =>
-        JSON.stringify(prev) === JSON.stringify(f.tenantInput) ? prev : f.tenantInput,
+        JSON.stringify(prev) === JSON.stringify(input) ? prev : input,
       );
       setFed(true);
     }

@@ -223,6 +223,8 @@ describe("console structure", () => {
         (h) => h.id,
       ),
     ).toEqual([staffId]);
+    // LIKE wildcards are literal text, not "match everyone".
+    expect((await tenancy.searchStaff({ q: "%_" }, { authData: A.owner })).items).toEqual([]);
     expect((await tenancy.searchStaff({ q: "omar" }, { authData: coach })).items).toEqual([]);
     expect((await tenancy.searchStaff({ q: "omar" }, { authData: B.owner })).items).toEqual([]);
     expect(await code(tenancy.searchStaff({ q: "o" }, { authData: A.owner }))).toBe(

@@ -1,3 +1,4 @@
+import { roundCash } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, settings, tenancy } from "~encore/clients";
 
@@ -173,8 +174,30 @@ describe("cashier sessions", () => {
       (await frontdesk.tillReceipt({ movementId: r1.id }, { authData: w.frontDesk })).receiptNumber,
     ).toBe(r1.receiptNumber);
 
+    // Cash rounding: the desk shows the rounded amount, the till and the ledger take it.
+    const putRounding = (value: number) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key: "payments.cash.roundingMinor", value },
+        { authData: w.owner },
+      );
+    await putRounding(1_000);
+    const fourth = await order();
+    const collect = roundCash(fourth.totalMinor, 1_000).tenderedMinor;
+    const shown = await commerce.adminOrder({ id: fourth.id }, { authData: w.frontDesk });
+    expect(shown.cashDue?.amountMinor).toBe(collect);
+    const r4 = await frontdesk.takeTillPayment(
+      { idempotencyKey: idem(), orderId: fourth.id, method: "cash", reference: "" },
+      { authData: w.frontDesk },
+    );
+    expect(r4.amount.amountMinor).toBe(collect);
+    const settled = await commerce.adminOrder({ id: fourth.id }, { authData: w.owner });
+    expect(settled.paidAtDesk?.amountMinor).toBe(fourth.totalMinor);
+    await putRounding(0);
+    const withRounded = await frontdesk.tillState({ authData: w.frontDesk });
+    expect(withRounded.session?.totals.expectedCash.amountMinor).toBe(expected + collect);
+
     const closed = await frontdesk.closeTill(
-      { idempotencyKey: idem(), countedMinor: expected, reason: null },
+      { idempotencyKey: idem(), countedMinor: expected + collect, reason: null },
       { authData: w.frontDesk },
     );
     expect(closed).toMatchObject({ status: "closed", variance: { amountMinor: 0 } });

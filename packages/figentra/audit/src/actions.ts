@@ -458,6 +458,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  "connect.account_linked": a(
+    "Existing Stripe account linked",
+    "billing",
+    "connect_account",
+    "create",
+    "financial",
+  ),
   "connect.account_updated": a(
     "Payout account updated",
     "billing",
@@ -756,6 +763,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // setup mode (feedback #37 / #49): the owner pressed Go live
+  "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),

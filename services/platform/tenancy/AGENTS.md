@@ -13,6 +13,12 @@
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, online payments off, staff-only notifications. Create and
   copy-to-live run from the live academy; copy-to-live never touches people, money or files.
+- Setup mode (feedback #37 / #49): `tenants.live_at` null = not live (self-serve sign-up sets
+  `setupMode`; every other academy and every existing one is live). Not live → external
+  notifications reach staff only (`tenantSummaries.setupMode`, notifications/core.ts). The steps
+  and rules are `readiness-rules.ts` (pure, tested); `GET /tenancy/readiness` gathers the facts
+  (other services answer as the caller) and `POST /tenancy/go-live` refuses while a required step
+  is open. Sample data never ticks a step (its records are subtracted).
 - Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
   keyed on the caller's own user id or an organization they belong to; anything else is
   `not_found`. An organization role reaches an academy only as that academy's grant

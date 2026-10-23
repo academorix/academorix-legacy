@@ -60,6 +60,7 @@ import { ImpersonationBanner } from "@/components/impersonation-banner";
 
 import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";
+import { SetupBanner } from "./setup/setup-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
@@ -847,6 +848,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             >
               <SandboxBanner />
               <PlanBanner />
+              <SetupBanner />
               <FactorBanner />
               <SampleBanner />
               <AcademyNotice />

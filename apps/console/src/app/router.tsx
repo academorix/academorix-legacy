@@ -230,6 +230,8 @@ const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const PaySettings = named(() => import("@/components/dashboard/settings/pay-page"), "PayPage");
+const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), "GoLivePage");
 const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -591,6 +593,7 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
@@ -630,6 +633,7 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          { path: "setup/go-live", element: page("console.setup.page.title", <GoLive />, "form") },
           {
             path: "people/athletes",
             element: page("nav.item.athletes", <Athletes />),

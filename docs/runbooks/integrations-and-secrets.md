@@ -101,12 +101,14 @@ Set in staging and prod; **not** in local/development (by design).
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
 4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
 
-## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeBillingWebhookSecret`
+## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeConnectClientId`, `StripeBillingWebhookSecret`
 Staging uses **test mode** keys, prod **live mode** keys — never mix.
 1. dashboard.stripe.com → Developers → API keys → **Secret key** (prefer a **restricted key** with only the
    resources the services use) → `StripeSecretKey`.
 2. Connect → enable Connect (platform profile; funds flow: sellers collect directly — direct charges + `application_fee_amount`; onboarding hosted by Stripe; sellers use the full Stripe Dashboard; Stripe owns loss liability; the account pays Stripe's fees — ADR 0006); confirm country
    support for the academies' countries (UAE/KSA/Bahrain) — BACKLOG decision.
+2b. "I already have a Stripe account" (#19): Settings → Connect → OAuth → enable **OAuth for Standard accounts**, add the
+   redirect URIs `{CONSOLE}/settings/pay` and `{CONSOLE}/onboarding/academy` (every console host), copy the **client ID** (`ca_…`) → `StripeConnectClientId`.
 3. Developers → Webhooks → three endpoints, each gives its own signing secret:
    - `{API}/webhooks/stripe` — account events (payment_intent.*, charge.*, refund.*) → `StripeWebhookSecret`
    - `{API}/webhooks/stripe/connect` — **"Listen to events on Connected accounts"** → `StripeConnectWebhookSecret`

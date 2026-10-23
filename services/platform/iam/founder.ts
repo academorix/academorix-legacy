@@ -50,6 +50,25 @@ export const staffLoginUsage = api(
     }),
 );
 
+/** Coach invites open / accepted (go-live readiness; tenant from AuthData). */
+export const coachInviteCounts = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/coach-invite-counts" },
+  async (): Promise<{ pending: number; accepted: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const [r] = await em.execute<{ pending: number; accepted: number }[]>(
+          `SELECT count(*) FILTER (WHERE status = 'pending' AND expires_at > now())::int AS pending,
+                  count(*) FILTER (WHERE status = 'accepted')::int AS accepted
+             FROM staff_invites
+            WHERE tenant_id = ?::uuid AND role IN ('coach', 'head_coach')`,
+          [fromPublicId("tenant", a.tenantID)],
+        );
+        return { pending: r?.pending ?? 0, accepted: r?.accepted ?? 0 };
+      });
+    }),
+);
+
 /**
  * Refuse (upgrade prompt) when giving `role` to `userId` would add a staff login past the
  * academy's plan. A user who already signs in to the console never counts twice.

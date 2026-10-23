@@ -17648,6 +17648,11 @@ export namespace commerce {
          */
         state: "not_started" | "onboarding" | "restricted" | "active"
 
+        /**
+         * Capabilities paused or at risk: submitted but not enabled, or enabled with details due again.
+         */
+        paused: boolean
+
         updatedAt: string | null
     }
 
@@ -18946,6 +18951,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
+            this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
@@ -19002,6 +19008,7 @@ export namespace commerce {
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
+            this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
@@ -19602,6 +19609,33 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/settings`)
             return await resp.json() as CommerceSettingsWire
+        }
+
+        /**
+         * `POST /commerce/admin/connect/oauth-complete` — the console hands back the `code` + `state` from
+         * Stripe's redirect. The state must be this academy's, unused and fresh; the code is exchanged for
+         * the existing `acct_…`, which is stored exactly like a created account (same webhooks, direct
+         * charges and application fee). Anything else answers `not_found`.
+         */
+        public async completeConnectOAuth(params: {
+    idempotencyKey: string
+    code: string
+    state: string
+}): Promise<ConnectStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code:  params.code,
+                state: params.state,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/connect/oauth-complete`, JSON.stringify(body), {headers})
+            return await resp.json() as ConnectStatusWire
         }
 
         /**
@@ -20789,6 +20823,24 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/discounts/active`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/connect/oauth-link` — "I already have a Stripe account" (Stripe Connect
+         * OAuth, Standard scope): a one-time authorise URL for the academy's existing account. The `state`
+         * is bound to this academy; `…/oauth-complete` exchanges the returned code. An academy that is
+         * already connected keeps its account (it must be disconnected by Academorix support first).
+         */
+        public async startConnectOAuth(params: {
+    redirectUri: string
+}): Promise<{
+    url: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/connect/oauth-link`, JSON.stringify(params))
+            return await resp.json() as {
+    url: string
+}
         }
 
         /**
@@ -28966,6 +29018,51 @@ export namespace tenancy {
         brandColor: string | null
     }
 
+    export interface ReadinessStep {
+        id: StepId
+        state: StepState
+        /**
+         * Go live needs every required step `done`.
+         */
+        required: boolean
+
+        /**
+         * The number the hint shows ("1 invite pending", "3 details needed", "12 sample records").
+         */
+        count: number | null
+
+        /**
+         * English fallback reason when the step isn't done (the console localises by `id` + `state`).
+         */
+        reason: string | null
+
+        /**
+         * Where in the console the step is finished.
+         */
+        link: string
+    }
+
+    export interface ReadinessWire {
+        /**
+         * False while in setup mode. Sandboxes and academies provisioned by us are always live.
+         */
+        live: boolean
+
+        liveAt: string | null
+        steps: ReadinessStep[]
+        doneCount: number
+        total: number
+        /**
+         * Go live is allowed now.
+         */
+        canGoLive: boolean
+
+        /**
+         * Why not (names the first missing required step); null when it can.
+         */
+        blockedReason: string | null
+    }
+
     export interface RegionBranchWire {
         scopeId: string
         name: string
@@ -29292,6 +29389,10 @@ export namespace tenancy {
         sports: string[]
     }
 
+    export type StepId = "companyInfo" | "profile" | "plan" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
+
+    export type StepState = "not_started" | "in_progress" | "done" | "blocked"
+
     export interface StructureTerminologyWire {
         organization: string
         branch: string
@@ -29481,6 +29582,8 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.getReadiness = this.getReadiness.bind(this)
+            this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
@@ -30362,6 +30465,31 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /tenancy/readiness` — every setup step with its state, reason and deep link.
+         */
+        public async getReadiness(): Promise<ReadinessWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/readiness`)
+            return await resp.json() as ReadinessWire
+        }
+
+        /**
+         * `POST /tenancy/go-live` — leave setup mode: families and athletes start receiving things.
+         */
+        public async goLive(params: {
+    idempotencyKey: string
+}): Promise<ReadinessWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/go-live`, undefined, {headers})
+            return await resp.json() as ReadinessWire
         }
 
         public async importTeams(params: ImportTeamsRequest): Promise<TeamImportResultWire> {

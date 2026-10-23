@@ -184,6 +184,25 @@ export const athleteUsage = api(
     }),
 );
 
+/** Guardian invites sent / accepted (go-live readiness: an invite SENT counts, a record alone doesn't). */
+export const familyInviteCounts = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/family-invite-counts" },
+  async (): Promise<{ pending: number; accepted: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const [r] = await em.execute<{ pending: number; accepted: number }[]>(
+          `SELECT count(*) FILTER (WHERE status = 'sent' AND expires_at > now())::int AS pending,
+                  count(*) FILTER (WHERE status = 'accepted')::int AS accepted
+             FROM family_invites
+            WHERE tenant_id = ?::uuid AND kind = 'guardian' AND channel = 'email'`,
+          [fromPublicId("tenant", a.tenantID)],
+        );
+        return { pending: r?.pending ?? 0, accepted: r?.accepted ?? 0 };
+      });
+    }),
+);
+
 /** Active enrollments per team (structure's archive guard). */
 export const teamEnrollmentCounts = api(
   { expose: false, method: "POST", path: "/internal/people/team-enrollment-counts" },

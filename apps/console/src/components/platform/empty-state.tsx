@@ -15,6 +15,7 @@ export function EmptyState({
   action,
   pictogram,
   illustration,
+  icon,
   className,
 }: {
   title: string;
@@ -23,6 +24,8 @@ export function EmptyState({
   pictogram?: PictogramName;
   /** A brand spot illustration instead of the pictogram (first run, payments, schedule…). */
   illustration?: SpotName;
+  /** A glyph when no brand pictogram fits (e.g. the sandbox flask); wins over `pictogram`. */
+  icon?: ReactNode;
   className?: string;
 }) {
   return (
@@ -34,7 +37,7 @@ export function EmptyState({
           </HeroEmptyState.Media>
         ) : (
           <HeroEmptyState.Media variant="icon">
-            <Pictogram name={pictogram ?? "report"} size={24} />
+            {icon ?? <Pictogram name={pictogram ?? "report"} size={24} />}
           </HeroEmptyState.Media>
         )}
         <HeroEmptyState.Title>{title}</HeroEmptyState.Title>

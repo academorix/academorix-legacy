@@ -1,3 +1,7 @@
+import {
+  useConnectOAuthReturn,
+  useLinkExistingStripe,
+} from "@/components/dashboard/settings/connect-oauth";
 import type { Answers, FileRef } from "@academorix/api";
 import { assistantLocale, isApiError } from "@academorix/api";
 import {
@@ -1588,6 +1592,8 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
   const createEntity = useCreateBusinessEntity();
   const save = useSaveSettingsValues();
   const startConnect = useStartConnectOnboarding();
+  const existingStripe = useLinkExistingStripe("/onboarding/academy");
+  useConnectOAuthReturn();
   const security = useMySecurity().data;
   const secured = (security?.passkeys ?? 0) > 0 || security?.totp === true;
   const country =
@@ -1796,6 +1802,17 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
                 : t("console.onb.fees.connectStart")}
             </Button>
           )}
+          {connect.data?.state === "not_started" ? (
+            <Button
+              isDisabled={!secured}
+              isPending={existingStripe.isPending}
+              size="sm"
+              variant="tertiary"
+              onPress={() => void existingStripe.open()}
+            >
+              {t("console.settings.connect.haveAccount")}
+            </Button>
+          ) : null}
         </Alert>
       ) : null}
 

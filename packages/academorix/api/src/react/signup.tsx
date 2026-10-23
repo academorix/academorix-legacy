@@ -23,6 +23,7 @@ export const signupKeys = {
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
   plan: ["academyPlan"] as const,
+  readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
 };
 
@@ -121,6 +122,31 @@ export const useCreateAcademy = () => {
 export const useAcademyPlan = (enabled = true) => {
   const api = useApi();
   return useQuery({ queryKey: signupKeys.plan, queryFn: () => api.academyPlan(), enabled });
+};
+
+/** Go-live readiness: setup steps with state, reason and deep link, computed by the server. */
+export const useReadiness = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.readiness,
+    queryFn: () => api.readiness(),
+    enabled,
+    staleTime: 15_000,
+  });
+};
+
+/** Leave setup mode. Every query is refetched: families start receiving things. */
+export const useGoLive = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input?: { idempotencyKey?: string }) =>
+      api.goLive({ idempotencyKey: input?.idempotencyKey ?? newIdempotencyKey() }),
+    onSuccess: (view) => {
+      qc.setQueryData(signupKeys.readiness, view);
+      void qc.invalidateQueries();
+    },
+  });
 };
 
 /**

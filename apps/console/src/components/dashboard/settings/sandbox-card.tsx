@@ -1,5 +1,6 @@
 import { useCopySandboxToLive, useCreateSandbox, useSandbox } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { Flask } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -79,7 +80,7 @@ export function SandboxBody() {
           </Button>
         }
         className="py-6"
-        pictogram="report"
+        icon={<Flask aria-hidden className="size-6" />}
         title={t("console.sandbox.none")}
         why={t("console.sandbox.noneWhy")}
       />

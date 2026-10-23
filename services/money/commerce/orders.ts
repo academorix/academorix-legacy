@@ -17,6 +17,7 @@ import {
   type DiscountTarget,
   type OrderKind,
   type OrderStatus,
+  type TaxPolicy,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -39,6 +40,7 @@ import { invoicePayments } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import type { Settings } from "./settings";
+import { salesPolicyAt } from "./tax-policy";
 import type { DiscountWire, OrderViewWire, OrderWire } from "./wire";
 
 /*
@@ -197,6 +199,7 @@ export async function priceDraft(
   issuer: Issuer,
   settings: Settings,
   today: string,
+  policy: TaxPolicy,
 ): Promise<Priced> {
   const problems: { field: string; message: string; shape?: true }[] = [];
   const currency = issuer.currency;
@@ -298,6 +301,7 @@ export async function priceDraft(
       discountMinor: sibling[i]! + promoShare[i]!,
     })),
     rateBps,
+    policy,
   );
   return {
     lines: base.map((b, i) => ({
@@ -332,7 +336,14 @@ export async function createOrder(
   settings: Settings,
 ): Promise<Order> {
   const { em } = tx;
-  const priced = await priceDraft(em, d, issuer, settings, tx.today);
+  const priced = await priceDraft(
+    em,
+    d,
+    issuer,
+    settings,
+    tx.today,
+    await salesPolicyAt(tx.actor, d.scopeId),
+  );
   if (priced.problems.length > 0) throw APIError.invalidArgument(priced.problems[0]!.message);
   if (priced.promo?.message) throw APIError.invalidArgument(priced.promo.message);
   // A system-created order (a facility hire) is recorded as created by its payer.

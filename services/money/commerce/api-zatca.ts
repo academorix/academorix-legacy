@@ -85,6 +85,8 @@ export const zatcaPreview = api(
               quantity: l.quantity,
               unitMinor: l.unitMinor,
               discountMinor: l.discountMinor,
+              netMinor: l.netMinor,
+              taxMinor: l.taxMinor,
             })),
           }) as unknown as ZatcaDataWire);
         const missing = zatcaReadiness(seller);

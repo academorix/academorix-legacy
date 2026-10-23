@@ -1,11 +1,19 @@
+import type { FinanceOverview, FinanceSetup } from "@academorix/api";
 import type { PnlFigures } from "@academorix/domain";
-import { useFinanceOverview, useFinanceSetup } from "@academorix/api/react";
-import { currencyExponent, formatMoney } from "@academorix/domain";
+import {
+  useExportLedgerJournal,
+  useFinanceOverview,
+  useFinanceSetup,
+  useSaveBudget,
+} from "@academorix/api/react";
+import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
+import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
@@ -13,14 +21,16 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, KpiSkeleton } from "../ui";
-import { Bound, NoAccess } from "../commerce/kit";
-import { useFinanceCan, useMonthLabel } from "./kit";
+import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
+import { downloadText, recentMonths, useFinanceCan, useMonthLabel } from "./kit";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
  * double-entry ledger (revenue − refunds − expenses − payroll). Revenue is recognised
  * when an invoice is issued; expenses when approved; payroll when a run is approved.
- * Nothing here is stored — every figure is a sum of ledger entries.
+ * Nothing here is stored — every figure is a sum of ledger entries. Budgets (row 2.60) are the
+ * one input: a branch × category × month amount compared with the ledger's actuals. The
+ * ledger journal CSV for the period downloads from the header.
  */
 
 type Preset = "month" | "last" | "quarter" | "ytd";
@@ -51,7 +61,19 @@ export function FinanceOverviewView() {
   const academy = useAcademyDefaults();
   const [preset, setPreset] = useState<Preset>("quarter");
   const [branch, setBranch] = useState<string | null>(null);
-  const q = useFinanceOverview({ ...range(preset), branchId: branch }, allowed.can);
+  const period = range(preset);
+  const q = useFinanceOverview({ ...period, branchId: branch }, allowed.can);
+  const ledger = useExportLedgerJournal();
+  const { toastError } = useCommerceToasts();
+  const exportLedger = async () => {
+    try {
+      const f = await ledger.mutateAsync(period);
+      downloadText(f.filename, f.content, f.contentType);
+      notify.success(t("console.finance.overview.ledgerExport.done"), { description: f.filename });
+    } catch (e) {
+      toastError(e, t("console.finance.overview.ledgerExport.failed"));
+    }
+  };
 
   if (!allowed.can)
     return (
@@ -68,7 +90,20 @@ export function FinanceOverviewView() {
 
   return (
     <PageShell
-      actions={<ModuleChip module="M11" status="live" />}
+      actions={
+        <div className="flex items-center gap-2">
+          <Button
+            aria-label={t("console.finance.overview.ledgerExport.aria")}
+            isPending={ledger.isPending}
+            size="sm"
+            variant="secondary"
+            onPress={() => void exportLedger()}
+          >
+            {t("console.finance.overview.ledgerExport.button")}
+          </Button>
+          <ModuleChip module="M11" status="live" />
+        </div>
+      }
       description={t("console.finance.overview.description")}
       filters={
         <div className="w-64">
@@ -289,10 +324,210 @@ export function FinanceOverviewView() {
                 </dl>
               </Panel>
             </div>
+            <BudgetPanel branch={branch} m={m} overview={o} setup={setup.data} />
           </>
         )}
       </div>
     </PageShell>
+  );
+}
+
+/** Budget vs actual for the period, most over budget first, plus the cell editor. */
+function BudgetPanel({
+  overview,
+  setup,
+  branch,
+  m,
+}: {
+  overview: FinanceOverview;
+  setup: FinanceSetup | undefined;
+  branch: string | null;
+  m: (n: number) => string;
+}) {
+  const t = useT();
+  const canEdit = useFinanceCan("expenses.manage");
+  const names = new Map<string, string>(
+    (setup?.categories ?? []).map((c) => [expenseAccount(c.code), c.name]),
+  );
+  const lines = overview.budgets ?? [];
+  return (
+    <Panel
+      description={t("console.finance.overview.budgets.description")}
+      title={t("console.finance.overview.budgets.title")}
+    >
+      {lines.length ? (
+        <SummaryTable
+          caption={t("console.finance.overview.budgets.caption")}
+          columns={[
+            {
+              id: "category",
+              header: t("console.finance.overview.budgets.category"),
+              cell: (r) => names.get(r.account) ?? humanCategory(r.account),
+            },
+            {
+              id: "budget",
+              header: t("console.finance.overview.budgets.budget"),
+              align: "end",
+              cell: (r) => m(r.budgetMinor),
+            },
+            {
+              id: "actual",
+              header: t("console.finance.overview.budgets.actual"),
+              align: "end",
+              cell: (r) => m(r.actualMinor),
+            },
+            {
+              id: "variance",
+              header: t("console.finance.overview.budgets.variance"),
+              align: "end",
+              cell: (r) => m(r.varianceMinor),
+            },
+            {
+              id: "status",
+              header: t("console.finance.overview.budgets.status"),
+              cell: (r) =>
+                r.over ? (
+                  <Pill
+                    icon={CircleExclamation}
+                    label={t("console.finance.overview.budgets.over")}
+                    tone="danger"
+                  />
+                ) : (
+                  <Pill
+                    icon={CircleCheck}
+                    label={t("console.finance.overview.budgets.within")}
+                    tone="success"
+                  />
+                ),
+            },
+          ]}
+          getRowId={(r) => r.account}
+          rows={lines}
+        />
+      ) : (
+        <p className="text-muted">{t("console.finance.overview.budgets.none")}</p>
+      )}
+      {canEdit.can && setup ? <BudgetForm branch={branch} setup={setup} /> : null}
+    </Panel>
+  );
+}
+
+interface BudgetValues {
+  branchScopeId: string | null;
+  categoryId: string | null;
+  period: string | null;
+  amountMinor: number | null;
+}
+
+function BudgetForm({ setup, branch }: { setup: FinanceSetup; branch: string | null }) {
+  const t = useT();
+  const monthLabel = useMonthLabel();
+  const { toastError } = useCommerceToasts();
+  const save = useSaveBudget();
+  const now = new Date();
+  // Two months ahead back to nine ago — budgets are mostly set for the months to come.
+  const months = recentMonths(
+    12,
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1)),
+  );
+  const [v, setV] = useState<BudgetValues>({
+    branchScopeId: branch ?? setup.branches[0]?.id ?? null,
+    categoryId: null,
+    period: now.toISOString().slice(0, 7),
+    amountMinor: null,
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submit = async () => {
+    const e: Record<string, string> = {};
+    if (!v.branchScopeId) e.branchScopeId = t("console.finance.overview.budgets.form.pickBranch");
+    if (!v.categoryId) e.categoryId = t("console.finance.overview.budgets.form.pickCategory");
+    if (!v.period) e.period = t("console.finance.overview.budgets.form.pickMonth");
+    if (v.amountMinor == null || v.amountMinor < 0)
+      e.amountMinor = t("console.finance.overview.budgets.form.amountRequired");
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    try {
+      await save.mutateAsync({
+        branchScopeId: v.branchScopeId!,
+        categoryId: v.categoryId!,
+        period: v.period!,
+        amountMinor: v.amountMinor!,
+      });
+      notify.success(
+        v.amountMinor === 0
+          ? t("console.finance.overview.budgets.form.cleared")
+          : t("console.finance.overview.budgets.form.saved"),
+      );
+      setV({ ...v, amountMinor: null });
+    } catch (err) {
+      toastError(err);
+    }
+  };
+  return (
+    <form
+      aria-label={t("console.finance.overview.budgets.form.title")}
+      className="mt-4 grid gap-3 border-t border-separator pt-4 sm:grid-cols-2 lg:grid-cols-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <Bound
+        error={errors.branchScopeId}
+        field={{
+          name: "branchScopeId",
+          label: t("console.finance.overview.branch"),
+          kind: "select",
+          required: true,
+          options: setup.branches.map((b) => ({ id: b.id, label: b.name })),
+        }}
+        value={v.branchScopeId}
+        onChange={(x) => setV({ ...v, branchScopeId: (x as string | null) ?? null })}
+      />
+      <Bound
+        error={errors.categoryId}
+        field={{
+          name: "categoryId",
+          label: t("console.finance.overview.budgets.category"),
+          kind: "select",
+          required: true,
+          options: setup.categories
+            .filter((c) => !c.archived)
+            .map((c) => ({ id: c.id, label: c.name })),
+        }}
+        value={v.categoryId}
+        onChange={(x) => setV({ ...v, categoryId: (x as string | null) ?? null })}
+      />
+      <Bound
+        error={errors.period}
+        field={{
+          name: "period",
+          label: t("console.finance.overview.budgets.form.month"),
+          kind: "select",
+          required: true,
+          options: months.map((mo) => ({ id: mo, label: monthLabel(mo) })),
+        }}
+        value={v.period}
+        onChange={(x) => setV({ ...v, period: (x as string | null) ?? null })}
+      />
+      <Bound
+        error={errors.amountMinor}
+        field={{
+          name: "amountMinor",
+          label: t("console.finance.overview.budgets.form.amount"),
+          kind: "money",
+          currency: setup.currency,
+          required: true,
+        }}
+        value={v.amountMinor}
+        onChange={(x) => setV({ ...v, amountMinor: (x as number | null) ?? null })}
+      />
+      <div className="flex items-end">
+        <Button isPending={save.isPending} type="submit" variant="secondary">
+          {t("console.finance.overview.budgets.form.submit")}
+        </Button>
+      </div>
+    </form>
   );
 }
 

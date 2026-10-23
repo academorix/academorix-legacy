@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   CommerceBulkResult,
   ExpenseView,
   FinanceSetup,
@@ -18,6 +19,7 @@ import type {
 import type { ExpenseCategory } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import type { BudgetWire } from "../money/finance/budgets";
 import type * as F from "../money/finance/wire";
 
 /*
@@ -57,6 +59,7 @@ describe("finance wire types cover the client contract", () => {
       fits<Fits<StaffExperienceView, F.StaffExperienceWire>>(true),
       fits<Fits<StaffBenefitView, F.StaffBenefitWire>>(true),
       fits<Fits<StaffAchievementView, F.StaffAchievementWire>>(true),
-    ]).toHaveLength(16);
+      fits<Fits<BudgetView, BudgetWire>>(true),
+    ]).toHaveLength(17);
   });
 });

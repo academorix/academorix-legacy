@@ -29,3 +29,25 @@ test("sales pages share one route; others keep theirs", () => {
   assert.equal(settingsRouteOf("tax"), "sales-billing");
   assert.equal(settingsRouteOf("security"), "security");
 });
+
+test("old saved values: the narrower scope wins, empty values are skipped", async () => {
+  const { legacySalesValues, legacyNoticeId } =
+    await import("../src/components/dashboard/settings/framework/legacy-values.ts");
+  const values = legacySalesValues([
+    { page: "invoicing", values: { zatca: true, showTaxNumber: null, vatRate: 15 } },
+    { page: "payments", values: { methods: [] } },
+    { page: "invoicing", values: { zatca: false, showTaxNumber: false } },
+    { page: "memberships", values: { proration: "daily", siblingPct: 0 } },
+  ]);
+  assert.deepEqual(values, [
+    { page: "invoicing", key: "zatca", value: true },
+    { page: "invoicing", key: "showTaxNumber", value: false },
+    { page: "memberships", key: "siblingPct", value: 0 },
+    { page: "memberships", key: "proration", value: "daily" },
+  ]);
+  assert.equal(legacySalesValues([{ page: "tax", values: { zatca: true } }]).length, 0);
+  assert.equal(
+    legacyNoticeId("scp_1", values),
+    "legacy-sales-values:scp_1:invoicing.showTaxNumber,invoicing.zatca,memberships.proration,memberships.siblingPct",
+  );
+});

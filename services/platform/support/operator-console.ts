@@ -1,6 +1,6 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
 import { maskAccount } from "@academorix/domain";
-import { newPublicId, withGlobal } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
@@ -59,7 +59,7 @@ async function operatorFor(write: boolean): Promise<AuthData> {
 
 /** The academy, or `not_found` (also for a malformed id). */
 async function academyOf(id: string) {
-  if (!id.startsWith("ten_")) throw APIError.notFound("academy not found");
+  if (!tryFromPublicId("tenant", id)) throw APIError.notFound("academy not found");
   const { tenants } = await tenancy.operatorDirectory({ ids: [id], limit: 1 });
   const t = tenants[0];
   if (!t) throw APIError.notFound("academy not found");

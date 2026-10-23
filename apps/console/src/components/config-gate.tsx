@@ -283,7 +283,8 @@ function PlatformNotice({ message, until }: { message: string; until: string | n
       return false;
     }
   });
-  const ended = until !== null && Date.parse(until) < Date.now();
+  const [now] = useState(() => Date.now());
+  const ended = until !== null && Date.parse(until) < now;
   if (dismissed || ended) return null;
   const dismiss = () => {
     setDismissed(true);

@@ -1,14 +1,11 @@
 import { useOperatorAnnouncement, useSetAnnouncement } from "@academorix/api/react";
 import { Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
-import { useEffect, useState } from "react";
+import type { OperatorAnnouncement } from "@academorix/api";
+import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
 
-/*
- * Announcements (feedback #62): the platform status. Operational + a message shows a banner in
- * every academy's console until the end time; maintenance replaces the console with a notice.
- */
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
 function localInput(iso: string): string {
   const d = new Date(iso);
@@ -16,24 +13,40 @@ function localInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/*
+ * Announcements (feedback #62): the platform status. Operational + a message shows a banner in
+ * every academy's console until the end time; maintenance replaces the console with a notice.
+ */
 export function AnnouncementsScreen() {
-  const { t, format } = useI18n();
   const q = useOperatorAnnouncement();
-  const save = useSetAnnouncement();
-  const [state, setState] = useState<"operational" | "maintenance">("operational");
-  const [message, setMessage] = useState("");
-  const [until, setUntil] = useState("");
   const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (!q.data) return;
-    setState(q.data.state);
-    setMessage(q.data.message ?? "");
-    setUntil(q.data.until ? localInput(q.data.until) : "");
-  }, [q.data]);
-
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  // Keyed by the saved value: the form starts from what is live after every save.
+  return (
+    <AnnouncementForm
+      key={JSON.stringify(q.data)}
+      current={q.data}
+      saved={saved}
+      setSaved={setSaved}
+    />
+  );
+}
+
+function AnnouncementForm({
+  current,
+  saved,
+  setSaved,
+}: {
+  current: OperatorAnnouncement;
+  saved: boolean;
+  setSaved: (v: boolean) => void;
+}) {
+  const { t, format } = useI18n();
+  const save = useSetAnnouncement();
+  const [state, setState] = useState(current.state);
+  const [message, setMessage] = useState(current.message ?? "");
+  const [until, setUntil] = useState(current.until ? localInput(current.until) : "");
 
   const untilIso = until ? new Date(until).toISOString() : null;
   const submit = (clear: boolean) => {
@@ -51,23 +64,23 @@ export function AnnouncementsScreen() {
       <PageHeader title={t("ops.announce.title")} />
       <Section title={t("ops.announce.current")}>
         <p className="text-sm">
-          {q.data.state === "maintenance"
+          {current.state === "maintenance"
             ? t("ops.announce.nowMaintenance")
-            : q.data.message
+            : current.message
               ? t("ops.announce.nowBanner")
               : t("ops.announce.nowNone")}
         </p>
-        {q.data.message ? (
+        {current.message ? (
           <p
             className="rounded bg-accent-soft px-3 py-2 text-sm text-accent-soft-foreground"
             dir="auto"
           >
-            {q.data.message}
+            {current.message}
           </p>
         ) : null}
-        {q.data.until ? (
+        {current.until ? (
           <p className="text-xs text-muted">
-            {t("ops.announce.untilAt", { at: format.date(q.data.until) })}
+            {t("ops.announce.untilAt", { at: format.date(current.until) })}
           </p>
         ) : null}
       </Section>

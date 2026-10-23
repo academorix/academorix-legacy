@@ -28,6 +28,9 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `createPrivateBooking` | POST   | `/private-sessions/bookings`              | yes      | priced bookings place orders via `commerce.placeExternalOrder`; never charges here        |
 | `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |
 | `savePrivateCoach`     | PUT    | `/private-sessions/coaches/:staffId`      | yes      | weekly windows (branch-local) and hourly rate in minor units                              |
+| `requestPrivateSession` | POST  | `/private-sessions/requests`              | yes      | a family asks for its own athletes with 1–3 preferred times; no price, no order           |
+| `proposePrivateSession` | PUT   | `/private-sessions/bookings/:id/propose`  | yes      | staff pick one preferred time; availability + clash checks; priced, still no order        |
+| `acceptPrivateSession` | PUT    | `/private-sessions/bookings/:id/accept`   | yes      | the requester accepts: re-checked, booked, then orders via `commerce.placeExternalOrder`  |
 | `calendarFeeds`        | GET    | `/calendar/feeds`                         | yes      | the caller's feeds (last 4 of the token only)                                             |
 | `createCalendarFeed`   | POST   | `/calendar/feeds`                         | yes      | the token is shown once; only its hash is stored                                          |
 | `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |

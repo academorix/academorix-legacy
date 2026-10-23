@@ -6090,7 +6090,7 @@
   "console.pay.hero.live": "Работает",
   "console.pay.hero.not_started": "Не начато",
   "console.pay.hero.in_review": "На проверке",
-  "console.pay.hero.needs_info": "{count, plural, =0 {Нужны данные} other {Нужны данные ({count})}}",
+  "console.pay.hero.needs_info": "{count, plural, =0 {Нужны данные} one {Нужны данные ({count})} few {Нужны данные ({count})} many {Нужны данные ({count})} other {Нужны данные ({count})}}",
   "console.pay.heroBody.live": "Оплата картой и выплаты включены.",
   "console.pay.heroBody.not_started": "Подключите аккаунт Stripe, чтобы принимать оплату картой. До этого карты работают в тестовом режиме.",
   "console.pay.heroBody.in_review": "Stripe проверяет ваши данные. Обычно это занимает немного времени.",

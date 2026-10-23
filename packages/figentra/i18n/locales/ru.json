@@ -16605,5 +16605,15 @@
   "console.ops.notifications.announce.translation.partialError": "Заполните оба поля во вкладке {locale} или очистите их.",
   "console.ops.notifications.announce.review.translations": "Переводы",
   "console.ops.notifications.announce.review.translationsIncluded": "Включены: {locales}",
-  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию"
+  "console.ops.notifications.announce.review.noTranslations": "Только по умолчанию",
+  "mobile.coach.insights.workloadTitle": "Ваша неделя",
+  "mobile.coach.insights.sessions": "занятия",
+  "mobile.coach.insights.hours": "часы",
+  "mobile.coach.insights.athletes": "места спортсменов",
+  "mobile.coach.insights.average": "в среднем {avg, number}",
+  "mobile.coach.insights.cellA11y": "{label}: {value, number} на этой неделе, в среднем {avg, number} за последние 4 недели",
+  "mobile.coach.insights.overLimit": "На этой неделе запланировано больше {hours, number} ч",
+  "mobile.coach.insights.atRiskTitle": "Под угрозой пропусков",
+  "mobile.coach.insights.missed": "Пропущено {missed, number} из {of, number}",
+  "mobile.coach.insights.lastAttended": "последний раз был {when}"
 }

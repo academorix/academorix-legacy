@@ -58,6 +58,7 @@ export * from "./journey-engine";
 export * from "./onboarding-guide";
 export * from "./marketing";
 export * from "./site";
+export * from "./coach-insights";
 export * from "./referrals";
 export * from "./walkthroughs";
 export * from "./table-layouts";

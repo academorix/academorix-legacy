@@ -263,6 +263,18 @@ export interface CoachToday {
   /** Past events whose attendance is still draft/not taken. */
   attendanceDue: readonly EventSummary[];
   pendingRsvps: number;
+  /** C1 (spec 057 V.43): this week's planned load vs the last 4 weeks; absent on older servers. */
+  workload?: import("@academorix/domain").CoachWorkload;
+  /** C3: the coach's athletes who missed 2 of their last 3 recorded sessions. */
+  atRisk?: readonly CoachAtRiskAthlete[];
+}
+
+export interface CoachAtRiskAthlete {
+  athlete: Pick<Athlete, "id" | "firstName" | "lastName" | "photoUrl">;
+  team: TeamRef;
+  missed: number;
+  of: number;
+  lastAttendedAt: string | null;
 }
 
 export interface EventQuery {

@@ -16605,5 +16605,15 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "mobile.coach.insights.workloadTitle": "Your week",
+  "mobile.coach.insights.sessions": "sessions",
+  "mobile.coach.insights.hours": "hours",
+  "mobile.coach.insights.athletes": "athlete places",
+  "mobile.coach.insights.average": "avg {avg, number}",
+  "mobile.coach.insights.cellA11y": "{value, number} {label} this week, average {avg, number} over the last 4 weeks",
+  "mobile.coach.insights.overLimit": "Over {hours, number} hours planned this week",
+  "mobile.coach.insights.atRiskTitle": "Attendance at risk",
+  "mobile.coach.insights.missed": "Missed {missed, number} of {of, number}",
+  "mobile.coach.insights.lastAttended": "last came {when}"
 }

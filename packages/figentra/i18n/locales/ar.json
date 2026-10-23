@@ -16605,5 +16605,15 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "mobile.coach.insights.workloadTitle": "أسبوعك",
+  "mobile.coach.insights.sessions": "حصص",
+  "mobile.coach.insights.hours": "ساعات",
+  "mobile.coach.insights.athletes": "مقاعد الرياضيين",
+  "mobile.coach.insights.average": "المتوسط {avg, number}",
+  "mobile.coach.insights.cellA11y": "{value, number} {label} هذا الأسبوع، والمتوسط {avg, number} في آخر 4 أسابيع",
+  "mobile.coach.insights.overLimit": "أكثر من {hours, number} ساعة مخططة هذا الأسبوع",
+  "mobile.coach.insights.atRiskTitle": "حضور معرّض للخطر",
+  "mobile.coach.insights.missed": "غاب {missed, number} من {of, number}",
+  "mobile.coach.insights.lastAttended": "آخر حضور {when}"
 }

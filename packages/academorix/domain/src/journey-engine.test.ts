@@ -6,6 +6,7 @@ import {
   JOURNEY_DEFINITIONS,
   journeyFunnel,
   journeyProgress,
+  nextApplicableStep,
   stepType,
 } from "./journey-engine";
 import {
@@ -94,6 +95,30 @@ describe("journeyProgress", () => {
 
   it("is 100% with no applicable steps", () => {
     expect(journeyProgress(newRun("academy"), []).percent).toBe(100);
+  });
+});
+
+describe("nextApplicableStep", () => {
+  const steps = applicableSteps("personal", { ...ctx(), surface: "mobile" });
+  const run = (completed: string[], skipped: string[] = []) =>
+    ({ completed, skipped }) as Parameters<typeof nextApplicableStep>[0];
+
+  it("starts at the first open step", () => {
+    expect(nextApplicableStep(run([]), steps)).toBe("language");
+    expect(nextApplicableStep(run(["language"], ["appearance"]), steps)).toBe("notifications");
+  });
+
+  it("moves forward from the step just left, then wraps to one left open", () => {
+    expect(nextApplicableStep(run(["language", "notifications"]), steps, "notifications")).toBe(
+      "preferences",
+    );
+    expect(
+      nextApplicableStep(run(["notifications", "preferences", "security"]), steps, "security"),
+    ).toBe("language");
+  });
+
+  it("is null once every applicable step is done", () => {
+    expect(nextApplicableStep(run([...steps]), steps, "security")).toBeNull();
   });
 });
 

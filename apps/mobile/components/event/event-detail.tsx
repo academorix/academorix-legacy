@@ -1,6 +1,7 @@
 import type { EventDetail } from "@academorix/api";
 import { useEvent } from "@academorix/api/react";
 import { type CoachRole, type Id } from "@academorix/domain";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import {
@@ -271,17 +272,22 @@ function Details({ detail }: { detail: EventDetail }) {
       endsAt: event.endsAt,
       location: event.venue,
       notes: event.notes ?? undefined,
-    }).then((r) =>
-      r.ok
-        ? toast.show({ variant: "success", label: t("mobile.event.detail.addedToCalendar") })
-        : toast.show({
-            variant: r.reason === "denied" ? "default" : "danger",
-            label:
-              r.reason === "denied"
-                ? t("mobile.event.detail.calendarDenied")
-                : t("mobile.event.detail.calendarFailed"),
-          }),
-    );
+    }).then((r) => {
+      if (r.ok) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toast.show({ variant: "success", label: t("mobile.event.detail.addedToCalendar") });
+        return;
+      }
+      if (r.reason !== "denied")
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({
+        variant: r.reason === "denied" ? "default" : "danger",
+        label:
+          r.reason === "denied"
+            ? t("mobile.event.detail.calendarDenied")
+            : t("mobile.event.detail.calendarFailed"),
+      });
+    });
 
   const rows: {
     key: string;
@@ -318,9 +324,10 @@ function Details({ detail }: { detail: EventDetail }) {
     value: event.venue,
     a11y: t("mobile.event.detail.venueA11y", { venue: cfg.terminology.venue, place: event.venue }),
     onPress: () =>
-      void openMaps(event.venue).catch(() =>
-        toast.show({ variant: "danger", label: t("mobile.event.detail.mapsFailed") }),
-      ),
+      void openMaps(event.venue).catch(() => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        toast.show({ variant: "danger", label: t("mobile.event.detail.mapsFailed") });
+      }),
   });
   // Upcoming, not cancelled: past sessions have nothing to add.
   if (event.status !== "cancelled" && Date.parse(event.endsAt) > Date.now())

@@ -89,6 +89,8 @@ const PRIVATE_PREFIXES = [
   "/safety/incident",
   "/safety/report-incident",
   "/safety/concern",
+  // Staff mode's Incidents tab (spec 054 D3).
+  "/staff/incidents",
 ];
 
 export function needsPrivacyCover(path: string, lockOn: boolean): boolean {

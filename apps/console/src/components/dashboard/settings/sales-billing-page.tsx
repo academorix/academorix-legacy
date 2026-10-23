@@ -9,6 +9,7 @@ import { RowsSkeleton } from "../ui";
 import { FrameworkCards, useFrameworkScope, useScopeLabels } from "./framework/framework-page";
 import { SALES_SECTIONS, kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { LegacyValuesNotice } from "./legacy-notice";
 
 /*
  * Settings → Sales & billing (settings audit §5.2): invoices, tax, currency, payment methods,
@@ -52,6 +53,7 @@ export function SalesBillingPage() {
       itemId="sales-billing"
       title={title}
     >
+      <LegacyValuesNotice />
       {scopes.isError ? (
         <p className="type-small text-danger">{t("settings.fw.loadError")}</p>
       ) : !scopes.data ? (

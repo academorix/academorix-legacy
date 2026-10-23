@@ -311,6 +311,51 @@ describe("booking", () => {
 });
 
 describe("vetting gate (row 2.56)", () => {
+  it("an upcoming booking whose coach isn't cleared shows it to staff, never to the family", async () => {
+    // A family request isn't gated (staff are, when they propose), so it stands in for a booking
+    // whose coach's clearance lapsed after it was made.
+    await scheduling.savePrivateCoach(
+      {
+        idempotencyKey: idem(),
+        staffId: otherStaff,
+        availability: allWeek,
+        hourlyRate: { amountMinor: 20_000, currency: "AED" },
+      },
+      { authData: P.owner },
+    );
+    const parentUser = newPublicId("user");
+    await scheduling.syncPersonLinks(
+      { userId: parentUser, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
+    const family = authAs({ tenantID: P.tenantId, userID: parentUser, grants: [], name: "Mona" });
+    const r = await scheduling.requestPrivateSession(
+      {
+        idempotencyKey: idem(),
+        staffId: otherStaff,
+        athleteIds: [a1],
+        preferredSlots: [at(11, "11:00").toISOString()],
+        durationMinutes: 60,
+        note: null,
+      },
+      { authData: family },
+    );
+    expect(r.coachNotCleared).toBe(false);
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === r.id,
+    );
+    expect(staffView?.coachNotCleared).toBe(true);
+    const familyView = (await scheduling.privateSessions({ authData: family })).bookings.find(
+      (x) => x.id === r.id,
+    );
+    expect(familyView?.coachNotCleared).toBe(false);
+    // Omar is cleared: his upcoming bookings carry no flag.
+    const board = await scheduling.privateSessions({ authData: P.owner });
+    expect(
+      board.bookings.filter((x) => x.coach.staffId === staffId).every((x) => !x.coachNotCleared),
+    ).toBe(true);
+  });
+
   it("a coach without a background check can't be booked until safety verifies it", async () => {
     await scheduling.savePrivateCoach(
       {
@@ -345,6 +390,10 @@ describe("vetting gate (row 2.56)", () => {
     expect(b.status).toBe("booked");
     const after = await scheduling.privateSessions({ authData: P.owner });
     expect(after.coaches.find((c) => c.staffId === otherStaff)?.cleared).toBe(true);
+    // Once safety verifies the check, the flag clears on the coach's upcoming bookings too.
+    expect(
+      after.bookings.filter((x) => x.coach.staffId === otherStaff).every((x) => !x.coachNotCleared),
+    ).toBe(true);
   });
 });
 

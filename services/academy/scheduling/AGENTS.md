@@ -16,7 +16,8 @@
   else the primary guardian); cancelling calls `commerce.cancelExternalOrder`. Never charge here.
   A booking passes safety's vetting gate first (`safety.staffClearance` via
   `lib/staff-clearance.ts`, row 2.56): an uncleared coach is `failed_precondition` with the
-  credential kind + status, audited as `staff.assignment_blocked`; the board shows `cleared`.
+  credential kind + status, audited as `staff.assignment_blocked`; the board shows `cleared`,
+  and `coachNotCleared` on an upcoming booking whose coach lapsed since (staff + the coach only).
   Policy (§13.4, row 2.51): settings `privateSessions.cancelHoursBefore` + `privateSessions.noShowFee`
   (`settings-definitions.ts`, spec 049). The paying guardian may cancel before the start; after
   the cutoff (`privateCancelWindow` in `@academorix/domain`) it is a late cancel and the orders

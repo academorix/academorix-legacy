@@ -590,6 +590,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/athletes/import",
     impl: (c) => (i) => wire(c.enc.people.importAthletes(w(i))),
   },
+  importGuardians: {
+    service: "people",
+    endpoint: "POST /people/guardians/import",
+    impl: (c) => (i) => wire(c.enc.people.importGuardians(w(i))),
+  },
   joinWaitlist: {
     service: "people",
     endpoint: "POST /people/waitlist",

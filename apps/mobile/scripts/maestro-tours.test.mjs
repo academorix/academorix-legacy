@@ -12,6 +12,8 @@ const inventory = `| Route | Data (read hooks) | Module flag | Writes (mutation 
 | \`/family/payments\` | — | — | — |
 | \`/help\` | — | — | — |
 | \`/messages\` | MessageInbox | messages | — |
+| \`/staff/inbox\` | — | — | — |
+| \`/staff\` | NotificationCounts | — | — |
 `;
 
 const flags = `export const MODULE_FLAGS = {

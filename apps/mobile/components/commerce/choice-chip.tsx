@@ -13,15 +13,21 @@ export function ChoiceChip({
   selected,
   onPress,
   disabled,
+  multiple,
+  testID,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** One of several that can be on at once (a checkbox, not a radio). */
+  multiple?: boolean;
+  testID?: string;
 }) {
   return (
     <Pressable
-      accessibilityRole="radio"
+      testID={testID}
+      accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ selected, checked: selected, disabled }}
       accessibilityLabel={label}
       disabled={disabled}
@@ -47,13 +53,22 @@ export function ChoiceChip({
 }
 
 /** A labelled wrap of chips (`radiogroup`). */
-export function ChoiceGroup({ label, children }: { label: string; children: React.ReactNode }) {
+export function ChoiceGroup({
+  label,
+  children,
+  multiple,
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** Chips that can be on together (no radiogroup). */
+  multiple?: boolean;
+}) {
   return (
     <View className="gap-2">
       <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
       <View
         className="flex-row flex-wrap gap-2"
-        accessibilityRole="radiogroup"
+        accessibilityRole={multiple ? undefined : "radiogroup"}
         accessibilityLabel={label}
       >
         {children}

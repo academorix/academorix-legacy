@@ -1,7 +1,7 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { InvoiceRow, MembershipRow } from "./entities";
@@ -113,6 +113,40 @@ describe("billing (one payer per membership)", () => {
       { authData: W.family },
     );
     expect(resumed.status).toBe("active");
+  });
+
+  // ACA-461: cancel notice / effective and payments.methods, read from the Settings Registry.
+  it("enforces the cancel notice, cancels at once when set, and refuses a switched-off method", async () => {
+    const put = (key: string, value: unknown) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key, value },
+        { authData: W.owner },
+      );
+    const m = await membership(W.athleteId);
+    const cancel = () =>
+      commerce.payerUpdateMembership(
+        { id: m.id, idempotencyKey: idem(), action: "cancel_at_period_end" },
+        { authData: W.family },
+      );
+    await put("memberships.cancel.noticeDays", 365);
+    await expect(cancel()).rejects.toMatchObject({ code: "failed_precondition" });
+    await put("memberships.cancel.noticeDays", 0);
+    await put("memberships.cancel.effective", "immediate");
+    const now = await cancel();
+    expect(now).toMatchObject({ status: "cancelled", cancelAtPeriodEnd: false });
+    await put("memberships.cancel.effective", "periodEnd");
+
+    const other = await membership(W.athlete2Id);
+    await put("payments.methods", ["card"]);
+    const pay = (method: "transfer" | "cash") =>
+      commerce.recordInvoicePayment(
+        { id: other.invoiceId, idempotencyKey: idem(), method, amountMinor: 100, reference: "TRX" },
+        { authData: W.finance },
+      );
+    await expect(pay("transfer")).rejects.toMatchObject({ code: "failed_precondition" });
+    await expect(pay("cash")).rejects.toMatchObject({ code: "failed_precondition" });
+    await put("payments.methods", ["card", "bankTransfer"]);
+    expect((await pay("transfer")).amountDue.amountMinor).toBeGreaterThan(0);
   });
 
   // Ported from console-pages.test.ts ("memberships … coaches refused").

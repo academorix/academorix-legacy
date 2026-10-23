@@ -16,3 +16,6 @@ export const useMoveBranchToRegion = () =>
   usePageWrite("moveBranchToRegion", ["regions", "tenancy", "data"]);
 export const useUpdateRegion = () => usePageWrite("updateRegion", ["regions", "tenancy"]);
 export const useArchiveRegion = () => usePageWrite("archiveRegion", ["regions", "tenancy"]);
+/** A branch's billing region decides what new invoices are priced and taxed in. */
+export const useSaveBillingRegion = () =>
+  usePageWrite("saveBillingRegion", ["regions", "tenancy", "data", "commerce"]);

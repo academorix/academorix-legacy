@@ -14637,6 +14637,7 @@ export namespace marketing {
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
+            this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
@@ -15096,6 +15097,14 @@ export namespace marketing {
          */
         public async resolveShortLink(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/public/marketing/l/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * `GET /go/l/:code` — the same resolver on the shared short-link origin (#15); the old
+         * `/public/marketing/l/` address keeps working for QR codes already printed.
+         */
+        public async resolveShortLinkGo(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/go/l/${encodeURIComponent(code)}`, body, options)
         }
 
         /**

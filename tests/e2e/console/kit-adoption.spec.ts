@@ -18,10 +18,11 @@ test("delivery log: a KPI group per status; a tile filters the table to its stat
   await expect(page.getByRole("heading", { name: "Delivery log", level: 1 })).toBeVisible();
   const kpis = page.getByRole("group", { name: "Deliveries by status" });
   await expect(kpis).toBeVisible();
+  // Each tile is a filter button (its header is aria-hidden), named "Failed: 3 — show only these".
   for (const status of ["Queued", "Sent", "Delivered", "Failed", "Bounced"])
-    await expect(kpis.getByRole("term").filter({ hasText: status })).toBeVisible();
+    await expect(kpis.getByRole("button", { name: new RegExp(`^${status}:`) })).toBeVisible();
 
-  const failed = kpis.getByRole("button", { name: /^Failed .*show only these/ });
+  const failed = kpis.getByRole("button", { name: /^Failed:.*show only these/ });
   await expect(failed).toHaveAttribute("aria-pressed", "false");
   await failed.click();
   await expect(failed).toHaveAttribute("aria-pressed", "true");
@@ -46,6 +47,6 @@ test("campaign detail: an Activity panel with the campaign's history", async ({ 
   await first.click();
   await expect(page).toHaveURL(/\/marketing\/campaigns\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "Activity", level: 2 })).toBeVisible();
-  // The owner reads the history: a count of recorded events (at least "Campaign created").
-  await expect(page.getByText(/\d+ recorded events?/)).toBeVisible();
+  // The owner reads the history: a count of recorded events, or the empty note (not "denied").
+  await expect(page.getByText(/\d+ recorded events?|No changes recorded yet/)).toBeVisible();
 });

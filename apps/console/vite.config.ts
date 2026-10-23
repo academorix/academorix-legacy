@@ -154,6 +154,9 @@ export default defineConfig(({ mode }) => {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
           manualChunks(id) {
+            // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
+            // entry: its own chunk keeps the entry small; it still loads with the first page.
+            if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
             if (!id.includes("node_modules")) return undefined;
             // Match on the package path after the LAST node_modules/ — pnpm's store directory
             // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.

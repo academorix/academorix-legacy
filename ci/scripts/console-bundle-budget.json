@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "initialGzip": 1373184,
   "totalGzip": 3686400,
-  "largestChunkGzip": 712704,
+  "largestChunkGzip": 524288,
   "history": [
     {
       "version": "0.0.1",
@@ -27,6 +27,12 @@
       "date": "2026-10-23",
       "initialGzip": 1373184,
       "note": "largestChunkGzip 692.5 -> 696 KiB (integration/landing-2026-10-23): the entry chunk carries the en catalogue, and the PRs merged together add 1.9 KiB gzip of en strings (each fit alone); measured 695.2 KiB. Initial (1318.7 of 1341 KiB) and total budgets unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "largestChunkGzip": 524288,
+      "note": "largestChunkGzip 696 -> 512 KiB: the en catalogue now has its own chunk (catalog-en) instead of sitting in the entry; largest chunk 695.2 -> 444.5 KiB. Initial (1318.9 of 1341 KiB) and total (3464.0 of 3600 KiB) unchanged."
     }
   ]
 }

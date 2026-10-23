@@ -206,7 +206,10 @@ export function AwardsView() {
               <RowsSkeleton label={tr("console.development.awards.loadingAwards")} rows={6} />
             ) : rows.length === 0 ? (
               <Card>
-                <EmptyState title={tr("console.development.awards.empty")} />
+                <EmptyState
+                  title={tr("console.development.awards.empty")}
+                  why={tr("console.development.awards.emptyWhy")}
+                />
               </Card>
             ) : (
               <IssuedTable rows={rows} query={awards} />
@@ -214,7 +217,7 @@ export function AwardsView() {
           </PageTabs.Panel>
           <PageTabs.Panel className="pt-4" id="templates">
             {templates.isError ? (
-              <ErrorNote error={templates.error} />
+              <ErrorNote error={templates.error} onRetry={() => void templates.refetch()} />
             ) : templates.isPending ? (
               <RowsSkeleton label={tr("console.development.awards.loadingTemplates")} rows={4} />
             ) : (
@@ -401,7 +404,10 @@ export function AwardDetailRoute() {
           {q.isPending ? (
             <RowsSkeleton label={t("console.development.awards.loadingAward")} rows={5} />
           ) : (
-            <EmptyState title={t("console.development.awards.notFound")} />
+            <EmptyState
+              title={t("console.development.awards.notFound")}
+              why={t("console.development.awards.notFoundWhy")}
+            />
           )}
         </ResourceDrawer>
       ) : (

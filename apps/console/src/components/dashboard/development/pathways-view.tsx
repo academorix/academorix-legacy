@@ -471,7 +471,7 @@ export function PromoteRoute() {
 function Scouting() {
   const t = useT();
   const q = useScoutingOverview();
-  if (q.isError) return <ErrorNote error={q.error} />;
+  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (q.isPending)
     return <RowsSkeleton label={t("console.development.pathways.loadingScouting")} rows={6} />;
   return <ScoutingBody o={q.data} query={q} />;
@@ -707,7 +707,10 @@ function ScoutingBody({
             <WatchListCard key={w.id} canWrite={o.can.write} w={w} />
           ))}
           {o.watchLists.length === 0 ? (
-            <EmptyState title={t("console.development.pathways.noWatchLists")} />
+            <EmptyState
+              title={t("console.development.pathways.noWatchLists")}
+              why={t("console.development.pathways.noWatchListsWhy")}
+            />
           ) : null}
         </div>
       </section>
@@ -817,8 +820,12 @@ function WatchListCard({
           </li>
         ))}
         {w.entries.length === 0 ? (
-          <li className="type-small py-1.5 text-muted">
-            {t("console.development.pathways.empty")}
+          <li>
+            <EmptyState
+              className="py-4"
+              title={t("console.development.pathways.empty")}
+              why={t("console.development.pathways.emptyWhy")}
+            />
           </li>
         ) : null}
       </ul>
@@ -860,7 +867,10 @@ export function ScoutingSubjectRoute() {
         ) : q.isPending ? (
           <RowsSkeleton label={t("console.development.pathways.loadingNotes")} rows={4} />
         ) : q.data.length === 0 ? (
-          <EmptyState title={t("console.development.pathways.noNotes")} />
+          <EmptyState
+            title={t("console.development.pathways.noNotes")}
+            why={t("console.development.pathways.noNotesWhy")}
+          />
         ) : (
           <div className="space-y-4">
             {q.data.map((n) => (

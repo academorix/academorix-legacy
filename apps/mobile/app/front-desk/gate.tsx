@@ -1,7 +1,7 @@
 import type { GateCheckInResult } from "@academorix/api";
 import { useCheckInGates, useGateCheckIn } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Button, PressableFeedback } from "heroui-native";
 import { DoorOpen, Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -55,6 +55,7 @@ export default function GateCheckInScreen() {
   const submit = (gateId: string, raw: string) => {
     const uid = credentialUid(raw);
     if (!uid) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({ variant: "danger", label: t("mobile.gate.unreadable") });
       return;
     }
@@ -69,12 +70,14 @@ export default function GateCheckInScreen() {
               : Haptics.NotificationFeedbackType.Warning,
           );
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.frontDesk.checkInFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };
@@ -85,6 +88,7 @@ export default function GateCheckInScreen() {
       const uid = await readTagUid(t("mobile.gate.nfcPrompt"));
       if (uid) submit(gateId, uid);
     } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
         label: t("mobile.gate.nfcFailed"),

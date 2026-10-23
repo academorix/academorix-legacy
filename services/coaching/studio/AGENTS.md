@@ -8,6 +8,13 @@
 - Optimistic locking on boards, drills, plans and lineups: an update without `version` is
   `invalid_argument`, a stale one `aborted`.
 - Medical data is the coach-safe status only; never store or show clinical detail.
+- Operation batches (row 12.11) reach the audit log as `studio_board.batch_committed`, one per
+  batch, deduplicated per board + batch id. `cleanSummaries` is the gate: fixed names
+  (`BATCH_NAMES`), op-type counts and element ids only — never a label, note or name — and the
+  actor is always the caller. Saves carry them (`batches`); Live Boards report them through
+  `recordStudioBoardBatches`.
+- `studioRecordReaders` evaluates *other* users' grants (from iam) for Activity mentions on a
+  board: read access only, never edit, capped at 300 users per call.
 
 ## PII
 
@@ -20,3 +27,4 @@
 | Shot & event map tags (athlete, session, kind, court position, result, time) — performance data of a minor | `map_events` | pii | the athlete's coaches (`studio.use` on the team), console staff, the athlete and guardians (live tags only); never marketing; undo voids, nothing deleted (row 12.24) |
 | Studio AI prompt: element ids, kinds, roles, positions, token labels + the coach's instruction | memory only (`ai.ts` → `ai.generate`) | pii | redacted and metered by platform/ai, never stored; no notes, athlete ids or medical status are sent; the proposal is a preview — nothing is saved until the coach applies and saves |
 | Editor display name in `studio-record-changed` | event (in transit)          | pii      | forwarded by presence to Members admitted to the record's Room                                          |
+| Batch audit (`studio_board.batch_committed`: batch name, op counts, element ids) | audit event | internal | ids and counts only; element ids never carry a name |

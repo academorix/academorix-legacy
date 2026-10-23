@@ -1,7 +1,7 @@
 import type { SafetyRosterRow, VerifyPickupResult } from "@academorix/api";
 import { useSessionSafety, useVerifyPickup } from "@academorix/api/react";
 import { PICKUP_CODE_LENGTH, type Id, type PickupPresentation } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button, Description, Input, Label, TextArea, TextField } from "heroui-native";
 import { Segment } from "heroui-native-pro";
@@ -228,6 +228,7 @@ export default function VerifyPickupScreen() {
                               }}
                             >
                               <Avatar
+                                role="guardian"
                                 firstName={firstName}
                                 lastName={lastName}
                                 size="sm"
@@ -419,7 +420,7 @@ function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone:
 
       {who ? (
         <View className="w-full flex-row items-center gap-3 rounded-md border border-border bg-surface p-4">
-          <Avatar {...splitName(who.name)} size="md" seed={who.name} />
+          <Avatar role="guardian" {...splitName(who.name)} size="md" seed={who.name} />
           <View className="flex-1 gap-0.5">
             <Text className="font-body-semibold text-lg text-foreground">{who.name}</Text>
             <Text className="font-body text-sm text-muted">

@@ -103,5 +103,6 @@ export function tillReviewBlocker(input: {
   return null;
 }
 
-/** R-000042 — the receipt number for a tenant's n-th desk receipt. */
-export const receiptNumber = (seq: number) => `R-${String(seq).padStart(6, "0")}`;
+/** RCT-000042 — a tenant's n-th desk receipt under its `invoicing.numbering.receiptPrefix`. */
+export const receiptNumber = (seq: number, prefix = "R") =>
+  `${prefix}-${String(seq).padStart(6, "0")}`;

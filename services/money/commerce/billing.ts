@@ -33,8 +33,11 @@ import type { Issuer } from "./issuer";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
-import { loadSettings, nextNumber, type Settings } from "./settings";
+import { numberingAt, takeNumber } from "./numbering";
+import { salesPolicyAt } from "./tax-policy";
+import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import { grantPacksForInvoice } from "./entitlements/units";
 import type { ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
@@ -75,9 +78,11 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   const { em } = tx;
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
-  const tax = computeTax(input.lines, rate);
+  const policy = await salesPolicyAt(tx.actor, input.scopeId);
+  const tax = computeTax(input.lines, rate, policy);
   const id = newPublicId("invoice");
-  const number = await nextNumber(em, "invoice", input.settings.numbering.invoicePrefix);
+  const numbering = await numberingAt(tx.actor, input.scopeId, input.settings);
+  const number = await takeNumber(em, numbering, "invoice", input.issuer.entity?.id ?? null);
   const row = em.create(InvoiceRow, {
     id,
     tenantId: tx.tenantID as never,
@@ -105,7 +110,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     rateBps: rate,
     entityId: (input.issuer.entity?.id ?? null) as never,
     issuedOn: tx.today,
-    dueOn: input.dueOn ?? addDays(tx.today, input.settings.invoiceDueDays),
+    dueOn: input.dueOn ?? addDays(tx.today, numbering.dueDays),
     paidOn: null,
     zatca: null,
     voidedAt: null,
@@ -264,7 +269,8 @@ export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
 export type PaymentKind =
   | { kind: "wallet"; allocations: { grantId: string; amountMinor: number }[] }
   | { kind: "card"; providerRef: string | null }
-  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string }
+  /** `roundingMinor`: cash rounding at the desk, tendered minus due (the drawer vs the invoice). */
+  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string; roundingMinor?: number }
   /** Recorded by staff: bank transfer or cash taken outside the desk flow (pilot fallback). */
   | { kind: "manual"; method: "transfer" | "cash"; reference: string };
 
@@ -296,7 +302,15 @@ export async function applyPayment(
         ? cardPaymentEntries(inv.payerUserId, amountMinor, c)
         : how.kind === "manual"
           ? manualPaymentEntries(inv.payerUserId, amountMinor, c, how.method)
-          : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
+          : [
+              ...deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method),
+              ...(how.roundingMinor
+                ? ([
+                    { account: "cash_desk", amountMinor: how.roundingMinor, currency: c },
+                    { account: "adjustments", amountMinor: -how.roundingMinor, currency: c },
+                  ] satisfies LedgerEntry[])
+                : []),
+            ];
   const r = await post(em, {
     kind:
       how.kind === "wallet"
@@ -350,6 +364,9 @@ export async function applyPayment(
           class: "public",
         },
         { field: "amountMinor", after: amountMinor, class: "public" },
+        ...(how.kind === "desk" && how.roundingMinor
+          ? [{ field: "cashRoundingMinor", after: how.roundingMinor, class: "public" as const }]
+          : []),
         ...(how.kind === "desk" || how.kind === "manual"
           ? [{ field: "reference", after: how.reference, class: "internal" as const }]
           : []),
@@ -364,7 +381,10 @@ export async function applyPayment(
   return { posted: r.created, due: left };
 }
 
-/** An invoice became fully paid: its order → paid, its plan → completed, a past-due membership → active. */
+/**
+ * An invoice became fully paid: its order → paid, its plan → completed, a past-due membership →
+ * active, its session packs → credit lots.
+ */
 async function settleDependents(tx: Tx, inv: Invoice) {
   const { em } = tx;
   if (inv.orderId) {
@@ -394,6 +414,8 @@ async function settleDependents(tx: Tx, inv: Invoice) {
       if (overdue === 0) m.status = "active";
     }
   }
+  // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.
+  await grantPacksForInvoice(tx, inv);
 }
 
 /** Move an order row through the domain state machine (throws a precondition error if illegal). */
@@ -475,6 +497,8 @@ export interface ZatcaDoc {
     quantity: number;
     unitMinor: number;
     discountMinor: number;
+    netMinor?: number;
+    taxMinor?: number;
   }[];
 }
 
@@ -514,6 +538,8 @@ async function zatcaFor(
       quantity: l.quantity,
       unitMinor: l.unitMinor,
       discountMinor: l.discountMinor,
+      netMinor: l.netMinor,
+      taxMinor: l.taxMinor,
     })),
   });
   const signed = await stamp(em, tenantUuid, found?.profile.enabled ?? false, {

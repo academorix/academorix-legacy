@@ -1,7 +1,7 @@
 import type { CoachNote, CoachNoteVisibility } from "@academorix/api";
 import { useAddCoachNote, useAthleteNotes, useSetCoachNoteVisibility } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, Label, PressableFeedback, Skeleton, TextArea, TextField } from "heroui-native";
 import { Eye, EyeOff } from "lucide-react-native";
@@ -48,7 +48,10 @@ export function NoteCard({
             label: t(shared ? "mobile.coachNotes.unshared" : "mobile.coachNotes.shared"),
           });
         },
-        onError: (e) => toast.show({ variant: "danger", label: errorText(e) }),
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({ variant: "danger", label: errorText(e) });
+        },
       },
     );
   return (

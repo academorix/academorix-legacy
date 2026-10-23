@@ -9,7 +9,7 @@ import {
   type RegistrationRequestContext,
   type RegistrationRequestValues,
 } from "@academorix/forms/schemas";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useMemo, useState } from "react";

@@ -29,7 +29,7 @@ import type { HttpRoutes, RouteContext } from "./routes";
  *   adminDunning             GET  /commerce/admin/dunning (payer, athlete, full dunning state)
  *   financeOverview          GET  /finance/overview (commerce ledger via its API + tenancy names)
  *   privateSessions / createPrivateBooking / cancelPrivateBooking / markPrivateNoShow /
- *   savePrivateCoach
+ *   savePrivateCoach / requestPrivateSession / proposePrivateSession / acceptPrivateSession
  *                            /private-sessions… (scheduling; priced bookings place commerce
  *                            orders for the paying guardian through commerce's internal API)
  */
@@ -303,6 +303,30 @@ export const OPS2_ROUTES: HttpRoutes = {
     endpoint: "PUT /private-sessions/bookings/:id/no-show",
     impl: (c) => (i) =>
       wire(c.enc.scheduling.markPrivateNoShow(i.bookingId, { idempotencyKey: i.idempotencyKey })),
+  },
+  requestPrivateSession: {
+    service: "scheduling",
+    endpoint: "POST /private-sessions/requests",
+    impl: (c) => (i) => wire(c.enc.scheduling.requestPrivateSession(w(i))),
+  },
+  proposePrivateSession: {
+    service: "scheduling",
+    endpoint: "PUT /private-sessions/bookings/:id/propose",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.scheduling.proposePrivateSession(i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          startsAt: i.startsAt,
+        }),
+      ),
+  },
+  acceptPrivateSession: {
+    service: "scheduling",
+    endpoint: "PUT /private-sessions/bookings/:id/accept",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.scheduling.acceptPrivateSession(i.bookingId, { idempotencyKey: i.idempotencyKey }),
+      ),
   },
   savePrivateCoach: {
     service: "scheduling",

@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/react";
 import { useImportAthletes } from "@academorix/api/react";
 import {
   ATHLETE_IMPORT_TEMPLATE_CSV,
@@ -19,6 +20,7 @@ import { useT } from "@/lib/i18n";
 export function ImportAthletesRoute() {
   const t = useT();
   const importer = useImportAthletes();
+  const track = useTrack();
   // `mutateAsync` is stable per render of the hook owner; the drawer reads it through a ref.
   const { mutateAsync } = importer;
 
@@ -73,6 +75,8 @@ export function ImportAthletesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
+        // One event per athlete created; the result carries ids only, so no sport.
+        r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
         return { created: r.created.length, skipped: r.report.invalid };
       }}
       copy={{

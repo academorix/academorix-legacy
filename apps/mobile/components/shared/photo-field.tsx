@@ -1,4 +1,4 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { Button } from "heroui-native";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
@@ -53,7 +53,8 @@ export function PhotoField({
         actionLabel: t("mobile.header.settings"),
         onActionPress: () => void Linking.openSettings(),
       });
-    else if (r.reason === "unavailable")
+    else if (r.reason === "unavailable") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
         label:
@@ -61,6 +62,7 @@ export function PhotoField({
             ? t("mobile.photoField.noCamera")
             : t("mobile.photoField.photosFailed"),
       });
+    }
   };
 
   const shown = isLocalUri(value) ? value : null;

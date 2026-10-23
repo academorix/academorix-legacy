@@ -1,6 +1,6 @@
 import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
 import { pickupQrPayload, type Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Share2 } from "lucide-react-native";
@@ -68,12 +68,14 @@ export default function PickupCodeSheet() {
                 toast.show({ variant: "success", label: t("mobile.safety.code.cancelled") });
                 router.back();
               },
-              onError: (e) =>
+              onError: (e) => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                 toast.show({
                   variant: "danger",
                   label: t("mobile.safety.code.cancelFailed"),
                   description: errorText(t, e),
-                }),
+                });
+              },
             },
           ),
       },

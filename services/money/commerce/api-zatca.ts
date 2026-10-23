@@ -17,6 +17,7 @@ import { zatcaProfile, zatcaSeller, type ZatcaProfileJson } from "./billing";
 import { InvoiceRow, OrderRow } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
+import { withRegistryNumbering } from "./numbering";
 import { loadSettings } from "./settings";
 import { holds, me, read, staff } from "./shared";
 import type { ZatcaDataWire, ZatcaPreviewWire } from "./wire";
@@ -240,7 +241,7 @@ export const invoicingSettings = api(
 
 async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSettingsViewWire> {
   const map = await tenancy.invoicingMap();
-  const { profiles, numbering, csids, queue } = await read(a, async (em) => {
+  const { profiles, legacy, csids, queue } = await read(a, async (em) => {
     const tenantUuid = fromPublicId("tenant", a.tenantID);
     const counts = await em.execute<{ status: string; n: string }[]>(
       `SELECT status, count(*)::text AS n FROM zatca_submissions WHERE tenant_id = ?::uuid GROUP BY status`,
@@ -262,11 +263,12 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
           { ...r.profile, nextIcv: Number(r.icv) },
         ]),
       ),
-      numbering: (await loadSettings(em)).numbering,
+      legacy: await loadSettings(em),
       csids: sums,
       queue: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])),
     };
   });
+  const { numbering } = await withRegistryNumbering(userActor(a), legacy);
   const regimeOf = new Map(map.entities.map((e) => [e.id, taxRegimeFor(e.country)]));
   return {
     entities: map.entities.map((e) => {

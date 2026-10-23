@@ -48,18 +48,22 @@ export async function saveSettings(em: EntityManager, s: Settings): Promise<void
   );
 }
 
-/** Gapless per-tenant document number, taken inside the write's transaction. */
+/**
+ * Gapless document number per tenant, kind and series (`''` = the academy-wide series; see
+ * numbering.ts), taken inside the write's transaction.
+ */
 export async function nextNumber(
   em: EntityManager,
   kind: "invoice" | "credit_note" | "debit_note" | "order" | "case",
   prefix: string,
+  series = "",
 ): Promise<string> {
   const rows = await em.execute<{ n: string }[]>(
-    `INSERT INTO counters (tenant_id, kind, next)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1)
-     ON CONFLICT (tenant_id, kind) DO UPDATE SET next = counters.next + 1
+    `INSERT INTO counters (tenant_id, kind, series, next)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 1)
+     ON CONFLICT (tenant_id, kind, series) DO UPDATE SET next = counters.next + 1
      RETURNING next::text AS n`,
-    [kind],
+    [kind, series],
   );
   return `${prefix}-${String(rows[0]!.n).padStart(5, "0")}`;
 }

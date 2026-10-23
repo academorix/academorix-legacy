@@ -38,6 +38,7 @@ import {
 import { resolveIssuer } from "./issuer";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
+import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, nextNumber, type Settings } from "./settings";
 import { paymentProvider } from "./stripe";
 import { grantCredit } from "./wallet";
@@ -394,7 +395,12 @@ export async function processRefund(
   const cn = em.create(CreditNoteRow, {
     id: newPublicId("creditNote"),
     tenantId: tx.tenantID as never,
-    number: await nextNumber(em, "credit_note", s.numbering.creditNotePrefix),
+    number: await takeNumber(
+      em,
+      await numberingAt(tx.actor, inv.scopeId, s),
+      "credit_note",
+      inv.entityId ?? null,
+    ),
     invoiceId: inv.id as never,
     refundId: r.id as never,
     issuedOn: tx.today,

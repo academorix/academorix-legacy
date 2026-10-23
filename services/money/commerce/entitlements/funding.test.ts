@@ -184,7 +184,11 @@ describe("E.9 grants", () => {
     await commerce.startMembership(start, { authData: W.owner });
     const grants = await grantsOf(W, athlete);
     expect(grants).toEqual([
-      expect.objectContaining({ source: "allowance", units: 8, grant_key: expect.stringMatching(/^allowance:/) }),
+      expect.objectContaining({
+        source: "allowance",
+        units: 8,
+        grant_key: expect.stringMatching(/^allowance:/),
+      }),
     ]);
 
     await buyPacks(athlete);
@@ -237,10 +241,7 @@ describe("E.10 funding engine", () => {
     await buyPacks(athlete);
     const late = await reserve(W, athlete, 2); // starts in 2 h: inside the 24 h window
     await commerce.confirmFunding({ bookingId: late.bookingId }, { authData: W.owner });
-    const out = await commerce.releaseFunding(
-      { bookingId: late.bookingId },
-      { authData: W.owner },
-    );
+    const out = await commerce.releaseFunding({ bookingId: late.bookingId }, { authData: W.owner });
     expect(out.status).toBe("forfeited");
 
     await reserve(W, athlete);

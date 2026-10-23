@@ -8588,6 +8588,10 @@
   "console.shell.themeToDark": "Switch to dark theme",
   "console.shell.themeToLight": "Switch to light theme",
   "console.shell.toggleSidebar": "Toggle sidebar",
+  "console.shell.switchAcademyItem": "Switch academy",
+  "console.shell.helpItem": "Help",
+  "console.shell.shortcutsItem": "Keyboard shortcuts",
+  "console.shell.version": "Version {version}",
   "console.shortcuts.assistant": "Ask the assistant",
   "console.shortcuts.close": "Close a dialog or drawer",
   "console.shortcuts.create": "Register an athlete",
@@ -16617,5 +16621,11 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "console.installNudge.label": "Install the console",
+  "console.installNudge.title": "Install Academorix",
+  "console.installNudge.body": "Open the console in its own window, straight from your dock or home screen.",
+  "console.installNudge.iosSteps": "Tap Share, then Add to Home Screen, to open the console like an app.",
+  "console.installNudge.install": "Install",
+  "console.installNudge.dismiss": "Not now"
 }

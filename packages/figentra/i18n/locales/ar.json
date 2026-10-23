@@ -8588,6 +8588,10 @@
   "console.shell.themeToDark": "التبديل إلى المظهر الداكن",
   "console.shell.themeToLight": "التبديل إلى المظهر الفاتح",
   "console.shell.toggleSidebar": "إظهار الشريط الجانبي أو إخفاؤه",
+  "console.shell.switchAcademyItem": "تبديل الأكاديمية",
+  "console.shell.helpItem": "المساعدة",
+  "console.shell.shortcutsItem": "اختصارات لوحة المفاتيح",
+  "console.shell.version": "الإصدار {version}",
   "console.shortcuts.assistant": "اسأل المساعد",
   "console.shortcuts.close": "إغلاق نافذة أو درج",
   "console.shortcuts.create": "تسجيل رياضي",
@@ -16617,5 +16621,11 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "console.installNudge.label": "تثبيت لوحة التحكم",
+  "console.installNudge.title": "ثبّت Academorix",
+  "console.installNudge.body": "افتح لوحة التحكم في نافذتها الخاصة مباشرةً من شريط التطبيقات أو الشاشة الرئيسية.",
+  "console.installNudge.iosSteps": "اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية» لفتح لوحة التحكم كتطبيق.",
+  "console.installNudge.install": "تثبيت",
+  "console.installNudge.dismiss": "ليس الآن"
 }

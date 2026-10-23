@@ -140,6 +140,8 @@ export function topUpAudit(
   };
 }
 
+const LIVE_SUB = new Set(["active", "trialing", "past_due"]);
+
 const rootPath = (paths: readonly string[]) =>
   [...paths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "root";
 
@@ -186,7 +188,8 @@ export const buyAiTopUp = api(
           const amountMinor = aiTopUpPriceMinor(pack, currency);
           if (amountMinor === null)
             throw APIError.failedPrecondition("AI top-ups aren't sold in your currency yet");
-          if (!row?.subscription_ref)
+          // A live subscription only (as billing.ts's LIVE); a cancelled one keeps its ref.
+          if (!row?.subscription_ref || !LIVE_SUB.has(row.status ?? ""))
             throw APIError.failedPrecondition("Choose a paid plan before buying AI credits");
           const out = await p.topUpCheckout({
             customerRef: row.customer_ref,

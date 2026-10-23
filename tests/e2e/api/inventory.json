@@ -2552,7 +2552,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:269"
+   "source": "services/platform/ai/api.ts:281"
   },
   {
    "service": "ai",
@@ -2662,7 +2662,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:411"
+   "source": "services/platform/ai/api.ts:421"
   },
   {
    "service": "ai",
@@ -2810,7 +2810,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:424"
+   "source": "services/platform/ai/api.ts:434"
   },
   {
    "service": "ai",
@@ -2828,7 +2828,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:313"
+   "source": "services/platform/ai/api.ts:325"
   },
   {
    "service": "assistant",

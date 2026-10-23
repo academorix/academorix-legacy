@@ -56,10 +56,10 @@ export function browserPeers(now: () => number = Date.now): SessionPeers {
     return { ask: () => Promise.resolve(null), announce: () => undefined };
   const ch = new BroadcastChannel(CHANNEL);
   let validAt = 0;
-  ch.onmessage = (e: MessageEvent<{ type?: string }>) => {
+  ch.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
     if (e.data?.type === "ask" && now() - validAt < FRESH_MS) ch.postMessage({ type: "valid" });
     if (e.data?.type === "valid") validAt = now();
-  };
+  });
   return {
     ask: (waitMs) =>
       new Promise((resolve) => {

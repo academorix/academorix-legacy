@@ -63,7 +63,6 @@ import {
   brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
-  previewTheme,
   RADIUS_STEP_IDS,
   readTenantTheme,
   validateTenantTheme,
@@ -71,14 +70,12 @@ import {
   type TenantThemeInput,
 } from "@academorix/theming";
 import {
-  ArrowRight,
   ArrowRightArrowLeft,
   Check,
   CircleCheckFill,
   CreditCard,
   LogoApple,
   Plus,
-  QrCode,
   ShieldCheck,
   Sparkles,
   TrashBin,
@@ -109,7 +106,6 @@ import {
   TextField,
 } from "@heroui/react";
 import { clsx } from "clsx";
-import QRCode from "qrcode";
 import {
   createContext,
   useContext,
@@ -119,14 +115,13 @@ import {
   type ComponentType,
   type SVGProps,
 } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";

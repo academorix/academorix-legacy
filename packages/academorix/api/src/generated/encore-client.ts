@@ -29440,6 +29440,19 @@ export namespace tenancy {
         teamId: string
     }
 
+    export interface WorkspaceSlugWire {
+        slug: string
+        /**
+         * The address it replaced; null when nothing changed.
+         */
+        previousSlug: string | null
+
+        /**
+         * Until when the previous address redirects (ISO), or null.
+         */
+        redirectsUntil: string | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -29466,6 +29479,7 @@ export namespace tenancy {
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
@@ -30071,6 +30085,25 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close/cancel`, undefined, {headers})
             return await resp.json() as ClosureWire
+        }
+
+        public async changeWorkspaceSlug(params: {
+    idempotencyKey: string
+    slug: string
+}): Promise<WorkspaceSlugWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                slug: params.slug,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/workspace-slug`, JSON.stringify(body), {headers})
+            return await resp.json() as WorkspaceSlugWire
         }
 
         /**

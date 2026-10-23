@@ -68,8 +68,9 @@ describe("POST /identity/me/step-up", () => {
     await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${uid}`;
 
     const a = await auth();
-    expect(await code(identity.stepUp({ idempotencyKey: idem(), code: "000000" }, { authData: a })))
-      .toBe("permission_denied");
+    expect(
+      await code(identity.stepUp({ idempotencyKey: idem(), code: "000000" }, { authData: a })),
+    ).toBe("permission_denied");
     expect(hasFreshSecondFactor(await auth())).toBe(false);
 
     const ok = await identity.stepUp(
@@ -82,7 +83,9 @@ describe("POST /identity/me/step-up", () => {
     expect(hasFreshSecondFactor(after)).toBe(true);
 
     expect(
-      await code(identity.stepUp({ idempotencyKey: idem(), code: backupCodes[0]! }, { authData: a })),
+      await code(
+        identity.stepUp({ idempotencyKey: idem(), code: backupCodes[0]! }, { authData: a }),
+      ),
     ).toBe("permission_denied");
   });
 
@@ -99,7 +102,10 @@ describe("POST /identity/me/step-up", () => {
     };
     expect(
       await code(
-        identity.stepUp({ idempotencyKey: idem(), code: "123456" }, { authData: { ...a, actingFor } }),
+        identity.stepUp(
+          { idempotencyKey: idem(), code: "123456" },
+          { authData: { ...a, actingFor } },
+        ),
       ),
     ).toBe("permission_denied");
   });

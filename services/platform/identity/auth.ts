@@ -122,9 +122,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     activeTenantId: session.activeTenantId ?? null,
     impersonationId: session.impersonationId ?? null,
     secondFactor: asSecondFactor(session.secondFactor),
-    secondFactorAt: session.secondFactorAt
-      ? new Date(session.secondFactorAt).toISOString()
-      : null,
+    secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
   };
 }
 

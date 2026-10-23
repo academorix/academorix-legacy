@@ -7495,6 +7495,7 @@
   "console.rest.visitors.void": "Аннулирован",
   "console.route.openRecord": "Открыть запись",
   "console.routeError.back": "Назад к обзору",
+  "console.routeError.details": "Технические сведения",
   "console.routeError.errorBody": "На этой странице произошла ошибка. Перезагрузите её или вернитесь к обзору.",
   "console.routeError.notFoundBody": "Такой страницы не существует.",
   "console.routeError.somethingWrong": "Что-то пошло не так",

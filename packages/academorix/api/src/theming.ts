@@ -68,12 +68,23 @@ export interface ThemingApi {
 
 // ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────
 
+// Selectors run in render and feed effects keyed on their result: they must return the SAME object
+// for the same Member Config, or `ThemeSync` re-feeds the theme runtime on every render, which
+// re-renders it, which re-feeds it (React #185 once the academy has a saved theme).
+const themeCache = new WeakMap<
+  MemberConfig,
+  { tenantId: string; theme: TenantThemeInputWire | null }
+>();
+const appearanceCache = new WeakMap<MemberConfig, { appearance: UserAppearanceWire | null }>();
+
 /** Select the academy's theme from a Member Config for painting (spec 042). */
 export function selectAcademyTheme(
   m: MemberConfig | undefined,
 ): { tenantId: string; theme: TenantThemeInputWire | null } | undefined {
   if (!m || !m.academy) return undefined;
-  return { tenantId: m.academy.id, theme: m.academy.theme };
+  let r = themeCache.get(m);
+  if (!r) themeCache.set(m, (r = { tenantId: m.academy.id, theme: m.academy.theme }));
+  return r;
 }
 
 /** Select the member's appearance from a Member Config for painting (spec 042). */
@@ -81,5 +92,7 @@ export function selectAppearance(
   m: MemberConfig | undefined,
 ): { appearance: UserAppearanceWire | null } | undefined {
   if (!m) return undefined;
-  return { appearance: m.appearance };
+  let r = appearanceCache.get(m);
+  if (!r) appearanceCache.set(m, (r = { appearance: m.appearance }));
+  return r;
 }

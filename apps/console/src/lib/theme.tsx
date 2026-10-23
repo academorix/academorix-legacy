@@ -182,14 +182,19 @@ export function ThemeProvider({
       if (f.tenantId === null) storage.setActive(null);
     }
     if (f.tenantInput !== undefined) {
-      setTenantInput(f.tenantInput);
+      // Same content, new object (a refetched Member Config): keep the old one so nothing re-renders.
+      setTenantInput((prev) =>
+        JSON.stringify(prev) === JSON.stringify(f.tenantInput) ? prev : f.tenantInput,
+      );
       setFed(true);
     }
     if (f.persist !== undefined) persistRef.current = f.persist;
     if (f.serverAppearance) {
       const server = f.serverAppearance;
       setExplicit(true);
-      setAppearanceState(server);
+      setAppearanceState((prev) =>
+        JSON.stringify(prev) === JSON.stringify(server) ? prev : server,
+      );
       try {
         window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(server));
       } catch {

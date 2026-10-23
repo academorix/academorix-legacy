@@ -7495,6 +7495,7 @@
   "console.rest.visitors.void": "Void",
   "console.route.openRecord": "Open record",
   "console.routeError.back": "Back to the overview",
+  "console.routeError.details": "Technical details",
   "console.routeError.errorBody": "This page hit an error. Reload, or go back to the overview.",
   "console.routeError.notFoundBody": "That page doesn't exist.",
   "console.routeError.somethingWrong": "Something went wrong",

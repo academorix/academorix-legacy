@@ -19,6 +19,7 @@ import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
+import { tenantOfOldSlug } from "./workspace-slug";
 
 /*
  * Internal endpoints (expose: false): callable only from other services in this app.
@@ -168,12 +169,14 @@ export const academyProfile = api(
           : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
-      const t = await withGlobal(orm, (em) =>
-        em.findOne(
-          TenantRow,
-          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
-        ),
-      );
+      const t = await withGlobal(orm, async (em) => {
+        if (!slug) return em.findOne(TenantRow, { id: tenantId as never, status: "active" });
+        const bySlug = await em.findOne(TenantRow, { slug, status: "active" });
+        if (bySlug || site) return bySlug;
+        // A changed address keeps resolving for 90 days; the answer carries the new slug.
+        const moved = await tenantOfOldSlug(em, slug);
+        return moved ? em.findOne(TenantRow, { id: moved as never, status: "active" }) : null;
+      });
       if (!t) return { academy: null };
       return {
         academy: {

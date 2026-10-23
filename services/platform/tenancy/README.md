@@ -24,6 +24,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
+| `changeWorkspaceSlug`       | PUT    | `/tenancy/workspace-slug`                  | owner    | `settings.tenant.edit`; the old slug redirects and stays reserved for 90 days (`tenant_slug_history`) |
 | `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → academy on a 15-day Pro trial (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
 | `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, status (trialing / active / read_only), trial end, days left, limits, branch usage |
 | `choosePlan`                | POST   | `/tenancy/plan/choose`                     | yes      | Starter / Pro / Business (`settings.billing.manage`); record-only where Stripe isn't configured (refused where it is); works while read-only |

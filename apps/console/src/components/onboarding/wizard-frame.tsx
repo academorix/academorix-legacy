@@ -8,7 +8,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -25,8 +24,8 @@ import { useI18n } from "@/lib/i18n";
  *
  * Owner asks 2026-10-17 §5 (row 20.8): a wide two-column step — the form on the left, a context
  * panel on the right ("why we ask", what changes later, a live preview) tinted with the academy
- * accent. The frame `style` carries the branding step's draft theme variables, so the whole
- * journey previews the brand live.
+ * accent. The frame always wears Academorix's colours; the academy's brand shows only in the
+ * branding step's preview and the "Setting up <academy>" chip beside the wordmark (feedback #20).
  */
 
 export interface WizardNav {
@@ -63,14 +62,14 @@ export function WizardFrame({
   docTitle,
   nav,
   stepKey,
-  style,
+  chip,
   children,
 }: {
   docTitle: string;
   nav: WizardNav | null;
   stepKey: string;
-  /** CSS variables of a draft theme (the branding step's live preview). */
-  style?: CSSProperties;
+  /** The academy being set up; the frame itself always wears Academorix's own colours. */
+  chip?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -80,18 +79,17 @@ export function WizardFrame({
   return (
     <>
       <title>{docTitle}</title>
-      <main
-        className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10"
-        id="main"
-        style={style}
-      >
+      <main className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10" id="main">
         <div
           aria-hidden
           className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-60"
         />
         <div className="mx-auto w-full max-w-5xl min-w-0 space-y-6">
           <div className="flex items-center justify-between gap-3">
-            <Wordmark className="h-7 text-[28px]" />
+            <div className="flex min-w-0 items-center gap-3">
+              <Wordmark className="h-7 text-[28px]" />
+              {chip}
+            </div>
             {nav ? (
               <Button size="sm" variant="ghost" onPress={() => void nav.finishLater()}>
                 {t("console.onb.finishLater")}
@@ -276,7 +274,7 @@ export function StepShell({
           {error}
         </p>
       ) : null}
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary/40 px-5 py-4 sm:px-6">
+      <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary px-5 py-4 sm:px-6">
         {nav.back ? (
           <Button isDisabled={Boolean(busy)} variant="ghost" onPress={nav.back}>
             <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -317,7 +315,7 @@ export function StepShell({
   );
 
   return (
-    <Card className="grid overflow-hidden p-0 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <Card className="grid overflow-clip p-0 lg:grid-cols-[minmax(0,1fr)_320px]">
       {formless ? (
         <div className="flex min-w-0 flex-col">{body}</div>
       ) : (

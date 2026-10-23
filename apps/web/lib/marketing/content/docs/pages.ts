@@ -544,10 +544,42 @@ const DOWNLOAD: PageDoc = {
       eyebrow: "Desktop",
       title: "The console on your desktop",
       titleMark: "desktop",
-      body: "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.",
+      body: "For academy staff: the same console as the web, in its own window, with automatic updates. One macOS download runs on Apple silicon and Intel Macs. Check a download against its SHA-256 checksum before you install it.",
       checksumLabel: "SHA-256",
       unavailable:
         "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.",
+    },
+    {
+      _type: "featureGrid",
+      _key: "install",
+      anchor: "install",
+      eyebrow: "Install from the browser",
+      title: "Install the console",
+      titleMark: "Install",
+      lede: "No download needed: install the console from your browser and it opens in its own window, like an app. Sign in first, then:",
+      columns: 4,
+      items: [
+        {
+          title: "Chrome or Edge",
+          body: "On a computer or Android phone, choose Install in the address bar (or the menu → Install Academorix), then Install.",
+          icon: "globe",
+        },
+        {
+          title: "Safari on a Mac",
+          body: "Choose File → Add to Dock (macOS Sonoma or later), then Add.",
+          icon: "console",
+        },
+        {
+          title: "Safari on iPhone or iPad",
+          body: "Tap Share, then Add to Home Screen, then Add.",
+          icon: "phone",
+        },
+        {
+          title: "Firefox",
+          body: "If Firefox offers no install option on your computer, use Chrome, Edge or Safari, or keep the console in a pinned tab.",
+          icon: "warning",
+        },
+      ],
     },
   ],
 };

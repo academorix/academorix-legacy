@@ -19,7 +19,7 @@ import { people } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
-import { refundCancelPolicyAt } from "./tax-policy";
+import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
   InvoiceRow,
   MembershipRow,
@@ -630,9 +630,11 @@ async function invoiceFile(
   wire: InvoiceWire,
   lang: InvoiceLang,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names] = await Promise.all([
+  const [issuer, names, text] = await Promise.all([
     resolveIssuer(actor, inv.scopeId, inv.currency),
     loadNames([inv.athleteId], [inv.payerUserId]),
+    // Read at the issuing branch; the registry being unreachable must not stop the PDF.
+    pdfTextAt(actor, inv.scopeId, lang).catch(() => ({ footer: null, refundPolicy: null })),
   ]);
   const data: InvoicePdfData = {
     number: inv.number,
@@ -662,6 +664,8 @@ async function invoiceFile(
       crNumber: issuer.entity.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
+    footerText: text.footer,
+    refundPolicy: text.refundPolicy,
   };
   const bytes = await renderInvoicePdf(data, lang);
   return {

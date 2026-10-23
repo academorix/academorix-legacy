@@ -29755,6 +29755,7 @@ export namespace tenancy {
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
+            this.workspaceSlugMove = this.workspaceSlugMove.bind(this)
         }
 
         /**
@@ -31670,6 +31671,19 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/signup/slug-availability`, undefined, {query})
             return await resp.json() as SlugAvailabilityWire
+        }
+
+        /**
+         * `GET /public/tenancy/slug-moves/:slug` — where an old workspace address moved (console Worker 301).
+         */
+        public async workspaceSlugMove(slug: string): Promise<{
+    slug: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/tenancy/slug-moves/${encodeURIComponent(slug)}`)
+            return await resp.json() as {
+    slug: string | null
+}
         }
     }
 }

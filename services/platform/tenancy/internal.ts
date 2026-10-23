@@ -85,6 +85,8 @@ export interface TenantSummary {
   theme: TenantThemeInputWire | null;
   /** A sandbox academy (tenancy/sandbox.ts): its external notifications reach staff only. */
   sandbox: boolean;
+  /** Setup mode: not live yet, so external notifications reach staff only (readiness.ts). */
+  setupMode: boolean;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -107,6 +109,7 @@ export const tenantSummaries = api(
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
             sandbox: t.sandboxOf != null,
+            setupMode: t.sandboxOf == null && t.liveAt == null,
           })),
         };
       });
@@ -239,6 +242,8 @@ export interface ProvisionTenantRequest {
   dataRegion?: DataRegion;
   /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
   sandboxOf?: string | null;
+  /** Self-serve sign-up: start in setup mode — nothing reaches families until Go live. */
+  setupMode?: boolean;
 }
 
 /**
@@ -300,6 +305,7 @@ export const provisionTenant = api(
           dataRegion: req.dataRegion ?? "primary",
           sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
+          liveAt: req.setupMode ? null : now,
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,
           createdAt: now,

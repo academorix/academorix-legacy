@@ -1,14 +1,13 @@
-import type { AcademyPlanView } from "@academorix/api";
+import type { AcademyPlanView, ReadinessStep } from "@academorix/api";
 import {
   signupKeys,
   useAcademyPlan,
-  useAdminHouseholds,
-  useAdminTeams,
-  useOnboardingSummary,
   useDismissals,
+  useOnboardingSummary,
+  useReadiness,
 } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
-import { ArrowRight, CircleCheckFill, Circle, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, Circle, CircleCheckFill, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
@@ -18,22 +17,21 @@ import { Link, useSearchParams } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { useStepCopy } from "../setup/step-copy";
+
 /*
  * "Get your academy set up" — the first-run checklist on the owner's dashboard. Shown for a
- * self-served academy (an Academorix plan of `free`, or right after sign-up: `?welcome=1`);
- * the demo academy (provisioned by us, no plan record) is left uncluttered. Done states come
- * from reads the console already makes (teams, the plan's athlete / staff-login usage,
- * households); payments are "Later" until Stripe onboarding exists in the console.
- * Dismissible per academy, remembered for the person on every device (`ui.dismissals`).
+ * self-served academy (an Academorix plan of `trialing`, or right after sign-up: `?welcome=1`);
+ * the demo academy (provisioned by us, no plan record) is left uncluttered. Every step, its
+ * three states (Not started · In progress · Done) and the place that finishes it come from the
+ * server (`GET /tenancy/readiness`, feedback #49 / #53) — the same answer the Go live page uses —
+ * so sample data and unsent invites never tick a step. Only the personal notifications step is
+ * the person's own (`useOnboardingSummary`). Dismissible per academy, remembered for the person
+ * on every device (`ui.dismissals`).
  */
 
-type ItemId = "team" | "coach" | "athletes" | "payments" | "families" | "notifications";
-interface Item {
-  id: ItemId;
-  to: string;
-  done: boolean;
-  later?: boolean;
-}
+/** The readiness steps this card shows; the rest live on the Go live page. */
+const SHOWN: ReadinessStep["id"][] = ["team", "coach", "athletes", "families", "payments"];
 
 export function OnboardingChecklist() {
   const { me } = useConsoleSession();
@@ -74,30 +72,18 @@ function Checklist({
   onDismiss: () => void;
 }) {
   const { t } = useI18n();
-  const teams = useAdminTeams();
-  const households = useAdminHouseholds();
+  const copy = useStepCopy();
+  const readiness = useReadiness();
   const summary = useOnboardingSummary();
 
-  const usage = plan?.usage;
+  if (!readiness.data) return null; // no half-ticked list while the server's answer loads
+
   const limits = plan?.limits;
-  const items: Item[] = [
-    {
-      id: "team",
-      to: "/teams",
-      done: (teams.data ?? []).some((r) => r.team.status !== "archived"),
-    },
-    { id: "coach", to: "/settings/users", done: (usage?.staffLogins ?? 0) > 1 },
-    { id: "athletes", to: "/people/athletes/new", done: (usage?.athletes ?? 0) > 0 },
-    { id: "payments", to: "/settings/payments", done: false, later: true },
-    { id: "families", to: "/people/guardians", done: (households.data?.total ?? 0) > 0 },
-    // Moved out of the founder's onboarding (one journey, owner asks 2026-10-17).
-    {
-      id: "notifications",
-      to: "/onboarding/personal",
-      done: summary.data?.personal.status === "complete",
-    },
-  ];
-  const doneCount = items.filter((i) => i.done).length;
+  const usage = plan?.usage;
+  const steps = readiness.data.steps.filter((s) => SHOWN.includes(s.id));
+  const personalDone = summary.data?.personal.status === "complete";
+  const doneCount = steps.filter((s) => s.state === "done").length + (personalDone ? 1 : 0);
+  const total = steps.length + 1;
 
   return (
     <Card className="space-y-4 p-5" data-testid="onboarding-checklist">
@@ -108,7 +94,7 @@ function Checklist({
               {welcome ? t("console.onboarding.welcome") : t("console.onboarding.title")}
             </h2>
             <p className="type-small text-muted tabular-nums">
-              {t("console.onboarding.progress", { done: doneCount, total: items.length })}
+              {t("console.onboarding.progress", { done: doneCount, total })}
             </p>
           </div>
           <Button
@@ -125,58 +111,47 @@ function Checklist({
         <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
           <div
             className="h-full rounded-full bg-accent transition-[width]"
-            style={{ width: `${(doneCount / items.length) * 100}%` }}
+            style={{ width: `${(doneCount / total) * 100}%` }}
           />
         </div>
 
         <ul className="divide-y divide-separator">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link
-                className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                to={item.to}
-              >
-                {item.done ? (
-                  <CircleCheckFill aria-hidden className="size-5 shrink-0 text-success" />
-                ) : (
-                  <Circle aria-hidden className="size-5 shrink-0 text-muted" />
-                )}
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={clsx(
-                      "flex flex-wrap items-center gap-2 font-semibold",
-                      item.done && "text-muted line-through decoration-muted/60",
-                    )}
-                  >
-                    {t(`console.onboarding.${item.id}`)}
-                    {item.later ? (
-                      <span className="type-caption rounded-full bg-surface-secondary px-2 py-0.5 font-normal text-muted no-underline">
-                        {t("console.onboarding.later")}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="type-small block text-muted">
-                    {item.id === "athletes" && limits?.athletes != null && usage?.athletes != null
-                      ? t("console.onboarding.athletesUsage", {
-                          used: usage.athletes,
-                          max: limits.athletes,
-                          plan: plan?.name ?? "",
-                        })
-                      : t(`console.onboarding.${item.id}Hint`)}
-                  </span>
-                  <span className="sr-only">
-                    {item.done
-                      ? t("console.onboarding.doneState")
-                      : t("console.onboarding.todoState")}
-                  </span>
-                </span>
-                <ArrowRight
-                  aria-hidden
-                  className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
-                />
-              </Link>
-            </li>
-          ))}
+          {steps.map((step) => {
+            const c = copy(step);
+            return (
+              <Row
+                key={step.id}
+                done={step.state === "done"}
+                hint={
+                  step.id === "athletes" &&
+                  step.state !== "done" &&
+                  limits?.athletes != null &&
+                  usage?.athletes != null
+                    ? t("console.onboarding.athletesUsage", {
+                        used: usage.athletes,
+                        max: limits.athletes,
+                        plan: plan?.name ?? "",
+                      })
+                    : c.hint
+                }
+                state={step.state}
+                stateLabel={c.state}
+                title={c.title}
+                to={step.link}
+              />
+            );
+          })}
+          {/* Moved out of the founder's onboarding (one journey, owner asks 2026-10-17). */}
+          <Row
+            done={personalDone}
+            hint={t("console.onboarding.notificationsHint")}
+            state={personalDone ? "done" : "not_started"}
+            stateLabel={
+              personalDone ? t("console.onboarding.doneState") : t("console.onboarding.todoState")
+            }
+            title={t("console.onboarding.notifications")}
+            to="/onboarding/personal"
+          />
         </ul>
 
         {limits ? (
@@ -192,7 +167,69 @@ function Checklist({
             </Link>
           </p>
         ) : null}
+        {!readiness.data.live ? (
+          <Link
+            className="type-small block text-link underline-offset-4 hover:underline"
+            to="/setup/go-live"
+          >
+            {t("console.setup.checklist.link")}
+          </Link>
+        ) : null}
       </section>
     </Card>
+  );
+}
+
+function Row({
+  title,
+  hint,
+  to,
+  state,
+  stateLabel,
+  done,
+}: {
+  title: string;
+  hint: string;
+  to: string;
+  state: ReadinessStep["state"];
+  stateLabel: string;
+  done: boolean;
+}) {
+  return (
+    <li>
+      <Link
+        className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        to={to}
+      >
+        {done ? (
+          <CircleCheckFill aria-hidden className="size-5 shrink-0 text-success" />
+        ) : state === "in_progress" ? (
+          <Clock aria-hidden className="size-5 shrink-0 text-warning" />
+        ) : state === "blocked" ? (
+          <Lock aria-hidden className="size-5 shrink-0 text-muted" />
+        ) : (
+          <Circle aria-hidden className="size-5 shrink-0 text-muted" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span
+            className={clsx(
+              "flex flex-wrap items-center gap-2 font-semibold",
+              done && "text-muted line-through decoration-muted/60",
+            )}
+          >
+            {title}
+          </span>
+          <span className="type-small block text-muted">{hint}</span>
+          <span className="sr-only">{stateLabel}</span>
+        </span>
+        {state === "in_progress" ? (
+          <span className="type-caption shrink-0 text-muted">{stateLabel}</span>
+        ) : null}
+        <ArrowRight
+          aria-hidden
+          className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+        />
+      </Link>
+    </li>
   );
 }

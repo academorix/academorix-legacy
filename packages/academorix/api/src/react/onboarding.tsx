@@ -512,6 +512,28 @@ export const useStartConnectOnboarding = () => {
   });
 };
 
+/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to. */
+export const useStartConnectOAuth = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { redirectUri: string }) => api.startConnectOAuth(input),
+  });
+};
+
+/** Finish the OAuth round trip with the `code` + `state` Stripe returned. */
+export const useCompleteConnectOAuth = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { code: string; state: string }) =>
+      api.completeConnectOAuth({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      void qc.invalidateQueries({ queryKey: ["readiness"] });
+    },
+  });
+};
+
 // --- settings values the academy steps write ------------------------------------------------
 // INTEGRATION(049): these are today's `scope_settings` pages (`tenant:<page>`), the same store the
 // console's settings pages save to. When the settings framework lands they become `PUT

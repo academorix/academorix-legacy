@@ -316,6 +316,18 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       description: t("console.settings.specs.payments.description"),
       cards: [
         {
+          id: "pay",
+          title: t("console.pay.title"),
+          rows: () => [
+            {
+              id: "open",
+              label: t("console.pay.open"),
+              description: t("console.pay.openDescription"),
+              to: "/settings/pay",
+            },
+          ],
+        },
+        {
           id: "stripe",
           title: "Stripe", // i18n-ignore: product name
           helper: t("console.settings.specs.payments.stripeHelper"),

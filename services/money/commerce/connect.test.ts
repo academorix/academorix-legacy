@@ -369,3 +369,74 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
     expect(await payFeeBps(C.tenantId)).toBe(100);
   });
 });
+
+describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
+  let O: World;
+  let P: World;
+  beforeAll(async () => {
+    O = await makeWorld("cno");
+    P = await makeWorld("cnp");
+  });
+
+  const stateOf = (url: string): string => {
+    const state = new URL(url).searchParams.get("state");
+    expect(state).toBeTruthy();
+    return state!;
+  };
+
+  it("links the existing account through a state bound to the academy, once", async () => {
+    const link = await commerce.startConnectOAuth(
+      { redirectUri: "https://app.academorix.test/settings/pay" },
+      { authData: O.owner },
+    );
+    const u = new URL(link.url);
+    expect(u.origin + u.pathname).toBe("https://connect.stripe.com/oauth/authorize");
+    expect(u.searchParams.get("scope")).toBe("read_write");
+    const state = stateOf(link.url);
+
+    // Another academy can't complete this academy's round trip.
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code: "ac_code", state },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    const linked = await commerce.completeConnectOAuth(
+      { idempotencyKey: idem(), code: "ac_code", state },
+      { authData: O.owner },
+    );
+    expect(linked).toMatchObject({ connected: true, state: "onboarding" });
+    expect(linked.accountRef).toMatch(/^acct_…/);
+    expect(await commerce.connectStatus({ authData: P.finance })).toMatchObject({
+      connected: false,
+    });
+
+    // The state is single-use.
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code: "ac_code", state },
+        { authData: O.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // An academy with an account can't start a second link.
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: O.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("needs finance.manage and an https redirect", async () => {
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: P.family },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      commerce.startConnectOAuth({ redirectUri: "http://evil.example/x" }, { authData: P.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});

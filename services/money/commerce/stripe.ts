@@ -29,6 +29,8 @@ const stripeSecretKey = secret("StripeSecretKey");
 const stripeWebhookSecret = secret("StripeWebhookSecret");
 /** The Connect endpoint's signing secret (events on connected accounts arrive on their own endpoint). */
 const stripeConnectWebhookSecret = secret("StripeConnectWebhookSecret");
+/** The platform's Connect `client_id` (`ca_…`, Stripe → Connect settings) for "I already have a Stripe account". */
+const stripeConnectClientId = secret("StripeConnectClientId");
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";
@@ -132,6 +134,11 @@ export interface PaymentProvider {
     returnUrl: string;
   }): Promise<{ url: string; expiresAt: number }>;
   retrieveAccount(ref: string): Promise<ConnectAccountState>;
+  /**
+   * "I already have a Stripe account" (Connect OAuth, Standard): trade the one-time `code` Stripe
+   * returned for the academy's existing `acct_…`. Only the id is kept (no OAuth tokens).
+   */
+  exchangeOAuthCode(code: string): Promise<{ id: string }>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
   /** The connected account's Stripe balance per currency (available + pending), for reconciliation. */
@@ -250,6 +257,9 @@ export const fakeProvider: PaymentProvider = {
       url: `https://connect.stripe.test/setup/${encodeURIComponent(p.accountRef)}`,
       expiresAt: Math.floor(Date.now() / 1000) + 300,
     };
+  },
+  async exchangeOAuthCode(code) {
+    return { id: fakeId("acct", `oauth:${code}`) };
   },
   async retrieveAccount(ref) {
     // A fresh fake account has submitted nothing; the signed `account.updated` webhook moves it.
@@ -500,6 +510,22 @@ export function stripeProvider(key: string): PaymentProvider {
       );
       return { url: l.url, expiresAt: l.expires_at };
     },
+    async exchangeOAuthCode(code) {
+      const r = await fetch("https://connect.stripe.com/oauth/token", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${key}`,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: form({ grant_type: "authorization_code", code }),
+      });
+      const json = (await r.json()) as { stripe_user_id?: string; error?: string };
+      if (!r.ok || !json.stripe_user_id)
+        throw APIError.failedPrecondition(
+          "Stripe didn't accept that connection. Start again from Academorix Pay.",
+        );
+      return { id: json.stripe_user_id };
+    },
     async retrieveAccount(ref) {
       const a = await get<{
         id: string;
@@ -620,6 +646,9 @@ export function stripeProvider(key: string): PaymentProvider {
 }
 
 export { isProduction };
+
+/** The platform's Connect client id, or undefined when this environment has none set. */
+export const connectClientId = () => readAppSecret(stripeConnectClientId);
 
 let providerOverride: PaymentProvider | null = null;
 

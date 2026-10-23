@@ -372,6 +372,8 @@ export interface ConnectStatus {
   /** Stripe requirement keys still due (e.g. `external_account`). */
   currentlyDue: readonly string[];
   state: "not_started" | "onboarding" | "restricted" | "active";
+  /** Capabilities paused or at risk (submitted but not enabled, or details due again). */
+  paused: boolean;
   updatedAt: Iso | null;
 }
 
@@ -795,6 +797,12 @@ export interface CommerceApi {
   startConnectOnboarding(
     input: Idempotent & { returnUrl: string; refreshUrl: string; country?: string | null },
   ): Promise<{ url: string; expiresAt: Iso; status: ConnectStatus }>;
+  /**
+   * "I already have a Stripe account": a one-time Stripe Connect OAuth URL (Standard). Stripe
+   * redirects to `redirectUri` with `code` + `state`; hand both to `completeConnectOAuth`.
+   */
+  startConnectOAuth(input: { redirectUri: string }): Promise<{ url: string }>;
+  completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
   connectBalance(): Promise<{ balances: readonly MerchantBalance[]; feeBps: number }>;

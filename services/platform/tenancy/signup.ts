@@ -212,6 +212,7 @@ export async function foundAcademy(
       scopeConfig: { enabled: [...ACADEMORIX_SCOPE_PRESETS.branches.enabled] },
       country,
       defaultLocale: req.language,
+      setupMode: true,
     });
   } catch (e) {
     // Two founders racing for one slug: the unique index answers for the loser.

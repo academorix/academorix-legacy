@@ -1,0 +1,58 @@
+import { useCompleteConnectOAuth, useStartConnectOAuth } from "@academorix/api/react";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router";
+
+import { notify } from "@/components/platform/notify";
+import { useT } from "@/lib/i18n";
+
+/*
+ * "I already have a Stripe account" (feedback #19): Stripe Connect OAuth (Standard). `useLinkExistingStripe`
+ * sends the owner to Stripe's authorise page; Stripe redirects back to `path` with `code` + `state`,
+ * and `useConnectOAuthReturn` (mounted on every page that can be the return target) completes it once
+ * and clears the query. The server checks the state belongs to this academy; nothing here is trusted.
+ */
+
+export function useLinkExistingStripe(path: string) {
+  const start = useStartConnectOAuth();
+  return {
+    isPending: start.isPending,
+    open: async () => {
+      try {
+        const r = await start.mutateAsync({ redirectUri: `${window.location.origin}${path}` });
+        window.location.assign(r.url);
+      } catch (e) {
+        notify.apiError(e);
+      }
+    },
+  };
+}
+
+export function useConnectOAuthReturn() {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const complete = useCompleteConnectOAuth();
+  const done = useRef(false);
+  const code = params.get("code");
+  const state = params.get("state");
+  const denied = params.get("error");
+  useEffect(() => {
+    if (done.current || (!(code && state) && !denied)) return;
+    done.current = true;
+    const next = new URLSearchParams(params);
+    for (const k of ["code", "state", "scope", "error", "error_description"]) next.delete(k);
+    setParams(next, { replace: true });
+    if (denied || !code || !state) {
+      notify.warning(t("console.pay.oauth.cancelled"));
+      return;
+    }
+    complete.mutate(
+      { code, state },
+      {
+        onSuccess: () => notify.success(t("console.pay.oauth.linked")),
+        onError: (e) => notify.apiError(e),
+      },
+    );
+    // Runs once per return: the params are cleared above.
+  }, [code, state, denied]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { isPending: complete.isPending };
+}

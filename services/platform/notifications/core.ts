@@ -173,12 +173,12 @@ export interface DeliverResult {
 }
 
 /**
- * A sandbox academy (tenancy/sandbox.ts, row 20.28) sends outside the inbox only to its staff —
+ * A sandbox academy (tenancy/sandbox.ts, row 20.28) or one still in setup mode (not live yet) sends outside the inbox only to its staff —
  * a recipient holding a console role there. A live academy answers false without asking iam.
  */
 async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
   const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
-  if (!t?.sandbox) return false;
+  if (!t?.sandbox && !t?.setupMode) return false;
   return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
 }
 

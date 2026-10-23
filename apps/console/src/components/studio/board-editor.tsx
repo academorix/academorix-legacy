@@ -142,6 +142,7 @@ import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
+import { exportGif, exportVideo, type AnimationSource } from "./video-export";
 import { StudioAiBar } from "./studio-ai";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
@@ -1128,6 +1129,42 @@ function BoardEditor({
     );
   };
 
+  // Animated export (MP4 / WebM / GIF): the saved steps played back, names shown, no selection.
+  const [exporting, setExporting] = useState(false);
+  const exportAnimation = async (kind: "video" | "gif") => {
+    const src: AnimationSource = {
+      durationMs: total,
+      title,
+      svgAt: (ms) => {
+        const at = positionsAt(content, ms, undefined, keys);
+        return staticSvgMarkup(
+          <SurfaceSvg
+            content={content}
+            positions={at.positions}
+            patches={patchesAt(content, ms, undefined, patchKeys)}
+            keyframe={at.keyframe + (at.progress > 0 ? 1 : 0)}
+            showNames
+            label={title}
+          />,
+        );
+      },
+    };
+    setExporting(true);
+    try {
+      if (kind === "gif") await exportGif(src);
+      else if (!(await exportVideo(src)))
+        notify.warning(tr("console.studio.board.exportVideoUnsupported"));
+    } catch {
+      notify.danger(tr("console.studio.board.exportFailed"));
+    } finally {
+      setExporting(false);
+    }
+  };
+  const onExport = (key: string) => {
+    if (key === "video" || key === "gif") void exportAnimation(key);
+    else exportImage(key as "png" | "pdf" | "svg");
+  };
+
   // --- studio shell commands (⌘K) -----------------------------------------------------------
   const toolGroups = useMemo(() => buildToolGroups(tr), [tr]);
   useStudioCommands({
@@ -1491,13 +1528,14 @@ function BoardEditor({
       ) : null}
       {content.mode === "field" ? (
         <Dropdown>
-          <Button size="sm" variant="secondary">
-            {tr("console.studio.board.export")}
+          <Button isPending={exporting} size="sm" variant="secondary">
+            {tr(exporting ? "console.studio.board.exporting" : "console.studio.board.export")}
           </Button>
           <Dropdown.Popover placement="bottom end">
             <Dropdown.Menu
               aria-label={tr("console.studio.board.export")}
-              onAction={(key) => exportImage(key as "png" | "pdf" | "svg")}
+              disabledKeys={content.frames.length && !exporting ? [] : ["video", "gif"]}
+              onAction={(key) => onExport(String(key))}
             >
               <Dropdown.Item id="png" textValue={tr("console.studio.board.exportPng")}>
                 {tr("console.studio.board.exportPng")}
@@ -1507,6 +1545,12 @@ function BoardEditor({
               </Dropdown.Item>
               <Dropdown.Item id="svg" textValue={tr("console.studio.board.exportSvg")}>
                 {tr("console.studio.board.exportSvg")}
+              </Dropdown.Item>
+              <Dropdown.Item id="video" textValue={tr("console.studio.board.exportVideo")}>
+                {tr("console.studio.board.exportVideo")}
+              </Dropdown.Item>
+              <Dropdown.Item id="gif" textValue={tr("console.studio.board.exportGif")}>
+                {tr("console.studio.board.exportGif")}
               </Dropdown.Item>
             </Dropdown.Menu>
           </Dropdown.Popover>

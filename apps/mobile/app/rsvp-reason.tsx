@@ -7,6 +7,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useI18n } from "@/lib/i18n";
 import { useRsvpAction } from "@/components/family/use-rsvp-action";
+import { QueryPending } from "@/components/ui/screen";
 
 /**
  * Native formSheet route for the RSVP cancellation reason on Android.
@@ -63,15 +64,7 @@ function RsvpReasonForm({
   const whoKind = self ? "self" : "other";
   const cantTitle = t("mobile.family.rsvp.cantMakeItTitle", { who: whoKind, name: firstName });
 
-  if (!q.data) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <Text className="font-body text-muted">
-          {q.isLoading ? t("console.state.loading") : t("console.state.loadFailedBody")}
-        </Text>
-      </View>
-    );
-  }
+  if (!q.data) return <QueryPending query={q} rows={2} />;
 
   return (
     <View className="gap-4 p-6 pb-8">

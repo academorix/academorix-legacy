@@ -18,6 +18,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { QueryPending } from "@/components/ui/screen";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -90,16 +91,8 @@ function AwardSpecialForm({
 
   const firstName = q.data?.athlete.firstName;
 
-  if (!q.data) {
-    // The athlete must exist (server re-checks)
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <Text className="font-body text-muted">
-          {q.isLoading ? t("console.state.loading") : t("console.state.loadFailedBody")}
-        </Text>
-      </View>
-    );
-  }
+  // The athlete must exist (server re-checks)
+  if (!q.data) return <QueryPending query={q} rows={3} />;
 
   const name = firstName ?? "…";
 

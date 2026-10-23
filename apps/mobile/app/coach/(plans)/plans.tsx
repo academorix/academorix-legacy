@@ -8,7 +8,7 @@ import { PlanDetailPane } from "@/components/studio/plan-detail";
 import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton, Screen } from "@/components/ui/screen";
+import { QueryPending, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
@@ -57,7 +57,8 @@ export default function CoachPlans() {
   const boards = useStudioBoards();
   const plans = useStudioPlans();
   const lineups = useStudioLineups();
-  const loading = boards.isLoading || plans.isLoading || lineups.isLoading;
+  // Waiting until all three have data, so a failed fetch shows its error, not the empty state.
+  const loading = [boards, plans, lineups].some((q) => q.data === undefined);
   const empty = !loading && !boards.data?.length && !plans.data?.length && !lineups.data?.length;
   // Tablets (width ≥ 600): the list beside a preview of the selected session plan. Lineups and
   // boards still open full screen — the board needs the whole canvas.
@@ -76,7 +77,7 @@ export default function CoachPlans() {
 
   const master = (
     <Screen onRefresh={() => Promise.all([boards.refetch(), plans.refetch(), lineups.refetch()])}>
-      {loading ? <ListSkeleton rows={4} /> : null}
+      {loading ? <QueryPending query={[boards, plans, lineups]} rows={4} /> : null}
       {lineups.data?.length ? (
         <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
           {lineups.data.map((l) => (

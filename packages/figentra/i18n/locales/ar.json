@@ -16605,5 +16605,21 @@
   "console.ops.notifications.announce.translation.partialError": "أكمل كلا الحقلين في علامة {locale} التبويب، أو امسحهما.",
   "console.ops.notifications.announce.review.translations": "الترجمات",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} مضمنة",
-  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط"
+  "console.ops.notifications.announce.review.noTranslations": "الافتراضي فقط",
+  "mobile.join.referral.heading": "دعاك صديق",
+  "mobile.join.referral.body": "تم حفظ رمز الإحالة الخاص به على هذا الهاتف. سجّل الدخول، ثم اطلب مكانًا لطفلك: عندما تبدأ عائلتك، تحصلان كلاكما على مكافأة الأكاديمية.",
+  "mobile.join.referral.requestPlace": "اطلب مكانًا",
+  "mobile.enrollment.register.referral": "سيُرسل رمز الإحالة {code} مع هذا الطلب.",
+  "mobile.referral.title": "ادعُ صديقًا",
+  "mobile.referral.body": "شارك رابطك مع عائلة أخرى. عندما تنضم إلى {academy}، تحصلان كلاكما على {months, plural, zero {# شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}} مجانًا.",
+  "mobile.referral.off": "لا تدير {academy} برنامج إحالة حاليًا.",
+  "mobile.referral.codeLabel": "رمز الإحالة الخاص بك",
+  "mobile.referral.invited": "تمت دعوتهم",
+  "mobile.referral.qualified": "انضموا",
+  "mobile.referral.rewards": "مكافآت مُنحت",
+  "mobile.referral.owed": "{count, plural, zero {لا توجد مكافآت قادمة} one {مكافأة واحدة قادمة} two {مكافأتان قادمتان} few {# مكافآت قادمة} many {# مكافأة قادمة} other {# مكافأة قادمة}} من الأكاديمية.",
+  "mobile.referral.share": "شارك الدعوة",
+  "mobile.referral.message": "انضم إليّ في {academy} على Academorix: {url}",
+  "mobile.referral.row": "ادعُ صديقًا",
+  "mobile.referral.rowHint": "شارك رابط الإحالة واحصل على أشهر مجانية"
 }

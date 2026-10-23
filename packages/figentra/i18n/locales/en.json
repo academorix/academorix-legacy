@@ -16605,5 +16605,21 @@
   "console.ops.notifications.announce.translation.partialError": "Complete both fields in the {locale} tab, or clear them.",
   "console.ops.notifications.announce.review.translations": "Translations",
   "console.ops.notifications.announce.review.translationsIncluded": "{locales} included",
-  "console.ops.notifications.announce.review.noTranslations": "Default only"
+  "console.ops.notifications.announce.review.noTranslations": "Default only",
+  "mobile.join.referral.heading": "A friend invited you",
+  "mobile.join.referral.body": "Their referral code is saved on this phone. Sign in, then request a place for your child: once your family starts, you both get the academy's reward.",
+  "mobile.join.referral.requestPlace": "Request a place",
+  "mobile.enrollment.register.referral": "Referral code {code} will be sent with this request.",
+  "mobile.referral.title": "Invite a friend",
+  "mobile.referral.body": "Share your link with another family. When they join {academy}, you both get {months, plural, one {# month} other {# months}} free.",
+  "mobile.referral.off": "{academy} isn't running a referral programme right now.",
+  "mobile.referral.codeLabel": "Your referral code",
+  "mobile.referral.invited": "Invited",
+  "mobile.referral.qualified": "Joined",
+  "mobile.referral.rewards": "Rewards given",
+  "mobile.referral.owed": "{count, plural, one {# reward is} other {# rewards are}} on the way from the academy.",
+  "mobile.referral.share": "Share invite",
+  "mobile.referral.message": "Join me at {academy} on Academorix: {url}",
+  "mobile.referral.row": "Invite a friend",
+  "mobile.referral.rowHint": "Share your referral link and earn free months"
 }

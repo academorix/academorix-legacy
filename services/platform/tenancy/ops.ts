@@ -47,7 +47,8 @@ export interface OpsSubscriptionEntry {
   currency: string | null;
 }
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+// Raw rows (subscriptionRow) can carry a timestamptz as a string; ORM rows carry a Date.
+const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
 const DAY_MS = 86_400_000;
 
 export const opsSubscriptions = api(

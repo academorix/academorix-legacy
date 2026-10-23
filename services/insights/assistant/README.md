@@ -15,7 +15,9 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
-`family.thread-summary`, `family.translate`. Each reads the owning services as the caller
+`family.thread-summary`, `family.translate`, `family.billing` (spec 058 E.42: the payer's session
+units, reservations and invoices from commerce's family endpoints, explained read-only — any
+change is the app's own button and endpoint). Each reads the owning services as the caller
 (`context.ts`, field allow-lists) and returns an AI-labelled draft; assessment suggestions are
 validated against the sport's attribute set. `run` is idempotent (`Idempotency-Key`).
 

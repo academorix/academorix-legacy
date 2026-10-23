@@ -160,8 +160,12 @@ cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy)
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
 `commerce-unit-expiry` (00:20 UTC, spec 058 E.18, `entitlements/expiry.ts`: available units of lots past
-their last day move to `expired`, audited `session_units.expired`; non-allowance lots 7 and 1 days
-out emit `session-units-expiring` for the payer),
+their last day move to `expired`, audited `session_units.expired`; an ending allowance lot of a
+renewing membership first carries up to its plan version's `carryoverMax` into a `carryover` lot
+for the next cycle (E.38, audited `session_units.carried_over`); non-allowance lots 7 and 1 days
+out emit `session-units-expiring` for the payer; paying the last overdue invoice of a membership
+suspended by dunning (paused, no `pausedAt`) reinstates it, `membership.reinstated`, E.40 — its
+allowance units were frozen, never removed),
 `commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
 account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
 transit, plus unbooked payouts and intents / card refunds with no posting; one

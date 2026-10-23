@@ -497,6 +497,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "session_units.carried_over": a(
+    "Session units carried over",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -532,6 +539,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "membership.frozen": a("Membership frozen", "billing", "membership", "update", "financial"),
   "membership.suspended": a(
     "Membership suspended",
+    "billing",
+    "membership",
+    "transition",
+    "financial",
+  ),
+  "membership.reinstated": a(
+    "Membership reinstated",
     "billing",
     "membership",
     "transition",

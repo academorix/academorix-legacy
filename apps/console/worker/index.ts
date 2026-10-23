@@ -2,11 +2,15 @@
 // public routes from a fixed table. Never reads the URL's query/token or any per-link data, so
 // nothing about a child, amount or document can reach og:*. Everything else keeps index.html's
 // noindex + generic card. Before that it applies the production host map and adds the security
-// headers (hosts.ts, ADR 0014 §1 / §9).
+// headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
+// sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4).
+import { customHostRoute } from "./custom-host";
 import { hostRedirect, SECURITY_HEADERS } from "./hosts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
+  /** The Encore API origin the custom-host proxy forwards to (wrangler.jsonc `vars`). */
+  API_ORIGIN?: string;
 }
 
 export interface PublicMeta {
@@ -59,6 +63,9 @@ export default {
     const url = new URL(req.url);
     const moved = hostRedirect(url);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
+    const own = await customHostRoute(req, url, env.API_ORIGIN);
+    // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
+    if (own) return own.status === 101 ? own : secured(own);
     return secured(await page(req, env, url));
   },
 };

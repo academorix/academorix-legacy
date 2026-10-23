@@ -1,5 +1,6 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 
+import { isCustomHost } from "../../worker/custom-host";
 import { afterSignInOrigin, AUTH_HOST } from "../../worker/hosts";
 
 /*
@@ -40,15 +41,6 @@ export function isWorkspaceSlug(s: string): boolean {
   return workspaceSlugProblem(s) === null;
 }
 
-/** Hosts that are ours (or local), never an academy's custom domain. */
-const PLATFORM_SUFFIXES = [
-  "academorix.com",
-  "academorix.app",
-  "academorix.dev",
-  "workers.dev",
-  "localhost",
-];
-
 /** The workspace slug hinted by `host` / `search`, or null. */
 export function workspaceFromLocation(
   host: string,
@@ -67,9 +59,7 @@ export function workspaceFromLocation(
 /** The page's host when it is a custom domain (the server checks it is verified), else null. */
 export function customDomainFromLocation(host: string): string | null {
   const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.startsWith("[")) return null;
-  if (PLATFORM_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
-  return h;
+  return isCustomHost(h) ? h : null;
 }
 
 /** The hint for the current page (browser only). */
@@ -84,7 +74,8 @@ export function currentWorkspaceHint(): string | null {
  * stay on this host. `next` is a same-origin path (`safeNext`).
  */
 export function afterSignInUrl(next: string, host = currentHost()): string | null {
-  if (host !== AUTH_HOST) return null;
+  // The custom-domain hand-off runs on the sign-in host itself (routes/auth-status.tsx).
+  if (host !== AUTH_HOST || next.startsWith("/custom-host?")) return null;
   return `${afterSignInOrigin(currentWorkspaceHint())}${next}`;
 }
 

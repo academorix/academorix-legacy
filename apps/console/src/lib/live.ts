@@ -1,11 +1,13 @@
 import { createHttpClient, createRealtime } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
+import { API_PREFIX } from "../../worker/custom-host";
 import { desktopToken, isDesktop, storeDesktopToken } from "./desktop-auth";
 import { API_MODE } from "./config";
 import { hostTenantHint, maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
+import { currentCustomDomainHint } from "./workspace-host";
 
 /*
  * The console's backend: the Encore API for this build's environment (`lib/config.ts`).
@@ -27,7 +29,12 @@ import { activeScope } from "./tenancy";
 
 export function createLive() {
   if (API_MODE.mode !== "http") return null;
-  const { baseURL, services, localDevelopment } = API_MODE;
+  const { services, localDevelopment } = API_MODE;
+  // On an academy's custom domain the Worker proxies `/api` with that host's own session
+  // (worker/custom-host.ts, ADR 0014 §4): the academorix.com cookie can't reach this page.
+  const baseURL = currentCustomDomainHint()
+    ? `${window.location.origin}${API_PREFIX}`
+    : API_MODE.baseURL;
   return {
     baseURL,
     api: createHttpClient({

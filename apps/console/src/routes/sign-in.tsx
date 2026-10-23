@@ -32,7 +32,11 @@ import { identity } from "@/lib/identity";
 import { isNetworkFailure } from "@/lib/network-error";
 import { markUaePassSession } from "@/lib/uae-pass-session";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
-import { afterSignInUrl, currentWorkspaceHint } from "@/lib/workspace-host";
+import {
+  afterSignInUrl,
+  currentCustomDomainHint,
+  currentWorkspaceHint,
+} from "@/lib/workspace-host";
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -161,6 +165,13 @@ export default function SignInPage() {
     if (away) window.location.replace(away);
     else void navigate(next, { replace: true });
   };
+
+  // An academy's custom domain signs in on the sign-in host by PKCE redirect (ADR 0014 §4): a
+  // full load, so the Worker (worker/custom-host.ts) starts it.
+  useEffect(() => {
+    if (currentCustomDomainHint())
+      window.location.replace(`/auth/start?next=${encodeURIComponent(next)}`);
+  }, [next]);
 
   // Already signed in (and not mid-flow): go straight in.
   useEffect(() => {

@@ -62,3 +62,21 @@ tenancy) → tenancy creates the Cloudflare custom hostname (HTTP DV, through th
 **Certificate issued** → **Live**. A cron re-checks every domain that is not live every 10 minutes
 for its first 72 hours; "Check DNS" checks on demand. Removing a domain deletes the Cloudflare
 custom hostname first.
+
+## Signing in on a custom domain
+
+The academorix.com session cookie can't reach `portal.example.com`, so the console Worker
+(`apps/console/worker/custom-host.ts`) gives that host its own session (ADR 0014 §4):
+
+1. `/sign-in` → `/auth/start`: the Worker keeps a PKCE verifier and `state` in a 10-minute
+   `__Host-amx_pkce` cookie and sends the browser to `auth.academorix.com/custom-host`.
+2. The sign-in host (signed in, or after signing in) calls `identity.authorizeCustomHost`: only a
+   verified console domain of an academy the person belongs to gets a one-time code (60 s).
+3. `/auth/callback` on the custom host: the Worker checks `state`, exchanges the code and verifier
+   at `POST /identity/custom-host/exchange` and sets the host-only `__Host-amx_session` cookie.
+4. The SPA on a custom host calls the API at `/api/*` on its own origin; the Worker forwards it to
+   `API_ORIGIN` (`wrangler.jsonc` `vars`) with that session as the bearer. No cookie is passed
+   either way.
+
+Signing out on the auth host ends the custom-host sessions too, and so does removing the domain.
+Nothing here needs an owner action beyond section 2.

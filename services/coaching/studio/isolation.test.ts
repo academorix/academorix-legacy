@@ -169,6 +169,31 @@ describe("studio isolation", () => {
     ).toBe("invalid_argument");
   });
 
+  it("batch audit: B can't record batches on A's board", async () => {
+    expect(
+      await code(
+        studio.recordStudioBoardBatches(
+          {
+            idempotencyKey: idem(),
+            id: boardA,
+            batches: [
+              {
+                id: "x1",
+                name: "move",
+                source: "user",
+                actorId: "",
+                opCount: 1,
+                byType: { translate: 1 },
+                elementIds: [],
+              },
+            ],
+          },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
     for (const t of [

@@ -136,6 +136,15 @@ export const NAV: readonly NavEntry[] = [
           "map",
         ],
       },
+      {
+        id: "onboarding-funnel",
+        label: "Onboarding funnel", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports/onboarding`,
+        pictogram: "report",
+        module: "M1",
+        status: "live",
+        keywords: ["setup", "journey", "first run", "completion", "drop-off"],
+      },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import type { PrivateBookingView } from "@academorix/api";
 import {
+  useAcceptPrivateSession,
   useCancelPrivateBooking,
   useMarkPrivateNoShow,
   usePrivateSessions,
@@ -32,7 +33,8 @@ import { useToast } from "@/lib/toast";
 
 /**
  * One private session (family, adult athlete or its coach): when, where, who, the invoices the
- * caller pays and the actions the server allows (`can.cancel` with its quote, `can.markNoShow`).
+ * caller pays and the actions the server allows (`can.cancel` with its quote, `can.markNoShow`,
+ * `can.accept` for a time the academy proposed). A request shows the family's preferred times.
  */
 export default function PrivateSessionDetail() {
   const { t } = useI18n();
@@ -64,7 +66,9 @@ function Detail({ b }: { b: PrivateBookingView }) {
   const { toast } = useToast();
   const cancel = useCancelPrivateBooking();
   const noShow = useMarkPrivateNoShow();
+  const accept = useAcceptPrivateSession();
   const s = PRIVATE_BOOKING[b.status];
+  const pending = b.status === "requested" || b.status === "proposed";
   const q = b.cancelQuote;
   // The server's quote (§13.4): free until the academy's cutoff, later the invoice stays.
   const quote = !q
@@ -77,21 +81,48 @@ function Detail({ b }: { b: PrivateBookingView }) {
         ? t("mobile.privateSessions.cancelLateFee", { fee: formatMoney(q.fee) })
         : t("mobile.privateSessions.cancelLate");
 
+  const cancelLabel = pending
+    ? t("mobile.privateSessions.withdraw")
+    : t("mobile.privateSessions.cancel");
   const doCancel = () =>
     void cancel
-      .mutateAsync({ bookingId: b.id, reason: t("mobile.privateSessions.cancelReason") })
+      .mutateAsync({
+        bookingId: b.id,
+        reason: pending
+          ? t("mobile.privateSessions.withdrawReason")
+          : t("mobile.privateSessions.cancelReason"),
+      })
       .then(
         () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          toastSuccess(toast, t("mobile.privateSessions.cancelled"));
+          toastSuccess(
+            toast,
+            pending ? t("mobile.privateSessions.withdrawn") : t("mobile.privateSessions.cancelled"),
+          );
         },
         (e: unknown) => toastFailure(toast, t("mobile.privateSessions.couldntCancel"), e),
       );
   const confirmCancel = () =>
-    Alert.alert(t("mobile.privateSessions.cancelTitle"), quote, [
-      { text: t("mobile.privateSessions.keep"), style: "cancel" },
-      { text: t("mobile.privateSessions.cancel"), style: "destructive", onPress: doCancel },
-    ]);
+    Alert.alert(
+      pending ? t("mobile.privateSessions.withdrawTitle") : t("mobile.privateSessions.cancelTitle"),
+      quote,
+      [
+        { text: t("mobile.privateSessions.keep"), style: "cancel" },
+        { text: cancelLabel, style: "destructive", onPress: doCancel },
+      ],
+    );
+  // Accepting books it; a priced one raises the invoice the server quoted.
+  const acceptNote = b.price
+    ? t("mobile.privateSessions.acceptPrice", { price: formatMoney(b.price) })
+    : t("mobile.privateSessions.acceptFree");
+  const doAccept = () =>
+    void accept.mutateAsync({ bookingId: b.id }).then(
+      () => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toastSuccess(toast, t("mobile.privateSessions.accepted"));
+      },
+      (e: unknown) => toastFailure(toast, t("mobile.privateSessions.couldntAccept"), e),
+    );
   const doNoShow = () =>
     void noShow.mutateAsync({ bookingId: b.id }).then(
       () => {
@@ -121,12 +152,47 @@ function Detail({ b }: { b: PrivateBookingView }) {
         {b.venue ? <Line icon={MapPin} text={b.venue} /> : null}
         {who ? <Line icon={Users} text={who} /> : null}
         {b.note ? <Text className="font-body text-sm text-foreground">{b.note}</Text> : null}
+        {b.status === "requested" ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.privateSessions.awaiting")}
+          </Text>
+        ) : null}
+        {b.status === "proposed" ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.privateSessions.proposedTime")}
+          </Text>
+        ) : null}
         {b.lateCancel ? (
           <Text className="font-body text-sm text-muted">
             {t("mobile.privateSessions.lateCancelled")}
           </Text>
         ) : null}
       </Card>
+
+      {b.status === "requested" && b.preferredSlots.length ? (
+        <Section title={t("mobile.privateSessions.preferred")}>
+          <Card className="gap-2">
+            {b.preferredSlots.map((iso) => (
+              <Line key={iso} icon={CalendarClock} text={`${dayLabel(iso)} · ${time(iso)}`} />
+            ))}
+          </Card>
+        </Section>
+      ) : null}
+
+      {b.can.accept ? (
+        <View className="gap-2">
+          <Text className="px-1 font-body text-xs text-muted">{acceptNote}</Text>
+          <Button
+            variant="primary"
+            testID="private-session-accept"
+            onPress={doAccept}
+            isDisabled={accept.isPending}
+            accessibilityLabel={t("mobile.privateSessions.accept")}
+          >
+            <Button.Label>{t("mobile.privateSessions.accept")}</Button.Label>
+          </Button>
+        </View>
+      ) : null}
 
       {b.payment?.invoices.length ? (
         <Section title={t("mobile.privateSessions.payment")}>
@@ -184,9 +250,9 @@ function Detail({ b }: { b: PrivateBookingView }) {
             variant="danger-soft"
             onPress={confirmCancel}
             isDisabled={cancel.isPending}
-            accessibilityLabel={t("mobile.privateSessions.cancel")}
+            accessibilityLabel={cancelLabel}
           >
-            <Button.Label>{t("mobile.privateSessions.cancel")}</Button.Label>
+            <Button.Label>{cancelLabel}</Button.Label>
           </Button>
         </View>
       ) : null}

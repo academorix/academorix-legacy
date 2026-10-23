@@ -96,13 +96,14 @@ function useMuteMenu(t: ThreadDetail | undefined) {
               : { label: tr("mobile.messages.unmuted") },
           );
         })
-        .catch((e: unknown) =>
+        .catch((e: unknown) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: tr("mobile.messages.muteFailed"),
             description: errorText(tr, e),
-          }),
-        );
+          });
+        });
     if (t.muted) return run("off");
     const options = [
       { until: "8h" as const, label: tr("mobile.messages.mute8h") },
@@ -187,19 +188,21 @@ function Conversation({ t }: { t: ThreadDetail }) {
       if (kind === "hide")
         void hide
           .mutateAsync({ messageId: m.id })
-          .then(() =>
+          .then(() => {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toast.show({
               label: tr("mobile.messages.hidden"),
               description: tr("mobile.messages.hiddenDescription"),
-            }),
-          )
-          .catch((e: unknown) =>
+            });
+          })
+          .catch((e: unknown) => {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
             toast.show({
               variant: "danger",
               label: tr("mobile.messages.hideFailed"),
               description: errorText(tr, e),
-            }),
-          );
+            });
+          });
       else setReporting(m);
     };
     if (Platform.OS === "ios")
@@ -227,6 +230,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       setReporting(null);
       setNote("");
     } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
         label: tr("mobile.messages.notReported"),

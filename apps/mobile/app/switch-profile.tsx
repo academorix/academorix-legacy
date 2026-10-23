@@ -1,6 +1,6 @@
-import type { Persona } from "@academorix/domain";
+import { avatarRoleForAny, type Persona } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { Alert, ScrollView, Text, View } from "react-native";
@@ -23,11 +23,17 @@ const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   staff: "report",
 };
 
-/** Role switcher (within the academy) + academy list (workspace switcher) + sign out. */
+/**
+ * Role switcher (within the academy) + academy list (workspace switcher) + sign out.
+ *
+ * `?firstRun=1` (spec 054 OD-2): `app/index.tsx` opens it for a member with several personas and
+ * none remembered for this academy on this device. Picking one remembers it and goes home.
+ */
 export default function SwitchProfile() {
   const { t } = useI18n();
   const { me, persona, setPersona, signOut } = useSignedIn();
   const leaveGuard = useLeaveGuard();
+  const firstRun = useLocalSearchParams<{ firstRun?: string }>().firstRun === "1";
 
   const choose = async (p: Persona) => {
     void Haptics.selectionAsync();
@@ -65,14 +71,28 @@ export default function SwitchProfile() {
       {...verticalScrollProps()}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-6 px-5 pb-10 pt-6"
+      testID={firstRun ? "switchProfile.firstRun" : undefined}
     >
-      <Title>{t("mobile.header.profiles")}</Title>
+      {firstRun ? (
+        <Stack.Screen
+          options={{ title: t("mobile.switchProfile.firstRun.title"), gestureEnabled: false }}
+        />
+      ) : null}
+      <Title>
+        {t(firstRun ? "mobile.switchProfile.firstRun.title" : "mobile.header.profiles")}
+      </Title>
+      {firstRun ? (
+        <Text className="font-body text-base text-muted">
+          {t("mobile.switchProfile.firstRun.body")}
+        </Text>
+      ) : null}
       <View
         accessible
         accessibilityLabel={`${me.user.firstName} ${me.user.lastName}, ${me.user.email}`}
         className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
       >
         <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
           photoUrl={me.user.avatarUrl}
@@ -94,6 +114,7 @@ export default function SwitchProfile() {
             {me.personas.map((p) => (
               <ListGroup.Item
                 key={p}
+                testID={`switchProfile.persona.${p}`}
                 onPress={() => void choose(p)}
                 accessibilityRole="button"
                 accessibilityLabel={t("mobile.switch.profile.viewAsLabel", {

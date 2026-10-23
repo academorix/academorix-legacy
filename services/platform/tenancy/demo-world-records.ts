@@ -29,8 +29,8 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *   people + files + documents   every placed athlete's proof of identity (birth certificate,
  *                passport or Emirates ID) and medical form — records added and verified by the
  *                front desk, each with a real file: a small, watermarked, obviously fictional PDF
- *                (lib/seed/demo-pdf.ts) uploaded through the apps' path (requestUpload → PUT to
- *                the signed URL → completeUpload → attachDocumentFile), so signed URLs work.
+ *                (lib/seed/demo-pdf.ts) uploaded through the apps' path (requestUpload → the bytes
+ *                for its upload token → completeUpload → attachDocumentFile), so signed URLs work.
  *                A few medical forms wait in the verification queue.
  *   medical      a pre-participation clearance per athlete (Noor) → eligibility's medical check
  *   (left NOT eligible on purpose: DEMO_ELIGIBILITY_GAPS — an expired medical form, a missing
@@ -67,9 +67,9 @@ const digits = (s: string, n: number, salt = 0) =>
 const IDENTITY_TYPES = new Set(["passport", "national_id", "birth_certificate"]);
 
 /**
- * Upload bytes the way the apps do: an upload URL from the files service, the bytes through its
- * single-use token (an internal call: `encore test` serves no public host), then `completeUpload` (the object must exist with the declared size). Returns
- * the file id (`fil_…`).
+ * Upload bytes the way the apps do: `requestUpload`, the bytes against its single-use upload
+ * token (server-side, files.seedDemoUpload), then `completeUpload` (the object must exist with the
+ * declared size). Returns the file id (`fil_…`).
  */
 async function upload(
   ctx: DemoSeedContext,
@@ -90,10 +90,11 @@ async function upload(
     as,
   );
   if (r.file.status === "pending") {
-    await files.uploadContentInternal(
-      { uploadUrl: r.uploadUrl, mime: f.mime, base64: Buffer.from(f.bytes).toString("base64") },
-      as,
-    );
+    await files.seedDemoUpload({
+      uploadUrl: r.uploadUrl,
+      mime: f.mime,
+      base64: Buffer.from(f.bytes).toString("base64"),
+    });
     await files.completeUpload(
       { idempotencyKey: ctx.key("file-done", key), fileId: r.file.id },
       as,

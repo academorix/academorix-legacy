@@ -34,6 +34,7 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
             >
               <View className="flex-row items-center gap-3">
                 <Avatar
+                  role="athlete"
                   firstName={r.athlete.firstName}
                   lastName={r.athlete.lastName}
                   photoUrl={r.athlete.photoUrl}

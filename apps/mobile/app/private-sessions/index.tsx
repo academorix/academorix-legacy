@@ -1,8 +1,9 @@
 import type { PrivateCoachView } from "@academorix/api";
 import { usePrivateSessions } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { Stack } from "expo-router";
-import { CalendarClock, UserRound } from "lucide-react-native";
+import { router, Stack } from "expo-router";
+import { Button } from "heroui-native";
+import { CalendarClock, CalendarPlus, UserRound } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { PrivateBookingRow } from "@/components/private-sessions/booking-row";
@@ -15,7 +16,8 @@ import { useI18n } from "@/lib/i18n";
 /**
  * Private sessions for a family (or an adult athlete): its own bookings — only its own children
  * are listed, the server leaves other families out of a small group — and the coaches who offer
- * them. A row opens the session (`[id].tsx`): invoices, cancel with the server's quote.
+ * them. A row opens the session (`[id].tsx`): invoices, cancel with the server's quote, accept a
+ * proposed time. "Request a session" (`new.tsx`) shows when the server allows it (`can.request`).
  */
 export default function PrivateSessions() {
   const { t } = useI18n();
@@ -27,6 +29,19 @@ export default function PrivateSessions() {
         <QueryState query={q}>
           {(board) => (
             <>
+              {board.can.request && board.coaches.length ? (
+                <Button
+                  variant="primary"
+                  testID="private-sessions-request"
+                  onPress={() => router.push("/private-sessions/new")}
+                  accessibilityLabel={t("mobile.privateSessions.request")}
+                >
+                  <Icon as={CalendarPlus} size={18} color="accent-foreground" />
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.privateSessions.request")}
+                  </Button.Label>
+                </Button>
+              ) : null}
               {board.bookings.length === 0 ? (
                 <Empty
                   icon={CalendarClock}
@@ -49,9 +64,11 @@ export default function PrivateSessions() {
                       <CoachRow key={c.staffId} c={c} first={i === 0} />
                     ))}
                   </Card>
-                  <Text className="px-1 font-body text-xs text-muted">
-                    {t("mobile.privateSessions.askAcademy")}
-                  </Text>
+                  {board.can.request ? null : (
+                    <Text className="px-1 font-body text-xs text-muted">
+                      {t("mobile.privateSessions.askAcademy")}
+                    </Text>
+                  )}
                 </Section>
               ) : null}
             </>

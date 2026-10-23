@@ -43,6 +43,7 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
       <SportSurface pattern={theme.pattern} opacity={0.6} />
       <View className="flex-row items-center gap-3">
         <Avatar
+          role="athlete"
           firstName={athlete.firstName}
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}

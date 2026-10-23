@@ -79,7 +79,7 @@ describe("toWebSafe", () => {
   it("maps RGBA to the 6×6×6 cube", () => {
     assert.deepEqual(
       [...toWebSafe(new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0]))],
-      [0, 215, 210],
+      [0, 215, 180],
     );
   });
 });

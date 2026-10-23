@@ -731,6 +731,10 @@ function FieldEditor({
   onChange: (d: FormDocument) => void;
 }) {
   const [keyDraft, setKeyDraft] = useState(f.key);
+  // Local text: deriving it from the options would drop the newline being typed.
+  const [optionsDraft, setOptionsDraft] = useState(() =>
+    (f.options ?? []).map((o) => o.label[lang] ?? localize(o.label, locales) ?? "").join("\n"),
+  );
   const patch = (fn: (x: FormFieldDoc) => FormFieldDoc) => onChange(updateField(doc, f.key, fn));
   const taken = doc.sections.flatMap((s) => s.fields.map((x) => x.key)).filter((k) => k !== f.key);
   const keyError = !FORM_KEY.test(keyDraft)
@@ -800,16 +804,14 @@ function FieldEditor({
           })),
         }}
         value={f.kind}
-        onChange={(v) =>
-          v &&
-          patch((x) => ({
-            ...x,
-            kind: v as FormFieldKind,
-            options: hasOptions(v as FormFieldKind)
-              ? (x.options ?? [{ id: "option", label: { ...x.label } }])
-              : undefined,
-          }))
-        }
+        onChange={(v) => {
+          if (!v) return;
+          const options = hasOptions(v as FormFieldKind)
+            ? (f.options ?? [{ id: "option", label: { ...f.label } }])
+            : undefined;
+          setOptionsDraft((options ?? []).map((o) => o.label[lang] ?? "").join("\n"));
+          patch((x) => ({ ...x, kind: v as FormFieldKind, options }));
+        }}
       />
       <Bound
         field={{ name: "required", label: t("console.settings.forms.required"), kind: "switch" }}
@@ -838,10 +840,11 @@ function FieldEditor({
               kind: "textarea",
               required: true,
             }}
-            value={(f.options ?? []).map((o) => o.label[lang] ?? textOf(o.label)).join("\n")}
-            onChange={(v) =>
-              patch((x) => ({ ...x, options: optionsFromLines(String(v ?? ""), lang, x.options) }))
-            }
+            value={optionsDraft}
+            onChange={(v) => {
+              setOptionsDraft(String(v ?? ""));
+              patch((x) => ({ ...x, options: optionsFromLines(String(v ?? ""), lang, x.options) }));
+            }}
           />
         </div>
       ) : null}

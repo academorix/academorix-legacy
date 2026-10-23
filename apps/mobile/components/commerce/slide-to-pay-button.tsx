@@ -1,8 +1,8 @@
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { SlideButton } from "heroui-native-pro";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "@/lib/motion";
 
 /** Whether a screen reader is on (a swipe-to-confirm can't be used with one). */
 export function useScreenReader(): boolean {

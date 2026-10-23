@@ -1,12 +1,16 @@
-import * as Haptics from "@/lib/haptics";
+import { useThemeColor } from "heroui-native";
+import { ToggleButton } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import * as Haptics from "@/lib/haptics";
 
 /**
- * A single-choice chip for sheet forms (reason, destination, size). Selected inverts to the
- * foreground and gains a check, and the state is announced — colour is never the only signal.
+ * A single-choice chip for sheet forms (reason, destination, size) on the HeroUI Pro
+ * `ToggleButton`. Selected inverts to the foreground (the toggle's accent-soft tint is
+ * overridden: volt stays for the primary action) and gains a check, and the state is announced
+ * as a radio or checkbox — colour is never the only signal.
  */
 export function ChoiceChip({
   label,
@@ -24,31 +28,32 @@ export function ChoiceChip({
   multiple?: boolean;
   testID?: string;
 }) {
+  const [foreground, surface] = useThemeColor(["foreground", "surface"]);
   return (
-    <Pressable
+    <ToggleButton
       testID={testID}
+      size="sm"
+      isSelected={selected}
+      isDisabled={disabled}
+      selectedColor={foreground}
+      unselectedColor={surface}
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ selected, checked: selected, disabled }}
       accessibilityLabel={label}
-      disabled={disabled}
       hitSlop={4}
       onPress={() => {
         void Haptics.selectionAsync();
         onPress();
       }}
-      className={`rounded-full border px-3.5 py-2 ${
-        selected ? "border-foreground bg-foreground" : "border-border bg-surface"
-      } ${disabled ? "opacity-40" : ""}`}
+      className={`rounded-full border px-3.5 ${selected ? "border-foreground" : "border-border"}`}
     >
-      <View className="flex-row items-center gap-1.5">
-        {selected ? <Icon as={Check} size={14} color="background" strokeWidth={2.5} /> : null}
-        <Text
-          className={`font-body-semibold text-sm ${selected ? "text-background" : "text-foreground"}`}
-        >
-          {label}
-        </Text>
-      </View>
-    </Pressable>
+      {selected ? <Icon as={Check} size={14} color="background" strokeWidth={2.5} /> : null}
+      <Text
+        className={`font-body-semibold text-sm ${selected ? "text-background" : "text-foreground"}`}
+      >
+        {label}
+      </Text>
+    </ToggleButton>
   );
 }
 

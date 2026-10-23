@@ -693,12 +693,21 @@ async function seedSessionPack(
       .sort((x, y) => Date.parse(x.startsAt) - Date.parse(y.startsAt))[0];
     if (!session) throw new Error("no upcoming U10 training session to book");
     await scheduling.setSessionBooking(
-      { idempotencyKey: ctx.key("booking-open", session.id), id: session.id, bookable: true, capacity: 14 },
+      {
+        idempotencyKey: ctx.key("booking-open", session.id),
+        id: session.id,
+        bookable: true,
+        capacity: 14,
+      },
       owner,
     );
     const guardian = ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]);
     const booking = await scheduling.bookSession(
-      { idempotencyKey: ctx.key("booking", session.id, adam.id), id: session.id, athleteId: adam.id },
+      {
+        idempotencyKey: ctx.key("booking", session.id, adam.id),
+        id: session.id,
+        athleteId: adam.id,
+      },
       guardian,
     );
     // INTEGRATION(spec 058 E.10): scheduling will call these itself; the seed stands in for it.
@@ -726,7 +735,11 @@ async function seedSessionPack(
 // --- finance: budgets, a staff file --------------------------------------------------------------
 
 /** This month's spending budget per branch for the two biggest categories. */
-async function seedBudgets(ctx: DemoSeedContext, owner: Caller, karim: Caller): Promise<string | null> {
+async function seedBudgets(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+): Promise<string | null> {
   const fin = await rowsOf(finance.demoCoverage({ tenantIds: [ctx.tenantId] }));
   if (fin("budgets")) return null;
   const cats = (await finance.categories(karim)).categories.filter((c) => !c.archived);
@@ -753,7 +766,11 @@ async function seedBudgets(ctx: DemoSeedContext, owner: Caller, karim: Caller): 
 }
 
 /** Omar's staff file: HR documents (last 4 only), career, benefits and a milestone. */
-async function seedStaffFile(ctx: DemoSeedContext, owner: Caller, karim: Caller): Promise<string | null> {
+async function seedStaffFile(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+): Promise<string | null> {
   const fin = await rowsOf(finance.demoCoverage({ tenantIds: [ctx.tenantId] }));
   const { staff } = await tenancy.adminStaff(owner);
   const omar = staff.find((x) => x.email.toLowerCase() === "omar@elite.academy")?.staff;

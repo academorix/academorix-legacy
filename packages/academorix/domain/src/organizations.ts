@@ -161,7 +161,11 @@ export function rollupTotals(rows: readonly AcademyRollup[]): RollupTotals {
   const money = new Map<string, CurrencyTotal>();
   let safeguarding: number | null = null;
   for (const r of rows) {
-    const m = money.get(r.currency) ?? { currency: r.currency, overdueMinor: 0, collected30dMinor: 0 };
+    const m = money.get(r.currency) ?? {
+      currency: r.currency,
+      overdueMinor: 0,
+      collected30dMinor: 0,
+    };
     m.overdueMinor += r.overdueMinor;
     m.collected30dMinor += r.collected30dMinor;
     money.set(r.currency, m);
@@ -184,5 +188,7 @@ export function rollupStale(
   row: { dirty: boolean; refreshedAt: Date | null },
   now: Date = new Date(),
 ): boolean {
-  return row.dirty || !row.refreshedAt || now.getTime() - row.refreshedAt.getTime() > ROLLUP_MAX_AGE_MS;
+  return (
+    row.dirty || !row.refreshedAt || now.getTime() - row.refreshedAt.getTime() > ROLLUP_MAX_AGE_MS
+  );
 }

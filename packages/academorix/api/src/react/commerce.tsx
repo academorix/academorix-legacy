@@ -34,7 +34,7 @@ export const commerceKeys = {
   // console
   adminOrders: (q?: object) => ["commerce", "admin", "orders", q ?? {}] as const,
   products: ["commerce", "admin", "products"] as const,
-  payers: ["commerce", "admin", "payers"] as const,
+  payers: (q?: object) => ["commerce", "admin", "payers", q ?? {}] as const,
   orderQuote: (d: OrderDraft) => ["commerce", "admin", "orderQuote", d] as const,
   refunds: (status?: string) => ["commerce", "admin", "refunds", status ?? "all"] as const,
   returns: (status?: string) => ["commerce", "admin", "returns", status ?? "all"] as const,
@@ -178,10 +178,7 @@ export const useAdminProducts = () => {
 };
 export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
   const api = useApi();
-  return useQuery({
-    queryKey: [...commerceKeys.payers, q ?? {}],
-    queryFn: () => api.adminPayers(q),
-  });
+  return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
 };
 /** Live pricing preview for a draft (discounts, sibling rule, VAT per line, issuer). */
 export const useOrderQuote = (draft: OrderDraft | null) => {

@@ -413,7 +413,11 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
         bulkActions={bulkActions}
         columns={COLUMNS}
         csvFilename="expenses"
-        empty={{ title: t("console.finance.expenses.empty"), pictogram: "invoice" }}
+        empty={{
+          title: t("console.finance.expenses.empty"),
+          description: t("console.finance.expenses.emptyWhy"),
+          pictogram: "invoice",
+        }}
         filters={[
           {
             id: "status",
@@ -587,7 +591,11 @@ function RecurringTab() {
       ariaLabel={t("console.finance.expenses.recurring.title")}
       columns={RECURRING_COLUMNS}
       csvFilename="recurring-expenses"
-      empty={{ title: t("console.finance.expenses.recurring.empty"), pictogram: "invoice" }}
+      empty={{
+        title: t("console.finance.expenses.recurring.empty"),
+        description: t("console.finance.expenses.recurring.emptyWhy"),
+        pictogram: "invoice",
+      }}
       getRowId={(r) => r.id}
       resource={resource}
       rowActions={
@@ -658,7 +666,11 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
         ariaLabel={t("console.finance.expenses.vendors.title")}
         columns={VENDOR_COLUMNS}
         csvFilename="vendors"
-        empty={{ title: t("console.finance.expenses.vendors.empty"), pictogram: "invoice" }}
+        empty={{
+          title: t("console.finance.expenses.vendors.empty"),
+          description: t("console.finance.expenses.vendors.emptyWhy"),
+          pictogram: "invoice",
+        }}
         getRowId={(v) => v.id}
         resource={resource}
         searchPlaceholder={t("console.finance.expenses.vendors.search")}

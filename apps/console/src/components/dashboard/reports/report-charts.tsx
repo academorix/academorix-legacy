@@ -182,6 +182,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
         <EmptyState
           illustration="empty-schedule"
           title={t("console.ops.reports.chart.noSessions")}
+          why={t("console.ops.reports.chart.noSessionsWhy")}
         />
       );
 
@@ -222,7 +223,10 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           </p>
         </>
       ) : (
-        <EmptyState title={t("console.ops.reports.chart.noDelivered")} />
+        <EmptyState
+          title={t("console.ops.reports.chart.noDelivered")}
+          why={t("console.ops.reports.chart.noDeliveredWhy")}
+        />
       );
 
     case "enrollment_funnel": {
@@ -248,7 +252,10 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           ))}
         </ol>
       ) : (
-        <EmptyState title={t("console.ops.reports.chart.noLeads")} />
+        <EmptyState
+          title={t("console.ops.reports.chart.noLeads")}
+          why={t("console.ops.reports.chart.noLeadsWhy")}
+        />
       );
     }
   }

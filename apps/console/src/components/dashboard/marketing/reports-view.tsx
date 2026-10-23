@@ -105,7 +105,7 @@ export function MarketingReportsView() {
             <RowsSkeleton label={t("marketing.report.loading")} rows={5} />
           </div>
         ) : q.data.rows.length === 0 ? (
-          <EmptyState title={t("marketing.report.empty")} />
+          <EmptyState title={t("marketing.report.empty")} why={t("marketing.report.emptyWhy")} />
         ) : (
           <SummaryTable
             caption={t("marketing.report.pageTitle")}

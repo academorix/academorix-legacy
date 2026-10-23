@@ -2,6 +2,7 @@ import { useSettingsScopes } from "@academorix/api/react";
 import type { SettingsScopeSelector } from "@academorix/api";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
 import { EnumCombobox } from "../pickers";
@@ -57,7 +58,7 @@ export function SalesBillingPage() {
       ) : !scopes.data ? (
         <RowsSkeleton label={title} rows={4} />
       ) : !scope ? (
-        <p className="type-small text-muted">{t("settings.fw.empty")}</p>
+        <EmptyState title={t("settings.fw.empty")} why={t("settings.fw.emptyWhy")} />
       ) : (
         SALES_SECTIONS.filter((s) => pageGroups(s.page, kindOf(scope), s.groups).length > 0).map(
           (s) => (

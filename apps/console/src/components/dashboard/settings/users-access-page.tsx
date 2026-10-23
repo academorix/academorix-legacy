@@ -395,7 +395,10 @@ function MembersPanel() {
         ariaLabel={t("console.settings.users.members")}
         columns={columns}
         csvFilename="members"
-        empty={{ title: t("console.users.noPeople") }}
+        empty={{
+          title: t("console.users.noPeople"),
+          description: t("console.users.noPeopleWhy"),
+        }}
         filters={[
           {
             id: "role",

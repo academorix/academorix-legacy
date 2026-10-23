@@ -167,7 +167,12 @@ function EntitiesTable({
   const t = useT();
   const columns = useEntityColumns();
   if (rows.length === 0)
-    return <EmptyState title={t("console.settings.organization.noEntities")} />;
+    return (
+      <EmptyState
+        title={t("console.settings.organization.noEntities")}
+        why={t("console.settings.organization.noEntitiesWhy")}
+      />
+    );
   return (
     <ResourceTable
       ariaLabel={t("console.settings.organization.entitiesTitle")}

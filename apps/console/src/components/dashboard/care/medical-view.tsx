@@ -203,7 +203,11 @@ export function MedicalView() {
         ariaLabel={t("console.care.care.medical.tableLabel")}
         columns={columns}
         csvFilename="medical-status"
-        empty={{ title: t("console.care.care.medical.noAthletes"), pictogram: "exam" }}
+        empty={{
+          title: t("console.care.care.medical.noAthletes"),
+          description: t("console.care.care.medical.noAthletesWhy"),
+          pictogram: "exam",
+        }}
         filters={[
           {
             id: "status",

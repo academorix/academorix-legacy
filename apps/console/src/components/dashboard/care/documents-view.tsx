@@ -482,7 +482,11 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
         ariaLabel={t("console.care.care.documents.signatureRequests")}
         columns={columns}
         csvFilename="signature-requests"
-        empty={{ title: t("console.care.care.documents.noFormsSent"), pictogram: "report" }}
+        empty={{
+          title: t("console.care.care.documents.noFormsSent"),
+          description: t("console.care.care.documents.noFormsSentWhy"),
+          pictogram: "report",
+        }}
         filters={[
           {
             id: "status",

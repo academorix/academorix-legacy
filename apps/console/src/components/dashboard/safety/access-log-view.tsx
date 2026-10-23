@@ -134,7 +134,10 @@ export function AccessLogView() {
         ariaLabel={t("console.care.safety.accessLog.title")}
         columns={cols}
         csvFilename="access-log"
-        empty={{ title: t("console.care.safety.accessLog.empty") }}
+        empty={{
+          title: t("console.care.safety.accessLog.empty"),
+          description: t("console.care.safety.accessLog.emptyWhy"),
+        }}
         filters={[
           {
             id: "athlete",

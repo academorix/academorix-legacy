@@ -1,7 +1,45 @@
-import type { VerificationRequestResult } from "../verification";
+import type {
+  BusinessVerification,
+  ReviewCase,
+  ReviewQueueItem,
+  VerificationCaseSummary,
+  VerificationRequestResult,
+} from "../verification";
 import type { HttpRoutes } from "./routes";
 
-/* Identity verification requests (services/platform/verification, row 17.6; badges live in routes.ts) — spread into `HTTP_ROUTES`. */
+/* Identity verification requests + the academy's business check (services/platform/verification, row 17.6; badges live in routes.ts) — spread into `HTTP_ROUTES`. */
+
+interface CaseWire extends VerificationCaseSummary {
+  policyVersion?: string;
+  attempts?: number;
+  createdAt?: string;
+}
+
+// Only the fields the contract names; the wire's policy version and counters stay server-side.
+const summary = (c: CaseWire): VerificationCaseSummary => ({
+  id: c.id,
+  purpose: c.purpose,
+  status: c.status,
+  reason: c.reason,
+  attemptsLeft: c.attemptsLeft,
+  consented: c.consented,
+  verifiedAt: c.verifiedAt,
+});
+
+const business = (b: {
+  businessCase: CaseWire | null;
+  parties: BusinessVerification["parties"];
+}): BusinessVerification => ({
+  businessCase: b.businessCase ? summary(b.businessCase) : null,
+  parties: b.parties.map((p) => ({
+    id: p.id,
+    role: p.role,
+    userId: p.userId,
+    required: p.required,
+    caseId: p.caseId,
+    status: p.status,
+  })),
+});
 
 export const VERIFICATION_ROUTES: HttpRoutes = {
   requestVerification: {
@@ -13,5 +51,72 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
         subjectUserId: i.subjectUserId,
         purpose: i.purpose,
       })) as VerificationRequestResult,
+  },
+  myVerificationChecks: {
+    service: "verification",
+    endpoint: "GET /verification/mine",
+    impl: (c) => async () => ({
+      items: (await c.enc.verification.myCases()).items.map(summary),
+    }),
+  },
+  businessVerification: {
+    service: "verification",
+    endpoint: "GET /verification/business",
+    impl: (c) => async () => business(await c.enc.verification.getBusinessCase()),
+  },
+  openBusinessVerification: {
+    service: "verification",
+    endpoint: "POST /verification/business",
+    impl: (c) => async (i) =>
+      business(await c.enc.verification.openBusinessCase({ idempotencyKey: i.idempotencyKey })),
+  },
+  startVerificationCheck: {
+    service: "verification",
+    endpoint: "POST /verification/cases/:id/consent + POST /verification/cases/:id/sessions",
+    impl: (c) => async (i) => {
+      // Consent first (the server refuses a session without it); both are idempotent per case.
+      await c.enc.verification.recordConsent(i.caseId, {
+        idempotencyKey: i.idempotencyKey,
+        noticeVersion: i.noticeVersion,
+        locale: i.locale,
+      });
+      const s = await c.enc.verification.createSession(i.caseId, {
+        idempotencyKey: i.idempotencyKey,
+        locale: i.locale,
+        returnUrl: i.returnUrl,
+      });
+      return { launchUrl: s.launchUrl };
+    },
+  },
+  // Manual review console (row 17.5): the server gates every call (operator + MFA + capability).
+  verificationReviewQueue: {
+    service: "verification",
+    endpoint: "GET /verification/review/queue",
+    impl: (c) => async (f) => {
+      const r = await c.enc.verification.reviewQueue({
+        cursor: f.cursor,
+        limit: f.limit,
+        purpose: f.purpose,
+        country: f.country,
+        escalated: f.escalated,
+      });
+      return { items: r.items as ReviewQueueItem[], nextCursor: r.nextCursor };
+    },
+  },
+  verificationReviewCase: {
+    service: "verification",
+    endpoint: "GET /verification/review/cases/:id",
+    impl: (c) => async (id) => (await c.enc.verification.reviewCase(id)) as ReviewCase,
+  },
+  decideVerificationCase: {
+    service: "verification",
+    endpoint: "POST /verification/review/cases/:id/decision",
+    impl: (c) => async (i) =>
+      (await c.enc.verification.decideCase(i.id, {
+        idempotencyKey: i.idempotencyKey,
+        action: i.action,
+        reasonCode: i.reasonCode,
+        notes: i.notes,
+      })) as ReviewCase,
   },
 };

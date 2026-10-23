@@ -124,6 +124,8 @@ export function InviteAcceptPage() {
           window.location.assign("/");
         },
         onError: (err) => {
+          // Refused (spent, expired, wrong account): drop the stored copy; the URL still has it.
+          forgetInvite();
           const m = authErrors(err, "invite");
           const key = m.fields.invite ?? m.form ?? "auth.invite.error";
           setError(t.dynamic(key, key));
@@ -166,6 +168,72 @@ export function InviteAcceptPage() {
               {t("auth.invite.signUp")}
             </Button>
           </>
+        )}
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/*
+ * Row 20.27 (ADR 0014 §4) — `/custom-host?return&state&code_challenge` on the sign-in host. An
+ * academy's custom domain sent the browser here (worker/custom-host.ts). Signed out: sign in and
+ * come back. Signed in: identity mints a one-time code bound to the PKCE challenge — only for a
+ * verified domain of an academy the person belongs to — and the browser returns to that host's
+ * callback, whose Worker exchanges it for the host's own session. Any refusal reads the same.
+ */
+export function CustomHostPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const host = params.get("return") ?? "";
+  const state = params.get("state") ?? "";
+  const challenge = params.get("code_challenge") ?? "";
+  const back = `/custom-host?${new URLSearchParams({ return: host, state, code_challenge: challenge })}`;
+  const [failed, setFailed] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    // `safeNext` checks the request's shape; a malformed one is refused like a foreign host.
+    if (safeNext(back) !== back) return setFailed(true);
+    void (async () => {
+      // No console `me` here (the sign-in host has no academy): ask identity directly.
+      if (!(await identity.session().catch(() => null))) {
+        void navigate(`/sign-in?next=${encodeURIComponent(back)}`, { replace: true });
+        return;
+      }
+      try {
+        const { code } = await identity.authorizeCustomHost({ host, codeChallenge: challenge });
+        window.location.replace(
+          `https://${host}/auth/callback?${new URLSearchParams({ code, state })}`,
+        );
+      } catch {
+        setFailed(true);
+      }
+    })();
+  }, [back, host, state, challenge, navigate]);
+
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.customHost.docTitle")}>
+      <Card className="space-y-4 p-5" data-testid="custom-host">
+        {failed ? (
+          <>
+            <p className="type-small" role="alert">
+              {t("auth.customHost.notFound")}
+            </p>
+            <Button fullWidth onPress={() => window.location.assign("/")}>
+              {t("auth.customHost.goToApp")}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Spinner size="sm" />
+            <p className="type-small" role="status">
+              {t("auth.customHost.opening")}
+            </p>
+          </div>
         )}
       </Card>
     </AuthFrame>

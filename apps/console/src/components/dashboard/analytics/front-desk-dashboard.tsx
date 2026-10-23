@@ -162,6 +162,7 @@ function DeskSessions() {
         <EmptyState
           illustration="empty-schedule"
           title={t("console.analytics.overview.noSessions")}
+          why={t("console.analytics.overview.noSessionsWhy")}
         />
       )}
     </Panel>

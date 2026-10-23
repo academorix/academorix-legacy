@@ -12,6 +12,7 @@ import {
   REGISTRY_SPORTS,
   sport,
   terminology as sportTerminology,
+  validateBillingRegion,
   validateBranch,
   validateSeason,
   validateActiveAttributeKeys,
@@ -207,6 +208,8 @@ export interface Academy {
   root: Scope;
   organizations: OrganizationWire[];
   regions: RegionWire[];
+  /** False while `regions` is the one derived from the tenant (no commercial region saved yet). */
+  regionsSaved: boolean;
   branches: (BranchWire & { path: string })[];
   seasons: SeasonWire[];
   windows: WindowWire[];
@@ -294,11 +297,12 @@ export async function loadAcademy(em: EntityManager, tenantId: string): Promise<
 
   let regions = (
     await em.execute<{ region_id: string; profile: Omit<RegionWire, "id"> }[]>(
-      `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at`,
+      `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at, region_id`,
       [fromPublicId("tenant", tenantId)],
     )
   ).map((r) => ({ ...r.profile, id: toPublicId("region", r.region_id) }));
-  if (regions.length === 0) {
+  const regionsSaved = regions.length > 0;
+  if (!regionsSaved) {
     const base = COUNTRY_REGION[t.country ?? "AE"] ?? COUNTRY_REGION.AE!;
     regions = [
       {
@@ -407,6 +411,7 @@ export async function loadAcademy(em: EntityManager, tenantId: string): Promise<
     root,
     organizations,
     regions,
+    regionsSaved,
     branches,
     seasons,
     windows,
@@ -720,67 +725,74 @@ async function writeSeasonProfile(em: EntityManager, s: SeasonWire, tenantId: st
   );
 }
 
+interface SeasonCreateInput {
+  organizationScopeId?: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  ageCutoff: string;
+}
+
+/** Creates one UPCOMING season (shared by `createSeason` and the onboarding batch). */
+async function createSeasonAs(
+  a: AuthData & { tenantID: string },
+  req: SeasonCreateInput,
+  idempotencyKey: string,
+): Promise<SeasonWire> {
+  const x = await read(a, (_em, x) => x);
+  const org = req.organizationScopeId ?? x.organizations.find((o) => o.isDefault)!.scopeId;
+  if (!x.organizations.some((o) => o.scopeId === org))
+    throw APIError.notFound("organization not found");
+  const draft = {
+    organizationScopeId: org,
+    name: req.name.trim(),
+    startsOn: req.startsOn,
+    endsOn: req.endsOn,
+    ageCutoff: req.ageCutoff,
+  };
+  const why = validateSeason(draft as never, x.seasons as never);
+  if (why) throw APIError.invalidArgument(why);
+  const saved = await tenancy.saveSeason({
+    name: draft.name,
+    status: "upcoming",
+    startsOn: draft.startsOn,
+    endsOn: draft.endsOn,
+  });
+  const s: SeasonWire = {
+    ...draft,
+    id: saved.id,
+    status: "upcoming",
+    registrationOpensAt: null,
+    registrationClosesAt: null,
+  };
+  await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, s, a.tenantID));
+  await announce(
+    recordChanged.publish(recordChange(a.tenantID, x.root.path, "season", s.id, "create")),
+  );
+  await recordAudit(a, a.tenantID, {
+    action: "season.created",
+    scopePath: x.root.path,
+    target: { type: "season", id: s.id, label: s.name },
+    changes: [
+      { field: "startsOn", after: s.startsOn, class: "public" },
+      { field: "endsOn", after: s.endsOn, class: "public" },
+    ],
+    idempotencyKey,
+  });
+  return s;
+}
+
 /** `POST /tenancy/seasons` — a new UPCOMING season (owners / admins). */
 export const createSeason = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/seasons" },
-  async (
-    req: Idem & {
-      organizationScopeId?: string;
-      name: string;
-      startsOn: string;
-      endsOn: string;
-      ageCutoff: string;
-    },
-  ): Promise<SeasonWire> =>
+  async (req: Idem & SeasonCreateInput): Promise<SeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createSeason", key: req.idempotencyKey },
-        async () => {
-          const x = await read(a, (_em, x) => x);
-          const org = req.organizationScopeId ?? x.organizations.find((o) => o.isDefault)!.scopeId;
-          if (!x.organizations.some((o) => o.scopeId === org))
-            throw APIError.notFound("organization not found");
-          const draft = {
-            organizationScopeId: org,
-            name: req.name.trim(),
-            startsOn: req.startsOn,
-            endsOn: req.endsOn,
-            ageCutoff: req.ageCutoff,
-          };
-          const why = validateSeason(draft as never, x.seasons as never);
-          if (why) throw APIError.invalidArgument(why);
-          const saved = await tenancy.saveSeason({
-            name: draft.name,
-            status: "upcoming",
-            startsOn: draft.startsOn,
-            endsOn: draft.endsOn,
-          });
-          const s: SeasonWire = {
-            ...draft,
-            id: saved.id,
-            status: "upcoming",
-            registrationOpensAt: null,
-            registrationClosesAt: null,
-          };
-          await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, s, a.tenantID));
-          await announce(
-            recordChanged.publish(recordChange(a.tenantID, x.root.path, "season", s.id, "create")),
-          );
-          await recordAudit(a, a.tenantID, {
-            action: "season.created",
-            scopePath: x.root.path,
-            target: { type: "season", id: s.id, label: s.name },
-            changes: [
-              { field: "startsOn", after: s.startsOn, class: "public" },
-              { field: "endsOn", after: s.endsOn, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return s;
-        },
+        () => createSeasonAs(a, req, req.idempotencyKey),
       );
     }),
 );
@@ -943,6 +955,11 @@ export const setSportEnabled = api(
             sportKey: req.sportKey as SportKey,
             enabled: req.enabled,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.toggled",
             scopePath: x.root.path,
@@ -995,6 +1012,11 @@ export const setSportTerminology = api(
             a,
             Object.keys(overrides).length ? { ...row, terminology: overrides } : row,
           );
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "sport", req.sportKey, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.terminology_changed",
             scopePath: x.root.path,
@@ -1037,6 +1059,9 @@ export const setSportAttributes = api(
             sportKey: key,
           };
           const out = await setOverlay(a, keys ? { ...row, activeAttributeKeys: keys } : row);
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, x.root.path, "sport", key, "update")),
+          );
           await recordAudit(a, a.tenantID, {
             action: "sport.attributes_changed",
             scopePath: x.root.path,
@@ -1073,22 +1098,123 @@ async function writeNodeProfile(
   );
 }
 
+interface BranchSaveInput {
+  scopeId?: string;
+  organizationScopeId: string;
+  regionId: string;
+  name: string;
+  address: string;
+  city: string;
+  sports: string[];
+  capacity: number | null;
+  facilities: string[];
+}
+
+/** Creates or edits one branch (shared by `upsertBranch` and the onboarding batch). */
+async function saveBranchAs(
+  a: AuthData & { tenantID: string },
+  req: BranchSaveInput,
+  idempotencyKey: string,
+): Promise<BranchWire> {
+  const orm = await getOrm();
+  const out = await withTenant(orm, a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const existing = req.scopeId ? x.branches.find((b) => b.scopeId === req.scopeId) : undefined;
+    if (req.scopeId && !existing) throw APIError.notFound("branch not found");
+    const draft = {
+      organizationScopeId: req.organizationScopeId,
+      regionId: req.regionId,
+      name: req.name.trim(),
+      address: req.address.trim(),
+      city: req.city.trim(),
+      sports: [...new Set(req.sports)],
+      capacity: req.capacity,
+      facilities: req.facilities.map((f) => f.trim()).filter(Boolean),
+    };
+    const why = validateBranch(
+      {
+        ...draft,
+        sports: req.sports,
+        ...(existing ? { scopeId: existing.scopeId } : {}),
+      } as never,
+      { organizations: x.organizations, regions: x.regions, branches: x.branches } as never,
+    );
+    if (why) throw APIError.invalidArgument(why);
+    // Another organization: the branch moves under it with its whole subtree (teams);
+    // saveNode rewrites every path below and `moved` tells each service that denormalises
+    // `scope_path` (iam grants, people, scheduling, reports …) to rewrite theirs.
+    const changesOrg = !!existing && existing.organizationScopeId !== draft.organizationScopeId;
+    if (existing) {
+      const orphaned = x.teams.find(
+        (t) =>
+          t.branchScopeId === existing.scopeId &&
+          t.status === "active" &&
+          !draft.sports.includes(t.sportKey),
+      );
+      if (orphaned)
+        throw APIError.failedPrecondition(
+          `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`,
+        );
+    }
+    const saved = await saveNode(em, a.tenantID, {
+      ...(existing ? { id: existing.scopeId } : {}),
+      type: "branch",
+      parentId:
+        existing && !changesOrg
+          ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
+          : draft.organizationScopeId,
+      name: draft.name,
+    });
+    const node = saved.created
+      ? ((await activateNode(em, saved.node.id)) ?? saved.node)
+      : saved.node;
+    const profile = {
+      regionId: draft.regionId,
+      address: draft.address,
+      city: draft.city,
+      sports: draft.sports,
+      capacity: draft.capacity,
+      facilities: draft.facilities,
+      location: existing?.location ?? null,
+    };
+    await writeNodeProfile(em, node.id, "branch", profile);
+    return { node, created: saved.created, moved: saved.moved, x, profile };
+  });
+  if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
+  await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
+  if (out.created) await publishScope(a.tenantID, out.node, "activated");
+  await recordAudit(a, a.tenantID, {
+    action: "branch.saved",
+    scopePath: out.node.path,
+    target: { type: "branch", id: out.node.id, label: out.node.name },
+    changes: [
+      { field: "city", after: out.profile.city, class: "public" },
+      { field: "sports", after: out.profile.sports, class: "public" },
+      ...(out.moved
+        ? [
+            {
+              field: "path",
+              before: out.moved.from,
+              after: out.moved.to,
+              class: "public" as const,
+            },
+          ]
+        : []),
+    ],
+    idempotencyKey,
+  });
+  return {
+    scopeId: out.node.id,
+    organizationScopeId: req.organizationScopeId,
+    name: out.node.name,
+    ...out.profile,
+  };
+}
+
 /** `POST /tenancy/branches` — create (no `scopeId`) or edit a branch and its profile. */
 export const upsertBranch = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/branches" },
-  async (
-    req: Idem & {
-      scopeId?: string;
-      organizationScopeId: string;
-      regionId: string;
-      name: string;
-      address: string;
-      city: string;
-      sports: string[];
-      capacity: number | null;
-      facilities: string[];
-    },
-  ): Promise<BranchWire> =>
+  async (req: Idem & BranchSaveInput): Promise<BranchWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
@@ -1096,104 +1222,7 @@ export const upsertBranch = api(
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "upsertBranch", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const x = await loadAcademy(em, a.tenantID);
-            const existing = req.scopeId
-              ? x.branches.find((b) => b.scopeId === req.scopeId)
-              : undefined;
-            if (req.scopeId && !existing) throw APIError.notFound("branch not found");
-            const draft = {
-              organizationScopeId: req.organizationScopeId,
-              regionId: req.regionId,
-              name: req.name.trim(),
-              address: req.address.trim(),
-              city: req.city.trim(),
-              sports: [...new Set(req.sports)],
-              capacity: req.capacity,
-              facilities: req.facilities.map((f) => f.trim()).filter(Boolean),
-            };
-            const why = validateBranch(
-              {
-                ...draft,
-                sports: req.sports,
-                ...(existing ? { scopeId: existing.scopeId } : {}),
-              } as never,
-              { organizations: x.organizations, regions: x.regions, branches: x.branches } as never,
-            );
-            if (why) throw APIError.invalidArgument(why);
-            // Another organization: the branch moves under it with its whole subtree (teams);
-            // saveNode rewrites every path below and `moved` tells each service that denormalises
-            // `scope_path` (iam grants, people, scheduling, reports …) to rewrite theirs.
-            const changesOrg =
-              !!existing && existing.organizationScopeId !== draft.organizationScopeId;
-            if (existing) {
-              const orphaned = x.teams.find(
-                (t) =>
-                  t.branchScopeId === existing.scopeId &&
-                  t.status === "active" &&
-                  !draft.sports.includes(t.sportKey),
-              );
-              if (orphaned)
-                throw APIError.failedPrecondition(
-                  `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`,
-                );
-            }
-            const saved = await saveNode(em, a.tenantID, {
-              ...(existing ? { id: existing.scopeId } : {}),
-              type: "branch",
-              parentId:
-                existing && !changesOrg
-                  ? (x.nodes.find((n) => n.id === existing.scopeId)?.parentId ?? null)
-                  : draft.organizationScopeId,
-              name: draft.name,
-            });
-            const node = saved.created
-              ? ((await activateNode(em, saved.node.id)) ?? saved.node)
-              : saved.node;
-            const profile = {
-              regionId: draft.regionId,
-              address: draft.address,
-              city: draft.city,
-              sports: draft.sports,
-              capacity: draft.capacity,
-              facilities: draft.facilities,
-              location: existing?.location ?? null,
-            };
-            await writeNodeProfile(em, node.id, "branch", profile);
-            return { node, created: saved.created, moved: saved.moved, x, profile };
-          });
-          if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
-          await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
-          if (out.created) await publishScope(a.tenantID, out.node, "activated");
-          await recordAudit(a, a.tenantID, {
-            action: "branch.saved",
-            scopePath: out.node.path,
-            target: { type: "branch", id: out.node.id, label: out.node.name },
-            changes: [
-              { field: "city", after: out.profile.city, class: "public" },
-              { field: "sports", after: out.profile.sports, class: "public" },
-              ...(out.moved
-                ? [
-                    {
-                      field: "path",
-                      before: out.moved.from,
-                      after: out.moved.to,
-                      class: "public" as const,
-                    },
-                  ]
-                : []),
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return {
-            scopeId: out.node.id,
-            organizationScopeId: req.organizationScopeId,
-            name: out.node.name,
-            ...out.profile,
-          };
-        },
+        () => saveBranchAs(a, req, req.idempotencyKey),
       );
     }),
 );
@@ -1226,6 +1255,15 @@ export interface RegionsBoardWire {
   parents: { id: string; name: string; type: string }[];
   regions: RegionRowWire[];
   unassigned: RegionBranchWire[];
+  /**
+   * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+   * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+   */
+  billingRegions: {
+    region: RegionWire;
+    saved: boolean;
+    branches: { scopeId: string; name: string }[];
+  }[];
   canManage: boolean;
 }
 
@@ -1318,6 +1356,13 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
       unassigned: x.branches
         .filter((b) => !regionNodes.some((r) => r.status !== "archived" && under(r, b)))
         .map(branchRow),
+      billingRegions: x.regions.map((region) => ({
+        region,
+        saved: x.regionsSaved,
+        branches: x.branches
+          .filter((b) => b.regionId === region.id)
+          .map((b) => ({ scopeId: b.scopeId, name: b.name })),
+      })),
       canManage: canManage(a),
     };
   });
@@ -1523,6 +1568,106 @@ export const archiveRegion = api(
             parentId: node.parentId ?? null,
             status: node.status,
           };
+        },
+      );
+    }),
+);
+
+interface SaveBillingRegionRequest extends Idem {
+  /** `reg_…` of the commercial region to edit; omitted creates one. */
+  id?: string;
+  name: string;
+  currency: string;
+  locale: string;
+  timezone: string;
+  taxBps: number;
+  countries: string[];
+  /** Branches (scope ids) that bill under this region from now on; others keep theirs. */
+  branchIds?: string[];
+}
+
+/**
+ * `POST /tenancy/billing-regions` — create or edit a commercial region (currency, tax, locale,
+ * time zone, countries) and optionally move branches under it (`structure.edit`). The commercial
+ * `Region` stays on each branch; this edits what it says. The first save materialises the region
+ * derived from the academy's country so branches that point at it keep pointing at it. Issued
+ * invoices keep the currency / tax they were issued with. Returns the refreshed Regions board.
+ */
+export const saveBillingRegion = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/billing-regions" },
+  async (req: SaveBillingRegionRequest): Promise<RegionsBoardWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      if (req.id) fromPublicId("region", req.id);
+      const branchIds = [...new Set(req.branchIds ?? [])];
+      for (const b of branchIds) fromPublicId("scope", b);
+      const draft = {
+        name: (req.name ?? "").trim(),
+        currency: (req.currency ?? "").trim(),
+        locale: (req.locale ?? "").trim(),
+        timezone: (req.timezone ?? "").trim(),
+        taxBps: req.taxBps,
+        countries: [...new Set((req.countries ?? []).map((c) => c.trim()))],
+      };
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveBillingRegion", key: req.idempotencyKey },
+        async () => {
+          const saved = await withTenant(await getOrm(), a, async (em) => {
+            const x = await loadAcademy(em, a.tenantID);
+            const before = req.id ? x.regions.find((r) => r.id === req.id) : undefined;
+            if (req.id && !before) throw APIError.notFound("billing region not found");
+            const why = validateBillingRegion(draft, x.regions, req.id);
+            if (why) throw APIError.invalidArgument(why);
+            for (const b of branchIds)
+              if (!x.branches.some((z) => z.scopeId === b))
+                throw APIError.notFound("branch not found");
+            const upsert = (id: string, profile: Omit<RegionWire, "id">) =>
+              em.execute(
+                `INSERT INTO structure_regions (tenant_id, region_id, profile, updated_at)
+                 VALUES (${TENANT}, ?::uuid, ?::jsonb, now())
+                 ON CONFLICT (tenant_id, region_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
+                [fromPublicId("region", id), JSON.stringify(profile)],
+              );
+            // The first save keeps the derived region (branches may already point at it).
+            if (!x.regionsSaved)
+              for (const { id, ...profile } of x.regions) await upsert(id, profile);
+            const id = req.id ?? newPublicId("region");
+            await upsert(id, draft);
+            // Pin every branch to the region it bills under today: an unpinned branch falls back
+            // to the first region, and an edit reorders the list (ORDER BY updated_at).
+            for (const b of x.branches)
+              await writeNodeProfile(em, b.scopeId, "branch", {
+                regionId: branchIds.includes(b.scopeId) ? id : b.regionId,
+              });
+            return { id, before, rootPath: x.root.path };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "region.billing_saved",
+            scopePath: saved.rootPath,
+            target: { type: "region", id: saved.id, label: draft.name },
+            changes: (
+              [
+                ["name", saved.before?.name, draft.name],
+                ["currency", saved.before?.currency, draft.currency],
+                ["locale", saved.before?.locale, draft.locale],
+                ["timezone", saved.before?.timezone, draft.timezone],
+                ["taxBps", saved.before?.taxBps, draft.taxBps],
+                ["countries", saved.before?.countries, draft.countries],
+              ] as const
+            )
+              .filter(([, b, n]) => JSON.stringify(b) !== JSON.stringify(n))
+              .map(([field, b, n]) => ({
+                field,
+                ...(b === undefined ? {} : { before: b }),
+                after: n,
+                class: "public" as const,
+              })),
+            reason: branchIds.length ? `${branchIds.length} branch(es) now bill under it` : null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return regionsBoard(a);
         },
       );
     }),
@@ -1737,6 +1882,150 @@ export async function saveTeamAs(
   };
 }
 
+// --- onboarding: the whole structure step in one call -----------------------------------------------
+
+export interface OnboardingStructureResult {
+  branchScopeIds: string[];
+  seasonId: string;
+  teamsCreated: number;
+  teamsSkipped: number;
+}
+
+/**
+ * `POST /tenancy/onboarding/structure` — the wizard's Structure step (feedback #12, #29): the
+ * branches, the school year and the template teams in one request, instead of one round trip
+ * (and one auth check) per record. Everything is validated before the first write, so a bad
+ * row (a missing city) refuses the whole step and nothing is half-created; the writes then run
+ * in-process in order, each with a key derived from this request's, and a retry of the same
+ * request returns the first answer. Records that already exist are reused (branch by scope id,
+ * a live season, a team by name). The first branch gets the teams.
+ */
+export const applyOnboardingStructure = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/onboarding/structure" },
+  async (
+    req: Idem & {
+      organizationScopeId: string;
+      regionId: string;
+      sports: string[];
+      branches: { scopeId?: string; name: string; city: string }[];
+      season: { name: string; startsOn: string; endsOn: string; ageCutoff: string };
+      teams: {
+        name: string;
+        sportKey: string;
+        ageGroup: string;
+        level: string;
+        capacity: number;
+      }[];
+    },
+  ): Promise<OnboardingStructureResult> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "structure.edit", null);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "applyOnboardingStructure", key: req.idempotencyKey },
+        async () => {
+          const key = req.idempotencyKey;
+          if (req.branches.length === 0) throw APIError.invalidArgument("a branch is needed");
+          for (const b of req.branches) {
+            if (b.scopeId) fromPublicId("scope", b.scopeId);
+            if (!b.name.trim()) throw APIError.invalidArgument("a branch needs a name");
+            if (!b.city.trim()) throw APIError.invalidArgument("a branch needs a city");
+          }
+          const x = await read(a, (_em, x) => x);
+          if (!x.organizations.some((o) => o.scopeId === req.organizationScopeId))
+            throw APIError.notFound("organization not found");
+          const live = x.seasons.find(
+            (s) =>
+              s.organizationScopeId === req.organizationScopeId &&
+              s.status !== "archived" &&
+              s.status !== "closed",
+          );
+          const draftSeason = {
+            organizationScopeId: req.organizationScopeId,
+            ...req.season,
+            name: req.season.name.trim(),
+          };
+          if (!live) {
+            const why = validateSeason(draftSeason as never, x.seasons as never);
+            if (why) throw APIError.invalidArgument(why);
+          }
+          // Existing team names are skipped (a retry or a re-run of the step).
+          const have = new Set(x.teams.map((t) => t.name));
+          const teams = req.teams.filter((t) => !have.has(t.name.trim()));
+          for (const t of teams)
+            checkTeamInput({
+              branchScopeId: req.organizationScopeId, // shape check only; the real branch is written below
+              seasonId: null,
+              coaches: [],
+              ...t,
+            });
+
+          const branchScopeIds: string[] = [];
+          for (const [i, b] of req.branches.entries()) {
+            // By id, else by name (a re-run of the step): edited, never duplicated.
+            const existing = b.scopeId
+              ? x.branches.find((e) => e.scopeId === b.scopeId)
+              : x.branches.find(
+                  (e) =>
+                    e.organizationScopeId === req.organizationScopeId &&
+                    e.name.trim().toLowerCase() === b.name.trim().toLowerCase(),
+                );
+            if (b.scopeId && !existing) throw APIError.notFound("branch not found");
+            const saved = await saveBranchAs(
+              a,
+              {
+                ...(existing ? { scopeId: existing.scopeId } : {}),
+                organizationScopeId: req.organizationScopeId,
+                regionId: existing?.regionId ?? req.regionId,
+                name: b.name,
+                address: existing?.address ?? "",
+                city: b.city,
+                sports: req.sports,
+                capacity: existing?.capacity ?? null,
+                facilities: existing?.facilities ?? [],
+              },
+              `${key}:branch:${i}`,
+            );
+            branchScopeIds.push(saved.scopeId);
+          }
+          const seasonId = live?.id ?? (await createSeasonAs(a, draftSeason, `${key}:season`)).id;
+          let created = 0;
+          for (const [i, t] of teams.entries()) {
+            await saveTeamAs(
+              a,
+              {
+                branchScopeId: branchScopeIds[0]!,
+                seasonId,
+                coaches: [],
+                ...t,
+                name: t.name.trim(),
+              },
+              `${key}:team:${i}`,
+            );
+            created += 1;
+          }
+          await recordAudit(a, a.tenantID, {
+            action: "structure.onboarding_applied",
+            scopePath: x.root.path,
+            target: { type: "scope", id: req.organizationScopeId, label: "onboarding" },
+            changes: [
+              { field: "branches", after: branchScopeIds.length, class: "public" },
+              { field: "teams", after: created, class: "public" },
+            ],
+            idempotencyKey: key,
+          });
+          return {
+            branchScopeIds,
+            seasonId,
+            teamsCreated: created,
+            teamsSkipped: req.teams.length - created,
+          };
+        },
+      );
+    }),
+);
+
 // --- staff -----------------------------------------------------------------------------------------
 
 const staffWire = (s: StaffProfile, x: Academy): StaffWire => ({
@@ -1947,6 +2236,11 @@ export const saveBranchNotes = api(
             await writeNodeProfile(em, req.branchId, "branch", { ...saved });
             return { saved, had, branch };
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, out.branch.path, "scope", out.branch.scopeId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "branch.notes_saved",
             scopePath: out.branch.path,
@@ -2004,6 +2298,11 @@ export const setStaffPhoto = api(
             );
             await publishStaff(a.tenantID, em, s.staffId);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: req.fileId ? "staff.photo_set" : "staff.photo_removed",
             scopePath: x.root.path,
@@ -2062,6 +2361,11 @@ export const updateStaff = api(
             );
             await publishStaff(a.tenantID, em, s.staffId);
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, x.root.path, "staff", s.staffId, "update"),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "staff.updated",
             scopePath: x.root.path,

@@ -1348,6 +1348,25 @@
           }
         ],
         "pluralLabel": "Regions",
+        "billingRegions": [
+          {
+            "region": {
+              "id": "reg_01m3r0ndfxeymb1d8vdvn168ff",
+              "name": "UAE",
+              "currency": "AED",
+              "locale": "en-AE",
+              "timezone": "Asia/Dubai",
+              "taxBps": 500,
+              "countries": ["AE"]
+            },
+            "saved": false,
+            "branches": [
+              { "scopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5", "name": "Downtown Sports Park" },
+              { "scopeId": "scp_01m3r0ndj9ecjtw6kavsqfe3ws", "name": "Marina Aquatics Centre" },
+              { "scopeId": "scp_01m3r0ndjaegxv7asp275v5a1z", "name": "Riyadh Aquatics Club" }
+            ]
+          }
+        ],
         "canManage": true
       }
     },

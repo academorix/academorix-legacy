@@ -404,6 +404,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "order.created": a("Order created", "billing", "order", "create", "financial"),
   "order.transitioned": a("Order status changed", "billing", "order", "transition", "financial"),
   "refund.issued": a("Refund issued", "billing", "refund", "create", "financial"),
+  // reporting-currency FX (row 2.48): a manual rate entered, a frozen-rate backfill run
+  "fx.rate_set": a("Exchange rate set", "billing", "settings", "create", "financial"),
+  "fx.backfilled": a("Exchange rates backfilled", "billing", "settings", "update", "financial"),
   "refund.requested": a("Refund requested", "billing", "refund", "create", "financial"),
   "refund.decided": a("Refund decided", "billing", "refund", "transition", "financial"),
   "wallet.adjusted": a("Wallet adjusted", "billing", "wallet", "update", "financial"),
@@ -458,6 +461,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  "connect.account_linked": a(
+    "Existing Stripe account linked",
+    "billing",
+    "connect_account",
+    "create",
+    "financial",
+  ),
   "connect.account_updated": a(
     "Payout account updated",
     "billing",
@@ -489,9 +499,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
+  "debit_note.issued": a("Debit note issued", "billing", "invoice", "create", "financial"),
+  "invoice.late_fee_charged": a("Late fee charged", "billing", "invoice", "create", "financial"),
+  "refund.failed": a("Refund failed", "billing", "refund", "transition", "financial"),
+  "refund.recorded": a("Refund recorded", "billing", "refund", "create", "financial"),
+  "refund.resolved": a("Refund resolved", "billing", "refund", "transition", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
   "session_units.expired": a(
     "Session units expired",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
+  "session_units.carried_over": a(
+    "Session units carried over",
     "billing",
     "session_units",
     "update",
@@ -532,6 +554,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "membership.frozen": a("Membership frozen", "billing", "membership", "update", "financial"),
   "membership.suspended": a(
     "Membership suspended",
+    "billing",
+    "membership",
+    "transition",
+    "financial",
+  ),
+  "membership.reinstated": a(
+    "Membership reinstated",
     "billing",
     "membership",
     "transition",
@@ -611,6 +640,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
+  "structure.onboarding_applied": a("Onboarding structure applied", "structure", "scope", "create"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
@@ -742,6 +772,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
+  "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
@@ -756,6 +788,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // setup mode (feedback #37 / #49): the owner pressed Go live
+  "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
+  // AI top-up pack paid (row 20.32): pack, credits and amount only
+  "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
@@ -765,6 +801,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
+  // ops console (feedback #62): a Platform Operator's account actions, each with a reason
+  "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
+  "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "owner.verification_resent": a(
+    "Owner verification email resent",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "support_access.requested": a("Support access requested", "access", "settings", "create"),
   // organizations above academies (BL 2.12): an academy moved from one organization to another
   "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
@@ -1252,6 +1298,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
   "region.updated": a("Region updated", "structure", "region", "update"),
+  "region.billing_saved": a("Billing region saved", "structure", "region", "update"),
   "ledger.exported": a("Ledger exported", "billing", "ledger", "export", "financial"),
   "referral.qualified": a("Referral qualified", "marketing", "referral", "transition"),
   "referral.reward_applied": a(

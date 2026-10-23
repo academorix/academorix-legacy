@@ -87,6 +87,135 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         c.enc.support.reinstateTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
       ),
   },
+  operatorTenant: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorTenant(id)),
+  },
+  addOperatorNote: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/notes",
+    impl: (c) => (i) =>
+      wire(c.enc.support.addOperatorNote(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
+  },
+  extendAcademyTrial: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/trial",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.extendTrial(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          days: i.days,
+        }),
+      ),
+  },
+  changeAcademyPlan: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/plan",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.changeTenantPlan(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          plan: i.plan,
+        }),
+      ),
+  },
+  applyAcademyCredit: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/credit",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.applyTenantCredit(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          amountMinor: i.amountMinor,
+        }),
+      ),
+  },
+  resendOwnerEmail: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/owner-email",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.resendOwnerEmail(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          userId: i.userId,
+        }),
+      ),
+  },
+  requestSupportAccess: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/access-request",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.requestSupportAccess(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  setAcademyFlag: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/flags",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantFlag(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          key: i.key,
+          value: i.value,
+        }),
+      ),
+  },
+  operatorLeads: {
+    service: "support",
+    endpoint: "GET /support/operator/leads",
+    impl: (c) => async () => wire((await c.enc.support.operatorLeads()).leads),
+  },
+  operatorFlags: {
+    service: "support",
+    endpoint: "GET /support/operator/flags",
+    impl: (c) => () => wire(c.enc.support.operatorFlags()),
+  },
+  setGlobalFlag: {
+    service: "support",
+    endpoint: "PUT /support/operator/flags",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setGlobalFlag({
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          value: i.value,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorAnnouncement: {
+    service: "support",
+    endpoint: "GET /support/operator/announcement",
+    impl: (c) => () => wire(c.enc.support.operatorAnnouncement()),
+  },
+  setAnnouncement: {
+    service: "support",
+    endpoint: "PUT /support/operator/announcement",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setAnnouncement({
+          idempotencyKey: i.idempotencyKey,
+          state: i.state,
+          message: i.message,
+          until: i.until,
+        }),
+      ),
+  },
+  operatorHealth: {
+    service: "support",
+    endpoint: "GET /support/operator/health",
+    impl: (c) => () => wire(c.enc.support.operatorHealth()),
+  },
   exitSupportSession: {
     service: "support",
     endpoint: "PUT /support/sessions/:id/exit",

@@ -31,6 +31,21 @@ test("/join/[token] is a generic, noindex page that never looks the token up", (
   assert.equal(/openGraph/.test(meta), false, "og:* comes from the layout's brand card");
 });
 
+test("a referral link (?ref=, row 15.25) shows only a normalised code and hands it to the app", () => {
+  const route = read(WEB, "components", "join", "join-route.tsx");
+  assert.match(route, /normalizeReferralCode\(/);
+  assert.match(route, /kind === "join" \? \(await searchParams\)\?\.ref/);
+  assert.match(route, /\?ref=\$\{ref\}/);
+  // The meta tags stay generic: the code never reaches a preview.
+  const meta = route.slice(route.indexOf("generateMetadata"), route.indexOf("async Page"));
+  assert.equal(/\bref\b|searchParams/.test(meta), false);
+  const block = route.slice(route.indexOf("const REFERRAL"));
+  for (const l of ["en", "ar", "ru"]) assert.match(block, new RegExp(`\\n  ${l}: \\{`));
+  // The app's share sheet mints the same link.
+  const lib = read(WEB, "..", "mobile", "lib", "referral.ts");
+  assert.match(lib, /siteUrl\(`\/join\/\$\{encodeURIComponent\(slug\)\}\?ref=/);
+});
+
 test("/join/[token] card is the generic download card", () => {
   const og = read(LOCALE_DIR, "join", "[token]", "opengraph-image.tsx");
   assert.match(og, /pageOgImage\("download"\)/);

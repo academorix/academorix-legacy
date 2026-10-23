@@ -112,6 +112,12 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
   },
+  changeWorkspaceSlug: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/workspace-slug",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.changeWorkspaceSlug({ idempotencyKey: i.idempotencyKey, slug: i.slug })),
+  },
   sandboxStatus: {
     service: "tenancy",
     endpoint: "GET /tenancy/sandbox",

@@ -121,6 +121,39 @@ test("375px: the navigation opens from a menu button", async ({ page }) => {
   await expect(page.getByRole("treegrid", { name: "Console sections" })).toBeVisible();
 });
 
+test("375px: the language switcher sits in the nav sheet header (row 12.35)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+  // Not in the top bar (no room beside the title at 375px)…
+  await expect(page.locator("header").first().getByTestId("language-menu")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /open navigation|menu/i })
+    .first()
+    .click();
+  const sheet = page.getByRole("dialog").last();
+  const language = sheet.getByTestId("language-menu");
+  await expect(language).toBeVisible();
+  const box = (await language.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(43.5);
+  await language.click();
+  await expect(page.getByRole("menu", { name: "Language" })).toBeVisible();
+});
+
+test("375px: the account sheet opens with the academy's brand banner (row 12.35)", async ({
+  page,
+}) => {
+  await page.goto("/people/athletes");
+  await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+  await page
+    .locator("header")
+    .first()
+    .getByRole("button", { name: /^Account/ })
+    .click();
+  const banner = page.getByRole("dialog").last().getByTestId("account-brand-banner");
+  await expect(banner).toBeVisible();
+  await expect(banner).not.toBeEmpty();
+});
+
 test("375px: the account menu opens as a bottom sheet, not a popover", async ({ page }) => {
   await page.goto("/athletes");
   await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();

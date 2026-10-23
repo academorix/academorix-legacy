@@ -23,6 +23,10 @@ export interface OperatorDirectoryEntry {
   isDemo: boolean;
   plan: string | null;
   planStatus: string | null;
+  trialEndsAt: string | null;
+  /** ISO 3166-1 alpha-2 where a self-served academy is based; null when we provisioned it. */
+  country: string | null;
+  createdAt: string;
   branches: number | null;
   athletes: number | null;
   staffLogins: number | null;
@@ -30,12 +34,14 @@ export interface OperatorDirectoryEntry {
 
 export const operatorDirectory = api(
   { expose: false, method: "POST", path: "/internal/tenancy/operator-directory" },
-  async (req: { limit?: number }): Promise<{ tenants: OperatorDirectoryEntry[] }> =>
+  async (req: { limit?: number; ids?: string[] }): Promise<{ tenants: OperatorDirectoryEntry[] }> =>
     guard(async () => {
       const orm = await getOrm();
       const limit = Math.min(Math.max(req.limit ?? 200, 1), 500);
+      // `ids`: one academy's detail page (ops console) reads just that row.
+      const where = req.ids ? { id: { $in: req.ids.slice(0, 100) as never[] } } : {};
       const rows = await withGlobal(orm, (em) =>
-        em.find(TenantRow, {}, { orderBy: { name: "asc" }, limit }),
+        em.find(TenantRow, where, { orderBy: { name: "asc" }, limit }),
       );
       const tenants: OperatorDirectoryEntry[] = [];
       for (const t of rows) {
@@ -53,6 +59,9 @@ export const operatorDirectory = api(
           isDemo: t.isDemo,
           plan: extra.plan?.plan ?? null,
           planStatus: extra.plan?.status ?? null,
+          trialEndsAt: extra.plan?.trialEndsAt?.toISOString() ?? null,
+          country: t.country ?? null,
+          createdAt: t.createdAt.toISOString(),
           branches: extra.branches,
           athletes: extra.athletes,
           staffLogins: extra.staffLogins,

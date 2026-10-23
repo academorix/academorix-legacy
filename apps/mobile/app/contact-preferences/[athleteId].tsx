@@ -16,7 +16,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { CHANNELS } from "@/components/athlete-profile/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -43,7 +43,7 @@ export default function ContactPreferences() {
     if (mine && !prefs) setPrefs(mine.communication);
   }, [mine, prefs]);
 
-  if (!q.data || !prefs) return <ListSkeleton rows={3} />;
+  if (!q.data || !prefs) return <QueryPending query={q} rows={3} />;
 
   const toggle = (c: CommunicationChannel, on: boolean) => {
     void Haptics.selectionAsync();

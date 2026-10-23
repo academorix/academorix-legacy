@@ -14,6 +14,8 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { guardianOrStaff, loadViewer, visibleAthlete } from "./access";
 import { identityOf, type GuardianDraftWire } from "./athletes";
 import { recordAudit } from "./audit-publish";
@@ -196,7 +198,17 @@ export async function saveGuardianLinkAs(
     ],
     idempotencyKey: req.idempotencyKey,
   });
+  await liveAthlete(a.tenantID, athlete);
   return viewOf(a.tenantID, athlete.id, g.userId);
+}
+
+/** Live: the athlete's guardian / household rows refresh (ids only). */
+function liveAthlete(tenantId: string, athlete: { id: string; scopePath: string }) {
+  return announce(
+    recordChanged.publish(
+      recordChange(tenantId, athlete.scopePath, "athlete", athlete.id, "update"),
+    ),
+  );
 }
 
 interface RemoveGuardianLinkRequest {
@@ -257,6 +269,7 @@ export const removeGuardianLink = api(
             changes: [{ field: "userId", before: req.userId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await liveAthlete(a.tenantID, athlete);
           return { removed: true };
         },
       );
@@ -330,6 +343,7 @@ export const setConsents = api(
             idempotencyKey: req.idempotencyKey,
           });
           await publishAthleteUpdated(a.tenantID, athlete.id);
+          await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, target);
         },
       );
@@ -395,6 +409,7 @@ export const setGuardianPreferences = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, target);
         },
       );

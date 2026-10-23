@@ -59,6 +59,10 @@ const PURPOSES = [
   // activity (spec 056 §14): a comment's attachment, read by the academy workspace.
   "activity_attachment",
   "staff_document",
+  // a business entity's legal papers (row 12.33): tenancy attaches them to the entity.
+  "entity_document",
+  // medical: an injury's scan / photo on its recovery timeline (row 12.5), special category.
+  "medical_media",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -262,6 +266,11 @@ export const downloadUrl = api(
           // The staff file's HR papers (passport, visa, CV, contract …) — payroll staff only,
           // once attached to the staff member (finance `saveStaffDocument`).
           (f.purpose === "staff_document" && f.ownerId !== null && can(a, "payroll.view", null)) ||
+          // A business entity's legal papers (trade licence, VAT certificate), once tenancy
+          // attached them to the entity: the owners / admins who manage Settings → Invoicing.
+          (f.purpose === "entity_document" &&
+            f.ownerId !== null &&
+            can(a, "settings.tenant.view", null)) ||
           // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
           // across the academy — rosters, the family app's coach card, the front desk — so any
           // member of the tenant may read it (`withTenant` above already bounds the tenant).
@@ -275,6 +284,11 @@ export const downloadUrl = api(
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
             can(a, "safety.manage", null)) ||
+          // An injury scan / photo, once medical attached it to a timeline entry: medical staff
+          // only (restricted `medical.profile.read`, never implied by owner / admin).
+          (f.purpose === "medical_media" &&
+            f.ownerId !== null &&
+            can(a, "medical.profile.read", null)) ||
           // Activity attachments, once on a comment, are read by whoever reads the activity
           // (`console.workspace` at the academy root, as services/platform/activity requires).
           (f.purpose === "activity_attachment" &&

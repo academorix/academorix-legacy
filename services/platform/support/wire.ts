@@ -87,8 +87,13 @@ export interface OperatorTenantWire {
   status: string;
   plan: string | null;
   planStatus: string | null;
+  trialEndsAt: string | null;
+  country: string | null;
+  createdAt: string;
   /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
+  /** The plan's limits (null = unlimited, or no plan record). */
+  limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
 }
 
 export interface OperatorGrantWire {
@@ -119,6 +124,8 @@ export interface OperatorSubscriptionWire {
   /** `country_mismatch` while ops must review the billing country (row 20.17). */
   reviewFlag?: string | null;
   reviewNote?: string | null;
+  /** The billing currency once quoted; null before the first checkout. */
+  currency?: string | null;
 }
 
 /** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
@@ -134,6 +141,8 @@ export interface OperatorRevenueSummaryWire {
   readOnly: number;
   pastDue: number;
   cancelling: number;
+  /** Subscriptions that ended (Stripe `canceled` / `incomplete_expired`). */
+  churned: number;
 }
 
 /** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
@@ -193,6 +202,8 @@ export interface EnteredSessionWire {
 export interface HelpArticleWire {
   id: string;
   title: string;
+  /** One line shown under the title (the topic's Studio summary); null for built-in entries. */
+  summary: string | null;
   url: string;
 }
 
@@ -277,4 +288,81 @@ export interface IntercomAttributes {
   academy_name: string;
   plan: string | null;
   locale: string;
+}
+
+/** An academy owner on the ops console's detail page: name and a MASKED address only. */
+export interface OperatorOwnerWire {
+  userId: string;
+  name: string;
+  /** "o•••@gmail.com" — the full address never leaves the server. */
+  emailMasked: string;
+  emailVerified: boolean;
+}
+
+/** One entry of an academy's operator trail: a note, or an operator action with its reason. */
+export interface OperatorLogEntryWire {
+  id: string;
+  kind: "note" | "action";
+  action: string | null;
+  body: string;
+  operatorName: string;
+  at: string;
+}
+
+/** The ops console's academy page (feedback #62). Counts, plan, billing state; no member data. */
+export interface OperatorTenantDetailWire {
+  tenant: OperatorTenantWire;
+  subscription: OperatorSubscriptionWire | null;
+  payments: OperatorPaymentsWire | null;
+  owners: OperatorOwnerWire[];
+  /** Feature flags overridden for this academy. */
+  flags: { key: string; value: boolean | number | string | null; updatedAt: string }[];
+  /** Support access the academy has granted and that is still open. */
+  grants: OperatorGrantWire[];
+  log: OperatorLogEntryWire[];
+}
+
+/** An academy that signed up and has not become a paying customer (the ops console's Leads). */
+export interface OperatorLeadWire {
+  tenantId: string;
+  name: string;
+  slug: string;
+  country: string | null;
+  createdAt: string;
+  /** setup (sign-up not finished) · exploring (trial, no athletes) · activated (trial with athletes) · lapsed (trial ended). */
+  stage: "setup" | "exploring" | "activated" | "lapsed";
+  planStatus: string | null;
+  trialEndsAt: string | null;
+  athletes: number | null;
+  staffLogins: number | null;
+}
+
+/** One flag of the catalogue with the global override (ops console, Feature flags). */
+export interface OperatorFlagWire {
+  key: string;
+  kind: string;
+  type: string;
+  label: string;
+  /** The catalogue default in this environment. */
+  default: boolean | number | string;
+  /** The global override, or null. */
+  override: boolean | number | string | null;
+  tenantOverridable: boolean;
+  /** Plans that include it; null = every plan. */
+  plans: string[] | null;
+}
+
+export interface OperatorHealthWire {
+  environment: string;
+  /** Encore deploy id and the git revision built. */
+  deployId: string;
+  revision: string;
+  checkedAt: string;
+  deliveries: {
+    failed24h: { channel: string; count: number }[];
+    overdueQueued: number;
+    failedJobs24h: { kind: string; count: number }[];
+  } | null;
+  platform: { state: string; message: string | null; until: string | null } | null;
+  openTickets: number | null;
 }

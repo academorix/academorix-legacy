@@ -14,6 +14,7 @@ const TOPICS: Record<string, { capability: AssistantCapability; needsRecord: boo
   "family.week": { capability: "family.week", needsRecord: false },
   "family.thread-summary": { capability: "family.thread-summary", needsRecord: true },
   "family.translate": { capability: "family.translate", needsRecord: true },
+  "family.billing": { capability: "family.billing", needsRecord: false },
 };
 
 export function topicCapability(topic: string | null | undefined) {

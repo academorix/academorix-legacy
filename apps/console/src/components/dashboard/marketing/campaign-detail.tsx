@@ -13,6 +13,7 @@ import { Button, Card, Tabs } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { HistoryTab } from "@/components/dashboard/audit/history-tab";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
@@ -32,7 +33,8 @@ import {
 /*
  * /marketing/campaigns/:campaignId — one campaign: facts, the next send times (already out of
  * quiet hours), approval (an approver other than the requester — the server enforces it,
- * 2.6), cancel before the send time (2.8), the content previews and the results (5.1).
+ * 2.6), cancel before the send time (2.8), the content previews, the results (5.1) and its
+ * Activity (audit history).
  */
 export function CampaignDetailRoute() {
   const { campaignId } = useParams();
@@ -259,6 +261,11 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
             locale={locale}
           />
         </div>
+      </Panel>
+
+      {/* Activity (spec 056 §14): who created, edited, approved, scheduled or cancelled it. */}
+      <Panel title={t("console.activity.title")}>
+        <HistoryTab id={c.id} targetType="campaign" title={t("console.activity.title")} />
       </Panel>
     </div>
   );

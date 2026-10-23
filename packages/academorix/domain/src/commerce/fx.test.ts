@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chooseFxQuote, convertMinor, ecbCrossRate, parseEcbDaily } from "./fx";
+import { chooseFxQuote, convertMinor, ecbCrossRate, parseEcbDaily, parseEcbHistory } from "./fx";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
@@ -78,5 +78,57 @@ describe("chooseFxQuote", () => {
   it("is null when no source has a rate", () => {
     expect(chooseFxQuote({ from: "KWD", to: "AED", day: "2026-10-18", ecb })).toBeNull();
     expect(chooseFxQuote({ from: "SAR", to: "AED", day: "2026-10-18", ecb: null })).toBeNull();
+  });
+});
+
+describe("parseEcbHistory", () => {
+  const HIST = `<Cube>
+    <Cube time="2026-10-16"><Cube currency="USD" rate="1.1000"/></Cube>
+    <Cube time="2026-10-15"><Cube currency="USD" rate="1.0900"/><Cube currency="GBP" rate="0.8400"/></Cube>
+    <Cube time="2026-10-14"></Cube>
+  </Cube>`;
+  it("reads every publication day, each with its own rates; a day without rates is dropped", () => {
+    expect(parseEcbHistory(HIST)).toEqual([
+      { date: "2026-10-16", perEur: { EUR: 1, USD: 1.1 } },
+      { date: "2026-10-15", perEur: { EUR: 1, USD: 1.09, GBP: 0.84 } },
+    ]);
+  });
+  it("gives the newest day as the daily file", () => {
+    expect(parseEcbDaily(HIST)?.date).toBe("2026-10-16");
+  });
+});
+
+describe("chooseFxQuote with an academy-entered rate", () => {
+  const ecb = parseEcbDaily(XML);
+  it("uses the entered rate only when the ECB has none (KWD)", () => {
+    expect(
+      chooseFxQuote({
+        from: "KWD",
+        to: "AED",
+        day: "2026-10-18",
+        ecb,
+        manual: { rate: 11.95, rateDate: "2026-10-01" },
+      }),
+    ).toEqual({ rate: 11.95, source: "manual", rateDate: "2026-10-01" });
+    expect(
+      chooseFxQuote({
+        from: "SAR",
+        to: "AED",
+        day: "2026-10-18",
+        ecb,
+        manual: { rate: 2, rateDate: "2026-10-01" },
+      })?.source,
+    ).toBe("ecb");
+  });
+  it("ignores a non-positive entered rate", () => {
+    expect(
+      chooseFxQuote({
+        from: "KWD",
+        to: "AED",
+        day: "2026-10-18",
+        ecb,
+        manual: { rate: 0, rateDate: "2026-10-01" },
+      }),
+    ).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 
-import { afterSignInOrigin, AUTH_HOST } from "../../worker/hosts";
+import { isCustomHost } from "../../worker/custom-host";
+import { afterSignInOrigin, authHost } from "../../worker/hosts";
 
 /*
  * Workspace hint from the URL: `<slug>.<apex>`, `?workspace=<slug>` in dev, or a verified
@@ -35,19 +36,32 @@ export const CONSOLE_APEX: string = (
 export const workspaceHost = (slug: string): string | null =>
   CONSOLE_APEX ? `${slug}.${CONSOLE_APEX}` : null;
 
+/**
+ * The address an academy is reached at, from sign-up on: its workspace host where this
+ * environment has one, else this console with `?workspace=<slug>` (staging until it has its own
+ * domain, ADR 0014 §3). `label` drops the scheme for display.
+ */
+export function workspaceAddress(
+  slug: string,
+  origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  apex: string = CONSOLE_APEX,
+): { url: string; label: string } {
+  const url = apex ? `https://${slug}.${apex}` : `${origin}/?workspace=${slug}`;
+  return { url, label: url.replace(/^https?:\/\//, "") };
+}
+
 /** Same rules as sign-up: format plus the reserved list (`www`, `app`, `auth`, `ops` …). */
 export function isWorkspaceSlug(s: string): boolean {
   return workspaceSlugProblem(s) === null;
 }
 
-/** Hosts that are ours (or local), never an academy's custom domain. */
-const PLATFORM_SUFFIXES = [
-  "academorix.com",
-  "academorix.app",
-  "academorix.dev",
-  "workers.dev",
-  "localhost",
-];
+/** The workspace slug named by the host itself (`kouta.<apex>`), or null. */
+export function workspaceFromHost(host: string, apex: string = CONSOLE_APEX): string | null {
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+  if (!apex || !h.endsWith(`.${apex}`)) return null;
+  const label = h.slice(0, -(apex.length + 1));
+  return !label.includes(".") && isWorkspaceSlug(label) ? label : null;
+}
 
 /** The workspace slug hinted by `host` / `search`, or null. */
 export function workspaceFromLocation(
@@ -55,21 +69,38 @@ export function workspaceFromLocation(
   search: string,
   apex: string = CONSOLE_APEX,
 ): string | null {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (apex && h.endsWith(`.${apex}`)) {
-    const label = h.slice(0, -(apex.length + 1));
-    if (!label.includes(".") && isWorkspaceSlug(label)) return label;
-  }
+  const fromHost = workspaceFromHost(host, apex);
+  if (fromHost) return fromHost;
   const q = new URLSearchParams(search).get("workspace")?.trim().toLowerCase();
   return q && isWorkspaceSlug(q) ? q : null;
+}
+
+/**
+ * Where a page reached by an old workspace slug moves (ADR 0014 §2: a changed slug keeps leading
+ * to the academy for 90 days, and the branding answer carries the new one): the same path on
+ * `<current>.<apex>`, or `?workspace=` swapped. Null when the page already uses `current` or
+ * names no workspace.
+ */
+export function movedWorkspaceUrl(
+  href: string,
+  current: string,
+  apex: string = CONSOLE_APEX,
+): string | null {
+  const url = new URL(href);
+  const hinted = workspaceFromLocation(url.host, url.search, apex);
+  if (!hinted || hinted === current || !isWorkspaceSlug(current)) return null;
+  if (apex && url.hostname.toLowerCase() === `${hinted}.${apex}`)
+    url.hostname = `${current}.${apex}`;
+  else url.searchParams.set("workspace", current);
+  return url.toString();
 }
 
 /** The page's host when it is a custom domain (the server checks it is verified), else null. */
 export function customDomainFromLocation(host: string): string | null {
   const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.startsWith("[")) return null;
-  if (PLATFORM_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
-  return h;
+  if (!isCustomHost(h)) return null;
+  // A configured base domain (VITE_CONSOLE_APEX) is ours too.
+  return CONSOLE_APEX && (h === CONSOLE_APEX || h.endsWith(`.${CONSOLE_APEX}`)) ? null : h;
 }
 
 /** The hint for the current page (browser only). */
@@ -83,9 +114,14 @@ export function currentWorkspaceHint(): string | null {
  * the person came from (`?workspace=`, already a validated slug) or `app.`; elsewhere null —
  * stay on this host. `next` is a same-origin path (`safeNext`).
  */
-export function afterSignInUrl(next: string, host = currentHost()): string | null {
-  if (host !== AUTH_HOST) return null;
-  return `${afterSignInOrigin(currentWorkspaceHint())}${next}`;
+export function afterSignInUrl(
+  next: string,
+  host = currentHost(),
+  apex: string = CONSOLE_APEX,
+): string | null {
+  // The custom-domain hand-off runs on the sign-in host itself (routes/auth-status.tsx).
+  if (!apex || host !== authHost(apex) || next.startsWith("/custom-host?")) return null;
+  return `${afterSignInOrigin(currentWorkspaceHint(), apex)}${next}`;
 }
 
 const currentHost = () =>

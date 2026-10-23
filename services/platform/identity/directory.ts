@@ -1,8 +1,10 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
+import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { consolePage } from "./mailer";
 
 /*
  * Internal (BL 2.12): name, email and verification state of the members of an ORGANIZATION
@@ -39,5 +41,25 @@ export const userDirectory = api(
           emailVerified: r.emailVerified,
         });
       return { users: out };
+    }),
+);
+
+/*
+ * Internal (ops console, feedback #62): send a user's sign-up verification email again — the
+ * "resend owner invite" of an academy whose owner never confirmed their address. The Support
+ * Service gates the operator and audits it. A verified account answers `sent: false`.
+ */
+export const opsResendVerification = api(
+  { expose: false, method: "POST", path: "/internal/identity/resend-verification" },
+  async (req: { userId: string }): Promise<{ sent: boolean }> =>
+    guard(async () => {
+      const u = await db.queryRow<{ email: string; emailVerified: boolean }>`
+        SELECT email, "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`;
+      if (!u) throw APIError.notFound("user not found");
+      if (u.emailVerified) return { sent: false };
+      await getAuth().api.sendVerificationEmail({
+        body: { email: u.email, callbackURL: consolePage("/") },
+      });
+      return { sent: true };
     }),
 );

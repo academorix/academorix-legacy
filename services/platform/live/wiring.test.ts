@@ -115,10 +115,12 @@ describe("live fan-out (real cache)", () => {
     try {
       const e = change(tenant, { scopePath: "root" });
       await recordChanged.publish(e);
-      await until(() => got.length > 0, 8_000);
+      // The whole suite shares the topic (every service now publishes record-changed), so
+      // delivery can queue behind other tests' messages.
+      await until(() => got.length > 0, 45_000);
       expect(got.map((f) => f.id)).toEqual([e.id]);
     } finally {
       hub.close("p");
     }
-  });
+  }, 60_000);
 });

@@ -8,6 +8,15 @@ describe("joinPathOf", () => {
     expect(joinPathOf("/ar/join/abc")).toBe("/join/abc");
     expect(joinPathOf("/ru/join/abc/?x=1")).toBe("/join/abc");
   });
+  it("keeps a valid referral code and drops a bad one", () => {
+    expect(joinPathOf("https://academorix.com/join/my-academy?ref=abcd-efgh")).toBe(
+      "/join/my-academy?ref=ABCDEFGH",
+    );
+    expect(joinPathOf("/ar/join/my-academy?utm=x&ref=ABCDEFGH#top")).toBe(
+      "/join/my-academy?ref=ABCDEFGH",
+    );
+    expect(joinPathOf("/join/my-academy?ref=O0I1")).toBe("/join/my-academy");
+  });
   it("leaves everything else alone", () => {
     expect(joinPathOf("/join")).toBeNull();
     expect(joinPathOf("/join/a/b")).toBeNull();

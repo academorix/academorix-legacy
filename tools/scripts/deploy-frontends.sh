@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Deploy the console and/or the landing to Cloudflare. .github/workflows/frontends.yml runs it in CI;
+# Deploy the console, the landing and/or the ops console (apps/operator) to Cloudflare. .github/workflows/frontends.yml runs it in CI;
 # by hand, a HUMAN runs it (docs/staging.md → "Manual deploy (Actions down)").
 #
 #   bash tools/scripts/deploy-frontends.sh staging            # console + landing
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
+#   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #
@@ -17,7 +18,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|all] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|operator|all] [--ensure-keys]}"
 target="${2:-all}"
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -108,12 +109,22 @@ deploy_web() {
   (cd apps/web && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
+deploy_operator() {
+  # The ops console calls only its own origin (/api is proxied by its Worker to the wrangler.jsonc
+  # API_ORIGIN of that env), so the build needs no URL; the Worker holds no secret.
+  echo "== operator: build"
+  vault pnpm --filter @academorix/operator build
+  echo "== operator: deploy"
+  (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+}
+
 status=0
 case "$target" in
   console) deploy_console ;;
   web) deploy_web || status=1 ;;
-  all) deploy_console; deploy_web || status=1 ;;
-  *) echo "target must be console, web or all" >&2; exit 1 ;;
+  operator) deploy_operator ;;
+  all) deploy_console; deploy_operator; deploy_web || status=1 ;;
+  *) echo "target must be console, web, operator or all" >&2; exit 1 ;;
 esac
 echo "done ($env_name, $sha)"
 exit "$status"

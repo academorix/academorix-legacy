@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { afterSignInOrigin, hostRedirect } from "../worker/hosts.ts";
+import {
+  afterSignInOrigin,
+  hostRedirect,
+  slugMoveRedirect,
+  slugMoveUrl,
+  workspaceLabel,
+} from "../worker/hosts.ts";
 
 const at = (u) => hostRedirect(new URL(u));
 
@@ -51,4 +57,62 @@ test("staging, nested, local and custom-domain hosts are untouched", () => {
 test("after sign-in on auth., back to the academy host or app.", () => {
   assert.equal(afterSignInOrigin("kouta"), "https://kouta.academorix.com");
   assert.equal(afterSignInOrigin(null), "https://app.academorix.com");
+});
+
+test("go. sends /app to the landing's smart link and codes to the API resolver", () => {
+  assert.deepEqual(at("https://go.academorix.com/app"), {
+    status: 302,
+    location: "https://academorix.com/app",
+  });
+  assert.deepEqual(at("https://go.academorix.com/aZ09bY18cX"), {
+    status: 302,
+    location: "https://api.academorix.com/go/aZ09bY18cX",
+  });
+});
+
+test("the base domain comes from config; none = no host map", () => {
+  assert.deepEqual(hostRedirect(new URL("https://console.academorix.dev/x"), "academorix.dev"), {
+    status: 301,
+    location: "https://app.academorix.dev/x",
+  });
+  assert.deepEqual(
+    hostRedirect(new URL("https://kouta.academorix.dev/sign-in"), "academorix.dev"),
+    {
+      status: 302,
+      location: "https://auth.academorix.dev/sign-in?workspace=kouta",
+    },
+  );
+  assert.equal(
+    hostRedirect(new URL("https://kouta.academorix.com/sign-in"), "academorix.dev"),
+    null,
+  );
+  assert.equal(hostRedirect(new URL("https://console.academorix.com/x"), ""), null);
+  assert.equal(afterSignInOrigin("kouta", "academorix.dev"), "https://kouta.academorix.dev");
+});
+
+test("only page requests on a workspace host ask whether the slug moved", () => {
+  const label = (u) => workspaceLabel(new URL(u));
+  assert.equal(label("https://kouta.academorix.com/teams"), "kouta");
+  assert.equal(label("https://kouta.academorix.com/assets/a.js"), null);
+  for (const u of [
+    "https://app.academorix.com/teams",
+    "https://auth.academorix.com/sign-in",
+    "https://console.academorix.com/",
+    "https://a.b.academorix.com/",
+    "https://portal.elitefc.ae/",
+    "http://localhost:3200/",
+  ])
+    assert.equal(label(u), null, u);
+  assert.equal(slugMoveUrl("kouta"), "https://api.academorix.com/public/tenancy/slug-moves/kouta");
+});
+
+test("an old workspace host moves permanently to the new slug, keeping path and query", () => {
+  const old = new URL("https://kouta.academorix.com/teams?x=1");
+  assert.deepEqual(slugMoveRedirect(old, "kouta-fc"), {
+    status: 301,
+    location: "https://kouta-fc.academorix.com/teams?x=1",
+  });
+  // Not moved, or a malformed answer: no redirect.
+  assert.equal(slugMoveRedirect(old, "kouta"), null);
+  assert.equal(slugMoveRedirect(old, "evil.example.com/"), null);
 });

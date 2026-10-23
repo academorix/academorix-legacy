@@ -836,3 +836,177 @@ describe("vetting gate on team coaches (row 2.56)", () => {
     expect(saved.id).toBe(teamId);
   });
 });
+
+describe("applyOnboardingStructure (the wizard's Structure step in one call)", () => {
+  const input = (s: Awaited<ReturnType<typeof tenancy.adminStructure>>) => ({
+    organizationScopeId: s.organizations[0]!.organization.scopeId,
+    regionId: s.regions[0]!.id,
+    sports: ["football"],
+    branches: [
+      { scopeId: s.organizations[0]!.branches[0]?.branch.scopeId, name: "Main", city: "Dubai" },
+      { name: "Second", city: "Abu Dhabi" },
+    ],
+    season: {
+      name: "2026/27",
+      startsOn: "2026-09-01",
+      endsOn: "2027-06-30",
+      ageCutoff: "2026-12-31",
+    },
+    teams: ["U8", "U10", "U12"].map((ageGroup) => ({
+      name: `Football ${ageGroup}`,
+      sportKey: "football",
+      ageGroup,
+      level: "development",
+      capacity: 18,
+    })),
+  });
+
+  it("refuses a branch without a city and creates nothing", async () => {
+    const o = await academy("onbs-a");
+    const as = { authData: o.owner };
+    const before = await tenancy.adminStructure(as);
+    const bad = input(before);
+    bad.branches[1]!.city = " ";
+    expect(
+      await code(tenancy.applyOnboardingStructure({ idempotencyKey: idem(), ...bad }, as)),
+    ).toBe("invalid_argument");
+    const after = await tenancy.adminStructure(as);
+    expect(after.organizations[0]!.branches).toHaveLength(before.organizations[0]!.branches.length);
+    expect((await tenancy.adminTeams(as)).teams).toEqual([]);
+  });
+
+  it("creates branches, the season and the teams in one call; a replay and a re-run add nothing", async () => {
+    const o = await academy("onbs-b");
+    const as = { authData: o.owner };
+    const body = input(await tenancy.adminStructure(as));
+    const key = idem();
+    const r = await tenancy.applyOnboardingStructure({ idempotencyKey: key, ...body }, as);
+    expect(r).toMatchObject({ teamsCreated: 3, teamsSkipped: 0 });
+    expect(r.branchScopeIds).toHaveLength(2);
+    const s = await tenancy.adminStructure(as);
+    expect(s.organizations[0]!.branches.map((b) => b.branch.city).sort()).toEqual([
+      "Abu Dhabi",
+      "Dubai",
+    ]);
+    expect((await tenancy.adminTeams(as)).teams).toHaveLength(3);
+    // The same request again answers the same; a new request finds everything there.
+    expect(await tenancy.applyOnboardingStructure({ idempotencyKey: key, ...body }, as)).toEqual(r);
+    const again = await tenancy.applyOnboardingStructure(
+      { idempotencyKey: idem(), ...input(await tenancy.adminStructure(as)) },
+      as,
+    );
+    expect(again).toMatchObject({ teamsCreated: 0, teamsSkipped: 3, seasonId: r.seasonId });
+    expect((await tenancy.adminTeams(as)).teams).toHaveLength(3);
+  });
+});
+
+// Row 2.32: the commercial (billing) regions branches bill under.
+describe("billing regions (currency / tax / locale)", () => {
+  const input = (over: Record<string, unknown> = {}) => ({
+    idempotencyKey: idem(),
+    name: "Saudi Arabia",
+    currency: "SAR",
+    locale: "ar-SA",
+    timezone: "Asia/Riyadh",
+    taxBps: 1500,
+    countries: ["SA"],
+    ...over,
+  });
+
+  it("starts from the region derived from the academy; the first save keeps it and pins branches", async () => {
+    const before = await tenancy.adminRegions({ authData: A.owner });
+    const derived = before.billingRegions.find((r) =>
+      r.branches.some((b) => b.scopeId === branchId),
+    )!;
+    expect(derived.saved).toBe(false);
+    const board = await tenancy.saveBillingRegion(input(), { authData: A.owner });
+    expect(board.billingRegions.map((r) => r.region.name)).toEqual(
+      expect.arrayContaining(["Saudi Arabia", derived.region.name]),
+    );
+    expect(board.billingRegions.every((r) => r.saved)).toBe(true);
+    // The branch still bills under the derived region — nothing moved silently.
+    expect(
+      board.billingRegions
+        .find((r) => r.region.id === derived.region.id)!
+        .branches.map((b) => b.scopeId),
+    ).toContain(branchId);
+  });
+
+  it("edits currency, tax and locale, moves a branch in, and shows it on the branch row", async () => {
+    const created = (await tenancy.adminRegions({ authData: A.owner })).billingRegions.find(
+      (r) => r.region.name === "Saudi Arabia",
+    )!;
+    const board = await tenancy.saveBillingRegion(
+      input({ id: created.region.id, taxBps: 1000, locale: "en-SA", branchIds: [branchId] }),
+      { authData: A.owner },
+    );
+    const sa = board.billingRegions.find((r) => r.region.id === created.region.id)!;
+    expect(sa.region).toMatchObject({ currency: "SAR", taxBps: 1000, locale: "en-SA" });
+    expect(sa.branches.map((b) => b.scopeId)).toEqual([branchId]);
+    const structure = await tenancy.adminStructure({ authData: A.owner });
+    expect(structure.regions.find((r) => r.id === created.region.id)?.taxBps).toBe(1000);
+    const row = structure.organizations
+      .flatMap((o) => o.branches)
+      .find((b) => b.branch.scopeId === branchId);
+    expect(row?.region.id).toBe(created.region.id);
+  });
+
+  it("is idempotent, validates, and is for owners and admins only", async () => {
+    const same = input({
+      name: "Kuwait",
+      currency: "KWD",
+      locale: "ar-KW",
+      timezone: "Asia/Kuwait",
+      taxBps: 0,
+      countries: ["KW"],
+    });
+    await tenancy.saveBillingRegion(same, { authData: A.owner });
+    const again = await tenancy.saveBillingRegion(same, { authData: A.owner });
+    expect(again.billingRegions.filter((r) => r.region.name === "Kuwait")).toHaveLength(1);
+    expect(
+      await code(tenancy.saveBillingRegion(input({ currency: "sar" }), { authData: A.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ timezone: "Mars/Base" }), { authData: A.owner }),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(tenancy.saveBillingRegion(input({ name: "Kuwait" }), { authData: A.owner })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ id: "reg_01m40yqb4ze8rv1jnnem3ga5hj", name: "Z" }), {
+          authData: A.owner,
+        }),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        tenancy.saveBillingRegion(
+          input({ name: "Qatar", branchIds: ["scp_01m40yqb4ze8rv1jnnem3ga5hj"] }),
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    expect(await code(tenancy.saveBillingRegion(input({ name: "Oman" }), { authData: bm }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("another academy never sees or edits these regions", async () => {
+    const other = await tenancy.adminRegions({ authData: B.owner });
+    expect(other.billingRegions.map((r) => r.region.name)).not.toContain("Saudi Arabia");
+    const mine = (await tenancy.adminRegions({ authData: A.owner })).billingRegions.find(
+      (r) => r.region.name === "Saudi Arabia",
+    )!;
+    expect(
+      await code(
+        tenancy.saveBillingRegion(input({ id: mine.region.id, name: "Hijack" }), {
+          authData: B.owner,
+        }),
+      ),
+    ).toBe("not_found");
+  });
+});

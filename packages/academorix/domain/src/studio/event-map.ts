@@ -12,7 +12,7 @@
  * coaches, family and console staff only; never in marketing; kept per academy retention.
  */
 import type { Id } from "../ids";
-import type { Point, SurfaceId } from "./surfaces";
+import { surface as surfaceOf, type Point, type SurfaceId } from "./surfaces";
 
 export type EventResult = "success" | "fail";
 
@@ -42,6 +42,11 @@ export interface EventMapConfig {
   targets: readonly EventTargetDef[];
   /** Ordered; the last zone should catch everything left. */
   zones: readonly EventZoneDef[];
+  /**
+   * The mapped area in metres (`w` across, `d` deep) and which end of the surface's long
+   * (x) axis is the target end: `start` = x min, `end` = x max.
+   */
+  area: { w: number; d: number; target: "start" | "end" };
 }
 
 export interface MapEvent {
@@ -147,6 +152,27 @@ export function heatGrid(events: readonly MapEvent[], cols: number, rows: number
   return grid;
 }
 
+/**
+ * The SVG `matrix(a b c d e f)` that draws the map's surface (metres, landscape) in map
+ * space: x 0..area.w across, y 0..area.d deep, the target end at the top (y = 0). A tap at
+ * map point (mx, my) is the event point `toEventPoint(config, mx, my)`.
+ */
+export function eventMapTransform(
+  config: EventMapConfig,
+): [number, number, number, number, number, number] {
+  const f = surfaceOf(config.surface).field;
+  // end: mx = sy - top, my = right - sx · start: mx = bottom - sy, my = sx - left
+  return config.area.target === "end"
+    ? [0, -1, 1, 0, -f.y, f.x + f.w]
+    : [0, 1, -1, 0, f.y + f.h, -f.x];
+}
+
+/** A map-space point (metres, see `eventMapTransform`) as a normalised event point, clamped. */
+export function toEventPoint(config: EventMapConfig, mx: number, my: number): Point {
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { x: clamp(mx / config.area.w), y: clamp(my / config.area.d) };
+}
+
 // --- Per-sport maps (geometry in metres, converted from the normalised point) ---
 
 const MADE_MISSED = { success: "Made", fail: "Missed" } as const;
@@ -158,6 +184,7 @@ const footballZone = (w: number, d: number) => (p: Point) =>
 
 export const FOOTBALL_EVENT_MAP: EventMapConfig = {
   surface: "football-11-half",
+  area: { w: 68, d: 52.5, target: "end" },
   kinds: [
     { key: "shot", label: "Shot", results: { success: "Goal", fail: "No goal" } },
     { key: "header", label: "Header", results: { success: "Goal", fail: "No goal" } },
@@ -180,6 +207,7 @@ const isCorner = (p: Point) => (p.x * 15 < 0.9 || p.x * 15 > 14.1) && p.y * 14 <
 
 export const BASKETBALL_EVENT_MAP: EventMapConfig = {
   surface: "basketball-half",
+  area: { w: 15, d: 14, target: "start" },
   kinds: [
     { key: "shot", label: "Shot", results: MADE_MISSED },
     { key: "free_throw", label: "Free throw", results: MADE_MISSED },
@@ -204,6 +232,7 @@ export const BASKETBALL_EVENT_MAP: EventMapConfig = {
 /** Tennis: the receiver's half, 10.97 m wide × 11.885 m deep, net at y = 1. */
 export const TENNIS_EVENT_MAP: EventMapConfig = {
   surface: "tennis",
+  area: { w: 10.97, d: 11.885, target: "start" },
   kinds: [
     { key: "serve", label: "Serve", results: { success: "In", fail: "Out" } },
     { key: "winner", label: "Groundstroke", results: { success: "Winner", fail: "Error" } },

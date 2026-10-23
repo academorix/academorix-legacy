@@ -2,17 +2,20 @@ import {
   useConnectBalance,
   useConnectPayouts,
   useConnectStatus,
+  useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
+import { useLocation } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -30,9 +33,9 @@ import { SettingsRow, SettingsRows } from "./kit";
  * the academy's bank, read from Stripe (`GET …/connect/payouts`).
  */
 
-const STRIPE_DASHBOARD = "https://dashboard.stripe.com";
+export const STRIPE_DASHBOARD = "https://dashboard.stripe.com";
 
-const useFeeLabel = (bps: number) => {
+export const useFeeLabel = (bps: number) => {
   const { locale } = useI18n();
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
     bps / 10_000,
@@ -43,6 +46,11 @@ export function StripeConnectRows() {
   const t = useT();
   const status = useConnectStatus();
   const start = useStartConnectOnboarding();
+  const here = useLocation().pathname;
+  const existing = useLinkExistingStripe(here);
+  useConnectOAuthReturn();
+  // A sandbox academy never takes real money (row 20.28); the server refuses onboarding there.
+  const inSandbox = useSandbox().data?.isSandbox === true;
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
 
   if (status.isPending)
@@ -78,7 +86,7 @@ export function StripeConnectRows() {
 
   const open = async () => {
     try {
-      const back = `${window.location.origin}/settings/payments`;
+      const back = `${window.location.origin}${here}`;
       const r = await start.mutateAsync({ returnUrl: back, refreshUrl: back });
       window.location.assign(r.url);
     } catch (e) {
@@ -90,17 +98,19 @@ export function StripeConnectRows() {
     <SettingsRows>
       <SettingsRow
         description={
-          s.state === "active"
-            ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
-            : s.state === "not_started"
-              ? t("console.settings.connect.startBody")
-              : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
+          inSandbox
+            ? t("console.settings.connect.sandboxBody")
+            : s.state === "active"
+              ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
+              : s.state === "not_started"
+                ? t("console.settings.connect.startBody")
+                : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
         }
         label={t("console.settings.specs.payments.stripeAccount")}
         trailing={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {chip}
-            {s.state === "active" ? null : (
+            {s.state === "active" || inSandbox ? null : (
               <Button
                 isPending={start.isPending}
                 size="sm"
@@ -112,6 +122,16 @@ export function StripeConnectRows() {
                   : t("console.settings.connect.continue")}
               </Button>
             )}
+            {s.state === "not_started" ? (
+              <Button
+                isPending={existing.isPending}
+                size="sm"
+                variant="tertiary"
+                onPress={() => void existing.open()}
+              >
+                {t("console.settings.connect.haveAccount")}
+              </Button>
+            ) : null}
           </span>
         }
       />

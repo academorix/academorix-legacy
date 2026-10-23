@@ -5,14 +5,23 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+  `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
+  too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
   its policy admits every academy of the same account.
 - A node's path never changes on rename; it changes only on a move or a level migration, and
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
-  its live academy: no plan row, online payments off, staff-only notifications. Create and
+  its live academy: no plan row, online payments off (commerce refuses Stripe Connect onboarding
+  there, so production card payments are refused), staff-only notifications. Create and
   copy-to-live run from the live academy; copy-to-live never touches people, money or files.
+- Setup mode (feedback #37 / #49): `tenants.live_at` null = not live (self-serve sign-up sets
+  `setupMode`; every other academy and every existing one is live). Not live → external
+  notifications reach staff only (`tenantSummaries.setupMode`, notifications/core.ts). The steps
+  and rules are `readiness-rules.ts` (pure, tested); `GET /tenancy/readiness` gathers the facts
+  (other services answer as the caller) and `POST /tenancy/go-live` refuses while a required step
+  is open. Sample data never ticks a step (its records are subtracted).
 - Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
   keyed on the caller's own user id or an organization they belong to; anything else is
   `not_found`. An organization role reaches an academy only as that academy's grant
@@ -26,6 +35,7 @@
 | Data                                            | Table                                                       | Class                                                                 | Notes                                                                        |
 | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Business legal name, address, VAT / CR numbers  | `business_entities`                                         | internal (company data; an individual sole trader's name is personal) | owners / admins only; mask tax numbers with `maskTaxNumber` in any list view |
+| Business entity legal documents (row 12.33): file metadata (id, name, type, size) | `business_entities.documents`; bytes in platform/files (purpose `entity_document`, private bucket) | internal | owners / admins (`settings.tenant.view`) list and download (signed URL per read); attached only from the uploader's own uploads; a change resets a pending / verified review |
 | Account and academy names, slugs, brand colours | `accounts`, `tenants`                                       | public                                                                | shown in switchers                                                           |
 | Organization members (user id, role, reach, who added them) | `account_members` | internal | the member themself (switcher); the organization's owners / admins (member list, with name + email read from identity at request time, never stored here) |
 | Academy roll-up figures (athlete count, overdue / collected amounts, safeguarding concern count) | `academy_rollups` | internal | counts and integer minor units only — no names; the organization's members for academies in reach; the safeguarding count to owners / admins only |

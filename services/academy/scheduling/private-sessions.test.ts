@@ -21,6 +21,7 @@ let P: TestWorld;
 let Q: TestWorld;
 const staffId = newPublicId("staff");
 const otherStaff = newPublicId("staff");
+const qStaff = newPublicId("staff");
 let coachAuth: AuthData;
 let a1: string;
 let a2: string;
@@ -83,7 +84,7 @@ beforeAll(async () => {
   P = await buildTestWorld("pvs");
   Q = await buildTestWorld("pvsq");
   await coachTeam(P, [staffId, otherStaff]);
-  await coachTeam(Q, [newPublicId("staff")]);
+  await coachTeam(Q, [qStaff]);
   // Omar passes safety's vetting gate; Lina (otherStaff) has no credentials yet.
   await clearStaff([staffId], { authData: P.owner });
   a1 = await athlete(P, P.teams.u10.id);
@@ -310,6 +311,51 @@ describe("booking", () => {
 });
 
 describe("vetting gate (row 2.56)", () => {
+  it("an upcoming booking whose coach isn't cleared shows it to staff, never to the family", async () => {
+    // A family request isn't gated (staff are, when they propose), so it stands in for a booking
+    // whose coach's clearance lapsed after it was made.
+    await scheduling.savePrivateCoach(
+      {
+        idempotencyKey: idem(),
+        staffId: otherStaff,
+        availability: allWeek,
+        hourlyRate: { amountMinor: 20_000, currency: "AED" },
+      },
+      { authData: P.owner },
+    );
+    const parentUser = newPublicId("user");
+    await scheduling.syncPersonLinks(
+      { userId: parentUser, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
+    const family = authAs({ tenantID: P.tenantId, userID: parentUser, grants: [], name: "Mona" });
+    const r = await scheduling.requestPrivateSession(
+      {
+        idempotencyKey: idem(),
+        staffId: otherStaff,
+        athleteIds: [a1],
+        preferredSlots: [at(11, "11:00").toISOString()],
+        durationMinutes: 60,
+        note: null,
+      },
+      { authData: family },
+    );
+    expect(r.coachNotCleared).toBe(false);
+    const staffView = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === r.id,
+    );
+    expect(staffView?.coachNotCleared).toBe(true);
+    const familyView = (await scheduling.privateSessions({ authData: family })).bookings.find(
+      (x) => x.id === r.id,
+    );
+    expect(familyView?.coachNotCleared).toBe(false);
+    // Omar is cleared: his upcoming bookings carry no flag.
+    const board = await scheduling.privateSessions({ authData: P.owner });
+    expect(
+      board.bookings.filter((x) => x.coach.staffId === staffId).every((x) => !x.coachNotCleared),
+    ).toBe(true);
+  });
+
   it("a coach without a background check can't be booked until safety verifies it", async () => {
     await scheduling.savePrivateCoach(
       {
@@ -344,6 +390,10 @@ describe("vetting gate (row 2.56)", () => {
     expect(b.status).toBe("booked");
     const after = await scheduling.privateSessions({ authData: P.owner });
     expect(after.coaches.find((c) => c.staffId === otherStaff)?.cleared).toBe(true);
+    // Once safety verifies the check, the flag clears on the coach's upcoming bookings too.
+    expect(
+      after.bookings.filter((x) => x.coach.staffId === otherStaff).every((x) => !x.coachNotCleared),
+    ).toBe(true);
   });
 });
 
@@ -661,6 +711,69 @@ describe("family requests (row 4.36)", () => {
       { authData: family },
     );
     expect(w).toMatchObject({ status: "cancelled", lateCancel: false, payment: null });
+  });
+});
+
+describe("a coach's own availability (spec 057 V.37)", () => {
+  it("the coach sets his own windows; the rate stays; another coach's and another academy's are not found", async () => {
+    const before = (await scheduling.privateSessions({ authData: P.owner })).coaches.find(
+      (c) => c.staffId === staffId,
+    )!;
+    const mon = [{ weekday: 1, from: "16:00", to: "19:00" }];
+    const c = await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId, availability: mon },
+      { authData: coachAuth },
+    );
+    expect(c.availability).toEqual([{ ...mon[0], branchName: "Downtown" }]);
+    expect(c.hourlyRate).toEqual(before.hourlyRate);
+    await expect(
+      scheduling.savePrivateAvailability(
+        { idempotencyKey: idem(), staffId: otherStaff, availability: mon },
+        { authData: coachAuth },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      scheduling.savePrivateAvailability(
+        { idempotencyKey: idem(), staffId, availability: mon },
+        { authData: Q.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      scheduling.savePrivateAvailability(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          availability: [
+            { weekday: 2, from: "10:00", to: "12:00" },
+            { weekday: 2, from: "11:00", to: "13:00" },
+          ],
+        },
+        { authData: coachAuth },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("a first save creates the profile at rate 0; staff with facilities.book keep the set rate", async () => {
+    // Q's coach has no profile yet.
+    const first = await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId: qStaff, availability: allWeek },
+      { authData: Q.owner },
+    );
+    expect(first.availability).toHaveLength(7);
+    expect(first.hourlyRate.amountMinor).toBe(0);
+    expect(first.hourlyRate.currency).toMatch(/^[A-Z]{3}$/);
+    // Lina already has 20_000 from the vetting-gate test.
+    const c = await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId: otherStaff, availability: allWeek },
+      { authData: P.owner },
+    );
+    expect(c.availability).toHaveLength(7);
+    expect(c.hourlyRate.amountMinor).toBe(20_000);
+    // Put Omar back on the whole week for anything that runs after.
+    await scheduling.savePrivateAvailability(
+      { idempotencyKey: idem(), staffId, availability: allWeek },
+      { authData: P.owner },
+    );
   });
 });
 

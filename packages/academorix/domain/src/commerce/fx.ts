@@ -8,7 +8,8 @@ import { currencyExponent } from "../billing";
  * `amount(from) × rate = amount(to)`, the way Stripe's `exchange_rate` and the ECB quote them.
  */
 
-export type FxSource = "identity" | "stripe" | "ecb";
+/** `manual`: a rate the academy entered for a currency the ECB has none for (e.g. KWD). */
+export type FxSource = "identity" | "stripe" | "ecb" | "manual";
 
 export interface FxQuote {
   /** Units of `to` per one unit of `from` (major units). */
@@ -37,20 +38,35 @@ export interface EcbDaily {
   perEur: Record<string, number>;
 }
 
-/** Parse `eurofxref-daily.xml`. Null when the file has no date or no rates. */
-export function parseEcbDaily(xml: string): EcbDaily | null {
-  const date = /<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/.exec(xml)?.[1];
-  if (!date) return null;
-  const perEur: Record<string, number> = { EUR: 1 };
-  let n = 0;
-  for (const m of xml.matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
-    const rate = Number(m[2]);
-    if (Number.isFinite(rate) && rate > 0) {
-      perEur[m[1]!] = rate;
-      n++;
+/**
+ * Parse an ECB reference-rate file: the daily one, or a history (`eurofxref-hist-90d.xml`,
+ * `eurofxref-hist.xml`) with one dated Cube per publication day. Days without rates are dropped.
+ */
+export function parseEcbHistory(xml: string): EcbDaily[] {
+  const out: EcbDaily[] = [];
+  const days = [...xml.matchAll(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/g)];
+  days.forEach((d, i) => {
+    const body = xml.slice(d.index!, days[i + 1]?.index ?? xml.length);
+    const perEur: Record<string, number> = { EUR: 1 };
+    let n = 0;
+    for (const m of body.matchAll(
+      /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g,
+    )) {
+      const rate = Number(m[2]);
+      if (Number.isFinite(rate) && rate > 0) {
+        perEur[m[1]!] = rate;
+        n++;
+      }
     }
-  }
-  return n ? { date, perEur } : null;
+    if (n) out.push({ date: d[1]!, perEur });
+  });
+  return out;
+}
+
+/** Parse `eurofxref-daily.xml` (the newest day of a history). Null when no day has rates. */
+export function parseEcbDaily(xml: string): EcbDaily | null {
+  const days = parseEcbHistory(xml);
+  return days.reduce<EcbDaily | null>((a, d) => (!a || d.date > a.date ? d : a), null);
 }
 
 /** Units per 1 EUR, through the USD peg for a pegged currency the ECB does not publish. */
@@ -80,8 +96,9 @@ export function convertMinor(amountMinor: number, from: string, to: string, rate
 
 /**
  * Pick the rate for one money movement. Same currency → identity. A card payment settled by
- * Stripe straight into the reporting currency → Stripe's rate. Anything else → the ECB rate
- * (null when the ECB has none, e.g. KWD; the movement then stays unconverted).
+ * Stripe straight into the reporting currency → Stripe's rate. Anything else → the ECB rate;
+ * when the ECB has none (e.g. KWD) the academy's own entered rate; else null (the movement stays
+ * unconverted until a backfill finds one).
  */
 export function chooseFxQuote(input: {
   from: string;
@@ -89,11 +106,16 @@ export function chooseFxQuote(input: {
   day: string;
   stripe?: { settlementCurrency: string; exchangeRate: number | null } | null;
   ecb?: EcbDaily | null;
+  /** The academy's entered rate `from → to` in effect that day (major units). */
+  manual?: { rate: number; rateDate: string } | null;
 }): FxQuote | null {
-  const { from, to, day, stripe, ecb } = input;
+  const { from, to, day, stripe, ecb, manual } = input;
   if (from === to) return { rate: 1, source: "identity", rateDate: day };
   if (stripe && stripe.settlementCurrency === to && stripe.exchangeRate && stripe.exchangeRate > 0)
     return { rate: stripe.exchangeRate, source: "stripe", rateDate: day };
   const rate = ecb ? ecbCrossRate(ecb.perEur, from, to) : null;
-  return rate && ecb ? { rate, source: "ecb", rateDate: ecb.date } : null;
+  if (rate && ecb) return { rate, source: "ecb", rateDate: ecb.date };
+  return manual && Number.isFinite(manual.rate) && manual.rate > 0
+    ? { rate: manual.rate, source: "manual", rateDate: manual.rateDate }
+    : null;
 }

@@ -19,7 +19,7 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  * the tenancy seed). Through the owners' endpoints (`~encore/clients`, as dev-seed-world.ts
  * already calls tenancy's own) so audit and events flow as in production:
  *
- *   tenancy        choosePlan (Business, active — not a trial, never read-only), regions
+ *   tenancy        seedDemoPlan (Business, active — not a trial, never read-only), regions
  *                  (private writer: nothing else writes them yet), branch profiles
  *                  (upsertBranch → structure_nodes), settings page values, business entities,
  *                  registration windows + age rules for the live seasons (demo-world.ts values)
@@ -104,10 +104,7 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
 async function seedPlan(ctx: DemoSeedContext): Promise<string | null> {
   const cur = await tenancy.academyPlan(ctx.owner);
   if (cur.plan === "business" && cur.status === "active") return null;
-  await tenancy.choosePlan(
-    { idempotencyKey: ctx.key("plan", "business"), plan: "business" },
-    ctx.owner,
-  );
+  await tenancy.seedDemoPlan({ tenantId: ctx.tenantId, plan: "business" });
   return "plan business";
 }
 

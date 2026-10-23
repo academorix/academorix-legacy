@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { queryView } from "./query-view";
+import { firstPending, queryView } from "./query-view";
 
 const base = { data: undefined, isError: false, error: null, fetchStatus: "fetching" };
 
@@ -25,5 +25,18 @@ describe("queryView", () => {
     const failed = { ...base, isError: true, error: new Error("Network request failed") };
     expect(queryView(failed, false)).toBe("offline");
     expect(queryView(failed, true)).toBe("error");
+  });
+});
+
+describe("firstPending", () => {
+  it("reports the first query still without data", () => {
+    const a = { ...base, data: 1 };
+    const b = { ...base, isError: true, error: new Error("x") };
+    expect(firstPending([a, b, base])).toBe(b);
+  });
+
+  it("falls back to the first query once all have data", () => {
+    const a = { ...base, data: 1 };
+    expect(firstPending([a, { ...base, data: 2 }])).toBe(a);
   });
 });

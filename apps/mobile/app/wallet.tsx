@@ -5,6 +5,7 @@ import { Gift, Hourglass, RotateCcw, Sparkles, Wallet as WalletIcon } from "luci
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/components/commerce/labels";
 import { SessionUnits } from "@/components/commerce/session-units";
 import { Callout } from "@/components/safety/callout";
@@ -72,6 +73,13 @@ export default function WalletScreen() {
               </Card>
 
               <SessionUnits />
+
+              {/* Academorix AI explains balances and charges (spec 058 E.42); it changes nothing. */}
+              <AiCard
+                topic="family.billing"
+                title={t("mobile.wallet.ai.title")}
+                description={t("mobile.wallet.ai.description")}
+              />
 
               {soon.length > 0 && firstSoon ? (
                 <Callout

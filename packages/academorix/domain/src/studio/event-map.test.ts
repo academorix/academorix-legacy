@@ -6,9 +6,11 @@ import {
   BASKETBALL_EVENT_MAP,
   FOOTBALL_EVENT_MAP,
   checkMapEvent,
+  eventMapTransform,
   filterEvents,
   heatGrid,
   sessionTrend,
+  toEventPoint,
   zoneOf,
   zoneStats,
   type MapEvent,
@@ -103,5 +105,32 @@ describe("aggregations", () => {
   it("bins a heat grid, clamping the far edge", () => {
     const grid = heatGrid([...events, ev({ from: { x: 1, y: 1 } })], 2, 2);
     expect(grid).toEqual([0, 2, 0, 3]);
+  });
+});
+
+describe("eventMapTransform", () => {
+  const apply = (m: readonly number[], sx: number, sy: number) => ({
+    x: m[0]! * sx + m[2]! * sy + m[4]!,
+    y: m[1]! * sx + m[3]! * sy + m[5]!,
+  });
+
+  it("puts the football goal at the top centre of the map", () => {
+    expect(apply(eventMapTransform(FOOTBALL_EVENT_MAP), 105, 34)).toEqual({ x: 34, y: 0 });
+    // Half-way line at the near touchline → bottom corner of the map.
+    expect(apply(eventMapTransform(FOOTBALL_EVENT_MAP), 52.5, 0)).toEqual({ x: 0, y: 52.5 });
+  });
+
+  it("puts the basketball rim 1.575 m below the top centre", () => {
+    expect(apply(eventMapTransform(BASKETBALL_EVENT_MAP), 1.575, 7.5)).toEqual({
+      x: 7.5,
+      y: 1.575,
+    });
+  });
+
+  it("converts a tap back to a normalised point the zones understand", () => {
+    expect(zoneOf(BASKETBALL_EVENT_MAP, toEventPoint(BASKETBALL_EVENT_MAP, 7.5, 1.575))).toBe(
+      "paint",
+    );
+    expect(toEventPoint(FOOTBALL_EVENT_MAP, -3, 80)).toEqual({ x: 0, y: 1 });
   });
 });

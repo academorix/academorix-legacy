@@ -10,6 +10,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
@@ -18,6 +19,7 @@ import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
+import { slugHeld } from "./workspace-slug";
 
 /*
  * Internal endpoints (expose: false): callable only from other services in this app.
@@ -83,6 +85,8 @@ export interface TenantSummary {
   theme: TenantThemeInputWire | null;
   /** A sandbox academy (tenancy/sandbox.ts): its external notifications reach staff only. */
   sandbox: boolean;
+  /** Setup mode: not live yet, so external notifications reach staff only (readiness.ts). */
+  setupMode: boolean;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -100,11 +104,12 @@ export const tenantSummaries = api(
             name: t.name,
             slug: t.slug,
             logoUrl: t.logoUrl ?? null,
-            brandColor: t.brandColor,
+            brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
             sandbox: t.sandboxOf != null,
+            setupMode: t.sandboxOf == null && t.liveAt == null,
           })),
         };
       });
@@ -167,12 +172,18 @@ export const academyProfile = api(
           : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
-      const t = await withGlobal(orm, (em) =>
-        em.findOne(
-          TenantRow,
-          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
-        ),
-      );
+      const t = await withGlobal(orm, async (em) => {
+        if (!slug) return em.findOne(TenantRow, { id: tenantId as never, status: "active" });
+        const bySlug = await em.findOne(TenantRow, { slug, status: "active" });
+        if (bySlug || site) return bySlug;
+        // A changed slug still leads here for 90 days (ADR 0014 §2): the answer carries the
+        // new slug, and the console moves the browser to that host.
+        return em.findOne(TenantRow, {
+          previousSlug: slug,
+          previousSlugUntil: { $gt: new Date() },
+          status: "active",
+        });
+      });
       if (!t) return { academy: null };
       return {
         academy: {
@@ -180,7 +191,7 @@ export const academyProfile = api(
           slug: t.slug,
           name: t.name,
           logoUrl: t.logoUrl ?? null,
-          brandColor: t.brandColor,
+          brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
@@ -235,6 +246,8 @@ export interface ProvisionTenantRequest {
   dataRegion?: DataRegion;
   /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
   sandboxOf?: string | null;
+  /** Self-serve sign-up: start in setup mode — nothing reaches families until Go live. */
+  setupMode?: boolean;
 }
 
 /**
@@ -268,8 +281,7 @@ export const provisionTenant = api(
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await em.findOne(TenantRow, { slug: req.slug }))
-          throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {
@@ -296,6 +308,7 @@ export const provisionTenant = api(
           dataRegion: req.dataRegion ?? "primary",
           sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
+          liveAt: req.setupMode ? null : now,
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,
           createdAt: now,

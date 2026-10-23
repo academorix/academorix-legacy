@@ -55,6 +55,27 @@ export function downloadSvg(svg: string, title: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Rasterises a standalone SVG string to a PNG data URL (`width` px wide, aspect kept). */
+export function svgToPng(svg: string, width: number, aspect: number): Promise<string> {
+  const url = URL.createObjectURL(
+    new Blob([svgDocument(svg, "")], { type: "image/svg+xml;charset=utf-8" }),
+  );
+  return new Promise<string>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = Math.round(width * aspect);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("No canvas"));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => reject(new Error("The image could not be drawn"));
+    img.src = url;
+  }).finally(() => URL.revokeObjectURL(url));
+}
+
 const escape = (s: string) =>
   s.replace(
     /[&<>"']/g,

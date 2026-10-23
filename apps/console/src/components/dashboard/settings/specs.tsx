@@ -5,12 +5,13 @@ import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
 import type { useT } from "@/lib/i18n";
-import { workspaceHost } from "@/lib/workspace-host";
 
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
+import { WorkspaceAddressBody } from "./workspace-address-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
 import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
@@ -163,15 +164,15 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           // Spec 043: logo, colours, typeface and corners moved to their own page.
           id: "brand",
-          title: t("console.settings.specs.profile.brandTitle"),
-          helper: t("console.settings.specs.profile.brandHelper"),
+          title: t("console.settings.specs.profile.brandingRow"),
           fields: () => [],
           rows: () => [
             {
               id: "branding",
-              label: t("console.settings.specs.profile.brandingRow"),
+              label: t("settings.item.branding.description"),
               value: () => t("console.settings.specs.profile.brandingValue"),
               description: t("console.settings.specs.profile.brandingDescription"),
+              to: "/settings/branding",
             },
           ],
         },
@@ -226,17 +227,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "workspace",
           title: t("console.settings.specs.domains.workspaceTitle"),
           helper: t("console.settings.specs.domains.workspaceHelper"),
-          rows: ({ slug }) => [
-            {
-              id: "slug",
-              label: t("console.settings.specs.domains.address"),
-              value: () => (
-                <span className="font-mono" dir="ltr">
-                  {(slug && workspaceHost(slug)) || "—"}
-                </span>
-              ),
-            },
-          ],
+          flush: true,
+          render: ({ slug }) => <WorkspaceAddressBody slug={slug} />,
         },
         {
           id: "custom",
@@ -325,6 +317,25 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       description: t("console.settings.specs.payments.description"),
       cards: [
         {
+          id: "pay",
+          title: t("console.pay.title"),
+          rows: () => [
+            {
+              id: "open",
+              label: t("console.pay.open"),
+              description: t("console.pay.openDescription"),
+              to: "/settings/pay",
+            },
+          ],
+        },
+        {
+          id: "kyb",
+          title: t("console.verification.business.cardTitle"),
+          helper: t("console.verification.business.cardHelper"),
+          flush: true,
+          render: () => <BusinessVerificationRows />,
+        },
+        {
           id: "stripe",
           title: "Stripe", // i18n-ignore: product name
           helper: t("console.settings.specs.payments.stripeHelper"),
@@ -369,12 +380,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               t("console.settings.specs.wallets.lowBalanceHelp"),
             ),
           ],
-        },
-        {
-          id: "merchant",
-          title: t("console.settings.specs.wallets.balances"),
-          flush: true,
-          render: () => <MerchantWalletRows />,
         },
       ],
     },

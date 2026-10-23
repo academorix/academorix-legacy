@@ -364,6 +364,11 @@ const CUSTOM: Readonly<Record<string, CustomRoute>> = {
     };
     return api.rolloverSeason({ idempotencyKey: key, ...body });
   },
+  // Settings → Invoicing → business entity drawer: send for verification (KYB).
+  "post business-entities/verification": (api, p, key) => {
+    const body = p.payload as { id: BusinessEntityId };
+    return api.requestEntityVerification({ idempotencyKey: key, id: body.id });
+  },
   ...SCHEDULE_ROUTES,
 };
 

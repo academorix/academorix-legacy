@@ -21,6 +21,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   quoted terms on a booking. The family reads its children's units with `GET
   /commerce/entitlements` (`entitlements/family.ts`, E.23: this cycle's allowance, lots, live
   reservations with the cancel deadline, unit history), filtered on the caller as payer.
+  Finance reads the credit burn forecast with `GET /commerce/admin/credit-forecast`
+  (`entitlements/forecast.ts`, E.43, `entitlements.view`): net units consumed per rolling week
+  from credit lots (allowance lots left out), weeks of cover and expected breakage — counts
+  only (`forecastCreditBurn` in `@academorix/domain`).
 - **Grants and funding** (spec 058 E.9 / E.10, `entitlements/`): a paid invoice turns each
   `session_pack` order line into a credit lot inside the payment's transaction
   (`pack:<invoice>:<line>`); a fixed-cycle plan grants its allowance when a cycle starts
@@ -46,10 +50,17 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
   reporting currency (`reportingCurrency` setting; null = `currency`). A card payment takes Stripe's
   balance-transaction rate when Stripe settled into that currency; cash, transfer, manual, refunds
   and open invoices take the ECB daily reference rate, fetched at most once a day into the global
-  `fx_rates` (GCC currencies through their USD peg; KWD has no rate and stays unconverted). The
-  `invoice-changed` / `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports
-  sum them without ever recomputing a historic row; money with no frozen rate is listed apart, in
-  its own currency.
+  `fx_rates` (GCC currencies through their USD peg). A pair the ECB has no rate for (KWD) takes the
+  rate the academy's finance staff entered (`fx_manual_rates`, migration 24, `GET` / `POST
+  /commerce/admin/fx/rates`, `finance.manage`; source `manual`). The `invoice-changed` /
+  `refund-changed` v1 events carry the frozen amounts (`reporting`), so reports sum them without
+  ever recomputing a historic row; money with no frozen rate is listed apart, in its own currency.
+- **FX backfill** (`fx-backfill.ts`, cron `commerce-fx-backfill`, 04:40 UTC daily, and right after
+  a rate is entered): a movement with no conversion (written before migration 17, or with no rate
+  then) is converted once at the rate in effect on the day its money moved — the ECB publication
+  of that day (the 90-day or full history fetched on demand), else the entered rate. Up to 500 of
+  each kind per academy per run; the new conversions are pushed to reports (`syncFxBackfill`),
+  which fills only rows still unconverted.
 
 ## Endpoints
 
@@ -153,8 +164,12 @@ cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy)
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
 `commerce-unit-expiry` (00:20 UTC, spec 058 E.18, `entitlements/expiry.ts`: available units of lots past
-their last day move to `expired`, audited `session_units.expired`; non-allowance lots 7 and 1 days
-out emit `session-units-expiring` for the payer),
+their last day move to `expired`, audited `session_units.expired`; an ending allowance lot of a
+renewing membership first carries up to its plan version's `carryoverMax` into a `carryover` lot
+for the next cycle (E.38, audited `session_units.carried_over`); non-allowance lots 7 and 1 days
+out emit `session-units-expiring` for the payer; paying the last overdue invoice of a membership
+suspended by dunning (paused, no `pausedAt`) reinstates it, `membership.reinstated`, E.40 — its
+allowance units were frozen, never removed),
 `commerce-reconcile` (04:30 UTC, `POST /internal/commerce/reconcile`, row 2.46: each connected
 account's Stripe balance (available + pending) against the ledger's `cash` minus payouts in
 transit, plus unbooked payouts and intents / card refunds with no posting; one

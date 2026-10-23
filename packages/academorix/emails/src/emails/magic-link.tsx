@@ -1,4 +1,4 @@
-import { Layout } from "../components/layout";
+import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
 
@@ -6,6 +6,8 @@ import { bilingual, type EmailLocale } from "../i18n";
 export interface MagicLinkEmailProps {
   /** The sign-in link — a credential: never logged. */
   url: string;
+  /** Spec 057 V.14: the academy frame when exactly one academy is known; null = Academorix. */
+  academy?: Academy | null;
   locale?: EmailLocale;
 }
 
@@ -45,11 +47,16 @@ export const subject = (p: MagicLinkEmailProps) => copy(p.locale).subject;
 export default function MagicLinkEmail(p: MagicLinkEmailProps) {
   const t = copy(p.locale);
   return (
-    <Layout academy={null} preview={t.preview} locale={p.locale} mandatoryReason={t.reason}>
+    <Layout
+      academy={p.academy ?? null}
+      preview={t.preview}
+      locale={p.locale}
+      mandatoryReason={t.reason}
+    >
       <Title>{t.title}</Title>
       <Paragraph>{t.body}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.url} />
+      <LinkFallback locale={p.locale} href={p.url} label={t.cta} />
       <Note>{t.note}</Note>
     </Layout>
   );

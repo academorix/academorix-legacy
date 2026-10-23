@@ -25,6 +25,7 @@ import {
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
+import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
@@ -132,6 +133,7 @@ function RootStack() {
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
+      {signedIn ? <SandboxBanner /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,
@@ -406,6 +408,16 @@ function RootStack() {
               title: t("mobile.verify.title"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 0.8],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="invite-friend"
+            options={{
+              title: t("mobile.referral.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
               sheetGrabberVisible: true,
               headerShown: false,
             }}

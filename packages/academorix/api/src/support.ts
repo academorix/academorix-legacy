@@ -101,7 +101,98 @@ export interface OperatorTenant {
   status: string;
   plan: string | null;
   planStatus: string | null;
+  trialEndsAt: Iso | null;
+  /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
+  country: string | null;
+  createdAt: Iso;
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
+  /** The plan's limits; null = unlimited (or no plan record). */
+  limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
+}
+
+/** An academy owner on the ops console: a name and a masked address only. */
+export interface OperatorOwner {
+  userId: string;
+  name: string;
+  emailMasked: string;
+  emailVerified: boolean;
+}
+
+/** A note or an operator action (with its reason) on one academy. */
+export interface OperatorLogEntry {
+  id: string;
+  kind: "note" | "action";
+  action: string | null;
+  body: string;
+  operatorName: string;
+  at: Iso;
+}
+
+export type OperatorFlagValue = boolean | number | string | null;
+
+/** The ops console's academy page (feedback #62): counts, plan, billing, owners, trail. */
+export interface OperatorTenantDetail {
+  tenant: OperatorTenant;
+  subscription: OperatorSubscription | null;
+  payments: OperatorPayments | null;
+  owners: readonly OperatorOwner[];
+  flags: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
+  grants: readonly OperatorGrant[];
+  log: readonly OperatorLogEntry[];
+}
+
+export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";
+
+export interface OperatorLead {
+  tenantId: string;
+  name: string;
+  slug: string;
+  country: string | null;
+  createdAt: Iso;
+  stage: OperatorLeadStage;
+  planStatus: string | null;
+  trialEndsAt: Iso | null;
+  athletes: number | null;
+  staffLogins: number | null;
+}
+
+export interface OperatorFlag {
+  key: string;
+  kind: string;
+  type: string;
+  label: string;
+  default: boolean | number | string;
+  override: OperatorFlagValue;
+  tenantOverridable: boolean;
+  plans: readonly string[] | null;
+}
+
+/** The platform status: an operational banner (`message`) or maintenance. */
+export interface OperatorAnnouncement {
+  state: "operational" | "maintenance";
+  message: string | null;
+  until: Iso | null;
+}
+
+export interface OperatorHealth {
+  environment: string;
+  deployId: string;
+  revision: string;
+  checkedAt: Iso;
+  deliveries: {
+    failed24h: readonly { channel: string; count: number }[];
+    overdueQueued: number;
+    failedJobs24h: readonly { kind: string; count: number }[];
+  } | null;
+  platform: OperatorAnnouncement | null;
+  openTickets: number | null;
+}
+
+/** One operator action on an academy: always a reason (10–500 characters, audited). */
+export interface OperatorTenantActionInput {
+  idempotencyKey: string;
+  id: string;
+  reason: string;
 }
 
 /** One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id. */
@@ -120,6 +211,8 @@ export interface OperatorSubscription {
   /** `country_mismatch` while ops must review the billing country (row 20.17). */
   reviewFlag?: string | null;
   reviewNote?: string | null;
+  /** The billing currency once quoted; null before the first checkout. */
+  currency?: string | null;
 }
 
 /** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */
@@ -134,6 +227,8 @@ export interface OperatorRevenueSummary {
   readOnly: number;
   pastDue: number;
   cancelling: number;
+  /** Subscriptions that ended (Stripe `canceled` / `incomplete_expired`). */
+  churned: number;
 }
 
 /** Per-currency totals of succeeded direct charges and Academorix's application fees (minor units). */
@@ -199,6 +294,8 @@ export interface EnteredSupportSession {
 export interface HelpArticle {
   id: string;
   title: string;
+  /** One line shown under the title; null when the topic has none. */
+  summary: string | null;
   url: string;
 }
 
@@ -332,6 +429,41 @@ export interface SupportApi {
     id: string;
     reason: string;
   }): Promise<{ status: string }>;
+  /** `GET /support/operator/tenants/:id` — one academy's ops page. */
+  operatorTenant(id: string): Promise<OperatorTenantDetail>;
+  addOperatorNote(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<OperatorLogEntry>;
+  extendAcademyTrial(
+    input: OperatorTenantActionInput & { days: number },
+  ): Promise<{ trialEndsAt: Iso }>;
+  changeAcademyPlan(input: OperatorTenantActionInput & { plan: string }): Promise<{ plan: string }>;
+  /** A customer-balance credit in the academy's billing currency (minor units). */
+  applyAcademyCredit(
+    input: OperatorTenantActionInput & { amountMinor: number },
+  ): Promise<{ amountMinor: number; currency: string }>;
+  resendOwnerEmail(
+    input: OperatorTenantActionInput & { userId: string },
+  ): Promise<{ sent: boolean }>;
+  requestSupportAccess(input: OperatorTenantActionInput): Promise<{ notified: number }>;
+  setAcademyFlag(
+    input: OperatorTenantActionInput & { key: string; value: OperatorFlagValue },
+  ): Promise<{ key: string; value: OperatorFlagValue }>;
+  operatorLeads(): Promise<readonly OperatorLead[]>;
+  operatorFlags(): Promise<{ flags: readonly OperatorFlag[]; environment: string }>;
+  setGlobalFlag(input: {
+    idempotencyKey: string;
+    key: string;
+    value: OperatorFlagValue;
+    reason: string;
+  }): Promise<{ key: string; value: OperatorFlagValue }>;
+  operatorAnnouncement(): Promise<OperatorAnnouncement>;
+  setAnnouncement(
+    input: OperatorAnnouncement & { idempotencyKey: string },
+  ): Promise<OperatorAnnouncement>;
+  operatorHealth(): Promise<OperatorHealth>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
   /** `GET /support/tickets` — "My requests", newest activity first. */

@@ -126,6 +126,15 @@ describe("verification isolation", () => {
     expect(other.items[0]!.verified).toBe(false);
   });
 
+  it("mine (17.6): only the caller's own checks in the active academy", async () => {
+    const mine = await verification.myCases({ authData: A });
+    expect(mine.items.map((c) => c.id)).toEqual([caseA]);
+    expect(mine.items[0]).toMatchObject({ purpose: "staff_onboarding", consented: false });
+    // The owner who asked is not the subject, and academy B sees nothing of A's.
+    expect((await verification.myCases({ authData: owners.get(A.tenantID!)! })).items).toEqual([]);
+    expect((await verification.myCases({ authData: B })).items).toEqual([]);
+  });
+
   it("direct query: withTenant(A) sees the case, withTenant(B) none", async () => {
     const orm = await getOrm();
     expect(await withTenant(orm, A, (em) => em.count(VerificationCaseRow, {}))).toBeGreaterThan(0);

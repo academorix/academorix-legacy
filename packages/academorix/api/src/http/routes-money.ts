@@ -140,6 +140,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/memberships/:id/recommendation",
     impl: (c) => (id) => wire(c.enc.commerce.membershipRecommendation(id)),
   },
+  creditForecast: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/credit-forecast",
+    impl: (c) => () => wire(c.enc.commerce.creditForecast()),
+  },
   wallet: {
     service: "commerce",
     endpoint: "GET /commerce/wallet",
@@ -461,6 +466,16 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "POST /commerce/admin/connect/onboarding",
     impl: (c) => (i) => wire(c.enc.commerce.startConnectOnboarding(w(i))),
+  },
+  startConnectOAuth: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/connect/oauth-link",
+    impl: (c) => (i) => wire(c.enc.commerce.startConnectOAuth(w(i))),
+  },
+  completeConnectOAuth: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/connect/oauth-complete",
+    impl: (c) => (i) => wire(c.enc.commerce.completeConnectOAuth(w(i))),
   },
   connectPayouts: {
     service: "commerce",

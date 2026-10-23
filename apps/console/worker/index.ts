@@ -2,11 +2,24 @@
 // public routes from a fixed table. Never reads the URL's query/token or any per-link data, so
 // nothing about a child, amount or document can reach og:*. Everything else keeps index.html's
 // noindex + generic card. Before that it applies the production host map and adds the security
-// headers (hosts.ts, ADR 0014 §1 / §9).
-import { hostRedirect, SECURITY_HEADERS } from "./hosts";
+// headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
+// sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4).
+import { customHostRoute } from "./custom-host.ts";
+import {
+  APEX,
+  hostRedirect,
+  SECURITY_HEADERS,
+  slugMoveRedirect,
+  slugMoveUrl,
+  workspaceLabel,
+} from "./hosts.ts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
+  /** This environment's base domain (wrangler.jsonc `vars`); "" = no host map. */
+  APEX?: string;
+  /** The Encore API origin the custom-host proxy forwards to (wrangler.jsonc `vars`). */
+  API_ORIGIN?: string;
 }
 
 export interface PublicMeta {
@@ -57,11 +70,43 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    const moved = hostRedirect(url);
+    const apex = (env.APEX ?? APEX).toLowerCase();
+    const label = workspaceLabel(url, apex);
+    const renamed = label
+      ? slugMoveRedirect(url, (await slugMovedTo(label, apex)) ?? label, apex)
+      : null;
+    if (renamed) {
+      const res = secured(Response.redirect(renamed.location, renamed.status));
+      // A bare 301 is cached forever; a slug taken back would then loop.
+      res.headers.set("Cache-Control", "public, max-age=300");
+      return res;
+    }
+    const moved = hostRedirect(url, apex);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
+    const own = await customHostRoute(req, url, env.API_ORIGIN, apex || APEX);
+    // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
+    if (own) return own.status === 101 ? own : secured(own);
     return secured(await page(req, env, url));
   },
 };
+
+/**
+ * The academy's new slug when `label` is an address it left in the last 90 days, else null.
+ * Cached at the edge for 5 minutes; any failure serves the page as before (never blocks it).
+ */
+async function slugMovedTo(label: string, apex: string): Promise<string | null> {
+  try {
+    const res = await fetch(slugMoveUrl(label, apex), {
+      cf: { cacheTtl: 300, cacheEverything: true },
+      signal: AbortSignal.timeout(1500),
+    } as RequestInit);
+    if (!res.ok) return null;
+    const body = (await res.json()) as { slug?: unknown };
+    return typeof body.slug === "string" ? body.slug : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The asset, with the public routes' head meta rewritten. */
 async function page(req: Request, env: Env, url: URL): Promise<Response> {

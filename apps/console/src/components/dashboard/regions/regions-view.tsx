@@ -36,13 +36,14 @@ import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { BillingRegions } from "./billing-regions";
 
 /*
  * /regions — the scope tree's optional region level (academy / organization → region →
  * branch), from the tenancy scope types. List with branch counts, create, rename, move
  * branches in and out, archive (once empty). A region is a scope node: grants, the header's
  * scope switcher and reports can target it. Each branch keeps its own commercial region
- * (currency, tax, time zone), shown read-only. Owners and admins write (`structure.edit`);
+ * (currency, tax, time zone), edited in the Billing regions panel (`billing-regions.tsx`). Owners and admins write (`structure.edit`);
  * other workspace roles read; coaches never open it.
  */
 
@@ -270,6 +271,7 @@ export function RegionsView() {
           ) : null}
         </>
       )}
+      {data ? <BillingRegions board={data} /> : null}
     </div>
   );
 }

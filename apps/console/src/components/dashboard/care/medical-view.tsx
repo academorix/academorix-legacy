@@ -1,9 +1,11 @@
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import type { MedicalProfileView, MedicalRosterRow } from "@academorix/api";
+import type { FileRef, MedicalProfileView, MedicalRosterRow } from "@academorix/api";
 import {
   medicalKeys,
   useAddInjuryEntry,
   useApi,
+  useFileDownloadUrl,
   useIncidents,
   useMedicalProfile,
   useRecordClearance,
@@ -203,7 +205,11 @@ export function MedicalView() {
         ariaLabel={t("console.care.care.medical.tableLabel")}
         columns={columns}
         csvFilename="medical-status"
-        empty={{ title: t("console.care.care.medical.noAthletes"), pictogram: "exam" }}
+        empty={{
+          title: t("console.care.care.medical.noAthletes"),
+          description: t("console.care.care.medical.noAthletesWhy"),
+          pictogram: "exam",
+        }}
         filters={[
           {
             id: "status",
@@ -285,10 +291,7 @@ function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const p = q.data;
   const [entryFor, setEntryFor] = useState<Injury | null>(null);
   const entryKinds = p
-    ? writableInjuryEntryKinds(
-        { clinical: p.canEditProfile, coachSafe: p.canManageClearances },
-        false, // shortcut: no scan / photo upload in this form yet, add when the file slot picker lands
-      )
+    ? writableInjuryEntryKinds({ clinical: p.canEditProfile, coachSafe: p.canManageClearances })
     : [];
   return (
     <ResourceDrawer
@@ -691,9 +694,32 @@ function InjuryTimeline({ entries }: { entries: MedicalProfileView["injuryEntrie
             {e.enteredOn} · {entryKindLabel(t, e.kind)}
           </span>
           {e.body ? <span> — {e.body}</span> : null}
+          {e.fileId ? (
+            <>
+              {" "}
+              <InjuryMediaLink fileId={e.fileId} />
+            </>
+          ) : null}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Opens a scan / photo through a short-lived signed URL (medical staff only, server-checked). */
+function InjuryMediaLink({ fileId }: { fileId: Id<"file"> }) {
+  const t = useT();
+  const u = useFileDownloadUrl(fileId);
+  if (!u.data) return null;
+  return (
+    <a
+      className="font-semibold text-link underline-offset-4 hover:underline"
+      href={u.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {t("console.care.care.medical.viewInjuryMedia")}
+    </a>
   );
 }
 
@@ -710,20 +736,35 @@ function InjuryEntryForm({
   const add = useAddInjuryEntry();
   const [kind, setKind] = useState<InjuryEntryKind>(kinds[0]!);
   const [body, setBody] = useState("");
+  const [file, setFile] = useState<FileRef | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [enteredOn, setEnteredOn] = useState(today());
+  const media = kind === "media";
   const id = "medical-injury-entry-form";
   return (
     <ResourceDrawer
-      primary={{ label: t("console.care.care.medical.record"), form: id, isPending: add.isPending }}
+      primary={{
+        label: t("console.care.care.medical.record"),
+        form: id,
+        isPending: add.isPending,
+        isDisabled: uploading || (media && !file),
+      }}
       subtitle={`${injury.label} · ${injury.occurredOn}`}
       title={t("console.care.care.medical.addInjuryEntry")}
     >
       <OverlayForm
         id={id}
-        isDirty={!!body}
+        isDirty={!!body || !!file}
         onSubmit={async () => {
+          if (uploading) return;
           try {
-            await add.mutateAsync({ injuryId: injury.id, kind, body, enteredOn });
+            await add.mutateAsync({
+              injuryId: injury.id,
+              kind,
+              body,
+              enteredOn,
+              fileId: media ? (file?.id ?? null) : null,
+            });
             notify.success(t("console.care.care.medical.injuryEntryRecorded"));
             onDone();
           } catch (e) {
@@ -747,7 +788,8 @@ function InjuryEntryForm({
               name: "body",
               label: t("console.care.care.medical.injuryEntryBody"),
               kind: INJURY_ENTRY_KINDS[kind].clinical ? "textarea" : "text",
-              required: true,
+              // A scan / photo may go without a caption; every other update needs words.
+              required: !media,
               description: INJURY_ENTRY_KINDS[kind].clinical
                 ? t("console.care.care.medical.injuryEntryClinicalHint")
                 : t("console.care.care.medical.injuryEntryCoachSafeHint"),
@@ -755,6 +797,17 @@ function InjuryEntryForm({
             value={body}
             onChange={(v) => setBody(String(v ?? ""))}
           />
+          {media ? (
+            <FileDropzone
+              isRequired
+              label={t("console.care.care.medical.injuryMedia")}
+              description={t("console.care.care.medical.injuryMediaHint")}
+              purpose="medical_media"
+              value={file}
+              onChange={setFile}
+              onBusyChange={setUploading}
+            />
+          ) : null}
           <Bound
             field={{
               name: "enteredOn",

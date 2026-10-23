@@ -46,6 +46,7 @@ import { activeKybProvider, activeKycProvider } from "./providers/registry";
  *
  *   POST /verification/requests            owner / admin asks a member to verify
  *   GET  /verification/badges              verified yes / no for members (display only)
+ *   GET  /verification/mine                my own checks in this academy (to consent and start)
  */
 
 export interface VerificationCaseWire {
@@ -338,6 +339,27 @@ export const badges = api(
             };
           }),
         };
+      });
+    }),
+);
+
+/**
+ * `GET /verification/mine` (17.6): the caller's own identity checks in the active academy —
+ * what an admin asked of them (staff onboarding, guardian step-up) and their part in the
+ * academy's business check — newest first, so they can consent and start each one.
+ */
+export const myCases = api(
+  { expose: true, auth: true, method: "GET", path: "/verification/mine" },
+  async (): Promise<{ items: VerificationCaseWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          VerificationCaseRow,
+          { subjectKind: "individual", subjectUserId: a.userID as never },
+          { orderBy: { createdAt: "desc" }, limit: 20 },
+        );
+        return { items: await Promise.all(rows.map((c) => wire(em, c))) };
       });
     }),
 );

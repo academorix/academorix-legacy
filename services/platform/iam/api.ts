@@ -1,4 +1,4 @@
-import { parseIsoDateTime } from "@academorix/domain";
+import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
 import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
   assertLtreePath,
@@ -137,6 +137,13 @@ export const createGrant = api(
         async () => {
           const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
           requirePermission(a, "iam.grants.manage", scope.path);
+          // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
+          // head coach. The tenant comes from AuthData, never the request.
+          if (req.role) {
+            const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+            if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
+              throw APIError.invalidArgument("This role isn't available for your type of business");
+          }
           const now = new Date();
           const draft: GrantWire = {
             id: newPublicId("grant"),

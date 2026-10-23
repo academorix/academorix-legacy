@@ -1,3 +1,4 @@
+import { withCardValues, type SportKey } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -135,7 +136,8 @@ export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
       { filters: { scope: false } },
     );
     if (!e) return;
-    e.attributes = { ...msg.values };
+    // The card owns the coded values; the academy's custom fields stay (row 2.52b).
+    e.attributes = withCardValues(e.sportKey as SportKey, e.attributes, msg.values);
     e.updatedAt = new Date();
     await em.flush();
   });

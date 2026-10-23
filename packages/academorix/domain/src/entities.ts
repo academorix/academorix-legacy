@@ -28,6 +28,14 @@ export type BusinessEntityType = "company" | "individual";
 export type BusinessEntityStatus = "active" | "archived";
 export type BusinessEntityVerification = "unverified" | "pending" | "verified" | "rejected";
 
+/** A file held by platform/files (purpose `entity_document`, owned by the entity). */
+export interface BusinessEntityDocument {
+  id: string;
+  name: string;
+  mime: string;
+  sizeBytes: number;
+}
+
 export interface BusinessEntity {
   id: BusinessEntityId;
   accountId: AccountId;
@@ -44,6 +52,8 @@ export interface BusinessEntity {
   bankAccountName?: string | null;
   /** Masked server-side; the full IBAN is write-only. */
   ibanMasked?: string | null;
+  /** Uploaded legal documents (trade licence, VAT certificate …): metadata, never bytes or a URL. */
+  documents?: readonly BusinessEntityDocument[];
   verificationStatus?: BusinessEntityVerification;
   status: BusinessEntityStatus;
   /** Scopes (organizations / branches) that invoice through this entity. */
@@ -61,6 +71,35 @@ export function missingTaxDetails(
   if (VAT_REQUIRED.has(e.country) && !e.vatNumber?.trim()) missing.push("VAT number");
   if (e.type === "company" && !e.crNumber?.trim()) missing.push("Commercial registration");
   return missing;
+}
+
+/**
+ * What still stops an entity being sent for verification (KYB): its missing tax details plus
+ * "IBAN" when no bank account is on file. Mirrors `PUT /account/entities/:id/verification`,
+ * which answers `failed_precondition` with the same list; the console only uses it to explain
+ * why the action is unavailable.
+ */
+export function verificationBlockers(
+  e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked">,
+): string[] {
+  const missing = missingTaxDetails(e);
+  if (!e.ibanMasked) missing.push("IBAN");
+  return missing;
+}
+
+/** Whether "Request verification" applies: not yet submitted (or rejected) and nothing missing. */
+export function canRequestVerification(
+  e: Pick<
+    BusinessEntity,
+    "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked" | "verificationStatus" | "status"
+  >,
+): boolean {
+  const st = e.verificationStatus ?? "unverified";
+  return (
+    e.status === "active" &&
+    (st === "unverified" || st === "rejected") &&
+    verificationBlockers(e).length === 0
+  );
 }
 
 /** Show only the last 4 characters of a tax / registration number. */

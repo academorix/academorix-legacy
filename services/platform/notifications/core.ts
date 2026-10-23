@@ -173,12 +173,12 @@ export interface DeliverResult {
 }
 
 /**
- * A sandbox academy (tenancy/sandbox.ts, row 20.28) sends outside the inbox only to its staff —
+ * A sandbox academy (tenancy/sandbox.ts, row 20.28) or one still in setup mode (not live yet) sends outside the inbox only to its staff —
  * a recipient holding a console role there. A live academy answers false without asking iam.
  */
 async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
   const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
-  if (!t?.sandbox) return false;
+  if (!t?.sandbox && !t?.setupMode) return false;
   return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
 }
 
@@ -283,6 +283,8 @@ const system = (tenantID: string) => authAs({ tenantID, name: "Notifications" })
 export interface AcademyInfo {
   name: string;
   logoUrl: string | null;
+  /** #16: the background `logoUrl` was made for (absent = light). */
+  logoOn?: "light" | "dark";
   /** Spec 043: the academy's email band / keyline (null = the Academorix frame). */
   palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
@@ -291,6 +293,10 @@ export interface AcademyInfo {
   fromName?: string | null;
   /** Spec 057 V.7: the academy's verified reply-to address (null = no Reply-To). */
   replyTo?: string | null;
+  /** Spec 057 V.18: the name push shows for members of 2+ academies (short name, else name). */
+  shortName?: string | null;
+  /** Spec 057 V.18: `branding.push.academyName`; false = never label push. */
+  pushAcademyName?: boolean;
 }
 
 const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
@@ -309,14 +315,34 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
     return {
       name: b.academy.name,
       logoUrl: b.logoUrl,
+      logoOn: b.logoOn,
       defaultLocale: b.defaultLocale,
       palette: b.palette,
       fromName: b.email.fromName,
       replyTo: b.email.replyTo,
+      shortName: b.academy.shortName ?? b.academy.name,
+      pushAcademyName: b.pushAcademyName,
     };
   } catch {
     return FALLBACK_ACADEMY;
   }
+}
+
+/** Pure (V.18): the push label, or null — only when the academy allows it and the member has 2+. */
+export function pushLabelFor(academy: AcademyInfo, multiAcademy: boolean): string | null {
+  if (!multiAcademy || academy.pushAcademyName === false) return null;
+  return academy.shortName?.trim() || null;
+}
+
+/** V.18: the academy label for one recipient's push; any failure = no label, the push still goes. */
+async function pushLabel(tenantId: string, userId: string): Promise<string | null> {
+  const academy = await academyOf(tenantId);
+  if (academy.pushAcademyName === false || !academy.shortName) return null;
+  const multi = await identity
+    .multiAcademyMembers({ userIds: [userId] }, { authData: system(tenantId) })
+    .then((r) => r.userIds.includes(userId))
+    .catch(() => false);
+  return pushLabelFor(academy, multi);
 }
 
 export interface EmailRecipient {
@@ -487,10 +513,41 @@ async function invoicePdfAttachment(
   }
 }
 
+/**
+ * The hosted pay link (`<site>/pay/<token>`, row 2.59) a `payments.payment_due` reminder carries,
+ * so a payer without the app can pay; minted by commerce only when a send is really going out.
+ * Best-effort: null (nothing payable, or commerce unreachable) keeps the app's link.
+ */
+async function reminderPayLink(
+  tenantId: string,
+  n: Pick<NotificationE, "category" | "kind" | "data" | "recipientUserId">,
+): Promise<{ url: string; expiresAt: Date } | null> {
+  if (n.category !== "payments" || n.kind !== "payment_due") return null;
+  const invoiceId = str((n.data as Record<string, unknown>).invoiceId);
+  if (!invoiceId?.startsWith("inv_")) return null;
+  try {
+    const r = await commerce.reminderPayLink(
+      { invoiceId, payerUserId: n.recipientUserId },
+      { authData: system(tenantId) },
+    );
+    return r.url && r.expiresAt ? { url: r.url, expiresAt: new Date(r.expiresAt) } : null;
+  } catch (err) {
+    warn("reminder pay link skipped", { invoiceId, err: String(err) });
+    return null;
+  }
+}
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
-  academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
+  academy: {
+    name: string;
+    logoUrl: string | null;
+    logoOn?: "light" | "dark";
+    palette?: EmailPalette | null;
+  },
   recipient: { name: string; locale: EmailLocale },
+  /** A reminder's hosted pay link (reminderPayLink); wins over the app's pay screen. */
+  hostedPayUrl: string | null = null,
 ): Promise<RenderedEmail> {
   const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
@@ -498,7 +555,12 @@ export async function emailFor(
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
   const frame = {
-    academy: { name: academy.name, logoUrl: academy.logoUrl, palette: academy.palette ?? null },
+    academy: {
+      name: academy.name,
+      logoUrl: academy.logoUrl,
+      logoOn: academy.logoOn ?? null,
+      palette: academy.palette ?? null,
+    },
     locale,
   };
   const key = `${n.category}.${n.kind}`;
@@ -513,9 +575,11 @@ export async function emailFor(
         amount: money(d),
         dueOn: day(d.dueOn, locale),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
-        payUrl: str(d.invoiceId)?.startsWith("inv_")
-          ? notificationLink(`/pay/${String(d.invoiceId)}`)
-          : url,
+        payUrl:
+          hostedPayUrl ??
+          (str(d.invoiceId)?.startsWith("inv_")
+            ? notificationLink(`/pay/${String(d.invoiceId)}`)
+            : url),
         preferencesUrl,
       });
     case "payments.payment_failed":
@@ -806,6 +870,8 @@ async function attemptOn(
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
       title: copy.title,
+      academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
+      platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
       data: {
         notificationId: n.id,
@@ -841,6 +907,7 @@ async function attemptOn(
         : n,
       academy,
       c,
+      copy.overridden ? null : ((await reminderPayLink(tenantId, n))?.url ?? null),
     );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
@@ -880,29 +947,35 @@ async function attemptOn(
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms", context), dl.id);
+    return attemptSms(em, tenantId, dl, () => messageText(em, tenantId, n, "sms", context), dl.id);
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp", context));
+    return attemptWhatsApp(em, tenantId, dl, () =>
+      messageText(em, tenantId, n, "whatsapp", context),
+    );
   return { status: "sent", providerRef: n.id };
 }
 
 /**
  * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
- * screen (row 20.21). Email keeps its full branded links. A failed shorten sends the body alone.
+ * screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row 2.59), living
+ * no longer than that link. Email keeps its full branded links. A failed shorten sends the body
+ * alone.
  */
 async function messageText(
   em: EntityManager,
+  tenantId: string,
   n: NotificationE,
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
   const { body } = await renderCopy(em, n, channel, context);
-  if (!n.deepLink) return body;
+  const pay = await reminderPayLink(tenantId, n);
+  if (!n.deepLink && !pay) return body;
   try {
     const link = await shorten(em, {
-      target: notificationLink(n.deepLink.mobile),
+      target: pay?.url ?? notificationLink(n.deepLink!.mobile),
       channel,
-      expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+      expiresAt: pay?.expiresAt ?? new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
     });
     return withShortLink(body, link);
   } catch (e) {
@@ -1224,7 +1297,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           out = { status: "bounced", error: "no email address for the recipient in this academy" };
         else {
           const mail = await renderEmail("digest", {
-            academy: { name: academy.name, logoUrl: academy.logoUrl },
+            academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
             locale: c.locale,
             recipientFirstName: c.name.split(/\s+/)[0] ?? c.name,
             dateLabel: day(now.toISOString().slice(0, 10), c.locale),

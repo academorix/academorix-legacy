@@ -4,10 +4,12 @@ import {
   customAttributeLabel,
   customAttributesFor,
   isBreakingCustomAttributeChange,
+  mergeCustomAttributeValues,
   sport,
   validateCustomAttributeDraft,
   validateCustomAttributeValue,
   validateCustomAttributeValues,
+  withCardValues,
   type CustomAttributeDef,
   type CustomAttributeDraft,
 } from "./index";
@@ -132,5 +134,43 @@ describe("values", () => {
   it("labels fall back to English", () => {
     expect(customAttributeLabel({ en: "Kit size", ar: "مقاس" }, "ar-AE")).toBe("مقاس");
     expect(customAttributeLabel({ en: "Kit size" }, "ru")).toBe("Kit size");
+  });
+});
+
+describe("custom attribute round-trip", () => {
+  const kit = def();
+  const notes = def({ key: "notes", type: "text", validation: { maxLength: 5 } });
+
+  it("writes live fields and keeps coded and archived values", () => {
+    const r = mergeCustomAttributeValues(
+      [kit, notes],
+      { pac: 80, old_field: "x", notes: "hi" },
+      { kit_size: "M", notes: "" },
+    );
+    expect(r).toEqual({ ok: true, attributes: { pac: 80, old_field: "x", kit_size: "M" } });
+  });
+
+  it("refuses an unknown key or an invalid value", () => {
+    expect(mergeCustomAttributeValues([kit], {}, { pac: 99 })).toEqual({
+      ok: false,
+      why: expect.stringMatching(/not a field/),
+    });
+    expect(mergeCustomAttributeValues([kit], {}, { kit_size: "XXL" })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("enforces required fields", () => {
+    const req = def({ validation: { options: ["S"], required: true } });
+    expect(mergeCustomAttributeValues([req], {}, {})).toMatchObject({ ok: false });
+  });
+
+  it("a card update replaces coded values and keeps custom ones", () => {
+    const coded = sport("football").attributeSet.attributes[0]!.key;
+    expect(withCardValues("football", { [coded]: 50, kit_size: "M" }, { [coded]: 70 })).toEqual({
+      [coded]: 70,
+      kit_size: "M",
+    });
+    expect(withCardValues("football", { [coded]: 50 }, {})).toEqual({});
   });
 });

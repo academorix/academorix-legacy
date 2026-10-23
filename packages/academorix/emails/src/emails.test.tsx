@@ -157,6 +157,19 @@ describe("templates", () => {
     }
   });
 
+  it("account links take the academy frame only when one is passed (spec 057 V.14)", async () => {
+    for (const name of ["verify-email", "magic-link", "reset-password"] as const) {
+      const plain = await renderEmail(name, preview(name));
+      expect(plain.html).not.toContain("Harbour Lions");
+      const framed = await renderEmail(name, {
+        ...preview(name),
+        academy: { name: "Harbour Lions", logoUrl: null },
+      });
+      expect(framed.html).toContain("Harbour Lions");
+      expect(framed.html).toContain(preview(name).url);
+    }
+  });
+
   it("emailLocale resolves ru-RU to ru", () => {
     expect(emailLocale("ru-RU")).toBe("ru");
     expect(emailLocale("ru")).toBe("ru");
@@ -275,9 +288,47 @@ describe("dark mode (Outlook recolouring)", () => {
       `[data-ogsb] .${DARK_HOOK.cta} { background-color: ${color.volt} !important`,
     );
     expect(html).toContain(`[data-ogsc] .${DARK_HOOK.cta} { color: ${color.graphite} !important`);
-    expect(html).toMatch(
+    // #13: a plain fill, so Zoho / Gmail-style recolouring rewrites fill and label together
+    // (a gradient ground kept the lime while the label turned light).
+    expect(html).not.toMatch(
       new RegExp(`class="${DARK_HOOK.cta}"[^>]*linear-gradient\\(${color.volt}`),
     );
+  });
+
+  it("academy mail: the header name keeps its fill colour and the wordmark sits on a paper chip (#13)", async () => {
+    const { html } = await renderEmail("staff-invite", preview("staff-invite"));
+    expect(html).toContain(`-webkit-text-fill-color:${color.chalk}`);
+    expect(html).toMatch(
+      new RegExp(
+        `linear-gradient\\(${color.paper}, ${color.paper}\\)[^>]*>\\s*<img[^>]*wordmark-en-light`,
+      ),
+    );
+  });
+
+  it("a light-backgrounds logo gets a white tile on the dark band, a dark-backgrounds one none (#16)", async () => {
+    const base = preview("staff-invite");
+    const onLight = await renderEmail("staff-invite", {
+      ...base,
+      academy: { name: "Elite", logoUrl: "https://x/l.png" },
+    });
+    expect(onLight.html).toMatch(
+      /src="https:\/\/x\/l.png"[^>]*linear-gradient\(#ffffff, #ffffff\)/,
+    );
+    const onDark = await renderEmail("staff-invite", {
+      ...base,
+      academy: { name: "Elite", logoUrl: "https://x/d.png", logoOn: "dark" },
+    });
+    expect(onDark.html).not.toMatch(/src="https:\/\/x\/d.png"[^>]*linear-gradient\(#ffffff/);
+  });
+
+  it("the fallback link reads as words, never the raw token URL (#14)", async () => {
+    const p = preview("staff-invite");
+    const { html, text } = await renderEmail("staff-invite", p);
+    expect(html).toContain(">Accept the invite</a>");
+    expect(html).not.toContain(`>${p.acceptUrl}<`);
+    expect(html).not.toMatch(/utm_/);
+    // The plain-text part still spells the address out.
+    expect(text).toContain(p.acceptUrl);
   });
 
   it("the overrides are static CSS (no template value reaches the style sheet)", () => {

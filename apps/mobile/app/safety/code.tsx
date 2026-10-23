@@ -12,7 +12,7 @@ import { useNow } from "@/components/coach/use-now";
 import { CODE_STATE, countdown, errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -28,7 +28,7 @@ export default function PickupCodeSheet() {
   const now = useNow(1_000);
   const c = q.data?.codes.find((x) => x.code === code);
 
-  if (!q.data) return <ListSkeleton rows={2} />;
+  if (!q.data) return <QueryPending query={q} rows={2} />;
   if (!c)
     return (
       <View className="flex-1 items-center justify-center gap-2 px-6">

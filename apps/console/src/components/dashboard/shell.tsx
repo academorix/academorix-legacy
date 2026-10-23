@@ -5,7 +5,10 @@ import {
   ArrowRightFromSquare,
   Bars,
   Bell,
+  ArrowRightArrowLeft,
   ChevronsExpandVertical,
+  CircleQuestion,
+  Keyboard,
   LayoutSideContentLeft,
   Magnifier,
   Person,
@@ -35,9 +38,11 @@ import { useTenant } from "@academorix/tenancy";
 import {
   LanguageMenu,
   notify,
+  OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
+  isTypingTarget,
   PreferencesDrawer,
   resolveSidebarOpen,
   SHORTCUTS,
@@ -52,7 +57,12 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
+import {
+  CommandCenter,
+  RouteBoundary,
+  ShortcutsSheet,
+  rememberRecent,
+} from "@/components/platform";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -60,11 +70,14 @@ import { ImpersonationBanner } from "@/components/impersonation-banner";
 
 import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";
+import { SetupBanner } from "./setup/setup-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
+import { AccountQuickSettings, AccountVersion } from "./account-quick-settings";
+import { InstallNudge } from "./install-nudge";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
@@ -391,10 +404,42 @@ function AssistantButton({ wide }: { wide: boolean }) {
   );
 }
 
-/** The account menu: account things only (spec 056 §2). Language and display choices live in
- * the header language switcher and the Preferences drawer. */
+/**
+ * The academy's brand banner at the top of the phone account sheet: its logo (or monogram)
+ * and name on the brand's soft accent, with the member's role, so the sheet says which
+ * academy this account is acting in.
+ */
+function AccountBrandBanner({ role }: { role: string | null | undefined }) {
+  const ctx = useTenantContext();
+  const { tenant } = useTenant();
+  const t = useT();
+  const academy = tenant ?? ctx.data?.tenant ?? null;
+  if (!academy) return null;
+  return (
+    <div
+      className="mb-3 flex items-center gap-3 rounded-lg bg-accent-soft px-3 py-3 text-accent-soft-foreground"
+      data-testid="account-brand-banner"
+    >
+      <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+          {academy.name}
+        </span>
+        {role ? (
+          <span className="type-small block truncate">
+            {t.dynamic(`console.shell.role.${role}`, roleLabel(role))}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
+/** The account menu (spec 056 §2, launch feedback #33): who you are, theme + language, the
+ * academy switch, help and shortcuts, sign-out and the build. A bottom sheet on phones. */
 function UserMenu({ phone }: { phone: boolean }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const { me, signOut } = useConsoleSession();
   const navigate = useNavigate();
   const t = useT();
@@ -436,6 +481,9 @@ function UserMenu({ phone }: { phone: boolean }) {
     if (key === "privacy") openPrivacyChoices();
     if (key === "install") void promptInstall();
     if (key === "push") void turnOnPush();
+    if (key === "switch") setSwitchOpen(true);
+    if (key === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+    if (key === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
     if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
   };
   const entries = [
@@ -454,6 +502,30 @@ function UserMenu({ phone }: { phone: boolean }) {
       label: t("console.shell.privacyChoices"),
       icon: <Shield aria-hidden className="size-4" />,
     },
+    ...(me.memberships.length > 1
+      ? [
+          {
+            id: "switch",
+            label: t("console.shell.switchAcademyItem"),
+            icon: <ArrowRightArrowLeft aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
+    {
+      id: "help",
+      label: t("console.shell.helpItem"),
+      icon: <CircleQuestion aria-hidden className="size-4" />,
+    },
+    // Phones rarely have a keyboard.
+    ...(phone
+      ? []
+      : [
+          {
+            id: "shortcuts",
+            label: t("console.shell.shortcutsItem"),
+            icon: <Keyboard aria-hidden className="size-4" />,
+          },
+        ]),
     ...(canInstall
       ? [
           {
@@ -487,6 +559,13 @@ function UserMenu({ phone }: { phone: boolean }) {
       icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
     },
   ];
+  const avatar = (
+    <RoleAvatar className="size-10" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
+  );
+  const role = me.consoleRole
+    ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+    : "";
+  const switcher = <WorkspaceSwitcher isOpen={switchOpen} onOpenChange={setSwitchOpen} />;
   const trigger = (
     <Button
       aria-label={t("console.shell.accountOf", { name })}
@@ -518,6 +597,10 @@ function UserMenu({ phone }: { phone: boolean }) {
           onOpenChange={setSheetOpen}
         >
           <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
+            <AccountBrandBanner role={me.consoleRole} />
+            <div className="mb-3">
+              <AccountQuickSettings />
+            </div>
             <ul className="flex flex-col gap-1">
               {entries.map((e) => (
                 <li key={e.id}>
@@ -535,33 +618,35 @@ function UserMenu({ phone }: { phone: boolean }) {
                 </li>
               ))}
             </ul>
+            <AccountVersion />
           </ResourceDrawer>
         </OverlaySheet>
+        {switcher}
       </>
     );
   return (
-    <Dropdown>
-      {trigger}
-      <Dropdown.Popover placement="bottom end">
-        <div className="px-3 pt-2 pb-1">
-          <p className="text-sm font-semibold">{name}</p>
-          <p className="text-xs text-muted">{me.user.email}</p>
-        </div>
-        <Dropdown.Menu aria-label={t("console.shell.account")} onAction={(key) => run(String(key))}>
-          <Dropdown.Section>
-            {entries
-              .filter((e) => e.id !== "sign-out" && e.id !== "operator")
-              .map((e) => (
-                <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
-                  {e.icon}
-                  <Label>{e.label}</Label>
-                </Dropdown.Item>
-              ))}
-          </Dropdown.Section>
-          {operator ? (
+    <>
+      <Dropdown>
+        {trigger}
+        <Dropdown.Popover className="min-w-72" placement="bottom end">
+          <div className="space-y-3 px-3 pt-2 pb-2">
+            <div className="flex items-center gap-3">
+              {avatar}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{name}</p>
+                <p className="truncate text-xs text-muted">{me.user.email}</p>
+                {role ? <p className="text-xs text-muted">{role}</p> : null}
+              </div>
+            </div>
+            <AccountQuickSettings />
+          </div>
+          <Dropdown.Menu
+            aria-label={t("console.shell.account")}
+            onAction={(key) => run(String(key))}
+          >
             <Dropdown.Section>
               {entries
-                .filter((e) => e.id === "operator")
+                .filter((e) => e.id !== "sign-out" && e.id !== "operator")
                 .map((e) => (
                   <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
                     {e.icon}
@@ -569,16 +654,30 @@ function UserMenu({ phone }: { phone: boolean }) {
                   </Dropdown.Item>
                 ))}
             </Dropdown.Section>
-          ) : null}
-          <Dropdown.Section>
-            <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-              {entries[entries.length - 1]!.icon}
-              <Label>{t("console.shell.signOut")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+            {operator ? (
+              <Dropdown.Section>
+                {entries
+                  .filter((e) => e.id === "operator")
+                  .map((e) => (
+                    <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                      {e.icon}
+                      <Label>{e.label}</Label>
+                    </Dropdown.Item>
+                  ))}
+              </Dropdown.Section>
+            ) : null}
+            <Dropdown.Section>
+              <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
+                {entries[entries.length - 1]!.icon}
+                <Label>{t("console.shell.signOut")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+          </Dropdown.Menu>
+          <AccountVersion />
+        </Dropdown.Popover>
+      </Dropdown>
+      {switcher}
+    </>
   );
 }
 
@@ -609,6 +708,16 @@ const NEW_ATHLETE = "/people/athletes/new";
  * the ✨ header button opens the Academorix Assistant. The nav and the palette list only
  * the areas the role may open (a coach: their teams' areas).
  */
+/** "G" then a letter (spec #61). Keep in step with the ShortcutsSheet rows. */
+const GO_TO: Record<string, string> = {
+  o: "/",
+  t: "/teams",
+  a: "/people/athletes",
+  s: "/schedule/training",
+  f: "/finance/invoices",
+  r: "/reports",
+};
+
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const canOpenRoute = useCanOpen();
@@ -721,6 +830,24 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     ...own.map(([id, run]): ShortcutBinding => ({ id, shortcut: SHORTCUTS[id], run })),
   ]);
 
+  // "G" then a letter (within 1.2 s) goes to a page; the registry has no key sequences.
+  useEffect(() => {
+    let armedAt = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.code === "KeyG") {
+        armedAt = Date.now();
+        return;
+      }
+      if (!armedAt || Date.now() - armedAt > 1200) return;
+      armedAt = 0;
+      const to = GO_TO[e.code.replace(/^Key/, "").toLowerCase()];
+      if (to) void navigate(to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
+
   return (
     <TenantLabels>
       <StoryProvider>
@@ -820,8 +947,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       className="size-11 shrink-0 sm:size-9"
                     />
                   ) : null}
-                  {/* The language switcher lives in the header (spec 056 §2); phones keep it in
-                      the Preferences sheet to leave room for the title. */}
+                  {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
+                      44px target would clip the page title, so phones carry it in the nav
+                      sheet's header, beside its close button. */}
                   {sm ? <LanguageMenu /> : null}
                   <UserMenu phone={!sm} />
                 </div>
@@ -847,13 +975,16 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             >
               <SandboxBanner />
               <PlanBanner />
+              <SetupBanner />
               <FactorBanner />
               <SampleBanner />
               <AcademyNotice />
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
                 <SuspendedGate>
-                  <FactorGate>{children}</FactorGate>
+                  <FactorGate>
+                    <RouteBoundary>{children}</RouteBoundary>
+                  </FactorGate>
                 </SuspendedGate>
               ) : (
                 <div
@@ -867,7 +998,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   data-shell-chrome={layout.chrome}
                 >
                   <SuspendedGate>
-                    <FactorGate>{children}</FactorGate>
+                    <FactorGate>
+                      <RouteBoundary>{children}</RouteBoundary>
+                    </FactorGate>
                   </SuspendedGate>
                 </div>
               )}
@@ -889,7 +1022,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       <Sheet.Heading className="type-label text-muted">
                         {t("console.shell.menu")}
                       </Sheet.Heading>
-                      <Sheet.CloseTrigger />
+                      <span className="flex items-center gap-1">
+                        {!sm ? <LanguageMenu /> : null}
+                        <Sheet.CloseTrigger />
+                      </span>
                     </Sheet.Header>
                     <Sheet.Body className="flex min-h-0 flex-1 flex-col p-0">
                       {!sm ? (
@@ -923,6 +1059,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
             <WhatsNewHost />
+            <InstallNudge />
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

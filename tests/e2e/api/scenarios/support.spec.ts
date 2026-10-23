@@ -868,7 +868,11 @@ test.describe("support session, operator and chat identity", () => {
         r,
         p,
         i.enabled === false &&
-          i.reason === "not_staff" &&
+          // A guardian may chat only with the mobile flag on and their own consent (ACA-78);
+          // the seed has neither, so chat stays off. An athlete is never in the audience.
+          (p === "guardian"
+            ? i.reason === "disabled" || i.reason === "no_consent"
+            : i.reason === "not_staff") &&
           i.attributes === null &&
           i.intercomUserJwt === null,
         `${p} is not staff: chat is off with no attributes`,

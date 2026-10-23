@@ -406,12 +406,27 @@ async function settleDependents(tx: Tx, inv: Invoice) {
   }
   if (inv.membershipId) {
     const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
-    if (m?.status === "past_due") {
+    // Dunning suspension is the one pause without `pausedAt` (a family / desk pause always sets it).
+    const suspended = m?.status === "paused" && !m.pausedAt;
+    if (m && (m.status === "past_due" || suspended)) {
       const overdue = await em.count(InvoiceRow, {
         membershipId: m.id as never,
         status: "overdue",
       });
-      if (overdue === 0) m.status = "active";
+      if (overdue === 0) {
+        m.status = "active";
+        // Spec 058 E.40: reinstated — its allowance units are usable again (they were frozen,
+        // never removed), so nothing is re-granted.
+        if (suspended)
+          await tx.audit({
+            action: "membership.reinstated",
+            scopePath: m.scopePath,
+            target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
+            changes: [{ field: "status", before: "paused", after: "active", class: "public" }],
+            reason: `Invoice ${inv.number} paid`,
+            dedupeKey: `membership.reinstated:${m.id}:${inv.id}`,
+          });
+      }
     }
   }
   // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.

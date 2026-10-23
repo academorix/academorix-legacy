@@ -17,7 +17,7 @@ import { groupedCellClass } from "@/lib/list";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
-import { queryView } from "./query-view";
+import { firstPending, queryView } from "./query-view";
 
 /**
  * Scrolling screen body that sits under a transparent native header and supports pull-to-refresh.
@@ -197,6 +197,29 @@ export function QueryState<T>({
         onAction={() => void query.refetch()}
       />
     </View>
+  );
+}
+
+/**
+ * What a screen shows before it can render (row 4.24): the skeleton while loading, and the
+ * offline / error (with retry) / not-found state when the fetch can't finish, so a failed query
+ * never leaves a skeleton up forever. With several queries it reports the first one still
+ * without data; once every query has data (the screen still waiting on local state) it keeps
+ * the skeleton. Use it instead of a bare `return <ListSkeleton />` (scripts/check-query-pending).
+ */
+export function QueryPending({
+  query,
+  rows,
+}: {
+  query: UseQueryResult<unknown> | readonly UseQueryResult<unknown>[];
+  rows?: number;
+}) {
+  const pending = firstPending(([] as UseQueryResult<unknown>[]).concat(query));
+  const skeleton = <ListSkeleton rows={rows} />;
+  return (
+    <QueryState query={pending} skeleton={skeleton}>
+      {() => skeleton}
+    </QueryState>
   );
 }
 

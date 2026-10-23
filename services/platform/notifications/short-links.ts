@@ -15,7 +15,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { envConfig } from "../../lib/env-config";
+import { envConfig, shortLinkUrl } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
@@ -31,18 +31,16 @@ import { getOrm } from "./orm";
  *   POST /notifications/short-links              marketing.manage — a link for a QR / message
  *   PUT  /notifications/short-links/:code/revoke marketing.manage — idempotent
  *
- * `go.academorix.com/<code>` reaches `GET /go/<code>` through a Cloudflare rewrite (owner set-up);
- * outside production the API host's `/go/` path is the short host.
+ * `<shortLinkOrigin>/<code>` reaches `GET /go/<code>` through a Cloudflare rewrite (owner set-up);
+ * without an origin the API host's `/go/` path is the short host. Marketing's links share the
+ * origin under `/l/<code>` (#15: one domain for every public link).
  */
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const newCode = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(62)]).join("");
 
-/** Where a code is served: `https://go.academorix.com/<code>` in production. */
-export const shortUrl = (code: string): string =>
-  envConfig().name === "production"
-    ? `https://go.academorix.com/${code}`
-    : `${envConfig().apiBaseUrl}/go/${code}`;
+/** Where a code is served: the one short-link origin (#15), `https://go.academorix.com/<code>`. */
+export const shortUrl = (code: string): string => shortLinkUrl(envConfig(), code);
 
 const allowedTarget = (url: string) => isAllowedShortTarget(url, envConfig().passkeyRpId);
 

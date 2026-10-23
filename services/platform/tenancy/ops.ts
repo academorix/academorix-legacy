@@ -1,5 +1,7 @@
 import {
   ACADEMY_PLANS,
+  isAcademyPlanId,
+  parseId,
   priceBookForCountry,
   quoteOnBook,
   quotedPeriodMinor,
@@ -9,7 +11,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import { billingProvider } from "./billing-provider";
-import { TenantRow } from "./entities";
+import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { planOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
@@ -41,19 +43,27 @@ export interface OpsSubscriptionEntry {
   /** `country_mismatch` until an operator resolves it (row 20.17). */
   reviewFlag: string | null;
   reviewNote: string | null;
+  /** The billing currency once quoted (an operator credit is in it); null before. */
+  currency: string | null;
 }
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+// Raw rows (subscriptionRow) can carry a timestamptz as a string; ORM rows carry a Date.
+const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
+const DAY_MS = 86_400_000;
 
 export const opsSubscriptions = api(
   { expose: false, method: "POST", path: "/internal/ops/tenancy/subscriptions" },
-  async (req: { limit?: number }): Promise<{ subscriptions: OpsSubscriptionEntry[] }> =>
+  async (req: {
+    limit?: number;
+    ids?: string[];
+  }): Promise<{ subscriptions: OpsSubscriptionEntry[] }> =>
     guard(async () => {
       const orm = await getOrm();
       const limit = Math.min(Math.max(req.limit ?? 500, 1), 500);
+      const where = req.ids ? { id: { $in: req.ids.slice(0, 100) as never[] } } : {};
       // shortcut: one tenant context per academy (as operator-directory); a read model once >500 academies.
       const rows = await withGlobal(orm, (em) =>
-        em.find(TenantRow, {}, { orderBy: { name: "asc" }, limit }),
+        em.find(TenantRow, where, { orderBy: { name: "asc" }, limit }),
       );
       const subscriptions: OpsSubscriptionEntry[] = [];
       for (const t of rows) {
@@ -77,6 +87,7 @@ export const opsSubscriptions = api(
           lastPaymentFailedAt: iso(extra.sub?.last_payment_failed_at),
           reviewFlag: extra.sub?.review_flag ?? null,
           reviewNote: extra.sub?.review_note ?? null,
+          currency: extra.sub?.currency ?? null,
         });
       }
       return { subscriptions };
@@ -220,5 +231,120 @@ export const opsResolveCountryReview = api(
         [to.book, to.version, to.currency],
       );
       return { priceBook: to.book, reviewFlag: null };
+    }),
+);
+
+/*
+ * Account actions from the ops console (feedback #62). The Support Service gates the operator,
+ * needs a reason and records the audit; these do the work in the academy's own tenant context.
+ *   trial   extend (or restart) the trial by `days` from the later of now and the current end;
+ *           refused once the academy pays (a live Stripe subscription owns its dates)
+ *   plan    set the plan of an academy that has no live subscription (trial / provisioned);
+ *           a paying academy changes plan through its own billing page (Stripe prorates)
+ *   credit  a customer-balance credit on the platform Stripe account, in the academy's currency
+ */
+
+/** Subscription statuses where Stripe, not tenancy, owns the plan and its dates. */
+const LIVE_BILLING = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
+export const MAX_TRIAL_EXTENSION_DAYS = 90;
+
+export const opsExtendTrial = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/trial" },
+  async (req: {
+    id: string;
+    days: number;
+  }): Promise<{ trialEndsAt: string; before: string | null }> =>
+    guard(async () => {
+      if (!Number.isInteger(req.days) || req.days < 1 || req.days > MAX_TRIAL_EXTENSION_DAYS)
+        throw APIError.invalidArgument(`days must be 1–${MAX_TRIAL_EXTENSION_DAYS}`);
+      return withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
+        const sub = await subscriptionRow(em);
+        if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
+          throw APIError.failedPrecondition("This academy pays by subscription; its trial is over");
+        const row = await em.findOne(TenantPlanRow, {});
+        if (!row) throw APIError.failedPrecondition("This academy has no plan record");
+        const now = new Date();
+        const before = row.trialEndsAt ?? null;
+        const from = Math.max(now.getTime(), before?.getTime() ?? 0);
+        row.trialEndsAt = new Date(from + req.days * DAY_MS);
+        row.status = "trialing";
+        row.trialReminderDay = null;
+        row.updatedAt = now;
+        await em.flush();
+        return { trialEndsAt: row.trialEndsAt.toISOString(), before: iso(before) };
+      });
+    }),
+);
+
+export const opsChangePlan = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/plan" },
+  async (req: { id: string; plan: string }): Promise<{ plan: string; before: string | null }> =>
+    guard(async () => {
+      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      return withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
+        const sub = await subscriptionRow(em);
+        if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
+          throw APIError.failedPrecondition(
+            "This academy pays by subscription; change the plan from its billing page",
+          );
+        const now = new Date();
+        const row = await em.findOne(TenantPlanRow, {});
+        const before = row?.plan ?? null;
+        if (row) {
+          row.plan = req.plan;
+          // A provisioned or read-only academy becomes active on the chosen plan; a trial stays a trial.
+          if (row.status !== "trialing") row.status = "active";
+          row.updatedAt = now;
+        } else
+          em.create(TenantPlanRow, {
+            tenantId: parseId("tenant", req.id),
+            plan: req.plan,
+            source: "operator",
+            status: "active",
+            trialEndsAt: null,
+            trialReminderDay: null,
+            startedAt: now,
+            updatedAt: now,
+          });
+        await em.flush();
+        return { plan: req.plan, before };
+      });
+    }),
+);
+
+export const MAX_CREDIT_MINOR = 10_000_000;
+
+export const opsApplyCredit = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/credit" },
+  async (req: {
+    id: string;
+    amountMinor: number;
+    description: string;
+    key: string;
+  }): Promise<{ amountMinor: number; currency: string; ref: string }> =>
+    guard(async () => {
+      if (
+        !Number.isInteger(req.amountMinor) ||
+        req.amountMinor < 1 ||
+        req.amountMinor > MAX_CREDIT_MINOR
+      )
+        throw APIError.invalidArgument(
+          "amountMinor must be a positive whole number of minor units",
+        );
+      const row = await withTenant(await getOrm(), { tenantID: req.id }, (em) =>
+        subscriptionRow(em),
+      );
+      if (!row?.customer_ref || !row.currency)
+        throw APIError.failedPrecondition("This academy has no billing customer yet");
+      const p = billingProvider();
+      if (!p) throw APIError.failedPrecondition("Billing is not configured in this environment");
+      const ref = await p.credit({
+        customerRef: row.customer_ref,
+        amountMinor: req.amountMinor,
+        currency: row.currency,
+        description: `Academorix credit: ${req.description}`,
+        idempotencyKey: `${req.id}:credit:${req.key}`,
+      });
+      return { amountMinor: req.amountMinor, currency: row.currency, ref };
     }),
 );

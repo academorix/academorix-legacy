@@ -230,12 +230,15 @@ const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const NumberingDrawer = named(settings, "NumberingDrawerRoute");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const PaySettings = named(() => import("@/components/dashboard/settings/pay-page"), "PayPage");
+const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), "GoLivePage");
 const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
+const MemberDefaults = named(settings, "MemberDefaultsPage");
 const SalesBilling = named(settings, "SalesBillingPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
@@ -244,6 +247,8 @@ const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const WebhooksSettings = named(settings, "WebhooksSettingsPage");
+const FormsSettings = named(settings, "FormsSettingsPage");
+const FormEditor = named(settings, "FormEditorPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -269,6 +274,7 @@ const SessionExpired = named(authStatus, "SessionExpiredPage");
 const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
+const CustomHost = named(authStatus, "CustomHostPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -369,6 +375,7 @@ const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
 );
+const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -525,6 +532,8 @@ export const routes: RouteObject[] = [
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // "Open in console" from the mobile app (public; the one-time token signs in, row 4.39).
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
+      // An academy's custom domain signing in by PKCE redirect (public; needs the session).
+      { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -591,9 +600,13 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
+              { path: "billing", element: <Navigate replace to="/settings/plan" /> },
+              { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
+              { path: "forms", element: <FormsSettings /> },
+              { path: "forms/:key", element: <FormEditor /> },
               {
                 path: "sports",
                 element: <SportsSettings />,
@@ -623,6 +636,7 @@ export const routes: RouteObject[] = [
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
+              { path: "member-defaults", element: <MemberDefaults /> },
               {
                 path: ":page",
                 element: <SpecSettings />,
@@ -630,6 +644,7 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          { path: "setup/go-live", element: page("console.setup.page.title", <GoLive />, "form") },
           {
             path: "people/athletes",
             element: page("nav.item.athletes", <Athletes />),
@@ -1109,6 +1124,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioLineup />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/event-map",
+            element: (
+              <RoutePage>
+                <StudioEventMap />
               </RoutePage>
             ),
           },

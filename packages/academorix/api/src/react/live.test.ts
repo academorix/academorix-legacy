@@ -11,6 +11,7 @@ import { financeKeys } from "./finance";
 import { frontDeskKeys } from "./front-desk";
 import { goalKeys } from "./goals";
 import { marketingKeys } from "./marketing";
+import { privateSessionKeys } from "./private-sessions";
 import { regionKeys } from "./regions";
 import { registerKeys } from "./registers";
 import { rosterKeys } from "./rosters";
@@ -60,6 +61,20 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("team", queryKeys.adminTeams)).toBe(true);
     expect(hits("team", queryKeys.team("tea_1"))).toBe(true);
     expect(hits("team", queryKeys.myTeams)).toBe(true);
+  });
+
+  it("sport, staff, transfer and private-session changes reach their screens (row 15.26)", () => {
+    expect(hits("sport", queryKeys.adminSports)).toBe(true);
+    expect(hits("sport", queryKeys.adminStructure)).toBe(true);
+    expect(hits("staff", queryKeys.adminStaff)).toBe(true);
+    expect(hits("staff", ["admin", "branch-staff", "scp_1"])).toBe(true);
+    expect(hits("staff", queryKeys.team("tea_1"))).toBe(true);
+    expect(hits("scope", ["admin", "branch-staff", "scp_1"])).toBe(true);
+    expect(hits("transfer", queryKeys.adminTransfers())).toBe(true);
+    expect(hits("transfer", queryKeys.adminAthlete("ath_1"))).toBe(true);
+    expect(hits("private_booking", privateSessionKeys.board)).toBe(true);
+    expect(hits("private_coach", privateSessionKeys.board)).toBe(true);
+    expect(hits("private_booking", queryKeys.adminStaff)).toBe(false);
   });
 
   it("never names the whole 'admin' or 'audit' roots (too broad for a notice)", () => {

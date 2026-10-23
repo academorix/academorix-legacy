@@ -16,7 +16,12 @@ export {
 } from "./command-center/registry";
 export { ShortcutsSheet } from "./command-center/shortcuts-sheet";
 export { ShortcutKbd } from "./command-center/shortcut-kbd";
-export { ariaKeyShortcuts, SHORTCUTS, type ShortcutId } from "./command-center/shortcuts";
+export {
+  ariaKeyShortcuts,
+  isTypingTarget,
+  SHORTCUTS,
+  type ShortcutId,
+} from "./command-center/shortcuts";
 export { useShortcut } from "./command-center/use-shortcut";
 export { useShortcuts, type ShortcutBinding } from "./command-center/use-shortcuts";
 export { usePageCommandGroups } from "./command-center/registry";
@@ -60,6 +65,7 @@ export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
+export { RouteBoundary } from "./route-boundary";
 export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory } from "./errors";
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";

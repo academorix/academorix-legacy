@@ -22,7 +22,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -48,7 +48,7 @@ export default function VerifyPickupScreen() {
   const [result, setResult] = useState<VerifyPickupResult | null>(null);
   const [scanning, setScanning] = useState(false);
 
-  if (!q.data) return <ListSkeleton rows={3} />;
+  if (!q.data) return <QueryPending query={q} rows={3} />;
   const waiting = q.data.roster.filter((r) => !r.declined && !r.pickedUpBy && r.stage !== null);
   const athlete = q.data.roster.find((r) => r.athleteId === athleteId) ?? null;
 

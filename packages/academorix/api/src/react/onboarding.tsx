@@ -19,6 +19,7 @@ import { isApiError, isRetryableError } from "../errors";
 import { newIdempotencyKey } from "../idempotency";
 import type { Answers, JourneyRunView, OnboardingDraft, OnboardingSummary } from "../onboarding";
 import { useApi } from "./api-context";
+import { signupKeys } from "./signup";
 
 /*
  * Onboarding hooks (spec 045). `useJourney` runs one journey with a dual-written, resumable
@@ -509,6 +510,28 @@ export const useStartConnectOnboarding = () => {
   return useMutation({
     mutationFn: (input: { returnUrl: string; refreshUrl: string; country?: string | null }) =>
       api.startConnectOnboarding({ ...input, idempotencyKey: newIdempotencyKey() }),
+  });
+};
+
+/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to. */
+export const useStartConnectOAuth = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { redirectUri: string }) => api.startConnectOAuth(input),
+  });
+};
+
+/** Finish the OAuth round trip with the `code` + `state` Stripe returned. */
+export const useCompleteConnectOAuth = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { code: string; state: string }) =>
+      api.completeConnectOAuth({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      void qc.invalidateQueries({ queryKey: signupKeys.readiness });
+    },
   });
 };
 

@@ -183,6 +183,7 @@ export const AUDIT_ROUTES: readonly string[] = [
   "/settings/security",
   "/settings/audit",
   "/settings/privacy",
+  "/settings/member-defaults",
   "/settings/integrations",
   "/settings/integrations/footbar",
   "/settings/seasons",

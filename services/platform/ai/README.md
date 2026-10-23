@@ -12,8 +12,10 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
-per academy → this month's limit (the plan's AI credits from `aiCreditAllowance`, lowered by the
-admin's monthly cap; Enterprise / no plan record = the cap only) → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
+per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
+then purchased top-up packs from `tenancy.aiTopUpBalance` — an answered call past the allowance
+spends one via `tenancy.consumeAiTopUp`; the admin's monthly cap stops earlier and top-ups never
+lift it; Enterprise / no plan record = the cap only) → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
 one `ai_usage` row + one `ai.generated` audit record with counts only.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
@@ -25,9 +27,13 @@ message, `unavailable` when the provider fails.
 
 - `BedrockApiKey` (default provider), `AnthropicApiKey` — `encore secret set --type <env> <Name>`.
 - `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs), `BEDROCK_BASE_URL` (Claude in
-  Amazon Bedrock: the Messages API at `bedrock-mantle.eu-west-1.api.aws`, in-region) and the model
-  ids (`anthropic.claude-sonnet-5-5` / `claude-sonnet-5-5`). Not secret. The Bedrock API key is sent
-  as `x-api-key`; it needs `bedrock-mantle:CreateInference` (or `bedrock:CallWithBearerToken`).
+  Amazon Bedrock: the Anthropic Messages API at `bedrock-runtime.eu-west-1.amazonaws.com/anthropic`)
+  and the model ids (`eu.anthropic.claude-sonnet-5-5` / `claude-sonnet-5-5`). Not secret. Sonnet 5.5
+  is not on `bedrock-mantle` in any EU Region and has no in-Region option in eu-west-1, so it runs
+  on the EU geo profile (requests stay in EU Regions) — see the
+  [model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html).
+  The Bedrock API key is sent as `x-api-key`; it needs `bedrock:InvokeModel` on the `eu.` inference
+  profile and its EU destination models, plus `bedrock:CallWithBearerToken`.
 - A provider failure is logged with its HTTP status and error message (never the prompt) and the
   caller gets `unavailable`.
 - Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.

@@ -3,18 +3,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _resetTopicsCache,
   helpFor,
+  helpPersonasOf,
+  type HelpPersona,
   type HelpTopic,
   loadTopics,
   matchTopics,
   TOPICS_TTL_MS,
 } from "./help-topics";
 
-const topic = (slug: string, routes: string[], order: number | null = null): HelpTopic => ({
+const topic = (
+  slug: string,
+  routes: string[],
+  order: number | null = null,
+  personas: HelpPersona[] = [],
+): HelpTopic => ({
   slug,
   title: slug,
+  summary: null,
   order,
   href: null,
   routes,
+  personas,
 });
 
 describe("help topics (row 12.38)", () => {
@@ -36,17 +45,64 @@ describe("help topics (row 12.38)", () => {
     expect(matchTopics(topics, "/nowhere")).toEqual([]);
   });
 
+  it("skips topics ticked only for other personas; untagged topics are for everyone", () => {
+    const topics = [
+      topic("console-only", ["/schedule"], 1, ["owner", "staff"]),
+      topic("family-only", ["/schedule"], 2, ["family"]),
+      topic("everyone", ["/schedule"], 3),
+    ];
+    const slugs = (p?: Set<HelpPersona>) => matchTopics(topics, "/schedule", p).map((t) => t.slug);
+    expect(slugs(new Set(["family"]))).toEqual(["family-only", "everyone"]);
+    expect(slugs(new Set(["staff"]))).toEqual(["console-only", "everyone"]);
+    expect(slugs(new Set())).toEqual(["everyone"]);
+    expect(slugs()).toEqual(["console-only", "family-only", "everyone"]);
+    // A longer prefix held only by another persona's topic doesn't hide the shorter match.
+    const nested = [topic("deep", ["/schedule/today"], 1, ["coach"]), topic("top", ["/schedule"])];
+    const shown = matchTopics(nested, "/schedule/today", new Set(["family"]));
+    expect(shown.map((t) => t.slug)).toEqual(["top"]);
+  });
+
+  it("maps grant roles to help personas", () => {
+    const of = (...roles: (string | null)[]) =>
+      [...helpPersonasOf(roles.map((role) => ({ role })))].sort();
+    expect(of("owner")).toEqual(["owner", "staff"]);
+    expect(of("admin", null)).toEqual(["owner", "staff"]);
+    expect(of("guardian")).toEqual(["family"]);
+    expect(of("athlete")).toEqual(["athlete"]);
+    expect(of("head_coach", "guardian")).toEqual(["coach", "family"]);
+    expect(of("front_desk")).toEqual(["staff"]);
+    expect(of()).toEqual([]);
+  });
+
   it("caches per locale for the TTL and keeps the last good copy when the CDN fails", async () => {
     const ok = vi.fn(async () =>
       Response.json({
         result: [
-          { slug: "a", title: "A", order: 1, href: "javascript:x", routes: ["/x"] },
+          {
+            slug: "a",
+            title: "A",
+            summary: "  One line.  ",
+            order: 1,
+            href: "javascript:x",
+            routes: ["/x"],
+            personas: ["family", "nobody"],
+          },
           { title: "no slug" },
         ],
       }),
     );
     const first = await loadTopics("en", 0, ok);
-    expect(first).toEqual([{ slug: "a", title: "A", order: 1, href: null, routes: ["/x"] }]);
+    expect(first).toEqual([
+      {
+        slug: "a",
+        title: "A",
+        summary: "One line.",
+        order: 1,
+        href: null,
+        routes: ["/x"],
+        personas: ["family"],
+      },
+    ]);
     expect(String((ok.mock.calls[0] as unknown[])[0])).toContain("%24lang=%22en%22");
     await loadTopics("en", TOPICS_TTL_MS - 1, ok);
     expect(ok).toHaveBeenCalledTimes(1);

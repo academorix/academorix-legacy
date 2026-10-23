@@ -546,7 +546,9 @@ function ZatcaPreviewCard() {
           value={orderId}
           onChange={(v) => setOrderId(typeof v === "string" && v ? v : null)}
         />
-        {preview.isError ? <ErrorNote error={preview.error} /> : null}
+        {preview.isError ? (
+          <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
+        ) : null}
         {orderId && !preview.data && !preview.isError ? (
           <RowsSkeleton
             label={t("console.commerce.settings.invoicing.preview.building")}

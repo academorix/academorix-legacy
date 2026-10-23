@@ -20,7 +20,7 @@ import {
   Receipt,
   Smartphone,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, SearchField } from "@heroui/react";
+import { Button, Card, Chip, SearchField, Tabs } from "@heroui/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -121,7 +121,10 @@ export function ConnectorsPage() {
         </SearchField.Group>
       </SearchField>
       {shown.length === 0 ? (
-        <EmptyState title={t("console.settings.connectors.noMatch")} />
+        <EmptyState
+          title={t("console.settings.connectors.noMatch")}
+          why={t("console.settings.connectors.noMatchWhy")}
+        />
       ) : (
         <ul
           className="grid gap-3 sm:grid-cols-2"
@@ -132,21 +135,34 @@ export function ConnectorsPage() {
             return (
               <li key={c.id}>
                 <Card className="h-full p-0">
-                  <button
-                    aria-label={t("console.settings.connectors.open", { name: c.name })}
-                    className="flex h-full w-full flex-col gap-2 rounded-[inherit] p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    type="button"
-                    onClick={() => void navigate(`/settings/integrations/${c.id}`)}
-                  >
-                    <span className="flex w-full items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 font-semibold">
-                        <Icon aria-hidden className="size-4 text-muted" />
-                        {c.name}
+                  {c.soon ? (
+                    <div className="flex h-full w-full flex-col gap-2 p-4 opacity-70">
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 font-semibold">
+                          <Icon aria-hidden className="size-4 text-muted" />
+                          {c.name}
+                        </span>
+                        <StatusChip status={statuses[c.id]} />
                       </span>
-                      <StatusChip status={statuses[c.id]} />
-                    </span>
-                    <span className="type-small line-clamp-2 text-muted">{t(c.description)}</span>
-                  </button>
+                      <span className="type-small line-clamp-2 text-muted">{t(c.description)}</span>
+                    </div>
+                  ) : (
+                    <button
+                      aria-label={t("console.settings.connectors.open", { name: c.name })}
+                      className="flex h-full w-full flex-col gap-2 rounded-[inherit] p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      type="button"
+                      onClick={() => void navigate(`/settings/integrations/${c.id}`)}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 font-semibold">
+                          <Icon aria-hidden className="size-4 text-muted" />
+                          {c.name}
+                        </span>
+                        <StatusChip status={statuses[c.id]} />
+                      </span>
+                      <span className="type-small line-clamp-2 text-muted">{t(c.description)}</span>
+                    </button>
+                  )}
                 </Card>
               </li>
             );
@@ -192,7 +208,10 @@ export function ConnectorDetailPage() {
     return (
       <SettingsPage title={t("console.settings.connectors.title")}>
         {back}
-        <EmptyState title={t("console.settings.connectors.notFound")} />
+        <EmptyState
+          title={t("console.settings.connectors.notFound")}
+          why={t("console.settings.connectors.notFoundWhy")}
+        />
       </SettingsPage>
     );
 
@@ -219,35 +238,89 @@ export function ConnectorDetailPage() {
       title={c.name}
     >
       {back}
-      <SettingsCard
-        action={<StatusChip status={status} />}
-        title={t("console.settings.connectors.whatItDoes")}
-      >
-        <div className="flex gap-3">
-          <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-          <ul className="type-small list-disc space-y-1 ps-4">
-            {c.capabilities.map((key) => (
-              <li key={key}>{t(key)}</li>
+      <Tabs defaultSelectedKey="overview">
+        <Tabs.ListContainer>
+          <Tabs.List aria-label={c.name}>
+            {(["overview", "settings", "activity", "danger"] as const).map((id) => (
+              <Tabs.Tab key={id} id={id}>
+                {t(`console.settings.connectors.tab.${id}`)}
+                <Tabs.Indicator />
+              </Tabs.Tab>
             ))}
-          </ul>
-        </div>
-        {c.soon ? (
-          <p className="type-small mt-3 text-muted">{t("console.settings.connectors.soonNote")}</p>
-        ) : null}
-      </SettingsCard>
-      {c.access ? (
-        <SettingsCard
-          helper={t("console.settings.connectors.accessHelper")}
-          title={t("console.settings.connectors.access")}
-        >
-          <ul className="type-small list-disc space-y-1 ps-4">
-            {c.access.map((key) => (
-              <li key={key}>{t(key)}</li>
-            ))}
-          </ul>
-        </SettingsCard>
-      ) : null}
-      {c.auditTarget ? <ConnectorActivity connector={c} /> : null}
+          </Tabs.List>
+        </Tabs.ListContainer>
+        <Tabs.Panel className="space-y-5 pt-4" id="overview">
+          <SettingsCard
+            action={<StatusChip status={status} />}
+            title={t("console.settings.connectors.whatItDoes")}
+          >
+            <div className="flex gap-3">
+              <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+              <ul className="type-small list-disc space-y-1 ps-4">
+                {c.capabilities.map((key) => (
+                  <li key={key}>{t(key)}</li>
+                ))}
+              </ul>
+            </div>
+            {c.soon ? (
+              <p className="type-small mt-3 text-muted">
+                {t("console.settings.connectors.soonNote")}
+              </p>
+            ) : null}
+          </SettingsCard>
+          {c.access ? (
+            <SettingsCard
+              helper={t("console.settings.connectors.accessHelper")}
+              title={t("console.settings.connectors.access")}
+            >
+              <ul className="type-small list-disc space-y-1 ps-4">
+                {c.access.map((key) => (
+                  <li key={key}>{t(key)}</li>
+                ))}
+              </ul>
+            </SettingsCard>
+          ) : null}
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-5 pt-4" id="settings">
+          <SettingsCard
+            helper={t("console.settings.connectors.settingsHelper")}
+            title={t("console.settings.connectors.tab.settings")}
+          >
+            {c.configHref ? (
+              <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
+                {t("console.settings.connectors.openSettings", { name: c.name })}
+              </Button>
+            ) : (
+              <p className="type-small text-muted">{t("console.settings.connectors.soonNote")}</p>
+            )}
+          </SettingsCard>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-5 pt-4" id="activity">
+          {c.auditTarget ? (
+            <ConnectorActivity connector={c} />
+          ) : (
+            <EmptyState
+              className="py-6"
+              title={t("console.finance.audit.history.empty")}
+              why={t("console.settings.connectors.activityEmptyWhy")}
+            />
+          )}
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-5 pt-4" id="danger">
+          <SettingsCard
+            helper={t("console.settings.connectors.dangerHelper", { name: c.name })}
+            title={t("console.settings.connectors.tab.danger")}
+          >
+            {c.configHref && !c.soon ? (
+              <Button size="sm" variant="danger-soft" onPress={() => void navigate(c.configHref!)}>
+                {t("console.settings.connectors.openSettings", { name: c.name })}
+              </Button>
+            ) : (
+              <p className="type-small text-muted">{t("console.settings.connectors.soonNote")}</p>
+            )}
+          </SettingsCard>
+        </Tabs.Panel>
+      </Tabs>
     </SettingsPage>
   );
 }
@@ -269,7 +342,13 @@ function ConnectorActivity({ connector: c }: { connector: Connector }) {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       );
   else if (q.data.items.length === 0)
-    body = <p className="type-small text-muted">{t("console.finance.audit.history.empty")}</p>;
+    body = (
+      <EmptyState
+        className="py-6"
+        title={t("console.finance.audit.history.empty")}
+        why={t("console.settings.connectors.activityEmptyWhy")}
+      />
+    );
   else
     body = (
       <>

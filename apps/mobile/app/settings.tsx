@@ -1,4 +1,4 @@
-import { useMySecurity } from "@academorix/api/react";
+import { useMyReferral, useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -268,6 +268,7 @@ export default function Settings() {
           <UserSettings groups={personaGroups} />
           {/* Row 4.40: register this device as the academy's shared desk (server decides). */}
           {staff ? <SharedDeskSettings /> : null}
+          {persona === "family" ? <InviteFriendRow /> : null}
           {me?.consoleRole ? (
             <ListGroup className="rounded-md">
               <NavRow
@@ -381,6 +382,23 @@ function SettingsBlock({ title, children }: { title: string; children: ReactNode
       <Heading className="px-1 text-xl">{title}</Heading>
       {children}
     </View>
+  );
+}
+
+/** Row 15.25: only while the academy runs its referral programme (the server says). */
+function InviteFriendRow() {
+  const { t } = useI18n();
+  if (!useMyReferral().data?.enabled) return null;
+  return (
+    <ListGroup className="rounded-md">
+      <NavRow
+        testID="settings.inviteFriend"
+        label={t("mobile.referral.row")}
+        description={t("mobile.referral.rowHint")}
+        hint={t("mobile.referral.rowHint")}
+        href="/invite-friend"
+      />
+    </ListGroup>
   );
 }
 

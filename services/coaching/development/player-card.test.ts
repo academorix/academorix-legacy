@@ -51,7 +51,8 @@ describe("player card extras", () => {
     expect(x.hideNumbersUnderAge).toBe(10);
     expect(x.photoConsent).toBe(true);
     expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
-    expect(x.can).toEqual({ awardSpecial: true, setPhoto: true });
+    expect(x.avatarFileId).toBeNull();
+    expect(x.can).toEqual({ awardSpecial: true, setPhoto: true, makeAvatar: true });
   });
 
   it("special cards: the athlete's coaches award them; families can't", async () => {

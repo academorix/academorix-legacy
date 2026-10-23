@@ -229,6 +229,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/branches",
     impl: (c) => (i) => wire(c.enc.tenancy.upsertBranch(w(i))),
   },
+  applyOnboardingStructure: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/onboarding/structure",
+    impl: (c) => (i) => wire(c.enc.tenancy.applyOnboardingStructure(w(i))),
+  },
 
   // --- regions (the scope level) -------------------------------------------------------------
   adminRegions: {
@@ -269,6 +274,24 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
       const { regionId, ...rest } = i;
       return wire(c.enc.tenancy.updateRegion(regionId, rest));
     },
+  },
+  saveBillingRegion: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing-regions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveBillingRegion({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.id ? { id: i.id } : {}),
+          name: i.name,
+          currency: i.currency,
+          locale: i.locale,
+          timezone: i.timezone,
+          taxBps: i.taxBps,
+          countries: [...i.countries],
+          ...(i.branchIds ? { branchIds: [...i.branchIds] } : {}),
+        }),
+      ),
   },
   archiveRegion: {
     service: "tenancy",

@@ -319,6 +319,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
       "/settings/branding",
       "/settings/domains",
       "/settings/privacy",
+      "/settings/member-defaults",
+      "/settings/forms",
       "/settings/integrations",
       "/settings/seasons",
       "/settings/payments",

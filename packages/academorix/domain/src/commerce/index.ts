@@ -15,6 +15,7 @@ export * from "./notifications";
 export * from "./memberships";
 export * from "./opening-balances";
 export * from "./plan-recommendations";
+export * from "./forecast";
 export * from "./price-book";
 export * from "./entitlements";
 export * from "./booking-policy";

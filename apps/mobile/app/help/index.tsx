@@ -70,6 +70,7 @@ export default function Help() {
                 key={a.id}
                 icon={BookOpen}
                 title={a.title}
+                description={a.summary ?? undefined}
                 external
                 onPress={() => open(a.url)}
               />

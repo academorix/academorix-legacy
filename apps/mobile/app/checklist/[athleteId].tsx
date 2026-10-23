@@ -18,7 +18,7 @@ import { Check, Circle } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
+import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -63,7 +63,12 @@ export default function FamilyChecklistScreen() {
       <Stack.Screen options={{ title: t("mobile.family.checklist.title") }} />
       <QueryState query={consents}>
         {(c) => {
-          if (!ready || !medical.data || !docs.data) return <ListSkeleton />;
+          if (!ready || !medical.data || !docs.data)
+            return (
+              <QueryPending
+                query={guardian ? [family, medical, docs, pickup] : [family, medical, docs]}
+              />
+            );
           const first = c.athleteName.split(" ")[0] ?? c.athleteName;
           const items = familyChecklist({
             audience: guardian ? "guardian" : "athlete_self",

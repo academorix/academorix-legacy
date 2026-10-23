@@ -6,6 +6,7 @@ import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
+import { fakeScan } from "./fake-scan";
 import { fileQuarantined } from "./events";
 import { getOrm } from "./orm";
 import { signV4 } from "./s3";
@@ -17,6 +18,8 @@ import {
   localVerdict,
   NOT_CONFIGURED,
   onFileUploaded,
+  recheckScan,
+  scanProvider,
   scanTarget,
   sweepScans,
   type ScanStore,
@@ -190,7 +193,7 @@ describe("virus scan", () => {
   it("GuardDuty: the upload is copied to scan-staging and stays scanning until the tag lands", async () => {
     const g = fakeStaging();
     const f = await inFlight();
-    await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), g.provider);
+    await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), g.provider, []);
     expect(await statusOf(f.id)).toBe("scanning");
     expect(g.objects.has(keyOf(f.id))).toBe(true);
     expect(await g.provider.scan(keyOf(f.id))).toBeNull(); // submitted, no tag yet
@@ -205,7 +208,7 @@ describe("virus scan", () => {
   it("GuardDuty: THREATS_FOUND ⇒ infected, UNSUPPORTED ⇒ unscannable, FAILED ⇒ resubmitted", async () => {
     const g = fakeStaging();
     const [a, b, c] = [await inFlight(), await inFlight(), await inFlight()];
-    for (const x of [a, b, c]) await onFileUploaded(uploadedMsg(x.id, x.sizeBytes), g.provider);
+    for (const x of [a, b, c]) await onFileUploaded(uploadedMsg(x.id, x.sizeBytes), g.provider, []);
     g.tag(keyOf(a.id), "THREATS_FOUND");
     g.tag(keyOf(b.id), "UNSUPPORTED");
     g.tag(keyOf(c.id), "FAILED");
@@ -227,13 +230,58 @@ describe("virus scan", () => {
     expect(await statusOf(a.id)).toBe("infected");
   });
 
+  it("recheck: a verdict that lands after submission settles the file without the sweep", async () => {
+    const av = fakeScan();
+    try {
+      const f = await inFlight();
+      av.failNext("pending");
+      av.failNext("pending");
+      const provider = scanProvider();
+      await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), provider, []);
+      expect(await statusOf(f.id)).toBe("scanning");
+      // Third look answers clean (unscripted); two pending looks first, never clean without a verdict.
+      expect(await recheckScan(w.tenantId, f.id, provider, [0, 0, 0])).toBe("clean");
+      expect(await statusOf(f.id)).toBe("clean");
+      expect(await queueRow(f.id)).toBeNull();
+    } finally {
+      av.restore();
+    }
+  });
+
+  it("recheck: still pending after every delay leaves the file scanning and queued", async () => {
+    const av = fakeScan();
+    try {
+      const f = await inFlight();
+      for (let i = 0; i < 3; i++) av.failNext("pending");
+      const provider = scanProvider();
+      expect(await recheckScan(w.tenantId, f.id, provider, [0, 0])).toBeNull();
+      expect(await statusOf(f.id)).toBe("scanning");
+      expect(await queueRow(f.id)).not.toBeNull();
+    } finally {
+      av.restore();
+    }
+  });
+
+  it("recheck: a provider error stops quietly (the sweep retries)", async () => {
+    const av = fakeScan();
+    try {
+      const f = await inFlight();
+      av.failNext("error");
+      const provider = scanProvider();
+      expect(await recheckScan(w.tenantId, f.id, provider, [0, 0])).toBeNull();
+      expect(await statusOf(f.id)).toBe("scanning");
+    } finally {
+      av.restore();
+    }
+  });
+
   it("GuardDuty unconfigured: no scan, no clean; the file waits and the overdue alert fires", async () => {
     expect(scanTarget("test")).toBeNull();
     expect(scanTarget("production")).toBeNull(); // no secrets in tests
     const off = guardDutyProvider(() => null);
     await expect(off.scan("x/y")).rejects.toThrow(NOT_CONFIGURED);
     const f = await inFlight();
-    await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), off);
+    await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), off, []);
     expect(await statusOf(f.id)).toBe("scanning");
     const r = await sweepScans(off, new Date(Date.now() + 20 * 60_000));
     expect(r.overdue).toBeGreaterThanOrEqual(1);

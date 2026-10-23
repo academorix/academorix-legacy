@@ -196,7 +196,26 @@ type PushInput = {
   title: string;
   body: string;
   data: Record<string, string | number | boolean | null>;
+  /** Spec 057 V.18: the academy (short) name, only for a member of 2+ academies; null = none. */
+  academyLabel?: string | null;
+  /** Token → device platform ("ios" | "android" | "web"); needed only with `academyLabel`. */
+  platforms?: Record<string, string>;
 };
+
+/**
+ * Spec 057 V.18: iOS shows the academy in the subtitle; Android and the browser get the title
+ * prefixed "<Short name> · ". No label = the title as written.
+ */
+export function brandPush(
+  title: string,
+  label: string | null | undefined,
+  platform: string | undefined,
+): { title: string; subtitle?: string } {
+  const name = label?.trim();
+  if (!name) return { title };
+  if (platform === "ios") return { title, subtitle: name };
+  return { title: `${name} · ${title}` };
+}
 type PushOutcome = SendOutcome & { deadTokens: string[] };
 
 /** Push to every device of a recipient: Expo tokens via Expo, browser subscriptions via Web Push. */
@@ -230,7 +249,11 @@ export function mergePushOutcomes(outs: PushOutcome[]): PushOutcome {
 async function sendBrowserPush(input: PushInput): Promise<PushOutcome> {
   const key = readAppSecret(webPushVapidPrivateKey);
   if (!key) return { status: "skipped", error: "web push not configured", deadTokens: [] };
-  const payload = { title: input.title, body: input.body, data: input.data };
+  const payload = {
+    title: brandPush(input.title, input.academyLabel, "web").title,
+    body: input.body,
+    data: input.data,
+  };
   const dead: string[] = [];
   let sent = 0;
   let lastError = "webpush:invalid_subscription";
@@ -268,7 +291,7 @@ async function sendExpoPush(input: PushInput): Promise<PushOutcome> {
       body: JSON.stringify(
         input.tokens.map((to) => ({
           to,
-          title: input.title,
+          ...brandPush(input.title, input.academyLabel, input.platforms?.[to]),
           body: input.body,
           data: input.data,
           sound: "default",

@@ -19,5 +19,5 @@
 | Clinical notes                                               | `clinical_notes`         | **special** | medical staff only; restrictive RLS                                 |
 | Injuries (coach-safe label), clearances (+ clinic reference) | `injuries`, `clearances` | **special** | references hidden from status-level viewers; clearances append-only |
 | Clearance cron marks (clearance id, step, time) | `clearance_reminders` | none (ids only) | tenant-owned, RLS ENABLE + FORCE; the reminder intents carry ids and the date, never an outcome, restriction or child's name |
-| Injury timeline: diagnosis, treatment, scan / photo file refs | `injury_entries`         | **special** | medical staff only; restrictive RLS                                 |
+| Injury timeline: diagnosis, treatment, scan / photo file refs | `injury_entries`         | **special** | medical staff only; restrictive RLS; the scan is the medic's own `medical_media` upload, attached to the entry and downloadable with `medical.profile.read` only |
 | Injury timeline: restrictions, recovery updates              | `injury_entries`         | **special** | coach-safe words; whoever sees the injury history                   |

@@ -28,6 +28,13 @@ describe("applyJobPatch", () => {
     expect(applyJobPatch(running, { status: "failed" }).error).toBe("failed");
   });
 
+  it("carries the step: set, kept when not reported, bounded", () => {
+    expect(applyJobPatch(running, { step: "athletes" }).step).toBe("athletes");
+    expect(applyJobPatch({ ...running, step: "athletes" }, { done: 3 }).step).toBe("athletes");
+    expect(applyJobPatch(running, { step: "x".repeat(99) }).step).toHaveLength(40);
+    expect(applyJobPatch(running, { done: 3 }).step).toBeNull();
+  });
+
   it("an indeterminate job can learn its total", () => {
     expect(applyJobPatch({ ...running, total: null }, { total: 4, done: 9 }).done).toBe(4);
   });

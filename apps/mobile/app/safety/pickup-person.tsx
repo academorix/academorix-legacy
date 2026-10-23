@@ -20,7 +20,7 @@ import { NativeDateField } from "@/components/shared/native-date-field";
 import { PhotoField } from "@/components/shared/photo-field";
 import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
@@ -91,7 +91,7 @@ export default function PickupPersonSheet() {
     setLoaded(true);
   }, [existing, loaded, form]);
 
-  if (!q.data || !loaded) return <ListSkeleton rows={4} />;
+  if (!q.data || !loaded) return <QueryPending query={q} rows={4} />;
 
   // Live after the first save attempt, exactly as before the port.
   const problem = pickupPersonForm.validate(values, ctx)[FORM_ERROR] ?? null;

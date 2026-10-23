@@ -20,7 +20,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -54,7 +54,7 @@ export default function RequestReturn() {
     if (!lineId && returnable[0]) setLineId(returnable[0].id);
   }, [lineId, returnable]);
 
-  if (!o) return <ListSkeleton rows={3} />;
+  if (!o) return <QueryPending query={q} rows={3} />;
   const line = returnable.find((l) => l.id === lineId) ?? null;
 
   const problem = !line

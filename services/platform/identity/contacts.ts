@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { activeMembershipsOf } from "./membership-store";
 import { getOrm } from "./orm";
 
 /*
@@ -44,5 +45,26 @@ export const contacts = api(
           locale: r.locale,
         })),
       };
+    }),
+);
+
+/**
+ * Internal (spec 057 V.18): which of these users belong to two or more academies, so their push
+ * names the academy. Only active members of the CALLER's academy can be answered; the answer is
+ * yes / no per user, never the count or which other academies.
+ */
+export const multiAcademyMembers = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/identity/multi-academy" },
+  async (req: { userIds: string[] }): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const out: string[] = [];
+      for (const id of [...new Set(req.userIds)].slice(0, 100)) {
+        fromPublicId("user", id);
+        const rows = await activeMembershipsOf(id);
+        if (rows.length >= 2 && rows.some((m) => (m.tenantId as string) === a.tenantID))
+          out.push(id);
+      }
+      return { userIds: out };
     }),
 );

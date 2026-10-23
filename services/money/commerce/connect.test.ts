@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
-import { payFeeBps } from "./api-connect";
+import { authAs, grant, idem } from "../../lib/testing";
+import { kybGate, payFeeBps } from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -37,6 +37,15 @@ async function accountRef(w: World): Promise<string> {
   return rows[0]!.account_ref;
 }
 
+describe("KYB before Academorix Pay (row 17.6)", () => {
+  it("refuses only a new account while the flag is on and the business is unverified", () => {
+    expect(kybGate({ required: true, hasAccount: false, verified: false })).toMatch(/business/);
+    expect(kybGate({ required: true, hasAccount: false, verified: true })).toBeNull();
+    expect(kybGate({ required: true, hasAccount: true, verified: false })).toBeNull();
+    expect(kybGate({ required: false, hasAccount: false, verified: false })).toBeNull();
+  });
+});
+
 describe("Stripe Connect onboarding", () => {
   it("starts not connected; onboarding creates one account and a fresh hosted link", async () => {
     expect(await commerce.connectStatus({ authData: A.finance })).toMatchObject({
@@ -67,6 +76,28 @@ describe("Stripe Connect onboarding", () => {
     await expect(commerce.connectStatus({ authData: A.family })).rejects.toMatchObject({
       code: "permission_denied",
     });
+  });
+
+  it("refuses onboarding inside a sandbox academy: it never takes real money (row 20.28)", async () => {
+    const live = await makeWorld("cns");
+    const sbx = await tenancy.createSandbox({ idempotencyKey: idem() }, { authData: live.owner });
+    const sandboxOwner = authAs({ tenantID: sbx.tenantId, grants: [grant("owner", "sbx")] });
+    await expect(
+      commerce.startConnectOnboarding(
+        { idempotencyKey: idem(), ...urls },
+        { authData: sandboxOwner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await commerce.connectStatus({ authData: sandboxOwner })).toMatchObject({
+      connected: false,
+      state: "not_started",
+    });
+    // The live academy still connects as usual.
+    const ok = await commerce.startConnectOnboarding(
+      { idempotencyKey: idem(), ...urls },
+      { authData: live.owner },
+    );
+    expect(ok.status.connected).toBe(true);
   });
 
   it("a signed account.updated moves the flags; a replay is a no-op", async () => {
@@ -367,5 +398,76 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
     }
     await set("starter", "trialing"); // a trial runs on Pro
     expect(await payFeeBps(C.tenantId)).toBe(100);
+  });
+});
+
+describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
+  let O: World;
+  let P: World;
+  beforeAll(async () => {
+    O = await makeWorld("cno");
+    P = await makeWorld("cnp");
+  });
+
+  const stateOf = (url: string): string => {
+    const state = new URL(url).searchParams.get("state");
+    expect(state).toBeTruthy();
+    return state!;
+  };
+
+  it("links the existing account through a state bound to the academy, once", async () => {
+    const link = await commerce.startConnectOAuth(
+      { redirectUri: "https://app.academorix.test/settings/pay" },
+      { authData: O.owner },
+    );
+    const u = new URL(link.url);
+    expect(u.origin + u.pathname).toBe("https://connect.stripe.com/oauth/authorize");
+    expect(u.searchParams.get("scope")).toBe("read_write");
+    const state = stateOf(link.url);
+
+    // Another academy can't complete this academy's round trip.
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code: "ac_code", state },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    const linked = await commerce.completeConnectOAuth(
+      { idempotencyKey: idem(), code: "ac_code", state },
+      { authData: O.owner },
+    );
+    expect(linked).toMatchObject({ connected: true, state: "onboarding" });
+    expect(linked.accountRef).toMatch(/^acct_…/);
+    expect(await commerce.connectStatus({ authData: P.finance })).toMatchObject({
+      connected: false,
+    });
+
+    // The state is single-use.
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code: "ac_code", state },
+        { authData: O.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // An academy with an account can't start a second link.
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: O.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("needs finance.manage and an https redirect", async () => {
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: P.family },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      commerce.startConnectOAuth({ redirectUri: "http://evil.example/x" }, { authData: P.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });

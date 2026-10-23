@@ -46,6 +46,7 @@ describe("revenueSummary", () => {
         sub({ planStatus: "trialing", billingStatus: null, trialEndsAt: "2026-10-20T00:00:00Z" }),
         sub({ planStatus: "trialing", billingStatus: null, trialEndsAt: "2026-11-30T00:00:00Z" }),
         sub({ planStatus: "read_only", billingStatus: null }),
+        sub({ planStatus: "read_only", billingStatus: "canceled" }),
       ],
       now,
     );
@@ -54,13 +55,14 @@ describe("revenueSummary", () => {
     expect(s.arrMinor).toBe(pro * 24);
     expect(s).toMatchObject({
       currency: "AED",
-      customers: 5,
+      customers: 6,
       paying: 2,
       pastDue: 1,
       cancelling: 1,
       trialing: 2,
       trialsEndingSoon: 1,
-      readOnly: 1,
+      readOnly: 2,
+      churned: 1,
     });
   });
 });

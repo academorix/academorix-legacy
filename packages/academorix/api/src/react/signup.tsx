@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
+import type { EndpointSpec } from "../endpoint-registry";
+import { useEndpointMutation } from "./endpoint-hooks";
+
 import {
   signupClaimExpired,
   signupStatusPollInterval,
@@ -23,6 +26,7 @@ export const signupKeys = {
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
   plan: ["academyPlan"] as const,
+  readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
 };
 
@@ -123,6 +127,31 @@ export const useAcademyPlan = (enabled = true) => {
   return useQuery({ queryKey: signupKeys.plan, queryFn: () => api.academyPlan(), enabled });
 };
 
+/** Go-live readiness: setup steps with state, reason and deep link, computed by the server. */
+export const useReadiness = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.readiness,
+    queryFn: () => api.readiness(),
+    enabled,
+    staleTime: 15_000,
+  });
+};
+
+/** Leave setup mode. Every query is refetched: families start receiving things. */
+export const useGoLive = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input?: { idempotencyKey?: string }) =>
+      api.goLive({ idempotencyKey: input?.idempotencyKey ?? newIdempotencyKey() }),
+    onSuccess: (view) => {
+      qc.setQueryData(signupKeys.readiness, view);
+      void qc.invalidateQueries();
+    },
+  });
+};
+
 /**
  * Choose Starter / Pro / Business. Works while the academy is read-only; on success every query
  * is refetched, since writes (and anything that showed the read-only state) open up again.
@@ -180,6 +209,22 @@ export const useSubscribeAcademyPlan = () => {
     },
   });
 };
+
+const buyAiTopUp: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "create",
+  method: "POST",
+  invalidates: [signupKeys.billing[0]],
+};
+
+/**
+ * Buy an AI top-up pack: the answer carries the Stripe Checkout link to open. The billing view
+ * is refetched (credits granted at once by the local fake show up).
+ */
+export const useBuyAiTopUp = () =>
+  useEndpointMutation(buyAiTopUp, (api, input: Parameters<typeof api.buyAiTopUp>[0]) =>
+    api.buyAiTopUp(input),
+  );
 
 /** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */
 export const useAcademyBillingPortal = () => {

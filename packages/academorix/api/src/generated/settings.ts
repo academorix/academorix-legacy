@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "r5b1tk";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1gpwb0j";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -168,6 +168,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
   | "support.helpCentre.url"
@@ -347,6 +348,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
   "support.helpCentre.url": string;
@@ -6475,6 +6477,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "support.chat.consent": {
+    "key": "support.chat.consent",
+    "module": "support",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chat.consent",
+    "description": "setting.support.chat.consent.description",
+    "keywords": [
+      "intercom",
+      "chat",
+      "consent",
+      "mobile"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "support.chat.enabled": {
     "key": "support.chat.enabled",
     "module": "support",
@@ -7706,7 +7743,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "support.chat.enabled",
           "support.chat.mobile",
           "support.intercom.appId",
-          "support.intercom.region"
+          "support.intercom.region",
+          "support.chat.consent"
         ]
       },
       {
@@ -8097,6 +8135,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.support.chat.consent",
+  "setting.support.chat.consent.description",
   "setting.support.chat.enabled",
   "setting.support.chat.enabled.description",
   "setting.support.chat.mobile",

@@ -50,7 +50,7 @@ systems, English strings inside shared primitives) and a handful of **platform c
 | Academy | ✅ | Canonical routes. Organisations and branches are split across `/structure` and `/settings/organization`. |
 | People | ✅ | One People 360 frame shared by athlete, guardian, staff and coach (§20–24). Activity as a capability (§25). Documents as a capability (§19). |
 | Teams, Enrollment, Schedule, Attendance | ✅ | Reusable import. (Check-in & credentials page landed, #413.) |
-| Coach Studio | ✅ (focused mode) | Audited below (§70–77): Layers tab, operation-batch history, animated export. |
+| Coach Studio | ✅ (focused mode) | Audited below (§70–77): only animated export is left. |
 | Development | ✅ | Assessments and "Progress & skill cards" route targets. Drills & curriculum outside the Studio. |
 | Health & Safeguarding | ✅ | Ratios & pickup page under the domain (today it's `/settings/safeguarding`). |
 | Competition, Finance, Commerce, Front Desk | ✅ | Wallet split, customer vs merchant (§47). Academrix Pay (§48). |
@@ -75,12 +75,31 @@ Code read: `apps/console/src/components/studio/*`, `packages/academorix/domain/s
 | 76 | Export PDF · PNG · SVG; modes Normal · Focus · Presentation | ✅ | `export.ts`, `share-menu.tsx`, `studio-modes.ts` | MP4 / GIF (plan: future) not built. |
 | 77 | AI on the structured model: Proposal → Preview → Apply / Reject | ✅ | `ai-proposal.ts` (typed ops, ≤ 40, validated against the board), `studio-ai.tsx` | Apply lands as an ordinary undo step (see §71). |
 
-**Rows to add** (proposed for REMAINING-TASKS; the owner files them):
+**Rows to add** (re-checked 2026-10-23 for row 15.40): items 1–3 below have since landed, so only
+item 4 is filed (REMAINING-TASKS 15.60).
 
-1. Studio Layers tab: list `content.layers`, toggle visible / locked, move the selection between layers (§70). P2.
-2. Studio context panel tabs for Formation and Board, replacing the popover and in-editor settings card (§70). P3.
-3. Wire `StudioDocument` into the board editor: record each edit as an `OperationBatch` (actor, `user` / `ai`), so history, replay and AI attribution work (§71, §77). P2.
-4. Animated export (MP4 / GIF) of a stepped drill (§76, plan says future). P3.
+1. ~~Studio Layers tab (§70)~~: done, `LayersPanel` in `inspector.tsx`, the board editor's Layers tab.
+2. ~~Formation and Board tabs (§70)~~: done, the board editor's panel tabs (Properties · Formation · Layers · Board).
+3. ~~`StudioDocument` / `OperationBatch` in the editor (§71, §77)~~: done, `board-operations.ts` (row 12.11), batches saved through `useRecordStudioBoardBatches`.
+4. Animated export (MP4 / GIF) of a stepped drill (§76, plan says future). P3 → 15.60.
+
+## Mobile parity for the domains of phases 2–5 (task 6.5, reviewed 2026-10-23)
+
+Method: every `@academorix/api/react` hook the console uses but `apps/mobile` doesn't, read per
+domain and sorted into "a phone persona needs it" (a gap, filed as a row) or "desk work, console
+only" (no row). Personas: family, athlete, coach, staff (spec 054 staff mode), front desk.
+
+| Domain | On mobile today | Console only, by design | Gap → row |
+| --- | --- | --- | --- |
+| Teams, Enrollment | team page, family enrollment, register, offers | team create / import, enrol / end enrollment, enrollment stats | — |
+| Schedule, Attendance | event page, offline attendance register (`attendance/[eventId]`), RSVP | register analytics, rejecting marks, trial board | Coach trial-session attendance (`useTrialSessions`, `useRecordTrialAttendance`) → 15.58 |
+| Check-in & credentials | desk check-in, gate scan, shared desk | credential board, issuing credentials | Visitor check-in / out and lost / revoked credentials at the desk (`useCheckInVisitor`, `useCheckOutVisitor`, `useAccessCredentials`, `useReportAccessCredentialLost`, `useRevokeAccessCredential`) → 15.59 |
+| Coach Studio | board (live), plan, lineup | drill and formation library editing, AI proposals, fork | — |
+| Development | athlete performance, awards, goals, player card, Footbar | pathway board, assessment history | Coach records test results pitch-side (`useTestSessions`, `useRecordTestResults`) → 15.57 |
+| Health & Safeguarding | medical card / profile, clearance, incidents, pickup, roll-call, consents, access log, concerns | medical roster, medical profile edit by staff, RTP clearance record | — (RTP sign-off stays with medical staff on the console) |
+| Competition | fixtures, fixture result entry and cancel, league table | create / archive competitions, entries, history | — |
+| Finance, Commerce, Front Desk | invoices, pay, split pay, wallet, orders, returns, refunds request, payment methods | invoice issue / void / remind, refund decisions, wallet adjust, desk payments, ZATCA, Connect onboarding | — |
+| Communication, Marketing | messages, announcements, notifications, contact preferences | campaigns, channel tests, SMS credentials | — |
 
 ## Housekeeping done with this audit
 

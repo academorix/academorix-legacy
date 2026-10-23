@@ -372,6 +372,8 @@ export interface ConnectStatus {
   /** Stripe requirement keys still due (e.g. `external_account`). */
   currentlyDue: readonly string[];
   state: "not_started" | "onboarding" | "restricted" | "active";
+  /** Capabilities paused or at risk (submitted but not enabled, or details due again). */
+  paused: boolean;
   updatedAt: Iso | null;
 }
 
@@ -577,6 +579,22 @@ export interface MembershipRecommendation {
     savingMinor: number;
     reasons: readonly PlanRecommendationReason[];
   } | null;
+}
+
+/** Spec 058 E.43 — the academy's credit burn forecast (counts only; allowance lots left out). */
+export interface CreditForecast {
+  /** Credit units available now. */
+  available: number;
+  /** Net units consumed per rolling week, oldest first (the last is the 7 days to now). */
+  weeklyConsumed: readonly number[];
+  /** Expected units consumed next week. */
+  weeklyBurn: number;
+  /** Weeks until the available units run out at that pace; null when nothing is being used. */
+  weeksOfCover: number | null;
+  /** Units expected to expire unused. */
+  expectedExpiredUnits: number;
+  /** Weeks of history the forecast stands on. */
+  basedOn: number;
 }
 
 export interface ZatcaProfile {
@@ -795,6 +813,12 @@ export interface CommerceApi {
   startConnectOnboarding(
     input: Idempotent & { returnUrl: string; refreshUrl: string; country?: string | null },
   ): Promise<{ url: string; expiresAt: Iso; status: ConnectStatus }>;
+  /**
+   * "I already have a Stripe account": a one-time Stripe Connect OAuth URL (Standard). Stripe
+   * redirects to `redirectUri` with `code` + `state`; hand both to `completeConnectOAuth`.
+   */
+  startConnectOAuth(input: { redirectUri: string }): Promise<{ url: string }>;
+  completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
   connectBalance(): Promise<{ balances: readonly MerchantBalance[]; feeBps: number }>;
@@ -946,6 +970,8 @@ export interface CommerceApi {
 
   /** Spec 058 E.44: a cheaper plan or pack for how the child attends (payer or finance staff). */
   membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
+  /** Spec 058 E.43: credit burn and expected breakage (entitlements.view). */
+  creditForecast(): Promise<CreditForecast>;
 
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;

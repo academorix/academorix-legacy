@@ -23,6 +23,11 @@ export const supportKeys = {
   operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
   operatorPayments: ["support", "operator", "payments"] as const,
   operatorGrants: ["support", "operator", "grants"] as const,
+  operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
+  operatorLeads: ["support", "operator", "leads"] as const,
+  operatorFlags: ["support", "operator", "flags"] as const,
+  operatorAnnouncement: ["support", "operator", "announcement"] as const,
+  operatorHealth: ["support", "operator", "health"] as const,
 };
 
 /** The Operator Flag and the Acting-For Marker (the Impersonation Banner reads this). */
@@ -226,7 +231,163 @@ export const useSetAcademySuspended = () => {
       const input = { ...i, idempotencyKey: newIdempotencyKey() };
       return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+    onSuccess: (_r, i) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.id) }),
+      ]),
+  });
+};
+
+/** One academy's ops page (feedback #62). */
+export const useOperatorTenant = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorTenant(id ?? ""),
+    queryFn: () => api.operatorTenant(id!),
+    enabled: !!id,
+    staleTime: 0,
+  });
+};
+
+export const useOperatorLeads = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorLeads,
+    queryFn: () => api.operatorLeads(),
+    staleTime: 60_000,
+  });
+};
+
+export const useOperatorFlags = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorFlags,
+    queryFn: () => api.operatorFlags(),
+    staleTime: 0,
+  });
+};
+
+export const useOperatorAnnouncement = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorAnnouncement,
+    queryFn: () => api.operatorAnnouncement(),
+    staleTime: 0,
+  });
+};
+
+export const useOperatorHealth = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorHealth,
+    queryFn: () => api.operatorHealth(),
+    staleTime: 0,
+    refetchInterval: 60_000,
+  });
+};
+
+/**
+ * Every operator action on one academy (trial, plan, credit, owner email, access request,
+ * flag, note): a fresh idempotency key per intent, then the academy page and lists refetch.
+ */
+export type OperatorTenantAction =
+  | { kind: "trial"; id: string; reason: string; days: number }
+  | { kind: "plan"; id: string; reason: string; plan: string }
+  | { kind: "credit"; id: string; reason: string; amountMinor: number }
+  | { kind: "ownerEmail"; id: string; reason: string; userId: string }
+  | { kind: "accessRequest"; id: string; reason: string }
+  | {
+      kind: "flag";
+      id: string;
+      reason: string;
+      key: string;
+      value: boolean | number | string | null;
+    }
+  | { kind: "note"; id: string; body: string };
+
+export const useOperatorTenantAction = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: OperatorTenantAction): Promise<unknown> => {
+      const idempotencyKey = newIdempotencyKey();
+      switch (a.kind) {
+        case "trial":
+          return api.extendAcademyTrial({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            days: a.days,
+          });
+        case "plan":
+          return api.changeAcademyPlan({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            plan: a.plan,
+          });
+        case "credit":
+          return api.applyAcademyCredit({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            amountMinor: a.amountMinor,
+          });
+        case "ownerEmail":
+          return api.resendOwnerEmail({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            userId: a.userId,
+          });
+        case "accessRequest":
+          return api.requestSupportAccess({ idempotencyKey, id: a.id, reason: a.reason });
+        case "flag":
+          return api.setAcademyFlag({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            key: a.key,
+            value: a.value,
+          });
+        case "note":
+          return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });
+      }
+    },
+    onSuccess: (_r, a) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(a.id) }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorSubscriptions }),
+      ]),
+  });
+};
+
+export const useSetGlobalFlag = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: { key: string; value: boolean | number | string | null; reason: string }) =>
+      api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorFlags }),
+  });
+};
+
+export const useSetAnnouncement = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: {
+      state: "operational" | "maintenance";
+      message: string | null;
+      until: string | null;
+    }) => api.setAnnouncement({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorAnnouncement }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorHealth }),
+      ]),
   });
 };
 

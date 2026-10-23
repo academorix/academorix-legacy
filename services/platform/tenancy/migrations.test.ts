@@ -21,6 +21,7 @@ describe("tenancy migrations", () => {
       "tenant_plans",
       "custom_domains",
       "tenant_subscriptions",
+      "ai_credit_top_ups",
       "staff_assignments",
       "staff_transfers",
       "academy_rollups",

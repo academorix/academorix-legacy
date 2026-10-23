@@ -238,7 +238,9 @@ describe("ocr", () => {
         ocr.retryJob({ idempotencyKey: idem(), id: j.id }, { authData: A }),
       ).rejects.toMatchObject({ code: "failed_precondition" });
     } finally {
-      publish.mockRestore();
+      // Keep the suite-wide mock (beforeAll): restoring it would let the real subscription
+      // run later tests' jobs without a provider and fail them.
+      publish.mockClear();
     }
   });
 

@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 
 import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { settings as settingsSvc, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import { caller } from "../../lib/authz";
@@ -22,7 +22,43 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
  * Off (enabled: false, with a reason) when `support.chat.enabled` is off for the academy, the
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never
  * chats as the member), the app id is not configured, or the secret is not set.
+ *
+ * Guardians (the mobile app, spec 046 criterion 6.10) get the Messenger only while the operator
+ * flag `support.chat.mobile` is on AND they recorded their own consent (`support.chat.consent`,
+ * user scope, read here from the Settings Service: the app's copy is never trusted). Their role
+ * attribute is `guardian`; the attributes stay the same allow-list.
  */
+
+const GUARDIAN_ROLES = new Set(["guardian", "parent_guardian"]);
+const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
+
+/** Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. */
+export function chatAudience(input: {
+  consoleRole: string | null;
+  grantRoles: readonly (string | null)[];
+  chatEnabled: boolean;
+  chatMobile: boolean;
+  guardianConsent: boolean;
+}): { role: string } | { off: "not_staff" | "disabled" | "no_consent" } {
+  if (input.consoleRole)
+    return input.chatEnabled ? { role: input.consoleRole } : { off: "disabled" };
+  if (!input.grantRoles.some(isGuardianRole)) return { off: "not_staff" };
+  if (!input.chatMobile) return { off: "disabled" };
+  return input.guardianConsent ? { role: "guardian" } : { off: "no_consent" };
+}
+
+/** The caller's own `support.chat.consent` (false when unreadable: no consent, no chat). */
+async function guardianConsent(): Promise<boolean> {
+  try {
+    const r = await settingsSvc.userValuesInternal({ keys: ["support.chat.consent"] });
+    return r.entries[0]?.value === true;
+  } catch (e) {
+    warn("support: chat consent unavailable", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
 
 /** The Intercom Attributes allow-list (criterion 6.9). The console's sentinel test uses it too. */
 export const INTERCOM_ATTRIBUTE_KEYS = [
@@ -76,9 +112,21 @@ export const intercomIdentity = api(
       });
       if (a.actingFor) return off("support_session");
       if (!a.tenantID) return off("no_academy");
-      const role = consoleRoleOf(a);
-      if (!role) return off("not_staff");
-      if (!settings.chatEnabled) return off("disabled");
+      const consoleRole = consoleRoleOf(a);
+      const grantRoles = a.grants.map((g) => g.role);
+      const audience = chatAudience({
+        consoleRole,
+        grantRoles,
+        chatEnabled: settings.chatEnabled,
+        chatMobile: settings.chatMobile,
+        // Only a non-staff guardian with the flag on costs the extra read.
+        guardianConsent:
+          !consoleRole && settings.chatMobile && grantRoles.some(isGuardianRole)
+            ? await guardianConsent()
+            : false,
+      });
+      if ("off" in audience) return off(audience.off);
+      const role = audience.role;
       if (!settings.intercomAppId) return off("not_configured");
       const secret = intercomSecret();
       if (!secret) return off("not_configured");

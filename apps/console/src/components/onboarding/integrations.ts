@@ -59,9 +59,6 @@ export function useSaveAcademyTheme() {
   };
 }
 
-/** The brand colour also stays on the academy profile (switchers, emails read it there). */
-export const BRANDING_SETTINGS_KEY = "tenant:profile";
-
 // Spec 044's enrolment screens live on `/me/security` (passkeys, two-step verification, backup
 // codes); the security step opens them and reads the status from `useMySecurity()`
 // (`GET /identity/me/security`).

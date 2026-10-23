@@ -283,6 +283,9 @@ export const useSetSportEnabled = () => useWrite("setSportEnabled", STRUCTURE_RO
 export const useSetSportTerminology = () =>
   useWrite("setSportTerminology", () => ["admin", "tenant", "events", "event"]);
 export const useUpsertBranch = () => useWrite("upsertBranch", STRUCTURE_ROOTS);
+/** One call for the onboarding Structure step; teams and the structure refresh once, at the end. */
+export const useApplyOnboardingStructure = () =>
+  useWrite("applyOnboardingStructure", () => ["admin", "myTeams", "team"]);
 
 // --- athletes (M2) ---------------------------------------------------------------------
 /** Cursor-paginated console list; keeps the previous page on screen while the next loads. */
@@ -389,6 +392,8 @@ export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS)
 export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
 export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
 export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
+export const useSetEnrollmentCustomAttributes = () =>
+  useWrite("setEnrollmentCustomAttributes", ATHLETE_ROOTS);
 export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
 export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
 export const useDecideTransfer = () => useWrite("decideTransfer", ATHLETE_ROOTS);
@@ -419,6 +424,7 @@ export * from "./gate-credentials";
 export * from "./verification";
 export * from "./wallet-passes";
 export * from "./webhooks";
+export * from "./forms";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";

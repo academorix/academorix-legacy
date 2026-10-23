@@ -18,7 +18,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -42,7 +42,7 @@ export default function FootbarConnectSheet() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!status.data) return <ListSkeleton rows={3} />;
+  if (!status.data) return <QueryPending query={status} rows={3} />;
   const v = status.data;
   const first = v.athleteName.split(" ")[0] ?? v.athleteName;
   const busy = connect.isPending || confirm.isPending;

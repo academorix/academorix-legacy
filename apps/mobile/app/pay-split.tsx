@@ -26,7 +26,7 @@ import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-t
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { Callout } from "@/components/safety/callout";
@@ -82,7 +82,7 @@ export default function PaySplit() {
 
   if (!target)
     return <Text className="p-6 font-body text-muted">{t("mobile.pay.split.nothing")}</Text>;
-  if (!qd || walletMinor === null) return <ListSkeleton rows={3} />;
+  if (!qd || walletMinor === null) return <QueryPending query={quote} rows={3} />;
 
   const currency = qd.amountDue.currency;
   const max = qd.maxFromWallet.amountMinor;

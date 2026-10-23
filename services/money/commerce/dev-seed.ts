@@ -91,6 +91,18 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
   });
   await product("pack", "session_pack", "Private sessions · 5-pack", 75_000, { sessions: 5 });
   await product("event", "event", "Autumn tournament entry", 15_000);
+  // A rate the ECB doesn't publish (row 2.48): finance enters KWD → the reporting currency.
+  await step("fx rate", () =>
+    commerce.setFxRate(
+      {
+        idempotencyKey: key(tenantId, "fx-kwd"),
+        from: "KWD",
+        rate: 11.95,
+        rateDate: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+      },
+      as,
+    ),
+  );
   await step("discount", () =>
     commerce.upsertDiscount(
       {

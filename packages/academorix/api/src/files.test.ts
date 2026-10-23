@@ -223,6 +223,25 @@ describe("pollFileStatusVia (the engine of useFileUpload.pollStatus)", () => {
     expect(await pollFileStatusVia(api, "file_1", { delaysMs: [0, 0, 0, 0] })).toBe("clean");
     expect(calls).toBe(3);
   });
+  it("keeps checking through a network blip", async () => {
+    let calls = 0;
+    const api = {
+      downloadUrl: async () => {
+        if (++calls === 1) throw new TypeError("Failed to fetch");
+        if (calls === 2) throw new ApiError("unavailable", "try again");
+        return { url: "u", expiresAt: "e", file: stored({ status: "clean" }) };
+      },
+    };
+    expect(await pollFileStatusVia(api, "file_1", { delaysMs: [0, 0, 0] })).toBe("clean");
+  });
+  it("still fails on a real answer such as not_found", async () => {
+    const api = {
+      downloadUrl: async () => {
+        throw new ApiError("not_found", "file not found");
+      },
+    };
+    await expect(pollFileStatusVia(api, "file_1", { delaysMs: [0] })).rejects.toThrow("not found");
+  });
   it("gives up as scanning after the last delay", async () => {
     expect(await pollFileStatusVia({ downloadUrl: scanning }, "file_1", { delaysMs: [0, 0] })).toBe(
       "scanning",

@@ -2,6 +2,7 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
+  type AiTopUpPackId,
   type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
@@ -104,6 +105,44 @@ export interface CreateAcademyInput {
   slug: string;
 }
 
+export type ReadinessStepState = "not_started" | "in_progress" | "done" | "blocked";
+export type ReadinessStepId =
+  | "companyInfo"
+  | "profile"
+  | "plan"
+  | "team"
+  | "coach"
+  | "athletes"
+  | "families"
+  | "payments"
+  | "payouts"
+  | "sampleData"
+  | "domain";
+
+export interface ReadinessStep {
+  id: ReadinessStepId;
+  state: ReadinessStepState;
+  required: boolean;
+  /** The figure the hint shows (invites pending, details needed, sample records left). */
+  count: number | null;
+  /** English fallback when the step isn't done; the console localises by `id` + `state`. */
+  reason: string | null;
+  /** Console path where the step is finished. */
+  link: string;
+}
+
+/** Server-computed go-live readiness (`GET /tenancy/readiness`). */
+export interface ReadinessView {
+  /** False while the academy is in setup mode (nothing reaches families yet). */
+  live: boolean;
+  liveAt: string | null;
+  steps: readonly ReadinessStep[];
+  doneCount: number;
+  total: number;
+  canGoLive: boolean;
+  blockedReason: string | null;
+}
+
 export interface AcademyPlanView {
   /**
    * null for an academy provisioned by us (sales / demo) with no plan record: no limits. During
@@ -179,6 +218,31 @@ export interface AcademyBillingView {
   subscription: AcademySubscription | null;
   /** Newest first; only for `settings.billing.manage`. */
   invoices: readonly AcademyBillingInvoice[];
+  /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
+  aiTopUps: AiTopUpsView;
+}
+
+/** A top-up pack on sale in the academy's billing currency. */
+export interface AiTopUpPackOffer {
+  id: AiTopUpPackId;
+  credits: number;
+  price: Money;
+}
+
+export interface AiTopUpsView {
+  /** Purchased AI credits not yet spent and not expired (used after the plan's allowance). */
+  remaining: number;
+  /** When the next unspent credits expire; null with none left. */
+  nextExpiresAt: string | null;
+  packs: readonly AiTopUpPackOffer[];
+}
+
+export interface BuyAiTopUpResult {
+  /** Open this Stripe Checkout page to pay; the credits arrive once Stripe confirms. */
+  checkoutUrl: string;
+  /** True when the credits were granted already (local fake provider). */
+  granted: boolean;
+  aiTopUps: AiTopUpsView;
 }
 
 export interface SubscribeAcademyPlanResult {
@@ -242,6 +306,10 @@ export interface SignupApi {
   createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
   /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and usage. */
   academyPlan(): Promise<AcademyPlanView>;
+  /** `GET /tenancy/readiness` — setup steps (state, reason, deep link) and whether Go live is allowed. */
+  readiness(): Promise<ReadinessView>;
+  /** `POST /tenancy/go-live` — leave setup mode; refused with the reason while required steps are open. */
+  goLive(input: { idempotencyKey: string }): Promise<ReadinessView>;
   /**
    * `POST /tenancy/plan/choose` — choose Starter, Pro or Business (`settings.billing.manage`).
    * Makes the plan active at once and lifts read-only; Enterprise answers
@@ -267,6 +335,16 @@ export interface SignupApi {
   }): Promise<SubscribeAcademyPlanResult>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
+  /**
+   * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout in the
+   * academy's billing currency). `settings.billing.manage` and a paid plan.
+   */
+  buyAiTopUp(input: {
+    idempotencyKey: string;
+    pack: AiTopUpPackId;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<BuyAiTopUpResult>;
 }
 
 /** A write refused because the academy is read-only (trial ended, no plan chosen yet). */

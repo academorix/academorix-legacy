@@ -1,11 +1,12 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF, callsByCapability, monthlyLimit } from "./api";
+import { AI_CAP_REACHED, AI_OFF, callsByCapability, creditSource } from "./api";
 import { FAKE_PREFIX } from "./engine";
+import { getOrm } from "./orm";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,
@@ -127,18 +128,63 @@ describe("callsByCapability", () => {
   });
 });
 
-describe("monthlyLimit (row 20.32)", () => {
-  it("is the plan's credits, lowered by the admin cap", () => {
-    expect(monthlyLimit("starter", null)).toBe(100);
-    expect(monthlyLimit("starter", 40)).toBe(40);
-    expect(monthlyLimit("starter", 500)).toBe(100);
+describe("creditSource (row 20.32)", () => {
+  it("spends the plan's credits first, then purchased top-ups", () => {
+    expect(creditSource("starter", null, 99)).toBe("plan");
+    expect(creditSource("starter", null, 100)).toBe("top_up");
+    expect(creditSource("pro", null, 500)).toBe("top_up");
   });
-  it("Enterprise is unlimited unless the admin caps it", () => {
-    expect(monthlyLimit("enterprise", null)).toBeNull();
-    expect(monthlyLimit("enterprise", 10)).toBe(10);
+  it("the admin cap stops earlier and top-ups never lift it", () => {
+    expect(creditSource("starter", 40, 40)).toBe("stop");
+    expect(creditSource("starter", 500, 100)).toBe("top_up");
+    expect(creditSource("starter", 500, 500)).toBe("stop");
   });
-  it("no plan record never limits beyond the admin cap", () => {
-    expect(monthlyLimit(null, null)).toBeNull();
-    expect(monthlyLimit(null, 0)).toBe(0);
+  it("Enterprise and no plan record are unlimited unless the admin caps them", () => {
+    expect(creditSource("enterprise", null, 1_000_000)).toBe("plan");
+    expect(creditSource("enterprise", 10, 10)).toBe("stop");
+    expect(creditSource(null, null, 5_000)).toBe("plan");
+    expect(creditSource(null, 0, 0)).toBe("stop");
+  });
+});
+
+describe("AI credits gate (row 20.32)", () => {
+  const urls = {
+    successUrl: "https://app.academorix.test/settings/billing?done=1",
+    cancelUrl: "https://app.academorix.test/settings/billing?done=0",
+  };
+
+  it("Starter with no admin cap stops at 100, then spends a purchased top-up", async () => {
+    const S = await academy("aist");
+    await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, { authData: S.owner });
+    await set(S.owner);
+    // 100 answered calls this month (fake-engine rows, written directly to keep the test fast).
+    await withTenant(await getOrm(), { tenantID: S.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO ai_usage (id, tenant_id, user_id, capability, provider, model, input_tokens,
+                               output_tokens, redactions, context_records, outcome, created_at)
+         SELECT gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid,
+                gen_random_uuid(), 'coach.brief', 'fake', 'fake', 0, 0, 0, 0, 'ok', now()
+           FROM generate_series(1, 100)`,
+      ),
+    );
+    await expect(gen(S.coach)).rejects.toMatchObject({
+      code: "resource_exhausted",
+      message: AI_CAP_REACHED,
+    });
+
+    await tenancy.subscribeAcademyPlan(
+      { idempotencyKey: idem(), plan: "starter", interval: "month", ...urls },
+      { authData: S.owner },
+    );
+    await tenancy.buyAiTopUp(
+      { idempotencyKey: idem(), pack: "ai_100", ...urls },
+      { authData: S.owner },
+    );
+    await expect(gen(S.coach)).resolves.toMatchObject({ aiGenerated: true });
+    expect((await tenancy.aiTopUpBalance({ authData: S.owner })).remaining).toBe(99);
+
+    // The admin's own cap still stops it, top-ups or not.
+    await set(S.owner, { monthlyCap: 101 });
+    await expect(gen(S.coach)).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 });

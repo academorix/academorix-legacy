@@ -34,9 +34,9 @@ import { overrideMode } from "./override";
  * switching it off on a stored override resets to the inherited value.
  */
 
-type Translate = (key: string, fallback?: string) => string;
+export type Translate = (key: string, fallback?: string) => string;
 
-function display(meta: SettingFormMeta, value: unknown, tr: Translate): string {
+export function display(meta: SettingFormMeta, value: unknown, tr: Translate): string {
   if (value === null || value === undefined || value === "") return tr("settings.fw.value.none");
   if (typeof value === "boolean")
     return tr(value ? "settings.fw.value.on" : "settings.fw.value.off");

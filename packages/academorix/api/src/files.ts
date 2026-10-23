@@ -46,6 +46,8 @@ export const UPLOAD_PURPOSES = [
   "brand_logo",
   "activity_attachment",
   "staff_document",
+  "entity_document",
+  "medical_media",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -364,7 +366,7 @@ export async function fileStatusVia(
  * then the file stays `scanning` in the UI — it can still be attached; it opens once clean.
  */
 export const SCAN_POLL_DELAYS_MS: readonly number[] = [
-  1000, 2000, 3000, 5000, 8000, 12000, 20000, 30000, 40000,
+  2000, 3000, 5000, 5000, 8000, 12000, 20000, 30000, 40000,
 ];
 
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -389,7 +391,14 @@ export async function pollFileStatusVia(
 ): Promise<FileStatus> {
   for (const delay of opts.delaysMs ?? SCAN_POLL_DELAYS_MS) {
     await sleep(delay, opts.signal);
-    const s = await fileStatusVia(api, fileId);
+    let s: FileStatus;
+    try {
+      s = await fileStatusVia(api, fileId);
+    } catch (e) {
+      // A network blip (or a 503) keeps "Checking…" and retries on the next beat; real answers throw.
+      if (isApiError(e) && e.code !== "unavailable") throw e;
+      continue;
+    }
     if (s !== "scanning" && s !== "pending") return s;
   }
   return "scanning";

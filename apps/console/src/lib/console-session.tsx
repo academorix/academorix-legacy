@@ -27,6 +27,8 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
+import { browserPeers, startupSession } from "./session-check";
+import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -120,10 +122,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
-    identity
-      .session()
-      .then((s) => live && setSignedIn(s !== null))
-      .catch(() => live && setSignedIn(false));
+    // Retries, shares the answer between tabs, and treats a failed check as "ask `me`" — never
+    // as signed out (#41).
+    void startupSession({
+      check: async () => (await identity.session()) !== null,
+      peers: browserPeers(),
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      random: Math.random,
+    }).then((v) => live && setSignedIn(v));
     return () => {
       live = false;
     };
@@ -133,8 +139,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // there, and don't sign that session out — the page drives it until the academy exists.
   // The staff invite page too: a brand-new invitee has no academy until they accept.
   const path = useLocation().pathname;
-  const onSignup = path === "/sign-up" || path === "/invite/accept";
-  const meQuery = useMe(signedIn === true && !onSignup);
+  // Onboarding too: the owner's session has no console role until the academy is finished.
+  const onSignup = roleless(path);
+  const meQuery = useMe(signedIn === true && path !== "/sign-up" && path !== "/invite/accept");
 
   /**
    * Forgets the session on this tab. Every cached read goes with it — not only `me`: a list,
@@ -282,16 +289,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     if (uaePassOut) window.location.assign(uaePassOut);
   }, [api, clear, me]);
 
-  const status: ConsoleStatus =
-    signedIn === undefined
-      ? "loading"
-      : !signedIn
-        ? "signed_out"
-        : me?.consoleRole
-          ? "ready"
-          : meQuery.isError && !unauthenticated
-            ? "ready" // a transient error: let the shell render its own error state
-            : "loading";
+  const status: ConsoleStatus = sessionStatus({
+    signedIn,
+    hasMe: me !== null,
+    hasRole: Boolean(me?.consoleRole),
+    meFailed: meQuery.isError && !unauthenticated,
+    path,
+  });
 
   // The landing's "signed in" hint follows the session (set on sign-in and after sign-up).
   useEffect(() => {
@@ -301,13 +305,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ConsoleSession>(
     () => ({
       status,
-      me: me?.consoleRole ? me : null,
+      me: me?.consoleRole || (me && roleless(path)) ? me : null,
       ended,
       signIn,
       completeTwoFactor,
       signOut,
     }),
-    [status, me, ended, signIn, completeTwoFactor, signOut],
+    [status, me, path, ended, signIn, completeTwoFactor, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -337,11 +341,14 @@ export function useConsoleSession(): ConsoleSession {
 
 /** The one query string a post-sign-in destination may carry: the invite link's token. */
 const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
+/** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
+const CUSTOM_HOST_NEXT =
+  /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
 
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
   return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next)) &&
+    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || CUSTOM_HOST_NEXT.test(next)) &&
     !next.startsWith("//") &&
     next !== "/sign-in"
     ? next

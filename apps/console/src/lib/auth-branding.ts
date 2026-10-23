@@ -23,7 +23,8 @@ export interface AuthAcademy {
   id: string;
   slug: string;
   name: string;
-  logoUrl: string | null;
+  /** Public (https) logos per background slot (#16); either may be null. */
+  logo: { light: string | null; dark: string | null };
   /** The academy's brand colour (hex). Used as an accent only — never under text. */
   brandColor: string | null;
 }
@@ -42,13 +43,13 @@ export function useAuthAcademy(): AuthAcademy | null {
   const a = useBootstrapConfig(input).data?.academy;
   return useMemo(() => {
     if (!a) return null;
-    const logo = a.logo.light ?? a.logo.dark;
+    const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
     const color = a.theme?.brandColor ?? null;
     return {
       id: a.id,
       slug: a.slug,
       name: a.name,
-      logoUrl: logo?.startsWith("https://") ? logo : null,
+      logo: { light: https(a.logo.light), dark: https(a.logo.dark) },
       brandColor: color && HEX.test(color) ? color : null,
     };
   }, [a]);

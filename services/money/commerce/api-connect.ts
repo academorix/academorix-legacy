@@ -1,15 +1,17 @@
 import { academorixPayFee, isSignupCountry, payFeeBpsFor } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
+import { randomBytes } from "node:crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { tenancy } from "~encore/clients";
+import { config, tenancy, verification } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
 import {
+  connectClientId,
   isProduction,
   paymentProvider,
   type ChargeAccount,
@@ -47,6 +49,8 @@ export interface ConnectStatusWire {
   currentlyDue: string[];
   /** not_started → onboarding → restricted (submitted, not yet enabled) → active. */
   state: "not_started" | "onboarding" | "restricted" | "active";
+  /** Capabilities paused or at risk: submitted but not enabled, or enabled with details due again. */
+  paused: boolean;
   updatedAt: string | null;
 }
 
@@ -83,6 +87,7 @@ export function statusWire(r: Row | null): ConnectStatusWire {
       detailsSubmitted: false,
       currentlyDue: [],
       state: "not_started",
+      paused: false,
       updatedAt: null,
     };
   const state =
@@ -100,6 +105,7 @@ export function statusWire(r: Row | null): ConnectStatusWire {
     detailsSubmitted: r.details_submitted,
     currentlyDue: [...r.currently_due],
     state,
+    paused: state === "restricted" || (state === "active" && r.currently_due.length > 0),
     updatedAt: new Date(r.updated_at).toISOString(),
   };
 }
@@ -158,6 +164,39 @@ export async function chargeAccount(
   return accountRef
     ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID)) }
     : null;
+}
+
+/** The academy's business country: its invoicing entity's, else AE. */
+async function defaultCountry(a: ReturnType<typeof me>): Promise<string> {
+  const root = a.grantedPaths[0]?.split(".")[0];
+  const issuer = root
+    ? await resolveIssuer(userActor(a), { path: root }, "AED").catch(() => null)
+    : null;
+  return issuer?.entity?.country ?? "AE";
+}
+
+/**
+ * KYB before Academorix Pay (row 17.6, D4): the refusal for a first onboarding, or null to go on.
+ * Only a NEW connected account is gated (one started earlier keeps onboarding), and only while
+ * `pay.requireBusinessVerification` is on. A verified business never grants a role.
+ */
+export function kybGate(p: {
+  required: boolean;
+  hasAccount: boolean;
+  verified: boolean;
+}): string | null {
+  if (!p.required || p.hasAccount || p.verified) return null;
+  return "Verify the academy's business first (Settings → Payments → Business verification)";
+}
+
+async function assertKybForNewAccount(hasAccount: boolean): Promise<void> {
+  if (hasAccount) return;
+  // Both calls run as the caller (tenant from AuthData) and fail closed on an outage.
+  const required = (await config.capabilityFlag({ key: "pay.requireBusinessVerification" })).on;
+  if (!required) return;
+  const { verified } = await verification.businessVerified();
+  const refusal = kybGate({ required, hasAccount, verified });
+  if (refusal) throw APIError.failedPrecondition(refusal);
 }
 
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
@@ -227,20 +266,21 @@ export const startConnectOnboarding = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // A sandbox academy (tenancy/sandbox.ts, row 20.28) never takes real money: no connected
+      // account, so its card payments stay on the platform's test account outside production.
+      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
+      if (tenant?.sandbox)
+        throw APIError.failedPrecondition(
+          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
+        );
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
       if (req.country && !isSignupCountry(req.country))
         throw APIError.invalidArgument(
           "country is where the academy operates: AE, SA, BH, KW, OM or QA",
         );
-      let country = req.country ?? null;
-      if (!country) {
-        const root = a.grantedPaths[0]?.split(".")[0];
-        const issuer = root
-          ? await resolveIssuer(userActor(a), { path: root }, "AED").catch(() => null)
-          : null;
-        country = issuer?.entity?.country ?? "AE";
-      }
+      const country = req.country ?? (await defaultCountry(a));
+      await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
         { op: "connectAccount", key: `connect-account:${a.tenantID}`, request: {} },
@@ -248,7 +288,7 @@ export const startConnectOnboarding = api(
           const existing = await connectRow(tx.em);
           if (existing) return existing.account_ref;
           const acct = await paymentProvider().createConnectAccount({
-            country: country!,
+            country,
             metadata: { tenant_id: tx.tenantID },
             idempotencyKey: `${tx.tenantID}:connect-account`,
           });
@@ -279,6 +319,132 @@ export const startConnectOnboarding = api(
         expiresAt: new Date(link.expiresAt * 1000).toISOString(),
         status: statusWire(await read(a, connectRow)),
       };
+    }),
+);
+
+/** How long the owner has to finish Stripe's authorise screen. */
+const OAUTH_STATE_MINUTES = 15;
+
+/**
+ * `POST /commerce/admin/connect/oauth-link` — "I already have a Stripe account" (Stripe Connect
+ * OAuth, Standard scope): a one-time authorise URL for the academy's existing account. The `state`
+ * is bound to this academy; `…/oauth-complete` exchanges the returned code. An academy that is
+ * already connected keeps its account (it must be disconnected by Academorix support first).
+ */
+export const startConnectOAuth = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/connect/oauth-link",
+    tags: ["financial"],
+  },
+  async (req: { redirectUri: string }): Promise<{ url: string }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      const redirectUri = checkUrl(req.redirectUri, "redirectUri");
+      if (await read(a, connectRow))
+        throw APIError.failedPrecondition(
+          "This academy already has a Stripe account connected. Contact support to switch it.",
+        );
+      // Same gates as onboarding a new account: no sandbox, KYB first when required.
+      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
+      if (tenant?.sandbox)
+        throw APIError.failedPrecondition(
+          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
+        );
+      await assertKybForNewAccount(false);
+      const clientId = connectClientId();
+      // Only the fake provider (local / test) works without Stripe's client id.
+      if (!clientId && paymentProvider().name !== "fake")
+        throw APIError.failedPrecondition(
+          'Linking an existing Stripe account isn\'t set up yet. Use "Create one for me" or contact support.',
+        );
+      const nonce = randomBytes(24).toString("hex");
+      await read(a, (em) =>
+        em.execute(
+          `INSERT INTO connect_oauth_states (nonce, tenant_id, expires_at)
+           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, now() + (? || ' minutes')::interval)`,
+          [nonce, String(OAUTH_STATE_MINUTES)],
+        ),
+      );
+      const u = new URL("https://connect.stripe.com/oauth/authorize");
+      u.searchParams.set("response_type", "code");
+      u.searchParams.set("client_id", clientId ?? "ca_fake_local");
+      u.searchParams.set("scope", "read_write");
+      u.searchParams.set("state", nonce);
+      u.searchParams.set("redirect_uri", redirectUri);
+      return { url: u.toString() };
+    }),
+);
+
+/**
+ * `POST /commerce/admin/connect/oauth-complete` — the console hands back the `code` + `state` from
+ * Stripe's redirect. The state must be this academy's, unused and fresh; the code is exchanged for
+ * the existing `acct_…`, which is stored exactly like a created account (same webhooks, direct
+ * charges and application fee). Anything else answers `not_found`.
+ */
+export const completeConnectOAuth = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/connect/oauth-complete",
+    tags: ["financial"],
+  },
+  async (req: Idem & { code: string; state: string }): Promise<ConnectStatusWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      const used = await read(a, (em) =>
+        em.execute<{ nonce: string }[]>(
+          `DELETE FROM connect_oauth_states
+            WHERE nonce = ? AND expires_at > now()
+              AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          RETURNING nonce`,
+          [req.state],
+        ),
+      );
+      if (!used.length) throw APIError.notFound("That Stripe connection has expired. Start again.");
+      const country = await defaultCountry(a);
+      const acct = await paymentProvider().exchangeOAuthCode(req.code);
+      const fresh = await paymentProvider().retrieveAccount(acct.id);
+      await writeOp(
+        userActor(a),
+        { op: "connectAccountLink", key: `connect-link:${a.tenantID}:${acct.id}`, request: {} },
+        async (tx) => {
+          if (await connectRow(tx.em))
+            throw APIError.failedPrecondition(
+              "This academy already has a Stripe account connected.",
+            );
+          await tx.em.execute(
+            `INSERT INTO connect_accounts (tenant_id, account_ref, country, charges_enabled,
+               payouts_enabled, details_submitted, currently_due, created_at, updated_at)
+             VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?::text[], now(), now())`,
+            [
+              acct.id,
+              country,
+              fresh.chargesEnabled,
+              fresh.payoutsEnabled,
+              fresh.detailsSubmitted,
+              `{${fresh.currentlyDue.map((k) => `"${k.replace(/["\\]/g, "")}"`).join(",")}}`,
+            ],
+          );
+          await tx.em.execute(
+            `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at)
+             VALUES (?, ?, 'connect_account', now()) ON CONFLICT DO NOTHING`,
+            [acct.id, fromPublicId("tenant", tx.tenantID)],
+          );
+          await tx.audit({
+            action: "connect.account_linked",
+            scopePath: await tenantRoot(tx),
+            target: { type: "connect_account", id: acct.id, label: mask(acct.id) },
+            changes: [{ field: "source", after: "oauth", class: "public" }],
+          });
+        },
+      );
+      return statusWire(await read(a, connectRow));
     }),
 );
 

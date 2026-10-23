@@ -190,7 +190,10 @@ export function IncidentsView() {
         ariaLabel={t("console.care.safety.incidents.reports")}
         columns={cols}
         csvFilename="incidents"
-        empty={{ title: t("console.care.safety.incidents.empty") }}
+        empty={{
+          title: t("console.care.safety.incidents.empty"),
+          description: t("console.care.safety.incidents.emptyWhy"),
+        }}
         filters={[
           {
             id: "kind",

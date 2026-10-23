@@ -13,13 +13,13 @@ async function member(tenantId: string): Promise<string> {
   return userId;
 }
 
-async function provision(label: string) {
+async function provision(label: string, businessType = "academy") {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
     slug: testSlug(label),
     name: `${label} academy`,
-    businessType: "academy",
+    businessType,
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [],
@@ -90,6 +90,25 @@ describe("access grants", () => {
         { authData: A.owner },
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("only gives the business type's roles: a gym has no head coach (row 2.49)", async () => {
+    const G = await provision("grantsgym", "gym");
+    const give = async (role: string) =>
+      iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: await member(G.tenantId),
+          role,
+          scopeId: G.rootScopeId,
+        },
+        { authData: G.owner },
+      );
+    await expect(give("head_coach")).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(give("medical")).rejects.toMatchObject({ code: "invalid_argument" });
+    expect(await give("front_desk")).toMatchObject({ role: "front_desk", status: "active" });
+    // A role no business type lists is never type-gated.
+    expect(await give("viewer")).toMatchObject({ role: "viewer" });
   });
 
   it("refuses a grant for someone who is not a member of the academy", async () => {

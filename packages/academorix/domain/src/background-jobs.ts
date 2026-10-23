@@ -25,6 +25,8 @@ export interface BackgroundJob {
   /** Steps finished so far; `total` null = indeterminate. */
   done: number;
   total: number | null;
+  /** What it is doing now, a short key the console words ("athletes"); null when not reported. */
+  step: string | null;
   /** Console path to open when it finishes, or null. */
   link: string | null;
   error: string | null;
@@ -35,6 +37,7 @@ export interface BackgroundJob {
 export interface BackgroundJobPatch {
   done?: number;
   total?: number | null;
+  step?: string | null;
   status?: BackgroundJobStatus;
   error?: string | null;
 }
@@ -52,23 +55,25 @@ export function isBackgroundJobKind(v: unknown): v is BackgroundJobKind {
  * Returns `finished: true` only on the transition into done / failed (the moment to notify).
  */
 export function applyJobPatch(
-  job: Pick<BackgroundJob, "status" | "done" | "total" | "error">,
+  job: Pick<BackgroundJob, "status" | "done" | "total" | "error"> & { step?: string | null },
   patch: BackgroundJobPatch,
 ): {
   status: BackgroundJobStatus;
   done: number;
   total: number | null;
   error: string | null;
+  step: string | null;
   finished: boolean;
 } {
-  if (job.status !== "running") return { ...job, finished: false };
+  if (job.status !== "running") return { ...job, step: job.step ?? null, finished: false };
   const total = patch.total === undefined ? job.total : patch.total;
   const status = patch.status ?? "running";
   let done = Math.max(job.done, Math.floor(patch.done ?? job.done));
   if (status === "done" && total !== null) done = total;
   if (total !== null) done = Math.min(done, total);
   const error = status === "failed" ? (patch.error ?? job.error ?? "failed").slice(0, 300) : null;
-  return { status, done, total, error, finished: status !== "running" };
+  const step = patch.step === undefined ? (job.step ?? null) : (patch.step?.slice(0, 40) ?? null);
+  return { status, done, total, error, step, finished: status !== "running" };
 }
 
 /** A running job whose last update is older than `JOB_STALE_MS` is shown (and treated) as failed. */

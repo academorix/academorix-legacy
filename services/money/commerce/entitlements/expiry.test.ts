@@ -136,6 +136,121 @@ describe("session-unit expiry", () => {
     expect(await buckets(A, l.grant)).toEqual({ expired: 2 });
   });
 
+  /** An allowance lot of a monthly membership whose plan version carries up to `cap` units. */
+  const allowanceLot = async (
+    w: World,
+    o: { cap: number; units: number; reserved?: number; status?: string; cancelling?: boolean },
+  ) => {
+    const athlete = fromPublicId("athlete", newPublicId("athlete"));
+    const payer = randomUUID();
+    const membership = randomUUID();
+    const version = randomUUID();
+    const grant = randomUUID();
+    const cycleStart = plus(-31);
+    const cycleEnd = plus(-1);
+    await sql(
+      w,
+      `INSERT INTO price_versions (id, tenant_id, offer_kind, offer_id, version, effective_from,
+         price_minor, currency, terms, created_at)
+       VALUES (?, ${T}, 'plan', ?, 1, ?::date, 40000, 'AED', ?::jsonb, now())`,
+      [
+        version,
+        randomUUID(),
+        cycleStart,
+        JSON.stringify({ allowanceMode: "fixed_cycle", sessionsPerCycle: 8, carryoverMax: o.cap }),
+      ],
+    );
+    await sql(
+      w,
+      `INSERT INTO memberships (id, tenant_id, scope_id, scope_path, athlete_id, payer_user_id,
+         plan_name, price_minor, currency, cadence, status, current_period_start,
+         current_period_end, next_bill_on, sibling_discount_bps, source_key, cancel_at_period_end,
+         created_at, updated_at)
+       VALUES (?, ${T}, ?, ?::ltree, ?, ?, 'Monthly', 40000, 'AED', 'monthly', ?, ?::date, ?::date,
+         ?::date, 0, ?, ?, now(), now())`,
+      [
+        membership,
+        fromPublicId("scope", w.dubai.id),
+        w.dubai.path,
+        athlete,
+        payer,
+        o.status ?? "active",
+        cycleStart,
+        cycleEnd,
+        DAY,
+        `carry-${membership}`,
+        o.cancelling ?? false,
+      ],
+    );
+    await sql(
+      w,
+      `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
+         membership_id, price_version_id, units, valid_from, expires_on, cycle_start, cycle_end,
+         granted_at)
+       VALUES (?, ${T}, ?, ?, ?, 'allowance', ?, ?, ?, ?::date, ?::date, ?::date, ?::date, now())`,
+      [
+        grant,
+        `allowance:${membership}:${cycleStart}`,
+        athlete,
+        payer,
+        membership,
+        version,
+        o.units,
+        cycleStart,
+        cycleEnd,
+        cycleStart,
+        cycleEnd,
+      ],
+    );
+    await move(w, athlete, grant, "issued", "available", o.units);
+    if (o.reserved) await move(w, athlete, grant, "available", "reserved", o.reserved);
+    return { athlete, grant, membership };
+  };
+
+  const carryoverLot = async (w: World, membership: string) =>
+    (
+      await sql<{ id: string; units: number; valid_from: string; expires_on: string }>(
+        w,
+        `SELECT id::text AS id, units, valid_from::text AS valid_from, expires_on::text AS expires_on
+           FROM entitlement_grants WHERE grant_key = ?`,
+        [`carryover:${membership}:${DAY}`],
+      )
+    )[0];
+
+  it("carries unused allowance up to the plan's cap into the next cycle; the rest expires", async () => {
+    const l = await allowanceLot(A, { cap: 2, units: 5, reserved: 1 });
+    await run(A, DAY, expireUnits);
+    expect(await buckets(A, l.grant)).toEqual({ expired: 4, reserved: 1 });
+    const c = await carryoverLot(A, l.membership);
+    // Next monthly cycle: DAY → the day before DAY + 1 month.
+    expect(c).toMatchObject({ units: 2, valid_from: DAY, expires_on: "2026-12-09" });
+    expect(await buckets(A, c!.id)).toEqual({ available: 2 });
+    // A rerun, and a reserved unit released later, never carry twice.
+    await move(A, l.athlete, l.grant, "reserved", "available", 1);
+    await run(A, plus(1), expireUnits);
+    expect(await buckets(A, l.grant)).toEqual({ expired: 5 });
+    expect(await buckets(A, c!.id)).toEqual({ available: 2 });
+    const audit = await sql<{ n: number }>(
+      A,
+      `SELECT COUNT(*)::int AS n FROM outbox WHERE topic = 'audit-recorded'
+          AND message->>'action' = 'session_units.carried_over'
+          AND message->'target'->>'id' = ?`,
+      [toPublicId("entitlementGrant", l.grant)],
+    );
+    expect(audit[0]!.n).toBe(1);
+  });
+
+  it.each([
+    { label: "carryover off", o: { cap: 0, units: 3 } },
+    { label: "a cancelling membership", o: { cap: 2, units: 3, cancelling: true } },
+    { label: "a paused membership", o: { cap: 2, units: 3, status: "paused" } },
+  ])("carries nothing for $label", async ({ o }) => {
+    const l = await allowanceLot(A, o);
+    await run(A, DAY, expireUnits);
+    expect(await buckets(A, l.grant)).toEqual({ expired: 3 });
+    expect(await carryoverLot(A, l.membership)).toBeUndefined();
+  });
+
   it("notices non-allowance lots with units left 7 and 1 days out", async () => {
     const week = await lot(A, { expiresOn: plus(7), units: 2, reserved: 1 });
     const tomorrow = await lot(A, { expiresOn: plus(1), units: 1 });

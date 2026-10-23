@@ -72,6 +72,15 @@ export const STATUS_PAINT = {
   rsvpPending: "#c9c9c9",
 } as const;
 
+/** Event map marks (row 12.24): success is a filled dot, a miss a hollow ring — shape, not colour alone. */
+export const EVENT_PAINT = {
+  success: "#c6f432",
+  fail: "#ffffff",
+  outline: "#141612",
+  marker: "#ffc53d",
+  heat: "#ff8a1f",
+} as const;
+
 /** Token radius in metres, scaled a little with the surface so tokens read on small courts. */
 export const tokenRadius = (surfaceWidth: number) =>
   Math.max(0.5, Math.min(2.2, surfaceWidth / 40));

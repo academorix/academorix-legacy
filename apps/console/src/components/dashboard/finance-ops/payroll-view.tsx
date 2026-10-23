@@ -208,7 +208,11 @@ function RunsTab() {
         ariaLabel={t("console.finance.payroll.runs.title")}
         columns={RUN_COLUMNS}
         csvFilename="pay-runs"
-        empty={{ title: t("console.finance.payroll.runs.empty"), illustration: "payment" }}
+        empty={{
+          title: t("console.finance.payroll.runs.empty"),
+          description: t("console.finance.payroll.runs.emptyWhy"),
+          illustration: "payment",
+        }}
         getRowId={(r) => r.id}
         initialSort={{ column: "period", direction: "descending" }}
         resource={resource}
@@ -337,7 +341,11 @@ function ProfilesTab() {
       ariaLabel={t("console.finance.payroll.profiles.title")}
       columns={PROFILE_COLUMNS}
       csvFilename="pay-profiles"
-      empty={{ title: t("console.finance.payroll.profiles.empty"), pictogram: "payment" }}
+      empty={{
+        title: t("console.finance.payroll.profiles.empty"),
+        description: t("console.finance.payroll.profiles.emptyWhy"),
+        pictogram: "payment",
+      }}
       getRowId={(p) => p.id}
       resource={resource}
       rowActions={

@@ -5,7 +5,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { signStripePayload } from "./stripe";
+import { fakeStripeState, signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
 
@@ -246,5 +246,35 @@ describe("Stripe refund webhooks", () => {
       ),
     ).toMatchObject({ outcome: "unknown_tenant" });
     expect(await ledgerSum("cash")).toBe(cash);
+  });
+
+  it("a dashboard refund freezes Stripe's balance-transaction rate (row 2.48)", async () => {
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { reportingCurrency: "USD" } },
+      { authData: W.owner },
+    );
+    const ref = reRef();
+    fakeStripeState.refundSettlements.set(ref, { currency: "USD", exchangeRate: 0.2723 });
+    try {
+      expect(
+        await deliver(evt("refund.created", refundObj(ref, 1_000, "succeeded"))),
+      ).toMatchObject({ outcome: "applied" });
+      const rows = await withTenant(await getOrm(), W.owner, (em) =>
+        em.execute<{ source: string; rate: string; reporting_amount_minor: string }[]>(
+          `SELECT source, rate::text AS rate, reporting_amount_minor::text AS reporting_amount_minor
+             FROM fx_conversions WHERE subject = 'refund' ORDER BY id DESC LIMIT 1`,
+        ),
+      );
+      // 10.00 AED × 0.2723 = 2.72 USD; without the Stripe rate (no ECB in tests) no row at all.
+      expect(rows).toEqual([
+        { source: "stripe", rate: "0.272300000000", reporting_amount_minor: "272" },
+      ]);
+    } finally {
+      fakeStripeState.refundSettlements.delete(ref);
+      await commerce.updateCommerceSettings(
+        { idempotencyKey: idem(), patch: { reportingCurrency: null } },
+        { authData: W.owner },
+      );
+    }
   });
 });

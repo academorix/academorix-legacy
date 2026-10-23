@@ -60,6 +60,7 @@ export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
+export { RouteBoundary } from "./route-boundary";
 export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory } from "./errors";
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";

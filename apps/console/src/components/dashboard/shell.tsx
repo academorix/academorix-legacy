@@ -56,7 +56,7 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { CommandCenter, ShortcutsSheet, rememberRecent } from "@/components/platform";
+import { CommandCenter, RouteBoundary, ShortcutsSheet, rememberRecent } from "@/components/platform";
 import { useIntercomMessenger } from "@/lib/intercom";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -917,7 +917,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
                 <SuspendedGate>
-                  <FactorGate>{children}</FactorGate>
+                  <FactorGate>
+<RouteBoundary>{children}</RouteBoundary>
+</FactorGate>
                 </SuspendedGate>
               ) : (
                 <div
@@ -931,7 +933,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   data-shell-chrome={layout.chrome}
                 >
                   <SuspendedGate>
-                    <FactorGate>{children}</FactorGate>
+                    <FactorGate>
+<RouteBoundary>{children}</RouteBoundary>
+</FactorGate>
                   </SuspendedGate>
                 </div>
               )}

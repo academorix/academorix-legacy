@@ -96,6 +96,8 @@ const PRIVATE_PREFIXES = [
   "/safety/concern",
   // The coach's session safety page: pickup verification, incidents and concerns.
   "/safety/session",
+  // Staff mode's Incidents tab (spec 054 D3).
+  "/staff/incidents",
 ];
 
 export function needsPrivacyCover(path: string, lockOn: boolean): boolean {

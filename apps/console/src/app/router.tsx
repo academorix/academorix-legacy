@@ -236,6 +236,7 @@ const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
+const MemberDefaults = named(settings, "MemberDefaultsPage");
 const SalesBilling = named(settings, "SalesBillingPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
@@ -623,6 +624,7 @@ export const routes: RouteObject[] = [
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
+              { path: "member-defaults", element: <MemberDefaults /> },
               {
                 path: ":page",
                 element: <SpecSettings />,

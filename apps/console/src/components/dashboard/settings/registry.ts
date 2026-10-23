@@ -17,6 +17,7 @@ import {
   ListUl,
   Lock,
   MapPin,
+  PersonGear,
   Palette,
   Persons,
   Receipt,
@@ -152,6 +153,15 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Lock,
     description: "Retention, exports and the consents policy.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["gdpr", "pdpl", "retention", "export", "erasure"],
+  },
+  {
+    // Spec 057 V.29: the academy's default + lock for each member key.
+    id: "member-defaults",
+    label: "Member defaults", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: PersonGear,
+    description: "What members start with, and what they can't change.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["defaults", "lock", "members", "families", "preferences", "privacy"],
   },
   {
     id: "integrations",

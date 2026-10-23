@@ -20,6 +20,7 @@ import {
   CloudArrowUpIn,
   ShieldExclamation,
 } from "@gravity-ui/icons";
+import { Button, Chip, Spinner } from "@heroui/react";
 import { DropZone } from "@heroui-pro/react/drop-zone";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -74,6 +75,11 @@ interface Common {
   isDisabled?: boolean;
   /** True while any file is still preparing / uploading — block the form's submit. */
   onBusyChange?: (busy: boolean) => void;
+  /**
+   * Single-file fields: the browser's local copy of the newest image (an object URL, revoked on
+   * replace / unmount), so a screen can preview it while the server still scans. null otherwise.
+   */
+  onPreviewChange?: (url: string | null) => void;
   className?: string;
 }
 
@@ -121,7 +127,7 @@ let seq = 0;
 const nextKey = () => `u${++seq}`;
 
 export function FileDropzone(props: FileDropzoneProps) {
-  const { purpose, isDisabled, isRequired, onBusyChange, className } = props;
+  const { purpose, isDisabled, isRequired, onBusyChange, onPreviewChange, className } = props;
   const multiple = props.multiple === true;
   const { t, format } = useI18n();
   const uploader = useFileUpload({ purpose });
@@ -357,17 +363,45 @@ export function FileDropzone(props: FileDropzoneProps) {
     return [...fromValue, ...loose];
   }, [refs, uploads]);
 
-  const hasValue = refs.length > 0;
+  const compact = !multiple && rows.length > 0;
+  const localPreview = (!multiple && rows[0]?.upload?.previewUrl) || null;
+  useEffect(() => {
+    onPreviewChange?.(localPreview);
+  }, [localPreview, onPreviewChange]);
   const labelText =
     props.label ?? (multiple ? t("files.dropzone.label") : t("files.dropzone.labelSingle"));
   const descriptionText =
     props.description ??
     t("files.dropzone.description", { types: typesLabel, size: sizeLabel(maxSizeBytes) });
-  const triggerText = multiple
-    ? t("files.dropzone.browse")
-    : hasValue
-      ? t("files.dropzone.replace")
-      : t("files.dropzone.browseSingle");
+  const triggerText = multiple ? t("files.dropzone.browse") : t("files.dropzone.browseSingle");
+
+  if (compact) {
+    const { ref, upload } = rows[0]!;
+    return (
+      <div className={clsx("w-full space-y-2", className)} aria-busy={busy || undefined}>
+        <FileCard
+          fileRef={ref}
+          upload={upload}
+          accept={accept}
+          sizeLabel={sizeLabel}
+          isDisabled={isDisabled}
+          onFiles={addFiles}
+          onRemove={() => (ref ? removeRef(ref.id) : upload && removeUpload(upload))}
+          onRetry={upload ? () => void run(upload) : undefined}
+        />
+        {errors.length > 0 ? (
+          <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+            {errors.map((msg, i) => (
+              <li key={i} className="flex items-start gap-1.5">
+                <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                <span>{msg}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <DropZone
@@ -438,21 +472,8 @@ export function FileDropzone(props: FileDropzoneProps) {
   );
 }
 
-function FileRow({
-  fileRef,
-  upload,
-  sizeLabel,
-  isDisabled,
-  onRemove,
-  onRetry,
-}: {
-  fileRef: FileRef | null;
-  upload: Upload | null;
-  sizeLabel: (bytes: number) => string;
-  isDisabled?: boolean;
-  onRemove: () => void;
-  onRetry?: () => void;
-}) {
+/** What a row (list item or single-file card) shows: local copy first, else a signed URL once clean. */
+function useRowView(fileRef: FileRef | null, upload: Upload | null) {
   const { t, format } = useI18n();
   const name = upload?.name ?? fileRef?.name ?? "";
   const mime = upload?.mime ?? fileRef?.mime ?? "";
@@ -481,6 +502,26 @@ function FileRow({
               : phase === "unscannable"
                 ? t("files.status.unscannable")
                 : (upload?.error ?? t("files.status.failed"));
+  return { name, mime, size, phase, preview, statusText };
+}
+
+function FileRow({
+  fileRef,
+  upload,
+  sizeLabel,
+  isDisabled,
+  onRemove,
+  onRetry,
+}: {
+  fileRef: FileRef | null;
+  upload: Upload | null;
+  sizeLabel: (bytes: number) => string;
+  isDisabled?: boolean;
+  onRemove: () => void;
+  onRetry?: () => void;
+}) {
+  const { t } = useI18n();
+  const { name, mime, size, phase, preview, statusText } = useRowView(fileRef, upload);
 
   return (
     <DropZone.FileItem role="listitem" status={itemStatus(phase)}>
@@ -548,5 +589,133 @@ function FileRow({
         onPress={onRemove}
       />
     </DropZone.FileItem>
+  );
+}
+
+/** Single-file field with a value: one compact card; a drop on it replaces the file. */
+function FileCard({
+  fileRef,
+  upload,
+  accept,
+  sizeLabel,
+  isDisabled,
+  onFiles,
+  onRemove,
+  onRetry,
+}: {
+  fileRef: FileRef | null;
+  upload: Upload | null;
+  accept: readonly string[];
+  sizeLabel: (bytes: number) => string;
+  isDisabled?: boolean;
+  onFiles: (files: File[]) => void;
+  onRemove: () => void;
+  onRetry?: () => void;
+}) {
+  const { t } = useI18n();
+  const { name, mime, size, phase, preview, statusText } = useRowView(fileRef, upload);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const working = phase === "preparing" || phase === "uploading" || phase === "scanning";
+  const bad = phase === "failed" || quarantined(phase);
+
+  return (
+    <div
+      className={clsx(
+        "flex flex-wrap items-center gap-3 rounded-lg border p-3",
+        over ? "border-accent bg-accent/10" : "border-separator bg-surface",
+      )}
+      role="group"
+      aria-label={name}
+      title={over ? undefined : t("files.card.dropHint")}
+      onDragOver={(e) => {
+        if (isDisabled) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        if (!isDisabled) onFiles(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {preview ? (
+        <img
+          alt={t("files.preview.alt", { name })}
+          className="size-12 shrink-0 rounded-md border border-separator bg-surface-secondary object-contain"
+          src={preview}
+        />
+      ) : (
+        <DropZone.FileFormatIcon
+          aria-hidden
+          color={FORMAT_COLOR[mime] ?? "gray"}
+          format={FORMAT_LABEL[mime] ?? ""}
+        />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium" title={name}>
+          <bdi>{name}</bdi>
+        </p>
+        <p className="type-caption text-muted">{sizeLabel(size)}</p>
+      </div>
+      <Chip
+        aria-live="polite"
+        color={phase === "clean" ? "success" : bad ? "danger" : "default"}
+        size="sm"
+        variant="soft"
+      >
+        {working ? <Spinner size="sm" /> : null}
+        {phase === "clean" ? <CircleCheckFill aria-hidden className="size-3" /> : null}
+        {quarantined(phase) ? <ShieldExclamation aria-hidden className="size-3" /> : null}
+        {phase === "failed" ? <CircleExclamationFill aria-hidden className="size-3" /> : null}
+        <Chip.Label>{statusText}</Chip.Label>
+      </Chip>
+      <div className="flex items-center gap-1">
+        {phase === "failed" && onRetry ? (
+          <Button
+            aria-label={t("files.action.retryNamed", { name })}
+            isDisabled={isDisabled}
+            size="sm"
+            variant="secondary"
+            onPress={onRetry}
+          >
+            <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("files.action.retry")}
+          </Button>
+        ) : null}
+        <Button
+          aria-label={t("files.card.replaceNamed", { name })}
+          isDisabled={isDisabled}
+          size="sm"
+          variant="tertiary"
+          onPress={() => inputRef.current?.click()}
+        >
+          {t("files.dropzone.replace")}
+        </Button>
+        <Button
+          aria-label={t("files.action.remove", { name })}
+          isDisabled={isDisabled}
+          size="sm"
+          variant="danger-soft"
+          onPress={onRemove}
+        >
+          {t("files.card.remove")}
+        </Button>
+      </div>
+      <input
+        ref={inputRef}
+        accept={accept.join(",")}
+        aria-hidden
+        className="sr-only"
+        disabled={isDisabled}
+        tabIndex={-1}
+        type="file"
+        onChange={(e) => {
+          onFiles(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }}
+      />
+    </div>
   );
 }

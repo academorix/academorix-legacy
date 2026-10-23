@@ -27,6 +27,12 @@ export interface Academy {
   /** Tenant crest (absolute URL); falls back to the name. */
   logoUrl?: string | null;
   /**
+   * #16: the background `logoUrl` was made for. The header band is always dark, so a logo for
+   * light backgrounds (the default) sits on a white tile; a logo for dark backgrounds goes on
+   * the band as is.
+   */
+  logoOn?: "light" | "dark" | null;
+  /**
    * The academy's email palette (spec 043: `toEmailPalette` from @academorix/theming/email —
    * a header band dark enough for white text, and the academy's keyline). Omitted / null:
    * the Academorix night band and volt rule. The footer's "Powered by" never changes.
@@ -164,7 +170,15 @@ export function Layout({
                       src={academy.logoUrl}
                       alt=""
                       height={48}
-                      style={{ display: "block", border: 0, height: 48, width: "auto" }}
+                      style={{
+                        display: "block",
+                        border: 0,
+                        height: 48,
+                        width: "auto",
+                        ...(academy.logoOn === "dark"
+                          ? {}
+                          : { ...solidBackground("#ffffff"), padding: 4, borderRadius: radius }),
+                      }}
                     />
                   </Column>
                 ) : null}
@@ -178,6 +192,8 @@ export function Layout({
                       lineHeight: "26px",
                       fontWeight: 700,
                       color: academy.palette?.bandForeground ?? color.chalk,
+                      // #13: recolouring clients rewrite `color` but leave the fill colour.
+                      WebkitTextFillColor: academy.palette?.bandForeground ?? color.chalk,
                     }}
                   >
                     {academy.name}
@@ -254,18 +270,35 @@ export function Layout({
                 <Text style={small}>{t.onBehalf(academy.name)}</Text>
                 <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
                 <Text style={{ ...small, margin: "0 0 8px" }}>{t.poweredBy}</Text>
-                <Img
-                  src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
-                  alt={powered.alt}
-                  width={powered.width}
-                  style={{
-                    display: "block",
-                    border: 0,
-                    height: "auto",
-                    // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the end
-                    ...(rtl ? { marginLeft: "auto" } : {}),
-                  }}
-                />
+                {/* #13: the dark-ink wordmark on its own paper chip, legible when a client darkens the footer. */}
+                <table
+                  role="presentation"
+                  cellPadding={0}
+                  cellSpacing={0}
+                  // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the end
+                  style={rtl ? { marginLeft: "auto" } : undefined}
+                >
+                  <tbody>
+                    <tr>
+                      <td
+                        // `bgcolor` (not in React's td types): the ground old clients read.
+                        {...({ bgcolor: color.paper } as object)}
+                        style={{
+                          ...solidBackground(color.paper),
+                          padding: "6px 8px",
+                          borderRadius: radius,
+                        }}
+                      >
+                        <Img
+                          src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
+                          alt={powered.alt}
+                          width={powered.width}
+                          style={{ display: "block", border: 0, height: "auto" }}
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </>
             ) : (
               <>

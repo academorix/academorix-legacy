@@ -41,3 +41,24 @@ test("appinstalled drops a held event", async () => {
   target.dispatchEvent(new Event("appinstalled"));
   assert.equal(await promptInstall(), "unavailable");
 });
+
+test("the nudge waits for the second visit and a dismissal holds 30 days", async () => {
+  const { nudgeDue, NUDGE_SNOOZE_MS } = await import("../src/lib/install-prompt.ts");
+  const now = 1_800_000_000_000;
+  assert.equal(nudgeDue({ visits: 1, dismissedAt: null }, now), false);
+  assert.equal(nudgeDue({ visits: 2, dismissedAt: null }, now), true);
+  assert.equal(nudgeDue({ visits: 5, dismissedAt: now - 1000 }, now), false);
+  assert.equal(nudgeDue({ visits: 5, dismissedAt: now - NUDGE_SNOOZE_MS }, now), true);
+});
+
+test("iPhone and iPad Safari get Add to Home Screen steps, unless already installed", async () => {
+  const { iosAddToHomeScreen } = await import("../src/lib/install-prompt.ts");
+  const iphone = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" };
+  const ipad = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5 };
+  const mac = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0 };
+  assert.equal(iosAddToHomeScreen(iphone, false), true);
+  assert.equal(iosAddToHomeScreen(ipad, false), true);
+  assert.equal(iosAddToHomeScreen(mac, false), false);
+  assert.equal(iosAddToHomeScreen(iphone, true), false);
+  assert.equal(iosAddToHomeScreen({ ...iphone, standalone: true }, false), false);
+});

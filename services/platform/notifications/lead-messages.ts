@@ -112,7 +112,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
       continue;
     }
     const mail = await renderEmail("lead-message", {
-      academy: { name: academy.name, logoUrl: academy.logoUrl },
+      academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
       recipientName: r.name,
       purpose: m.purpose,
       body: m.body,

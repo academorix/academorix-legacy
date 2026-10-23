@@ -283,6 +283,9 @@ export const useSetSportEnabled = () => useWrite("setSportEnabled", STRUCTURE_RO
 export const useSetSportTerminology = () =>
   useWrite("setSportTerminology", () => ["admin", "tenant", "events", "event"]);
 export const useUpsertBranch = () => useWrite("upsertBranch", STRUCTURE_ROOTS);
+/** One call for the onboarding Structure step; teams and the structure refresh once, at the end. */
+export const useApplyOnboardingStructure = () =>
+  useWrite("applyOnboardingStructure", () => ["admin", "myTeams", "team"]);
 
 // --- athletes (M2) ---------------------------------------------------------------------
 /** Cursor-paginated console list; keeps the previous page on screen while the next loads. */

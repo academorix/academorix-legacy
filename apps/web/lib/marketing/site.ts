@@ -46,6 +46,21 @@ export const STORE_URLS = {
   appStore: storeUrl(process.env.NEXT_PUBLIC_APP_STORE_URL),
   googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_STORE_URL),
 } as const;
+/**
+ * Public beta links while a listing waits for review (#30): a TestFlight public link
+ * (`NEXT_PUBLIC_TESTFLIGHT_URL`) and Google Play testing (`NEXT_PUBLIC_PLAY_TESTING_URL`).
+ * A store button uses its listing first, then this, then `/download`'s beta form.
+ */
+export const TESTING_URLS = {
+  appStore: storeUrl(process.env.NEXT_PUBLIC_TESTFLIGHT_URL),
+  googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_TESTING_URL),
+} as const;
+
+/** Where each store button (and `/app`) sends people today: the listing, else the public beta. */
+export const APP_LINKS = {
+  appStore: STORE_URLS.appStore ?? TESTING_URLS.appStore,
+  googlePlay: STORE_URLS.googlePlay ?? TESTING_URLS.googlePlay,
+} as const;
 export const DOWNLOAD_HREF = "/download";
 export const DEMO_HREF = "/demo";
 

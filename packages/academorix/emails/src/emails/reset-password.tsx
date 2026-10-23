@@ -54,7 +54,7 @@ export default function ResetPasswordEmail(p: ResetPasswordEmailProps) {
       <Title>{t.title}</Title>
       <Paragraph>{t.body(p.expiresInMinutes)}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.url} />
+      <LinkFallback locale={p.locale} href={p.url} label={t.cta} />
       <Note>{t.note}</Note>
     </Layout>
   );

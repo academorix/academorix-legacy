@@ -5,7 +5,10 @@ import {
   ArrowRightFromSquare,
   Bars,
   Bell,
+  ArrowRightArrowLeft,
   ChevronsExpandVertical,
+  CircleQuestion,
+  Keyboard,
   LayoutSideContentLeft,
   Magnifier,
   Person,
@@ -35,6 +38,7 @@ import { useTenant } from "@academorix/tenancy";
 import {
   LanguageMenu,
   notify,
+  OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
@@ -65,6 +69,8 @@ import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
+import { AccountQuickSettings, AccountVersion } from "./account-quick-settings";
+import { InstallNudge } from "./install-nudge";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
@@ -391,10 +397,11 @@ function AssistantButton({ wide }: { wide: boolean }) {
   );
 }
 
-/** The account menu: account things only (spec 056 §2). Language and display choices live in
- * the header language switcher and the Preferences drawer. */
+/** The account menu (spec 056 §2, launch feedback #33): who you are, theme + language, the
+ * academy switch, help and shortcuts, sign-out and the build. A bottom sheet on phones. */
 function UserMenu({ phone }: { phone: boolean }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const { me, signOut } = useConsoleSession();
   const navigate = useNavigate();
   const t = useT();
@@ -436,6 +443,9 @@ function UserMenu({ phone }: { phone: boolean }) {
     if (key === "privacy") openPrivacyChoices();
     if (key === "install") void promptInstall();
     if (key === "push") void turnOnPush();
+    if (key === "switch") setSwitchOpen(true);
+    if (key === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+    if (key === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
     if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
   };
   const entries = [
@@ -454,6 +464,30 @@ function UserMenu({ phone }: { phone: boolean }) {
       label: t("console.shell.privacyChoices"),
       icon: <Shield aria-hidden className="size-4" />,
     },
+    ...(me.memberships.length > 1
+      ? [
+          {
+            id: "switch",
+            label: t("console.shell.switchAcademyItem"),
+            icon: <ArrowRightArrowLeft aria-hidden className="size-4" />,
+          },
+        ]
+      : []),
+    {
+      id: "help",
+      label: t("console.shell.helpItem"),
+      icon: <CircleQuestion aria-hidden className="size-4" />,
+    },
+    // Phones rarely have a keyboard.
+    ...(phone
+      ? []
+      : [
+          {
+            id: "shortcuts",
+            label: t("console.shell.shortcutsItem"),
+            icon: <Keyboard aria-hidden className="size-4" />,
+          },
+        ]),
     ...(canInstall
       ? [
           {
@@ -487,6 +521,13 @@ function UserMenu({ phone }: { phone: boolean }) {
       icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
     },
   ];
+  const avatar = (
+    <RoleAvatar className="size-10" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
+  );
+  const role = me.consoleRole
+    ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+    : "";
+  const switcher = <WorkspaceSwitcher isOpen={switchOpen} onOpenChange={setSwitchOpen} />;
   const trigger = (
     <Button
       aria-label={t("console.shell.accountOf", { name })}
@@ -518,6 +559,13 @@ function UserMenu({ phone }: { phone: boolean }) {
           onOpenChange={setSheetOpen}
         >
           <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
+            <div className="mb-3 flex items-center gap-3">
+              {avatar}
+              <span className="type-small text-muted">{role}</span>
+            </div>
+            <div className="mb-3">
+              <AccountQuickSettings />
+            </div>
             <ul className="flex flex-col gap-1">
               {entries.map((e) => (
                 <li key={e.id}>
@@ -535,33 +583,35 @@ function UserMenu({ phone }: { phone: boolean }) {
                 </li>
               ))}
             </ul>
+            <AccountVersion />
           </ResourceDrawer>
         </OverlaySheet>
+        {switcher}
       </>
     );
   return (
-    <Dropdown>
-      {trigger}
-      <Dropdown.Popover placement="bottom end">
-        <div className="px-3 pt-2 pb-1">
-          <p className="text-sm font-semibold">{name}</p>
-          <p className="text-xs text-muted">{me.user.email}</p>
-        </div>
-        <Dropdown.Menu aria-label={t("console.shell.account")} onAction={(key) => run(String(key))}>
-          <Dropdown.Section>
-            {entries
-              .filter((e) => e.id !== "sign-out" && e.id !== "operator")
-              .map((e) => (
-                <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
-                  {e.icon}
-                  <Label>{e.label}</Label>
-                </Dropdown.Item>
-              ))}
-          </Dropdown.Section>
-          {operator ? (
+    <>
+      <Dropdown>
+        {trigger}
+        <Dropdown.Popover className="min-w-72" placement="bottom end">
+          <div className="space-y-3 px-3 pt-2 pb-2">
+            <div className="flex items-center gap-3">
+              {avatar}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{name}</p>
+                <p className="truncate text-xs text-muted">{me.user.email}</p>
+                {role ? <p className="text-xs text-muted">{role}</p> : null}
+              </div>
+            </div>
+            <AccountQuickSettings />
+          </div>
+          <Dropdown.Menu
+            aria-label={t("console.shell.account")}
+            onAction={(key) => run(String(key))}
+          >
             <Dropdown.Section>
               {entries
-                .filter((e) => e.id === "operator")
+                .filter((e) => e.id !== "sign-out" && e.id !== "operator")
                 .map((e) => (
                   <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
                     {e.icon}
@@ -569,16 +619,30 @@ function UserMenu({ phone }: { phone: boolean }) {
                   </Dropdown.Item>
                 ))}
             </Dropdown.Section>
-          ) : null}
-          <Dropdown.Section>
-            <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-              {entries[entries.length - 1]!.icon}
-              <Label>{t("console.shell.signOut")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+            {operator ? (
+              <Dropdown.Section>
+                {entries
+                  .filter((e) => e.id === "operator")
+                  .map((e) => (
+                    <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
+                      {e.icon}
+                      <Label>{e.label}</Label>
+                    </Dropdown.Item>
+                  ))}
+              </Dropdown.Section>
+            ) : null}
+            <Dropdown.Section>
+              <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
+                {entries[entries.length - 1]!.icon}
+                <Label>{t("console.shell.signOut")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+          </Dropdown.Menu>
+          <AccountVersion />
+        </Dropdown.Popover>
+      </Dropdown>
+      {switcher}
+    </>
   );
 }
 
@@ -927,6 +991,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
             <WhatsNewHost />
+            <InstallNudge />
           </AppLayout>
         </ShellLayoutProvider>
       </StoryProvider>

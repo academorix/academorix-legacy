@@ -836,3 +836,66 @@ describe("vetting gate on team coaches (row 2.56)", () => {
     expect(saved.id).toBe(teamId);
   });
 });
+
+describe("applyOnboardingStructure (the wizard's Structure step in one call)", () => {
+  const input = (s: Awaited<ReturnType<typeof tenancy.adminStructure>>) => ({
+    organizationScopeId: s.organizations[0]!.organization.scopeId,
+    regionId: s.regions[0]!.id,
+    sports: ["football"],
+    branches: [
+      { scopeId: s.organizations[0]!.branches[0]?.branch.scopeId, name: "Main", city: "Dubai" },
+      { name: "Second", city: "Abu Dhabi" },
+    ],
+    season: {
+      name: "2026/27",
+      startsOn: "2026-09-01",
+      endsOn: "2027-06-30",
+      ageCutoff: "2026-12-31",
+    },
+    teams: ["U8", "U10", "U12"].map((ageGroup) => ({
+      name: `Football ${ageGroup}`,
+      sportKey: "football",
+      ageGroup,
+      level: "development",
+      capacity: 18,
+    })),
+  });
+
+  it("refuses a branch without a city and creates nothing", async () => {
+    const o = await academy("onbs-a");
+    const as = { authData: o.owner };
+    const before = await tenancy.adminStructure(as);
+    const bad = input(before);
+    bad.branches[1]!.city = " ";
+    expect(
+      await code(tenancy.applyOnboardingStructure({ idempotencyKey: idem(), ...bad }, as)),
+    ).toBe("invalid_argument");
+    const after = await tenancy.adminStructure(as);
+    expect(after.organizations[0]!.branches).toHaveLength(before.organizations[0]!.branches.length);
+    expect((await tenancy.adminTeams(as)).teams).toEqual([]);
+  });
+
+  it("creates branches, the season and the teams in one call; a replay and a re-run add nothing", async () => {
+    const o = await academy("onbs-b");
+    const as = { authData: o.owner };
+    const body = input(await tenancy.adminStructure(as));
+    const key = idem();
+    const r = await tenancy.applyOnboardingStructure({ idempotencyKey: key, ...body }, as);
+    expect(r).toMatchObject({ teamsCreated: 3, teamsSkipped: 0 });
+    expect(r.branchScopeIds).toHaveLength(2);
+    const s = await tenancy.adminStructure(as);
+    expect(s.organizations[0]!.branches.map((b) => b.branch.city).sort()).toEqual([
+      "Abu Dhabi",
+      "Dubai",
+    ]);
+    expect((await tenancy.adminTeams(as)).teams).toHaveLength(3);
+    // The same request again answers the same; a new request finds everything there.
+    expect(await tenancy.applyOnboardingStructure({ idempotencyKey: key, ...body }, as)).toEqual(r);
+    const again = await tenancy.applyOnboardingStructure(
+      { idempotencyKey: idem(), ...input(await tenancy.adminStructure(as)) },
+      as,
+    );
+    expect(again).toMatchObject({ teamsCreated: 0, teamsSkipped: 3, seasonId: r.seasonId });
+    expect((await tenancy.adminTeams(as)).teams).toHaveLength(3);
+  });
+});

@@ -244,6 +244,8 @@ const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const WebhooksSettings = named(settings, "WebhooksSettingsPage");
+const FormsSettings = named(settings, "FormsSettingsPage");
+const FormEditor = named(settings, "FormEditorPage");
 const TeamLoad = named(footbar, "TeamLoadView");
 const FootbarSuggestions = named(footbar, "SuggestionsView");
 const athletes = () => import("@/routes/athletes");
@@ -594,6 +596,8 @@ export const routes: RouteObject[] = [
               { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
+              { path: "forms", element: <FormsSettings /> },
+              { path: "forms/:key", element: <FormEditor /> },
               {
                 path: "sports",
                 element: <SportsSettings />,

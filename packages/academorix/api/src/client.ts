@@ -138,6 +138,7 @@ import type { SecurityApi } from "./security";
 import type { VerificationApi } from "./verification";
 import type { WalletPassesApi } from "./wallet-passes";
 import type { WebhooksApi } from "./webhooks";
+import type { FormsApi } from "./forms";
 import type { ThemingApi } from "./theming";
 
 /*
@@ -336,6 +337,7 @@ export interface AcademorixClient
     VerificationApi,
     WalletPassesApi,
     WebhooksApi,
+    FormsApi,
     OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;

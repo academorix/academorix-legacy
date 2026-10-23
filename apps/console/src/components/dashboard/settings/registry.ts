@@ -98,6 +98,15 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["scope", "levels", "tree", "organizations", "branches"],
   },
   {
+    // Row 12.37: the academy's own registration and enrolment forms, versioned.
+    id: "forms",
+    label: "Forms", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: FileText,
+    description: "Your own registration and enrolment forms.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["form", "registration", "enrolment", "questions", "fields", "builder"],
+  },
+  {
     id: "plan",
     label: "Plan", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",

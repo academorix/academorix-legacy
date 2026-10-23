@@ -36,6 +36,7 @@ import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
+import { FORMS_ROUTES } from "./routes-forms";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -176,6 +177,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "webhooks",
   // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
   "structure",
+  // Academy-authored forms (row 12.37): list, drafts, publish, the published renderer (routes-forms.ts).
+  "forms",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1366,6 +1369,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...VERIFICATION_ROUTES,
   ...WALLET_ROUTES,
   ...WEBHOOKS_ROUTES,
+  ...FORMS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

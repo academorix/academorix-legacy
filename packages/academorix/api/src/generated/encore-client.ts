@@ -3353,6 +3353,12 @@ export namespace people {
          * Owner / admin only: outside the age group (playing up).
          */
         ageOverride?: boolean
+
+        /**
+         * The academy's custom fields (row 2.52b), validated against structure's definitions for the
+         * team's sport. Sent by forms that show the fields — only then are required fields enforced.
+         */
+        customAttributes?: { [key: string]: string | number | boolean }
     }
 
     export interface EnrollmentWire {
@@ -4462,6 +4468,7 @@ export namespace people {
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
+            this.setEnrollmentCustomAttributes = this.setEnrollmentCustomAttributes.bind(this)
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
@@ -5024,12 +5031,13 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                ageOverride:  params.ageOverride,
-                athleteId:    params.athleteId,
-                jerseyNumber: params.jerseyNumber,
-                squadRole:    params.squadRole,
-                startedOn:    params.startedOn,
-                teamId:       params.teamId,
+                ageOverride:      params.ageOverride,
+                athleteId:        params.athleteId,
+                customAttributes: params.customAttributes,
+                jerseyNumber:     params.jerseyNumber,
+                squadRole:        params.squadRole,
+                startedOn:        params.startedOn,
+                teamId:           params.teamId,
             }
 
             // Now make the actual call to the API
@@ -5809,6 +5817,30 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/athletes/${encodeURIComponent(athleteId)}/consents`, JSON.stringify(body), {headers})
             return await resp.json() as GuardianViewWire
+        }
+
+        /**
+         * `PUT /people/enrollments/:enrollmentId/custom-attributes` — set the academy's custom fields on
+         * an active enrollment. `athletes.enroll` on the team. `values` carries every live field the form
+         * shows; an absent or empty answer clears it. Coded sport values and archived fields are kept.
+         */
+        public async setEnrollmentCustomAttributes(enrollmentId: string, params: {
+    idempotencyKey: string
+    values: { [key: string]: string | number | boolean }
+}): Promise<EnrollmentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                values: params.values,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/enrollments/${encodeURIComponent(enrollmentId)}/custom-attributes`, JSON.stringify(body), {headers})
+            return await resp.json() as EnrollmentWire
         }
 
         /**
@@ -6610,6 +6642,12 @@ export namespace scheduling {
          */
         lateCancel: boolean
 
+        /**
+         * The coach's clearance lapsed after this upcoming booking was made (row 2.56): staff and the
+         * coach see it so a cover coach is found; false for families and past or closed bookings.
+         */
+        coachNotCleared: boolean
+
         can: {
             cancel: boolean
             markNoShow: boolean
@@ -6738,6 +6776,15 @@ export namespace scheduling {
          * Optimistic lock: pass it back as `expectedVersion`.
          */
         version: number
+    }
+
+    export interface SaveAvailabilityRequest {
+        availability: {
+            weekday: number
+            from: string
+            to: string
+        }[]
+        idempotencyKey: string
     }
 
     export interface SaveCoachRequest {
@@ -6963,6 +7010,7 @@ export namespace scheduling {
             this.resources = this.resources.bind(this)
             this.respondRsvp = this.respondRsvp.bind(this)
             this.revokeCalendarFeed = this.revokeCalendarFeed.bind(this)
+            this.savePrivateAvailability = this.savePrivateAvailability.bind(this)
             this.savePrivateCoach = this.savePrivateCoach.bind(this)
             this.saveResource = this.saveResource.bind(this)
             this.scheduleBoard = this.scheduleBoard.bind(this)
@@ -7446,6 +7494,29 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/calendar/feeds/${encodeURIComponent(id)}/revoke`)
             return await resp.json() as CalendarFeedWire
+        }
+
+        /**
+         * `PUT /private-sessions/coaches/:staffId/availability` — weekly windows only (spec 057 V.37: a
+         * coach sets his own in the first run). The coach himself (his person link to the staff record)
+         * or `facilities.book` on his branch; anyone else gets `not_found`. The rate is never touched: a
+         * first save creates the profile at rate 0 in the reporting currency, and families still only
+         * request — staff propose and price every request.
+         */
+        public async savePrivateAvailability(staffId: string, params: SaveAvailabilityRequest): Promise<PrivateCoachViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                availability: params.availability,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/coaches/${encodeURIComponent(staffId)}/availability`, JSON.stringify(body), {headers})
+            return await resp.json() as PrivateCoachViewWire
         }
 
         /**
@@ -10668,9 +10739,15 @@ export namespace development {
         specials: SpecialCardViewWire[]
         portrait: CardPortraitWire
         photoConsent: boolean
+        /**
+         * The stylised avatar's render (`avatar_render` file), null without one or without consent.
+         */
+        avatarFileId: string | null
+
         can: {
             awardSpecial: boolean
             setPhoto: boolean
+            makeAvatar: boolean
         }
     }
 
@@ -17854,6 +17931,30 @@ export namespace commerce {
         reason: string
     }
 
+    export interface FxManualRateWire {
+        from: string
+        to: string
+        /**
+         * Units of `to` per 1 unit of `from` (major units).
+         */
+        rate: number
+
+        rateDate: string
+        setAt: string
+    }
+
+    export interface FxRatesWire {
+        reportingCurrency: string
+        rates: FxManualRateWire[]
+        /**
+         * Movements still not converted into the reporting currency, per original currency.
+         */
+        unconverted: {
+            currency: string
+            count: number
+        }[]
+    }
+
     export type GrantSource = "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception"
 
     export interface Idem {
@@ -18970,11 +19071,13 @@ export namespace commerce {
             this.createOrderEndpoint = this.createOrderEndpoint.bind(this)
             this.createPaygRate = this.createPaygRate.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
+            this.creditForecast = this.creditForecast.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
+            this.fxRates = this.fxRates.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePdf = this.invoicePdf.bind(this)
@@ -19017,6 +19120,7 @@ export namespace commerce {
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
+            this.setFxRate = this.setFxRate.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
@@ -19843,6 +19947,15 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/credit-forecast` — entitlements.view.
+         */
+        public async creditForecast(): Promise<entitlements.CreditForecastWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/credit-forecast`)
+            return await resp.json() as entitlements.CreditForecastWire
+        }
+
+        /**
          * `POST /commerce/admin/refunds/decide` — approve / reject (four eyes; never over what was paid).
          */
         public async decideRefunds(params: {
@@ -19927,6 +20040,15 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/memberships/${encodeURIComponent(id)}/freeze`, JSON.stringify(body), {headers})
             return await resp.json() as MembershipWire
+        }
+
+        /**
+         * `GET /commerce/admin/fx/rates` — entered rates and what is still unconverted.
+         */
+        public async fxRates(): Promise<FxRatesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/fx/rates`)
+            return await resp.json() as FxRatesWire
         }
 
         /**
@@ -20832,6 +20954,57 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/discounts/active`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/fx/rates` — enter a rate from `from` into the reporting currency, in
+         * effect from `rateDate` (today or earlier), then convert the movements it now covers.
+         */
+        public async setFxRate(params: {
+    idempotencyKey: string
+    from: string
+    rate: number
+    rateDate: string
+}): Promise<{
+    reportingCurrency: string
+    rates: FxManualRateWire[]
+    /**
+     * Movements still not converted into the reporting currency, per original currency.
+     */
+    unconverted: {
+        currency: string
+        count: number
+    }[]
+
+    converted: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:     params.from,
+                rate:     params.rate,
+                rateDate: params.rateDate,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/fx/rates`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reportingCurrency: string
+    rates: FxManualRateWire[]
+    /**
+     * Movements still not converted into the reporting currency, per original currency.
+     */
+    unconverted: {
+        currency: string
+        count: number
+    }[]
+
+    converted: number
+}
         }
 
         /**
@@ -27503,6 +27676,11 @@ export namespace support {
     export interface HelpArticleWire {
         id: string
         title: string
+        /**
+         * One line shown under the title (the topic's Studio summary); null for built-in entries.
+         */
+        summary: string | null
+
         url: string
     }
 
@@ -28862,6 +29040,11 @@ export namespace tenancy {
          * Newest first; only for `settings.billing.manage`.
          */
         invoices: BillingInvoiceWire[]
+
+        /**
+         * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
+         */
+        aiTopUps: AiTopUpsWire
     }
 
     export interface AcademyPlanWire {
@@ -28999,6 +29182,32 @@ export namespace tenancy {
         maxAge: number
     }
 
+    export interface AiTopUpPackOffer {
+        id: string
+        credits: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface AiTopUpsWire {
+        /**
+         * Purchased credits not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent credits expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs sold in the academy's billing currency ([] where none is priced).
+         */
+        packs: AiTopUpPackOffer[]
+    }
+
     export interface ArchiveResultWire {
         archived: string[]
         failed: {
@@ -29076,6 +29285,27 @@ export namespace tenancy {
             lat: number
             lng: number
         } | null
+    }
+
+    export interface BuyTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the credits arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the credits were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        aiTopUps: AiTopUpsWire
     }
 
     export interface ChoosePlanRequest {
@@ -29590,6 +29820,19 @@ export namespace tenancy {
         }[]
         regions: RegionRowWire[]
         unassigned: RegionBranchWire[]
+        /**
+         * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+         * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+         */
+        billingRegions: {
+            region: RegionWire
+            saved: boolean
+            branches: {
+                scopeId: string
+                name: string
+            }[]
+        }[]
+
         canManage: boolean
     }
 
@@ -29656,6 +29899,26 @@ export namespace tenancy {
          * The caller may create the sandbox and copy its settings to live.
          */
         canManage: boolean
+    }
+
+    export interface SaveBillingRegionRequest {
+        /**
+         * `reg_…` of the commercial region to edit; omitted creates one.
+         */
+        id?: string
+
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        /**
+         * Branches (scope ids) that bill under this region from now on; others keep theirs.
+         */
+        branchIds?: string[]
+
+        idempotencyKey: string
     }
 
     export interface SaveScopeNodeRequest {
@@ -29992,6 +30255,11 @@ export namespace tenancy {
              */
             iban?: string | null
 
+            /**
+             * The whole document list (`fil_…`, the caller's `entity_document` uploads); omit to keep it.
+             */
+            documentIds?: string[]
+
             status?: "active" | "archived"
             assignedScopeIds?: string[]
         }
@@ -30017,17 +30285,17 @@ export namespace tenancy {
         teamId: string
     }
 
-    export interface WorkspaceSlugWire {
+    export interface WorkspaceSlugChange {
         slug: string
         /**
-         * The address it replaced; null when nothing changed.
+         * The slug that still redirects, or null when nothing changed and none is live.
          */
         previousSlug: string | null
 
         /**
-         * Until when the previous address redirects (ISO), or null.
+         * Until when `previousSlug` redirects (ISO).
          */
-        redirectsUntil: string | null
+        redirectUntil: string | null
     }
 
     export class ServiceClient {
@@ -30056,6 +30324,7 @@ export namespace tenancy {
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
@@ -30092,6 +30361,7 @@ export namespace tenancy {
             this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.sandboxStatus = this.sandboxStatus.bind(this)
+            this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -30125,6 +30395,7 @@ export namespace tenancy {
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
+            this.workspaceSlugMove = this.workspaceSlugMove.bind(this)
         }
 
         /**
@@ -30707,6 +30978,27 @@ export namespace tenancy {
 }
         }
 
+        /**
+         * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout).
+         */
+        public async buyAiTopUp(params: BuyTopUpRequest): Promise<BuyTopUpResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelUrl:  params.cancelUrl,
+                pack:       params.pack,
+                successUrl: params.successUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/ai-top-up`, JSON.stringify(body), {headers})
+            return await resp.json() as BuyTopUpResponse
+        }
+
         public async cancelClosing(params: {
     idempotencyKey: string
 }): Promise<ClosureWire> {
@@ -30720,10 +31012,13 @@ export namespace tenancy {
             return await resp.json() as ClosureWire
         }
 
+        /**
+         * `PUT /tenancy/workspace-slug` — move the academy to a new `<slug>.` address.
+         */
         public async changeWorkspaceSlug(params: {
     idempotencyKey: string
     slug: string
-}): Promise<WorkspaceSlugWire> {
+}): Promise<WorkspaceSlugChange> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -30736,7 +31031,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/workspace-slug`, JSON.stringify(body), {headers})
-            return await resp.json() as WorkspaceSlugWire
+            return await resp.json() as WorkspaceSlugChange
         }
 
         /**
@@ -31370,6 +31665,36 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/sandbox`)
             return await resp.json() as SandboxStatusWire
+        }
+
+        /**
+         * `POST /tenancy/billing-regions` — create or edit a commercial region (currency, tax, locale,
+         * time zone, countries) and optionally move branches under it (`structure.edit`). The commercial
+         * `Region` stays on each branch; this edits what it says. The first save materialises the region
+         * derived from the academy's country so branches that point at it keep pointing at it. Issued
+         * invoices keep the currency / tax they were issued with. Returns the refreshed Regions board.
+         */
+        public async saveBillingRegion(params: SaveBillingRegionRequest): Promise<RegionsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branchIds: params.branchIds,
+                countries: params.countries,
+                currency:  params.currency,
+                id:        params.id,
+                locale:    params.locale,
+                name:      params.name,
+                taxBps:    params.taxBps,
+                timezone:  params.timezone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing-regions`, JSON.stringify(body), {headers})
+            return await resp.json() as RegionsBoardWire
         }
 
         /**
@@ -32095,6 +32420,19 @@ export namespace tenancy {
             const resp = await this.baseClient.callTypedAPI("GET", `/signup/slug-availability`, undefined, {query})
             return await resp.json() as SlugAvailabilityWire
         }
+
+        /**
+         * `GET /public/tenancy/slug-moves/:slug` — where an old workspace address moved (console Worker 301).
+         */
+        public async workspaceSlugMove(slug: string): Promise<{
+    slug: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/tenancy/slug-moves/${encodeURIComponent(slug)}`)
+            return await resp.json() as {
+    slug: string | null
+}
+        }
     }
 }
 
@@ -32341,6 +32679,7 @@ export namespace verification {
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
@@ -32456,6 +32795,21 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        /**
+         * `GET /verification/mine` (17.6): the caller's own identity checks in the active academy —
+         * what an admin asked of them (staff onboarding, guardian step-up) and their part in the
+         * academy's business check — newest first, so they can consent and start each one.
+         */
+        public async myCases(): Promise<{
+    items: VerificationCaseWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/mine`)
+            return await resp.json() as {
+    items: VerificationCaseWire[]
+}
         }
 
         public async openBusinessCase(params: {
@@ -32939,12 +33293,24 @@ export namespace contracts {
         ibanMasked?: string | null
 
         /**
+         * Uploaded legal documents (metadata only; downloads are signed by platform/files).
+         */
+        documents?: EntityDocumentWire[]
+
+        /**
          * unverified | pending | verified | rejected
          */
         verificationStatus?: string
 
         status: string
         assignedScopeIds: string[]
+    }
+
+    export interface EntityDocumentWire {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
     }
 
     export type OrgRoleWire = "owner" | "admin" | "viewer"
@@ -33440,6 +33806,38 @@ export namespace entitlements {
         lots: EntitlementLotWire[]
         reservations: EntitlementReservationWire[]
         history: EntitlementHistoryWire[]
+    }
+
+    export interface CreditForecastWire {
+        /**
+         * Credit units available now.
+         */
+        available: number
+
+        /**
+         * Expected units consumed next week.
+         */
+        weeklyBurn: number
+
+        /**
+         * Weeks until the available units run out at that pace; null when nothing is being used.
+         */
+        weeksOfCover: number | null
+
+        /**
+         * Units expected to expire unused (earliest-expiring lots are used first).
+         */
+        expectedExpiredUnits: number
+
+        /**
+         * Weeks of history the forecast stands on.
+         */
+        basedOn: number
+
+        /**
+         * Net units consumed per week, oldest first (each a rolling 7 days; the last is the 7 days to now).
+         */
+        weeklyConsumed: number[]
     }
 
     export interface EntitlementHistoryWire {

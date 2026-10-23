@@ -37,7 +37,7 @@ export interface FieldError {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE = /^\+?[0-9 ()-]{7,20}$/;
+export const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 export const isEmail = (s: string): boolean => EMAIL.test(s.trim());
 /** In form order. `"guardian"` is the stored value for a legal guardian. */
 export const RELATIONSHIPS: readonly Relationship[] = [
@@ -51,7 +51,7 @@ export const RELATIONSHIPS: readonly Relationship[] = [
 ];
 
 /** Spreadsheet spellings that mean a stored relationship ("Legal guardian" → `guardian`). */
-const RELATIONSHIP_ALIASES: Readonly<Record<string, Relationship>> = {
+export const RELATIONSHIP_ALIASES: Readonly<Record<string, Relationship>> = {
   legal_guardian: "guardian",
   relative: "other_relative",
   grandmother: "grandparent",

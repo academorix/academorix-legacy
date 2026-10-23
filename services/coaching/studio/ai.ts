@@ -58,6 +58,8 @@ export interface StudioAiOpWire {
   toTokenId?: string | null;
   formationId?: string;
   side?: string;
+  /** add_token: the name later ops in this proposal use for the new token. */
+  ref?: string;
   moves?: { id: string; x: number; y: number }[];
 }
 
@@ -83,6 +85,7 @@ export function studioSystemPrompt(locale: string): string {
     `Answer ONLY by calling ${STUDIO_AI_TOOL_NAME} with small operations on the board described in the user message.`,
     "Coordinates are metres on the surface; x runs along the length from the home goal, y across the width. Stay inside the surface.",
     "Refer to existing elements by their id. Use formation ids only from the list given. Keep proposals minimal: change only what was asked.",
+    "To build a drill in one go, give each new token a short ref (e.g. new_striker) and use that ref as its id in later arrows, moves and steps; add one add_step per step, in order.",
     "Never write about health, injuries or safeguarding, and never rate or compare children.",
     `Write the summary in ${LANGUAGE[locale] ?? "English"}, one sentence.`,
   ].join("\n");
@@ -151,7 +154,7 @@ export const proposeStudioBoardChanges = api(
               `The coach asks:`,
               instruction,
             ].join("\n\n"),
-            maxOutputTokens: 1500,
+            maxOutputTokens: 3000,
             contextRecords: content.tokens.length,
             tools: [
               {

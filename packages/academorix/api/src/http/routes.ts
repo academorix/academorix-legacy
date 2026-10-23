@@ -211,6 +211,11 @@ export const HTTP_ROUTES: HttpRoutes = {
         idempotencyKey: input.idempotencyKey,
       }),
   },
+  confirmSecondFactor: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up",
+    impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
+  },
   saveMyProfile: {
     service: "identity",
     endpoint: "PATCH /identity/me/profile",
@@ -589,6 +594,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/athletes/import",
     impl: (c) => (i) => wire(c.enc.people.importAthletes(w(i))),
+  },
+  importGuardians: {
+    service: "people",
+    endpoint: "POST /people/guardians/import",
+    impl: (c) => (i) => wire(c.enc.people.importGuardians(w(i))),
   },
   joinWaitlist: {
     service: "people",

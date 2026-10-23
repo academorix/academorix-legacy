@@ -37,10 +37,11 @@ import { useI18n, useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
 /*
- * /settings/organization (≈ Shopify's Organization page): the account's name, the
- * business entities that invoice (legal name, country, type, masked VAT / CR, how many
- * scopes use each, a warning when tax details are missing) and the academies under the
- * account. Entities open in drawers: entities/new, entities/:entityId; "Create academy"
+ * /settings/organization (≈ Shopify's Organization page): the account's name and the
+ * academies under the account. The business entities that invoice (legal name, country, type,
+ * masked VAT / CR, how many scopes use each, a warning when tax details are missing) render
+ * through `BusinessEntitiesCard` on /settings/invoicing (spec 056), with drawers at
+ * invoicing/entities/new and invoicing/entities/:entityId; "Create academy"
  * (academies/new) creates a new academy through `POST /signup/academy` and switches into it.
  */
 
@@ -250,19 +251,11 @@ function useAcademyColumns() {
   );
 }
 
-export function OrganizationSettingsPage() {
+/** The business entities that invoice; lives on /settings/invoicing (spec 056: not under Organization). */
+export function BusinessEntitiesCard() {
   const t = useT();
   const countryName = useCountryName();
-  const academyColumns = useAcademyColumns();
   const navigate = useNavigate();
-  const canTenant = useCan({ resource: "tenant-settings", action: "list" });
-  const canEdit = useCan({ resource: "account", action: "edit" });
-  const account = useOne<Account, HttpError>({
-    resource: "account",
-    id: "current",
-    errorNotification: false,
-  });
-  const rename = useUpdate<Account, HttpError>();
   const entitiesList = useConsoleList<BusinessEntity>("business-entities");
   const entities = useResource<BusinessEntity>({
     noun: "entity",
@@ -270,9 +263,7 @@ export function OrganizationSettingsPage() {
     module: "M6",
     list: entitiesList,
   });
-  const academies = useConsoleList<AcademyRow>("academies");
 
-  const [name, setName] = useState<string | null>(null);
   const [tab, setTab] = useState<"active" | "archived">("active");
   const [q, setQ] = useState("");
   const [type, setType] = useState<"all" | BusinessEntityType>("all");
@@ -298,6 +289,125 @@ export function OrganizationSettingsPage() {
             : a.legalName.localeCompare(b.legalName),
       );
   }, [entitiesList.data, tab, type, q, sort, countryName]);
+  const count = (s: "active" | "archived") =>
+    entitiesList.data?.filter((e) => e.status === s).length ?? 0;
+
+  return (
+    <SettingsCard
+      action={
+        <Button size="sm" variant="secondary" onPress={() => void navigate("entities/new")}>
+          <Plus aria-hidden className="size-4" />
+          {t("console.settings.organization.add")}
+        </Button>
+      }
+      flush
+      helper={t("console.settings.organization.entitiesHelper")}
+      title={t("console.settings.organization.entitiesTitle")}
+    >
+      <>
+        <div className="flex flex-wrap items-end gap-2 px-4 pt-3 sm:px-5">
+          <ViewSegment
+            ariaLabel={t("console.settings.organization.entityStatus")}
+            options={[
+              {
+                id: "active",
+                label: (
+                  <>
+                    {t("console.settings.organization.active")}{" "}
+                    <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
+                  </>
+                ),
+                textValue: `${t("console.settings.organization.active")} ${count("active")}`,
+              },
+              {
+                id: "archived",
+                label: (
+                  <>
+                    {t("console.settings.organization.archived")}{" "}
+                    <span className="ms-1 tabular-nums text-muted">{count("archived")}</span>
+                  </>
+                ),
+                textValue: `${t("console.settings.organization.archived")} ${count("archived")}`,
+              },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          <div className="ms-auto flex flex-wrap gap-2">
+            <SearchField
+              aria-label={t("console.settings.organization.searchEntities")}
+              className="w-44"
+              value={q}
+              onChange={setQ}
+            >
+              <SearchField.Group>
+                <SearchField.SearchIcon />
+                <SearchField.Input placeholder={t("console.settings.organization.search")} />
+                <SearchField.ClearButton />
+              </SearchField.Group>
+            </SearchField>
+            <EnumCombobox
+              allLabel={t("console.settings.organization.allTypes")}
+              className="w-40"
+              hideLabel
+              label={t("console.settings.organization.type")}
+              options={[
+                { id: "company", label: t("console.settings.organization.companies") },
+                { id: "individual", label: t("console.settings.organization.individuals") },
+              ]}
+              value={type}
+              onChange={(k) => setType((k ?? "all") as typeof type)}
+            />
+            <EnumCombobox
+              className="w-40"
+              hideLabel
+              label={t("console.settings.organization.sortBy")}
+              options={[
+                { id: "name", label: t("console.settings.organization.sortName") },
+                { id: "country", label: t("console.settings.organization.country") },
+                { id: "scopes", label: t("console.settings.organization.sortScopes") },
+              ]}
+              value={sort}
+              onChange={(k) => k && setSort(k as Sort)}
+            />
+          </div>
+        </div>
+        {(["active", "archived"] as const).map((s) => (
+          <div key={s} className="pt-2" hidden={s !== tab}>
+            {entitiesList.isError && !entitiesList.data ? (
+              <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
+            ) : !entitiesList.data ? (
+              <div className="px-4 pb-4">
+                <RowsSkeleton label={t("console.settings.organization.loadingEntities")} rows={3} />
+              </div>
+            ) : (
+              <EntitiesTable
+                resource={entities}
+                rows={rows}
+                onOpen={(id) => void navigate(`entities/${id}`)}
+              />
+            )}
+          </div>
+        ))}
+      </>
+    </SettingsCard>
+  );
+}
+
+export function OrganizationSettingsPage() {
+  const t = useT();
+  const academyColumns = useAcademyColumns();
+  const navigate = useNavigate();
+  const canTenant = useCan({ resource: "tenant-settings", action: "list" });
+  const canEdit = useCan({ resource: "account", action: "edit" });
+  const account = useOne<Account, HttpError>({
+    resource: "account",
+    id: "current",
+    errorNotification: false,
+  });
+  const rename = useUpdate<Account, HttpError>();
+  const academies = useConsoleList<AcademyRow>("academies");
+  const [name, setName] = useState<string | null>(null);
 
   if (canTenant.data && !canTenant.data.can)
     return (
@@ -309,8 +419,6 @@ export function OrganizationSettingsPage() {
   const saved = account.result?.name ?? "";
   const current = name ?? saved;
   const dirty = name !== null && name !== saved;
-  const count = (s: "active" | "archived") =>
-    entitiesList.data?.filter((e) => e.status === s).length ?? 0;
 
   return (
     <SettingsPage
@@ -341,108 +449,6 @@ export function OrganizationSettingsPage() {
         ) : (
           <RowsSkeleton label={t("console.settings.organization.loadingAccount")} rows={1} />
         )}
-      </SettingsCard>
-
-      <SettingsCard
-        action={
-          <Button size="sm" variant="secondary" onPress={() => void navigate("entities/new")}>
-            <Plus aria-hidden className="size-4" />
-            {t("console.settings.organization.add")}
-          </Button>
-        }
-        flush
-        helper={t("console.settings.organization.entitiesHelper")}
-        title={t("console.settings.organization.entitiesTitle")}
-      >
-        <>
-          <div className="flex flex-wrap items-end gap-2 px-4 pt-3 sm:px-5">
-            <ViewSegment
-              ariaLabel={t("console.settings.organization.entityStatus")}
-              options={[
-                {
-                  id: "active",
-                  label: (
-                    <>
-                      {t("console.settings.organization.active")}{" "}
-                      <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
-                    </>
-                  ),
-                  textValue: `${t("console.settings.organization.active")} ${count("active")}`,
-                },
-                {
-                  id: "archived",
-                  label: (
-                    <>
-                      {t("console.settings.organization.archived")}{" "}
-                      <span className="ms-1 tabular-nums text-muted">{count("archived")}</span>
-                    </>
-                  ),
-                  textValue: `${t("console.settings.organization.archived")} ${count("archived")}`,
-                },
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
-            <div className="ms-auto flex flex-wrap gap-2">
-              <SearchField
-                aria-label={t("console.settings.organization.searchEntities")}
-                className="w-44"
-                value={q}
-                onChange={setQ}
-              >
-                <SearchField.Group>
-                  <SearchField.SearchIcon />
-                  <SearchField.Input placeholder={t("console.settings.organization.search")} />
-                  <SearchField.ClearButton />
-                </SearchField.Group>
-              </SearchField>
-              <EnumCombobox
-                allLabel={t("console.settings.organization.allTypes")}
-                className="w-40"
-                hideLabel
-                label={t("console.settings.organization.type")}
-                options={[
-                  { id: "company", label: t("console.settings.organization.companies") },
-                  { id: "individual", label: t("console.settings.organization.individuals") },
-                ]}
-                value={type}
-                onChange={(k) => setType((k ?? "all") as typeof type)}
-              />
-              <EnumCombobox
-                className="w-40"
-                hideLabel
-                label={t("console.settings.organization.sortBy")}
-                options={[
-                  { id: "name", label: t("console.settings.organization.sortName") },
-                  { id: "country", label: t("console.settings.organization.country") },
-                  { id: "scopes", label: t("console.settings.organization.sortScopes") },
-                ]}
-                value={sort}
-                onChange={(k) => k && setSort(k as Sort)}
-              />
-            </div>
-          </div>
-          {(["active", "archived"] as const).map((s) => (
-            <div key={s} className="pt-2" hidden={s !== tab}>
-              {entitiesList.isError && !entitiesList.data ? (
-                <ErrorNote error={entitiesList.error} onRetry={() => void entitiesList.refetch()} />
-              ) : !entitiesList.data ? (
-                <div className="px-4 pb-4">
-                  <RowsSkeleton
-                    label={t("console.settings.organization.loadingEntities")}
-                    rows={3}
-                  />
-                </div>
-              ) : (
-                <EntitiesTable
-                  resource={entities}
-                  rows={rows}
-                  onOpen={(id) => void navigate(`entities/${id}`)}
-                />
-              )}
-            </div>
-          ))}
-        </>
       </SettingsCard>
 
       <SettingsCard

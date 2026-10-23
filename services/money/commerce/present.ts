@@ -7,6 +7,7 @@ import {
   RECOMMENDED_EVIDENCE,
   returnBlocker,
   returnWindowEnd,
+  roundCash,
   type CaseStatus,
   type DisputeEvidence,
   type DisputeReason,
@@ -23,6 +24,7 @@ import { issuerView, resolveIssuer } from "./issuer";
 import { userActor } from "./op";
 import { orderView } from "./orders";
 import { refundView } from "./refunds";
+import { salesPolicyAt } from "./tax-policy";
 import { loadSettings } from "./settings";
 import { holds, read, today, type Caller } from "./shared";
 import { loadNames, type Names } from "./names";
@@ -103,6 +105,8 @@ export interface OrderViewOutWire extends Omit<OrderViewWire, "lines" | "can"> {
   cases: { id: string; number: string; status: string; subject: string }[];
   issuer: IssuerViewWire | null;
   can: OrderViewWire["can"] & { openCase: boolean };
+  /** Cash to collect at the desk: the amount due rounded to the branch's cash step. Only when the viewer can take payment. */
+  cashDue?: Money;
 }
 
 // --- facts (inside the read) ---------------------------------------------------------------------
@@ -389,13 +393,15 @@ export async function orderDetail(a: Caller, id: string): Promise<OrderViewOutWi
     const f = await orderViewFacts(em, v, refunds, { userId: a.userID, staff: isStaff });
     return { v, refunds, ...f, scopeId: o.scopeId, currency: s.currency };
   });
-  const [names, issuer] = await Promise.all([
+  const due = got.v.can.takePayment ? got.v.invoice?.amountDue : undefined;
+  const [names, issuer, step] = await Promise.all([
     namesFor({ orders: [got.v], refunds: got.refunds, returns: got.returns }, got.facts.labels),
     resolveIssuer(userActor(a), got.scopeId, got.currency)
       .then(issuerView)
       .catch(() => null),
+    due ? salesPolicyAt(userActor(a), got.scopeId).then((p) => p.cashRoundingMinor) : 0,
   ]);
-  return presentOrderView(got.v, names, got.facts, {
+  const out = presentOrderView(got.v, names, got.facts, {
     refunds: got.refunds,
     returns: got.returns,
     cases: got.cases,
@@ -403,6 +409,15 @@ export async function orderDetail(a: Caller, id: string): Promise<OrderViewOutWi
     viewerUserId: a.userID,
     today: today(),
   });
+  return due
+    ? {
+        ...out,
+        cashDue: {
+          amountMinor: roundCash(due.amountMinor, step).tenderedMinor,
+          currency: due.currency,
+        },
+      }
+    : out;
 }
 
 /** Refund views → the contract's (numbers, payer, requester / decider names). */

@@ -5,6 +5,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
@@ -24,8 +25,8 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
  *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period
  *
- * INTEGRATION(fresh 2FA): the policy also wants a fresh second factor on the owner path; no
- * step-up primitive exists yet (AuthData.secondFactor is sign-in time only), so it is a later slice.
+ * The owner path also needs a fresh second factor (lib/step-up.ts): one proved at sign-in or with
+ * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
  */
 
 export const GRACE_DAYS = 30;
@@ -105,6 +106,8 @@ export const closeAcademy = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.ownership.transfer", null);
+      // A fresh second factor: at sign-in or POST /identity/me/step-up, in the last few minutes.
+      requireFreshSecondFactor(a);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "closeAcademy", key: req.idempotencyKey },

@@ -130,7 +130,7 @@ import { frameVars } from "@/components/dashboard/settings/branding-preview";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
+import { appLinkUrl } from "@/lib/landing";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
@@ -1964,7 +1964,7 @@ function AcademyFinish({ j }: { j: UseJourney }) {
   const run = j.run;
   const sample = useOnboardingSummary().data?.sample;
   const [qr, setQr] = useState<string | null>(null);
-  const appUrl = landingUrl("/download");
+  const appUrl = appLinkUrl();
   useEffect(() => {
     let live = true;
     QRCode.toDataURL(appUrl, { margin: 1, width: 160 })

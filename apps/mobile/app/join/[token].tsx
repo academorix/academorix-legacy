@@ -4,6 +4,7 @@ import {
   useFamilyInvitePreview,
 } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
+import { normalizeReferralCode } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect } from "react";
@@ -27,7 +28,9 @@ import { useSession } from "@/lib/session";
  */
 export default function JoinScreen() {
   const { token, ref } = useLocalSearchParams<{ token: string; ref?: string }>();
-  if (ref) return <ReferralWelcome code={ref} />;
+  // A malformed `?ref=` (hand-typed deep link) falls back to the plain invite screen.
+  const code = normalizeReferralCode(ref);
+  if (code) return <ReferralWelcome code={code} />;
   return <InviteScreen token={token} />;
 }
 

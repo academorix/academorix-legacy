@@ -1,6 +1,8 @@
+import { API_KEY_GROUPS } from "@academorix/iam";
 import {
   assistant,
   iam,
+  identity,
   marketing,
   notifications,
   reports,
@@ -8,6 +10,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
+import { envConfig } from "../../lib/env-config";
 import { buildDemoWorld } from "../../lib/seed/demo-world";
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 
@@ -27,6 +30,12 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *   notifications  academy defaults, a guardian's preferences and push device (fake token)
  *   iam            a pending front-desk invite to an @example.com address
  *   assistant      an ask on the athletes page that joins the launch list (nothing calls an LLM)
+ *   tenancy        a custom console domain waiting for DNS (example.com: never verifies), staff
+ *                  branch assignments and a requested transfer
+ *   identity       a read-only API key for the club website (its secret is dropped at once)
+ *   structure      a custom enrollment field (kit size)
+ *   notifications  the academy's own SMS wording for a cancelled session, a short link on the
+ *                  trials poster with one scan, a finished export job
  *
  * Every block checks first and passes stable idempotency keys: a rerun creates nothing new.
  */
@@ -79,6 +88,11 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   await block("notifications", () => seedNotifications(ctx));
   await block("staff invite", () => seedInvite(ctx));
   await block("assistant", () => seedAssistant(ctx));
+  await block("custom domain", () => seedCustomDomain(ctx));
+  await block("staff assignments", () => seedStaffAssignments(ctx));
+  await block("api key", () => seedApiKey(ctx));
+  await block("custom field", () => seedCustomField(ctx));
+  await block("notification extras", () => seedNotificationExtras(ctx));
 
   if (failures.length) throw new Error(failures.join("; "));
   return done.join(", ") || "nothing new";
@@ -502,4 +516,174 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
     admin,
   );
   return draft.created ? "1 assistant request, 1 AI draft + feedback" : "1 assistant request";
+}
+
+// --- tenancy: custom domain, staff assignments -------------------------------------------------
+
+/** The academy's own console address, added and waiting for its DNS records (never verifies). */
+async function seedCustomDomain(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const hostname = `portal.${ctx.slug}-academy.example.com`;
+  const { domains } = await tenancy.customDomains(owner);
+  if (domains.some((d) => d.hostname === hostname)) return null;
+  await tenancy.addCustomDomain(
+    { idempotencyKey: ctx.key("custom-domain"), hostname, purpose: "console" },
+    owner,
+  );
+  return "1 custom domain";
+}
+
+/** Where each coach works (effective-dated), and Lina's requested move to Riyadh. */
+async function seedStaffAssignments(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const s = await tenancy.adminStructure(owner);
+  const branches = s.organizations.flatMap((o) => o.branches.map((b) => b.branch));
+  const branch = (name: string) => {
+    const b = branches.find((x) => x.name === name);
+    if (!b) throw new Error(`no branch "${name}"`);
+    return b.scopeId;
+  };
+  const { staff } = await tenancy.adminStaff(owner);
+  const day = (d: number) =>
+    new Date(ctx.now.getTime() + d * 86_400_000).toISOString().slice(0, 10);
+  const plan = [
+    ["omar@elite.academy", "Downtown Sports Park", "head_coach", -420],
+    ["daniel@elite.academy", "Downtown Sports Park", "head_coach", -380],
+    ["lina@elite.academy", "Marina Aquatics Centre", "head_coach", -300],
+  ] as const;
+  let assigned = 0;
+  let transfers = 0;
+  for (const [email, at, role, from] of plan) {
+    const id = staff.find((r) => r.email.toLowerCase() === email)?.staff.id;
+    if (!id) throw new Error(`no staff record for ${email}`);
+    const cur = await tenancy.staffAssignments({ staffId: id }, owner);
+    if (cur.assignments.length === 0) {
+      await tenancy.assignStaff(
+        {
+          idempotencyKey: ctx.key("staff-assign", id),
+          staffId: id,
+          branchScopeId: branch(at),
+          role,
+          effectiveFrom: day(from),
+        },
+        owner,
+      );
+      assigned++;
+    }
+    if (email === "lina@elite.academy" && cur.transfers.length === 0) {
+      await tenancy.requestStaffTransfer(
+        {
+          idempotencyKey: ctx.key("staff-transfer", id),
+          staffId: id,
+          toBranchScopeId: branch("Riyadh Aquatics Club"),
+          role: "head_coach",
+          effectiveOn: day(45),
+          reason: "Leads the new Riyadh performance squad from next term",
+        },
+        owner,
+      );
+      transfers++;
+    }
+  }
+  return assigned || transfers ? `${assigned} staff assignments, ${transfers} transfer` : null;
+}
+
+// --- identity ------------------------------------------------------------------------------------
+
+/**
+ * A read-only key the club website uses for the public schedule. The secret is in the create
+ * answer only and is dropped here: nothing can ever authenticate with this demo key.
+ */
+async function seedApiKey(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const name = "Club website (read only)";
+  if ((await identity.listApiKeys(owner)).keys.some((k) => k.name === name)) return null;
+  const group = API_KEY_GROUPS.find((g) => /schedul/i.test(g.label)) ?? API_KEY_GROUPS[0];
+  if (!group) throw new Error("no API key permission groups");
+  await identity.createApiKey(
+    {
+      idempotencyKey: ctx.key("api-key", "website"),
+      name,
+      scopePath: null,
+      permissions: { [group.id]: "read" },
+      expiresAt: null,
+    },
+    owner,
+  );
+  return "1 API key";
+}
+
+// --- structure -----------------------------------------------------------------------------------
+
+/** A custom enrollment field the registration form asks for (any sport). */
+async function seedCustomField(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const { items } = await structure.listCustomAttributes({ includeArchived: true }, owner);
+  if (items.some((i) => i.key === "kit_size")) return null;
+  await structure.createCustomAttribute(
+    {
+      idempotencyKey: ctx.key("custom-attribute", "kit_size"),
+      key: "kit_size",
+      entityType: "enrollment",
+      sportKey: null,
+      type: "select",
+      label: { en: "Kit size", ar: "مقاس الطقم", ru: "Размер формы" },
+      validation: { required: false, options: ["XS", "S", "M", "L", "XL"] },
+    },
+    owner,
+  );
+  return "1 custom field";
+}
+
+// --- notifications: wording, short link, a finished job -----------------------------------------
+
+async function seedNotificationExtras(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const rows = new Map(
+    (await notifications.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+      t.table,
+      t.rows,
+    ]),
+  );
+  const out: string[] = [];
+
+  if (!rows.get("notification_template_overrides")) {
+    await notifications.saveTemplateCopy(
+      {
+        idempotencyKey: ctx.key("template-copy", "session-cancelled-sms"),
+        key: "schedule.session_cancelled",
+        locale: "en",
+        channel: "sms",
+        status: "published",
+        body: "{{academyName}}: {{title}} on {{startsAt}} is off ({{reason}}). See you at the next one.",
+      },
+      owner,
+    );
+    out.push("SMS wording");
+  }
+
+  // The trials poster's QR code, scanned once (through the resolver GET /go/:code runs).
+  if (!rows.get("short_links")) {
+    const link = await notifications.createShortLink(
+      {
+        idempotencyKey: ctx.key("short-link", "trials-poster"),
+        target: `${envConfig().siteUrl}/?utm_source=qr&utm_medium=print&utm_campaign=autumn-trials`,
+        channel: "qr",
+      },
+      owner,
+    );
+    await notifications.seedDemoShortLinkScan({ code: link.url.split("/").pop() ?? "" });
+    out.push("1 short link, 1 scan");
+  }
+
+  // The owner's attendance export ran in the background and finished (notification centre).
+  if (!rows.get("background_jobs")) {
+    const { jobId } = await notifications.startBackgroundJob(
+      { kind: "export", label: "Attendance export — last 4 weeks", total: 48, link: null },
+      owner,
+    );
+    await notifications.updateBackgroundJob({ jobId, done: 48, status: "done" }, owner);
+    out.push("1 finished export job");
+  }
+  return out.length ? out.join(", ") : null;
 }

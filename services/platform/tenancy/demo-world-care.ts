@@ -26,11 +26,12 @@ import type { TeamSnapshotV1 } from "./events";
  *              safeguarding concern raised by a coach (Daniel) and triaged by the DSL (Huda) ·
  *              an emergency broadcast, acknowledged by a guardian and closed · the access log
  *              (staff reads of an incident, the case, and medical reads via medical's event)
- *   medical    card (Sara), profiles + clinical notes, injuries, clearances (Noor, medical)
+ *   medical    card (Sara), profiles + clinical notes, injuries (with a recovery timeline),
+ *              clearances (Noor, medical)
  *   documents  Sara's e-signature on the photo-consent request
  *   files      file slots (metadata only — private demo writer; no bytes, never a URL)
  *   messaging  coach ↔ guardians thread (a hidden and a reported message) and a coach ↔
- *              athlete (15) thread with the guardian copied in
+ *              athlete (15) thread with the guardian copied in (an edited answer, a reaction)
  *
  * Each block checks whether it is already there first and uses stable idempotency keys.
  */
@@ -659,6 +660,45 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     return "medical card, 2 profiles, 2 injuries, 3 clearances";
   });
 
+  // --- 9b. the ankle sprain's recovery timeline (Noor): a treatment note, a coach-safe update ---
+  await block("injury timeline", async () => {
+    const rows = new Map(
+      (await medical.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("injury_entries") || !otherGirl) return null;
+    const view = await medical.medicalProfile({ athleteId: otherGirl.athleteId }, noor);
+    const ankle = view.injuries.find((i) => i.label === "Left ankle sprain");
+    if (!ankle) throw new Error("the ankle sprain is missing (the medical block records it)");
+    const entries = [
+      {
+        kind: "treatment",
+        body: "Grade 1 lateral sprain. RICE for 72 h, then balance and band work three times a week.",
+        on: -16,
+      },
+      {
+        kind: "progress",
+        body: "Pain-free jogging and cutting; strapped for contact drills this week.",
+        on: -2,
+      },
+    ];
+    for (const e of entries)
+      await medical.addInjuryEntry(
+        {
+          idempotencyKey: ctx.key("care-injury-entry", ankle.id, e.kind),
+          injuryId: ankle.id,
+          kind: e.kind,
+          body: e.body,
+          fileId: null,
+          enteredOn: localDate(ctx.now, e.on),
+        },
+        noor,
+      );
+    return "2 injury timeline entries";
+  });
+
   // --- 10. documents: Sara signs the photo-consent request ----------------------------------
   await block("signature", async () => {
     if (!adam) throw new Error("no demo child");
@@ -813,6 +853,42 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       }
     }
     return zain ? "coach ↔ athlete thread" : null;
+  });
+
+  // Lina answers Zain, fixes a typo inside the edit window (the original is kept), Zain reacts.
+  await block("messaging (edit, reaction)", async () => {
+    const rows = new Map(
+      (await messaging.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("message_edits") && rows.get("message_reactions")) return null;
+    const thread = (await messaging.messageInbox({}, lina)).threads.find(
+      (t) => t.subject === "Regional gala — 200m freestyle",
+    );
+    if (!thread) throw new Error("the coach ↔ athlete thread is missing");
+    const answer = await messaging.sendMessage(
+      {
+        idempotencyKey: ctx.key("care-msg", "zain-answer"),
+        threadId: thread.id,
+        body: "Yes, skip Wednesday dryland and rest. See you Thurday at 6.",
+      },
+      lina,
+    );
+    await messaging.editMessage(
+      {
+        idempotencyKey: ctx.key("care-edit", "zain-answer"),
+        messageId: answer.id,
+        body: "Yes, skip Wednesday dryland and rest. See you Thursday at 6.",
+      },
+      lina,
+    );
+    await messaging.reactToMessage(
+      { idempotencyKey: ctx.key("care-react", "zain-answer"), messageId: answer.id, emoji: "👍", on: true },
+      ctx.as("zain@student.elite.academy", [["athlete", team("Advanced Swim Squad").scopePath]]),
+    );
+    return "1 edited message, 1 reaction";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

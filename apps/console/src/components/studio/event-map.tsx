@@ -265,8 +265,15 @@ function TeamEventMap({
   const exportPng = () => {
     const el = svgRef.current;
     if (!el) return;
-    const { w, d } = config.area;
-    svgToPng(el.outerHTML, 1600, d / w)
+    // Explicit size: Firefox can't draw an SVG without intrinsic dimensions; the viewBox
+    // includes the run-off margin, so its aspect (not the area's) avoids letterboxing.
+    const vb = el.viewBox.baseVal;
+    const width = 1600;
+    const height = Math.round((width * vb.height) / vb.width);
+    const copy = el.cloneNode(true) as SVGSVGElement;
+    copy.setAttribute("width", String(width));
+    copy.setAttribute("height", String(height));
+    svgToPng(copy.outerHTML, width, height / width)
       .then((url) => downloadPng(url, title))
       .catch((e: unknown) => toastError(t("console.studio.eventMap.exportFailed"), e));
   };

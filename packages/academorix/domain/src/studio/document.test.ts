@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_BATCH_SUMMARIES,
   acceptProposal,
   commitBatch,
+  extendBatch,
+  isBatchName,
+  sealBatch,
+  summarizeBatches,
   contentOf,
   createStudioDocument,
   diffContent,
   drainCommitted,
+  dropCommitted,
   markSynced,
   opElementIds,
   previewProposal,
@@ -485,6 +491,121 @@ describe("StudioDocument", () => {
     it("replace -> []", () => {
       const ids = opElementIds({ type: "replace", content: board() });
       expect(ids).toEqual([]);
+    });
+  });
+
+  describe("gesture batches (extendBatch / sealBatch)", () => {
+    const move = (id: string, dx: number) =>
+      batch(id, "move", [{ type: "translate", ids: ["t1"], dx, dy: 0 }]);
+
+    it("a drag is one batch and one undo step, however many moves it has", () => {
+      let doc = commitBatch(
+        createStudioDocument(board()),
+        batch("b0", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
+      );
+      doc = extendBatch(doc, move("g1", 1));
+      doc = extendBatch(doc, move("g1", 1));
+      doc = extendBatch(doc, move("g1", 1));
+      doc = sealBatch(doc);
+      expect(doc.committed.map((b) => b.id)).toEqual(["b0", "g1"]);
+      expect(doc.committed[1]!.ops).toHaveLength(3);
+      expect(contentOf(doc).tokens[0]!.x).toBe(3);
+      doc = undoBatch(doc);
+      expect(contentOf(doc).tokens[0]!.x).toBe(0);
+    });
+
+    it("a new gesture id seals the previous one", () => {
+      let doc = commitBatch(
+        createStudioDocument(board()),
+        batch("b0", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
+      );
+      doc = extendBatch(doc, move("g1", 2));
+      doc = extendBatch(doc, move("g2", 5));
+      doc = undoBatch(doc);
+      expect(contentOf(doc).tokens[0]!.x).toBe(2);
+    });
+
+    it("drain keeps a gesture that is still open", () => {
+      let doc = commitBatch(
+        createStudioDocument(board()),
+        batch("b0", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
+      );
+      doc = extendBatch(doc, move("g1", 1));
+      const r = drainCommitted(doc);
+      expect(r.batches.map((b) => b.id)).toEqual(["b0"]);
+      expect(r.doc.committed.map((b) => b.id)).toEqual(["g1"]);
+      const after = drainCommitted(sealBatch(extendBatch(r.doc, move("g1", 1))));
+      expect(after.batches.map((b) => b.id)).toEqual(["g1"]);
+      expect(after.batches[0]!.ops).toHaveLength(2);
+    });
+  });
+
+  describe("undo / redo as audited batches", () => {
+    const meta = (id: string) => ({
+      id,
+      actor: { userId: "usr_test", name: "Test Coach" },
+      source: "user" as const,
+      reason: null,
+      at: "2026-10-14T10:00:00Z",
+    });
+
+    it("records the inverse ops of an undo, and the forward ops of a redo", () => {
+      let doc = commitBatch(
+        createStudioDocument(board()),
+        batch("b1", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
+      );
+      doc = undoBatch(doc, meta("u1"));
+      expect(contentOf(doc).tokens).toHaveLength(0);
+      expect(doc.committed.at(-1)).toMatchObject({ id: "u1", name: "undo" });
+      expect(summarizeBatch(doc.committed.at(-1)!).elementIds).toEqual(["t1"]);
+      doc = redoBatch(doc, meta("r1"));
+      expect(contentOf(doc).tokens).toHaveLength(1);
+      expect(doc.committed.at(-1)).toMatchObject({ id: "r1", name: "redo" });
+    });
+
+    it("records nothing when there is nothing to undo", () => {
+      const doc = undoBatch(createStudioDocument(board()), meta("u1"));
+      expect(doc.committed).toHaveLength(0);
+    });
+  });
+
+  describe("summarizeBatches", () => {
+    it("folds the oldest batches so a save reports at most the cap", () => {
+      const many = Array.from({ length: MAX_BATCH_SUMMARIES + 5 }, (_, i) =>
+        batch(`b${i}`, "move", [{ type: "translate", ids: [`t${i}`], dx: 1, dy: 0 }]),
+      );
+      const out = summarizeBatches(many);
+      expect(out).toHaveLength(MAX_BATCH_SUMMARIES);
+      expect(out[0]!.opCount).toBe(6);
+      expect(out[0]!.elementIds).toHaveLength(6);
+      expect(out.at(-1)!.id).toBe(`b${MAX_BATCH_SUMMARIES + 4}`);
+    });
+
+    it("merges two batches that share an id into one summary", () => {
+      const out = summarizeBatches([
+        batch("g1", "move", [{ type: "translate", ids: ["t1"], dx: 1, dy: 0 }]),
+        batch("g1", "move", [{ type: "translate", ids: ["t2"], dx: 1, dy: 0 }]),
+      ]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({ opCount: 2, elementIds: ["t1", "t2"] });
+    });
+
+    it("dropCommitted forgets reported batches but keeps the open gesture", () => {
+      let doc = commitBatch(
+        createStudioDocument(board()),
+        batch("b0", "add", [{ type: "add", elements: [{ el: "token", ...token("t1", 0, 0) }] }]),
+      );
+      doc = extendBatch(
+        doc,
+        batch("g1", "move", [{ type: "translate", ids: ["t1"], dx: 1, dy: 0 }]),
+      );
+      doc = dropCommitted(doc, new Set(["b0", "g1"]));
+      expect(doc.committed.map((b) => b.id)).toEqual(["g1"]);
+    });
+
+    it("knows the fixed batch names", () => {
+      expect(isBatchName("formation.apply")).toBe(true);
+      expect(isBatchName("Moved Adam to the left")).toBe(false);
     });
   });
 });

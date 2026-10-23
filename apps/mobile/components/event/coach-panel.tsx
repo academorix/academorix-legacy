@@ -2,7 +2,7 @@ import type { EventDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useCancelEvent, useChaseRsvps } from "@academorix/api/react";
 import { type RsvpStatus } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import {
@@ -123,12 +123,14 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
             description: reason.trim(),
           });
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.event.coach.cancelFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };
@@ -316,6 +318,7 @@ function Bucket({
           {sorted.map((r) => (
             <View key={r.athleteId} className="flex-row items-center gap-3">
               <Avatar
+                role="athlete"
                 firstName={r.athlete.firstName}
                 lastName={r.athlete.lastName}
                 photoUrl={r.athlete.photoUrl}

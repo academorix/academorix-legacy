@@ -63,3 +63,26 @@ describe("ui.supportNotice.dismissed", () => {
     expect(def.validate?.(max, NO_PARENT)).toBeNull();
   });
 });
+
+// spec 057 V.24: the member's reduce-motion and haptics overrides (mobile only).
+describe("appearance.reduceMotion and appearance.haptics", () => {
+  const motion = definitions["appearance.reduceMotion"];
+  const haptics = definitions["appearance.haptics"];
+
+  it("are member-only mobile keys that follow the device by default", () => {
+    expect(motion.default).toBe("system");
+    expect(haptics.default).toBe(true);
+    for (const def of [motion, haptics]) {
+      expect(def.scopes).toEqual(["user"]);
+      expect(def.surfaces).toEqual(["mobile"]);
+      expect(def.sensitivity).toBe("public");
+    }
+  });
+
+  it("accept only their own values", () => {
+    for (const v of ["system", "reduce", "full"]) expect(checkValue(motion, v)).toBeNull();
+    expect(checkValue(motion, "always")).toBe("is not an allowed option");
+    expect(checkValue(haptics, false)).toBeNull();
+    expect(checkValue(haptics, "off")).toBe("must be true or false");
+  });
+});

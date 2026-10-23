@@ -2,7 +2,7 @@ import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { APP_ICON_VARIANTS, type AppIconVariant } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { ListGroup } from "heroui-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";

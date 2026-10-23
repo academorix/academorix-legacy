@@ -1,5 +1,5 @@
 import { TenantList } from "@academorix/tenancy/native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ScrollView, Text } from "react-native";
 

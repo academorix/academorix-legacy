@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { useResendVerification } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { MailCheck } from "lucide-react-native";

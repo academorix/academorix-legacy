@@ -14,7 +14,7 @@ import {
   type NotificationChannel,
   type Preference,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
 import { Segment } from "heroui-native-pro";

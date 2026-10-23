@@ -17,7 +17,7 @@ import {
   type BoardContent,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
@@ -119,12 +119,14 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({ variant: "success", label: t("mobile.studio.board.saved") });
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.studio.board.saveFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };

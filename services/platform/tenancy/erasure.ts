@@ -5,6 +5,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
@@ -18,13 +19,14 @@ import { getOrm } from "./orm";
  * erasureSweep moves the academy to `erasing` (no way back) and publishes `due`; per-service
  * erasure handlers subscribe to that (later slices).
  *
+ *   GET  /tenancy/close                      the closure state (owner), for Settings → Data & privacy
  *   POST /tenancy/close                      the owner (settings.ownership.transfer) types the academy name
  *   POST /tenancy/close/cancel               the owner brings it back (works while read-only)
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
  *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period
  *
- * INTEGRATION(fresh 2FA): the policy also wants a fresh second factor on the owner path; no
- * step-up primitive exists yet (AuthData.secondFactor is sign-in time only), so it is a later slice.
+ * The owner path also needs a fresh second factor (lib/step-up.ts): one proved at sign-in or with
+ * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
  */
 
 export const GRACE_DAYS = 30;
@@ -83,12 +85,29 @@ export async function beginClosing(
   return { closure: wire(out.t), changed: out.changed };
 }
 
+/** `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only). */
+export const closureStatus = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/close" },
+  async (): Promise<ClosureWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.ownership.transfer", null);
+      const t = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(TenantRow, { id: a.tenantID as never }),
+      );
+      if (!t) throw APIError.notFound("academy not found");
+      return wire(t);
+    }),
+);
+
 export const closeAcademy = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/close" },
   async (req: CloseRequest): Promise<ClosureWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.ownership.transfer", null);
+      // A fresh second factor: at sign-in or POST /identity/me/step-up, in the last few minutes.
+      requireFreshSecondFactor(a);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "closeAcademy", key: req.idempotencyKey },

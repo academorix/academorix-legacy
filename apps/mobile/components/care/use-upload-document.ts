@@ -1,6 +1,6 @@
 import type { QueueDocument } from "@academorix/api";
 import { useAttachDocumentFile } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 
 import { errorText } from "@/components/safety/labels";
 import { useI18n } from "@/lib/i18n";

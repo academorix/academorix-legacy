@@ -30,10 +30,13 @@ import { storyGate } from "./story-gate";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
+import { wipeOfflineQueue } from "./queue-device";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
+import { personaStoreKey, resolvePersona } from "./persona";
 
-const PERSONA_KEY = "academorix.persona";
+// Before OD-2 the persona was remembered once per device; still read so nobody is asked again.
+const LEGACY_PERSONA_KEY = "academorix.persona";
 
 export type Status = "loading" | "signedOut" | "signedIn";
 
@@ -42,6 +45,11 @@ interface SessionValue {
   me: Me | null;
   /** The experience the user is in; one of `me.personas`. */
   persona: Persona | null;
+  /**
+   * False until this device has a persona for the academy (spec 054 OD-2): a member with several
+   * is asked once, then the choice is remembered per academy.
+   */
+  personaPicked: boolean;
   /**
    * Better Auth email + password. Resolves `"two_factor"` when the account has two-step
    * verification on (spec 044, 6.4): answer it with `verifyTwoFactor`.
@@ -102,47 +110,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<Me | null>(null);
   const [persona, setPersonaState] = useState<Persona | null>(null);
+  const [personaPicked, setPersonaPicked] = useState(false);
   const [support, setSupport] = useState(false);
   const supportRef = useRef(false);
 
   /** Drops everything held for the previous person (see `session-reset.ts`). */
   const resetClientState = useCallback(
-    () =>
+    (opts?: { signingOut?: boolean }) =>
       resetPerUserState({
         forgetApiState: () => api.signOut(),
         queryClient: qc,
         clearImageCache: () => Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]),
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
+        wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
       }),
     [qc],
   );
 
-  const load = useCallback(
-    async (preferred: string | null) => {
-      const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
-      if (isConsoleOnly(next)) {
-        // Console-only staff (owner, finance …) use the web dashboard, not the app.
-        await identity.signOut();
-        refuseOnMobile(true);
-      }
-      const p = next.personas.find((x) => x === preferred) ?? next.personas[0] ?? null;
-      setMe(next);
-      setPersonaState(p);
-      setStatus("signedIn");
-    },
-    [qc],
-  );
+  const load = useCallback(async () => {
+    const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
+    if (isConsoleOnly(next)) {
+      // Accounts with no app persona (DSL-only, viewer) use the web dashboard, not the app.
+      await identity.signOut();
+      refuseOnMobile(true);
+    }
+    const remembered =
+      (next.activeTenantId ? await store.get(personaStoreKey(next.activeTenantId)) : null) ??
+      (await store.get(LEGACY_PERSONA_KEY));
+    const { persona: p, picked } = resolvePersona(next.personas, remembered);
+    setMe(next);
+    setPersonaState(p);
+    setPersonaPicked(picked);
+    setStatus("signedIn");
+  }, [qc]);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [session, preferred] = await Promise.all([
-          identity.session(),
-          store.get(PERSONA_KEY),
-        ]);
+        const session = await identity.session();
         if (!session) return setStatus("signedOut");
-        await load(preferred);
+        await load();
       } catch {
         api.setToken(null);
         setStatus("signedOut");
@@ -154,7 +162,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const enter = useCallback(async () => {
     // Forget the bearer, cached JWT and every cached read of whoever used the app before.
     await resetClientState();
-    await load(await store.get(PERSONA_KEY));
+    await load();
   }, [resetClientState, load]);
 
   const [lastMethod, setLastMethod] = useState<SignInMethod | null>(null);
@@ -211,6 +219,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSupport(true);
         setMe(next);
         setPersonaState(next.personas[0] ?? null);
+        // The operator sees what the member would; this device's choice is never asked or kept.
+        setPersonaPicked(true);
         setStatus("signedIn");
       } catch (e) {
         await resetClientState();
@@ -248,10 +258,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .catch(() => undefined);
     // The server session and the SecureStore token end even if the request fails (offline).
     await identity.signOut().catch(() => undefined);
-    await store.del(PERSONA_KEY);
+    await Promise.all([
+      store.del(LEGACY_PERSONA_KEY),
+      ...(me?.memberships ?? []).map((m) => store.del(personaStoreKey(m.tenant.id))),
+    ]);
     // API client state (pinned bearer, cached JWT), every cached query, private images and the
-    // Member Config (spec 042, 6.5 — the Bootstrap Config stays).
-    await resetClientState();
+    // Member Config (spec 042, 6.5 — the Bootstrap Config stays), and the offline queue the
+    // leave guard has already offered to send (spec 054 11.6).
+    await resetClientState({ signingOut: true });
     setMe(null);
     setPersonaState(null);
     setStatus("signedOut");
@@ -261,8 +275,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (p: Persona) => {
       if (!me?.personas.includes(p)) return;
       setPersonaState(p);
+      setPersonaPicked(true);
       // A support session never rewrites this device's remembered persona.
-      if (!supportRef.current) await store.set(PERSONA_KEY, p);
+      if (!supportRef.current && me.activeTenantId)
+        await store.set(personaStoreKey(me.activeTenantId), p);
     },
     [me],
   );
@@ -272,6 +288,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       me,
       persona,
+      personaPicked,
       signIn,
       signInWith,
       lastMethod,
@@ -286,6 +303,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       me,
       persona,
+      personaPicked,
       signIn,
       signInWith,
       lastMethod,

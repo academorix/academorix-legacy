@@ -34,6 +34,15 @@ const saveMyProfile: EndpointSpec = {
   invalidates: ["me"],
 };
 
+const confirmSecondFactor: EndpointSpec = { resource: "me", op: "action", method: "POST" };
+
+/** Step-up (row 7.10): prove a second factor again before a destructive action. */
+export const useConfirmSecondFactor = () =>
+  useEndpointMutation(
+    confirmSecondFactor,
+    (api, input: Parameters<typeof api.confirmSecondFactor>[0]) => api.confirmSecondFactor(input),
+  );
+
 /** Save the caller's preferred name (null clears it); `me` is refetched so every screen shows it. */
 export const useSaveMyProfile = () =>
   useEndpointMutation(saveMyProfile, (api, input: Parameters<typeof api.saveMyProfile>[0]) =>

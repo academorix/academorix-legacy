@@ -12495,6 +12495,10 @@ export namespace studio {
         toTokenId?: string | null
         formationId?: string
         side?: string
+        /**
+         * add_token: the name later ops in this proposal use for the new token.
+         */
+        ref?: string
         moves?: {
             id: string
             x: number
@@ -24333,6 +24337,14 @@ export namespace identity {
         verified: boolean
     }
 
+    export interface StepUpRequest {
+        idempotencyKey: string
+        /**
+         * A code from the authenticator app, or one of the member's backup codes.
+         */
+        code: string
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
@@ -24394,6 +24406,7 @@ export namespace identity {
             this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
+            this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
 
@@ -24725,6 +24738,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/status`, JSON.stringify(params))
             return await resp.json() as SignupStatusResponse
+        }
+
+        public async stepUp(params: StepUpRequest): Promise<{
+    confirmedAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    confirmedAt: string
+}
         }
 
         /**

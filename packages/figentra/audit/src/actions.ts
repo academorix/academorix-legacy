@@ -404,6 +404,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "order.created": a("Order created", "billing", "order", "create", "financial"),
   "order.transitioned": a("Order status changed", "billing", "order", "transition", "financial"),
   "refund.issued": a("Refund issued", "billing", "refund", "create", "financial"),
+  // reporting-currency FX (row 2.48): a manual rate entered, a frozen-rate backfill run
+  "fx.rate_set": a("Exchange rate set", "billing", "settings", "create", "financial"),
+  "fx.backfilled": a("Exchange rates backfilled", "billing", "settings", "update", "financial"),
   "refund.requested": a("Refund requested", "billing", "refund", "create", "financial"),
   "refund.decided": a("Refund decided", "billing", "refund", "transition", "financial"),
   "wallet.adjusted": a("Wallet adjusted", "billing", "wallet", "update", "financial"),

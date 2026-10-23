@@ -189,7 +189,8 @@ describe("FX backfill (row 2.48)", () => {
     const bad = [
       { from: "dirham", rate: 1, rateDate: today() },
       { from: "AED", rate: 0, rateDate: today() },
-      { from: "AED", rate: Number.NaN, rateDate: today() },
+      // NaN cannot cross the wire (JSON), so a negative rate stands in for "not a positive number".
+      { from: "AED", rate: -1, rateDate: today() },
       { from: "AED", rate: 1, rateDate: "2999-01-01" },
       { from: "KWD", rate: 1, rateDate: today() },
     ];

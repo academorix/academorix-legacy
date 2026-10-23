@@ -337,7 +337,10 @@ function WebhooksPanels() {
         <ResourceTable
           ariaLabel={t("console.settings.webhooks.deliveries")}
           columns={deliveryColumns}
-          empty={{ title: t("console.settings.webhooks.noDeliveries") }}
+          empty={{
+            title: t("console.settings.webhooks.noDeliveries"),
+            description: t("console.settings.webhooks.noDeliveriesWhy"),
+          }}
           filters={[
             {
               id: "status",

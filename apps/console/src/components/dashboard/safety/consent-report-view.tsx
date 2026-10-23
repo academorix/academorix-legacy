@@ -153,7 +153,10 @@ export function ConsentReportView() {
         ariaLabel={tr("console.care.safety.consentReport.byAthlete")}
         columns={cols}
         csvFilename="consent-report"
-        empty={{ title: tr("console.care.safety.consentReport.empty") }}
+        empty={{
+          title: tr("console.care.safety.consentReport.empty"),
+          description: tr("console.care.safety.consentReport.emptyWhy"),
+        }}
         filters={[
           {
             id: "team",

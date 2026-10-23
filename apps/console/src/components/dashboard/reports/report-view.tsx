@@ -66,6 +66,7 @@ export function ReportView() {
       <PageShell title={t("console.ops.reports.view.report")} variant="list">
         <EmptyState
           title={t("console.ops.reports.view.noSuch")}
+          why={t("console.ops.reports.view.noSuchWhy")}
           action={
             <Link className="text-link" to="/reports">
               {t("console.ops.reports.view.back")}
@@ -204,6 +205,7 @@ export function ReportView() {
                   <EmptyState
                     illustration="pennant-win"
                     title={t("console.ops.reports.view.nothingOverdue")}
+                    why={t("console.ops.reports.view.nothingOverdueWhy")}
                   />
                 )}
               </Panel>

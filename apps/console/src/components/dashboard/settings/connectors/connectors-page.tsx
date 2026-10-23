@@ -121,7 +121,10 @@ export function ConnectorsPage() {
         </SearchField.Group>
       </SearchField>
       {shown.length === 0 ? (
-        <EmptyState title={t("console.settings.connectors.noMatch")} />
+        <EmptyState
+          title={t("console.settings.connectors.noMatch")}
+          why={t("console.settings.connectors.noMatchWhy")}
+        />
       ) : (
         <ul
           className="grid gap-3 sm:grid-cols-2"
@@ -192,7 +195,10 @@ export function ConnectorDetailPage() {
     return (
       <SettingsPage title={t("console.settings.connectors.title")}>
         {back}
-        <EmptyState title={t("console.settings.connectors.notFound")} />
+        <EmptyState
+          title={t("console.settings.connectors.notFound")}
+          why={t("console.settings.connectors.notFoundWhy")}
+        />
       </SettingsPage>
     );
 
@@ -269,7 +275,13 @@ function ConnectorActivity({ connector: c }: { connector: Connector }) {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       );
   else if (q.data.items.length === 0)
-    body = <p className="type-small text-muted">{t("console.finance.audit.history.empty")}</p>;
+    body = (
+      <EmptyState
+        className="py-6"
+        title={t("console.finance.audit.history.empty")}
+        why={t("console.settings.connectors.activityEmptyWhy")}
+      />
+    );
   else
     body = (
       <>

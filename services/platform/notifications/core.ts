@@ -283,6 +283,8 @@ const system = (tenantID: string) => authAs({ tenantID, name: "Notifications" })
 export interface AcademyInfo {
   name: string;
   logoUrl: string | null;
+  /** #16: the background `logoUrl` was made for (absent = light). */
+  logoOn?: "light" | "dark";
   /** Spec 043: the academy's email band / keyline (null = the Academorix frame). */
   palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
@@ -309,6 +311,7 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
     return {
       name: b.academy.name,
       logoUrl: b.logoUrl,
+      logoOn: b.logoOn,
       defaultLocale: b.defaultLocale,
       palette: b.palette,
       fromName: b.email.fromName,
@@ -489,7 +492,12 @@ async function invoicePdfAttachment(
 
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
-  academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
+  academy: {
+    name: string;
+    logoUrl: string | null;
+    logoOn?: "light" | "dark";
+    palette?: EmailPalette | null;
+  },
   recipient: { name: string; locale: EmailLocale },
 ): Promise<RenderedEmail> {
   const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
@@ -498,7 +506,12 @@ export async function emailFor(
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
   const frame = {
-    academy: { name: academy.name, logoUrl: academy.logoUrl, palette: academy.palette ?? null },
+    academy: {
+      name: academy.name,
+      logoUrl: academy.logoUrl,
+      logoOn: academy.logoOn ?? null,
+      palette: academy.palette ?? null,
+    },
     locale,
   };
   const key = `${n.category}.${n.kind}`;
@@ -1224,7 +1237,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           out = { status: "bounced", error: "no email address for the recipient in this academy" };
         else {
           const mail = await renderEmail("digest", {
-            academy: { name: academy.name, logoUrl: academy.logoUrl },
+            academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
             locale: c.locale,
             recipientFirstName: c.name.split(/\s+/)[0] ?? c.name,
             dateLabel: day(now.toISOString().slice(0, 10), c.locale),

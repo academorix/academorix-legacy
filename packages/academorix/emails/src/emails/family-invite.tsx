@@ -81,7 +81,7 @@ export default function FamilyInviteEmail(p: FamilyInviteEmailProps) {
       <Paragraph>{t.body(p)}</Paragraph>
       <Paragraph>{t.how(p.expiresInDays)}</Paragraph>
       <Cta href={p.joinUrl}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.joinUrl} />
+      <LinkFallback locale={p.locale} href={p.joinUrl} label={t.cta} />
       <Note>{t.note}</Note>
     </Layout>
   );

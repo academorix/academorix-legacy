@@ -465,6 +465,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-player-card-award-special
+- openLink: academorix://private-sessions/new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-private-sessions-new
 - openLink: academorix://private-sessions
 - runFlow:
     when:

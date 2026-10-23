@@ -40,7 +40,9 @@ import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, nextNumber, type Settings } from "./settings";
+import { refundWindowBlocker } from "./refund-cancel-rules";
 import { paymentProvider } from "./stripe";
+import { refundCancelPolicyAt } from "./tax-policy";
 import { grantCredit } from "./wallet";
 import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
 
@@ -200,6 +202,14 @@ export async function createRefund(
   const { left } = await refundable(em, o, inv);
   const problem = checkRefundAmount(input.amountMinor, left);
   if (problem) throw APIError.failedPrecondition(problem);
+  if (input.requestedBy === "family") {
+    const window = refundWindowBlocker(
+      (await refundCancelPolicyAt(tx.actor, (inv ?? o!).scopeId)).refundWindowDays,
+      inv?.paidOn ?? inv?.issuedOn ?? tx.today,
+      tx.today,
+    );
+    if (window) throw APIError.failedPrecondition(window);
+  }
   const requester = actorUserId(tx.actor);
   if (!requester) throw APIError.failedPrecondition("a refund needs a requesting user");
   const r = em.create(RefundRow, {

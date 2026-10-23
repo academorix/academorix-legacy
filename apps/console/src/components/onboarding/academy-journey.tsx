@@ -3,26 +3,23 @@ import { assistantLocale, isApiError } from "@academorix/api";
 import {
   useLogoUrl,
   useAcademyPlan,
-  useAdminSeasons,
   useAdminSports,
+  useApplyOnboardingStructure,
   useAdminStructure,
   useAiSettings,
   useAssistantRun,
   useBusinessEntities,
   useConnectStatus,
   useCreateBusinessEntity,
-  useCreateSeason,
   useCreateStaffInvite,
   useLoadSampleData,
   useMySecurity,
   useOnboardingSummary,
   useSaveSettingsValues,
-  useSaveTeam,
   useSetSportEnabled,
   useSettingsValues,
   useStartConnectOnboarding,
   useTenantTheme,
-  useUpsertBranch,
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
@@ -126,15 +123,19 @@ import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { frameVars } from "@/components/dashboard/settings/branding-preview";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
+import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
-import { branchRows } from "./branch-rows";
+import { AcademyChip } from "./academy-chip";
+import { branchRows, payloadDigest } from "./branch-rows";
+import { AppQrCodes, NextSteps, SampleSummary } from "./finish-extras";
+import { initiallyOpen } from "./sport-open";
+import { SportTeamsRow } from "./sport-teams-row";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import {
@@ -168,14 +169,7 @@ const BrandDraft = createContext<{
 
 export function AcademyJourneyPage() {
   const { t } = useI18n();
-  const { theme: mode } = useTheme();
   const [draft, setDraft] = useState<TenantThemeInput | null>(null);
-  // Only once the founder touches the branding step: until then the console's own theme
-  // (the saved academy theme) is what they see.
-  const frameStyle = useMemo(
-    () => (draft ? frameVars(previewTheme(draft, null, THEME_DEFS), mode) : undefined),
-    [draft, mode],
-  );
   const steps: StepDefinition[] = [
     {
       id: "security",
@@ -205,7 +199,7 @@ export function AcademyJourneyPage() {
         assist={(stepId, apply) => <GuidePanel key={stepId} stepId={stepId} onApply={apply} />}
         celebrate={(j) => <AcademyFinish j={j} />}
         docTitle={t("console.onb.academy.docTitle")}
-        frameStyle={frameStyle}
+        headerChip={<AcademyChip />}
         journey="academy"
         steps={steps}
       />
@@ -784,6 +778,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           }),
           ctx.writeKey("theme"),
         );
+        // The console shell reads the academy theme from Member Config: drop the copy cached from
+        // before this save so the next load shows the saved colours, not the old ones (#20).
+        clearMemberCaches();
         await ctx.complete({
           brandColor,
           radius: base.radius,
@@ -1027,12 +1024,9 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
   const tab = aiOn ? (mode ?? "describe") : "manual";
   const [description, setDescription] = useState("");
   const [drafted, setDrafted] = useState<"ok" | "failed" | null>(null);
-  const seasons = useAdminSeasons();
   const sports = useAdminSports();
   const plan = useAcademyPlan();
-  const upsertBranch = useUpsertBranch();
-  const createSeason = useCreateSeason();
-  const saveTeam = useSaveTeam();
+  const applyStructure = useApplyOnboardingStructure();
 
   const org = structure.data?.organizations[0] ?? null;
   const mainBranch = org?.branches[0]?.branch ?? null;
@@ -1067,6 +1061,9 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
   const agesFor = (s: SportKey) => ages[s] ?? [...STRUCTURE_TEMPLATES[s].defaults];
   const teams = templateTeams(enabledSports.map((s) => ({ sport: s, ageGroups: agesFor(s) })));
   const overLimit = maxBranches !== null && branches.length > maxBranches;
+  // Rows the owner opened or closed; until then the default (all open up to 3 sports, else the first).
+  const [openSports, setOpenSports] = useState<Record<string, boolean>>({});
+  const defaultOpen = initiallyOpen(enabledSports);
 
   const answers = (
     over: Partial<{
@@ -1093,6 +1090,12 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
     setCities(next);
     setCityMissing((m) => m.filter((j) => j !== i));
     ctx.setAnswers(answers({ cities: next }));
+  }
+
+  function setAllAges(s: SportKey, all: boolean) {
+    const next = { ...ages, [s]: all ? [...STRUCTURE_TEMPLATES[s].ageGroups] : [] };
+    setAges(next);
+    ctx.setAnswers(answers({ ages: next }));
   }
 
   function toggleAge(s: SportKey, g: string) {
@@ -1146,85 +1149,47 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
   async function apply() {
     if (!org || !region) throw new Error(t("console.onb.structure.notReady"));
     const { rows, missing } = branchRows(branches, cities, maxBranches);
-    const names = rows.map((r) => r.name);
     setCityMissing(missing);
     if (missing.length)
-      throw Object.assign(new Error(t("console.onb.structure.cityRequired")), { name: "CityRequired" });
-    const scopes: string[] = [];
-    for (const [i, { name, city }] of rows.entries()) {
-      const existing = org.branches.find((b, j) => (i === 0 ? j === 0 : b.branch.name === name));
-      if (existing) {
-        if (existing.branch.name !== name || existing.branch.city !== city)
-          await upsertBranch.mutateAsync({
-            scopeId: existing.branch.scopeId,
-            organizationScopeId: existing.branch.organizationScopeId,
-            regionId: existing.branch.regionId,
-            name,
-            address: existing.branch.address,
-            city,
-            sports: enabledSports,
-            capacity: existing.branch.capacity,
-            facilities: existing.branch.facilities,
-            idempotencyKey: ctx.writeKey(`branch:${i}:${name}`),
-          });
-        scopes.push(existing.branch.scopeId);
-        continue;
-      }
-      const b = await upsertBranch.mutateAsync({
-        organizationScopeId: org.organization.scopeId,
-        regionId: region.id,
-        name,
-        address: "",
-        city,
-        sports: enabledSports,
-        capacity: null,
-        facilities: [],
-        idempotencyKey: ctx.writeKey(`branch:${i}:${name}`),
+      throw Object.assign(new Error(t("console.onb.structure.cityRequired")), {
+        name: "CityRequired",
       });
-      scopes.push(b.scopeId);
-    }
-    // One season: reuse a current one, else create the school year.
-    const live = (seasons.data?.seasons ?? []).find(
-      (s) =>
-        s.season.organizationScopeId === org.organization.scopeId &&
-        s.season.status !== "archived" &&
-        s.season.status !== "closed",
-    );
-    const seasonId =
-      live?.season.id ??
-      (
-        await createSeason.mutateAsync({
-          organizationScopeId: org.organization.scopeId,
-          name: seasonName.trim() || season0.name,
-          startsOn: season0.startsOn,
-          endsOn: season0.endsOn,
-          ageCutoff: `${season0.startsOn.slice(0, 4)}-12-31`,
-          idempotencyKey: ctx.writeKey("season"),
-        })
-      ).id;
-    // Teams from the template on the first branch, skipping names that already exist.
-    const have = new Set(org.branches.flatMap((b) => b.teams.map((x) => x.team.name)));
-    const branchScopeId = scopes[0];
-    if (branchScopeId)
-      for (const tm of teams) {
-        const name = templateTeamName(
+    // One request: the server checks everything first, then writes branches, the school year and
+    // the teams, reusing what exists (the first row is the existing main branch).
+    const body = {
+      organizationScopeId: org.organization.scopeId,
+      regionId: region.id,
+      sports: enabledSports,
+      branches: rows.map(({ name, city }, i) => {
+        const existing = org.branches.find((b, j) => (i === 0 ? j === 0 : b.branch.name === name));
+        return { ...(existing ? { scopeId: existing.branch.scopeId } : {}), name, city };
+      }),
+      season: {
+        name: seasonName.trim() || season0.name,
+        startsOn: season0.startsOn,
+        endsOn: season0.endsOn,
+        ageCutoff: `${season0.startsOn.slice(0, 4)}-12-31`,
+      },
+      teams: teams.map((tm) => ({
+        name: templateTeamName(
           t.dynamic(`console.signup.sport.${tm.sport}`, sport(tm.sport).name),
           tm.ageGroup,
-        );
-        if (have.has(name)) continue;
-        await saveTeam.mutateAsync({
-          branchScopeId: branchScopeId as never,
-          seasonId,
-          name,
-          sportKey: tm.sport,
-          ageGroup: tm.ageGroup,
-          level: "development",
-          capacity: STRUCTURE_TEMPLATES[tm.sport].capacity,
-          coaches: [],
-          idempotencyKey: ctx.writeKey(`team:${tm.sport}:${tm.ageGroup}`),
-        });
-      }
-    await ctx.complete({ ...answers({}), teams: teams.length, branchCount: names.length });
+        ),
+        sportKey: tm.sport,
+        ageGroup: tm.ageGroup,
+        level: "development",
+        capacity: STRUCTURE_TEMPLATES[tm.sport].capacity,
+      })),
+    };
+    const r = await applyStructure.mutateAsync({
+      ...body,
+      idempotencyKey: ctx.writeKey(`structure:${payloadDigest(body)}`),
+    });
+    await ctx.complete({
+      ...answers({}),
+      teams: r.teamsCreated + r.teamsSkipped,
+      branchCount: rows.length,
+    });
   }
 
   return (
@@ -1234,6 +1199,13 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
         <ContextNote title={t("console.onb.structure.whyTitle")}>
           {t("console.onb.structure.why")}
         </ContextNote>
+      }
+      footnote={
+        tab === "manual" ? (
+          <span role="status">
+            {t("console.onb.structure.preview", { teams: teams.length, branch: branches[0] ?? "" })}
+          </span>
+        ) : undefined
       }
       illustration="empty-schedule"
       subtitle={t("console.onb.structure.subtitle")}
@@ -1390,45 +1362,18 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
               <p className="type-small text-muted">{t("console.onb.structure.noSports")}</p>
             ) : (
               enabledSports.map((s) => (
-                <div key={s} className="space-y-2 rounded-lg border border-separator p-3">
-                  <p className="font-semibold">
-                    {t.dynamic(`console.signup.sport.${s}`, sport(s).name)}
-                  </p>
-                  <div
-                    aria-label={t("console.onb.structure.ageGroups", { sport: sport(s).name })}
-                    className="flex flex-wrap gap-2"
-                    role="group"
-                  >
-                    {STRUCTURE_TEMPLATES[s].ageGroups.map((g) => {
-                      const on = agesFor(s).includes(g);
-                      return (
-                        <button
-                          key={g}
-                          aria-pressed={on}
-                          className={clsx(
-                            "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                            on
-                              ? "border-accent bg-accent-soft font-semibold"
-                              : "border-separator text-muted hover:text-foreground",
-                          )}
-                          type="button"
-                          onClick={() => toggleAge(s, g)}
-                        >
-                          {on ? <Check aria-hidden className="size-3" /> : null}
-                          <span dir="ltr">{g}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <SportTeamsRow
+                  key={s}
+                  ageGroups={STRUCTURE_TEMPLATES[s].ageGroups}
+                  chosen={agesFor(s)}
+                  name={t.dynamic(`console.signup.sport.${s}`, sport(s).name)}
+                  open={openSports[s] ?? defaultOpen.includes(s)}
+                  onOpenChange={(o) => setOpenSports((m) => ({ ...m, [s]: o }))}
+                  onSetAll={(all) => setAllAges(s, all)}
+                  onToggle={(g) => toggleAge(s, g)}
+                />
               ))
             )}
-            <p className="type-small text-muted" role="status">
-              {t("console.onb.structure.preview", {
-                teams: teams.length,
-                branch: branches[0] ?? "",
-              })}
-            </p>
           </section>
         </>
       ) : null}
@@ -2011,24 +1956,9 @@ function AcademyFinish({ j }: { j: UseJourney }) {
   const navigate = useNavigate();
   const run = j.run;
   const sample = useOnboardingSummary().data?.sample;
-  const [qr, setQr] = useState<string | null>(null);
-  const appUrl = landingUrl("/download");
-  useEffect(() => {
-    let live = true;
-    QRCode.toDataURL(appUrl, { margin: 1, width: 160 })
-      .then((u) => live && setQr(u))
-      .catch(() => live && setQr(null));
-    return () => {
-      live = false;
-    };
-  }, [appUrl]);
   const ready = (
     ["security", "plan", "profile", "sports", "branding", "structure", "staff", "fees"] as const
   ).map((id) => ({ id, ok: run?.completed.includes(id) ?? false }));
-  const next = [
-    { id: "athletes", to: "/people/athletes/new" },
-    { id: "families", to: "/people/guardians" },
-  ] as const;
   return (
     <Celebration
       primary={{
@@ -2072,40 +2002,15 @@ function AcademyFinish({ j }: { j: UseJourney }) {
               </ProgressBar.Track>
             </ProgressBar>
           ) : null}
+          <SampleSummary sample={sample} />
         </section>
         <section aria-labelledby="onb-next" className="space-y-2">
           <h2 className="text-sm font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
           <ul className="space-y-2">
-            {next.map((n) => (
-              <li key={n.id}>
-                <Link
-                  className="flex items-center gap-2 rounded-md border border-separator px-3 py-2 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
-                  to={n.to}
-                >
-                  <span className="flex-1">{t(`console.onb.finish.${n.id}`)}</span>
-                  <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
-                </Link>
-              </li>
-            ))}
-            <li className="flex items-center gap-3 rounded-md border border-separator px-3 py-2">
-              {qr ? (
-                <img
-                  alt={t("console.onb.finish.qrAlt")}
-                  className="size-20 rounded-sm bg-white p-1"
-                  src={qr}
-                />
-              ) : (
-                <QrCode aria-hidden className="size-8 text-muted" />
-              )}
-              <span className="type-small">
-                <span className="block font-medium">{t("console.onb.finish.app")}</span>
-                <a className="text-link" href={appUrl} rel="noopener" target="_blank">
-                  {t("console.onb.finish.appLink")}
-                </a>
-              </span>
-            </li>
+            <NextSteps sample={sample} />
+            <AppQrCodes />
           </ul>
         </section>
       </div>

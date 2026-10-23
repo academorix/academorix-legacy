@@ -309,7 +309,7 @@ are rows 12.26–12.36 and 15.40.
 | 12.5 | Injury lifecycle: merge or link `medical.injuries` and `safety.incidents`; diagnosis, treatment, media, restrictions, recovery timeline **Slice landed (#323); the rest is open.** **Landed (#571, from #526).** | P2 | Claude |
 | 12.8 | Integrations app directory (cards, install, configure, permissions) and capability unlock in the domain (e.g. Unifonic → SMS provider) **Slice 1 landed (#232); the rest is open.** Next slice landed (#322). | P2 | Claude |
 | 12.12 | Studio AI: tool definitions on `platform/ai` + proposal → preview → apply/reject UI (X.82) Slice landed (#413). | P3 | Claude |
-| 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review Slice landed (#413, #495). | P3 | Claude |
+| 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review Slice landed (#413, #495, #596). Textract adapter built on `bn/aca-158` (AnalyzeID / AnalyzeExpense / AnalyzeDocument queries, SigV4 shared in `services/lib/sigv4.ts`); the owner sets `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey`. Still open: review sheets (console + app) with their `@academorix/api` hooks, and the owner integrations. | P3 | Claude |
 | 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs Slice landed (#413). | P3 | Claude |
 | 12.17 | Discounts applicable to registrations and payment plans, not only order kinds Slice landed (#413). | P3 | Claude |
 | 12.20 | Status semantics: eligibility and attention as separate dimensions Slice landed (#413). Mobile cards (#600); Studio squad chips + unused keys (#736) — whole row done once #736 lands. | P3 | Claude |

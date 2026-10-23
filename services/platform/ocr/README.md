@@ -20,5 +20,12 @@ contract's (`canTransitionOcrJob`).
 Daily cron `ocr-sweep` (`retention.ts`): a review open past its 7-day window becomes `expired`; the
 extracted values of a job confirmed / discarded / expired 30 days ago are deleted.
 
-Not built yet: the Amazon Textract adapter (until then jobs fail `not_configured`), the review sheets (console + app), and the owner
-integrations (finance receipts, documents, staff credentials, athlete identity).
+Engine: Amazon Textract in eu-west-1 (`textract.ts`, SigV4 over `fetch` via `lib/sigv4.ts`) —
+`AnalyzeID` for passports / ID cards / visas, `AnalyzeExpense` for invoices / receipts (amounts to
+integer minor units), `AnalyzeDocument` queries for certificates. It runs only when
+`OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` are set; otherwise jobs fail `not_configured` and the
+log names the secrets. Numeric dates are read day-first and a reinterpreted date or a currency-less
+amount is always sent to review.
+
+Not built yet: the review sheets (console + app), and the owner integrations (finance receipts,
+documents, staff credentials, athlete identity).

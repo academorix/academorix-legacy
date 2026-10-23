@@ -1,0 +1,72 @@
+import type { Persona } from "@academorix/domain";
+
+import type { AcademorixMessageKey } from "./message";
+
+/*
+ * Mobile Settings IA (spec 057 §5.2, V.22): the same eight sections for every persona, in this
+ * order. A section shows only when the persona has at least one row in it. Each spec 049 group
+ * with user-scope keys is placed in one section here; `personas` hides a group from the personas
+ * it doesn't concern (presentation only: the server still decides `editable`).
+ */
+
+export const SETTINGS_SECTIONS = [
+  "account",
+  "appearance",
+  "language",
+  "notifications",
+  "persona",
+  "privacy",
+  "connected",
+  "help",
+] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
+type Placement = { section: SettingsSection; personas?: readonly Persona[] };
+
+const PAYERS = ["family", "athlete"] as const;
+
+export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
+  // appearance (theme, tours and icon have their own editors; the rest are console-only)
+  theme: { section: "appearance" },
+  icon: { section: "appearance" },
+  tours: { section: "appearance" },
+  layout: { section: "appearance" },
+  dashboards: { section: "appearance" },
+  tables: { section: "appearance" },
+  notices: { section: "appearance" },
+  dismissed: { section: "appearance" },
+  // language and region
+  language: { section: "language" },
+  formats: { section: "language" },
+  // persona section
+  autopay: { section: "persona", personas: PAYERS },
+  receipts: { section: "persona", personas: PAYERS },
+  desk: { section: "persona", personas: ["staff"] },
+  // privacy and data
+  analytics: { section: "privacy" },
+  profile: { section: "privacy", personas: ["athlete"] },
+};
+
+/** Which of `groupIds` (spec 049 groups) `section` renders for `persona`, in the order above. */
+export function groupsInSection(
+  groupIds: readonly string[],
+  section: SettingsSection,
+  persona: Persona | null,
+): string[] {
+  return Object.entries(SETTINGS_GROUP_SECTION)
+    .filter(
+      ([id, p]) =>
+        groupIds.includes(id) &&
+        p.section === section &&
+        (!p.personas || (persona !== null && p.personas.includes(persona))),
+    )
+    .map(([id]) => id);
+}
+
+/** The persona section's title: Family / My training / Coaching / Front desk. */
+export const PERSONA_SECTION_TITLE: Record<Persona, AcademorixMessageKey> = {
+  family: "mobile.settings.section.family",
+  athlete: "mobile.settings.section.athlete",
+  coach: "mobile.settings.section.coach",
+  staff: "mobile.settings.section.staff",
+};

@@ -1,19 +1,20 @@
 import { useMySecurity } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
+import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
-import { UserSettings } from "@/components/settings/user-settings";
+import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
+import { Eyebrow, Heading } from "@/components/ui/typography";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
 import { AppIconPicker } from "@/components/appearance/app-icon-picker";
 import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
@@ -21,12 +22,21 @@ import { useSession } from "@/lib/session";
 import { biometricGate } from "@/lib/identity";
 import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useRouteOn } from "@/lib/modules";
+import { PERSONA_SECTION_TITLE, groupsInSection, type SettingsSection } from "@/lib/settings-ia";
 import { staffLockRequired } from "@/lib/staff";
 
+/*
+ * Settings (spec 057 §5.2, V.22): the same eight sections for every persona — Account,
+ * Appearance, Language and region, Notifications, the persona's own section, Privacy and data,
+ * Connected, Help and about. A section shows only when the persona has a row in it. Spec 049
+ * user keys are placed into sections by `lib/settings-ia`.
+ */
 export default function Settings() {
   const { me, persona } = useSession();
   // 7.7: staff see the academy's branding read-only (it is edited in the console).
   const staff = !!me?.consoleRole || persona === "coach";
+  const payer = persona === "family" || persona === "athlete";
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
   const lockRequired = staffLockRequired(persona);
@@ -41,6 +51,11 @@ export default function Settings() {
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind, t);
   const canUseBiometrics = kind !== null && kind !== "none";
+  const idsOn = useRouteOn("/academorix-id") && persona === "family";
+  const calendarOn = useRouteOn("/calendar-subscribe");
+  const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
+  const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
+  const personaGroups = groups("persona");
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
     if (on) {
@@ -55,309 +70,289 @@ export default function Settings() {
   };
 
   return (
-    <Screen contentClassName="gap-8">
-      {/* Spec 045: finish the personal setup; the security reminder. */}
-      <PersonalSetupRow />
-      {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
-      <AppearanceEditor />
-      <AppIconPicker />
-      {staff ? <BrandingReadOnly /> : null}
-
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.notifications")}</Eyebrow>
-        <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.settings.notificationSettings")}
-            accessibilityHint={t("mobile.settings.notificationSettingsHint")}
-            onPress={() => router.push("/notifications/preferences")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.notificationSettings")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.settings.notificationSettingsDescription")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.settings.inbox")}
-            onPress={() => router.push("/notifications")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.inbox")}
-              </ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-        </ListGroup>
-      </View>
-
-      {/* Row 4.40: register this device as the academy's shared desk (admins; server decides). */}
-      {staff ? <SharedDeskSettings /> : null}
-
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.security")}</Eyebrow>
-        <ListGroup className="rounded-md">
-          {/* Spec 044: the account's sign-in factors. */}
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("auth.security.passkeys")}
-            onPress={() => router.push("/security/passkeys")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("auth.security.passkeys")}
-              </ListGroup.ItemTitle>
-              {factors ? (
+    <Screen contentClassName="gap-10">
+      {/* 1. Account: personal setup, Academorix ID, sign-in and security, linked academies. */}
+      <SettingsBlock title={t("mobile.settings.section.account")}>
+        {/* Spec 045: finish the personal setup; the security reminder. */}
+        <PersonalSetupRow />
+        <View className="gap-3">
+          <Eyebrow className="px-1">{t("mobile.settings.signIn")}</Eyebrow>
+          <ListGroup className="rounded-md">
+            {/* Spec 044: the account's sign-in factors. */}
+            <NavRow
+              label={t("auth.security.passkeys")}
+              description={
+                factors ? t("mobile.settings.passkeyCount", { count: factors.passkeys }) : undefined
+              }
+              href="/security/passkeys"
+            />
+            <NavRow
+              label={t("auth.security.twoFactor")}
+              description={
+                factors ? t(factors.totp ? "auth.security.on" : "auth.security.off") : undefined
+              }
+              href="/security/two-factor"
+            />
+            <ListGroup.Item accessible={false}>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className="font-body-semibold">
+                  {t("mobile.settings.unlockWith", { method: faceId })}
+                </ListGroup.ItemTitle>
                 <ListGroup.ItemDescription className="font-body">
-                  {t("mobile.settings.passkeyCount", { count: factors.passkeys })}
+                  {lockRequired
+                    ? t("mobile.settings.unlockRequiredStaff")
+                    : canUseBiometrics
+                      ? t("mobile.settings.unlockDescription")
+                      : t("mobile.settings.unlockUnavailable")}
                 </ListGroup.ItemDescription>
-              ) : null}
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("auth.security.twoFactor")}
-            onPress={() => router.push("/security/two-factor")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("auth.security.twoFactor")}
-              </ListGroup.ItemTitle>
-              {factors ? (
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix>
+                <Switch
+                  testID="settings.biometricUnlock"
+                  isDisabled={lockRequired || !canUseBiometrics || !prefs}
+                  isSelected={lockRequired || !!prefs?.unlock}
+                  onSelectedChange={(on) => void toggleBiometric("unlock", on)}
+                  accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
+                />
+              </ListGroup.ItemSuffix>
+            </ListGroup.Item>
+            <ListGroup.Item accessible={false}>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className="font-body-semibold">
+                  {t("mobile.settings.confirmPaymentsWith", { method: faceId })}
+                </ListGroup.ItemTitle>
                 <ListGroup.ItemDescription className="font-body">
-                  {t(factors.totp ? "auth.security.on" : "auth.security.off")}
+                  {t("mobile.settings.confirmPaymentsDescription")}
                 </ListGroup.ItemDescription>
-              ) : null}
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-          <ListGroup.Item accessible={false}>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.unlockWith", { method: faceId })}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {lockRequired
-                  ? t("mobile.settings.unlockRequiredStaff")
-                  : canUseBiometrics
-                    ? t("mobile.settings.unlockDescription")
-                    : t("mobile.settings.unlockUnavailable")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Switch
-                testID="settings.biometricUnlock"
-                isDisabled={lockRequired || !canUseBiometrics || !prefs}
-                isSelected={lockRequired || !!prefs?.unlock}
-                onSelectedChange={(on) => void toggleBiometric("unlock", on)}
-                accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
-              />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
-          <ListGroup.Item accessible={false}>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.confirmPaymentsWith", { method: faceId })}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.settings.confirmPaymentsDescription")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Switch
-                isDisabled={!canUseBiometrics || !prefs}
-                isSelected={canUseBiometrics && !!prefs?.payments}
-                onSelectedChange={(on) => void toggleBiometric("payments", on)}
-                accessibilityLabel={t("mobile.settings.confirmPaymentsWith", { method: faceId })}
-              />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.settings.privacyChoices")}
-            onPress={() => router.push("/consent")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.privacyChoices")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.settings.privacyChoicesDescription")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-        </ListGroup>
-      </View>
-
-      {me?.consoleRole ? (
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix>
+                <Switch
+                  isDisabled={!canUseBiometrics || !prefs}
+                  isSelected={canUseBiometrics && !!prefs?.payments}
+                  onSelectedChange={(on) => void toggleBiometric("payments", on)}
+                  accessibilityLabel={t("mobile.settings.confirmPaymentsWith", { method: faceId })}
+                />
+              </ListGroup.ItemSuffix>
+            </ListGroup.Item>
+          </ListGroup>
+        </View>
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            testID="settings.invite"
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.shareAcademy.row")}
-            accessibilityHint={t("mobile.shareAcademy.rowHint")}
-            onPress={() => router.push("/share-academy")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.shareAcademy.row")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.shareAcademy.rowHint")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+          {idsOn ? (
+            <NavRow
+              label={t("mobile.header.academorixId")}
+              description={t("mobile.family.services.idDescription")}
+              href="/academorix-id"
+            />
+          ) : null}
+          <NavRow
+            testID="settings.linkedAcademies"
+            label={t("mobile.settings.linkedAcademies")}
+            description={t("mobile.settings.linkedAcademiesDescription")}
+            href="/switch-academy"
+          />
         </ListGroup>
-      ) : null}
+      </SettingsBlock>
 
-      <ToursSettings />
+      {/* 2. Appearance — spec 043: mode, colour preset and text size; the app icon. */}
+      <SettingsBlock title={t("mobile.settings.appearance")}>
+        <AppearanceEditor />
+        <AppIconPicker />
+        {staff ? <BrandingReadOnly /> : null}
+        <ToursSettings />
+        <UserSettings groups={groups("appearance")} />
+      </SettingsBlock>
 
       {/*
-       * Language and digits are the person's own settings (spec 049, user scope): rendered from
+       * 3. Language and region: the person's own settings (spec 049, user scope), rendered from
        * the generated Form Metadata and saved on the server, then mirrored onto the device for
-       * the next launch. The device-only rows below are the fallback while offline.
+       * the next launch (PreferencesSync). The device-only rows are the fallback while offline.
        */}
-      <UserSettings
-        fallback={
-          <>
-            <View className="gap-3">
-              <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-              <ListGroup className="rounded-md">
-                {languages.map((l) => {
-                  const current = l.code === locale;
-                  return (
-                    <ListGroup.Item
-                      key={l.code}
-                      testID={`settings.language.${l.code}`}
-                      accessibilityRole="radio"
-                      accessibilityLabel={t("mobile.settings.languageRow", {
-                        language: l.nativeLabel,
-                        state: current ? "current" : "other",
-                      })}
-                      accessibilityState={{ selected: current }}
-                      onPress={() => {
-                        if (current) return;
-                        void Haptics.selectionAsync();
-                        setLocale(l.code);
-                      }}
-                    >
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {l.nativeLabel}
-                        </ListGroup.ItemTitle>
-                        {l.nativeLabel !== l.label ? (
-                          <ListGroup.ItemDescription className="font-body">
-                            {l.label}
-                          </ListGroup.ItemDescription>
-                        ) : null}
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
-                        {l.beta ? <Pill label={t("common.languageBeta")} icon={null} /> : null}
-                        {current ? (
-                          <Pill label={t("common.languageCurrent")} tone="success" />
-                        ) : null}
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>
-                  );
-                })}
-              </ListGroup>
-            </View>
+      <SettingsBlock title={t("mobile.settings.section.language")}>
+        <UserSettings
+          groups={groups("language")}
+          fallback={
+            <>
+              <View className="gap-3">
+                <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
+                <ListGroup className="rounded-md">
+                  {languages.map((l) => {
+                    const current = l.code === locale;
+                    return (
+                      <ListGroup.Item
+                        key={l.code}
+                        testID={`settings.language.${l.code}`}
+                        accessibilityRole="radio"
+                        accessibilityLabel={t("mobile.settings.languageRow", {
+                          language: l.nativeLabel,
+                          state: current ? "current" : "other",
+                        })}
+                        accessibilityState={{ selected: current }}
+                        onPress={() => {
+                          if (current) return;
+                          void Haptics.selectionAsync();
+                          setLocale(l.code);
+                        }}
+                      >
+                        <ListGroup.ItemContent>
+                          <ListGroup.ItemTitle className="font-body-semibold">
+                            {l.nativeLabel}
+                          </ListGroup.ItemTitle>
+                          {l.nativeLabel !== l.label ? (
+                            <ListGroup.ItemDescription className="font-body">
+                              {l.label}
+                            </ListGroup.ItemDescription>
+                          ) : null}
+                        </ListGroup.ItemContent>
+                        <ListGroup.ItemSuffix>
+                          {l.beta ? <Pill label={t("common.languageBeta")} icon={null} /> : null}
+                          {current ? (
+                            <Pill label={t("common.languageCurrent")} tone="success" />
+                          ) : null}
+                        </ListGroup.ItemSuffix>
+                      </ListGroup.Item>
+                    );
+                  })}
+                </ListGroup>
+              </View>
 
-            <View className="gap-3">
-              <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
-              {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
-              <Segment
-                value={digits}
-                onValueChange={(v: string) => {
-                  void Haptics.selectionAsync();
-                  setDigits(v === "arab" ? "arab" : "latn");
-                }}
-              >
-                <Segment.Group>
-                  <Segment.ScrollView>
-                    <Segment.Indicator />
-                    {(["latn", "arab"] as const).map((v) => (
-                      <Segment.Item key={v} value={v}>
-                        <Segment.Label className="font-body-semibold">
-                          {t(`common.digits.${v}`)}
-                        </Segment.Label>
-                      </Segment.Item>
-                    ))}
-                  </Segment.ScrollView>
-                </Segment.Group>
-              </Segment>
-              <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
-            </View>
-          </>
-        }
-        // Language and digits reach the device through PreferencesSync once the save lands.
-      />
+              <View className="gap-3">
+                <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
+                {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
+                <Segment
+                  value={digits}
+                  onValueChange={(v: string) => {
+                    void Haptics.selectionAsync();
+                    setDigits(v === "arab" ? "arab" : "latn");
+                  }}
+                >
+                  <Segment.Group>
+                    <Segment.ScrollView>
+                      <Segment.Indicator />
+                      {(["latn", "arab"] as const).map((v) => (
+                        <Segment.Item key={v} value={v}>
+                          <Segment.Label className="font-body-semibold">
+                            {t(`common.digits.${v}`)}
+                          </Segment.Label>
+                        </Segment.Item>
+                      ))}
+                    </Segment.ScrollView>
+                  </Segment.Group>
+                </Segment>
+                <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
+              </View>
+            </>
+          }
+        />
+      </SettingsBlock>
 
-      {/* Help & support (spec 046, 6.1). */}
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
+      {/* 4. Notifications: the spec 057 V.23 keys live on the notifications page. */}
+      <SettingsBlock title={t("mobile.settings.notifications")}>
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={t("support.help.title")}
-            onPress={() =>
-              router.push({ pathname: "/help", params: { from: "/settings", entry: "settings" } })
-            }
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("support.help.title")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("support.help.contact")} · {t("support.help.manageAccess")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+          <NavRow
+            label={t("mobile.settings.notificationSettings")}
+            description={t("mobile.settings.notificationSettingsDescription")}
+            hint={t("mobile.settings.notificationSettingsHint")}
+            href="/notifications/preferences"
+          />
+          <NavRow label={t("mobile.settings.inbox")} href="/notifications" />
         </ListGroup>
-      </View>
+      </SettingsBlock>
 
-      <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>
+      {/* 5. The persona's section: Family / My training / Coaching / Front desk / Academy. */}
+      {persona && (personaGroups.length || staff) ? (
+        <SettingsBlock
+          title={t(
+            me?.consoleRole ? "mobile.settings.section.academy" : PERSONA_SECTION_TITLE[persona],
+          )}
+        >
+          <UserSettings groups={personaGroups} />
+          {/* Row 4.40: register this device as the academy's shared desk (server decides). */}
+          {staff ? <SharedDeskSettings /> : null}
+          {me?.consoleRole ? (
+            <ListGroup className="rounded-md">
+              <NavRow
+                testID="settings.invite"
+                label={t("mobile.shareAcademy.row")}
+                description={t("mobile.shareAcademy.rowHint")}
+                hint={t("mobile.shareAcademy.rowHint")}
+                href="/share-academy"
+              />
+            </ListGroup>
+          ) : null}
+        </SettingsBlock>
+      ) : null}
+
+      {/* 6. Privacy and data: consents and the 049 privacy keys. */}
+      <SettingsBlock title={t("mobile.settings.section.privacy")}>
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessible
-            accessibilityLabel={t("mobile.settings.versionLabel", { version })}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.settings.version")}
-              </ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Text className="font-body text-sm text-muted">
-                {version}
-                {build ? ` (${build})` : ""}
-              </Text>
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
-          <ListGroup.Item accessible accessibilityLabel={t("mobile.settings.aboutLabel")}>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">Academorix</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.settings.tagline")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-          </ListGroup.Item>
+          <NavRow
+            label={t("mobile.settings.privacyChoices")}
+            description={t("mobile.settings.privacyChoicesDescription")}
+            href="/consent"
+          />
         </ListGroup>
-      </View>
+        <UserSettings groups={groups("privacy")} />
+      </SettingsBlock>
 
-      {/* Account deletion (App Store guideline 5.1.1(v)) */}
-      <View className="gap-3">
+      {/* 7. Connected: calendar subscription, payment methods. */}
+      {calendarOn || paymentMethodsOn ? (
+        <SettingsBlock title={t("mobile.settings.section.connected")}>
+          <ListGroup className="rounded-md">
+            {calendarOn ? (
+              <NavRow
+                label={t("mobile.schedule.subscribe.title")}
+                description={t("mobile.schedule.subscribe.body")}
+                href="/calendar-subscribe"
+              />
+            ) : null}
+            {paymentMethodsOn ? (
+              <NavRow label={t("mobile.header.paymentMethods")} href="/payment-methods" />
+            ) : null}
+          </ListGroup>
+        </SettingsBlock>
+      ) : null}
+
+      {/* 8. Help (spec 046, 6.1), About, Delete account. */}
+      <SettingsBlock title={t("mobile.settings.section.help")}>
+        <ListGroup className="rounded-md">
+          <NavRow
+            label={t("support.help.title")}
+            description={`${t("support.help.contact")} · ${t("support.help.manageAccess")}`}
+            href={{ pathname: "/help", params: { from: "/settings", entry: "settings" } }}
+          />
+        </ListGroup>
+
+        <View className="gap-3">
+          <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>
+          <ListGroup className="rounded-md">
+            <ListGroup.Item
+              accessible
+              accessibilityLabel={t("mobile.settings.versionLabel", { version })}
+            >
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className="font-body-semibold">
+                  {t("mobile.settings.version")}
+                </ListGroup.ItemTitle>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix>
+                <Text className="font-body text-sm text-muted">
+                  {version}
+                  {build ? ` (${build})` : ""}
+                </Text>
+              </ListGroup.ItemSuffix>
+            </ListGroup.Item>
+            <ListGroup.Item accessible accessibilityLabel={t("mobile.settings.aboutLabel")}>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className="font-body-semibold">Academorix</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription className="font-body">
+                  {t("mobile.settings.tagline")}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
+          </ListGroup>
+        </View>
+
+        {/* Account deletion (App Store guideline 5.1.1(v)) */}
         <ListGroup className="rounded-md">
           <ListGroup.Item
             testID="settings.deleteAccount"
@@ -373,9 +368,50 @@ export default function Settings() {
             <ListGroup.ItemSuffix />
           </ListGroup.Item>
         </ListGroup>
-      </View>
+      </SettingsBlock>
 
       <PoweredBy />
     </Screen>
+  );
+}
+
+function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="gap-4">
+      <Heading className="px-1 text-xl">{title}</Heading>
+      {children}
+    </View>
+  );
+}
+
+function NavRow({
+  label,
+  description,
+  hint,
+  href,
+  testID,
+}: {
+  label: string;
+  description?: string;
+  hint?: string;
+  href: Href;
+  testID?: string;
+}) {
+  return (
+    <ListGroup.Item
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={() => router.push(href)}
+    >
+      <ListGroup.ItemContent>
+        <ListGroup.ItemTitle className="font-body-semibold">{label}</ListGroup.ItemTitle>
+        {description ? (
+          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
+        ) : null}
+      </ListGroup.ItemContent>
+      <ListGroup.ItemSuffix />
+    </ListGroup.Item>
   );
 }

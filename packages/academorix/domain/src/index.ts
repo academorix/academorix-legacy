@@ -47,6 +47,7 @@ export * from "./messaging";
 export * from "./medical";
 export * from "./academy-plans";
 export * from "./price-books";
+export * from "./ai-top-ups";
 export * from "./organization-billing";
 export * from "./resident-pricing";
 export * from "./signup";

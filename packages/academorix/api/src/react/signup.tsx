@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
+import type { EndpointSpec } from "../endpoint-registry";
+import { useEndpointMutation } from "./endpoint-hooks";
+
 import {
   signupClaimExpired,
   signupStatusPollInterval,
@@ -180,6 +183,22 @@ export const useSubscribeAcademyPlan = () => {
     },
   });
 };
+
+const buyAiTopUp: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "create",
+  method: "POST",
+  invalidates: [signupKeys.billing[0]],
+};
+
+/**
+ * Buy an AI top-up pack: the answer carries the Stripe Checkout link to open. The billing view
+ * is refetched (credits granted at once by the local fake show up).
+ */
+export const useBuyAiTopUp = () =>
+  useEndpointMutation(buyAiTopUp, (api, input: Parameters<typeof api.buyAiTopUp>[0]) =>
+    api.buyAiTopUp(input),
+  );
 
 /** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */
 export const useAcademyBillingPortal = () => {

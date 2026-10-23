@@ -2,6 +2,7 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
+  type AiTopUpPackId,
   type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
@@ -179,6 +180,31 @@ export interface AcademyBillingView {
   subscription: AcademySubscription | null;
   /** Newest first; only for `settings.billing.manage`. */
   invoices: readonly AcademyBillingInvoice[];
+  /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
+  aiTopUps: AiTopUpsView;
+}
+
+/** A top-up pack on sale in the academy's billing currency. */
+export interface AiTopUpPackOffer {
+  id: AiTopUpPackId;
+  credits: number;
+  price: Money;
+}
+
+export interface AiTopUpsView {
+  /** Purchased AI credits not yet spent and not expired (used after the plan's allowance). */
+  remaining: number;
+  /** When the next unspent credits expire; null with none left. */
+  nextExpiresAt: string | null;
+  packs: readonly AiTopUpPackOffer[];
+}
+
+export interface BuyAiTopUpResult {
+  /** Open this Stripe Checkout page to pay; the credits arrive once Stripe confirms. */
+  checkoutUrl: string;
+  /** True when the credits were granted already (local fake provider). */
+  granted: boolean;
+  aiTopUps: AiTopUpsView;
 }
 
 export interface SubscribeAcademyPlanResult {
@@ -267,6 +293,16 @@ export interface SignupApi {
   }): Promise<SubscribeAcademyPlanResult>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
+  /**
+   * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout in the
+   * academy's billing currency). `settings.billing.manage` and a paid plan.
+   */
+  buyAiTopUp(input: {
+    idempotencyKey: string;
+    pack: AiTopUpPackId;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<BuyAiTopUpResult>;
 }
 
 /** A write refused because the academy is read-only (trial ended, no plan chosen yet). */

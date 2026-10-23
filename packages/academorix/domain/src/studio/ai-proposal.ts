@@ -6,6 +6,9 @@
  *
  * `applyAiOps` is the only interpreter: every op is validated, ids must exist, coordinates
  * are clamped to the surface, and an op that doesn't fit is skipped — never guessed.
+ *
+ * A whole drill in one proposal ("create a 4-step attacking drill"): `add_token` may carry a
+ * `ref`, and later ops in the same proposal name that token by its ref (arrows, steps, moves).
  */
 import { z } from "zod";
 
@@ -24,6 +27,7 @@ const id = z.string().min(1).max(40);
 const num = z.number().finite();
 
 const MoveSchema = z.object({ id, x: num, y: num });
+const ref = z.string().regex(/^[a-z][a-z0-9_]{0,23}$/);
 
 export const StudioAiOpSchema = z.discriminatedUnion("op", [
   /** Move a token, piece of equipment or note to (x, y) metres. */
@@ -38,6 +42,8 @@ export const StudioAiOpSchema = z.discriminatedUnion("op", [
     label: z.string().max(24),
     x: num,
     y: num,
+    /** A name later ops in this proposal use as the new token's id (e.g. "new_striker"). */
+    ref: ref.optional(),
   }),
   /** An arrow from a token to another token, or to a point. */
   z.object({
@@ -105,12 +111,15 @@ export function applyAiOps(b: BoardContent, raw: readonly unknown[]): AiOpsResul
   };
   const has = (key: "tokens" | "equipment" | "notes" | "zones" | "arrows", eid: string) =>
     work[key].some((e) => e.id === eid);
+  // Proposal refs → the ids add_token actually gave (a ref never shadows an existing id).
+  const refs = new Map<string, string>();
+  const rid = (eid: string) => refs.get(eid) ?? eid;
   const movable = (eid: string) => has("tokens", eid) || has("equipment", eid) || has("notes", eid);
 
   for (const r of raw.slice(0, STUDIO_AI_MAX_OPS)) {
     const p = StudioAiOpSchema.safeParse(r);
     if (!p.success) continue;
-    const op = p.data;
+    const op = resolveRefs(p.data, rid);
     let ok = true;
     switch (op.op) {
       case "move":
@@ -142,6 +151,7 @@ export function applyAiOps(b: BoardContent, raw: readonly unknown[]): AiOpsResul
           note: null,
           ...at,
         };
+        if (op.ref && !refs.has(op.ref) && !elementIds(work).has(op.ref)) refs.set(op.ref, el.id);
         run({ type: "add", elements: [el] });
         break;
       }
@@ -200,9 +210,36 @@ export function applyAiOps(b: BoardContent, raw: readonly unknown[]): AiOpsResul
         break;
       }
     }
-    if (ok) applied.push(op);
+    // The op as proposed (refs kept), so Apply re-resolves them on the current board.
+    if (ok) applied.push(p.data);
   }
   // Belt and braces: a proposal never produces a board the editor couldn't save.
   if (!BoardContentSchema.safeParse(work).success) return none;
   return { content: work, applied, skipped: raw.length - applied.length };
 }
+
+/** The op with every element id passed through `rid` (proposal refs → real ids). */
+function resolveRefs(op: StudioAiOp, rid: (id: string) => string): StudioAiOp {
+  switch (op.op) {
+    case "move":
+    case "relabel":
+    case "instruct":
+    case "remove":
+      return { ...op, id: rid(op.id) };
+    case "add_arrow":
+      return {
+        ...op,
+        fromTokenId: rid(op.fromTokenId),
+        toTokenId: op.toTokenId ? rid(op.toTokenId) : op.toTokenId,
+      };
+    case "add_step":
+      return { ...op, moves: op.moves.map((m) => ({ ...m, id: rid(m.id) })) };
+    default:
+      return op;
+  }
+}
+
+const elementIds = (b: BoardContent) =>
+  new Set(
+    [b.tokens, b.equipment, b.notes, b.zones, b.arrows].flatMap((list) => list.map((e) => e.id)),
+  );

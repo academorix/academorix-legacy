@@ -8,7 +8,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 | Initiator | Requirement |
 | --- | --- |
-| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (planned; no step-up primitive exists yet), and the academy name typed exactly. |
+| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. |
 | Platform operator | On the support roster, a written reason; audited. |
 
 ## Lifecycle

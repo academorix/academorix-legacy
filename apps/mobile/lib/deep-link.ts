@@ -3,7 +3,7 @@ import type { ModuleKey } from "@academorix/api";
 /*
  * Where a notification tap or an incoming link lands (spec 050, 16.4–16.5).
  *
- * - A push carries `data.url`, an in-app path ("/events/evt_…"). Anything else (an absolute
+ * - A push carries `data.deepLink`, an in-app path ("/events/evt_…"). Anything else (an absolute
  *   URL, "//host", no url) opens the inbox, so a crafted payload can't send the app off-site.
  * - A route whose module is off here opens "Coming soon" instead (`hiddenModuleAt`).
  * - A link opened while signed out is remembered and resumed once sign-in completes.
@@ -22,9 +22,14 @@ const PUBLIC_PREFIXES = [
   "/coming-soon",
 ];
 
-/** An in-app path from a push payload's `data`, or the inbox when it names none we trust. */
+/**
+ * An in-app path from a push payload's `data`, or the inbox when it names none we trust. The
+ * notifications service sends `{ notificationId, deepLink }` (ids only, never a name); `url` is
+ * the older field name.
+ */
 export function notificationPath(data: unknown): string {
-  const url = (data as { url?: unknown } | null | undefined)?.url;
+  const d = data as { deepLink?: unknown; url?: unknown } | null | undefined;
+  const url = d?.deepLink ?? d?.url;
   if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//"))
     return "/notifications";
   return url;
@@ -89,6 +94,8 @@ const PRIVATE_PREFIXES = [
   "/safety/incident",
   "/safety/report-incident",
   "/safety/concern",
+  // The coach's session safety page: pickup verification, incidents and concerns.
+  "/safety/session",
   // Staff mode's Incidents tab (spec 054 D3).
   "/staff/incidents",
 ];

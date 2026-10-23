@@ -16,7 +16,7 @@ import { MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { DataNum } from "@/components/ui/typography";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { dayLabel, time } from "@/lib/format";
@@ -145,20 +145,21 @@ export default function CoachRoster() {
         return (
           <MasterDetail
             master={
-              <Screen testID="roster.content" onRefresh={q.refetch}>
-                {/* Goals across every team: proposals to decide, goals falling behind. */}
-                <TeamGoalsLink />
-                <View className="gap-3">
-                  {teams.map((s) => (
-                    <TeamCard
-                      key={s.team.id}
-                      s={s}
-                      onPress={wide ? () => setSelectedId(s.team.id) : undefined}
-                      selected={wide && s.team.id === shownId}
-                    />
-                  ))}
-                </View>
-              </Screen>
+              <ListScreen
+                testID="roster.content"
+                onRefresh={q.refetch}
+                data={teams}
+                keyExtractor={(s) => s.team.id}
+                renderItem={(s) => (
+                  <TeamCard
+                    s={s}
+                    onPress={wide ? () => setSelectedId(s.team.id) : undefined}
+                    selected={wide && s.team.id === shownId}
+                  />
+                )}
+                // Goals across every team: proposals to decide, goals falling behind.
+                header={<TeamGoalsLink />}
+              />
             }
             detail={<TeamDetailPane key={shownId} id={shownId} />}
           />

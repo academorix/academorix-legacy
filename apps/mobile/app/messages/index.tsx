@@ -11,7 +11,7 @@ import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { threadMatches } from "@/lib/thread-search";
@@ -39,6 +39,8 @@ export default function MessagesInbox() {
   ] as const;
   // iOS: the folder filter lives in the bottom toolbar (row 4.23); Android keeps the Pro Segment.
   const bottomToolbar = Platform.OS === "ios";
+  const q = query.trim().toLowerCase();
+  const threads = q ? inbox.data?.threads.filter((t) => threadMatches(t, q)) : inbox.data?.threads;
   return (
     <>
       {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}
@@ -78,65 +80,63 @@ export default function MessagesInbox() {
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       ) : null}
-      <Screen onRefresh={() => inbox.refetch()}>
-        {bottomToolbar ? null : (
-          <Segment value={folder} onValueChange={(v: string) => setFolder(v as "all" | "unread")}>
-            <Segment.Group>
-              <Segment.Indicator />
-              {folders.map((f) => (
-                <Segment.Item key={f.value} value={f.value}>
-                  <Segment.Label className="font-body-semibold">{f.label}</Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.Group>
-          </Segment>
-        )}
-        <QueryState query={inbox}>
-          {(d) => {
-            const q = query.trim().toLowerCase();
-            const threads = q ? d.threads.filter((t) => threadMatches(t, q)) : d.threads;
-            return threads.length ? (
-              <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {threads.map((t, i) => (
-                  <ThreadRow key={t.id} t={t} first={i === 0} />
+      <ListScreen
+        data={threads}
+        grouped
+        keyExtractor={(t) => t.id}
+        renderItem={(t, i) => <ThreadRow t={t} first={i === 0} />}
+        onRefresh={() => inbox.refetch()}
+        pending={<QueryState query={inbox}>{() => null}</QueryState>}
+        header={
+          bottomToolbar ? undefined : (
+            <Segment value={folder} onValueChange={(v: string) => setFolder(v as "all" | "unread")}>
+              <Segment.Group>
+                <Segment.Indicator />
+                {folders.map((f) => (
+                  <Segment.Item key={f.value} value={f.value}>
+                    <Segment.Label className="font-body-semibold">{f.label}</Segment.Label>
+                  </Segment.Item>
                 ))}
+              </Segment.Group>
+            </Segment>
+          )
+        }
+        empty={
+          <Empty
+            icon={MessagesSquare}
+            title={
+              folder === "unread"
+                ? tr("mobile.messages.caughtUp")
+                : tr("mobile.messages.emptyTitle")
+            }
+            description={
+              canCompose ? tr("mobile.messages.emptyCompose") : tr("mobile.messages.emptyReadOnly")
+            }
+          />
+        }
+        footer={
+          <View className="gap-4">
+            {query.trim().length >= 2 && search.data?.items.length ? (
+              <View className="gap-2">
+                <Text className="px-1 font-body-semibold text-sm text-muted">
+                  {tr("mobile.messages.inMessages")}
+                </Text>
+                <View className="overflow-hidden rounded-md border border-border bg-surface">
+                  {search.data.items.map((hit, i) => (
+                    <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
+                  ))}
+                </View>
               </View>
-            ) : (
-              <Empty
-                icon={MessagesSquare}
-                title={
-                  folder === "unread"
-                    ? tr("mobile.messages.caughtUp")
-                    : tr("mobile.messages.emptyTitle")
-                }
-                description={
-                  d.canCompose
-                    ? tr("mobile.messages.emptyCompose")
-                    : tr("mobile.messages.emptyReadOnly")
-                }
-              />
-            );
-          }}
-        </QueryState>
-        {query.trim().length >= 2 && search.data?.items.length ? (
-          <View className="gap-2">
-            <Text className="px-1 font-body-semibold text-sm text-muted">
-              {tr("mobile.messages.inMessages")}
-            </Text>
-            <View className="overflow-hidden rounded-md border border-border bg-surface">
-              {search.data.items.map((hit, i) => (
-                <HitRow key={`${hit.threadId}-${hit.messageId}`} hit={hit} first={i === 0} />
-              ))}
+            ) : null}
+            <View className="flex-row items-start gap-2 px-1">
+              <Icon as={ShieldCheck} size={16} color="muted" />
+              <Text className="flex-1 font-body text-xs text-muted">
+                {tr("mobile.messages.safeguardingNote")}
+              </Text>
             </View>
           </View>
-        ) : null}
-        <View className="flex-row items-start gap-2 px-1">
-          <Icon as={ShieldCheck} size={16} color="muted" />
-          <Text className="flex-1 font-body text-xs text-muted">
-            {tr("mobile.messages.safeguardingNote")}
-          </Text>
-        </View>
-      </Screen>
+        }
+      />
     </>
   );
 }

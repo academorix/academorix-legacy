@@ -19,7 +19,7 @@ import { hiddenModuleAt } from "./modules";
 import type { Status } from "./session";
 
 /**
- * Notification taps (spec 050, 16.4): opens the push's `data.url`, or "Coming soon" when its
+ * Notification taps (spec 050, 16.4): opens the push's `data.deepLink`, or "Coming soon" when its
  * module is off. A tap that starts the app from closed arrives as the last response once JS
  * runs; a tap while signed out is kept and resumed after sign-in (see `HomeRedirect`).
  */

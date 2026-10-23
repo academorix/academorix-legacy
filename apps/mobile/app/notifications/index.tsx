@@ -22,7 +22,7 @@ import { NotificationRow } from "@/components/notifications/notification-row";
 import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
@@ -127,83 +127,87 @@ export default function NotificationsInbox() {
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       ) : null}
-      <Screen onRefresh={() => q.refetch()} contentClassName="gap-4">
-        <PushPrimerCard />
-
-        {bottomToolbar ? null : (
-          <>
-            <Segment value={folder} onValueChange={(v: string) => setFolder(v as InboxFolder)}>
-              <Segment.Group>
-                <Segment.ScrollView>
-                  <Segment.Indicator />
-                  {FOLDERS.map((f) => (
-                    <Segment.Item key={f.value} value={f.value}>
-                      <Segment.Label className="font-body-semibold">{folderLabel(f)}</Segment.Label>
-                    </Segment.Item>
-                  ))}
-                </Segment.ScrollView>
-              </Segment.Group>
-            </Segment>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerClassName="gap-2 pe-4"
-            >
-              <FilterChip
-                label={t("mobile.notifications.inbox.everything")}
-                selected={category === null}
-                onPress={() => setCategory(null)}
-              />
-              {NOTIFICATION_CATEGORIES.map((c) => (
-                <FilterChip
-                  key={c}
-                  label={categoryLabel(c)}
-                  selected={category === c}
-                  onPress={() => setCategory(category === c ? null : c)}
-                />
-              ))}
-            </ScrollView>
-          </>
+      <ListScreen
+        data={q.data?.items}
+        keyExtractor={(n) => n.id}
+        renderItem={(n) => (
+          <NotificationRow
+            n={n}
+            childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
+          />
         )}
+        onRefresh={() => q.refetch()}
+        pending={<QueryState query={q}>{() => null}</QueryState>}
+        empty={
+          <Empty
+            icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
+            title={
+              folder === "unread"
+                ? t("mobile.notifications.inbox.emptyUnread")
+                : folder === "archived"
+                  ? t("mobile.notifications.inbox.emptyArchived")
+                  : t("mobile.notifications.inbox.emptyNone")
+            }
+            description={
+              category
+                ? t("mobile.notifications.inbox.emptyCategory", {
+                    category: t(CATEGORY_SHORT[category]),
+                  })
+                : t("mobile.notifications.inbox.emptyDefault")
+            }
+          />
+        }
+        footer={
+          q.data?.items.length ? (
+            <Text className="px-1 font-body text-xs text-muted">
+              {t("mobile.notifications.inbox.longPress")}
+            </Text>
+          ) : null
+        }
+        header={
+          <View className="gap-4">
+            <PushPrimerCard />
+            {bottomToolbar ? null : (
+              <>
+                <Segment value={folder} onValueChange={(v: string) => setFolder(v as InboxFolder)}>
+                  <Segment.Group>
+                    <Segment.ScrollView>
+                      <Segment.Indicator />
+                      {FOLDERS.map((f) => (
+                        <Segment.Item key={f.value} value={f.value}>
+                          <Segment.Label className="font-body-semibold">
+                            {folderLabel(f)}
+                          </Segment.Label>
+                        </Segment.Item>
+                      ))}
+                    </Segment.ScrollView>
+                  </Segment.Group>
+                </Segment>
 
-        <QueryState query={q}>
-          {(page) =>
-            page.items.length === 0 ? (
-              <Empty
-                icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
-                title={
-                  folder === "unread"
-                    ? t("mobile.notifications.inbox.emptyUnread")
-                    : folder === "archived"
-                      ? t("mobile.notifications.inbox.emptyArchived")
-                      : t("mobile.notifications.inbox.emptyNone")
-                }
-                description={
-                  category
-                    ? t("mobile.notifications.inbox.emptyCategory", {
-                        category: t(CATEGORY_SHORT[category]),
-                      })
-                    : t("mobile.notifications.inbox.emptyDefault")
-                }
-              />
-            ) : (
-              <View className="gap-3">
-                {page.items.map((n) => (
-                  <NotificationRow
-                    key={n.id}
-                    n={n}
-                    childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerClassName="gap-2 pe-4"
+                >
+                  <FilterChip
+                    label={t("mobile.notifications.inbox.everything")}
+                    selected={category === null}
+                    onPress={() => setCategory(null)}
                   />
-                ))}
-                <Text className="px-1 pt-1 font-body text-xs text-muted">
-                  {t("mobile.notifications.inbox.longPress")}
-                </Text>
-              </View>
-            )
-          }
-        </QueryState>
-      </Screen>
+                  {NOTIFICATION_CATEGORIES.map((c) => (
+                    <FilterChip
+                      key={c}
+                      label={categoryLabel(c)}
+                      selected={category === c}
+                      onPress={() => setCategory(category === c ? null : c)}
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            )}
+          </View>
+        }
+      />
     </>
   );
 }

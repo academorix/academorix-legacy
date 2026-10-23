@@ -23,6 +23,7 @@ import {
   PaymentPlanRow,
   PlanRow,
 } from "./entities";
+import { backfillFxFor } from "./fx-backfill";
 import { resolveIssuer } from "./issuer";
 import { runLateFeesFor } from "./late-fee";
 import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
@@ -661,6 +662,32 @@ export const _reconcile = new CronJob("commerce-reconcile", {
   title: "Stripe ↔ ledger reconciliation of each academy's connected account",
   schedule: "30 4 * * *",
   endpoint: reconcileDaily,
+});
+
+/** Internal: convert movements with no frozen FX conversion, every tenant (row 2.48; the cron's body). */
+export const runFxBackfill = api(
+  { expose: false, method: "POST", path: "/internal/commerce/fx-backfill" },
+  async (req: { day?: string }): Promise<{ converted: number }> => {
+    const day = req.day ?? new Date().toISOString().slice(0, 10);
+    return {
+      converted: await forEachTenant(
+        "fx backfill",
+        async (t) => (await backfillFxFor(t, `${day}:${t}`)).converted,
+      ),
+    };
+  },
+);
+
+/** Cron target (no parameters): today's FX backfill. */
+export const fxBackfillDaily = api(
+  { expose: false, method: "POST", path: "/internal/commerce/fx-backfill/daily" },
+  async (): Promise<{ converted: number }> => runFxBackfill({}),
+);
+
+export const _fxBackfill = new CronJob("commerce-fx-backfill", {
+  title: "Convert invoices, payments and refunds that have no frozen reporting-currency rate",
+  schedule: "40 4 * * *",
+  endpoint: fxBackfillDaily,
 });
 
 /**

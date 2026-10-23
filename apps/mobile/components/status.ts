@@ -1,3 +1,4 @@
+import type { PrivateBookingStatus } from "@academorix/api";
 import type {
   AttendanceStatus,
   InvoiceStatus,
@@ -63,3 +64,15 @@ export const MEMBERSHIP: Record<MembershipStatus, { labelKey: AcademorixMessageK
     paused: { labelKey: "mobile.labels.membership.paused", tone: "neutral" },
     cancelled: { labelKey: "mobile.labels.state.cancelled", tone: "neutral" },
   };
+
+export const PRIVATE_BOOKING: Record<
+  PrivateBookingStatus,
+  { labelKey: AcademorixMessageKey; tone: Tone }
+> = {
+  requested: { labelKey: "mobile.privateSessions.status.requested", tone: "info" },
+  proposed: { labelKey: "mobile.privateSessions.status.proposed", tone: "warning" },
+  booked: { labelKey: "mobile.privateSessions.status.booked", tone: "success" },
+  completed: { labelKey: "mobile.privateSessions.status.completed", tone: "neutral" },
+  cancelled: { labelKey: "mobile.privateSessions.status.cancelled", tone: "neutral" },
+  no_show: { labelKey: "mobile.privateSessions.status.noShow", tone: "warning" },
+};

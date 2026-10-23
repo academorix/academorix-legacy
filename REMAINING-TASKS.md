@@ -87,7 +87,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 2.10 | Event-wiring gaps (structure/scheduling/commerce/medical/wearables subscribers — TK:1150-1272) | P2 | Claude |
 | 2.11 | Commerce subscribes to facilities booking events | P2 | Claude |
 | 2.13 | M8 Staff & HR module (not built; finance + front desk wait on it) **Gap audit 2026-10-17:** staff transfers / assignment history (G4, §9.1): `staff_assignments` (branch scope, role, effective_from / to), transfer request → front-desk approval → completion by the athlete-transfer sweep pattern, grants re-pointed on completion (2.38), D3 clash check (2.68), timeline entry on People 360 (12.28); payroll per-branch allocation: see 2.58 **Landed (#571, from #543).** | P2 | Claude |
-| 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0029's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
+| 2.12 | Code done (run/2.12). Left for a human: - **You (owner decision):** bill per academy (today's behaviour) or per organization with per-academy limits (the plan recommends per organization). Until you decide, every academy created inside an organization starts its own 15-day Pro trial, so an owner can stack trials. Record the decision in ADR 0030's "Open" section. - **Claude (separate console row, not part of this backend row):** client m | P2 | Claude |
 | 2.17 | Calendar OAuth live (Google/Microsoft ids + secrets + scope verification); commit migration 3 | P2 | You + Claude |
 | 2.18 | Footbar live (tier, client id, fixtures from first real response) | P3 | You + Claude |
 | 2.19 | ZATCA Phase 2 + UAE e-invoicing (needs Saudi VAT number) | P3 | You + Claude |
@@ -222,7 +222,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 | 7.6 | DPO decisions: breach check fail-open/closed; `front_desk` protected role; support grant durations; Special Allowance; retention floors | P1 | You + DPO |
 | 7.8 | Photography of minors: guardian consent before capture/use | P1 | You |
 | 7.9 | Landing forms rate limit: `apps/web/app/api/forms/*` send email themselves and use a per-isolate in-memory limit, so add a Workers `ratelimits` binding (none in `wrangler.jsonc`); and `X-Forwarded-For`'s first hop is client-supplied, so confirm what the production edge (Cloudflare / Encore gateway) puts there before keying on it (was pending-tasks 17; see 15.35) **Landed (#584, from #570).** | P1 | Claude |
-| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): fresh-2FA step-up on the owner path; console UI (Settings → Data & privacy, a coming-soon page today); per-service erasure handlers and a `due` trigger after the grace period; retention settings **Slice landed (#318); the rest is open.** | P2 | Claude |
+| 7.10 | Tenant erasure, remaining slices (`docs/policies/tenant-erasure.md`): the `erasing` → `erased` flip once every service has reported; carve-out retention sweeps (ledger, safeguarding, audit) **Slices landed: #318 (closing + `due` trigger), #638 (per-service handlers + retention settings), #712 (console Close academy card), fresh-2FA step-up on the owner path (ACA-371); the rest is open.** | P2 | Claude |
 
 ## 8. Owner decisions (blocking work)
 

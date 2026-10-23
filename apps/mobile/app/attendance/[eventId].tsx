@@ -322,6 +322,7 @@ function Register({
                     className={`flex-row items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
                   >
                     <Avatar
+                      role="athlete"
                       firstName={athlete?.firstName ?? "?"}
                       lastName={athlete?.lastName ?? ""}
                       photoUrl={athlete?.photoUrl}

@@ -66,7 +66,7 @@ the session switched into it (identity's `switchTenant`), and `academy.created` 
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
 
 **Organizations** (BL 2.12, `organizations.ts`, `org-access.ts`, `rollups.ts`, `org-jobs.ts`;
-ADR 0029): an organization is an `accounts` row; `account_members` (migration 12, 13 + 25) says who
+ADR 0030): an organization is an `accounts` row; `account_members` (migration 12, 13 + 25) says who
 belongs to it — owner / admin / viewer, with a reach (`academy_ids`, null = every academy). Rules are
 `@academorix/domain` `organizations.ts`. A role is layered on per-academy grants: in each academy in
 reach the member gets the academy membership and one iam grant of the same role on the root, tagged

@@ -1,4 +1,4 @@
-# 0029 — Organizations above academies: members layered on per-academy grants, an event-fed roll-up
+# 0030 — Organizations above academies: members layered on per-academy grants, an event-fed roll-up
 
 - Status: Accepted (billing per organization vs per academy: open, owner decision)
 - Date: 2026-10-16

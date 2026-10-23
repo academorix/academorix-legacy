@@ -269,3 +269,14 @@ export interface MyRoleViewWire {
   lane: string | null;
   updatedAt: string;
 }
+
+/** One committed operation batch, as the editor reports it (`summarizeBatch`). */
+export interface BatchSummaryWire {
+  id: string;
+  name: string;
+  source: string;
+  actorId: string;
+  opCount: number;
+  byType: Record<string, number>;
+  elementIds: string[];
+}

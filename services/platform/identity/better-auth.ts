@@ -245,8 +245,10 @@ function create() {
           before: async (session, ctx) => {
             // Refuse sign-in if the user requested account deletion
             await refuseDeletedAccount(session.userId);
+            const secondFactor = secondFactorForPath(ctx?.path);
             return {
-              data: { ...session, secondFactor: secondFactorForPath(ctx?.path) },
+              // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).
+              data: { ...session, secondFactor, secondFactorAt: secondFactor ? new Date() : null },
             };
           },
           after: async (session) => {
@@ -264,6 +266,8 @@ function create() {
         impersonationId: { type: "string", required: false, input: false },
         // Spec 044 / 046: stamped by the session create hook above, never input.
         secondFactor: { type: "string", required: false, input: false },
+        // Row 7.10: also set by POST /identity/me/step-up (step-up.ts), never input.
+        secondFactorAt: { type: "date", required: false, input: false },
       },
     },
     user: {

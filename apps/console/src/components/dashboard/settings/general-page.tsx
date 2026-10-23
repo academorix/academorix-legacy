@@ -224,7 +224,7 @@ export function GeneralSettingsPage() {
                   : t("console.settings.general.noEntity")
             }
             label={t("console.settings.general.invoicingEntity")}
-            to="/settings/organization"
+            to="/settings/invoicing"
             value={inv?.entity.legalName ?? "—"}
           />
           {scope.kind === "branch" ? (

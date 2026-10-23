@@ -13,7 +13,7 @@
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, online payments off, staff-only notifications. Create and
   copy-to-live run from the live academy; copy-to-live never touches people, money or files.
-- Organizations (BL 2.12, ADR 0029): `account_members` is global like `accounts` — every read is
+- Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
   keyed on the caller's own user id or an organization they belong to; anything else is
   `not_found`. An organization role reaches an academy only as that academy's grant
   (`org-access.ts` → `iam.syncOrganizationGrant`, AuthData bound per academy); never add a

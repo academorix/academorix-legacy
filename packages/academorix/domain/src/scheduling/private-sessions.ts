@@ -91,3 +91,26 @@ export function privateCancelWindow(
   const cutoff = startsAt.getTime() - Math.max(0, hoursBefore) * 3_600_000;
   return now.getTime() <= cutoff ? "free" : "late";
 }
+
+/**
+ * Start times a family can offer in a private-session request (row 4.36): every `stepMinutes`
+ * from `from` (rounded up) over the next `days`, where [start, +minutes) fits one of the coach's
+ * windows read in `timeZone`. Earliest first, at most `limit`. The server re-checks clashes when
+ * staff propose one.
+ */
+export function privateSlotCandidates(
+  windows: readonly WeeklyWindow[],
+  minutes: number,
+  from: Date,
+  timeZone: string,
+  { days = 14, stepMinutes = 30, limit = 40 } = {},
+): Iso[] {
+  const step = stepMinutes * 60_000;
+  const end = from.getTime() + days * 86_400_000;
+  const out: Iso[] = [];
+  for (let t = Math.ceil(from.getTime() / step) * step; t < end && out.length < limit; t += step) {
+    const iso = new Date(t).toISOString() as Iso;
+    if (withinAvailability(windows, iso, minutes, timeZone)) out.push(iso);
+  }
+  return out;
+}

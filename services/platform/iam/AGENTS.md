@@ -6,7 +6,7 @@
   A grant that confers one unconditionally can only be given by someone who holds it there.
 - Every grant write bumps `grant_versions` for (tenant, subject) in the same transaction.
 - Revocation is soft (`revoked_at`); nothing is deleted.
-- Organization grants (BL 2.12, ADR 0029): `origin_account_id` tags a grant materialised from a
+- Organization grants (BL 2.12, ADR 0030): `origin_account_id` tags a grant materialised from a
   tenancy organization role (`syncOrganizationGrant`, internal, AuthData bound per academy).
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with
   `origin_account_id` null.

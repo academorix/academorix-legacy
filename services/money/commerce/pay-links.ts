@@ -8,6 +8,8 @@ import { tenancy } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { invoiceWire, PAYABLE } from "./billing";
+import { methodBlocker } from "./refund-cancel-rules";
+import { refundCancelPolicyAt } from "./tax-policy";
 import { InvoiceRow, OrderRow, PaymentIntentRow, type Invoice } from "./entities";
 import { chargeAccount } from "./api-connect";
 import { systemActor, userActor, writeOp } from "./op";
@@ -283,6 +285,8 @@ export const payLinkIntent = api(
           const inv = await payableLinkInvoice(em, link.invoiceId);
           const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
           if (due <= 0) throw gone();
+          const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
+          if (off) throw APIError.failedPrecondition(off);
           const onAccount = await chargeAccount(em, tx.tenantID, due);
           const accountRef = onAccount?.accountRef ?? null;
           const open = (

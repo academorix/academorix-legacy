@@ -72,6 +72,52 @@ describe("applyAiOps", () => {
     expect(r.content.tokens.some((t) => t.id === c.id)).toBe(false);
   });
 
+  it("builds a multi-step drill in one proposal: new tokens are named by ref in later ops", () => {
+    const b = board();
+    const lw = b.tokens.find((t) => t.slotId === "lw")!;
+    const ops = [
+      { op: "add_token", kind: "opponent", label: "D", x: 80, y: 30, ref: "def" },
+      { op: "add_token", kind: "ball", label: "", x: 60, y: 10, ref: "ball" },
+      { op: "add_arrow", type: "run", fromTokenId: lw.id, toTokenId: "def" },
+      { op: "add_step", label: "1", moves: [{ id: "ball", x: 70, y: 5 }] },
+      {
+        op: "add_step",
+        label: "2",
+        moves: [
+          { id: "def", x: 75, y: 20 },
+          { id: lw.id, x: 85, y: 8 },
+        ],
+      },
+      { op: "instruct", id: "def", note: "Press the winger" },
+    ];
+    const r = applyAiOps(b, ops);
+    expect(r.skipped).toBe(0);
+    const def = r.content.tokens.find((t) => t.kind === "opponent")!;
+    const ball = r.content.tokens.find((t) => t.kind === "ball")!;
+    expect(def.id).not.toBe("def");
+    expect(def.note).toBe("Press the winger");
+    expect(r.content.arrows.at(-1)!.toTokenId).toBe(def.id);
+    expect(r.content.frames.slice(-2).map((f) => Object.keys(f.positions))).toEqual([
+      [ball.id],
+      [def.id, lw.id],
+    ]);
+    // Apply replays the proposal's ops (refs kept) and lands on the same board.
+    expect(r.applied).toEqual(ops);
+    expect(applyAiOps(b, r.applied).content).toEqual(r.content);
+  });
+
+  it("a ref never shadows an existing id, and an unknown ref is skipped", () => {
+    const b = board();
+    const first = b.tokens[0]!;
+    const r = applyAiOps(b, [
+      { op: "add_token", kind: "player", label: "N", x: 10, y: 10, ref: first.id },
+      { op: "move", id: first.id, x: 5, y: 5 },
+      { op: "move", id: "never_added", x: 5, y: 5 },
+    ]);
+    expect(r.skipped).toBe(1);
+    expect(r.content.tokens.find((t) => t.id === first.id)!.x).toBe(5);
+  });
+
   it("changes formation and skips an unknown one", () => {
     const r = applyAiOps(board(), [
       { op: "formation", formationId: "442", side: "home" },

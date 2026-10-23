@@ -199,6 +199,8 @@ export interface EnteredSupportSession {
 export interface HelpArticle {
   id: string;
   title: string;
+  /** One line shown under the title; null when the topic has none. */
+  summary: string | null;
   url: string;
 }
 

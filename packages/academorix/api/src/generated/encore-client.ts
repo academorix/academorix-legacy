@@ -27421,6 +27421,10 @@ export namespace support {
     export interface HelpArticleWire {
         id: string
         title: string
+        /**
+         * One line shown under the title (the topic's Studio summary); null for built-in entries.
+         */
+        summary: string | null
         url: string
     }
 

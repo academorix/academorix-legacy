@@ -181,6 +181,138 @@ Object.entries(PERSONA_TABS).forEach(([persona, tabs], p) => {
   }
 });
 
+/*
+ * Mobile staff mode (spec 054 D3, apps/mobile/app/staff): Today · Athletes · Incidents · Inbox ·
+ * Me. No walkthrough story ships for it, so the copy lives here; editors own it after import.
+ */
+type Copy = Record<Locale, { title: string; summary: string }>;
+const STAFF_TABS: { tab: string; routes: string[]; copy: Copy }[] = [
+  {
+    tab: "today",
+    routes: ["/staff"],
+    copy: {
+      en: {
+        title: "Your day at the academy",
+        summary: "Today lists the sessions, check-ins and tasks waiting for you at your branch.",
+      },
+      ar: {
+        title: "يومك في الأكاديمية",
+        summary: "تعرض صفحة اليوم الحصص وتسجيلات الحضور والمهام التي تنتظرك في فرعك.",
+      },
+      ru: {
+        title: "Ваш день в академии",
+        summary: "«Сегодня» показывает занятия, отметки прихода и задачи, которые ждут вас в филиале.",
+      },
+    },
+  },
+  {
+    tab: "athletes",
+    routes: ["/staff/athletes", "/staff/athlete", "/staff/clearance"],
+    copy: {
+      en: {
+        title: "Find an athlete",
+        summary: "Search the athletes you can see, open a profile and check their clearance status.",
+      },
+      ar: {
+        title: "ابحث عن رياضي",
+        summary: "ابحث في الرياضيين المتاحين لك، وافتح الملف الشخصي وتحقق من حالة الإجازة الطبية.",
+      },
+      ru: {
+        title: "Найти спортсмена",
+        summary: "Ищите доступных вам спортсменов, открывайте профиль и проверяйте статус допуска.",
+      },
+    },
+  },
+  {
+    tab: "incidents",
+    routes: ["/staff/incidents"],
+    copy: {
+      en: {
+        title: "Report and follow incidents",
+        summary: "Log an incident or injury as it happens and follow it until the family signs off.",
+      },
+      ar: {
+        title: "الإبلاغ عن الحوادث ومتابعتها",
+        summary: "سجّل الحادثة أو الإصابة فور وقوعها وتابعها حتى توقيع العائلة.",
+      },
+      ru: {
+        title: "Происшествия",
+        summary: "Сообщайте о происшествии или травме сразу и следите за ним до подписи семьи.",
+      },
+    },
+  },
+  {
+    tab: "inbox",
+    routes: ["/staff/inbox", "/staff/needs-action", "/staff/approval", "/staff/expense"],
+    copy: {
+      en: {
+        title: "Approvals and requests",
+        summary: "Your inbox collects what needs your decision: approvals, expense claims and requests.",
+      },
+      ar: {
+        title: "الموافقات والطلبات",
+        summary: "يجمع صندوق الوارد ما يحتاج إلى قرارك: الموافقات ومطالبات المصروفات والطلبات.",
+      },
+      ru: {
+        title: "Согласования и запросы",
+        summary: "Во входящих собрано то, что ждёт вашего решения: согласования, расходы и запросы.",
+      },
+    },
+  },
+  {
+    tab: "me",
+    routes: ["/staff/me"],
+    copy: {
+      en: {
+        title: "Your staff profile",
+        summary: "Switch workspace, check your credentials and manage your account and notifications.",
+      },
+      ar: {
+        title: "ملفك كموظف",
+        summary: "بدّل مساحة العمل، وتحقق من اعتماداتك، وأدر حسابك وإشعاراتك.",
+      },
+      ru: {
+        title: "Ваш профиль сотрудника",
+        summary: "Меняйте рабочее пространство, проверяйте допуски и управляйте аккаунтом и уведомлениями.",
+      },
+    },
+  },
+];
+const STAFF_CATEGORY: Record<Locale, string> = {
+  en: "Staff app",
+  ar: "تطبيق الموظفين",
+  ru: "Приложение для сотрудников",
+};
+
+for (const locale of LOCALES) {
+  const categoryId = `helpCategory-app-staff${suffix(locale)}`;
+  docs.push({
+    _id: categoryId,
+    _type: "helpCategory",
+    language: locale,
+    title: STAFF_CATEGORY[locale],
+    slug: { _type: "slug", current: "app-staff" },
+    order: NAV.length + Object.keys(PERSONA_TABS).length,
+  });
+  STAFF_TABS.forEach(({ tab, routes, copy }, i) => {
+    const slug = `app-staff-${tab}`;
+    const { title, summary } = copy[locale];
+    docs.push({
+      _id: `helpTopic-${slug}${suffix(locale)}`,
+      _type: "helpTopic",
+      language: locale,
+      title,
+      slug: { _type: "slug", current: slug },
+      summary,
+      body: [block(`${slug}.b`, summary)],
+      category: { _type: "reference", _ref: categoryId },
+      mobileRoutes: routes,
+      personas: ["staff"],
+      order: i,
+    });
+  });
+}
+
 for (const page of Object.keys(PAGE_HELP))
   if (!seen.has(page)) errors.push(`registry page "${page}" is not under any nav section`);
 

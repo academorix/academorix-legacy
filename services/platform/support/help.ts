@@ -10,7 +10,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
 import { SupportTicketRow } from "./entities";
-import { helpFor } from "./help-topics";
+import { helpFor, helpPersonasOf } from "./help-topics";
 import { getOrm } from "./orm";
 import { refuseInsideSession, rootPathOf } from "./policy";
 import { supportSettings } from "./settings-read";
@@ -20,7 +20,8 @@ import type { HelpWire, SupportTicketWire } from "./wire";
  * In-app help (spec 046, Requirement 6):
  *
  *   GET  /support/help?route=&locale=   help topics for the route (Studio `helpTopic`, cached;
- *                                       ./help-topics.ts), the Help Centre link and search
+ *                                       ./help-topics.ts) for the caller's personas (from their
+ *                                       grants), the Help Centre link and search
  *   POST /support/tickets               contact support → a Support Ticket, the support mailbox
  *                                       notified and the member copied by email
  *
@@ -55,9 +56,10 @@ export const help = api(
       const route = (req.route ?? "/").slice(0, 512);
       return {
         route,
-        articles: (await helpFor(route, lang)).map((x) => ({
+        articles: (await helpFor(route, lang, helpPersonasOf(a.grants))).map((x) => ({
           id: x.id,
           title: x.title,
+          summary: x.summary,
           url: x.href ?? `${base}/${lang}/articles/${x.id}`,
         })),
         helpCentreUrl: `${base}/${lang}`,

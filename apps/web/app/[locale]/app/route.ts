@@ -1,5 +1,5 @@
 import { isLocale, localePath } from "@/lib/i18n/locale";
-import { DOWNLOAD_HREF, STORE_URLS } from "@/lib/marketing/site";
+import { APP_LINKS, DOWNLOAD_HREF } from "@/lib/marketing/site";
 import { storeLinkTarget } from "@/lib/marketing/store-link";
 
 // Depends on the visitor's User-Agent.
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ locale: string }> };
 export async function GET(request: Request, { params }: Params): Promise<Response> {
   const { locale } = await params;
   const download = localePath(DOWNLOAD_HREF, isLocale(locale) ? locale : "en");
-  const target = storeLinkTarget(request.headers.get("user-agent"), STORE_URLS, download);
+  const target = storeLinkTarget(request.headers.get("user-agent"), APP_LINKS, download);
   return new Response(null, {
     status: 302,
     headers: {

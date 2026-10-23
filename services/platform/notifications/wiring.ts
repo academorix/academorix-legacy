@@ -132,7 +132,7 @@ export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOu
     (await emailRecipient(m.tenantId, m.recipient.userId, academy).catch(() => null))?.locale ??
     emailLocale(academy.defaultLocale);
   const mail = await renderEmail("report-digest", {
-    academy: { name: academy.name, logoUrl: academy.logoUrl },
+    academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
     locale,
     recipientFirstName: m.recipient.name.split(/\s+/)[0] ?? m.recipient.name,
     reportTitle: m.reportTitle,

@@ -124,6 +124,8 @@ export function InviteAcceptPage() {
           window.location.assign("/");
         },
         onError: (err) => {
+          // Refused (spent, expired, wrong account): drop the stored copy; the URL still has it.
+          forgetInvite();
           const m = authErrors(err, "invite");
           const key = m.fields.invite ?? m.form ?? "auth.invite.error";
           setError(t.dynamic(key, key));

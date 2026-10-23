@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
-import { DARK_HOOK, solidBackground } from "./dark-mode";
+import { DARK_HOOK } from "./dark-mode";
 
 /*
  * Body parts in the brand kit's email style (email/<lang>/*.html): 26px/700 heading, 16px/26px
@@ -70,7 +70,8 @@ export function Cta({
         className={danger ? DARK_HOOK.ctaDanger : DARK_HOOK.cta}
         href={href}
         style={{
-          ...solidBackground(danger ? color.danger : color.volt),
+          // #13: a plain fill (no gradient), so a recolouring client rewrites fill and label together.
+          backgroundColor: danger ? color.danger : color.volt,
           color: danger ? "#ffffff" : color.graphite,
           border: `2px solid ${danger ? color.danger : color.graphite}`,
           borderRadius: radius + 2,
@@ -88,17 +89,30 @@ export function Cta({
 }
 
 /**
- * The link spelled out under a button, for clients that strip buttons (and for the plain-text
- * part). Used where the link is the whole point of the email (account links, invites).
+ * A plain text link under a button, for clients that strip buttons. Used where the link is the
+ * whole point of the email (account links, invites). #14: it reads as words (`label`), never the
+ * long raw token URL; the plain-text part still carries the address. Token links get no UTM or
+ * click tracking.
  */
-export function LinkFallback({ href, locale }: { href: string; locale?: EmailLocale }) {
+export function LinkFallback({
+  href,
+  label,
+  locale,
+}: {
+  href: string;
+  label: string;
+  locale?: EmailLocale;
+}) {
   const t = frameCopy(locale);
   return (
     <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
-      {t.buttonFallback}
-      <br />
-      <Link href={href} style={{ color: color.volt700, wordBreak: "break-all" }}>
-        <span dir="ltr">{href}</span>
+      {t.buttonFallback}{" "}
+      <Link
+        className={DARK_HOOK.link}
+        href={href}
+        style={{ color: color.volt700, textDecoration: "underline", fontWeight: 600 }}
+      >
+        {label}
       </Link>
     </Text>
   );

@@ -289,6 +289,29 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
+/** The wizard's Structure step (one request). The first branch receives the teams. */
+export interface OnboardingStructureInput {
+  organizationScopeId: Id<"scope">;
+  regionId: string;
+  sports: readonly SportKey[];
+  branches: readonly { scopeId?: Id<"scope">; name: string; city: string }[];
+  season: { name: string; startsOn: IsoDate; endsOn: IsoDate; ageCutoff: IsoDate };
+  teams: readonly {
+    name: string;
+    sportKey: SportKey;
+    ageGroup: string;
+    level: string;
+    capacity: number;
+  }[];
+}
+
+export interface OnboardingStructureResult {
+  branchScopeIds: readonly Id<"scope">[];
+  seasonId: Id<"season">;
+  teamsCreated: number;
+  teamsSkipped: number;
+}
+
 export interface AcademorixClient
   extends
     NotificationsApi,
@@ -554,6 +577,13 @@ export interface AcademorixClient
   ): Promise<CustomAttributeField>;
   /** Creates (no `scopeId`) or edits a branch. */
   upsertBranch(input: Idempotent & BranchDraft & { scopeId?: Id<"scope"> }): Promise<Branch>;
+  /**
+   * Onboarding "Structure" step in one call: branches, the school year and the template teams
+   * (validated first, written in order server-side, replay-safe). Existing records are reused.
+   */
+  applyOnboardingStructure(
+    input: Idempotent & OnboardingStructureInput,
+  ): Promise<OnboardingStructureResult>;
 
   // athletes (M2). Reads: any console role (+ coaches/guardians/self on the mobile reads).
   // Writes: see ATHLETE_WRITE_ROLES / ATHLETE_STATUS_ROLES / TRANSFER_*_ROLES; guardians may

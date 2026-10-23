@@ -278,9 +278,26 @@ export const STRINGS: Record<string, string> = {
     "أخبرنا بما ينجح وما لا ينجح — فنحن نقرأ كل بلاغ",
   Desktop: "سطح المكتب",
   "The console on your desktop": "لوحة التحكم على جهازك المكتبي",
-  "For academy staff: the same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.":
-    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
   "SHA-256": "SHA-256",
+  "For academy staff: the same console as the web, in its own window, with automatic updates. One macOS download runs on Apple silicon and Intel Macs. Check a download against its SHA-256 checksum before you install it.":
+    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. ملف macOS واحد يعمل على أجهزة Mac بمعالجات Apple وIntel. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
+  "Install from the browser": "التثبيت من المتصفح",
+  "Install the console": "ثبّت لوحة التحكم",
+  Install: "ثبّت",
+  "No download needed: install the console from your browser and it opens in its own window, like an app. Sign in first, then:":
+    "لا حاجة إلى تنزيل: ثبّت لوحة التحكم من متصفحك لتفتح في نافذتها الخاصة مثل التطبيق. سجّل الدخول أولاً، ثم:",
+  "Chrome or Edge": "Chrome أو Edge",
+  "On a computer or Android phone, choose Install in the address bar (or the menu → Install Academorix), then Install.":
+    "على الكمبيوتر أو هاتف Android، اختر «تثبيت» في شريط العنوان (أو القائمة ← تثبيت Academorix)، ثم «تثبيت».",
+  "Safari on a Mac": "Safari على Mac",
+  "Choose File → Add to Dock (macOS Sonoma or later), then Add.":
+    "اختر «ملف» ← «إضافة إلى Dock» (macOS Sonoma أو أحدث)، ثم «إضافة».",
+  "Safari on iPhone or iPad": "Safari على iPhone أو iPad",
+  "Tap Share, then Add to Home Screen, then Add.":
+    "اضغط «مشاركة»، ثم «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».",
+  Firefox: "Firefox",
+  "If Firefox offers no install option on your computer, use Chrome, Edge or Safari, or keep the console in a pinned tab.":
+    "إذا لم يعرض Firefox خيار التثبيت على جهازك، فاستخدم Chrome أو Edge أو Safari، أو أبقِ لوحة التحكم في علامة تبويب مثبّتة.",
   "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.":
     "تطبيق سطح المكتب لأنظمة macOS وWindows وLinux قادم قريباً. وإلى ذلك الحين، تعمل لوحة التحكم في أي متصفح حديث.",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":

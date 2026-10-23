@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_PREFS,
+  logoSlotOf,
   prefsFrom,
   resolveBranding,
   sanitiseFromName,
@@ -18,6 +19,14 @@ const row = {
   theme: null,
   defaultLocale: "ar",
 };
+
+describe("logoSlotOf (#16)", () => {
+  it("names the slot the public logo copy came from", () => {
+    expect(logoSlotOf(null)).toBe("light");
+    expect(logoSlotOf({ logo: { light: "fil_a", dark: "fil_b" } })).toBe("light");
+    expect(logoSlotOf({ logo: { light: null, dark: "fil_b" } })).toBe("dark");
+  });
+});
 
 describe("resolveBranding", () => {
   it("an entitled academy gets its own frame and from-name", () => {

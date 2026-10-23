@@ -10,3 +10,12 @@ const LANDING_URL = (
 export function landingUrl(path: string): string {
   return `${LANDING_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
+
+/**
+ * The one link to the mobile app (#31): iPhone → App Store, Android → Google Play, anything else
+ * → the download page, decided by the landing's `/app` per environment. `VITE_APP_LINK_URL`
+ * swaps in the short host (`https://go.academorix.com/app`) once `go.` is routed.
+ */
+export function appLinkUrl(): string {
+  return (import.meta.env.VITE_APP_LINK_URL as string | undefined) || landingUrl("/app");
+}

@@ -3,6 +3,7 @@ import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
+import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
@@ -56,7 +57,7 @@ export function AuthFrame({
     if (!academy) return;
     feed({
       tenantInput: readTenantTheme({
-        logo: { light: academy.logoUrl, dark: null },
+        logo: academy.logo,
         primary: academy.brandColor,
       }),
     });
@@ -182,16 +183,18 @@ function BrandPanel({
 }
 
 function AcademyLogo({ academy, size }: { academy: AuthAcademy; size: number }) {
-  return academy.logoUrl ? (
-    <img
-      alt=""
-      className="shrink-0 rounded-md bg-white object-contain"
-      height={size}
-      src={academy.logoUrl}
-      style={{ width: size, height: size }}
-      width={size}
+  // Per-mode logo; a lone logo on a tile that contrasts with it, never a forced white (#16).
+  return (
+    <BrandLogo
+      fallback={<AcademyInitial academy={academy} size={size} />}
+      logo={academy.logo}
+      size={size}
     />
-  ) : (
+  );
+}
+
+function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number }) {
+  return (
     <span
       aria-hidden
       className="grid shrink-0 place-items-center rounded-md bg-surface-secondary font-semibold text-surface-secondary-foreground"

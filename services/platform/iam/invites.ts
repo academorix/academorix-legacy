@@ -259,7 +259,7 @@ export async function inviteStaffAs(
       if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
       const academy = await academyFor(a.tenantID);
       const mail = await renderEmail("staff-invite", {
-        academy: { name: academy.name, logoUrl: academy.logoUrl },
+        academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
         inviterName: a.displayName,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
@@ -292,18 +292,23 @@ export async function inviteStaffAs(
 }
 
 /** The inviting academy's name, crest and language for the invite email (best effort). */
-async function academyFor(
-  tenantId: string,
-): Promise<{ name: string; logoUrl: string | null; locale: EmailLocale }> {
+async function academyFor(tenantId: string): Promise<{
+  name: string;
+  logoUrl: string | null;
+  logoOn: "light" | "dark";
+  locale: EmailLocale;
+}> {
   try {
     const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
     return {
       name: t?.name ?? "Academorix",
       logoUrl: t?.logoUrl ?? null,
+      // #16: the public logo copy is the light logo, else the dark one.
+      logoOn: !t?.theme?.logo.light && t?.theme?.logo.dark ? "dark" : "light",
       locale: emailLocale(t?.defaultLocale),
     };
   } catch {
-    return { name: "Academorix", logoUrl: null, locale: "en" };
+    return { name: "Academorix", logoUrl: null, logoOn: "light", locale: "en" };
   }
 }
 

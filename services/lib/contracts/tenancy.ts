@@ -103,10 +103,19 @@ export interface BusinessEntityWire {
   bankAccountName?: string | null;
   /** Masked (`AE07 •••• 1234`); the full IBAN never leaves the service. */
   ibanMasked?: string | null;
+  /** Uploaded legal documents (metadata only; downloads are signed by platform/files). */
+  documents?: EntityDocumentWire[];
   /** unverified | pending | verified | rejected */
   verificationStatus?: string;
   status: string;
   assignedScopeIds: string[];
+}
+
+export interface EntityDocumentWire {
+  id: string;
+  name: string;
+  mime: string;
+  sizeBytes: number;
 }
 
 export interface AccountAcademyWire {

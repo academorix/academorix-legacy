@@ -64,6 +64,10 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"updateBusinessEntity">, Wire<"tenancy", "updateBusinessEntity">>>(true),
   setBusinessEntityStatus:
     fits<Fits<Out<"setBusinessEntityStatus">, Wire<"tenancy", "setBusinessEntityStatus">>>(true),
+  requestEntityVerification:
+    fits<Fits<Out<"requestEntityVerification">, Wire<"tenancy", "requestEntityVerification">>>(
+      true,
+    ),
   recordHistory: fits<Fits<Out<"recordHistory">, Wire<"audit", "recordHistory">>>(true),
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),

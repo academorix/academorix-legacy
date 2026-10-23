@@ -1,7 +1,11 @@
+import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { files, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { careFiles } from "../files/bucket";
+import { onFileUploaded } from "../files/scan";
 
 /*
  * Settings → Organization against the real handlers: the account above the academy, its
@@ -101,6 +105,54 @@ describe("account + business entities", () => {
     ).toBe("ok");
   });
 
+  it("keeps a pending verification through a save that changes nothing; a real edit resets it", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(
+      { ...entity("Set Review Co"), vatNumber: "300000000000003", crNumber: "1010101010" },
+      as,
+    );
+    const patch = (p: object) =>
+      tenancy.updateBusinessEntity({ idempotencyKey: idem(), id: e.id, patch: p }, as);
+    await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
+    const pending = await tenancy.requestEntityVerification(
+      { idempotencyKey: idem(), id: e.id },
+      as,
+    );
+    expect(pending.verificationStatus).toBe("pending");
+    // The console's drawer re-sends the whole form, the same IBAN included.
+    const same = await patch({
+      legalName: "Set Review Co",
+      country: "SA",
+      type: "company",
+      vatNumber: "300000000000003",
+      crNumber: "1010101010",
+      address: "Riyadh",
+      bankName: "Bank",
+      iban: "AE070331234567890123456",
+    });
+    expect(same.verificationStatus).toBe("pending");
+    const edited = await patch({ address: "Jeddah" });
+    expect(edited.verificationStatus).toBe("unverified");
+    // Bank account changes count too.
+    await tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as);
+    expect((await patch({ bankAccountName: "Set Review Co" })).verificationStatus).toBe(
+      "unverified",
+    );
+  });
+
+  it("only an owner / admin can send an entity for verification", async () => {
+    const e = await tenancy.createBusinessEntity(entity("Set Perm Co"), { authData: A.owner });
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(
+      await code(
+        tenancy.requestEntityVerification(
+          { idempotencyKey: idem(), id: e.id },
+          { authData: coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
   it("archives an entity through its status; a repeat is a no-op", async () => {
     const as = { authData: A.owner };
     const e = await tenancy.createBusinessEntity(entity("Set Archive Co"), as);
@@ -111,6 +163,85 @@ describe("account + business entities", () => {
     expect((await tenancy.businessEntities(as)).entities.find((x) => x.id === e.id)!.status).toBe(
       "archived",
     );
+  });
+
+  it("attaches legal documents for owners / admins only; a change resets a pending review", async () => {
+    const as = { authData: A.owner };
+    const upload = async (purpose: string, by: AuthData = A.owner) => {
+      const up = await files.requestUpload(
+        {
+          idempotencyKey: idem(),
+          purpose,
+          name: "trade-licence.pdf",
+          mime: "application/pdf",
+          sizeBytes: 5,
+        },
+        { authData: by },
+      );
+      const key = `${fromPublicId("tenant", A.tenantId)}/${fromPublicId("file", up.file.id)}`;
+      await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
+      await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+      await onFileUploaded({
+        version: 1,
+        dedupeKey: up.file.id,
+        tenantId: A.tenantId,
+        fileId: up.file.id,
+        purpose,
+        ownerId: null,
+        mime: "application/pdf",
+        sizeBytes: 5,
+        occurredAt: new Date().toISOString(),
+      });
+      return up.file.id;
+    };
+    const e = await tenancy.createBusinessEntity(
+      { ...entity("Set Papers Co"), vatNumber: "300000000000003", crNumber: "1010101010" },
+      as,
+    );
+    const patch = (p: object) =>
+      tenancy.updateBusinessEntity({ idempotencyKey: idem(), id: e.id, patch: p }, as);
+
+    // Only the caller's own entity_document uploads attach.
+    expect(await code(patch({ documentIds: [await upload("document")] }))).toBe("invalid_argument");
+    const admin = authAs({ tenantID: A.tenantId, grants: [grant("admin", A.rootPath)] });
+    // Someone else's upload can't be attached by the owner's request.
+    expect(await code(patch({ documentIds: [await upload("entity_document", admin)] }))).toBe(
+      "not_found",
+    );
+
+    const licence = await upload("entity_document");
+    const withDoc = await patch({ documentIds: [licence] });
+    expect(withDoc.documents).toEqual([
+      { id: licence, name: "trade-licence.pdf", mime: "application/pdf", sizeBytes: 5 },
+    ]);
+    expect(
+      (await tenancy.businessEntities(as)).entities.find((x) => x.id === e.id)!.documents,
+    ).toHaveLength(1);
+    // Owners / admins download it; a coach never sees it exists.
+    expect((await files.downloadUrl({ fileId: licence }, { authData: admin })).file.id).toBe(
+      licence,
+    );
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(await code(files.downloadUrl({ fileId: licence }, { authData: coach }))).toBe(
+      "not_found",
+    );
+
+    await patch({ iban: "AE07 0331 2345 6789 0123 456" });
+    await tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as);
+    // Re-sending the same list keeps the review; a new document resets it.
+    expect((await patch({ documentIds: [licence] })).verificationStatus).toBe("pending");
+    const vat = await upload("entity_document");
+    const both = await patch({ documentIds: [vat, licence] });
+    expect(both.documents?.map((d) => d.id)).toEqual([vat, licence]);
+    expect(both.verificationStatus).toBe("unverified");
+    // Removing one keeps the other; omitting the list keeps it.
+    expect((await patch({ documentIds: [licence] })).documents?.map((d) => d.id)).toEqual([
+      licence,
+    ]);
+    expect((await patch({ address: "Dammam" })).documents?.map((d) => d.id)).toEqual([licence]);
+    expect(
+      await code(patch({ documentIds: Array.from({ length: 11 }, (_, i) => `${licence}${i}`) })),
+    ).toBe("invalid_argument");
   });
 
   it("keeps the account private to owners and admins", async () => {

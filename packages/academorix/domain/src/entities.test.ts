@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canRequestVerification,
   invoicingEntityFor,
   maskTaxNumber,
   missingTaxDetails,
+  verificationBlockers,
   type BusinessEntity,
 } from "./entities";
 
@@ -29,6 +31,25 @@ describe("business entities", () => {
     expect(missingTaxDetails(entity({ country: "GB", vatNumber: null, crNumber: null }))).toEqual([
       "Commercial registration",
     ]);
+  });
+
+  it("lists what blocks verification: tax details, then a bank account", () => {
+    expect(verificationBlockers(entity({ ibanMasked: "AE07 •••• 3456" }))).toEqual([]);
+    expect(verificationBlockers(entity({}))).toEqual(["IBAN"]);
+    expect(verificationBlockers(entity({ vatNumber: null, ibanMasked: null }))).toEqual([
+      "VAT number",
+      "IBAN",
+    ]);
+  });
+
+  it("offers verification only for an active, complete, not-yet-submitted entity", () => {
+    const ready = entity({ ibanMasked: "AE07 •••• 3456" });
+    expect(canRequestVerification(ready)).toBe(true);
+    expect(canRequestVerification({ ...ready, verificationStatus: "rejected" })).toBe(true);
+    expect(canRequestVerification({ ...ready, verificationStatus: "pending" })).toBe(false);
+    expect(canRequestVerification({ ...ready, verificationStatus: "verified" })).toBe(false);
+    expect(canRequestVerification({ ...ready, status: "archived" })).toBe(false);
+    expect(canRequestVerification(entity({}))).toBe(false);
   });
 
   it("masks all but the last four characters", () => {

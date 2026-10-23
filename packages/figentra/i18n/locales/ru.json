@@ -15523,6 +15523,8 @@
   "setting.security.session.maxAgeHours.description": "Максимальная длительность сеанса без повторного входа. Академии могут только сократить её.",
   "setting.security.staff.requireVerifiedIdentity": "Сотрудникам нужна подтверждённая личность",
   "setting.security.staff.requireVerifiedIdentity.description": "Новые сотрудники должны войти с подтверждённым аккаунтом UAE PASS, прежде чем принять приглашение.",
+  "setting.support.chat.consent": "Согласие на чат поддержки",
+  "setting.support.chat.consent.description": "Разрешить открывать чат поддержки Academorix в приложении. Он видит только ваш идентификатор, роль, академию и язык, но никогда не данные вашего ребёнка.",
   "setting.support.chat.enabled": "Чат поддержки",
   "setting.support.chat.enabled.description": "Показывать сотрудникам чат поддержки Academorix в консоли.",
   "setting.support.chat.mobile": "Чат поддержки в мобильном приложении",

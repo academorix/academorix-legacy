@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
 import { articlesFor } from "./help-articles";
-import { INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
+import {
+  chatAudience,
+  INTERCOM_ATTRIBUTE_KEYS,
+  intercomAttributes,
+  intercomJwt,
+} from "./intercom";
 import jwt from "jsonwebtoken";
 import { grantNotice } from "./notify";
 import {
@@ -138,6 +143,43 @@ describe("Intercom identity (Property 10, server half)", () => {
     });
     expect(Object.keys(attrs).sort()).toEqual([...INTERCOM_ATTRIBUTE_KEYS].sort());
     expect(attrs.locale).toBe("en");
+  });
+});
+
+describe("chatAudience (criteria 6.7, 6.10)", () => {
+  const base = {
+    consoleRole: null,
+    grantRoles: ["guardian"],
+    chatEnabled: false,
+    chatMobile: true,
+    guardianConsent: true,
+  };
+
+  it("staff follow the academy setting, never the mobile flag", () => {
+    expect(chatAudience({ ...base, consoleRole: "admin", chatEnabled: true })).toEqual({
+      role: "admin",
+    });
+    expect(chatAudience({ ...base, consoleRole: "admin", chatEnabled: false })).toEqual({
+      off: "disabled",
+    });
+  });
+
+  it("a guardian chats only with the operator flag and their own consent", () => {
+    expect(chatAudience(base)).toEqual({ role: "guardian" });
+    expect(chatAudience({ ...base, grantRoles: ["parent_guardian"] })).toEqual({ role: "guardian" });
+    expect(chatAudience({ ...base, chatMobile: false })).toEqual({ off: "disabled" });
+    expect(chatAudience({ ...base, guardianConsent: false })).toEqual({ off: "no_consent" });
+  });
+
+  it("the academy setting alone never opens chat for a guardian", () => {
+    expect(chatAudience({ ...base, chatEnabled: true, chatMobile: false })).toEqual({
+      off: "disabled",
+    });
+  });
+
+  it("an athlete or a member without roles is not an audience", () => {
+    expect(chatAudience({ ...base, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
+    expect(chatAudience({ ...base, grantRoles: [null] })).toEqual({ off: "not_staff" });
   });
 });
 

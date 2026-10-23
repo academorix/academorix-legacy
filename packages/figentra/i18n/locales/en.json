@@ -15523,6 +15523,8 @@
   "setting.security.session.maxAgeHours.description": "The longest a session stays signed in. Academies can only shorten it.",
   "setting.security.staff.requireVerifiedIdentity": "Staff need a verified identity",
   "setting.security.staff.requireVerifiedIdentity.description": "New staff must sign in with a verified UAE PASS account before they can accept an invite.",
+  "setting.support.chat.consent": "Support chat consent",
+  "setting.support.chat.consent.description": "Let the Academorix support chat open in the app for you. It sees your user id, role, academy and language, never your child's details.",
   "setting.support.chat.enabled": "Support chat",
   "setting.support.chat.enabled.description": "Show the Academorix support chat to your staff in the console.",
   "setting.support.chat.mobile": "Support chat in the mobile app",

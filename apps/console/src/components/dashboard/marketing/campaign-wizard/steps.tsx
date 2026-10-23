@@ -39,6 +39,7 @@ import {
   useWeekdays,
   zonedWallToIso,
 } from "../shared";
+import type { CampaignCheck, CheckLevel } from "./validation";
 
 /*
  * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels
@@ -428,6 +429,93 @@ export function ConfirmSummary({
         </p>
       ) : null}
     </div>
+  );
+}
+
+// --- validation (spec 051 §53) ------------------------------------------------------------------
+
+const CHECK_ICON: Record<CheckLevel, typeof CircleCheck> = {
+  ok: CircleCheck,
+  info: CircleInfo,
+  warn: TriangleExclamation,
+  block: CircleXmark,
+};
+const CHECK_TONE: Record<CheckLevel, string> = {
+  ok: "text-success",
+  info: "text-muted",
+  warn: "text-warning",
+  block: "text-danger",
+};
+
+/** The pre-send checks: opt-in reach per channel, languages, email subject. */
+export function ValidationPanel({ checks }: { checks: readonly CampaignCheck[] }) {
+  const t = useT();
+  const channel = useChannelLabel();
+  const language = (l: MarketingLocale) => t(`marketing.locale.${l}`);
+  const text = (c: CampaignCheck): string => {
+    switch (c.id) {
+      case "audience.loading":
+        return t("marketing.validation.loading");
+      case "audience.recipients":
+        return c.level === "ok"
+          ? t("marketing.validation.recipients", { count: c.count })
+          : t("marketing.validation.noRecipients");
+      case "channel.reachable":
+        return c.level === "ok"
+          ? t("marketing.validation.reachable", {
+              channel: channel(c.channel),
+              count: c.count,
+            })
+          : t("marketing.validation.unreachable", { channel: channel(c.channel) });
+      case "channel.noConsent":
+        return t("marketing.validation.noConsent", {
+          channel: channel(c.channel),
+          count: c.count,
+        });
+      case "audience.blocked":
+        return t("marketing.validation.blocked", { count: c.count });
+      case "language.fallback":
+        return t("marketing.validation.languageFallback", {
+          language: language(c.locale),
+          channels: c.channels.map(channel).join(", "),
+        });
+      case "language.missing":
+        return t("marketing.validation.languageMissing", {
+          language: language(c.locale),
+          channels: c.channels.map(channel).join(", "),
+        });
+      case "email.noSubject":
+        return t("marketing.validation.noSubject", { language: language(c.locale) });
+    }
+  };
+  const blocking = checks.some((c) => c.level === "block");
+  return (
+    <section aria-labelledby="campaign-checks" className="space-y-3">
+      <h3 className="font-semibold" id="campaign-checks">
+        {t("marketing.validation.title")}
+      </h3>
+      <p className="type-small text-muted">
+        {blocking ? t("marketing.validation.fixHint") : t("marketing.validation.okHint")}
+      </p>
+      <ul aria-live="polite" className="space-y-2" data-testid="campaign-checks">
+        {checks.map((c, i) => {
+          const I = CHECK_ICON[c.level];
+          return (
+            <li
+              key={`${c.id}-${i}`}
+              className="flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2 text-sm"
+              data-level={c.level}
+            >
+              <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${CHECK_TONE[c.level]}`} />
+              <span className="min-w-0">
+                <span className="sr-only">{t(`marketing.validation.level.${c.level}`)}: </span>
+                {text(c)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

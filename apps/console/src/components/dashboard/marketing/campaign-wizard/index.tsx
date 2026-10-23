@@ -53,7 +53,9 @@ import {
   ScheduleStep,
   TestSendPanel,
   useChannelAvailability,
+  ValidationPanel,
 } from "./steps";
+import { campaignChecks, canSend } from "./validation";
 
 /*
  * The campaign wizard (2.1): Audience → Channels → Content → Schedule → Confirm → Results.
@@ -70,7 +72,14 @@ export interface SingleSendSeed {
   label: string;
 }
 
-type StepId = "audience" | "channels" | "content" | "schedule" | "confirm" | "results";
+type StepId =
+  | "audience"
+  | "channels"
+  | "content"
+  | "validation"
+  | "schedule"
+  | "confirm"
+  | "results";
 
 interface Draft {
   name: string;
@@ -172,8 +181,8 @@ function CampaignWizard({
 
   const steps: StepId[] =
     kind === "single"
-      ? ["channels", "content", "schedule", "confirm", "results"]
-      : ["audience", "channels", "content", "schedule", "confirm", "results"];
+      ? ["channels", "content", "validation", "schedule", "confirm", "results"]
+      : ["audience", "channels", "content", "validation", "schedule", "confirm", "results"];
   const [index, setIndex] = useState(0);
   const step = steps[index]!;
 
@@ -191,11 +200,18 @@ function CampaignWizard({
     draft.channels.length > 0 && draft.channels.every((c) => availability[c].available);
   const contentOk = draft.name.trim().length > 0 && validateContent(draft.content).length === 0;
   const scheduleOk = validateSchedule(draft.schedule, new Date()).length === 0;
+  const checks = campaignChecks({
+    preview: preview.data,
+    channels: draft.channels,
+    content: draft.content,
+  });
+  const checksOk = canSend(checks);
   const valid: Record<StepId, boolean> = {
     audience:
       kind === "single" || (draft.audienceMode === "saved" ? Boolean(draft.audienceId) : true),
     channels: channelsOk,
     content: contentOk,
+    validation: checksOk,
     schedule: scheduleOk,
     confirm: saved !== null && saved.state !== "draft",
     results: true,
@@ -403,6 +419,8 @@ function CampaignWizard({
               value={draft.content}
               onChange={(c) => set("content", c)}
             />
+          ) : step === "validation" ? (
+            <ValidationPanel checks={checks} />
           ) : step === "schedule" ? (
             <ScheduleStep
               allowWeekly={kind !== "single"}
@@ -494,7 +512,9 @@ function CampaignWizard({
             </div>
             {step === "confirm" ? (
               <Button
-                isDisabled={!(valid.audience && channelsOk && contentOk && scheduleOk) || busy}
+                isDisabled={
+                  !(valid.audience && channelsOk && contentOk && checksOk && scheduleOk) || busy
+                }
                 isPending={busy && schedule.isPending}
                 onPress={send}
               >

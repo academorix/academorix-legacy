@@ -385,6 +385,8 @@ export function ChannelPreviews({
   }, [fields, academyName, t]);
   const fill = (s: string | null | undefined) => personalise(s ?? "", examples);
   const dir = locale === "ar" ? "rtl" : "ltr";
+  // Spec 051 §54: email previews at phone and desktop widths.
+  const [emailView, setEmailView] = useState<"desktop" | "mobile">("desktop");
 
   if (!channels.length)
     return <p className="type-small text-muted">{t("marketing.preview.pickChannels")}</p>;
@@ -395,8 +397,34 @@ export function ChannelPreviews({
         const copy = copyFor(content, c, locale);
         return (
           <figure key={c} className="space-y-1.5" data-testid={`preview-${c}`}>
-            <figcaption className="type-small font-semibold">{channel(c)}</figcaption>
-            <div dir={dir} lang={locale}>
+            <figcaption className="type-small flex flex-wrap items-center justify-between gap-2 font-semibold">
+              {channel(c)}
+              {c === "email" && copy ? (
+                <Tabs
+                  selectedKey={emailView}
+                  onSelectionChange={(k) => setEmailView(k === "mobile" ? "mobile" : "desktop")}
+                >
+                  <Tabs.ListContainer>
+                    <Tabs.List aria-label={t("marketing.preview.viewportLabel")} className="w-max">
+                      {(["desktop", "mobile"] as const).map((v) => (
+                        <Tabs.Tab key={v} id={v}>
+                          {t(`marketing.preview.viewport.${v}`)}
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                      ))}
+                    </Tabs.List>
+                  </Tabs.ListContainer>
+                </Tabs>
+              ) : null}
+            </figcaption>
+            <div
+              className={
+                c === "email" && emailView === "mobile" ? "mx-auto max-w-[375px]" : undefined
+              }
+              data-viewport={c === "email" ? emailView : undefined}
+              dir={dir}
+              lang={locale}
+            >
               {!copy ? (
                 <p className="type-small rounded-md border border-dashed border-separator px-3 py-4 text-muted">
                   {t("marketing.preview.nothingYet")}

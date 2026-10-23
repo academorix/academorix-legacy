@@ -207,7 +207,8 @@ function BillingRegionEditor({
             .flatMap((b) => b.branches)
             .map((b) => ({ id: b.scopeId, label: b.name }))}
           value={branchIds}
-          onChange={setBranchIds}
+          // A branch bills under exactly one region: the server never drops one already here.
+          onChange={(ids) => setBranchIds([...new Set([...initialBranches, ...ids])])}
         />
         <p className="type-small text-muted">{t("console.regions.billing.branchesHint")}</p>
         {taxBps === null && tax.trim() ? (

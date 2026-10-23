@@ -121,6 +121,11 @@ export interface PrivateBookingViewWire {
   cancelReason: string | null;
   /** The payer cancelled after the academy's cutoff: the order stands in commerce. */
   lateCancel: boolean;
+  /**
+   * The coach's clearance lapsed after this upcoming booking was made (row 2.56): staff and the
+   * coach see it so a cover coach is found; false for families and past or closed bookings.
+   */
+  coachNotCleared: boolean;
   can: { cancel: boolean; markNoShow: boolean; propose: boolean; accept: boolean };
   /**
    * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
@@ -242,6 +247,8 @@ async function bookingViews(
   family: ReadonlySet<string> | null = null,
   /** The academy's `privateSessions.cancelHoursBefore`, for a payer's cancel quote. */
   hoursBefore: number = PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
+  /** Staff safety won't clear today (the board asks; single-booking replies pass none). */
+  blocked: ReadonlySet<string> = new Set(),
 ): Promise<PrivateBookingViewWire[]> {
   const names = await athleteNames(rows.flatMap((b) => b.athleteIds));
   const mine = (o: PrivateOrderJson) => o.payerUserId === a.userID;
@@ -314,6 +321,11 @@ async function bookingViews(
       note: b.note ?? null,
       cancelReason: b.cancelReason ?? null,
       lateCancel: b.lateCancel ?? false,
+      coachNotCleared:
+        (staff || own.has(b.staffId)) &&
+        (st === "booked" || pending) &&
+        b.startsAt.getTime() > now.getTime() &&
+        blocked.has(b.staffId),
       can: {
         cancel: canCancel,
         markNoShow:
@@ -551,10 +563,15 @@ export const privateSessions = api(
       const visibleCoaches = [...coaches.values()]
         .filter((c) => v.staff || v.own.has(c.staffId) || (v.family !== null && offers(c.staffId)))
         .sort((x, y) => x.name.localeCompare(y.name));
+      // Also the coaches of upcoming bookings: a clearance can lapse after the booking was made.
+      const now = Date.now();
       const blocked = new Set(
         (
           await blockedStaff(
-            visibleCoaches.map((c) => c.staffId),
+            [
+              ...visibleCoaches.map((c) => c.staffId),
+              ...rows.filter((b) => b.startsAt.getTime() > now).map((b) => b.staffId),
+            ],
             clearance,
           )
         ).map((b) => b.staffId),
@@ -571,6 +588,7 @@ export const privateSessions = api(
           v.own,
           v.family,
           (await policy(a.tenantID)).cancelHoursBefore,
+          blocked,
         ),
         can: { book: v.staff, seePayments: v.staff, request: v.family !== null },
         timeZone,

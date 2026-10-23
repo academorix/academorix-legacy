@@ -176820,6 +176820,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -176893,12 +176896,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1012"
+   "source": "services/academy/scheduling/private-sessions.ts:1030"
   },
   {
    "service": "scheduling",
@@ -177114,6 +177118,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -177187,12 +177194,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:719"
+   "source": "services/academy/scheduling/private-sessions.ts:737"
   },
   {
    "service": "scheduling",
@@ -177399,6 +177407,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -177472,12 +177483,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1102"
+   "source": "services/academy/scheduling/private-sessions.ts:1120"
   },
   {
    "service": "scheduling",
@@ -177693,6 +177705,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -177766,12 +177781,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:941"
+   "source": "services/academy/scheduling/private-sessions.ts:959"
   },
   {
    "service": "scheduling",
@@ -178035,6 +178051,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -178108,12 +178127,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:605"
+   "source": "services/academy/scheduling/private-sessions.ts:623"
   },
   {
    "service": "scheduling",
@@ -178276,7 +178296,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1178"
+   "source": "services/academy/scheduling/private-sessions.ts:1196"
   },
   {
    "service": "scheduling",
@@ -178524,6 +178544,9 @@
      "lateCancel": {
       "type": "boolean"
      },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
      "can": {
       "type": "object",
       "properties": {
@@ -178597,12 +178620,13 @@
      "note",
      "cancelReason",
      "lateCancel",
+     "coachNotCleared",
      "can",
      "cancelQuote"
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:825"
+   "source": "services/academy/scheduling/private-sessions.ts:843"
   },
   {
    "service": "scheduling",
@@ -178860,6 +178884,9 @@
         "lateCancel": {
          "type": "boolean"
         },
+        "coachNotCleared": {
+         "type": "boolean"
+        },
         "can": {
          "type": "object",
          "properties": {
@@ -178933,6 +178960,7 @@
         "note",
         "cancelReason",
         "lateCancel",
+        "coachNotCleared",
         "can",
         "cancelQuote"
        ],
@@ -178989,7 +179017,7 @@
     ],
     "name": "PrivateSessionsBoardWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:520"
+   "source": "services/academy/scheduling/private-sessions.ts:532"
   },
   {
    "service": "scheduling",

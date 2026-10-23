@@ -6610,6 +6610,12 @@ export namespace scheduling {
          */
         lateCancel: boolean
 
+        /**
+         * The coach's clearance lapsed after this upcoming booking was made (row 2.56): staff and the
+         * coach see it so a cover coach is found; false for families and past or closed bookings.
+         */
+        coachNotCleared: boolean
+
         can: {
             cancel: boolean
             markNoShow: boolean

@@ -8,9 +8,11 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import {
+  applicableSteps,
   COLOUR_PRESETS,
   isColourPresetId,
   isLockedCell,
+  nextApplicableStep,
   ONBOARDING_NOTIFICATION_CATEGORIES,
   ONBOARDING_QUIET_HOURS,
   onboardingNotificationDefaults,
@@ -18,7 +20,6 @@ import {
   type ColourPresetId,
   type ArrivalStepId,
   type NotificationCategory,
-  type PersonalStepId,
   type StepId,
 } from "@academorix/domain";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
@@ -73,13 +74,6 @@ import { useSession } from "@/lib/session";
  */
 
 type Persona = "coach" | "family" | "athlete" | "staff";
-const STEPS: readonly PersonalStepId[] = [
-  "language",
-  "appearance",
-  "notifications",
-  "preferences",
-  "security",
-];
 
 // Spec 044's enrolment screens; the step reads the factor status from `useMySecurity()`.
 const SECURITY_ROUTES = {
@@ -101,11 +95,16 @@ export default function OnboardingScreen() {
   const summary = useOnboardingSummary(journey === "arrival");
   const [view, setView] = useState<{ step: StepId | "celebrate"; dir: 1 | -1 } | null>(null);
   const who = (persona ?? "staff") as Persona;
-  // Arrival: only the steps the server says apply to this member (the rest are pre-skipped).
+  // The journey engine's applicable steps (row 12.14). Arrival: the server's list for this member
+  // (the same engine, with their grants and permissions; the rest are pre-skipped on the run).
   const arrivalSteps = summary.data?.arrival?.steps;
+  const roles = useMemo(() => (me?.grants ?? []).map((g) => g.role), [me]);
   const steps = useMemo<readonly StepId[]>(
-    () => (journey === "personal" ? STEPS : (arrivalSteps ?? ["profile"])),
-    [journey, arrivalSteps],
+    () =>
+      journey === "personal"
+        ? applicableSteps("personal", { roles, permissions: [], surface: "mobile" })
+        : (arrivalSteps ?? ["profile"]),
+    [journey, arrivalSteps, roles],
   );
   const waiting = !j.run || (journey === "arrival" && summary.isLoading);
   // iPad (≥ medium): one centred column instead of a full-width stretch; compact is unchanged.
@@ -113,7 +112,6 @@ export default function OnboardingScreen() {
 
   useEffect(() => {
     if (view || waiting || !j.run) return;
-    const done = new Set<StepId>([...j.run.completed, ...j.run.skipped]);
     const at = j.run.currentStep;
     setView({
       step:
@@ -121,7 +119,7 @@ export default function OnboardingScreen() {
           ? "celebrate"
           : at && steps.includes(at)
             ? at
-            : (steps.find((s) => !done.has(s)) ?? steps[0]!),
+            : (nextApplicableStep(j.run, steps) ?? steps[0]!),
       dir: 1,
     });
   }, [j.run, view, waiting, steps]);
@@ -148,10 +146,11 @@ export default function OnboardingScreen() {
   const index = view.step === "celebrate" ? steps.length : steps.indexOf(view.step);
 
   function advance(from: StepId) {
-    const done = new Set<StepId>([...run.completed, ...run.skipped, from]);
-    const next =
-      steps.slice(steps.indexOf(from) + 1).find((s) => !done.has(s)) ??
-      steps.find((s) => !done.has(s));
+    const next = nextApplicableStep(
+      { completed: [...run.completed, from], skipped: run.skipped },
+      steps,
+      from,
+    );
     if (next) return setView({ step: next, dir: 1 });
     track("onboarding_completed", {
       journey,

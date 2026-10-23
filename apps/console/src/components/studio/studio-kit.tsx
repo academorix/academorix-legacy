@@ -1,6 +1,6 @@
 import type { StudioPlayer, StudioSessionRef } from "@academorix/api";
 import { useAdminEvents, useAttachToSession } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { eligibilityDimensions, type Id } from "@academorix/domain";
 import { CircleCheckFill, CircleExclamationFill, Clock, HeartCrack } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -238,20 +238,24 @@ export function PlayerStatus({ p, compact }: { p: StudioPlayer; compact?: boolea
       label: p.availabilityNote ?? t("console.studio.kit.doubtful"),
       tone: "warning",
     });
-  if (p.eligibility === "ineligible")
+  // Eligibility (may they play?) and attention (must staff act?) are separate chips (spec 051 D9).
+  if (p.eligibility && p.eligibility !== "eligible") {
+    const { eligibility, attention } = eligibilityDimensions(p.eligibility);
+    const tone = eligibility === "ineligible" ? "danger" : "warning";
     items.push({
       key: "el",
       icon: <CircleExclamationFill aria-hidden className="size-3" />,
-      label: t("console.studio.kit.ineligible"),
-      tone: "danger",
+      label: t.dynamic(`status.eligibility.${eligibility}`, eligibility),
+      tone,
     });
-  else if (p.eligibility === "action_needed")
-    items.push({
-      key: "el",
-      icon: <CircleExclamationFill aria-hidden className="size-3" />,
-      label: t("console.studio.kit.documentsDue"),
-      tone: "warning",
-    });
+    if (attention)
+      items.push({
+        key: "att",
+        icon: <CircleExclamationFill aria-hidden className="size-3" />,
+        label: t.dynamic(`status.attention.${attention}`, attention),
+        tone,
+      });
+  }
   if (p.rsvp === "confirmed")
     items.push({
       key: "rsvp",

@@ -1,0 +1,36 @@
+# Staff S1-read (spec 054, row 15.10): Reem (owner) opens the staff tabs, Today shows the
+# alerts row with counts only, and the Inbox lists the staff alerts with "All notifications".
+# The approve step of S1 lands with the Inbox "Needs action" segment (row 15.12).
+# SCAFFOLD - written, not yet run (release CI).
+appId: app.academorix.mobile
+name: staff S1-read - Today, then the Inbox alerts
+tags: [journey, staff]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Reem Aziz
+      EMAIL: '${typeof EMAIL_REEM !== "undefined" ? EMAIL_REEM : typeof MAESTRO_EMAIL_REEM !== "undefined" ? MAESTRO_EMAIL_REEM : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible:
+      id: "staffToday.alerts"
+    timeout: 30000
+    label: "the staff Today screen did not open after sign-in"
+- tapOn:
+    id: "staffToday.alerts"
+- extendedWaitUntil:
+    visible:
+      id: "staffInbox.screen"
+    timeout: 20000
+- assertVisible: "Alerts"
+- scrollUntilVisible:
+    element:
+      id: "staffInbox.allNotifications"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "staffInbox.allNotifications"
+- extendedWaitUntil:
+    visible: "Notifications"
+    timeout: 20000

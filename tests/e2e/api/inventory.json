@@ -19,7 +19,7 @@
   "forms": 5,
   "frontdesk": 30,
   "iam": 23,
-  "identity": 51,
+  "identity": 52,
   "live": 1,
   "marketing": 50,
   "medical": 16,
@@ -86934,7 +86934,7 @@
      "contacts"
     ]
    },
-   "source": "services/platform/identity/contacts.ts:23"
+   "source": "services/platform/identity/contacts.ts:24"
   },
   {
    "service": "identity",
@@ -87506,6 +87506,50 @@
     ]
    },
    "source": "services/platform/identity/api.ts:182"
+  },
+  {
+   "service": "identity",
+   "endpoint": "multiAcademyMembers",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/internal/identity/multi-academy",
+   "auth": true,
+   "expose": false,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "userIds",
+     "wireName": "userIds",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "userIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "userIds"
+    ]
+   },
+   "source": "services/platform/identity/contacts.ts:56"
   },
   {
    "service": "identity",

@@ -53,10 +53,10 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 | Template | Frame | Sent by | For |
 | --- | --- | --- | --- |
-| `verify-email` | Academorix | `identity/mailer.ts` (`verify_email`) ← Better Auth `sendVerificationEmail` | confirm the address after sign-up |
-| `magic-link` | Academorix | mailer (`magic_link`) ← Better Auth magic link | one-time sign-in link |
+| `verify-email` | Academorix, or the academy when the address has exactly one active membership (spec 057 V.14) | `identity/mailer.ts` (`verify_email`) ← Better Auth `sendVerificationEmail` | confirm the address after sign-up |
+| `magic-link` | Academorix, or the academy (V.14, as verify-email) | mailer (`magic_link`) ← Better Auth magic link | one-time sign-in link |
 | `account-exists` | Academorix | mailer (`account_exists`) ← `signup.ts` | sign-up with a taken address (no enumeration) |
-| `reset-password` | Academorix | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |
+| `reset-password` | Academorix, or the academy (V.14, as verify-email) | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |
 | `new-sign-in` | Academorix | mailer (`new_sign_in`) ← `identity/sign-in-alert.ts` | security alert: a new browser / device |
 | `password-breached` | Academorix | mailer (`password_breached`) ← `identity/breach-check.ts` (hourly re-check) | a password accepted while the breach lookup was down was later found breached (spec 044, 5.4) |
 | `password-changed` | Academorix | mailer (`password_changed`) ← Better Auth `onPasswordReset` | security alert: the password was set from a reset link (other sessions signed out) |

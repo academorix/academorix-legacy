@@ -1,12 +1,20 @@
 import { createHash } from "node:crypto";
 
-import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
+import { toPublicId } from "@academorix/db";
+import {
+  emailLocale,
+  renderEmail,
+  type Academy,
+  type EmailLocale,
+  type RenderedEmail,
+} from "@academorix/emails";
 import { normalizeEmail } from "@academorix/identity";
 import { warn } from "encore.dev/log";
-import { notifications } from "~encore/clients";
+import { notifications, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
+import { activeMembershipsOf } from "./membership-store";
 import { isLocal } from "./secrets";
 
 /*
@@ -163,13 +171,65 @@ function formatAt(at: Date, locale: EmailLocale): string {
   return `${f.format(at)} UTC`;
 }
 
-/** Render one account email (exported for tests). */
-export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<RenderedEmail> {
+/**
+ * Spec 057 V.14: the account mails an academy may frame. Security mails (new sign-in, breached,
+ * account exists, factor / password changes) stay Academorix-framed everywhere.
+ */
+export const ACADEMY_FRAMED_KINDS: readonly AuthEmailKind[] = [
+  "verify_email",
+  "magic_link",
+  "reset_password",
+];
+
+const BRANDING_DEADLINE_MS = 2_000;
+
+type AcademyBranding = Awaited<ReturnType<typeof tenancy.brandingFor>>["branding"];
+
+/** Pure: the academy frame from a brandingFor answer; only an entitled academy frames mail. */
+export function frameOf(b: AcademyBranding | null | undefined): Academy | null {
+  if (!b || b.source !== "academy") return null;
+  return { name: b.academy.name, logoUrl: b.logoUrl, palette: b.palette };
+}
+
+/**
+ * The academy frame for an account mail, or null (Academorix). Only when exactly one academy
+ * context is known — here: the address has exactly one active membership. A guess is never made;
+ * any failure or a slow branding read gives the Academorix frame and the mail still goes.
+ */
+async function academyFrameFor(email: string): Promise<Academy | null> {
+  try {
+    const row = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
+    if (!row) return null;
+    const memberships = await activeMembershipsOf(toPublicId("user", row.id));
+    if (memberships.length !== 1) return null;
+    const { branding } = await Promise.race([
+      tenancy.brandingFor({ tenantId: memberships[0]!.tenantId as string }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
+      ),
+    ]);
+    return frameOf(branding);
+  } catch {
+    return null;
+  }
+}
+
+/** Render one account email (exported for tests). `academy` frames only V.14's kinds. */
+export function renderAuthEmail(
+  input: AuthEmail,
+  locale: EmailLocale,
+  academy: Academy | null = null,
+): Promise<RenderedEmail> {
   switch (input.kind) {
     case "verify_email":
-      return renderEmail("verify-email", { url: input.url, firstName: input.firstName, locale });
+      return renderEmail("verify-email", {
+        url: input.url,
+        firstName: input.firstName,
+        academy,
+        locale,
+      });
     case "magic_link":
-      return renderEmail("magic-link", { url: input.url, locale });
+      return renderEmail("magic-link", { url: input.url, academy, locale });
     case "account_exists":
       return renderEmail("account-exists", {
         signInUrl: input.url,
@@ -180,6 +240,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
       return renderEmail("reset-password", {
         url: input.url,
         expiresInMinutes: RESET_PASSWORD_TTL_SECONDS / 60,
+        academy,
         locale,
       });
     case "new_sign_in":
@@ -237,7 +298,8 @@ export async function sendAuthEmail(input: AuthEmail & { locale?: string | null 
   if (isLocal() && url) devOutbox.set(email, { kind: input.kind, url, at: Date.now() });
   try {
     const locale = input.locale ? emailLocale(input.locale) : await localeFor(email);
-    const mail = await renderAuthEmail(input, locale);
+    const academy = ACADEMY_FRAMED_KINDS.includes(input.kind) ? await academyFrameFor(email) : null;
+    const mail = await renderAuthEmail(input, locale, academy);
     const key = url ?? `${email}:${"dedupe" in input ? input.dedupe : ""}`;
     await notifications.sendTransactionalEmail({
       to: email,

@@ -291,6 +291,10 @@ export interface AcademyInfo {
   fromName?: string | null;
   /** Spec 057 V.7: the academy's verified reply-to address (null = no Reply-To). */
   replyTo?: string | null;
+  /** Spec 057 V.18: the name push shows for members of 2+ academies (short name, else name). */
+  shortName?: string | null;
+  /** Spec 057 V.18: `branding.push.academyName`; false = never label push. */
+  pushAcademyName?: boolean;
 }
 
 const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
@@ -313,10 +317,29 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
       palette: b.palette,
       fromName: b.email.fromName,
       replyTo: b.email.replyTo,
+      shortName: b.academy.shortName ?? b.academy.name,
+      pushAcademyName: b.pushAcademyName,
     };
   } catch {
     return FALLBACK_ACADEMY;
   }
+}
+
+/** Pure (V.18): the push label, or null — only when the academy allows it and the member has 2+. */
+export function pushLabelFor(academy: AcademyInfo, multiAcademy: boolean): string | null {
+  if (!multiAcademy || academy.pushAcademyName === false) return null;
+  return academy.shortName?.trim() || null;
+}
+
+/** V.18: the academy label for one recipient's push; any failure = no label, the push still goes. */
+async function pushLabel(tenantId: string, userId: string): Promise<string | null> {
+  const academy = await academyOf(tenantId);
+  if (academy.pushAcademyName === false || !academy.shortName) return null;
+  const multi = await identity
+    .multiAcademyMembers({ userIds: [userId] }, { authData: system(tenantId) })
+    .then((r) => r.userIds.includes(userId))
+    .catch(() => false);
+  return pushLabelFor(academy, multi);
 }
 
 export interface EmailRecipient {
@@ -806,6 +829,8 @@ async function attemptOn(
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
       title: copy.title,
+      academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
+      platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
       data: {
         notificationId: n.id,

@@ -24,7 +24,7 @@ import { useT } from "@/lib/i18n";
 
 /* Bespoke tenant-level settings pages: Users & access, Structure. */
 
-function Gate({ title, children }: { title: string; children: React.ReactNode }) {
+export function Gate({ title, children }: { title: string; children: React.ReactNode }) {
   const t = useT();
   const can = useCan({ resource: "tenant-settings", action: "list" });
   if (can.data && !can.data.can)

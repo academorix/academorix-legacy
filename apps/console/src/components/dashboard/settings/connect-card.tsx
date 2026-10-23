@@ -2,6 +2,7 @@ import {
   useConnectBalance,
   useConnectPayouts,
   useConnectStatus,
+  useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, formatMoney, money } from "@academorix/domain";
@@ -43,6 +44,8 @@ export function StripeConnectRows() {
   const t = useT();
   const status = useConnectStatus();
   const start = useStartConnectOnboarding();
+  // A sandbox academy never takes real money (row 20.28); the server refuses onboarding there.
+  const inSandbox = useSandbox().data?.isSandbox === true;
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
 
   if (status.isPending)
@@ -90,17 +93,19 @@ export function StripeConnectRows() {
     <SettingsRows>
       <SettingsRow
         description={
-          s.state === "active"
-            ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
-            : s.state === "not_started"
-              ? t("console.settings.connect.startBody")
-              : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
+          inSandbox
+            ? t("console.settings.connect.sandboxBody")
+            : s.state === "active"
+              ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
+              : s.state === "not_started"
+                ? t("console.settings.connect.startBody")
+                : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
         }
         label={t("console.settings.specs.payments.stripeAccount")}
         trailing={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {chip}
-            {s.state === "active" ? null : (
+            {s.state === "active" || inSandbox ? null : (
               <Button
                 isPending={start.isPending}
                 size="sm"

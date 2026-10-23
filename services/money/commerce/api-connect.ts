@@ -227,6 +227,13 @@ export const startConnectOnboarding = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // A sandbox academy (tenancy/sandbox.ts, row 20.28) never takes real money: no connected
+      // account, so its card payments stay on the platform's test account outside production.
+      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
+      if (tenant?.sandbox)
+        throw APIError.failedPrecondition(
+          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
+        );
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
       if (req.country && !isSignupCountry(req.country))

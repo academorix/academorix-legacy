@@ -25,6 +25,7 @@ import {
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
+import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
@@ -132,6 +133,7 @@ function RootStack() {
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
+      {signedIn ? <SandboxBanner /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,

@@ -176879,7 +176879,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1008"
+   "source": "services/academy/scheduling/private-sessions.ts:1012"
   },
   {
    "service": "scheduling",
@@ -177173,7 +177173,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:715"
+   "source": "services/academy/scheduling/private-sessions.ts:719"
   },
   {
    "service": "scheduling",
@@ -177458,7 +177458,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1098"
+   "source": "services/academy/scheduling/private-sessions.ts:1102"
   },
   {
    "service": "scheduling",
@@ -177752,7 +177752,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:937"
+   "source": "services/academy/scheduling/private-sessions.ts:941"
   },
   {
    "service": "scheduling",
@@ -178257,7 +178257,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1174"
+   "source": "services/academy/scheduling/private-sessions.ts:1178"
   },
   {
    "service": "scheduling",
@@ -178583,7 +178583,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:821"
+   "source": "services/academy/scheduling/private-sessions.ts:825"
   },
   {
    "service": "scheduling",
@@ -194810,7 +194810,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:251"
+   "source": "services/platform/tenancy/account.ts:257"
   },
   {
    "service": "tenancy",
@@ -194916,7 +194916,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:277"
+   "source": "services/platform/tenancy/account.ts:283"
   },
   {
    "service": "tenancy",
@@ -195432,7 +195432,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:309"
+   "source": "services/platform/tenancy/account.ts:315"
   },
   {
    "service": "tenancy",
@@ -199034,7 +199034,7 @@
      "staffId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2172"
+   "source": "services/platform/tenancy/console.ts:2186"
   },
   {
    "service": "tenancy",
@@ -202386,7 +202386,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:362"
+   "source": "services/platform/tenancy/account.ts:368"
   },
   {
    "service": "tenancy",
@@ -202507,7 +202507,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:381"
+   "source": "services/platform/tenancy/account.ts:387"
   },
   {
    "service": "tenancy",
@@ -203536,7 +203536,7 @@
     ],
     "name": "BranchNotesWire"
    },
-   "source": "services/platform/tenancy/console.ts:1918"
+   "source": "services/platform/tenancy/console.ts:1924"
   },
   {
    "service": "tenancy",
@@ -203645,7 +203645,7 @@
     ],
     "name": "BranchStaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:1878"
+   "source": "services/platform/tenancy/console.ts:1884"
   },
   {
    "service": "tenancy",
@@ -203828,7 +203828,7 @@
     ],
     "name": "BranchWire"
    },
-   "source": "services/platform/tenancy/console.ts:1076"
+   "source": "services/platform/tenancy/console.ts:1077"
   },
   {
    "service": "tenancy",
@@ -204909,7 +204909,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2078"
+   "source": "services/platform/tenancy/console.ts:2084"
   },
   {
    "service": "tenancy",
@@ -205321,7 +205321,7 @@
     ],
     "name": "ScopeNodeWire"
    },
-   "source": "services/platform/tenancy/console.ts:1487"
+   "source": "services/platform/tenancy/console.ts:1488"
   },
   {
    "service": "tenancy",
@@ -205537,7 +205537,7 @@
     ],
     "name": "RegionRowWire"
    },
-   "source": "services/platform/tenancy/console.ts:1384"
+   "source": "services/platform/tenancy/console.ts:1385"
   },
   {
    "service": "tenancy",
@@ -205825,7 +205825,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1337"
+   "source": "services/platform/tenancy/console.ts:1338"
   },
   {
    "service": "tenancy",
@@ -206084,7 +206084,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1326"
+   "source": "services/platform/tenancy/console.ts:1327"
   },
   {
    "service": "tenancy",
@@ -207270,7 +207270,7 @@
      "items"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1809"
+   "source": "services/platform/tenancy/console.ts:1815"
   },
   {
    "service": "tenancy",
@@ -207644,7 +207644,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:638"
+   "source": "services/platform/tenancy/console.ts:639"
   },
   {
    "service": "tenancy",
@@ -207854,7 +207854,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:788"
+   "source": "services/platform/tenancy/console.ts:789"
   },
   {
    "service": "tenancy",
@@ -208248,7 +208248,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:598"
+   "source": "services/platform/tenancy/console.ts:599"
   },
   {
    "service": "tenancy",
@@ -208366,7 +208366,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:723"
+   "source": "services/platform/tenancy/console.ts:724"
   },
   {
    "service": "tenancy",
@@ -208480,7 +208480,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:1015"
+   "source": "services/platform/tenancy/console.ts:1016"
   },
   {
    "service": "tenancy",
@@ -208591,7 +208591,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:919"
+   "source": "services/platform/tenancy/console.ts:920"
   },
   {
    "service": "tenancy",
@@ -208705,7 +208705,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:966"
+   "source": "services/platform/tenancy/console.ts:967"
   },
   {
    "service": "tenancy",
@@ -208907,7 +208907,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:862"
+   "source": "services/platform/tenancy/console.ts:863"
   },
   {
    "service": "tenancy",
@@ -209824,7 +209824,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1964"
+   "source": "services/platform/tenancy/console.ts:1970"
   },
   {
    "service": "tenancy",
@@ -210232,7 +210232,7 @@
     ],
     "name": "StaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:2021"
+   "source": "services/platform/tenancy/console.ts:2027"
   },
   {
    "service": "tenancy",
@@ -210353,7 +210353,7 @@
      "staff"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1753"
+   "source": "services/platform/tenancy/console.ts:1759"
   },
   {
    "service": "tenancy",
@@ -210697,7 +210697,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:468"
+   "source": "services/platform/tenancy/console.ts:469"
   },
   {
    "service": "tenancy",
@@ -210850,7 +210850,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2127"
+   "source": "services/platform/tenancy/console.ts:2133"
   },
   {
    "service": "tenancy",
@@ -211093,7 +211093,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1546"
+   "source": "services/platform/tenancy/console.ts:1547"
   },
   {
    "service": "tenancy",
@@ -211290,7 +211290,7 @@
     ],
     "name": "TeamWire"
    },
-   "source": "services/platform/tenancy/console.ts:1581"
+   "source": "services/platform/tenancy/console.ts:1582"
   },
   {
    "service": "tenancy",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { androidApkKeyHashOrigin, configFor, selectEnvName } from "./env-config";
+import { androidApkKeyHashOrigin, configFor, selectEnvName, shortLinkUrl } from "./env-config";
 
 const API = "https://staging-academorix-abcd.encr.app/";
 
@@ -14,6 +14,19 @@ describe("selectEnvName", () => {
     expect(selectEnvName({ name: "pr12", type: "ephemeral", cloud: "encore" })).toBe("staging");
     expect(selectEnvName({ name: "production", type: "production", cloud: "encore" })).toBe(
       "production",
+    );
+  });
+});
+
+describe("shortLinkUrl (#15)", () => {
+  it("one origin for every public link; the API's /go/ path until one is set up", () => {
+    const prod = configFor("production", API);
+    expect(shortLinkUrl(prod, "Ab12Cd34Ef")).toBe("https://go.academorix.com/Ab12Cd34Ef");
+    expect(shortLinkUrl(prod, "l/xyz")).toBe("https://go.academorix.com/l/xyz");
+    const staging = configFor("staging", API);
+    expect(shortLinkUrl(staging, "l/xyz")).toBe("https://staging.api.academorix.com/go/l/xyz");
+    expect(shortLinkUrl({ shortLinkOrigin: "https://go.academorix.dev", apiBaseUrl: "x" }, "a")).toBe(
+      "https://go.academorix.dev/a",
     );
   });
 });

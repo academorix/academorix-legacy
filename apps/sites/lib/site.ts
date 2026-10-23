@@ -1,0 +1,60 @@
+import { resolveAppEnv } from "@academorix/api";
+import { resolveApiMode } from "@academorix/api/http";
+import type { SiteDocument, SiteLocale } from "@academorix/domain";
+import { headers } from "next/headers";
+import { cache } from "react";
+
+import { normalizeHost } from "./site-url";
+
+/**
+ * The published site for this request's host (ADR-0021 §4–5): `GET /sites/resolve?host=` on the
+ * environment's API, server side only. The host is the only input; the academy (tenant) comes
+ * from marketing's host lookup, never from this app. Every miss is the same `null` (404 page).
+ */
+export interface PublicSite {
+  academy: {
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    brandColor: string;
+    defaultLocale: SiteLocale;
+    theme: { primary: string | null; favicon?: string | null } | null;
+  };
+  site: SiteDocument;
+}
+
+/** Seconds a resolved site is reused before the next visit asks the API again. */
+const REVALIDATE_SECONDS = 60;
+
+function apiOrigin(): string | null {
+  const mode = resolveApiMode(
+    process.env.ACADEMORIX_API_URL,
+    undefined,
+    resolveAppEnv(process.env.ACADEMORIX_APP_ENV),
+  );
+  return mode.mode === "http" ? mode.baseURL : null;
+}
+
+/**
+ * This request's host, normalised; null when it can't be a site host. `Host` only: a
+ * visitor-sent X-Forwarded-Host must not choose which academy's site is shown.
+ */
+export async function requestHost(): Promise<string | null> {
+  return normalizeHost((await headers()).get("host"));
+}
+
+/** One lookup per request (layout, metadata and page share it). */
+export const getSite = cache(async (host: string | null): Promise<PublicSite | null> => {
+  const origin = apiOrigin();
+  if (!origin || !host) return null;
+  const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
+    next: { revalidate: REVALIDATE_SECONDS, tags: [`site:${host}`] },
+  });
+  if (res.status === 404) return null;
+  // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
+  if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
+  return (await res.json()) as PublicSite;
+});
+
+/** The site for the current request. */
+export const currentSite = async () => getSite(await requestHost());

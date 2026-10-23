@@ -1,0 +1,34 @@
+// Cloudflare Workers config for academy websites (ADR-0021) via OpenNext.
+// Build: `pnpm --filter @academorix/sites build:cf`. Local Workers preview: `preview:cf`.
+// One Worker serves every academy: `<slug>.<sites apex>` and verified website custom domains
+// (Cloudflare for SaaS fallback origin). Routes are added once the owner picks the apex (row 3.14).
+// Runtime vars are public (ACADEMORIX_APP_ENV, ACADEMORIX_API_URL — read per request). No secrets.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-sites",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-28",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "keep_names": false,
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Self-reference binding, required by OpenNext; must match "name".
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites" }],
+  "vars": {
+    "ACADEMORIX_APP_ENV": "production",
+    "ACADEMORIX_API_URL": "https://api.academorix.com",
+  },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "academorix-sites-staging",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites-staging" }],
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+      },
+    },
+  },
+}

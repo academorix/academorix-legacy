@@ -4,6 +4,7 @@ import {
   ageGroupFor,
   BUSINESS_TYPES,
   businessTypeTerms,
+  roleAllowedFor,
   canTransitionSeason,
   checkRollover,
   checkSeasonTransition,
@@ -445,5 +446,16 @@ describe("structure", () => {
     expect(scopeLabelsFor("club").team?.pluralLabel).toBe("Squads");
     expect(scopeLabelsFor("unknown")).toEqual(scopeLabelsFor("academy"));
     expect(scopeLabelsFor("gym", { team: { label: "Squad" } }).team).toEqual({ label: "Squad" });
+  });
+  it("a business type gates only the roles some type lists (row 2.49)", () => {
+    for (const [key, cfg] of Object.entries(BUSINESS_TYPES))
+      for (const r of cfg.defaultRoles) expect(roleAllowedFor(key, r)).toBe(true);
+    expect(roleAllowedFor("gym", "head_coach")).toBe(false);
+    expect(roleAllowedFor("gym", "medical")).toBe(false);
+    expect(roleAllowedFor("club", "medical")).toBe(false);
+    expect(roleAllowedFor("academy", "head_coach")).toBe(true);
+    expect(roleAllowedFor("unknown", "medical")).toBe(true);
+    for (const open of ["dsl", "viewer", "guardian"])
+      expect(roleAllowedFor("gym", open)).toBe(true);
   });
 });

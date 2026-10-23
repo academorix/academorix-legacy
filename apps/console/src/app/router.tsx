@@ -43,6 +43,10 @@ const familiesPage = () => import("@/components/dashboard/families/families-view
 const Families = named(familiesPage, "FamiliesView");
 const Household = named(familiesPage, "HouseholdRoute");
 const LinkGuardian = named(familiesPage, "LinkGuardianRoute");
+const GuardianImport = named(
+  () => import("@/components/dashboard/families/guardian-import"),
+  "ImportGuardiansRoute",
+);
 const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffView");
 const StaffInvite = named(
   () => import("@/components/dashboard/staff/staff-invite-flow"),
@@ -643,6 +647,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.families", <Families />),
             children: [
               { path: "link", element: <LinkGuardian /> },
+              { path: "import", element: <GuardianImport /> },
               { path: ":householdId", element: <Household /> },
             ],
           },

@@ -64,6 +64,7 @@ import {
   settleCancelledOrderInvoice,
   targetOf,
 } from "./refunds";
+import { registryRows, withRegistryNumbering } from "./numbering";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import {
   DISPUTE_FILE_MIMES,
@@ -101,7 +102,7 @@ import {
   type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
-import { files, iam, tenancy } from "~encore/clients";
+import { files, iam, settings, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
@@ -1822,10 +1823,11 @@ export const commerceSettings = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      return read(a, async (em) => ({
-        ...(await loadSettings(em)),
+      const s = await read(a, (em) => loadSettings(em));
+      return {
+        ...(await withRegistryNumbering(userActor(a), s)),
         can: { edit: holds(a, "tax.manage") },
-      }));
+      };
     }),
 );
 
@@ -1842,7 +1844,7 @@ export const updateCommerceSettings = api(
         userActor(a),
         { op: "updateCommerceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const before = await loadSettings(tx.em);
+          const before = await withRegistryNumbering(tx.actor, await loadSettings(tx.em));
           const next = { ...before, ...req.patch };
           if (
             !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
@@ -1863,6 +1865,10 @@ export const updateCommerceSettings = api(
           if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
             throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
           await saveSettings(tx.em, next);
+          // Numbering and due days live in the Settings Registry (slice 2): written there as the
+          // member, after this form's own permission check and validation.
+          const rows = registryRows(a.tenantID, req.patch);
+          if (rows.length) await settings.importLegacyOverrides({ rows, actor: a.userID });
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),

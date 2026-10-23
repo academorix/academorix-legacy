@@ -3499,6 +3499,30 @@ export namespace people {
         email: string
     }
 
+    export interface GuardianImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: GuardianImportRowWire[]
+        /**
+         * `athleteId:userId` of each link a commit made (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface GuardianImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        warnings: string[]
+    }
+
     export interface GuardianViewWire {
         user: GuardianUserWire
         isPayer: boolean
@@ -3539,6 +3563,12 @@ export namespace people {
         missingConsents?: boolean
         cursor?: string
         limit?: number
+    }
+
+    export interface ImportGuardiansRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
     }
 
     export interface ImportRequest {
@@ -4398,6 +4428,7 @@ export namespace people {
             this.getRegistration = this.getRegistration.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
+            this.importGuardians = this.importGuardians.bind(this)
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
@@ -5121,6 +5152,23 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/import`, JSON.stringify(body), {headers})
             return await resp.json() as ImportResultWire
+        }
+
+        public async importGuardians(params: ImportGuardiansRequest): Promise<GuardianImportResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/guardians/import`, JSON.stringify(body), {headers})
+            return await resp.json() as GuardianImportResultWire
         }
 
         /**

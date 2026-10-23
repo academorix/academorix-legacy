@@ -51,6 +51,7 @@ import { ViewSegment } from "../layout/view-segment";
 import { EnumCombobox } from "../pickers";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
+import { FrameworkCards } from "./framework/framework-page";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
@@ -119,6 +120,8 @@ export function BrandingSettingsPage() {
           saved={readTenantTheme(view.data.theme) ?? EMPTY_TENANT_THEME}
         />
       )}
+      {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
+      <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
     </SettingsPage>
   );
 }

@@ -205,6 +205,7 @@ export const TillMovementRow = defineEntity({
     payerName: p.text().nullable(),
     reference: p.text().nullable(),
     receiptSeq: p.integer().nullable(),
+    receiptNumber: p.text().nullable(),
     at: ts(),
     byUserId: publicIdRef("user"),
     byName: p.text(),

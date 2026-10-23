@@ -223,7 +223,7 @@ describe("booking", () => {
 
   it("the coach sees his own bookings without payment and can't book", async () => {
     const board = await scheduling.privateSessions({ authData: coachAuth });
-    expect(board.can).toEqual({ book: false, seePayments: false });
+    expect(board.can).toEqual({ book: false, seePayments: false, request: false });
     expect(board.coaches.map((c) => c.staffId)).toEqual([staffId]);
     expect(board.bookings.find((x) => x.id === bookingId)?.payment).toBeNull();
     expect(board.coaches[0]!.bookedMinutesThisWeek).toBe(60);
@@ -249,7 +249,9 @@ describe("booking", () => {
     );
     const parent = authAs({ tenantID: P.tenantId, userID: parentUser, grants: [], name: "Mona" });
     const board = await scheduling.privateSessions({ authData: parent });
-    expect(board.can).toEqual({ book: false, seePayments: false });
+    expect(board.can).toEqual({ book: false, seePayments: false, request: true });
+    expect(board.timeZone).toBeTruthy();
+    expect(board.athletes.map((x) => x.id)).toEqual([a1]);
     // Only coaches with availability are offered (otherStaff has none).
     expect(board.coaches.map((c) => c.staffId)).toEqual([staffId]);
     const mine = board.bookings.find((x) => x.id === bookingId);
@@ -500,6 +502,152 @@ describe("policy (§13.4): payer cancel window + no-show", () => {
     );
     expect(n.status).toBe("no_show");
     expect(n.payment?.status).toBe("void");
+  });
+});
+
+describe("family requests (row 4.36)", () => {
+  let family: AuthData;
+  let requestId: string;
+  const slots = () => [at(9, "11:00").toISOString(), at(9, "13:00").toISOString()];
+
+  beforeAll(async () => {
+    const parentUser = newPublicId("user");
+    await scheduling.syncPersonLinks(
+      { userId: parentUser, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
+    family = authAs({ tenantID: P.tenantId, userID: parentUser, grants: [], name: "Mona" });
+  });
+
+  const ask = (athleteIds: string[], preferredSlots: string[], who: AuthData = family) =>
+    scheduling.requestPrivateSession(
+      {
+        idempotencyKey: idem(),
+        staffId,
+        athleteIds,
+        preferredSlots,
+        durationMinutes: 60,
+        note: "Weak foot",
+      },
+      { authData: who },
+    );
+
+  it("a guardian requests for his own child only, with 1–3 future preferred times", async () => {
+    await expect(ask([a2], slots())).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(ask([a1], [])).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(ask([a1], [new Date(Date.now() - 3_600_000).toISOString()])).rejects.toMatchObject(
+      { code: "invalid_argument" },
+    );
+    const r = await ask([a1], [slots()[1]!, slots()[0]!]);
+    requestId = r.id;
+    expect(r).toMatchObject({
+      status: "requested",
+      price: null,
+      payment: null,
+      preferredSlots: slots(),
+      startsAt: slots()[0],
+      note: "Weak foot",
+      can: { cancel: true, accept: false, propose: false, markNoShow: false },
+    });
+    const staff = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === requestId,
+    );
+    expect(staff?.can).toMatchObject({ propose: true, cancel: true });
+    // A request is not a booking: no order yet.
+    expect(staff?.payment).toBeNull();
+  });
+
+  it("staff propose one of the preferred times, priced; the family can then accept", async () => {
+    await expect(
+      scheduling.proposePrivateSession(
+        { idempotencyKey: idem(), id: requestId, startsAt: at(9, "15:00").toISOString() },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      scheduling.proposePrivateSession(
+        { idempotencyKey: idem(), id: requestId, startsAt: slots()[1]! },
+        { authData: family },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const p = await scheduling.proposePrivateSession(
+      { idempotencyKey: idem(), id: requestId, startsAt: slots()[1]! },
+      { authData: P.owner },
+    );
+    expect(p).toMatchObject({
+      status: "proposed",
+      startsAt: slots()[1],
+      price: { amountMinor: 20_000, currency: "AED" },
+    });
+    const mine = (await scheduling.privateSessions({ authData: family })).bookings.find(
+      (x) => x.id === requestId,
+    );
+    expect(mine?.can).toMatchObject({ accept: true, cancel: true });
+  });
+
+  it("someone else can't accept; the family accepts, which books it and raises the invoice", async () => {
+    const stranger = authAs({
+      tenantID: P.tenantId,
+      userID: newPublicId("user"),
+      grants: [],
+      name: "Nobody",
+    });
+    await expect(
+      scheduling.acceptPrivateSession(
+        { idempotencyKey: idem(), id: requestId },
+        { authData: stranger },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const b = await scheduling.acceptPrivateSession(
+      { idempotencyKey: idem(), id: requestId },
+      { authData: family },
+    );
+    expect(b).toMatchObject({ status: "booked", can: { accept: false } });
+    const staff = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === requestId,
+    );
+    expect(staff?.payment?.invoices).toHaveLength(1);
+    expect(staff?.payment?.invoices[0]?.amount).toEqual({ amountMinor: 20_000, currency: "AED" });
+    const again = await scheduling.acceptPrivateSession(
+      { idempotencyKey: idem(), id: requestId },
+      { authData: family },
+    );
+    expect(again.status).toBe("booked");
+    // Booked now: re-proposing is refused.
+    await expect(
+      scheduling.proposePrivateSession(
+        { idempotencyKey: idem(), id: requestId, startsAt: slots()[0]! },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("accepting a time that now clashes is refused; the family withdraws for free", async () => {
+    const r = await ask([a1], [at(10, "09:00").toISOString()]);
+    await scheduling.proposePrivateSession(
+      { idempotencyKey: idem(), id: r.id, startsAt: r.preferredSlots[0]! },
+      { authData: P.owner },
+    );
+    // Staff book the coach at that time before the family accepts.
+    await scheduling.createPrivateBooking(
+      {
+        idempotencyKey: idem(),
+        staffId,
+        athleteIds: [a2],
+        startsAt: at(10, "09:00").toISOString(),
+        durationMinutes: 30,
+        charge: false,
+      },
+      { authData: P.owner },
+    );
+    await expect(
+      scheduling.acceptPrivateSession({ idempotencyKey: idem(), id: r.id }, { authData: family }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    const w = await scheduling.cancelPrivateBooking(
+      { idempotencyKey: idem(), id: r.id, reason: "Found another time" },
+      { authData: family },
+    );
+    expect(w).toMatchObject({ status: "cancelled", lateCancel: false, payment: null });
   });
 });
 

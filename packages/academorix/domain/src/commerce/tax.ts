@@ -94,23 +94,53 @@ export interface TaxTotals {
   total: number;
 }
 
-/** Line-level VAT; every total is the exact sum of its lines. */
-export function computeTax(lines: readonly TaxLineInput[], rateBps: number): TaxTotals {
+/**
+ * Settings `tax.priceEntry` / `tax.rounding`. `gross`: the prices typed in already include VAT,
+ * so `unitMinor` and `discountMinor` are VAT-inclusive and `subtotal - discount = total` (not net).
+ * `document`: VAT is rounded once on the document, the last line absorbs the difference so the
+ * lines still sum to the totals.
+ */
+export interface TaxPolicy {
+  entry: "net" | "gross";
+  rounding: "line" | "document";
+}
+export const DEFAULT_TAX_POLICY: TaxPolicy = { entry: "net", rounding: "line" };
+
+/** Line-level VAT by default; every total is the exact sum of its lines. */
+export function computeTax(
+  lines: readonly TaxLineInput[],
+  rateBps: number,
+  policy: TaxPolicy = DEFAULT_TAX_POLICY,
+): TaxTotals {
+  const gross = policy.entry === "gross";
   const out = lines.map((l) => {
     if (!Number.isInteger(l.quantity) || l.quantity < 1)
       throw new Error("Quantity must be a whole number ≥ 1");
-    const gross = l.quantity * l.unitMinor;
-    const discount = Math.min(l.discountMinor, gross);
-    const net = gross - discount;
-    const tax = vatOnNet(net, rateBps);
+    const g = l.quantity * l.unitMinor;
+    const discount = Math.min(l.discountMinor, g);
+    const due = g - discount;
+    const { net, tax } = gross
+      ? splitGross(due, rateBps)
+      : { net: due, tax: vatOnNet(due, rateBps) };
     return {
-      grossMinor: gross,
+      grossMinor: g,
       discountMinor: discount,
       netMinor: net,
       taxMinor: tax,
       totalMinor: net + tax,
     };
   });
+  if (policy.rounding === "document" && out.length > 0) {
+    const sumNet = out.reduce((s, l) => s + l.netMinor, 0);
+    const sumTax = out.reduce((s, l) => s + l.taxMinor, 0);
+    // Inclusive entry: the gross is fixed, so the document VAT comes from the gross total.
+    const target = gross ? splitGross(sumNet + sumTax, rateBps).tax : vatOnNet(sumNet, rateBps);
+    const diff = target - sumTax;
+    const last = out[out.length - 1]!;
+    last.taxMinor += diff;
+    if (gross) last.netMinor -= diff;
+    else last.totalMinor += diff;
+  }
   const sum = (k: keyof TaxLineResult) => out.reduce((s, l) => s + l[k], 0);
   return {
     lines: out,
@@ -120,6 +150,32 @@ export function computeTax(lines: readonly TaxLineInput[], rateBps: number): Tax
     tax: sum("taxMinor"),
     total: sum("totalMinor"),
   };
+}
+
+/** The amount a customer is shown for a catalogue price: VAT-inclusive or exclusive. */
+export function displayPriceMinor(
+  priceMinor: number,
+  rateBps: number,
+  entry: TaxPolicy["entry"],
+  display: "inclusive" | "exclusive",
+): number {
+  if (entry === "gross")
+    return display === "inclusive" ? priceMinor : splitGross(priceMinor, rateBps).net;
+  return display === "inclusive" ? priceMinor + vatOnNet(priceMinor, rateBps) : priceMinor;
+}
+
+/**
+ * Cash at the desk is settled in multiples of `stepMinor` (0 / 1 = exact, 25 = AED 0.25), half-up.
+ * `adjustmentMinor` is what the drawer takes beyond (positive) or short of (negative) the amount due.
+ */
+export function roundCash(
+  dueMinor: number,
+  stepMinor: number,
+): { tenderedMinor: number; adjustmentMinor: number } {
+  if (!Number.isInteger(stepMinor) || stepMinor <= 1)
+    return { tenderedMinor: dueMinor, adjustmentMinor: 0 };
+  const tenderedMinor = Math.floor((2 * dueMinor + stepMinor) / (2 * stepMinor)) * stepMinor;
+  return { tenderedMinor, adjustmentMinor: tenderedMinor - dueMinor };
 }
 
 /** Who issues the invoice for a scope, under which regime, and what's missing to comply. */
@@ -451,14 +507,22 @@ export interface ZatcaBuildInput {
   buyer: ZatcaParty | null;
   billingReference?: { invoiceNumber: string; reason: string } | null;
   rateBps: number;
-  lines: readonly { name: string; quantity: number; unitMinor: number; discountMinor: number }[];
+  /** `netMinor` / `taxMinor` as stored on the invoice win over a recomputation (gross entry, document rounding). */
+  lines: readonly {
+    name: string;
+    quantity: number;
+    unitMinor: number;
+    discountMinor: number;
+    netMinor?: number;
+    taxMinor?: number;
+  }[];
 }
 
 /** Assemble the ZATCA data model (line-level VAT, QR tags 1–5) from an invoice. */
 export function buildZatcaInvoice(input: ZatcaBuildInput): ZatcaInvoiceData {
   if (input.typeCode !== 388 && !input.billingReference)
     throw new Error("Credit and debit notes must reference the original invoice");
-  const tax = computeTax(
+  const calc = computeTax(
     input.lines.map((l) => ({
       quantity: l.quantity,
       unitMinor: l.unitMinor,
@@ -466,17 +530,28 @@ export function buildZatcaInvoice(input: ZatcaBuildInput): ZatcaInvoiceData {
     })),
     input.rateBps,
   );
-  const rate = zatcaAmount(input.rateBps, 2);
-  const lines: ZatcaLine[] = input.lines.map((l, i) => ({
-    id: i + 1,
-    name: l.name,
-    quantity: l.quantity,
-    unitPrice: zatcaAmount(l.unitMinor),
-    netAmount: zatcaAmount(tax.lines[i]!.netMinor),
-    vatRate: rate,
-    vatAmount: zatcaAmount(tax.lines[i]!.taxMinor),
-    vatCategory: input.rateBps > 0 ? "S" : "Z",
+  const amounts = input.lines.map((l, i) => ({
+    net: l.netMinor ?? calc.lines[i]!.netMinor,
+    tax: l.taxMinor ?? calc.lines[i]!.taxMinor,
   }));
+  const sumOf = (k: "net" | "tax") => amounts.reduce((s, x) => s + x[k], 0);
+  const tax = { net: sumOf("net"), tax: sumOf("tax"), total: sumOf("net") + sumOf("tax") };
+  const rate = zatcaAmount(input.rateBps, 2);
+  const lines: ZatcaLine[] = input.lines.map((l, i) => {
+    const due = l.quantity * l.unitMinor - l.discountMinor;
+    // The net unit price: the entered one for net entry, scaled by net / due for inclusive entry.
+    const unit = due > 0 ? Math.round((l.unitMinor * amounts[i]!.net) / due) : l.unitMinor;
+    return {
+      id: i + 1,
+      name: l.name,
+      quantity: l.quantity,
+      unitPrice: zatcaAmount(unit),
+      netAmount: zatcaAmount(amounts[i]!.net),
+      vatRate: rate,
+      vatAmount: zatcaAmount(amounts[i]!.tax),
+      vatCategory: input.rateBps > 0 ? "S" : "Z",
+    };
+  });
   const totals = {
     net: zatcaAmount(tax.net),
     vat: zatcaAmount(tax.tax),

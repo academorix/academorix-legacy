@@ -198,7 +198,9 @@ describe("tenancy isolation — organization roll-ups", () => {
     // row it writes is that tenant's, never the caller's or anyone else's.
     await markRollupDirty(B.tenantId);
     const orm = await getOrm();
-    const inA = await withTenant(orm, { tenantID: A.tenantId }, (em) => em.find(AcademyRollupRow, {}));
+    const inA = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.find(AcademyRollupRow, {}),
+    );
     expect(inA.map((r) => r.tenantId)).toEqual([A.tenantId]);
   });
 

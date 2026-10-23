@@ -115,7 +115,9 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
         variant="secondary"
         isDisabled={pending || (sent && code.trim().length < 4)}
         testID={sent ? "arrival.profile.phone.attach" : "arrival.profile.phone.send"}
-        accessibilityLabel={t(sent ? "mobile.arrival.profile.phone.verify" : "mobile.auth.phone.send")}
+        accessibilityLabel={t(
+          sent ? "mobile.arrival.profile.phone.verify" : "mobile.auth.phone.send",
+        )}
         onPress={sent ? attach : send}
       >
         {pending ? <ButtonSpinner /> : null}

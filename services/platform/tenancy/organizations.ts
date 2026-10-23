@@ -152,7 +152,11 @@ export async function organizationsOf(a: AuthData): Promise<OrganizationWire[]> 
   return withGlobal(await getOrm(), async (em) => {
     const roles = await em.find(AccountMemberRow, { userId: a.userID });
     const viaAcademies = memberOf.size
-      ? await em.find(TenantRow, { id: { $in: [...memberOf] as never[] } }, { fields: ["accountId"] })
+      ? await em.find(
+          TenantRow,
+          { id: { $in: [...memberOf] as never[] } },
+          { fields: ["accountId"] },
+        )
       : [];
     const ids = [
       ...new Set([
@@ -536,9 +540,11 @@ export const addOrganizationMember = api(
             owners,
           });
           if (problem) throw APIError.permissionDenied(problem);
-          const all = (await withGlobal(await getOrm(), (em) =>
-            em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
-          )).map((t) => t.id as string);
+          const all = (
+            await withGlobal(await getOrm(), (em) =>
+              em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
+            )
+          ).map((t) => t.id as string);
           const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
           const bad = reachProblem(reach, all);
           if (bad) throw APIError.invalidArgument(bad);

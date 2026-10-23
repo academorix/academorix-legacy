@@ -819,11 +819,21 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
     const gate =
       (await attendance.listGates(hessa)).gates.find((g) => g.label === label) ??
       (await attendance.createGate(
-        { idempotencyKey: ctx.key("ops-gate", "downtown-main"), scopeId: u10.branch.scopeId, label },
+        {
+          idempotencyKey: ctx.key("ops-gate", "downtown-main"),
+          scopeId: u10.branch.scopeId,
+          label,
+        },
         hessa,
       ));
     const have = (await attendance.listCredentials({}, hessa)).credentials;
-    const issue = async (key: string, uid: string, kind: string, holderKind: string, id: string) => {
+    const issue = async (
+      key: string,
+      uid: string,
+      kind: string,
+      holderKind: string,
+      id: string,
+    ) => {
       let c =
         have.find((x) => x.holderId === id && (x.status === "issued" || x.status === "active")) ??
         (await attendance.issueCredential(

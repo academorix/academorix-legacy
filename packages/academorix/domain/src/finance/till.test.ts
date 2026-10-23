@@ -59,6 +59,7 @@ describe("till", () => {
 
   it("numbers receipts", () => {
     expect(receiptNumber(42)).toBe("R-000042");
+    expect(receiptNumber(7, "DXB-R")).toBe("DXB-R-000007");
   });
 });
 

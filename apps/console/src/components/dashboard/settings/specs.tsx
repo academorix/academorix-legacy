@@ -163,15 +163,15 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           // Spec 043: logo, colours, typeface and corners moved to their own page.
           id: "brand",
-          title: t("console.settings.specs.profile.brandTitle"),
-          helper: t("console.settings.specs.profile.brandHelper"),
+          title: t("console.settings.specs.profile.brandingRow"),
           fields: () => [],
           rows: () => [
             {
               id: "branding",
-              label: t("console.settings.specs.profile.brandingRow"),
+              label: t("settings.item.branding.description"),
               value: () => t("console.settings.specs.profile.brandingValue"),
               description: t("console.settings.specs.profile.brandingDescription"),
+              to: "/settings/branding",
             },
           ],
         },
@@ -369,12 +369,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               t("console.settings.specs.wallets.lowBalanceHelp"),
             ),
           ],
-        },
-        {
-          id: "merchant",
-          title: t("console.settings.specs.wallets.balances"),
-          flush: true,
-          render: () => <MerchantWalletRows />,
         },
       ],
     },

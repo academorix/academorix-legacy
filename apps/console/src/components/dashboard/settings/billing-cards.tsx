@@ -90,7 +90,7 @@ export function SubscriptionRows() {
   const openPortal = async () => {
     try {
       const r = await portal.mutateAsync({
-        returnUrl: `${window.location.origin}/settings/billing`,
+        returnUrl: `${window.location.origin}/settings/plan`,
       });
       window.location.assign(r.url);
     } catch (e) {

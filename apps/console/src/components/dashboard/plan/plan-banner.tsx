@@ -46,7 +46,7 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
           {t(manager ? "console.plan.pastDue.banner" : "console.plan.pastDue.bannerOther")}
         </p>
         {manager ? (
-          <Button size="sm" variant="primary" onPress={() => void navigate("/settings/billing")}>
+          <Button size="sm" variant="primary" onPress={() => void navigate("/settings/plan")}>
             {t("console.plan.pastDue.action")}
           </Button>
         ) : null}

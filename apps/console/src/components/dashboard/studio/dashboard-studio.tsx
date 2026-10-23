@@ -1,4 +1,4 @@
-import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
+import { useEffectiveSettings, useResetSetting, useSaveSetting } from "@academorix/api/react";
 import {
   resolveDashboardLayout,
   resolveWidgetConfig,
@@ -183,6 +183,7 @@ function Customizer({
   const tenant = useEffectiveSettings("tenant");
   const tenantEntry = tenant.data?.entries.find((e) => e.key === KEY);
   const save = useSaveSetting();
+  const reset = useResetSetting();
   // Shown widgets first, in order; the rest after, hidden, at a sensible width.
   const [draft, setDraft] = useState<Draft[]>(() => [
     ...shown.map((w) => ({ ...w, visible: true })),
@@ -282,13 +283,22 @@ function Customizer({
           ? [
               {
                 label: t("console.studio.useDefault"),
-                onPress: () =>
-                  write(
-                    "user",
-                    withDashboardLayout(userValue, dashboardId, null),
-                    userVersion,
-                    t("console.studio.reset"),
-                  ),
+                // Last override gone: clear the setting, never store an empty { dashboards: {} } (#43).
+                onPress: () => {
+                  const next = withDashboardLayout(userValue, dashboardId, null);
+                  if (Object.keys(next.dashboards).length)
+                    return write("user", next, userVersion, t("console.studio.reset"));
+                  reset.mutate(
+                    { scope: "user", key: KEY, expectedVersion: userVersion },
+                    {
+                      onSuccess: () => {
+                        notify.success(t("console.studio.reset"));
+                        onDone();
+                      },
+                      onError: (e) => notify.apiError(e),
+                    },
+                  );
+                },
               },
             ]
           : []),

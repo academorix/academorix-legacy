@@ -28,9 +28,9 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 
-import { useDaysLabel } from "../plan/plan-banner";
 import { ErrorNote, FormSkeleton } from "../ui";
-import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
+import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
@@ -74,75 +74,31 @@ export function PlanSettingsPage() {
 }
 
 function PlanBody({ view }: { view: AcademyPlanView }) {
-  const { t, locale } = useI18n();
-  const days = useDaysLabel();
-  const limits = view.limits;
-  const usage = (used: number | null, limit: number | null | undefined) => {
-    if (used === null) return t("console.plan.page.notCounted");
-    if (limit === undefined) return t("console.plan.page.usedOnly", { used });
-    if (limit === null) return `${used} · ${t("console.plan.page.unlimited")}`;
-    return t("console.plan.page.of", { used, limit });
-  };
-  const trialEnd = view.trialEndsAt
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(view.trialEndsAt))
-    : null;
-  const status =
-    view.status === "trialing"
-      ? t("console.plan.page.statusTrialing", { days: days(view.daysLeft ?? 0) })
-      : view.status === "read_only"
-        ? t("console.plan.page.statusReadOnly")
-        : t("console.plan.page.statusActive");
-  const statusBody =
-    view.status === "trialing"
-      ? t("console.plan.page.trialBody")
-      : view.status === "read_only"
-        ? t("console.plan.page.readOnlyBody")
-        : undefined;
+  const { t } = useI18n();
+  // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
   return (
     <>
       <SettingsCard flush title={t("console.plan.page.current")}>
-        <SettingsRows>
-          <SettingsRow
-            description={view.plan === null ? t("console.plan.page.customBody") : undefined}
-            label={t("console.plan.page.plan")}
-            value={view.plan === null ? t("console.plan.page.custom") : view.name}
-          />
-          {view.status ? (
-            <SettingsRow
-              description={statusBody}
-              label={t("console.plan.page.status")}
-              value={status}
-            />
-          ) : null}
-          {trialEnd && view.status !== "active" ? (
-            <SettingsRow
-              label={
-                view.status === "read_only"
-                  ? t("console.plan.page.trialEnded")
-                  : t("console.plan.page.trialEnds")
-              }
-              value={trialEnd}
-            />
-          ) : null}
-        </SettingsRows>
+        <SubscriptionRows />
       </SettingsCard>
-      <SettingsCard flush title={t("console.plan.page.usage")}>
-        <SettingsRows>
-          <SettingsRow
-            label={t("console.plan.page.branches")}
-            value={usage(view.usage.branches, limits?.branches)}
-          />
-          <SettingsRow
-            label={t("console.plan.page.athletes")}
-            value={usage(view.usage.athletes, limits?.athletes)}
-          />
-          <SettingsRow
-            label={t("console.plan.page.staff")}
-            value={usage(view.usage.staffLogins, limits?.staffLogins)}
-          />
-        </SettingsRows>
+      <SettingsCard
+        flush
+        helper={t("console.settings.billing.usageHelper")}
+        title={t("console.plan.page.usage")}
+      >
+        <UsageRows />
       </SettingsCard>
       {view.plan !== null ? <ChoosePlan view={view} /> : null}
+      <SettingsCard
+        flush
+        helper={t("console.settings.billing.ai.helper")}
+        title={t("console.settings.billing.ai.title")}
+      >
+        <AiCreditRows />
+      </SettingsCard>
+      <SettingsCard flush title={t("console.settings.billing.invoicesTitle")}>
+        <InvoiceRows />
+      </SettingsCard>
     </>
   );
 }
@@ -217,7 +173,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
       {
         plan,
         interval,
-        successUrl: `${origin}/settings/billing?checkout=done`,
+        successUrl: `${origin}/settings/plan?checkout=done`,
         cancelUrl: `${origin}/settings/plan?checkout=cancelled`,
       },
       {

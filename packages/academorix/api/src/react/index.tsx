@@ -421,6 +421,7 @@ export * from "./gate-credentials";
 export * from "./verification";
 export * from "./wallet-passes";
 export * from "./webhooks";
+export * from "./forms";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";

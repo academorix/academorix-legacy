@@ -108,6 +108,9 @@ describe("ocr", () => {
   let fileA: string;
 
   beforeAll(async () => {
+    // The live ocr-extract subscriber (no engine configured) would race each test's own
+    // runExtraction call and fail the job not_configured first; the tests drive extraction.
+    vi.spyOn(ocrJobQueued, "publish").mockResolvedValue("msg");
     ({ a: A, other: A2 } = await academy("ocra"));
     ({ a: B } = await academy("ocrb"));
     fileA = await cleanFile(A);

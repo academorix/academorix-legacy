@@ -8073,6 +8073,8 @@
   "console.settings.privacy.close.cancel": "Оставить академию",
   "console.settings.privacy.close.cancelled": "Закрытие отменено. Академия снова открыта.",
   "console.settings.privacy.close.closing": "Академия закрывается. Она доступна только для чтения, а её данные будут удалены после {date}. До этого закрытие можно отменить.",
+  "console.settings.privacy.close.code": "Код из приложения-аутентификатора",
+  "console.settings.privacy.close.codeHint": "Или один из резервных кодов. Входили с ключом доступа или кодом в последние 10 минут? Поле можно оставить пустым.",
   "console.settings.privacy.close.confirmBody": "Вносить изменения станет невозможно сразу. Через 30 дней данные академии будут удалены без возможности восстановления.",
   "console.settings.privacy.close.confirmTitle": "Закрыть эту академию?",
   "console.settings.privacy.close.erasing": "Данные этой академии удаляются. Остановить это нельзя.",

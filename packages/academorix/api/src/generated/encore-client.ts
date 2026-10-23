@@ -34192,6 +34192,7 @@ export namespace src {
          * What it is doing now, a short key the console words ("athletes"); null when not reported.
          */
         step: string | null
+
         /**
          * Console path to open when it finishes, or null.
          */

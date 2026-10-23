@@ -68,6 +68,24 @@ describe("notificationLink (row 11.21)", () => {
       en,
     );
     expect(due.html).toContain(`${site}/pay/inv_7`);
+    // A reminder's hosted pay link (row 2.59) wins, so a payer without the app can pay.
+    const hosted = `${site}/pay/${"a".repeat(43)}`;
+    const reminder = await emailFor(
+      {
+        ...note("payments.payment_due", {
+          invoiceId: "inv_7",
+          amountMinor: 45_000,
+          currency: "AED",
+          dueOn: "2026-11-01",
+        }),
+        deepLink: { mobile: "/invoices/inv_7", console: "/invoices/inv_7" },
+      },
+      academy,
+      en,
+      hosted,
+    );
+    expect(reminder.html).toContain(hosted);
+    expect(reminder.html).not.toContain(`${site}/pay/inv_7`);
     const sign = await emailFor(
       {
         ...note("documents.signature_requested", {

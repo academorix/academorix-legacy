@@ -510,10 +510,36 @@ async function invoicePdfAttachment(
   }
 }
 
+/**
+ * The hosted pay link (`<site>/pay/<token>`, row 2.59) a `payments.payment_due` reminder carries,
+ * so a payer without the app can pay; minted by commerce only when a send is really going out.
+ * Best-effort: null (nothing payable, or commerce unreachable) keeps the app's link.
+ */
+async function reminderPayLink(
+  tenantId: string,
+  n: Pick<NotificationE, "category" | "kind" | "data" | "recipientUserId">,
+): Promise<{ url: string; expiresAt: Date } | null> {
+  if (n.category !== "payments" || n.kind !== "payment_due") return null;
+  const invoiceId = str((n.data as Record<string, unknown>).invoiceId);
+  if (!invoiceId?.startsWith("inv_")) return null;
+  try {
+    const r = await commerce.reminderPayLink(
+      { invoiceId, payerUserId: n.recipientUserId },
+      { authData: system(tenantId) },
+    );
+    return r.url && r.expiresAt ? { url: r.url, expiresAt: new Date(r.expiresAt) } : null;
+  } catch (err) {
+    warn("reminder pay link skipped", { invoiceId, err: String(err) });
+    return null;
+  }
+}
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
   recipient: { name: string; locale: EmailLocale },
+  /** A reminder's hosted pay link (reminderPayLink); wins over the app's pay screen. */
+  hostedPayUrl: string | null = null,
 ): Promise<RenderedEmail> {
   const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
@@ -536,9 +562,11 @@ export async function emailFor(
         amount: money(d),
         dueOn: day(d.dueOn, locale),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
-        payUrl: str(d.invoiceId)?.startsWith("inv_")
-          ? notificationLink(`/pay/${String(d.invoiceId)}`)
-          : url,
+        payUrl:
+          hostedPayUrl ??
+          (str(d.invoiceId)?.startsWith("inv_")
+            ? notificationLink(`/pay/${String(d.invoiceId)}`)
+            : url),
         preferencesUrl,
       });
     case "payments.payment_failed":
@@ -866,6 +894,7 @@ async function attemptOn(
         : n,
       academy,
       c,
+      copy.overridden ? null : ((await reminderPayLink(tenantId, n))?.url ?? null),
     );
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
@@ -905,29 +934,35 @@ async function attemptOn(
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, n, "sms", context), dl.id);
+    return attemptSms(em, tenantId, dl, () => messageText(em, tenantId, n, "sms", context), dl.id);
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () => messageText(em, n, "whatsapp", context));
+    return attemptWhatsApp(em, tenantId, dl, () =>
+      messageText(em, tenantId, n, "whatsapp", context),
+    );
   return { status: "sent", providerRef: n.id };
 }
 
 /**
  * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
- * screen (row 20.21). Email keeps its full branded links. A failed shorten sends the body alone.
+ * screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row 2.59), living
+ * no longer than that link. Email keeps its full branded links. A failed shorten sends the body
+ * alone.
  */
 async function messageText(
   em: EntityManager,
+  tenantId: string,
   n: NotificationE,
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
   const { body } = await renderCopy(em, n, channel, context);
-  if (!n.deepLink) return body;
+  const pay = await reminderPayLink(tenantId, n);
+  if (!n.deepLink && !pay) return body;
   try {
     const link = await shorten(em, {
-      target: notificationLink(n.deepLink.mobile),
+      target: pay?.url ?? notificationLink(n.deepLink!.mobile),
       channel,
-      expiresAt: new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+      expiresAt: pay?.expiresAt ?? new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
     });
     return withShortLink(body, link);
   } catch (e) {

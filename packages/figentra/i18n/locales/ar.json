@@ -7501,6 +7501,7 @@
   "console.rest.visitors.void": "ملغى",
   "console.route.openRecord": "فتح السجل",
   "console.routeError.back": "العودة إلى النظرة العامة",
+  "console.routeError.details": "التفاصيل التقنية",
   "console.routeError.errorBody": "حدث خطأ في هذه الصفحة. أعد التحميل أو ارجع إلى النظرة العامة.",
   "console.routeError.notFoundBody": "هذه الصفحة غير موجودة.",
   "console.routeError.somethingWrong": "حدث خطأ ما",

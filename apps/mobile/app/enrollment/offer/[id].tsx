@@ -10,7 +10,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
@@ -32,7 +32,7 @@ export default function OfferSheet() {
   const [reason, setReason] = useState("");
   const o = q.data?.offers.find((x) => x.id === id);
 
-  if (q.isPending) return <ListSkeleton rows={3} />;
+  if (q.isPending) return <QueryPending query={q} rows={3} />;
   if (!o)
     return (
       <View className="gap-2 px-5 pt-6">

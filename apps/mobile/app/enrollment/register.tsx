@@ -19,7 +19,7 @@ import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -80,7 +80,7 @@ export default function RequestPlace() {
   }, [options.data, family.data, sportKey, t]);
   const fields = definition.fieldsFor(ctx);
 
-  if (options.isPending || family.isPending) return <ListSkeleton rows={4} />;
+  if (options.isPending || family.isPending) return <QueryPending query={[options, family]} rows={4} />;
 
   const send = form.handleSubmit(async (draft) => {
     setServerError(null);

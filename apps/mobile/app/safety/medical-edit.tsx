@@ -18,7 +18,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { ListSkeleton } from "@/components/ui/screen";
+import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
@@ -53,7 +53,7 @@ export default function MedicalEditSheet() {
     setLoaded(true);
   }, [q.data, loaded]);
 
-  if (!loaded || !q.data) return <ListSkeleton rows={4} />;
+  if (!loaded || !q.data) return <QueryPending query={q} rows={4} />;
   if (!q.data.canEdit)
     return (
       <View className="flex-1 items-center justify-center px-8">

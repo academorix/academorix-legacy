@@ -23,7 +23,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
-import { ListScreen, ListSkeleton, QueryState } from "@/components/ui/screen";
+import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, timeRange } from "@/lib/format";
@@ -234,7 +234,7 @@ function Register({
         onRefresh={refetch}
         contentClassName="pt-4"
         data={teamQ.isPending && athletes.size === 0 ? undefined : rows}
-        pending={<ListSkeleton rows={5} />}
+        pending={<QueryPending query={teamQ} rows={5} />}
         grouped
         keyExtractor={(r) => r.id}
         renderItem={({ id, athlete }, i) => {

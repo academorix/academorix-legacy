@@ -440,8 +440,10 @@ export const payerUpdateMembership = api(
             changeError(e);
           }
           // "Cancel now" setting: the family's cancel ends the membership at once, no more billing.
-          if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "immediate")
+          if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "immediate") {
             next = { ...next, status: "cancelled", cancelAtPeriodEnd: false, nextBillOn: null };
+            m.pendingPlanId = null; // as the desk's "cancel now": no plan change after the end
+          }
           m.status = next.status;
           m.nextBillOn = next.nextBillOn;
           m.cancelAtPeriodEnd = next.cancelAtPeriodEnd;

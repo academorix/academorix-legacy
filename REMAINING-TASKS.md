@@ -311,7 +311,7 @@ are rows 12.26–12.36 and 15.40.
 | 12.13 | OCR / document processing service (passport, ID, visa, certificates, invoices, receipts) with confidence + user review Slice landed (#413, #495). | P3 | Claude |
 | 12.14 | Journey engine (definitions, conditions, step types, progress, analytics) on top of onboarding runs Slice landed (#413). | P3 | Claude |
 | 12.17 | Discounts applicable to registrations and payment plans, not only order kinds Slice landed (#413). | P3 | Claude |
-| 12.20 | Status semantics: eligibility and attention as separate dimensions Slice landed (#413). | P3 | Claude |
+| 12.20 | Status semantics: eligibility and attention as separate dimensions Slice landed (#413). Mobile cards (#600); Studio squad chips + unused keys (#736) — whole row done once #736 lands. | P3 | Claude |
 | 12.21 | Forms: schema → renderer pipeline; ComboBox for searchable selectors (see 15.24) | P3 | Claude |
 | 12.22 | Remaining kit cleanup: hex colours (~10 files), dark-mode surface hierarchy, shared skeleton/optimistic primitive, table → card fallback, bundle budget Slice landed (#413, #495). | P3 | Claude |
 | 12.23 | Package structure for domains/UI primitives (`packages/domains/*`, tables/drawers/dashboards) — with ADR 0010 Wave C | P3 | Claude |

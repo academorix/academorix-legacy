@@ -1,5 +1,11 @@
 import { isApiError } from "@academorix/api";
-import { useAddDocument, useAthlete, useReplaceDocument } from "@academorix/api/react";
+import {
+  useAddDocument,
+  useAthlete,
+  useAttachDocumentFile,
+  useFileUpload,
+  useReplaceDocument,
+} from "@academorix/api/react";
 import {
   DOCUMENT_TYPES,
   toIsoDate,
@@ -16,7 +22,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 import { useToast } from "@/lib/toast";
 import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
 import { PhotoField } from "@/components/shared/photo-field";
-import { rememberPendingUpload } from "@/lib/media";
+import { discardLocal, rememberPendingUpload } from "@/lib/media";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
@@ -26,8 +33,9 @@ import { validationMessage } from "@/lib/validation-messages";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The
- * record is what the academy checks eligibility against; attaching the scan itself arrives
- * with the Documents & Media module (§10.10), and the academy verifies the record meanwhile.
+ * record is what the academy checks eligibility against. An optional photo of the document is
+ * uploaded through the files service (virus-scanned, private) and attached to the record once
+ * it is saved; if that step fails the record stands and the photo stays on this phone.
  * A native formSheet route (HeroUI sheets render beneath pushed screens).
  *
  * With `replaces` (an expired / expiring / rejected record), it sends a new copy instead: the
@@ -47,7 +55,10 @@ export default function NewDocument() {
   const athlete = useAthlete(athleteId);
   const add = useAddDocument();
   const replace = useReplaceDocument();
-  const pending = add.isPending || replace.isPending;
+  const upload = useFileUpload({ purpose: "document" });
+  const attach = useAttachDocumentFile();
+  const [uploading, setUploading] = useState(false);
+  const pending = add.isPending || replace.isPending || uploading;
   const { toast } = useToast();
   const [type, setType] = useState<DocumentType>(
     replacedType && replacedType in DOCUMENT_TYPES ? replacedType : "passport",
@@ -77,6 +88,21 @@ export default function NewDocument() {
   const showProblem = submitted ? (problem ?? serverError) : null;
   const firstName = athlete.data?.athlete.firstName ?? t("mobile.documents.new.childFallback");
 
+  /** Upload the photo and attach it to the saved record; false when either step failed. */
+  const attachScan = async (documentId: Id<"document">, uri: string): Promise<boolean> => {
+    setUploading(true);
+    try {
+      const file = await upload.upload(await uploadSourceFromUri(uri, type));
+      await attach.mutateAsync({ documentId, file });
+      discardLocal(uri);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const save = async () => {
     setSubmitted(true);
     setServerError(null);
@@ -88,8 +114,18 @@ export default function NewDocument() {
       const doc = replaces
         ? await replace.mutateAsync({ documentId: replaces, ...draft })
         : await add.mutateAsync({ athleteId, ...draft });
-      // No storage yet: the scan stays on this phone, indexed by the record it belongs to.
-      if (scan) rememberPendingUpload(`document:${doc.id}`, scan);
+      if (scan && !(await attachScan(doc.id, scan))) {
+        // The record is saved; keep the photo on the phone, indexed by its record, for a retry.
+        rememberPendingUpload(`document:${doc.id}`, scan);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        toast.show({
+          variant: "warning",
+          label: t("mobile.documents.new.scanFailed"),
+          description: t("mobile.documents.new.scanFailedDesc"),
+        });
+        router.back();
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
@@ -214,7 +250,11 @@ export default function NewDocument() {
         >
           {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {pending ? t("mobile.documents.new.saving") : t("mobile.documents.new.save")}
+            {uploading
+              ? t("mobile.documents.new.uploading")
+              : pending
+                ? t("mobile.documents.new.saving")
+                : t("mobile.documents.new.save")}
           </Button.Label>
         </Button>
       </ScrollView>

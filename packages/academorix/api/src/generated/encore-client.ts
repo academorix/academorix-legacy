@@ -3480,25 +3480,6 @@ export namespace people {
         }
     }
 
-    export interface GuardianInviteStateWire {
-        userId: string
-        name: string
-        /**
-         * pending_claim | pending_confirmation | active | suspended
-         */
-        linkStatus: string
-
-        invite: FamilyInviteWire | null
-    }
-
-    export interface GuardianUserWire {
-        id: string
-        firstName: string
-        lastName: string
-        phone: string | null
-        email: string
-    }
-
     export interface GuardianImportResultWire {
         dryRun: boolean
         total: number
@@ -3521,6 +3502,25 @@ export namespace people {
             message: string
         }[]
         warnings: string[]
+    }
+
+    export interface GuardianInviteStateWire {
+        userId: string
+        name: string
+        /**
+         * pending_claim | pending_confirmation | active | suspended
+         */
+        linkStatus: string
+
+        invite: FamilyInviteWire | null
+    }
+
+    export interface GuardianUserWire {
+        id: string
+        firstName: string
+        lastName: string
+        phone: string | null
+        email: string
     }
 
     export interface GuardianViewWire {

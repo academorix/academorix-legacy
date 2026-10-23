@@ -27,7 +27,11 @@ import {
 } from "@/lib/remote-config";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
-import { currentCustomDomainHint, currentWorkspaceHint } from "@/lib/workspace-host";
+import {
+  currentCustomDomainHint,
+  currentWorkspaceHint,
+  movedWorkspaceUrl,
+} from "@/lib/workspace-host";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -118,6 +122,14 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   setMaintenance(config?.status ?? null);
   // An invite's academy is not this tab's: only a host (or ?workspace=) hint names it.
   setHostAcademy(input.hint?.invite ? null : (config?.academy?.id ?? null));
+
+  // An old workspace slug (changed within 90 days) brands the academy under its new slug: move
+  // the browser there, path kept (ADR 0014 §2). Live answers only, never a cached one.
+  const movedTo = live && !input.hint?.invite ? (config?.academy?.slug ?? null) : null;
+  useEffect(() => {
+    const to = movedTo ? movedWorkspaceUrl(window.location.href, movedTo) : null;
+    if (to) window.location.replace(to);
+  }, [movedTo]);
 
   const tracked = useRef<string | null>(null);
   useEffect(() => {

@@ -68,6 +68,9 @@ export const TenantRow = defineEntity({
     id: publicIdPk("tenant"),
     accountId: publicIdRef("account"),
     slug: p.text().unique(),
+    /** The slug before the last change; it still resolves here until `previousSlugUntil`. */
+    previousSlug: p.text().nullable(),
+    previousSlugUntil: p.datetime().columnType("timestamptz").nullable(),
     name: p.text(),
     businessType: p.text(),
     logoUrl: p.text().nullable(),

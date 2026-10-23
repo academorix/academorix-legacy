@@ -64,6 +64,26 @@ export function workspaceFromLocation(
   return q && isWorkspaceSlug(q) ? q : null;
 }
 
+/**
+ * Where a page reached by an old workspace slug moves (ADR 0014 §2: a changed slug keeps leading
+ * to the academy for 90 days, and the branding answer carries the new one): the same path on
+ * `<current>.<apex>`, or `?workspace=` swapped. Null when the page already uses `current` or
+ * names no workspace.
+ */
+export function movedWorkspaceUrl(
+  href: string,
+  current: string,
+  apex: string = CONSOLE_APEX,
+): string | null {
+  const url = new URL(href);
+  const hinted = workspaceFromLocation(url.host, url.search, apex);
+  if (!hinted || hinted === current || !isWorkspaceSlug(current)) return null;
+  if (apex && url.hostname.toLowerCase() === `${hinted}.${apex}`)
+    url.hostname = `${current}.${apex}`;
+  else url.searchParams.set("workspace", current);
+  return url.toString();
+}
+
 /** The page's host when it is a custom domain (the server checks it is verified), else null. */
 export function customDomainFromLocation(host: string): string | null {
   const h = host.toLowerCase().replace(/:\d+$/, "");

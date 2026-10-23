@@ -18,6 +18,7 @@ import { siteHostQuery } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
+import { slugHeld } from "./workspace-slug";
 
 /*
  * Internal endpoints (expose: false): callable only from other services in this app.
@@ -167,11 +168,22 @@ export const academyProfile = api(
           : (req.tenantId ?? (req.host ? await tenantByCustomHost(req.host) : null));
       if (!slug && !tenantId) return { academy: null };
       const orm = await getOrm();
-      const t = await withGlobal(orm, (em) =>
-        em.findOne(
-          TenantRow,
-          slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
-        ),
+      const t = await withGlobal(
+        orm,
+        async (em) =>
+          (await em.findOne(
+            TenantRow,
+            slug ? { slug, status: "active" } : { id: tenantId as never, status: "active" },
+          )) ??
+          // A changed slug still leads here for 90 days (ADR 0014 §2): the answer carries the
+          // new slug, and the console moves the browser to that host.
+          (slug
+            ? await em.findOne(TenantRow, {
+                previousSlug: slug,
+                previousSlugUntil: { $gt: new Date() },
+                status: "active",
+              })
+            : null),
       );
       if (!t) return { academy: null };
       return {
@@ -268,8 +280,7 @@ export const provisionTenant = api(
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await em.findOne(TenantRow, { slug: req.slug }))
-          throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {

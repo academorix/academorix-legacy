@@ -289,20 +289,12 @@ export function holdsDsl(a: AuthData): boolean {
 
 export async function enrolInRota(em: Em, a: Caller): Promise<void> {
   if (!holdsDsl(a)) return;
-  const cur = await em.findOne(DslRow, {
-    tenantId: a.tenantID as never,
-    userId: a.userID as never,
-  });
-  if (cur) {
-    cur.name = a.displayName;
-    cur.updatedAt = new Date();
-  } else
-    em.create(DslRow, {
-      tenantId: a.tenantID as never,
-      userId: a.userID as never,
-      name: a.displayName,
-      updatedAt: new Date(),
-    });
+  // One upsert, like rememberCaller: a find-then-create raced on (tenant, user) under parallel calls.
+  await em.execute(
+    `INSERT INTO dsl_rota (tenant_id, user_id, name, updated_at) VALUES (?, ?, ?, now())
+     ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName],
+  );
 }
 
 // --- sessions (scheduling owns them) ------------------------------------------------------------

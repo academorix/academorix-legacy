@@ -81,5 +81,6 @@ describe("template body format", () => {
     expect(on.body).toBe("intro\n- one\n- two\nend");
     expect(toggleLinePrefix(on.body, on.start, on.end, "- ").body).toBe(body);
     expect(toggleLinePrefix("Title", 0, 0, "# ")).toEqual({ body: "# Title", start: 2, end: 2 });
+    expect(toggleLinePrefix("\nTitle", 0, 0, "# ").body).toBe("# \nTitle");
   });
 });

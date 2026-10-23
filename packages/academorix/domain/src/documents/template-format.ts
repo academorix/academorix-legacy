@@ -101,7 +101,8 @@ export function toggleLinePrefix(
   end: number,
   prefix: "# " | "- ",
 ): TemplateEdit {
-  const from = body.lastIndexOf("\n", start - 1) + 1;
+  // start 0: lastIndexOf(-1) would still match a "\n" at index 0.
+  const from = start === 0 ? 0 : body.lastIndexOf("\n", start - 1) + 1;
   const nl = body.indexOf("\n", end);
   const to = nl === -1 ? body.length : nl;
   const lines = body.slice(from, to).split("\n");

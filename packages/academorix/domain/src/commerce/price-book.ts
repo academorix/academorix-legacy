@@ -1,4 +1,4 @@
-import type { IsoDate } from "../ids";
+import { InvalidInputError, type IsoDate } from "../ids";
 import { ageOn } from "../people";
 
 /*
@@ -150,4 +150,137 @@ export function eligible(e: Eligibility, f: SessionFacts): boolean {
       return false;
   }
   return true;
+}
+
+// ─── offer terms (spec 058 §3), checked before a price version is published ───────────────────
+
+export type OfferKind = "plan" | "pack" | "payg";
+
+export const OFFER_KINDS: readonly OfferKind[] = ["plan", "pack", "payg"];
+
+/** A plan version's allowance terms. `sessionsPerCycle` is fixed, never inferred from weeks. */
+export interface PlanTerms {
+  allowanceMode: "fixed_cycle" | "weekly_frequency";
+  /** fixed_cycle: units granted per billing cycle. */
+  sessionsPerCycle: number | null;
+  /** weekly_frequency: units per week of the cycle. */
+  sessionsPerWeek: number | null;
+  /** 0 = Sunday … 6 = Saturday; empty = any day. */
+  allowedDays: number[];
+  cycleAnchor: "calendar_month" | "subscription_start";
+  graceDays: number;
+  reserveOnBooking: boolean;
+  /** Unused units carried into the next cycle; 0 = off. */
+  carryoverMax: number;
+}
+
+/** A pack version's credit-lot terms. */
+export interface PackTerms {
+  credits: number;
+  validityDays: number;
+}
+
+/** PAYG versions carry no terms: the selector lives on the rate head. */
+export type OfferTerms = PlanTerms | PackTerms | Record<string, never>;
+
+export const DEFAULT_PACK_VALIDITY_DAYS = 90;
+
+const bad = (field: string, why: string): never => {
+  throw new InvalidInputError(`${field} ${why}`);
+};
+const isInt = (v: unknown, min: number): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= min;
+const intOr = (o: Record<string, unknown>, k: string, min: number, dflt: number): number => {
+  const v = o[k];
+  if (v === undefined || v === null) return dflt;
+  return isInt(v, min) ? v : bad(k, `must be a whole number ≥ ${min}`);
+};
+function oneOf<T extends string>(
+  o: Record<string, unknown>,
+  k: string,
+  values: readonly T[],
+  dflt?: T,
+): T {
+  const v = o[k] ?? dflt;
+  return values.includes(v as T) ? (v as T) : bad(k, `must be one of ${values.join(", ")}`);
+}
+function weekdays(v: unknown, field: string): number[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || !v.every((d) => isInt(d, 0) && d <= 6))
+    return bad(field, "must be weekdays 0–6");
+  return [...new Set(v as number[])].sort((a, b) => a - b);
+}
+function idList(v: unknown, field: string): string[] {
+  if (v === undefined || v === null) return [];
+  if (
+    !Array.isArray(v) ||
+    !v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 200)
+  )
+    return bad(field, "must be a list of ids");
+  return [...new Set(v as string[])];
+}
+
+/**
+ * The stored terms of a price version for an offer kind; throws `InvalidInputError` naming the
+ * first bad field. Unknown keys are dropped.
+ */
+export function offerTerms(kind: OfferKind, input: Record<string, unknown> = {}): OfferTerms {
+  if (kind === "payg") return {};
+  if (kind === "pack")
+    return {
+      credits: isInt(input.credits, 1)
+        ? input.credits
+        : bad("credits", "must be a whole number ≥ 1"),
+      validityDays: intOr(input, "validityDays", 1, DEFAULT_PACK_VALIDITY_DAYS),
+    };
+  const allowanceMode = oneOf(input, "allowanceMode", ["fixed_cycle", "weekly_frequency"] as const);
+  const per = (k: string, needed: boolean): number | null => {
+    if (!needed) return null;
+    const v = input[k];
+    return isInt(v, 1) ? v : bad(k, `is required (≥ 1) for ${allowanceMode}`);
+  };
+  const reserve = input.reserveOnBooking;
+  return {
+    allowanceMode,
+    sessionsPerCycle: per("sessionsPerCycle", allowanceMode === "fixed_cycle"),
+    sessionsPerWeek: per("sessionsPerWeek", allowanceMode === "weekly_frequency"),
+    allowedDays: weekdays(input.allowedDays, "allowedDays"),
+    cycleAnchor: oneOf(
+      input,
+      "cycleAnchor",
+      ["calendar_month", "subscription_start"] as const,
+      "calendar_month",
+    ),
+    graceDays: intOr(input, "graceDays", 0, 0),
+    reserveOnBooking:
+      reserve === undefined || reserve === null
+        ? true
+        : typeof reserve === "boolean"
+          ? reserve
+          : bad("reserveOnBooking", "must be true or false"),
+    carryoverMax: intOr(input, "carryoverMax", 0, 0),
+  };
+}
+
+/** A complete `Eligibility` from partial input (missing = any); throws `InvalidInputError`. */
+export function eligibilityOf(
+  input: Partial<Record<keyof Eligibility, unknown>> = {},
+): Eligibility {
+  const age = (k: "minAge" | "maxAge"): number | null => {
+    const v = input[k];
+    if (v === undefined || v === null) return null;
+    return isInt(v, 0) && v <= 120 ? v : bad(k, "must be a whole number of years");
+  };
+  const e: Eligibility = {
+    kinds: idList(input.kinds, "kinds"),
+    scopePaths: idList(input.scopePaths, "scopePaths"),
+    minAge: age("minAge"),
+    maxAge: age("maxAge"),
+    resourceIds: idList(input.resourceIds, "resourceIds"),
+    coachIds: idList(input.coachIds, "coachIds"),
+    weekdays: weekdays(input.weekdays, "weekdays"),
+  };
+  if (e.minAge !== null && e.maxAge !== null && e.minAge > e.maxAge)
+    bad("minAge", "must not be above maxAge");
+  return e;
 }

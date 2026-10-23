@@ -10,9 +10,11 @@ import { recordChanged } from "../../platform/live/events";
 import {
   invoiceChanged,
   refundChanged,
+  sessionUnitsExpiring,
   walletCredited,
   type InvoiceChangedV1,
   type RefundChangedV1,
+  type SessionUnitsExpiringV1,
   type WalletCreditedV1,
 } from "./events";
 import { getOrm } from "./orm";
@@ -27,7 +29,8 @@ export type OutboxMessage =
   | { topic: "audit-recorded"; message: AuditRecordedV1 }
   | { topic: "invoice-changed"; message: InvoiceChangedV1 }
   | { topic: "refund-changed"; message: RefundChangedV1 }
-  | { topic: "wallet-credited"; message: WalletCreditedV1 };
+  | { topic: "wallet-credited"; message: WalletCreditedV1 }
+  | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await em.execute(
@@ -61,6 +64,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "wallet-credited":
       await walletCredited.publish(m.message);
+      return;
+    case "session-units-expiring":
+      await sessionUnitsExpiring.publish(m.message);
       return;
   }
 }

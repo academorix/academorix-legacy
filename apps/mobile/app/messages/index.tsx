@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { threadMatches } from "@/lib/thread-search";
 import { useSignedIn } from "@/lib/session";
 
 /*
@@ -24,6 +25,7 @@ import { useSignedIn } from "@/lib/session";
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
+  const [query, setQuery] = useState("");
   const inbox = useMessageInbox({ folder });
   const canCompose = inbox.data?.canCompose ?? false;
   const unreadLabel = inbox.data?.unread
@@ -37,6 +39,12 @@ export default function MessagesInbox() {
   const bottomToolbar = Platform.OS === "ios";
   return (
     <>
+      {/* Native header search (row 4.23); filters the loaded threads by subject or member name. */}
+      <Stack.SearchBar
+        placeholder={tr("mobile.messages.searchPlaceholder")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
       <Stack.Toolbar placement="right">
         {headerAction({
           sf: "square.and.pencil",
@@ -82,10 +90,12 @@ export default function MessagesInbox() {
           </Segment>
         )}
         <QueryState query={inbox}>
-          {(d) =>
-            d.threads.length ? (
+          {(d) => {
+            const q = query.trim().toLowerCase();
+            const threads = q ? d.threads.filter((t) => threadMatches(t, q)) : d.threads;
+            return threads.length ? (
               <View className="overflow-hidden rounded-md border border-border bg-surface">
-                {d.threads.map((t, i) => (
+                {threads.map((t, i) => (
                   <ThreadRow key={t.id} t={t} first={i === 0} />
                 ))}
               </View>
@@ -103,8 +113,8 @@ export default function MessagesInbox() {
                     : tr("mobile.messages.emptyReadOnly")
                 }
               />
-            )
-          }
+            );
+          }}
         </QueryState>
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />

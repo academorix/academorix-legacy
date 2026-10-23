@@ -17,4 +17,10 @@ export const useCancelPrivateBooking = () =>
   usePageWrite("cancelPrivateBooking", ["privateSessions", "commerce"]);
 export const useMarkPrivateNoShow = () =>
   usePageWrite("markPrivateNoShow", ["privateSessions", "commerce"]);
+export const useRequestPrivateSession = () =>
+  usePageWrite("requestPrivateSession", ["privateSessions"]);
+export const useProposePrivateSession = () =>
+  usePageWrite("proposePrivateSession", ["privateSessions"]);
+export const useAcceptPrivateSession = () =>
+  usePageWrite("acceptPrivateSession", ["privateSessions", "commerce"]);
 export const useSavePrivateCoach = () => usePageWrite("savePrivateCoach", ["privateSessions"]);

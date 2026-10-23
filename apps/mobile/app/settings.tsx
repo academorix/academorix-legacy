@@ -24,6 +24,7 @@ import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 import { PERSONA_SECTION_TITLE, groupsInSection, type SettingsSection } from "@/lib/settings-ia";
+import { staffLockRequired } from "@/lib/staff";
 
 /*
  * Settings (spec 057 §5.2, V.22): the same eight sections for every persona — Account,
@@ -38,6 +39,7 @@ export default function Settings() {
   const payer = persona === "family" || persona === "athlete";
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
+  const lockRequired = staffLockRequired(persona);
   const version = Constants.expoConfig?.version ?? "—";
   const build =
     Platform.OS === "ios"
@@ -97,16 +99,18 @@ export default function Settings() {
                   {t("mobile.settings.unlockWith", { method: faceId })}
                 </ListGroup.ItemTitle>
                 <ListGroup.ItemDescription className="font-body">
-                  {canUseBiometrics
-                    ? t("mobile.settings.unlockDescription")
-                    : t("mobile.settings.unlockUnavailable")}
+                  {lockRequired
+                    ? t("mobile.settings.unlockRequiredStaff")
+                    : canUseBiometrics
+                      ? t("mobile.settings.unlockDescription")
+                      : t("mobile.settings.unlockUnavailable")}
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix>
                 <Switch
                   testID="settings.biometricUnlock"
-                  isDisabled={!canUseBiometrics || !prefs}
-                  isSelected={!!prefs?.unlock}
+                  isDisabled={lockRequired || !canUseBiometrics || !prefs}
+                  isSelected={lockRequired || !!prefs?.unlock}
                   onSelectedChange={(on) => void toggleBiometric("unlock", on)}
                   accessibilityLabel={t("mobile.settings.unlockWith", { method: faceId })}
                 />

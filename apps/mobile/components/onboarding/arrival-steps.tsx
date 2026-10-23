@@ -5,7 +5,7 @@ import {
   useMyTeams,
   useSaveMyProfile,
 } from "@academorix/api/react";
-import { isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
+import { avatarRoleForAny, isMinor, type ArrivalStepId, type Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
@@ -140,7 +140,13 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           phone: u.phone ?? t("mobile.arrival.profile.noPhone"),
         })}
       >
-        <Avatar firstName={u.firstName} lastName={u.lastName} photoUrl={u.avatarUrl} size="lg" />
+        <Avatar
+          role={avatarRoleForAny(me.grants.map((g) => g.role))}
+          firstName={u.firstName}
+          lastName={u.lastName}
+          photoUrl={u.avatarUrl}
+          size="lg"
+        />
         <View className="flex-1 gap-0.5">
           <Text className="font-body-semibold text-base text-foreground">
             {u.firstName} {u.lastName}
@@ -209,7 +215,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           return (
             <View key={a.id} className="gap-3">
               <View className="flex-row items-center gap-3 px-1">
-                <Avatar firstName={a.firstName} lastName={a.lastName} size="md" />
+                <Avatar role="athlete" firstName={a.firstName} lastName={a.lastName} size="md" />
                 <View className="flex-1">
                   <Text className="font-body-semibold text-base text-foreground">
                     {a.firstName} {a.lastName}
@@ -233,6 +239,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                     className="flex-1"
                     size="md"
                     variant="secondary"
+                    testID={`arrival.children.mine.${a.id}`}
                     accessibilityLabel={t("mobile.arrival.children.mineA11y", {
                       name: a.firstName,
                     })}

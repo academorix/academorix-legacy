@@ -69,6 +69,8 @@ export const PRIVATE_BOOKING: Record<
   PrivateBookingStatus,
   { labelKey: AcademorixMessageKey; tone: Tone }
 > = {
+  requested: { labelKey: "mobile.privateSessions.status.requested", tone: "info" },
+  proposed: { labelKey: "mobile.privateSessions.status.proposed", tone: "warning" },
   booked: { labelKey: "mobile.privateSessions.status.booked", tone: "success" },
   completed: { labelKey: "mobile.privateSessions.status.completed", tone: "neutral" },
   cancelled: { labelKey: "mobile.privateSessions.status.cancelled", tone: "neutral" },

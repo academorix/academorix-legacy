@@ -14,6 +14,7 @@ import {
   parseIsoDate,
   requireMaxLength,
   refreshPlan,
+  roundCash,
   scheduleInstalments,
   usableCredit,
   validateDiscount,
@@ -43,7 +44,14 @@ import {
   type Plan,
 } from "./entities";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
-import { allocate, grantsRemaining, post, trialBalance, walletBalance } from "./ledger";
+import {
+  allocate,
+  grantsRemaining,
+  invoiceDeskRounding,
+  post,
+  trialBalance,
+  walletBalance,
+} from "./ledger";
 import { tenantRoot, userActor, writeOp, type Tx } from "./op";
 import {
   createOrder,
@@ -64,6 +72,9 @@ import {
   settleCancelledOrderInvoice,
   targetOf,
 } from "./refunds";
+import { registryRows, withRegistryNumbering } from "./numbering";
+import { methodBlocker } from "./refund-cancel-rules";
+import { refundCancelPolicyAt, salesPolicyAt } from "./tax-policy";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import {
   DISPUTE_FILE_MIMES,
@@ -101,7 +112,7 @@ import {
   type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
-import { files, iam, tenancy } from "~encore/clients";
+import { files, iam, settings, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
@@ -111,6 +122,7 @@ import type {
   DiscountWire,
   InvoiceWire,
   LedgerSummaryWire,
+  Money,
   PayerRefWire,
   ProductWire,
   QuotedLineWire,
@@ -301,7 +313,14 @@ export const quoteOrder = api(
         const s = await loadSettings(em);
         const issuer = await resolveIssuer(userActor(a), scopeId, s.currency);
         staff(a, "orders.manage", issuer.scopePath);
-        const p = await priceDraft(em, { ...req, scopeId }, issuer, s, today());
+        const p = await priceDraft(
+          em,
+          { ...req, scopeId },
+          issuer,
+          s,
+          today(),
+          await salesPolicyAt(userActor(a), scopeId),
+        );
         // Shape errors are the caller's mistake (4xx); price/stock problems stay in `problems` for the form.
         const bad = p.problems.find((x) => x.shape);
         if (bad) throw APIError.invalidArgument(bad.message);
@@ -508,7 +527,7 @@ export const recordDeskPayment = api(
   },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
-  ): Promise<OrderViewOutWire> =>
+  ): Promise<OrderViewOutWire & { deskTaken: Money }> =>
     guard(async () => {
       const a = me();
       staff(a, "payments.record_desk"); // permission before any lookup: no existence leak
@@ -537,18 +556,36 @@ export const recordDeskPayment = api(
           if (!inv || !PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
           const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
+          const off = methodBlocker(
+            await refundCancelPolicyAt(tx.actor, o.scopeId),
+            req.method === "cash" ? "cash" : "terminal",
+          );
+          if (off) throw APIError.failedPrecondition(off);
+          const { adjustmentMinor } =
+            req.method === "cash"
+              ? roundCash(due, (await salesPolicyAt(tx.actor, o.scopeId)).cashRoundingMinor)
+              : { adjustmentMinor: 0 };
           await applyPayment(
             tx,
             inv,
             due,
-            { kind: "desk", method: req.method, reference },
+            { kind: "desk", method: req.method, reference, roundingMinor: adjustmentMinor },
             `desk_payment:${tx.key}`,
           );
           await tx.em.flush();
           return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
         },
       );
-      return orderDetail(a, req.id);
+      const v = await orderDetail(a, req.id);
+      // What the drawer / terminal took: the receivable credit plus any cash rounding (the till
+      // records this, so cash_desk, the till's expected cash and the drawer agree).
+      const rounding = v.invoiceId
+        ? await read(a, (em) => invoiceDeskRounding(em, v.invoiceId!))
+        : 0;
+      return {
+        ...v,
+        deskTaken: money((v.paidAtDesk?.amountMinor ?? 0) + rounding, v.currency),
+      };
     }),
 );
 
@@ -1822,10 +1859,11 @@ export const commerceSettings = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      return read(a, async (em) => ({
-        ...(await loadSettings(em)),
+      const s = await read(a, (em) => loadSettings(em));
+      return {
+        ...(await withRegistryNumbering(userActor(a), s)),
         can: { edit: holds(a, "tax.manage") },
-      }));
+      };
     }),
 );
 
@@ -1842,7 +1880,7 @@ export const updateCommerceSettings = api(
         userActor(a),
         { op: "updateCommerceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const before = await loadSettings(tx.em);
+          const before = await withRegistryNumbering(tx.actor, await loadSettings(tx.em));
           const next = { ...before, ...req.patch };
           if (
             !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
@@ -1863,6 +1901,10 @@ export const updateCommerceSettings = api(
           if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
             throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
           await saveSettings(tx.em, next);
+          // Numbering and due days live in the Settings Registry (slice 2): written there as the
+          // member, after this form's own permission check and validation.
+          const rows = registryRows(a.tenantID, req.patch);
+          if (rows.length) await settings.importLegacyOverrides({ rows, actor: a.userID });
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),

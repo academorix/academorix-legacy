@@ -148,6 +148,19 @@ export async function invoicePayments(
   return { ...out, total: out.wallet + out.card + out.desk };
 }
 
+/** Cash rounding taken at the desk on an invoice (drawer minus receivable; + = rounded up). */
+export async function invoiceDeskRounding(em: EntityManager, invoiceId: string): Promise<number> {
+  const invoiceUuid = fromPublicId("invoice", invoiceId);
+  const rows = await em.execute<{ s: string }[]>(
+    `SELECT COALESCE(SUM(-e.amount_minor), 0)::text AS s
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.invoice_id = ? AND t.kind = 'desk_payment' AND e.account = 'adjustments'`,
+    [invoiceUuid],
+  );
+  return num(rows[0]?.s);
+}
+
 /** Gross refunded through the ledger for an invoice (processed refunds: refunds + vat debits). */
 export async function invoiceRefunded(em: EntityManager, invoiceId: string): Promise<number> {
   const invoiceUuid = fromPublicId("invoice", invoiceId);

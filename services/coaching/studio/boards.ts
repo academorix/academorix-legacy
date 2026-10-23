@@ -1,7 +1,14 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { diffContent, type BoardContent } from "@academorix/domain";
+import {
+  MAX_BATCH_SUMMARIES,
+  MAX_SUMMARY_ELEMENT_IDS,
+  diffContent,
+  isBatchName,
+  type BoardContent,
+} from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
+import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -28,6 +35,7 @@ import {
   validContent,
 } from "./shared";
 import type {
+  BatchSummaryWire,
   BoardContentWire,
   StudioBoardSummaryWire,
   StudioBoardViewWire,
@@ -131,6 +139,83 @@ interface SaveBoardRequest {
   sharedWithAthletes: boolean;
   drillId?: string | null;
   version?: number;
+  /**
+   * The operation batches committed since the last save (the editor's `summarizeBatches`):
+   * one `studio_board.batch_committed` audit event each. Ids and counts only.
+   */
+  batches?: BatchSummaryWire[];
+}
+
+const BATCH_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const OP_TYPES = new Set([
+  "add",
+  "remove",
+  "translate",
+  "update",
+  "frame_positions",
+  "frame_patch",
+  "replace",
+]);
+
+/**
+ * Batch summaries are the client's account of its own edits: validate every field so only ids,
+ * fixed names and counts reach the audit log (never a label, a note or a name), and cap them.
+ * The actor is always the caller — a summary's `actorId` is ignored.
+ */
+export function cleanSummaries(input: BatchSummaryWire[] | undefined): BatchSummaryWire[] {
+  if (!input?.length) return [];
+  if (input.length > MAX_BATCH_SUMMARIES)
+    throw APIError.invalidArgument(`report at most ${MAX_BATCH_SUMMARIES} batches at a time`);
+  const seen = new Set<string>();
+  return input.map((b) => {
+    if (!BATCH_ID.test(b.id ?? "")) throw APIError.invalidArgument("a batch id is invalid");
+    if (seen.has(b.id)) throw APIError.invalidArgument("a batch is reported twice");
+    seen.add(b.id);
+    if (!isBatchName(b.name)) throw APIError.invalidArgument("unknown batch name");
+    if (b.source !== "user" && b.source !== "ai") throw APIError.invalidArgument("unknown source");
+    const byType: Record<string, number> = {};
+    for (const [k, v] of Object.entries(b.byType ?? {})) {
+      if (!OP_TYPES.has(k) || !Number.isInteger(v) || v < 0 || v > 10_000)
+        throw APIError.invalidArgument("a batch's operation counts are invalid");
+      byType[k] = v;
+    }
+    if (!Number.isInteger(b.opCount) || b.opCount < 1 || b.opCount > 100_000)
+      throw APIError.invalidArgument("a batch's operation count is invalid");
+    const ids = [...new Set(b.elementIds ?? [])];
+    if (ids.length > MAX_SUMMARY_ELEMENT_IDS || ids.some((id) => !/^[A-Za-z0-9_-]{1,40}$/.test(id)))
+      throw APIError.invalidArgument("a batch's element ids are invalid");
+    return {
+      id: b.id,
+      name: b.name,
+      source: b.source,
+      actorId: "",
+      opCount: b.opCount,
+      byType,
+      elementIds: ids.sort(),
+    };
+  });
+}
+
+/** One audit event per committed batch, deduplicated per board + batch (retries are safe). */
+async function auditBatches(
+  a: AuthData & { tenantID: string },
+  b: { id: string; title: string; scopePath?: string | null },
+  batches: BatchSummaryWire[],
+): Promise<void> {
+  for (const x of batches)
+    await recordAudit(a, a.tenantID, {
+      action: "studio_board.batch_committed",
+      scopePath: b.scopePath ?? a.grantedPaths[0] ?? "root",
+      target: { type: "studio_board", id: b.id, label: b.title },
+      changes: [
+        { field: "batch", after: x.name, class: "public" },
+        { field: "source", after: x.source, class: "public" },
+        { field: "operations", after: x.opCount, class: "public" },
+        { field: "byType", after: x.byType, class: "public" },
+        { field: "elementIds", after: x.elementIds, class: "public" },
+      ],
+      dedupeKey: `studio_board.batch:${b.id}:${x.id}`,
+    });
 }
 
 /** Create (no id) or update (id + version; `aborted` when someone saved first). */
@@ -144,6 +229,7 @@ export const saveStudioBoard = api(
       if (title.length < 2 || title.length > 80)
         throw APIError.invalidArgument("give the board a title");
       const content = validContent(req.content);
+      const batches = cleanSummaries(req.batches);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveStudioBoard", key: req.idempotencyKey },
@@ -158,8 +244,7 @@ export const saveStudioBoard = api(
           }
           const orm = await getOrm();
           const now = new Date();
-          let before: BoardContent | null = null;
-          const b = await withTenant(orm, a, async (em) => {
+          const { b, before } = await withTenant(orm, a, async (em) => {
             if (req.drillId) {
               const d = await em.findOne(DrillRow, { id: req.drillId as never, archivedAt: null });
               if (!d) throw APIError.notFound("drill not found");
@@ -187,7 +272,7 @@ export const saveStudioBoard = api(
               if (t && !canEditTeam(a, t))
                 throw APIError.permissionDenied("you can't move a board to that team");
               checkVersion(b, req.version, "board");
-              before = b.content as unknown as BoardContent;
+              const before = b.content as unknown as BoardContent;
               Object.assign(b, {
                 title,
                 sportKey: req.sportKey,
@@ -200,7 +285,7 @@ export const saveStudioBoard = api(
                 updatedAt: now,
               });
               await em.flush();
-              return b;
+              return { b, before };
             }
             if (t && !canEditTeam(a, t))
               throw APIError.permissionDenied("you can't plan for this team");
@@ -225,7 +310,7 @@ export const saveStudioBoard = api(
               d.boardId = b.id;
             }
             await em.flush();
-            return b;
+            return { b, before: null as BoardContent | null };
           });
           await recordAudit(a, a.tenantID, {
             action: "studio_board.saved",
@@ -233,21 +318,64 @@ export const saveStudioBoard = api(
             target: { type: "studio_board", id: b.id, label: b.title },
             changes: [
               { field: "version", after: b.version, class: "public" },
-              // One save is one batch: element ids only, never names or notes.
+              // What the save changed, derived here (not taken from the client): element ids
+              // only, never names or notes.
               ...(before
-                ? [
-                    {
-                      field: "elements",
-                      after: diffContent(before, content as unknown as BoardContent),
-                      class: "public",
-                    },
-                  ]
+                ? [{ field: "elements", after: diffContent(before, content), class: "public" }]
                 : []),
+              { field: "batches", after: batches.length, class: "public" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await auditBatches(a, b, batches);
           if (b.version > 1) await publishRecordChanged(a, "board", b.id, b.version);
           return boardView(a, b, t);
+        },
+      );
+    }),
+);
+
+/**
+ * Live Boards (spec 047): the server persists the document as it merges, so there is no save to
+ * carry the batches. The editor reports them here as they are committed (debounced); each is one
+ * `studio_board.batch_committed` audit event. Editors of the board only.
+ */
+export const recordStudioBoardBatches = api(
+  { expose: true, auth: true, method: "POST", path: "/studio/boards/:id/batches" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    batches: BatchSummaryWire[];
+  }): Promise<{ recorded: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const batches = cleanSummaries(req.batches);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "recordStudioBoardBatches", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const b = await withTenant(orm, a, (em) =>
+            em.findOne(BoardRow, { id: req.id as never, archivedAt: null }).catch(() => null),
+          );
+          const item = b && {
+            teamId: b.teamId ?? null,
+            scopePath: b.scopePath ?? null,
+            ownerUserId: b.ownerUserId,
+          };
+          if (!b || !item || !(b.drillId || canReadItem(a, item)))
+            throw APIError.notFound("board not found");
+          if (b.drillId) {
+            const d = await withTenant(orm, a, (em) =>
+              em.findOne(DrillRow, { id: b.drillId as never, archivedAt: null }),
+            );
+            if (!d || !canEditDrill(a, d))
+              throw APIError.permissionDenied("you can't edit this board");
+          } else if (!canEditItem(a, item))
+            throw APIError.permissionDenied("you can't edit this board");
+          await auditBatches(a, b, batches);
+          return { recorded: batches.length };
         },
       );
     }),

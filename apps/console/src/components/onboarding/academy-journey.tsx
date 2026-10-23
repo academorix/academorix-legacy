@@ -19,7 +19,6 @@ import {
   useSaveSettingsValues,
   useSaveTeam,
   useSetSportEnabled,
-  useSettingsValues,
   useStartConnectOnboarding,
   useTenantTheme,
   useUpsertBranch,
@@ -137,7 +136,6 @@ import { THEME_DEFS } from "@/lib/theme-defs";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import {
-  BRANDING_SETTINGS_KEY,
   useSaveAcademyTheme,
   useSaveAppearanceChoice,
   useSaveUserSettings,
@@ -706,11 +704,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
   const saved = useTenantTheme().data?.theme ?? null;
-  const profile = useSettingsValues(BRANDING_SETTINGS_KEY);
-  const save = useSaveSettingsValues();
   const saveTheme = useSaveAcademyTheme();
-  const storedColour =
-    typeof profile.data?.brandColor === "string" ? profile.data.brandColor : null;
   const base: TenantThemeInput = useMemo(
     () =>
       draft ??
@@ -718,7 +712,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     [draft, saved],
   );
   const color =
-    base.primary ?? str(ctx.answers, "brandColor") ?? storedColour ?? BRAND_SWATCHES[0]!;
+    base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
   const picked = ariaColour(color);
@@ -770,13 +764,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       title={t("console.onb.branding.title")}
       onContinue={async () => {
         const brandColor = (picked?.toString("hex") ?? color).toUpperCase();
-        await save.mutateAsync({
-          key: BRANDING_SETTINGS_KEY,
-          values: { brandColor },
-          idempotencyKey: ctx.writeKey("brand"),
-        });
-        // The academy theme the console, app and emails render (spec 043): the secondary stays
-        // derived from the primary (the palette shows it), radius and font as chosen.
+        // The academy theme is the brand colour's one source (#18): the console, app, bootstrap
+        // and emails all read it. The secondary stays derived from the primary (the palette shows
+        // it), radius and font as chosen.
         await saveTheme(
           (cur) => ({
             primary: brandColor,

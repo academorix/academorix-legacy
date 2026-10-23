@@ -10,6 +10,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
@@ -100,7 +101,7 @@ export const tenantSummaries = api(
             name: t.name,
             slug: t.slug,
             logoUrl: t.logoUrl ?? null,
-            brandColor: t.brandColor,
+            brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
             theme: themeWire(t.theme),
@@ -180,7 +181,7 @@ export const academyProfile = api(
           slug: t.slug,
           name: t.name,
           logoUrl: t.logoUrl ?? null,
-          brandColor: t.brandColor,
+          brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,

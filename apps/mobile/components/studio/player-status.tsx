@@ -1,6 +1,7 @@
 import type { StudioPlayer } from "@academorix/api";
 import { View } from "react-native";
 
+import { eligibilityPills } from "@/components/athlete-profile/labels";
 import { Pill } from "@/components/ui/pill";
 import { useT } from "@/lib/i18n";
 
@@ -21,12 +22,12 @@ export function PlayerStatus({ p }: { p: StudioPlayer }) {
           tone="warning"
         />
       ) : null}
-      {p.eligibility === "ineligible" ? (
-        <Pill label={t("mobile.studio.playerStatus.ineligible")} tone="danger" />
-      ) : null}
-      {p.eligibility === "action_needed" ? (
-        <Pill label={t("mobile.studio.playerStatus.documentsDue")} tone="warning" />
-      ) : null}
+      {/* Eligibility and attention are separate pills (spec 051 D9); an eligible player shows none. */}
+      {p.eligibility && p.eligibility !== "eligible"
+        ? eligibilityPills(p.eligibility).map((e) => (
+            <Pill key={e.labelKey} label={t(e.labelKey)} tone={e.tone} />
+          ))
+        : null}
       {p.rsvp === "confirmed" ? (
         <Pill label={t("mobile.labels.rsvp.confirmed")} tone="success" />
       ) : null}

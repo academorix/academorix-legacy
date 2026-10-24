@@ -91,6 +91,23 @@ export async function docWorld(label: string): Promise<DocWorld> {
 }
 
 let w: DocWorld;
+
+/**
+ * The notices for one record in this tenant. `encore test` delivers Pub/Sub asynchronously, so other
+ * services' subscribers (from setup or earlier tests) announce on the same topic while a test runs;
+ * counting every publish made these tests flaky. Each test still proves exactly one notice per write.
+ */
+function noticesFor(
+  spy: { mock: { calls: ReadonlyArray<readonly [events.RecordChangedV1, ...unknown[]]> } },
+  resource: string,
+  id?: string,
+): events.RecordChangedV1[] {
+  return spy.mock.calls
+    .map((c) => c[0])
+    .filter(
+      (m) => m.tenantId === w.W.tenantId && m.resource === resource && (id === undefined || m.id === id),
+    );
+}
 beforeAll(async () => {
   w = await docWorld("live");
 });
@@ -110,7 +127,7 @@ describe("live publish", () => {
     expect(result.state).toBe("rejected");
     // encore test delivers Pub/Sub asynchronously: the real document-changed reaches `documents-records`
     // and announces by itself. Let it land here so it cannot leak into a later test's spy.
-    await vi.waitFor(() => expect(spy).toHaveBeenCalled(), { timeout: 5000 });
+    await vi.waitFor(() => expect(noticesFor(spy, "document", w.documentId)).toHaveLength(1), { timeout: 5000 });
     spy.mockClear();
     // Simulate the document-changed event that people would publish
     await onDocumentChanged({
@@ -129,8 +146,8 @@ describe("live publish", () => {
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
     });
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document", w.documentId)).toHaveLength(1);
+    const call = noticesFor(spy, "document", w.documentId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -181,8 +198,8 @@ describe("live publish", () => {
       { authData: w.guardian },
     );
     expect(result).toMatchObject({ state: "pending", rejection: null });
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document", w.documentId)).toHaveLength(1);
+    const call = noticesFor(spy, "document", w.documentId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -216,8 +233,8 @@ describe("live publish", () => {
       o,
     );
     expect(t.version).toBe(1);
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document_template", t.id)).toHaveLength(1);
+    const call = noticesFor(spy, "document_template", t.id)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -253,8 +270,8 @@ describe("live publish", () => {
       o,
     );
     expect(sent.sent).toHaveLength(1);
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "signature_request", sent.sent[0]!.id)).toHaveLength(1);
+    const call = noticesFor(spy, "signature_request", sent.sent[0]!.id)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -304,8 +321,8 @@ describe("live publish", () => {
       g,
     );
     expect(signed.status).toBe("signed");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "signature_request", reqId)).toHaveLength(1);
+    const call = noticesFor(spy, "signature_request", reqId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -351,8 +368,8 @@ describe("live publish", () => {
       g,
     );
     expect(declined.status).toBe("declined");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "signature_request", reqId)).toHaveLength(1);
+    const call = noticesFor(spy, "signature_request", reqId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -393,8 +410,8 @@ describe("live publish", () => {
       o,
     );
     expect(cancelled.status).toBe("cancelled");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "signature_request", reqId)).toHaveLength(1);
+    const call = noticesFor(spy, "signature_request", reqId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -430,8 +447,8 @@ describe("live publish", () => {
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
     });
-    expect(spy).toHaveBeenCalledTimes(1);
-    let call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document", newDocId)).toHaveLength(1);
+    let call = noticesFor(spy, "document", newDocId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -458,8 +475,8 @@ describe("live publish", () => {
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
     });
-    expect(spy).toHaveBeenCalledTimes(1);
-    call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document", newDocId)).toHaveLength(1);
+    call = noticesFor(spy, "document", newDocId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -486,8 +503,8 @@ describe("live publish", () => {
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
     });
-    expect(spy).toHaveBeenCalledTimes(1);
-    call = spy.mock.calls[0]![0];
+    expect(noticesFor(spy, "document", newDocId)).toHaveLength(1);
+    call = noticesFor(spy, "document", newDocId)[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.W.tenantId,
@@ -522,7 +539,7 @@ describe("live publish", () => {
       )
       .catch((e) => e);
     expect((result as { code?: string }).code ?? String(result)).toContain("permission_denied");
-    expect(spy).not.toHaveBeenCalled();
+    expect(noticesFor(spy, "document_template")).toEqual([]);
     spy.mockRestore();
   });
 });

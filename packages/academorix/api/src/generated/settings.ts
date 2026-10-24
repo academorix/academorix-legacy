@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "7xbpa7";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1w8qd6f";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -169,6 +169,8 @@ export type SettingKey =
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
   | "privacy.analytics"
+  | "privacy.dataExport.cooldownHours"
+  | "privacy.dataExport.linkHours"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
   | "privateSessions.cancelHoursBefore"
@@ -367,6 +369,8 @@ export interface SettingValues {
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
   "privacy.analytics": "unset" | "granted" | "denied";
+  "privacy.dataExport.cooldownHours": number;
+  "privacy.dataExport.linkHours": number;
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
   "privateSessions.cancelHoursBefore": number;
@@ -6585,6 +6589,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "privacy.dataExport.cooldownHours": {
+    "key": "privacy.dataExport.cooldownHours",
+    "module": "identity",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.dataExport.cooldownHours",
+    "description": "setting.privacy.dataExport.cooldownHours.description",
+    "keywords": [
+      "data export",
+      "privacy",
+      "dsar",
+      "download my data"
+    ],
+    "page": "privacy",
+    "group": "dataExport",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "privacy.dataExport.linkHours": {
+    "key": "privacy.dataExport.linkHours",
+    "module": "identity",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.dataExport.linkHours",
+    "description": "setting.privacy.dataExport.linkHours.description",
+    "keywords": [
+      "data export",
+      "privacy",
+      "link",
+      "expiry"
+    ],
+    "page": "privacy",
+    "group": "dataExport",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 168,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "privacy.leaderboards": {
     "key": "privacy.leaderboards",
     "module": "people",
@@ -8440,6 +8514,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "dataExport",
+        "keys": [
+          "privacy.dataExport.cooldownHours",
+          "privacy.dataExport.linkHours"
+        ]
+      },
+      {
         "id": "minors",
         "keys": [
           "minor.ownLogin.minAge",
@@ -8962,6 +9043,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.pricing.residents.proof.description",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
+  "setting.privacy.dataExport.cooldownHours",
+  "setting.privacy.dataExport.cooldownHours.description",
+  "setting.privacy.dataExport.linkHours",
+  "setting.privacy.dataExport.linkHours.description",
   "setting.privacy.leaderboards",
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",

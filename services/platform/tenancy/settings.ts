@@ -1,6 +1,6 @@
 import { defineSettings } from "@academorix/settings";
 
-import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
+import { sanitiseFromName, sanitiseReplyTo, SHORT_NAME_RULE, shortNameOf } from "./branding-name";
 
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
@@ -72,6 +72,25 @@ export default defineSettings("tenancy", {
     page: "branding",
     group: "email",
     order: 2,
+    surfaces: ["console"],
+  },
+  // V.18: the name on push for members of 2+ academies ("" = the academy name). Always the
+  // academy's own name: it is shown with or without the branding entitlement.
+  "branding.shortName": {
+    type: "string",
+    default: "",
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) => (shortNameOf(String(v)) === String(v).trim() ? null : SHORT_NAME_RULE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.shortName",
+      description: "setting.branding.shortName.description",
+    },
+    keywords: ["short name", "push", "abbreviation", "nickname"],
+    page: "branding",
+    group: "push",
+    order: 0,
     surfaces: ["console"],
   },
   "branding.push.academyName": {

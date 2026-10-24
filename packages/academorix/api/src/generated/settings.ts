@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "hq791z";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1mqo4hq";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -35,6 +35,7 @@ export type SettingKey =
   | "branding.email.replyTo"
   | "branding.fallback"
   | "branding.push.academyName"
+  | "branding.shortName"
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
@@ -222,6 +223,7 @@ export interface SettingValues {
   "branding.email.replyTo": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
+  "branding.shortName": string;
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
@@ -1404,6 +1406,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "push",
     "order": 1,
     "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.shortName": {
+    "key": "branding.shortName",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.shortName",
+    "description": "setting.branding.shortName.description",
+    "keywords": [
+      "short name",
+      "push",
+      "abbreviation",
+      "nickname"
+    ],
+    "page": "branding",
+    "group": "push",
+    "order": 0,
+    "control": "text",
     "customPage": null,
     "options": [],
     "min": null,
@@ -7594,6 +7631,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "push",
         "keys": [
+          "branding.shortName",
           "branding.push.academyName"
         ]
       }
@@ -8176,6 +8214,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.fallback.description",
   "setting.branding.push.academyName",
   "setting.branding.push.academyName.description",
+  "setting.branding.shortName",
+  "setting.branding.shortName.description",
   "setting.coach.rsvpSummary.at",
   "setting.coach.rsvpSummary.at.description",
   "setting.coach.session.defaultMinutes",

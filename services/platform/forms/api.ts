@@ -8,8 +8,16 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { fieldCount, FORM_KEY, nextVersion, prepareDocument } from "./domain";
-import { FormDefinitionRow, type FormDefinitionEntity } from "./entities";
+import {
+  checkAnswers,
+  fieldCount,
+  FORM_KEY,
+  FORM_SUBMIT_TARGETS,
+  nextVersion,
+  prepareDocument,
+  type FormSubmitTarget,
+} from "./domain";
+import { FormAssignmentRow, FormDefinitionRow, type FormDefinitionEntity } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -19,7 +27,12 @@ import { getOrm } from "./orm";
  *   GET  /forms/:key/draft         the open draft (view)
  *   PUT  /forms/:key/draft         save the draft; it takes the next version (edit, Idempotency-Key)
  *   PUT  /forms/:key/publish       publish the open draft (edit, Idempotency-Key)
+ *   DELETE /forms/:key/draft       discard the open draft (edit, Idempotency-Key)
+ *   PUT  /forms/targets/:target    which published form a target uses, or none (edit, Idempotency-Key)
  *   GET  /forms/:key               a published version for the renderer — any member; never a draft
+ *
+ * Internal (the target's owner, e.g. people for registrations): `formForTarget` (the assigned
+ * form's latest published version) and `checkSubmission` (validate answers against a version).
  *
  * view = `settings.tenant.view`, edit = `settings.tenant.edit`, both at the academy root. Any
  * miss, including another academy's form, is not_found.
@@ -86,6 +99,12 @@ export interface FormSummaryWire {
   draftUpdatedAt: string | null;
 }
 
+export interface FormAssignmentWire {
+  /** people.registration | enrollment.application */
+  target: string;
+  formKey: string;
+}
+
 const rootPathOf = (paths: readonly string[]): string | null =>
   [...new Set(paths.map((p) => p.split(".")[0]!).filter(Boolean))].sort()[0] ?? null;
 
@@ -131,10 +150,12 @@ function invalid(issues: { path: string; message: string }[]): never {
 
 export const listForms = api(
   { expose: true, auth: true, method: "GET", path: "/forms" },
-  async (): Promise<{ items: FormSummaryWire[] }> =>
+  async (): Promise<{ items: FormSummaryWire[]; assignments: FormAssignmentWire[] }> =>
     guard(async () => {
       const a = authorize(false);
       return withTenant(await getOrm(), a, async (em) => {
+        const assignments = (await em.find(FormAssignmentRow, {}, { orderBy: { target: "asc" } }))
+          .map((r) => ({ target: r.target, formKey: r.formKey }));
         const rows = await em.find(
           FormDefinitionRow,
           {},
@@ -157,6 +178,7 @@ export const listForms = api(
               draftUpdatedAt: draft?.updatedAt.toISOString() ?? null,
             };
           }),
+          assignments,
         };
       });
     }),
@@ -316,6 +338,180 @@ export const getPublishedForm = api(
         );
         if (!r) throw APIError.notFound("form not found");
         return versionWire(r);
+      });
+    }),
+);
+
+// --- discard --------------------------------------------------------------------------------------
+
+/** Throw the open draft away; the published versions (and their submissions) stay untouched. */
+export const discardDraft = api(
+  { expose: true, auth: true, method: "DELETE", path: "/forms/:key/draft" },
+  async (req: PublishRequest): Promise<{ key: string; version: number }> =>
+    guard(async () => {
+      const a = authorize(true);
+      checkKey(req.key);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `discardDraft:${req.key}`, key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const draft = await draftOf(em, req.key);
+            const gone = { id: draft.id as string, key: draft.formKey, version: draft.version };
+            em.remove(draft);
+            await em.flush();
+            return gone;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "form_definition.draft_discarded",
+            scopePath: rootPathOf(a.grantedPaths)!,
+            target: { type: "form_definition", id: out.id },
+            changes: [
+              { field: "key", before: out.key, class: "public" },
+              { field: "version", before: out.version, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { key: out.key, version: out.version };
+        },
+      );
+    }),
+);
+
+// --- assignments ----------------------------------------------------------------------------------
+
+function checkTarget(target: string): asserts target is FormSubmitTarget {
+  if (!(FORM_SUBMIT_TARGETS as readonly string[]).includes(target))
+    throw APIError.invalidArgument("not a form target");
+}
+
+interface AssignRequest {
+  target: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** A form with a published version whose submit target is `target`; null = no form. */
+  formKey: string | null;
+}
+
+/** Choose which published form a target (registration, enrolment) asks, or none. */
+export const assignForm = api(
+  { expose: true, auth: true, method: "PUT", path: "/forms/targets/:target" },
+  async (req: AssignRequest): Promise<{ target: string; formKey: string | null }> =>
+    guard(async () => {
+      const a = authorize(true);
+      checkTarget(req.target);
+      if (req.formKey !== null) checkKey(req.formKey);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `assign:${req.target}`, key: req.idempotencyKey },
+        async () => {
+          const before = await withTenant(await getOrm(), a, async (em) => {
+            const cur = await em.findOne(FormAssignmentRow, { target: req.target });
+            const was = cur?.formKey ?? null;
+            if (req.formKey === null) {
+              if (cur) {
+                em.remove(cur);
+                await em.flush();
+              }
+              return was;
+            }
+            const published = await em.findOne(
+              FormDefinitionRow,
+              { formKey: req.formKey, status: "published" },
+              { orderBy: { version: "desc" } },
+            );
+            if (!published) throw APIError.notFound("form not found");
+            if (published.submitTarget !== req.target)
+              throw APIError.invalidArgument("This form's answers go somewhere else.");
+            const now = new Date();
+            if (cur) {
+              cur.formKey = req.formKey;
+              cur.updatedBy = a.userID as never;
+              cur.updatedAt = now;
+            } else
+              em.create(FormAssignmentRow, {
+                tenantId: a.tenantID as never,
+                target: req.target,
+                formKey: req.formKey,
+                updatedBy: a.userID as never,
+                updatedAt: now,
+              });
+            await em.flush();
+            return was;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "form_definition.assigned",
+            scopePath: rootPathOf(a.grantedPaths)!,
+            target: { type: "form_definition", id: req.target },
+            changes: [{ field: "formKey", before, after: req.formKey, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { target: req.target, formKey: req.formKey };
+        },
+      );
+    }),
+);
+
+// --- internal: the target's owner -----------------------------------------------------------------
+
+/**
+ * The published form a target asks right now (its latest version), or null. Internal: the
+ * target's owner passes the tenant it already resolved (a public registration link has no
+ * session); nothing here is reachable from outside.
+ */
+export const formForTarget = api(
+  { expose: false, method: "POST", path: "/internal/forms/for-target" },
+  async (req: { tenantId: string; target: string }): Promise<{ form: FormVersionWire | null }> =>
+    guard(async () => {
+      checkTarget(req.target);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const as = await em.findOne(FormAssignmentRow, { target: req.target });
+        if (!as) return { form: null };
+        const r = await em.findOne(
+          FormDefinitionRow,
+          { formKey: as.formKey, status: "published" },
+          { orderBy: { version: "desc" } },
+        );
+        return { form: r ? versionWire(r) : null };
+      });
+    }),
+);
+
+interface CheckSubmissionRequest {
+  tenantId: string;
+  target: string;
+  key: string;
+  version: number;
+  /** The renderer's values; validated against that version, hidden fields dropped. */
+  answers: Record<string, unknown>;
+}
+
+/**
+ * Validate answers against a published version of the form assigned to `target` (any published
+ * version of it, so a family who opened v1 before v2 went out can still send). Answers the
+ * cleaned values to store with the key and version; invalid_argument with field details when not.
+ */
+export const checkSubmission = api(
+  { expose: false, method: "POST", path: "/internal/forms/check-submission" },
+  async (req: CheckSubmissionRequest): Promise<{ answers: Record<string, unknown> }> =>
+    guard(async () => {
+      checkTarget(req.target);
+      checkKey(req.key);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const as = await em.findOne(FormAssignmentRow, { target: req.target });
+        if (!as || as.formKey !== req.key)
+          throw APIError.failedPrecondition("The academy changed its questions. Reload and try again.");
+        const r = await em.findOne(FormDefinitionRow, {
+          formKey: req.key,
+          version: req.version,
+          status: "published",
+        });
+        if (!r) throw APIError.failedPrecondition("The academy changed its questions. Reload and try again.");
+        const out = checkAnswers(r.document, req.answers);
+        if (!out.ok)
+          throw APIError.invalidArgument(out.errors[0]!.message).withDetails({
+            fields: out.errors,
+          });
+        return { answers: out.answers };
       });
     }),
 );

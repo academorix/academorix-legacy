@@ -35,3 +35,6 @@ export const usePublishedForm = (key: string | undefined, version?: number) =>
 
 export const useSaveFormDraft = () => usePageWrite("saveFormDraft", ["forms"]);
 export const usePublishForm = () => usePageWrite("publishForm", ["forms"]);
+export const useDiscardFormDraft = () => usePageWrite("discardFormDraft", ["forms"]);
+/** Registration's form changes what the registration options carry: refresh those too. */
+export const useAssignForm = () => usePageWrite("assignForm", ["forms", "enrollment"]);

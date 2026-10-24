@@ -26,6 +26,7 @@ import type {
   OfferStatus,
   Registration,
   RegistrationDecision,
+  RegistrationFormAnswers,
   RegistrationId,
   RegistrationRequestDraft,
   SourceStat,
@@ -37,6 +38,8 @@ import type {
   WaitlistEntryId,
   WaitlistPriority,
 } from "@academorix/domain";
+
+import type { FormDocument } from "./forms";
 
 interface Idempotent {
   idempotencyKey: string;
@@ -138,6 +141,8 @@ export interface RegistrationView extends Registration {
   /** The waitlist position while waitlisted. */
   waitlistPosition: number | null;
   can: { review: boolean; withdraw: boolean };
+  /** The academy's own questions answered (row 12.37); read with that version's labels. */
+  form: RegistrationFormAnswers | null;
 }
 
 export interface RegistrationDetail {
@@ -170,6 +175,8 @@ export interface RegistrationOptions {
       full: boolean;
     }[];
   }[];
+  /** The academy's own registration questions (row 12.37); null = none. Send answers as `form`. */
+  form: { key: string; version: number; document: FormDocument } | null;
 }
 
 // --- waitlist + offers ----------------------------------------------------------------------------

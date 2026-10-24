@@ -1,4 +1,4 @@
-import { storedFormSchema, type StoredForm } from "@academorix/forms/stored";
+import { formFromStored, storedFormSchema, type StoredForm } from "@academorix/forms/stored";
 
 /*
  * Pure rules of the forms service (row 12.37, ADR 0027): which submission targets exist, and how
@@ -43,3 +43,21 @@ export const nextVersion = (publishedVersions: readonly number[]): number =>
 /** Field count of a document, for the audit record (never the content). */
 export const fieldCount = (doc: StoredForm): number =>
   doc.sections.reduce((n, s) => n + s.fields.length, 0);
+
+export type CheckAnswersResult =
+  | { ok: true; answers: Record<string, unknown> }
+  | { ok: false; errors: { field: string; message: string }[] };
+
+/**
+ * A submission checked against the version it was made with: the same rules the renderers run
+ * (required, length / range, options, visibility), hidden fields dropped from the output.
+ */
+export function checkAnswers(doc: StoredForm, answers: unknown): CheckAnswersResult {
+  const values = answers && typeof answers === "object" && !Array.isArray(answers) ? answers : {};
+  const r = formFromStored(doc, { locales: ["en"] }).schema.safeParse(values);
+  if (r.success) return { ok: true, answers: r.data as Record<string, unknown> };
+  return {
+    ok: false,
+    errors: r.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })),
+  };
+}

@@ -463,6 +463,10 @@ export const RegistrationRow = defineEntity({
     message: p.text().nullable(),
     /** Row 15.25: a referral code, canonical, only for a family new to the academy. */
     referralCode: p.text().nullable(),
+    /** Row 12.37: the academy's own questions — the form key + version answered, and the answers. */
+    formKey: p.text().nullable(),
+    formVersion: p.integer().nullable(),
+    formAnswers: p.json<Record<string, unknown>>().nullable(),
     leadId: publicIdRef("lead").nullable(),
     decidedAt: p.datetime().columnType("timestamptz").nullable(),
     decidedByUserId: publicIdRef("user").nullable(),

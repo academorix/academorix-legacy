@@ -12,6 +12,12 @@ describe("forms migrations", () => {
       has_policy: true,
       has_tenant_id: true,
     });
+    expect(s.get("form_assignments")).toMatchObject({
+      enabled: true,
+      forced: true,
+      has_policy: true,
+      has_tenant_id: true,
+    });
     expect([...s.values()].filter((t) => !t.enabled)).toEqual([]);
   });
 

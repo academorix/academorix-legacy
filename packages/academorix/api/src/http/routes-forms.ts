@@ -1,4 +1,4 @@
-import type { FormSummary, FormVersion } from "../forms";
+import type { FormAssignment, FormSubmitTarget, FormSummary, FormVersion } from "../forms";
 import type { HttpRoutes } from "./routes";
 
 /* Academy-authored forms (services/platform/forms, row 12.37) — spread into `HTTP_ROUTES`. */
@@ -10,7 +10,8 @@ export const FORMS_ROUTES: HttpRoutes = {
   forms: {
     service: "forms",
     endpoint: "GET /forms",
-    impl: (c) => async () => (await c.enc.forms.listForms()) as { items: FormSummary[] },
+    impl: (c) => async () =>
+      (await c.enc.forms.listForms()) as { items: FormSummary[]; assignments: FormAssignment[] },
   },
   formDraft: {
     service: "forms",
@@ -30,6 +31,20 @@ export const FORMS_ROUTES: HttpRoutes = {
     endpoint: "PUT /forms/:key/publish",
     impl: (c) => (i) =>
       version(c.enc.forms.publishForm(i.key, { idempotencyKey: i.idempotencyKey })),
+  },
+  discardFormDraft: {
+    service: "forms",
+    endpoint: "DELETE /forms/:key/draft",
+    impl: (c) => (i) => c.enc.forms.discardDraft(i.key, { idempotencyKey: i.idempotencyKey }),
+  },
+  assignForm: {
+    service: "forms",
+    endpoint: "PUT /forms/targets/:target",
+    impl: (c) => async (i) =>
+      (await c.enc.forms.assignForm(i.target, {
+        idempotencyKey: i.idempotencyKey,
+        formKey: i.formKey,
+      })) as { target: FormSubmitTarget; formKey: string | null },
   },
   publishedForm: {
     service: "forms",

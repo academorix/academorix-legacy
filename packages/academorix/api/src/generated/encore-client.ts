@@ -3875,6 +3875,12 @@ export namespace people {
         }
     }
 
+    export interface RegistrationAnswersWire {
+        key: string
+        version: number
+        answers: { [key: string]: any }
+    }
+
     export interface RegistrationDetailWire {
         registration: RegistrationViewWire
         placements: PlacementOptionWire[]
@@ -3887,6 +3893,15 @@ export namespace people {
             id: string
             name: string
         } | null
+    }
+
+    /**
+     * A published form version (services/platform/forms StoredForm document; typed by the client).
+     */
+    export interface RegistrationFormWire {
+        key: string
+        version: number
+        document: any
     }
 
     export interface RegistrationOptionsWire {
@@ -3907,6 +3922,10 @@ export namespace people {
                 full: boolean
             }[]
         }[]
+        /**
+         * The academy's own registration questions (row 12.37); null = none. Answer them as `form`.
+         */
+        form: RegistrationFormWire | null
     }
 
     export interface RegistrationViewWire {
@@ -3953,6 +3972,10 @@ export namespace people {
             review: boolean
             withdraw: boolean
         }
+        /**
+         * The academy's own questions (row 12.37): the form version answered and the answers.
+         */
+        form: RegistrationAnswersWire | null
     }
 
     export interface RejectDocumentRequest {
@@ -5893,6 +5916,15 @@ export namespace people {
      * Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error.
      */
     referralCode?: string | null
+
+    /**
+     * Row 12.37: answers to the academy's own questions (`form` in the options), when it has some.
+     */
+    form?: {
+        key: string
+        version: number
+        answers: { [key: string]: any }
+    } | null
 }): Promise<{
     id: string
 }> {
@@ -5906,6 +5938,7 @@ export namespace people {
                 acceptTerms:      params.acceptTerms,
                 athleteId:        params.athleteId,
                 child:            params.child,
+                form:             params.form,
                 guardian:         params.guardian,
                 marketingConsent: params.marketingConsent,
                 message:          params.message,
@@ -5936,6 +5969,7 @@ export namespace people {
                 acceptTerms:      params.acceptTerms,
                 athleteId:        params.athleteId,
                 child:            params.child,
+                form:             params.form,
                 guardian:         params.guardian,
                 marketingConsent: params.marketingConsent,
                 message:          params.message,
@@ -23692,6 +23726,23 @@ export namespace files {
  * published version. Submissions are stored by the target's owner (people, enrolment), never here.
  */
 export namespace forms {
+    export interface AssignRequest {
+        idempotencyKey: string
+        /**
+         * A form with a published version whose submit target is `target`; null = no form.
+         */
+        formKey: string | null
+    }
+
+    export interface FormAssignmentWire {
+        /**
+         * people.registration | enrollment.application
+         */
+        target: string
+
+        formKey: string
+    }
+
     /**
      * The `@academorix/forms` StoredForm document on the wire.
      */
@@ -23789,6 +23840,10 @@ export namespace forms {
         idempotencyKey: string
     }
 
+    export interface PublishRequest {
+        idempotencyKey: string
+    }
+
     export interface SaveDraftRequest {
         idempotencyKey: string
         /**
@@ -23802,11 +23857,58 @@ export namespace forms {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.assignForm = this.assignForm.bind(this)
+            this.discardDraft = this.discardDraft.bind(this)
             this.getDraft = this.getDraft.bind(this)
             this.getPublishedForm = this.getPublishedForm.bind(this)
             this.listForms = this.listForms.bind(this)
             this.publishForm = this.publishForm.bind(this)
             this.saveDraft = this.saveDraft.bind(this)
+        }
+
+        /**
+         * Choose which published form a target (registration, enrolment) asks, or none.
+         */
+        public async assignForm(target: string, params: AssignRequest): Promise<{
+    target: string
+    formKey: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                formKey: params.formKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/targets/${encodeURIComponent(target)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    target: string
+    formKey: string | null
+}
+        }
+
+        /**
+         * Throw the open draft away; the published versions (and their submissions) stay untouched.
+         */
+        public async discardDraft(key: string, params: PublishRequest): Promise<{
+    key: string
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
+            return await resp.json() as {
+    key: string
+    version: number
+}
         }
 
         public async getDraft(key: string): Promise<FormVersionWire> {
@@ -23831,11 +23933,13 @@ export namespace forms {
 
         public async listForms(): Promise<{
     items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/forms`)
             return await resp.json() as {
     items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
 }
         }
 
@@ -33754,6 +33858,15 @@ export namespace crm {
          * Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error.
          */
         referralCode?: string | null
+
+        /**
+         * Row 12.37: answers to the academy's own questions (`form` in the options), when it has some.
+         */
+        form?: {
+            key: string
+            version: number
+            answers: { [key: string]: any }
+        } | null
     }
 
     export interface UpdateLeadRequest {

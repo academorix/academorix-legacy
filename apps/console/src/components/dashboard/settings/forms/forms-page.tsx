@@ -8,6 +8,8 @@ import {
   type FormSubmitTarget,
 } from "@academorix/api";
 import {
+  useAssignForm,
+  useDiscardFormDraft,
   useFormDraft,
   useForms,
   usePublishedForm,
@@ -80,6 +82,10 @@ type Translate = ReturnType<typeof useI18n>["t"];
 const targetOptions = (t: Translate) =>
   FORM_SUBMIT_TARGETS.map((id) => ({ id, label: t(`console.settings.forms.target.${id}`) }));
 
+/** Targets whose flow asks an assigned form today (the family's registration / enrolment request). */
+const ASSIGNABLE: readonly FormSubmitTarget[] = ["people.registration"];
+const NO_FORM = "__none";
+
 export function FormsSettingsPage() {
   const { t, locale, formatLocale } = useI18n();
   const forms = useForms();
@@ -135,6 +141,28 @@ export function FormsSettingsPage() {
           )}
         </SettingsCard>
       )}
+      {forms.data ? (
+        <SettingsCard
+          helper={t("console.settings.forms.useHelper")}
+          title={t("console.settings.forms.use")}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {ASSIGNABLE.map((target) => (
+              <AssignField
+                key={target}
+                assigned={
+                  forms.data.assignments.find((a) => a.target === target)?.formKey ?? null
+                }
+                choices={forms.data.items
+                  .filter((f) => f.submitTarget === target && f.publishedVersion !== null)
+                  .map((f) => ({ id: f.key, label: localize(f.title, locales) ?? f.key }))}
+                t={t}
+                target={target}
+              />
+            ))}
+          </div>
+        </SettingsCard>
+      ) : null}
       <OverlaySheet
         ariaLabel={t("console.settings.forms.new")}
         isOpen={creating}
@@ -153,6 +181,44 @@ export function FormsSettingsPage() {
         ) : null}
       </OverlaySheet>
     </SettingsPage>
+  );
+}
+
+/** Which published form a flow asks; "Standard questions only" removes the assignment. */
+function AssignField({
+  target,
+  assigned,
+  choices,
+  t,
+}: {
+  target: FormSubmitTarget;
+  assigned: string | null;
+  choices: { id: string; label: string }[];
+  t: Translate;
+}) {
+  const assign = useAssignForm();
+  return (
+    <Bound
+      field={{
+        name: `use-${target}`,
+        label: t(`console.settings.forms.target.${target}`),
+        description: choices.length ? undefined : t("console.settings.forms.useNoneYet"),
+        kind: "select",
+        options: [{ id: NO_FORM, label: t("console.settings.forms.useStandard") }, ...choices],
+      }}
+      value={assigned ?? NO_FORM}
+      onChange={(v) => {
+        const formKey = !v || v === NO_FORM ? null : String(v);
+        if (formKey === assigned) return;
+        assign.mutate(
+          { target, formKey },
+          {
+            onSuccess: () => notify.success(t("console.settings.forms.useSaved")),
+            onError: (e) => notify.apiError(e),
+          },
+        );
+      }}
+    />
   );
 }
 
@@ -271,9 +337,12 @@ export function FormEditorPage() {
   const published = usePublishedForm(key);
   const save = useSaveFormDraft();
   const publish = usePublishForm();
+  const discard = useDiscardFormDraft();
+  const navigate = useNavigate();
   const [doc, setDoc] = useState<FormDocument | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [newKind, setNewKind] = useState<FormFieldKind>("text");
 
@@ -326,6 +395,16 @@ export function FormEditorPage() {
     <SettingsPage
       actions={
         <div className="flex flex-wrap gap-2">
+          {draft.data ? (
+            <Button
+              isPending={discard.isPending}
+              size="sm"
+              variant="tertiary"
+              onPress={() => setDiscarding(true)}
+            >
+              {t("console.settings.forms.discard")}
+            </Button>
+          ) : null}
           <Button
             isDisabled={!doc || !dirty}
             isPending={save.isPending}
@@ -525,6 +604,29 @@ export function FormEditorPage() {
           }
         }}
         onOpenChange={setConfirming}
+      />
+      <ConfirmDialog
+        isOpen={discarding}
+        spec={{
+          title: t("console.settings.forms.discardTitle"),
+          body: published.data
+            ? t("console.settings.forms.discardBody", { version: published.data.version })
+            : t("console.settings.forms.discardBodyNew"),
+          confirmLabel: t("console.settings.forms.discard"),
+        }}
+        onConfirm={async () => {
+          try {
+            await discard.mutateAsync({ key });
+            notify.success(t("console.settings.forms.discarded"));
+            setDirty(false);
+            setDoc(null);
+            // Never published: nothing is left to edit.
+            if (!published.data) void navigate("/settings/forms");
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={setDiscarding}
       />
     </SettingsPage>
   );

@@ -592,6 +592,10 @@ export async function registrationViews(
         review: open && can(a, "registrations.review", r.scopePath),
         withdraw: open && r.guardian.userId === a.userID,
       },
+      form:
+        r.formKey && r.formVersion
+          ? { key: r.formKey, version: r.formVersion, answers: r.formAnswers ?? {} }
+          : null,
     };
   });
 }

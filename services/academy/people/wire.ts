@@ -542,6 +542,21 @@ export interface RegistrationViewWire {
   resultTeamName: string | null;
   waitlistPosition: number | null;
   can: { review: boolean; withdraw: boolean };
+  /** The academy's own questions (row 12.37): the form version answered and the answers. */
+  form: RegistrationAnswersWire | null;
+}
+
+export interface RegistrationAnswersWire {
+  key: string;
+  version: number;
+  answers: Record<string, unknown>;
+}
+
+/** A published form version (services/platform/forms StoredForm document; typed by the client). */
+export interface RegistrationFormWire {
+  key: string;
+  version: number;
+  document: unknown;
 }
 
 export interface LeadDetailWire {
@@ -593,6 +608,8 @@ export interface RegistrationOptionsWire {
     window: { id: string; name: string; closesAt: string } | null;
     teams: { id: string; name: string; ageGroup: string; branchName: string; full: boolean }[];
   }[];
+  /** The academy's own registration questions (row 12.37); null = none. Answer them as `form`. */
+  form: RegistrationFormWire | null;
 }
 
 export interface OfferCountdownWire {

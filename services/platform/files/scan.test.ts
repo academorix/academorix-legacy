@@ -190,6 +190,24 @@ describe("virus scan", () => {
     expect(await statusOf(f.id)).toBe("infected");
   });
 
+  it("a delivery that loses the race to a concurrent verdict settles it instead of failing", async () => {
+    const f = await inFlight(EICAR);
+    // The other delivery committed `infected` and removed the object before this scan read it.
+    const racing: ScanProvider = {
+      name: "local",
+      scan: async (key) => {
+        await withTenant(await getOrm(), w.guardian, async (em) => {
+          (await em.findOneOrFail(FileRow, { id: f.id as never })).status = "infected";
+        });
+        await careFiles.remove(key);
+        throw new Error("object not found");
+      },
+    };
+    await onFileUploaded(uploadedMsg(f.id, f.sizeBytes), racing);
+    expect(await statusOf(f.id)).toBe("infected");
+    expect(await queueRow(f.id)).toBeNull();
+  });
+
   it("GuardDuty: the upload is copied to scan-staging and stays scanning until the tag lands", async () => {
     const g = fakeStaging();
     const f = await inFlight();

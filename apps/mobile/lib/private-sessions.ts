@@ -45,16 +45,38 @@ export function toggleDay(
   return next.sort((a, b) => a.weekday - b.weekday || a.from.localeCompare(b.from));
 }
 
-/**
- * Change the start or end of a day's first window. shortcut: the first run edits one window per
- * day; a day with more keeps the others as they are (the console edits them all).
- */
-export function setDayTime(
+/** Change the start or end of the window at `index` (the list keeps its order while typing). */
+export function setWindowTime(
   windows: readonly WeeklyWindow[],
-  weekday: number,
+  index: number,
   field: "from" | "to",
   value: string,
 ): WeeklyWindow[] {
-  const i = windows.findIndex((w) => w.weekday === weekday);
-  return windows.map((w, j) => (j === i ? { ...w, [field]: value } : w));
+  return windows.map((w, j) => (j === index ? { ...w, [field]: value } : w));
+}
+
+const toMinutes = (hhmm: string) => {
+  const [h = NaN, m = NaN] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+const toClock = (min: number) =>
+  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/**
+ * Add another window to a weekday: an hour from the end of its latest one (the default window
+ * for a day with none, or when the day's last window ends too late or isn't a valid time).
+ */
+export function addWindow(windows: readonly WeeklyWindow[], weekday: number): WeeklyWindow[] {
+  const ends = windows.filter((w) => w.weekday === weekday).map((w) => toMinutes(w.to));
+  const last = ends.length ? Math.max(...ends) : NaN;
+  const next =
+    Number.isFinite(last) && last + 60 <= 24 * 60 - 1
+      ? { weekday, from: toClock(last), to: toClock(last + 60) }
+      : { weekday, ...DEFAULT_WINDOW };
+  return [...windows, next].sort((a, b) => a.weekday - b.weekday || a.from.localeCompare(b.from));
+}
+
+/** Remove the window at `index`. */
+export function removeWindow(windows: readonly WeeklyWindow[], index: number): WeeklyWindow[] {
+  return windows.filter((_, j) => j !== index);
 }

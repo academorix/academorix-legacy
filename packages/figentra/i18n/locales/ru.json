@@ -17509,5 +17509,10 @@
   "console.finance.audit.kpi.events7d": "События за 7 дней",
   "console.finance.audit.kpi.security7d": "События безопасности за 7 дней",
   "console.finance.audit.kpi.reads7d": "Чтения конфиденциальных данных за 7 дней",
-  "console.finance.audit.kpi.actors7d": "{count, plural, one {# активный человек} few {# активных человека} many {# активных человек} other {# активного человека}}"
+  "console.finance.audit.kpi.actors7d": "{count, plural, one {# активный человек} few {# активных человека} many {# активных человек} other {# активного человека}}",
+  "mobile.arrival.roster.availability.titleFor": "Доступность на неделе · {name}",
+  "mobile.arrival.roster.availability.add": "Добавить время",
+  "mobile.arrival.roster.availability.addA11y": "Добавить ещё время в {day}",
+  "mobile.arrival.roster.availability.remove": "Удалить",
+  "mobile.arrival.roster.availability.removeA11y": "Удалить {day} с {from} до {to}"
 }

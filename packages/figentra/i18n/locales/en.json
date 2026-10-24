@@ -17509,5 +17509,10 @@
   "console.finance.audit.kpi.events7d": "Events, last 7 days",
   "console.finance.audit.kpi.security7d": "Security events, 7 days",
   "console.finance.audit.kpi.reads7d": "Sensitive reads, 7 days",
-  "console.finance.audit.kpi.actors7d": "{count, plural, one {# person active} other {# people active}}"
+  "console.finance.audit.kpi.actors7d": "{count, plural, one {# person active} other {# people active}}",
+  "mobile.arrival.roster.availability.titleFor": "Weekly availability · {name}",
+  "mobile.arrival.roster.availability.add": "Add a time",
+  "mobile.arrival.roster.availability.addA11y": "Add another time on {day}",
+  "mobile.arrival.roster.availability.remove": "Remove",
+  "mobile.arrival.roster.availability.removeA11y": "Remove {day} {from} to {to}"
 }

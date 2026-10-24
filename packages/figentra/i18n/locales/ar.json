@@ -17509,5 +17509,10 @@
   "console.finance.audit.kpi.events7d": "الأحداث، آخر 7 أيام",
   "console.finance.audit.kpi.security7d": "أحداث الأمان، 7 أيام",
   "console.finance.audit.kpi.reads7d": "قراءات حساسة، 7 أيام",
-  "console.finance.audit.kpi.actors7d": "{count, plural, zero {لا أحد نشط} one {شخص واحد نشط} two {شخصان نشطان} few {# أشخاص نشطون} many {# شخصًا نشطًا} other {# شخص نشط}}"
+  "console.finance.audit.kpi.actors7d": "{count, plural, zero {لا أحد نشط} one {شخص واحد نشط} two {شخصان نشطان} few {# أشخاص نشطون} many {# شخصًا نشطًا} other {# شخص نشط}}",
+  "mobile.arrival.roster.availability.titleFor": "التوفّر الأسبوعي · {name}",
+  "mobile.arrival.roster.availability.add": "إضافة وقت",
+  "mobile.arrival.roster.availability.addA11y": "إضافة وقت آخر يوم {day}",
+  "mobile.arrival.roster.availability.remove": "إزالة",
+  "mobile.arrival.roster.availability.removeA11y": "إزالة {day} من {from} إلى {to}"
 }

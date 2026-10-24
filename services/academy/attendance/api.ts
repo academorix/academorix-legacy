@@ -242,7 +242,7 @@ function checkOpen(s: Session) {
 }
 
 /** `attendance.closeAfterHours` after the start the register closes for coaches; managers may still correct it. */
-async function checkNotClosed(a: AuthData, s: Session) {
+async function checkNotClosed(a: AuthData & { tenantID: string }, s: Session) {
   if (can(a, "events.manage", s.scopePath)) return;
   const hours = await closeAfterHours(a.tenantID);
   if (Date.now() > Date.parse(s.event.startsAt) + hours * 3_600_000)

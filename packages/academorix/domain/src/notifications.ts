@@ -165,6 +165,8 @@ export interface NotificationPayloads {
       theirs: number;
       outcome: string;
     };
+    /** Coach: one of their sessions starts soon (their `coach.session.reminderMinutes`). */
+    coach_session_reminder: { eventId: string; startsAt: Iso; title: string; venue?: string };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -177,6 +179,15 @@ export interface NotificationPayloads {
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
+    /** Coach: who is coming to their session (their `coach.rsvpSummary.at` before it). */
+    rsvp_summary: {
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      going: number;
+      notGoing: number;
+      noAnswer: number;
+    };
   };
   attendance: {
     marked_absent: { eventId: string; title: string };
@@ -866,6 +877,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/competition/fixtures/${s(d.fixtureId)}`,
   }),
   "rsvp.rsvp_reminder": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "rsvp.rsvp_summary": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "schedule.coach_session_reminder": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),

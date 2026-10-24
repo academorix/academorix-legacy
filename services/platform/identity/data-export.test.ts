@@ -1,0 +1,105 @@
+import { fromPublicId } from "@academorix/db";
+import { describe, expect, it } from "vitest";
+import { identity, tenancy } from "~encore/clients";
+
+import { authAs, idem, testSlug } from "../../lib/testing";
+import {
+  accountExports,
+  nextAllowed,
+  onDataExportRequested,
+  purgeExpiredExports,
+} from "./data-export";
+import { db } from "./db";
+
+/*
+ * Spec 057 V.30: `POST /identity/me/data-export` — one request per cooldown, the job builds the
+ * file (account, academies, settings, people's records), stores it privately and marks the
+ * request sent with the link's expiry; the daily purge deletes the file once the link expired.
+ */
+
+async function member() {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: "Export group",
+    slug: testSlug("dex"),
+    name: "Export academy",
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  const u = await identity.createUser({
+    email: `${testSlug("dex")}@example.test`,
+    name: "Export Test",
+    password: null,
+    givenName: "Export",
+    familyName: "Test",
+  });
+  await identity.addMembership({ userId: u.userId, tenantId: t.tenantId, personas: ["family"] });
+  return { userId: u.userId, auth: authAs({ tenantID: t.tenantId, userID: u.userId }) };
+}
+
+describe("nextAllowed", () => {
+  const now = new Date("2026-10-24T12:00:00Z");
+  it("is now when never asked or the cooldown passed", () => {
+    expect(nextAllowed(null, 24, now)).toBeNull();
+    expect(nextAllowed(new Date("2026-10-23T11:00:00Z"), 24, now)).toBeNull();
+  });
+  it("is the end of the cooldown inside it", () => {
+    expect(nextAllowed(new Date("2026-10-24T10:00:00Z"), 24, now)?.toISOString()).toBe(
+      "2026-10-25T10:00:00.000Z",
+    );
+  });
+});
+
+describe("POST /identity/me/data-export", () => {
+  it("queues one request per cooldown and refuses a second", async () => {
+    const m = await member();
+    const first = await identity.requestDataExport(
+      { idempotencyKey: idem() },
+      { authData: m.auth },
+    );
+    expect(first.last?.status).toBe("queued");
+    expect(first.nextAllowedAt).not.toBeNull();
+    await expect(
+      identity.requestDataExport({ idempotencyKey: idem() }, { authData: m.auth }),
+    ).rejects.toMatchObject({ code: "resource_exhausted" });
+    const status = await identity.dataExportStatus({ authData: m.auth });
+    expect(status.last?.requestedAt).toBe(first.last?.requestedAt);
+  });
+
+  it("the job stores the file, marks it sent, and the purge deletes it after expiry", async () => {
+    const m = await member();
+    await identity.requestDataExport({ idempotencyKey: idem() }, { authData: m.auth });
+    const row = await db.queryRow<{ id: string }>`
+      SELECT id FROM account_data_exports WHERE user_id = ${fromPublicId("user", m.userId)}::uuid`;
+    const msg = {
+      version: 1 as const,
+      exportId: row!.id,
+      userId: m.userId,
+      linkHours: 1,
+      requestedAt: new Date().toISOString(),
+    };
+    await onDataExportRequested(msg);
+    await onDataExportRequested(msg); // a redelivery does nothing
+    const sent = await identity.dataExportStatus({ authData: m.auth });
+    expect(sent.last).toMatchObject({ status: "sent" });
+    expect(sent.last?.expiresAt).not.toBeNull();
+    const stored = await db.queryRow<{ object_key: string }>`
+      SELECT object_key FROM account_data_exports WHERE id = ${row!.id}::uuid`;
+    const doc = JSON.parse((await accountExports.download(stored!.object_key)).toString("utf8"));
+    expect(doc).toMatchObject({
+      format: "academorix.account-export",
+      account: { id: m.userId, name: "Export Test" },
+    });
+    expect(doc.academies).toHaveLength(1);
+    expect(doc.academies[0].academy.name).toBe("Export academy");
+
+    await purgeExpiredExports(new Date(Date.now() + 2 * 3_600_000));
+    const after = await identity.dataExportStatus({ authData: m.auth });
+    expect(after.last?.status).toBe("expired");
+    expect(await accountExports.exists(stored!.object_key)).toBe(false);
+  });
+});

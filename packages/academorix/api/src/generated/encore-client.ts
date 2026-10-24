@@ -6246,6 +6246,37 @@ export namespace people {
  * safety's ratio guard, RSVPs, ICS feeds, free/busy, and the `session-changed` event.
  */
 export namespace scheduling {
+    export interface AddExceptionRequest {
+        from: string
+        until: string
+        reason: string
+        idempotencyKey: string
+    }
+
+    /**
+     * A literal union (not `typeof …[number]`): Encore's parser reads this type on the wire.
+     */
+    export type AvailabilityExceptionReason = "leave" | "tournament" | "other"
+
+    export interface AvailabilityExceptionWire {
+        id: string
+        /**
+         * First and last local day away (inclusive, the academy calendar's zone).
+         */
+        from: string
+
+        until: string
+        reason: AvailabilityExceptionReason
+    }
+
+    export interface AvailabilityExceptionsWire {
+        exceptions: AvailabilityExceptionWire[]
+        /**
+         * The academy calendar's IANA zone the days are read in.
+         */
+        timeZone: string
+    }
+
     export interface BoardBranchWire {
         scopeId: string
         name: string
@@ -7040,6 +7071,8 @@ export namespace scheduling {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.acceptPrivateSession = this.acceptPrivateSession.bind(this)
+            this.addAvailabilityException = this.addAvailabilityException.bind(this)
+            this.availabilityExceptions = this.availabilityExceptions.bind(this)
             this.bookSession = this.bookSession.bind(this)
             this.calendarFeedIcs = this.calendarFeedIcs.bind(this)
             this.calendarFeeds = this.calendarFeeds.bind(this)
@@ -7059,6 +7092,7 @@ export namespace scheduling {
             this.previewSessionMove = this.previewSessionMove.bind(this)
             this.privateSessions = this.privateSessions.bind(this)
             this.proposePrivateSession = this.proposePrivateSession.bind(this)
+            this.removeAvailabilityException = this.removeAvailabilityException.bind(this)
             this.requestPrivateSession = this.requestPrivateSession.bind(this)
             this.resources = this.resources.bind(this)
             this.respondRsvp = this.respondRsvp.bind(this)
@@ -7091,6 +7125,39 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/accept`, undefined, {headers})
             return await resp.json() as PrivateBookingViewWire
+        }
+
+        /**
+         * `POST /private-sessions/coaches/:staffId/exceptions` — whole local days away (leave, a
+         * tournament, other). Stored as a busy block, so the planner warns on a session that needs him
+         * then and private sessions can't be booked with him. Existing bookings are not cancelled.
+         */
+        public async addAvailabilityException(staffId: string, params: AddExceptionRequest): Promise<AvailabilityExceptionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:   params.from,
+                reason: params.reason,
+                until:  params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions`, JSON.stringify(body), {headers})
+            return await resp.json() as AvailabilityExceptionsWire
+        }
+
+        /**
+         * `GET /private-sessions/coaches/:staffId/exceptions` — the coach's days away (today on). The
+         * coach himself or staff who book on his branch; anyone else gets `not_found`.
+         */
+        public async availabilityExceptions(staffId: string): Promise<AvailabilityExceptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions`)
+            return await resp.json() as AvailabilityExceptionsWire
         }
 
         /**
@@ -7469,6 +7536,22 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/propose`, JSON.stringify(body), {headers})
             return await resp.json() as PrivateBookingViewWire
+        }
+
+        /**
+         * `DELETE /private-sessions/coaches/:staffId/exceptions/:id` — he is available again.
+         */
+        public async removeAvailabilityException(staffId: string, id: string, params: {
+    idempotencyKey: string
+}): Promise<AvailabilityExceptionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as AvailabilityExceptionsWire
         }
 
         /**
@@ -24513,6 +24596,25 @@ export namespace identity {
         expiresAt?: string | null
     }
 
+    export interface DataExportStatusWire {
+        /**
+         * The last request, or null when the member never asked.
+         */
+        last: {
+            requestedAt: string
+            status: ExportStatus
+            /**
+             * When the emailed link stops working (sent only).
+             */
+            expiresAt: string | null
+        } | null
+
+        /**
+         * The earliest time another request is accepted (null = now).
+         */
+        nextAllowedAt: string | null
+    }
+
     export interface DemoAccountWire {
         email: string
         name: string
@@ -24555,6 +24657,8 @@ export namespace identity {
 
         expiresAt: string
     }
+
+    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
 
     export type FactorRequirementWire = "none" | "recommended" | "required"
 
@@ -25009,6 +25113,7 @@ export namespace identity {
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
+            this.dataExportStatus = this.dataExportStatus.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
@@ -25025,6 +25130,7 @@ export namespace identity {
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
+            this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
@@ -25107,6 +25213,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/console-handoff`)
             return await resp.json() as HandoffResponse
+        }
+
+        /**
+         * `GET /identity/me/data-export` — the member's last request and when they may ask again.
+         */
+        public async dataExportStatus(): Promise<DataExportStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/data-export`)
+            return await resp.json() as DataExportStatusWire
         }
 
         public async demoAccounts(): Promise<DemoAccountsResponse> {
@@ -25255,6 +25370,23 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
             return await resp.json() as RegisterAccountResponse
+        }
+
+        /**
+         * `POST /identity/me/data-export` — queue a copy of the member's data, emailed as a signed link
+         * to their account address. Refused (`resource_exhausted`) inside the cooldown.
+         */
+        public async requestDataExport(params: {
+    idempotencyKey: string
+}): Promise<DataExportStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/data-export`, undefined, {headers})
+            return await resp.json() as DataExportStatusWire
         }
 
         /**

@@ -29,6 +29,9 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |
 | `savePrivateCoach`     | PUT    | `/private-sessions/coaches/:staffId`      | yes      | weekly windows (branch-local) and hourly rate in minor units                              |
 | `savePrivateAvailability` | PUT | `/private-sessions/coaches/:staffId/availability` | yes | weekly windows only: the coach himself or `facilities.book`; the rate is kept (spec 057 V.37) |
+| `availabilityExceptions` | GET | `/private-sessions/coaches/:staffId/exceptions` | yes | a coach's days away (today on): the coach himself or `facilities.book` (spec 057 V.27) |
+| `addAvailabilityException` | POST | `/private-sessions/coaches/:staffId/exceptions` | yes | whole local days away (leave / tournament / other) as a busy block (`provider = exception`): the planner warns, private booking refuses |
+| `removeAvailabilityException` | DELETE | `/private-sessions/coaches/:staffId/exceptions/:id` | yes | available again |
 | `requestPrivateSession` | POST  | `/private-sessions/requests`              | yes      | a family asks for its own athletes with 1–3 preferred times; no price, no order           |
 | `proposePrivateSession` | PUT   | `/private-sessions/bookings/:id/propose`  | yes      | staff pick one preferred time; availability + clash checks; priced, still no order        |
 | `acceptPrivateSession` | PUT    | `/private-sessions/bookings/:id/accept`   | yes      | the requester accepts: re-checked, booked, then orders via `commerce.placeExternalOrder`  |

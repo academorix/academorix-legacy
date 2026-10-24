@@ -1,6 +1,7 @@
 import { CronJob } from "encore.dev/cron";
 
 import { breachRecheck } from "./breach-check";
+import { purgeExpiredExportsNow } from "./data-export";
 import { eraseDeletedAccounts } from "./account-erase-job";
 import { pendingReconcile } from "./pending-reconcile";
 
@@ -23,4 +24,11 @@ export const _pendingReconcileHourly = new CronJob("identity-pending-reconcile",
   title: "Re-publish email-verified for pending memberships of verified users",
   schedule: "41 * * * *",
   endpoint: pendingReconcile,
+});
+
+/** Spec 057 V.30: an account export's file is deleted once its emailed link has expired. */
+export const _purgeExpiredExportsDaily = new CronJob("identity-purge-data-exports", {
+  title: "Delete account data export files whose download link has expired",
+  schedule: "23 3 * * *",
+  endpoint: purgeExpiredExportsNow,
 });

@@ -50,6 +50,7 @@ const PLATFORM: EmailTemplateName[] = [
   "password-breached",
   "password-changed",
   "trial-reminder",
+  "data-export-ready",
   "lead-received",
 ];
 

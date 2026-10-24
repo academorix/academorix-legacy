@@ -350,4 +350,27 @@ export const OPS2_ROUTES: HttpRoutes = {
       return wire(c.enc.scheduling.savePrivateAvailability(staffId, w(rest)));
     },
   },
+  availabilityExceptions: {
+    service: "scheduling",
+    endpoint: "GET /private-sessions/coaches/:staffId/exceptions",
+    impl: (c) => (i) => wire(c.enc.scheduling.availabilityExceptions(i.staffId)),
+  },
+  addAvailabilityException: {
+    service: "scheduling",
+    endpoint: "POST /private-sessions/coaches/:staffId/exceptions",
+    impl: (c) => (i) => {
+      const { staffId, ...rest } = i;
+      return wire(c.enc.scheduling.addAvailabilityException(staffId, w(rest)));
+    },
+  },
+  removeAvailabilityException: {
+    service: "scheduling",
+    endpoint: "DELETE /private-sessions/coaches/:staffId/exceptions/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.scheduling.removeAvailabilityException(i.staffId, i.id, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
 };

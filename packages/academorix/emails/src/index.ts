@@ -19,6 +19,10 @@ import AnnouncementEmail, {
   subject as announcementSubject,
   type AnnouncementEmailProps,
 } from "./emails/announcement";
+import DataExportReadyEmail, {
+  subject as dataExportReadySubject,
+  type DataExportReadyEmailProps,
+} from "./emails/data-export-ready";
 import DigestEmail, { subject as digestSubject, type DigestEmailProps } from "./emails/digest";
 import DocumentRequestEmail, {
   subject as documentRequestSubject,
@@ -204,6 +208,7 @@ export interface EmailTemplates {
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "trial-reminder": TrialReminderEmailProps;
+  "data-export-ready": DataExportReadyEmailProps;
   // Website → the Academorix team inbox
   "lead-received": LeadReceivedEmailProps;
 }
@@ -238,6 +243,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "trial-reminder": TrialReminderEmail,
+  "data-export-ready": DataExportReadyEmail,
   "lead-received": LeadReceivedEmail,
 };
 
@@ -268,6 +274,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "trial-reminder": trialReminderSubject,
+  "data-export-ready": dataExportReadySubject,
   "lead-received": leadReceivedSubject,
 };
 

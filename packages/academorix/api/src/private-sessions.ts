@@ -120,6 +120,23 @@ export interface PrivateSessionsBoard {
   athletes: readonly { id: Id<"athlete">; name: string }[];
 }
 
+/** Why a coach is away (spec 057 V.27 / C5): a fixed word, never free text. */
+export type AvailabilityExceptionReason = "leave" | "tournament" | "other";
+
+/** Whole local days a coach is away; the planner and private-session booking route around them. */
+export interface AvailabilityException {
+  id: string;
+  /** First and last day away (inclusive, `YYYY-MM-DD` in the academy calendar's zone). */
+  from: string;
+  until: string;
+  reason: AvailabilityExceptionReason;
+}
+
+export interface AvailabilityExceptions {
+  exceptions: readonly AvailabilityException[];
+  timeZone: string;
+}
+
 export interface PrivateSessionsApi {
   /**
    * `GET /private-sessions` — coaches with availability and every booking (a coach: his own; a
@@ -197,6 +214,21 @@ export interface PrivateSessionsApi {
       availability: readonly { weekday: number; from: string; to: string }[];
     },
   ): Promise<PrivateCoachView>;
+  /** The coach's current and upcoming days away (the coach himself or `facilities.book`). */
+  availabilityExceptions(input: { staffId: Id<"staff"> }): Promise<AvailabilityExceptions>;
+  /** Mark whole local days away; existing bookings are kept (staff move them). */
+  addAvailabilityException(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      from: string;
+      until: string;
+      reason: AvailabilityExceptionReason;
+    },
+  ): Promise<AvailabilityExceptions>;
+  /** Remove a day-away entry: he is available again. */
+  removeAvailabilityException(
+    input: Idempotent & { staffId: Id<"staff">; id: string },
+  ): Promise<AvailabilityExceptions>;
 }
 
 /** Price for a booking: the hourly rate × hours, +50% per extra athlete (domain rule). */

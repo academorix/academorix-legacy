@@ -217,6 +217,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         idempotencyKey: input.idempotencyKey,
       }),
   },
+  dataExportStatus: {
+    service: "identity",
+    endpoint: "GET /identity/me/data-export",
+    impl: (c) => () => wire(c.enc.identity.dataExportStatus()),
+  },
+  requestDataExport: {
+    service: "identity",
+    endpoint: "POST /identity/me/data-export",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.requestDataExport({ idempotencyKey: input.idempotencyKey })),
+  },
   confirmSecondFactor: {
     service: "identity",
     endpoint: "POST /identity/me/step-up",

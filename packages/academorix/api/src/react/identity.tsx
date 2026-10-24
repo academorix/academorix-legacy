@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { EndpointSpec } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
@@ -48,3 +48,20 @@ export const useSaveMyProfile = () =>
   useEndpointMutation(saveMyProfile, (api, input: Parameters<typeof api.saveMyProfile>[0]) =>
     api.saveMyProfile(input),
   );
+
+/** Spec 057 V.30: the member's last data-export request and when they may ask again. */
+export const useDataExportStatus = () => {
+  const api = useApi();
+  return useQuery({ queryKey: ["me", "dataExport"], queryFn: () => api.dataExportStatus() });
+};
+
+/** Queue a copy of the member's data (emailed as an expiring link). */
+export const useRequestDataExport = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input?: { idempotencyKey?: string }) =>
+      api.requestDataExport({ idempotencyKey: input?.idempotencyKey ?? newIdempotencyKey() }),
+    onSuccess: (s) => qc.setQueryData(["me", "dataExport"], s),
+  });
+};

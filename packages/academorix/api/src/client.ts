@@ -304,6 +304,18 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
+/** Spec 057 V.30 — the account data export's state for the signed-in member. */
+export interface DataExportStatus {
+  last: {
+    requestedAt: string;
+    status: "queued" | "sent" | "failed" | "expired";
+    /** When the emailed link stops working (once sent). */
+    expiresAt: string | null;
+  } | null;
+  /** Earliest time another request is accepted; null = now. */
+  nextAllowedAt: string | null;
+}
+
 /** The wizard's Structure step (one request). The first branch receives the teams. */
 export interface OnboardingStructureInput {
   organizationScopeId: Id<"scope">;
@@ -386,6 +398,13 @@ export interface AcademorixClient
   demoAccounts(): Promise<readonly DemoAccount[]>;
   /** Request account deletion (App Store guideline 5.1.1(v)). */
   requestAccountDeletion(input: Idempotent): Promise<void>;
+  /** Spec 057 V.30: the member's last data-export request and when they may ask again. */
+  dataExportStatus(): Promise<DataExportStatus>;
+  /**
+   * Queue a copy of the member's data, emailed to their account address as a signed link that
+   * expires. One request per cooldown (`resource_exhausted` inside it).
+   */
+  requestDataExport(input: Idempotent): Promise<DataExportStatus>;
   /**
    * Step-up (row 7.10): prove a second factor again — a 6-digit authenticator code or a backup
    * code — so a destructive action (closing the academy) goes through for a few minutes.

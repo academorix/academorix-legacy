@@ -11,7 +11,7 @@
  */
 import type { Id, Iso, IsoDate } from "../ids";
 import type { FreeBusyBlock } from "./availability";
-import { busyOverlapping } from "./availability";
+import { busyOverlapping, isCalendarBusy } from "./availability";
 import {
   breakOn,
   describeResource,
@@ -176,7 +176,9 @@ export function detectConflicts(slot: ScheduleSlot, ctx: ConflictContext): Confl
         kind: "coach_unavailable",
         severity: "warn",
         staffId: sid,
-        message: `${staffName(ctx, sid)}'s calendar shows busy ${formatRange(busy[0].start, busy[0].end, tz)}`,
+        message: isCalendarBusy(busy[0])
+          ? `${staffName(ctx, sid)}'s calendar shows busy ${formatRange(busy[0].start, busy[0].end, tz)}`
+          : `${staffName(ctx, sid)} is away ${formatRange(busy[0].start, busy[0].end, tz)}`,
       });
   }
 

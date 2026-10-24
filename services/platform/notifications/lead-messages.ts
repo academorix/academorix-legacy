@@ -9,7 +9,7 @@ import { identity } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 import { leadMessageRequested, type LeadMessageRequestedV1 } from "../../academy/people/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { academyOf, smsCallbackUrl } from "./core";
+import { academyOf, emailAcademy, smsCallbackUrl } from "./core";
 import { getOrm } from "./orm";
 import { isE164 } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
@@ -112,7 +112,7 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
       continue;
     }
     const mail = await renderEmail("lead-message", {
-      academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
+      academy: emailAcademy(academy),
       recipientName: r.name,
       purpose: m.purpose,
       body: m.body,

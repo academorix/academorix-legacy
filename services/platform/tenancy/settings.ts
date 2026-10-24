@@ -1,6 +1,41 @@
 import { defineSettings } from "@academorix/settings";
 
-import { sanitiseFromName, sanitiseReplyTo, SHORT_NAME_RULE, shortNameOf } from "./branding-name";
+import {
+  MAX_SOCIAL_LINKS,
+  plainLine,
+  sanitiseFromName,
+  sanitiseHttpsUrl,
+  sanitisePhone,
+  sanitiseReplyTo,
+  SHORT_NAME_RULE,
+  shortNameOf,
+  socialLinksOf,
+} from "./branding-name";
+
+/** #65: one email-footer contact field (public academy info, shown on every academy email). */
+const footerField = (
+  key: "address" | "phone" | "contactEmail" | "website" | "socials",
+  order: number,
+  ok: (v: string) => boolean,
+  rule: string,
+  keywords: string[],
+) => ({
+  type: "string" as const,
+  default: "",
+  scopes: ["tenant" as const],
+  permission: { tenant: "settings.tenant.edit" },
+  validate: (v: unknown) => (String(v).trim() === "" || ok(String(v)) ? null : rule),
+  sensitivity: "public" as const,
+  i18n: {
+    label: `setting.branding.email.${key}`,
+    description: `setting.branding.email.${key}.description`,
+  },
+  keywords: ["email", "footer", ...keywords],
+  page: "branding",
+  group: "email",
+  order,
+  surfaces: ["console" as const],
+});
 
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
@@ -74,6 +109,41 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  "branding.email.address": footerField(
+    "address",
+    3,
+    (v) => plainLine(v, 200) === v.replace(/\s+/g, " ").trim(),
+    "Use one line of up to 200 characters",
+    ["address", "location"],
+  ),
+  "branding.email.phone": footerField(
+    "phone",
+    4,
+    (v) => sanitisePhone(v) !== null,
+    "Use a phone number: digits, spaces and + ( ) -",
+    ["phone", "contact"],
+  ),
+  "branding.email.contactEmail": footerField(
+    "contactEmail",
+    5,
+    (v) => sanitiseReplyTo(v) !== null,
+    "Use one email address the academy reads, not an Academorix address",
+    ["contact", "address"],
+  ),
+  "branding.email.website": footerField(
+    "website",
+    6,
+    (v) => sanitiseHttpsUrl(v) !== null,
+    "Use a full https:// link",
+    ["website", "link"],
+  ),
+  "branding.email.socials": footerField(
+    "socials",
+    7,
+    (v) => socialLinksOf(v) !== null,
+    `Use up to ${MAX_SOCIAL_LINKS} full https:// links, separated by spaces`,
+    ["social", "instagram", "facebook", "tiktok", "links"],
+  ),
   // V.18: the name on push for members of 2+ academies ("" = the academy name). Always the
   // academy's own name: it is shown with or without the branding entitlement.
   "branding.shortName": {

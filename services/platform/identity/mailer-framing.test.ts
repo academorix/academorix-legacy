@@ -30,7 +30,10 @@ describe("account mail framing (V.14)", () => {
     expect(frameOf(branding("academy"))).toEqual({
       name: "Harbour Lions",
       logoUrl: null,
+      logoOn: "light",
+      logoDarkUrl: null,
       palette: null,
+      contact: null,
     });
     expect(frameOf(branding("fallback"))).toBeNull();
     expect(frameOf(null)).toBeNull();
@@ -55,6 +58,10 @@ describe("account mail framing (V.14)", () => {
     const framed = await renderAuthEmail(input, "en", frameOf(branding("academy")));
     expect(framed.html).toContain("Harbour Lions");
     expect(framed.html).toContain("http://localhost:3200/m?t=1");
+    // #65: the academy names the mail ("Sign in to Harbour Lions"), Academorix only when unframed.
+    expect(framed.subject).toBe("Your Harbour Lions sign-in link");
+    expect(framed.html).toContain("Sign in to Harbour Lions");
+    expect(plain.subject).toBe("Your Academorix sign-in link");
   });
 });
 

@@ -10,7 +10,14 @@ import { purgeReviewTenantRows } from "../../lib/seed/purge-all";
 import { REVIEW_TENANT } from "../../lib/seed/review-world";
 import { ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { deleteReviewAcademy, runReviewWorld } from "./review-run";
+import type { DemoRunState } from "./demo-run-types";
+import {
+  deleteReviewAcademy,
+  reviewRunResult,
+  reviewStepNames,
+  runReviewStep,
+  runReviewWorld,
+} from "./review-run";
 
 /** A throwaway test password (not a secret): production uses the DemoAccountPassword secret. */
 const WITH_PASSWORD = { password: "review-test-password-1", useDemoPasswordSecret: false };
@@ -199,5 +206,48 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
     expect(resumed.users).toBe(first.users);
     expect(resumed.passwordAccounts).toBe(2);
     expect((await tenancy.reviewTenant()).tenantId).toBe(resumed.tenants[0]!.tenantId);
+
+    // Passwords are the last steps, alone; the same password again keeps the stored credential.
+    const names = reviewStepNames();
+    expect(names.slice(-2)).toEqual(["review.password.1", "review.password.2"]);
+    expect(resumed.steps.filter((s) => s.name.startsWith("review.password."))).toEqual([
+      { name: "review.password.1", ok: true, detail: "password already current" },
+      { name: "review.password.2", ok: true, detail: "password already current" },
+    ]);
+
+    // Interrupted mid-tenancy (the instance died while the academy was half built): the run
+    // resumes AT the tenancy step with the checkpointed state, replaces the half-built copy and
+    // finishes — the step chain (tenancy/demo-ops.ts) does exactly this from the seed-run row.
+    let state: DemoRunState | null = null;
+    state = await runReviewStep("review.purge", state, WITH_PASSWORD);
+    const checkpoint = JSON.parse(JSON.stringify(state)) as DemoRunState;
+    await runReviewStep("review.tenancy", structuredClone(checkpoint), WITH_PASSWORD);
+    const half = (await tenancy.reviewTenant()).tenantId;
+    expect(half).not.toBeNull();
+    let resumedState: DemoRunState = checkpoint;
+    for (const name of names.slice(names.indexOf("review.tenancy")))
+      resumedState = await runReviewStep(name, resumedState, WITH_PASSWORD);
+    const done = reviewRunResult(resumedState);
+    expect(done.steps.filter((s) => !s.ok)).toEqual([]);
+    expect(done.steps.find((s) => s.name === "review.tenancy")?.detail).toContain(
+      "replaced a half-built copy",
+    );
+    const live = (await tenancy.reviewTenant()).tenantId;
+    expect(live).toBe(done.tenants[0]!.tenantId);
+    expect(live).not.toBe(half);
+    expect(await rowsOf(half!)).toEqual({ scopes: 0, configs: 0 });
+    expect(
+      await withGlobal(await getOrm(), (em) => em.count(TenantRow, { slug: REVIEW_TENANT.slug })),
+    ).toBe(1);
+
+    // Interrupted after the world build (e.g. during a password step): resuming at history
+    // adds nothing twice and ends with the same academy.
+    const again = await runReviewStep(
+      "review.history",
+      structuredClone(resumedState),
+      WITH_PASSWORD,
+    );
+    expect(again.steps.at(-1)?.ok).toBe(true);
+    expect((await tenancy.reviewTenant()).tenantId).toBe(live);
   }, 900_000);
 });

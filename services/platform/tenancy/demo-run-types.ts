@@ -70,6 +70,8 @@ export interface DemoSeedRunRecord {
   stepsTotal: number | null;
   /** Every step start and end; a run with no heartbeat for 10 minutes is "interrupted". */
   heartbeatAt: string | null;
+  /** Every step finished so far, with its short summary (no credential, no personal data). */
+  steps: DemoRunStep[];
 }
 
 /** What a run carries from one step to the next (`demo_seed_runs.state`; never returned). */

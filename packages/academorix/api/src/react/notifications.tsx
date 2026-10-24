@@ -4,7 +4,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import type { DeliveryLogQuery, NotificationCounts, NotificationQuery } from "../notifications";
+import type {
+  DeliveryLogQuery,
+  EmailBrandingTemplate,
+  NotificationCounts,
+  NotificationQuery,
+} from "../notifications";
 import { useApi } from "./api-context";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";
 import { optimisticUpdate, type OptimisticContext } from "./optimistic";
@@ -27,6 +32,8 @@ export const notificationKeys = {
     ["admin", "notifications", "deliveryLog", q ?? {}] as const,
   templateCopy: (key: string, locale: string) =>
     ["admin", "notifications", "templateCopy", key, locale] as const,
+  emailBrandingPreview: (template: string, locale: string) =>
+    ["admin", "notifications", "emailBrandingPreview", template, locale] as const,
 };
 
 // --- reads -------------------------------------------------------------------
@@ -104,6 +111,15 @@ export const useNotificationTemplateCopy = (key: string | null, locale: string) 
     queryKey: notificationKeys.templateCopy(key ?? "", locale),
     queryFn: () => api.notificationTemplateCopy({ key: key!, locale }),
     enabled: key !== null,
+  });
+};
+/** #65: one sample email in the academy's own frame ("" locale = the academy's language). */
+export const useEmailBrandingPreview = (template: EmailBrandingTemplate, locale = "") => {
+  const api = useApi();
+  return useQuery({
+    queryKey: notificationKeys.emailBrandingPreview(template, locale),
+    queryFn: () => api.emailBrandingPreview({ template, ...(locale ? { locale } : {}) }),
+    placeholderData: keepPreviousData,
   });
 };
 export const useAdminAudienceOptions = () => {
@@ -204,5 +220,7 @@ export const useRetryDelivery = () => useNotificationWrite("retryDelivery", ["ad
 /** An in-app test lands in the caller's own inbox. */
 export const useTestNotificationChannel = () =>
   useNotificationWrite("testNotificationChannel", ["notifications"]);
+/** #65: the sample email to the caller's own address; nothing on screen changes. */
+export const useSendEmailBrandingTest = () => useNotificationWrite("sendEmailBrandingTest", []);
 export const useSaveNotificationTemplateCopy = () =>
   useNotificationWrite("saveNotificationTemplateCopy", ["admin"]);

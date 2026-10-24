@@ -365,6 +365,18 @@ export interface OperatorHealthWire {
   } | null;
   platform: { state: string; message: string | null; until: string | null } | null;
   openTickets: number | null;
+  /** The latest App Store review academy run (POST /ops/seed-demo, mode review); null = none. */
+  reviewSeed: {
+    runId: string;
+    status: string;
+    requestedAt: string;
+    finishedAt: string | null;
+    currentStep: string | null;
+    stepsDone: number;
+    stepsTotal: number | null;
+    error: string | null;
+    steps: { name: string; ok: boolean; detail: string }[];
+  } | null;
 }
 
 /** One platform's app release policy (ACA-505; config owns it). */

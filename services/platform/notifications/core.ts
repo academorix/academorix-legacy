@@ -20,7 +20,14 @@ import {
   type Preference,
 } from "@academorix/domain";
 import type { EmailPalette } from "@academorix/theming/email";
-import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
+import {
+  emailLocale,
+  renderEmail,
+  type Academy,
+  type AcademyContact,
+  type EmailLocale,
+  type RenderedEmail,
+} from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
@@ -287,6 +294,10 @@ export interface AcademyInfo {
   logoOn?: "light" | "dark";
   /** Spec 043: the academy's email band / keyline (null = the Academorix frame). */
   palette?: EmailPalette | null;
+  /** #65: the dark-background logo the email band shows (null = `logoUrl`). */
+  logoDarkUrl?: string | null;
+  /** #65: public contact details + social links for the email footer. */
+  contact?: AcademyContact | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
   defaultLocale: string | null;
   /** Spec 057 V.13: the From display name for academy mail (null = plain Academorix). */
@@ -331,10 +342,24 @@ export function academyInfoOf(b: Branding | null): AcademyInfo {
     logoOn: b.logoOn,
     defaultLocale: b.defaultLocale,
     palette: b.palette,
+    logoDarkUrl: b.logoDarkUrl ?? null,
+    contact: b.contact ?? null,
     fromName: b.email.fromName,
     replyTo: b.email.replyTo,
     shortName: b.academy.shortName ?? b.academy.name,
     pushAcademyName: b.pushAcademyName,
+  };
+}
+
+/** #65: the email frame for an academy — logo pair, palette and footer contact, one shape everywhere. */
+export function emailAcademy(academy: AcademyInfo): Academy {
+  return {
+    name: academy.name,
+    logoUrl: academy.logoUrl,
+    logoOn: academy.logoOn ?? null,
+    logoDarkUrl: academy.logoDarkUrl ?? null,
+    palette: academy.palette ?? null,
+    contact: academy.contact ?? null,
   };
 }
 
@@ -580,12 +605,7 @@ async function reminderPayLink(
 
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
-  academy: {
-    name: string;
-    logoUrl: string | null;
-    logoOn?: "light" | "dark";
-    palette?: EmailPalette | null;
-  },
+  academy: AcademyInfo | Omit<AcademyInfo, "defaultLocale">,
   recipient: { name: string; locale: EmailLocale; digits?: Digits },
   /** A reminder's hosted pay link (reminderPayLink); wins over the app's pay screen. */
   hostedPayUrl: string | null = null,
@@ -596,15 +616,7 @@ export async function emailFor(
   const digits = recipient.digits ?? "latn";
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
-  const frame = {
-    academy: {
-      name: academy.name,
-      logoUrl: academy.logoUrl,
-      logoOn: academy.logoOn ?? null,
-      palette: academy.palette ?? null,
-    },
-    locale,
-  };
+  const frame = { academy: emailAcademy({ defaultLocale: null, ...academy }), locale };
   const key = `${n.category}.${n.kind}`;
   switch (key) {
     case "payments.invoice_issued":
@@ -1340,7 +1352,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           out = { status: "bounced", error: "no email address for the recipient in this academy" };
         else {
           const mail = await renderEmail("digest", {
-            academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
+            academy: emailAcademy(academy),
             locale: c.locale,
             recipientFirstName: c.name.split(/\s+/)[0] ?? c.name,
             dateLabel: day(now.toISOString().slice(0, 10), c.locale, c.digits),

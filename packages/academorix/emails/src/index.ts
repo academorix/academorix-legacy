@@ -11,6 +11,9 @@
 import { render } from "@react-email/components";
 import { createElement, type ReactElement } from "react";
 
+import type { Academy } from "./components/layout";
+import type { EmailLocale } from "./i18n";
+
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
@@ -119,7 +122,8 @@ export { oklchToHex, parseOklch } from "./oklch";
 export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
 export { Blocks } from "./components/blocks";
 export type { EmailBlock } from "./components/blocks";
-export type { Academy } from "./components/layout";
+export type { Academy, AcademyContact } from "./components/layout";
+export { brandOf, type EmailBrand } from "./components/brand";
 export type {
   AccountExistsEmailProps,
   AnnouncementEmailProps,
@@ -294,6 +298,33 @@ export async function renderEmail<K extends EmailTemplateName>(
     }),
   ]);
   return { subject: SUBJECTS[name](props), html, text };
+}
+
+/**
+ * #65: the emails Settings → Notifications → Email branding previews and test-sends — one per
+ * kind the academy's families and staff get (sign-in link, invite, reset, verify, invoice,
+ * receipt, reminder). Each renders from its sample `PreviewProps` (no real person, link or
+ * amount) inside the academy's own frame.
+ */
+export const BRANDING_PREVIEW_TEMPLATES = [
+  "magic-link",
+  "staff-invite",
+  "family-invite",
+  "reset-password",
+  "verify-email",
+  "payment-due",
+  "payment-receipt",
+  "session-change",
+] as const satisfies readonly EmailTemplateName[];
+export type BrandingPreviewTemplate = (typeof BRANDING_PREVIEW_TEMPLATES)[number];
+
+export function renderBrandingPreview(
+  name: BrandingPreviewTemplate,
+  academy: Academy,
+  locale: EmailLocale = "en",
+): Promise<RenderedEmail> {
+  const sample = EMAIL_TEMPLATES[name].PreviewProps as EmailTemplates[typeof name];
+  return renderEmail(name, { ...sample, academy, locale } as never);
 }
 
 /**

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1h73jd2";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7r3k2e";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -31,8 +31,13 @@ export type SettingKey =
   | "billing.dunning.suspendDays"
   | "booking.cancelWindowHours"
   | "booking.holdMinutes"
+  | "branding.email.address"
+  | "branding.email.contactEmail"
   | "branding.email.fromName"
+  | "branding.email.phone"
   | "branding.email.replyTo"
+  | "branding.email.socials"
+  | "branding.email.website"
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
@@ -90,7 +95,6 @@ export type SettingKey =
   | "marketing.timezone"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
-  | "memberships.upgrade.effective"
   | "messaging.editWindowMinutes"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
@@ -149,8 +153,6 @@ export type SettingKey =
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
-  | "notifications.weeklyDigest.at"
-  | "notifications.weeklyDigest.day"
   | "payg.unpaid"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
@@ -224,8 +226,13 @@ export interface SettingValues {
   "billing.dunning.suspendDays": number;
   "booking.cancelWindowHours": number;
   "booking.holdMinutes": number;
+  "branding.email.address": string;
+  "branding.email.contactEmail": string;
   "branding.email.fromName": string;
+  "branding.email.phone": string;
   "branding.email.replyTo": string;
+  "branding.email.socials": string;
+  "branding.email.website": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
@@ -283,7 +290,6 @@ export interface SettingValues {
   "marketing.timezone": string;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
-  "memberships.upgrade.effective": "nextPeriod" | "immediate";
   "messaging.editWindowMinutes": number;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
@@ -342,8 +348,6 @@ export interface SettingValues {
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
-  "notifications.weeklyDigest.at": string;
-  "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
   "payg.unpaid": "block" | "permit";
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
@@ -1292,6 +1296,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.email.address": {
+    "key": "branding.email.address",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.address",
+    "description": "setting.branding.email.address.description",
+    "keywords": [
+      "email",
+      "footer",
+      "address",
+      "location"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.contactEmail": {
+    "key": "branding.email.contactEmail",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.contactEmail",
+    "description": "setting.branding.email.contactEmail.description",
+    "keywords": [
+      "email",
+      "footer",
+      "contact",
+      "address"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 5,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "branding.email.fromName": {
     "key": "branding.email.fromName",
     "module": "tenancy",
@@ -1327,6 +1401,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.email.phone": {
+    "key": "branding.email.phone",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.phone",
+    "description": "setting.branding.email.phone.description",
+    "keywords": [
+      "email",
+      "footer",
+      "phone",
+      "contact"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 4,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "branding.email.replyTo": {
     "key": "branding.email.replyTo",
     "module": "tenancy",
@@ -1347,6 +1456,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "branding",
     "group": "email",
     "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.socials": {
+    "key": "branding.email.socials",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.socials",
+    "description": "setting.branding.email.socials.description",
+    "keywords": [
+      "email",
+      "footer",
+      "social",
+      "instagram",
+      "facebook",
+      "tiktok",
+      "links"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 7,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.website": {
+    "key": "branding.email.website",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.website",
+    "description": "setting.branding.email.website.description",
+    "keywords": [
+      "email",
+      "footer",
+      "website",
+      "link"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 6,
     "control": "text",
     "customPage": null,
     "options": [],
@@ -3544,52 +3726,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
-  "memberships.upgrade.effective": {
-    "key": "memberships.upgrade.effective",
-    "module": "commerce",
-    "type": "enum",
-    "default": "nextPeriod",
-    "scopes": [
-      "tenant",
-      "node"
-    ],
-    "sensitivity": "public",
-    "label": "setting.memberships.upgrade.effective",
-    "description": "setting.memberships.upgrade.effective.description",
-    "keywords": [
-      "membership",
-      "upgrade",
-      "plan change",
-      "pro rata",
-      "prorate"
-    ],
-    "page": "refunds",
-    "group": "memberships",
-    "order": 3,
-    "control": "select",
-    "customPage": null,
-    "options": [
-      {
-        "id": "nextPeriod",
-        "i18n": "setting.option.membershipUpgradeEffective.nextPeriod"
-      },
-      {
-        "id": "immediate",
-        "i18n": "setting.option.membershipUpgradeEffective.immediate"
-      }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
   "messaging.editWindowMinutes": {
     "key": "messaging.editWindowMinutes",
     "module": "messaging",
@@ -5768,108 +5904,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
-  "notifications.weeklyDigest.at": {
-    "key": "notifications.weeklyDigest.at",
-    "module": "notifications",
-    "type": "time",
-    "default": "18:00",
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.notifications.weeklyDigest.at",
-    "description": "setting.notifications.weeklyDigest.at.description",
-    "keywords": [
-      "weekly",
-      "digest",
-      "time"
-    ],
-    "page": "notifications",
-    "group": "weeklyDigest",
-    "order": 2,
-    "control": "time",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.weeklyDigest.day": {
-    "key": "notifications.weeklyDigest.day",
-    "module": "notifications",
-    "type": "enum",
-    "default": "sun",
-    "scopes": [
-      "tenant"
-    ],
-    "sensitivity": "public",
-    "label": "setting.notifications.weeklyDigest.day",
-    "description": "setting.notifications.weeklyDigest.day.description",
-    "keywords": [
-      "weekly",
-      "digest",
-      "summary",
-      "week ahead"
-    ],
-    "page": "notifications",
-    "group": "weeklyDigest",
-    "order": 1,
-    "control": "select",
-    "customPage": null,
-    "options": [
-      {
-        "id": "off",
-        "i18n": "setting.option.weeklyDigest.off"
-      },
-      {
-        "id": "sat",
-        "i18n": "setting.option.weekday.sat"
-      },
-      {
-        "id": "sun",
-        "i18n": "setting.option.weekday.sun"
-      },
-      {
-        "id": "mon",
-        "i18n": "setting.option.weekday.mon"
-      },
-      {
-        "id": "tue",
-        "i18n": "setting.option.weekday.tue"
-      },
-      {
-        "id": "wed",
-        "i18n": "setting.option.weekday.wed"
-      },
-      {
-        "id": "thu",
-        "i18n": "setting.option.weekday.thu"
-      },
-      {
-        "id": "fri",
-        "i18n": "setting.option.weekday.fri"
-      }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
   "payg.unpaid": {
     "key": "payg.unpaid",
     "module": "commerce",
@@ -7849,7 +7883,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "email",
         "keys": [
           "branding.email.fromName",
-          "branding.email.replyTo"
+          "branding.email.replyTo",
+          "branding.email.address",
+          "branding.email.phone",
+          "branding.email.contactEmail",
+          "branding.email.website",
+          "branding.email.socials"
         ]
       },
       {
@@ -8148,13 +8187,6 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "notifications.delivery",
           "notifications.digestAt"
         ]
-      },
-      {
-        "id": "weeklyDigest",
-        "keys": [
-          "notifications.weeklyDigest.day",
-          "notifications.weeklyDigest.at"
-        ]
       }
     ]
   },
@@ -8303,8 +8335,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "memberships",
         "keys": [
           "memberships.cancel.noticeDays",
-          "memberships.cancel.effective",
-          "memberships.upgrade.effective"
+          "memberships.cancel.effective"
         ]
       },
       {
@@ -8456,10 +8487,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.booking.cancelWindowHours.description",
   "setting.booking.holdMinutes",
   "setting.booking.holdMinutes.description",
+  "setting.branding.email.address",
+  "setting.branding.email.address.description",
+  "setting.branding.email.contactEmail",
+  "setting.branding.email.contactEmail.description",
   "setting.branding.email.fromName",
   "setting.branding.email.fromName.description",
+  "setting.branding.email.phone",
+  "setting.branding.email.phone.description",
   "setting.branding.email.replyTo",
   "setting.branding.email.replyTo.description",
+  "setting.branding.email.socials",
+  "setting.branding.email.socials.description",
+  "setting.branding.email.website",
+  "setting.branding.email.website.description",
   "setting.branding.fallback",
   "setting.branding.fallback.description",
   "setting.branding.push.academyName",
@@ -8551,8 +8592,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
   "setting.memberships.cancel.noticeDays.description",
-  "setting.memberships.upgrade.effective",
-  "setting.memberships.upgrade.effective.description",
   "setting.messaging.editWindowMinutes",
   "setting.messaging.editWindowMinutes.description",
   "setting.minor.messaging.guardianCopy",
@@ -8620,10 +8659,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",
-  "setting.notifications.weeklyDigest.at",
-  "setting.notifications.weeklyDigest.at.description",
-  "setting.notifications.weeklyDigest.day",
-  "setting.notifications.weeklyDigest.day.description",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
@@ -8664,8 +8699,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.locale.ru",
   "setting.option.membershipCancelEffective.immediate",
   "setting.option.membershipCancelEffective.periodEnd",
-  "setting.option.membershipUpgradeEffective.immediate",
-  "setting.option.membershipUpgradeEffective.nextPeriod",
   "setting.option.noShowFee.full",
   "setting.option.noShowFee.none",
   "setting.option.notifications.delivery.digest",
@@ -8728,14 +8761,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekStart.mon",
   "setting.option.weekStart.sat",
   "setting.option.weekStart.sun",
-  "setting.option.weekday.fri",
-  "setting.option.weekday.mon",
-  "setting.option.weekday.sat",
-  "setting.option.weekday.sun",
-  "setting.option.weekday.thu",
-  "setting.option.weekday.tue",
-  "setting.option.weekday.wed",
-  "setting.option.weeklyDigest.off",
   "setting.payg.unpaid",
   "setting.payg.unpaid.description",
   "setting.payments.autopay.allowed",

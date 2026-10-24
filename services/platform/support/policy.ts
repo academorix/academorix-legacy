@@ -23,12 +23,12 @@ export type GrantScope = "account" | "academy";
 export type GrantStatus = "active" | "revoked" | "expired";
 
 /**
- * Operator capabilities on the roster: `support` enters sessions, `roster` changes the roster,
- * `verification_review` decides identity-verification cases (backlog 17.5; least privilege:
- * it opens nothing else, and `support` does not imply it).
+ * Operator capabilities on the roster: `support` enters sessions and acts on academies, `roster`
+ * changes the roster and reads the operator trail, `verification_review` decides
+ * identity-verification cases (backlog 17.5), `releases` sets the apps' minimum / force-update
+ * versions (ACA-505). Least privilege: none implies another.
  */
-export const OPERATOR_CAPABILITIES = ["support", "roster", "verification_review"] as const;
-export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
+export { OPERATOR_CAPABILITIES, type OperatorCapability } from "@academorix/api";
 
 export function isGrantHours(n: number): n is GrantHours {
   return (GRANT_HOURS as readonly number[]).includes(n);
@@ -95,4 +95,16 @@ export function isSpecialRoute(service: string, path: string): boolean {
     /\/(medical|safeguarding|cases|clinical)(\/|$)/.test(path) ||
     /\/messages\/oversee/.test(path)
   );
+}
+
+/**
+ * Pure: a roster change that would leave the caller without `roster` on their own entry is
+ * refused, so the last roster holder cannot lock everyone out by accident.
+ */
+export function selfLockout(
+  callerId: string,
+  userId: string,
+  next: readonly string[] | null,
+): boolean {
+  return callerId === userId && !(next ?? []).includes("roster");
 }

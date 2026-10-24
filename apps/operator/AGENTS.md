@@ -20,3 +20,5 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Operator notes, action reasons | support `operator_tenant_log` | operators only; free text — never paste member or child data |
 | Verification review cases (17.5): case / academy ids, purpose, country, status, reason codes, attempts, decisions + reviewer notes | verification (read + decide) | `verification_review` reviewers only; ids and codes, never a name, document or image; each case read is audited; notes reviewer-only, never audited; not cached (`gcTime: 0`) |
 | Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token |
+| Support inbox (ACA-505): ticket preview, thread bodies (member free text), academy id, app version, locale | support (read + reply / resolve) | roster `support` only; the member is notified by id, never the body; thread not cached (`gcTime: 0`) |
+| Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |

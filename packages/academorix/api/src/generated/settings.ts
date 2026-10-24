@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "11k8k3j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7r3k2e";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -31,8 +31,13 @@ export type SettingKey =
   | "billing.dunning.suspendDays"
   | "booking.cancelWindowHours"
   | "booking.holdMinutes"
+  | "branding.email.address"
+  | "branding.email.contactEmail"
   | "branding.email.fromName"
+  | "branding.email.phone"
   | "branding.email.replyTo"
+  | "branding.email.socials"
+  | "branding.email.website"
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
@@ -221,8 +226,13 @@ export interface SettingValues {
   "billing.dunning.suspendDays": number;
   "booking.cancelWindowHours": number;
   "booking.holdMinutes": number;
+  "branding.email.address": string;
+  "branding.email.contactEmail": string;
   "branding.email.fromName": string;
+  "branding.email.phone": string;
   "branding.email.replyTo": string;
+  "branding.email.socials": string;
+  "branding.email.website": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
@@ -1286,6 +1296,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.email.address": {
+    "key": "branding.email.address",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.address",
+    "description": "setting.branding.email.address.description",
+    "keywords": [
+      "email",
+      "footer",
+      "address",
+      "location"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.contactEmail": {
+    "key": "branding.email.contactEmail",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.contactEmail",
+    "description": "setting.branding.email.contactEmail.description",
+    "keywords": [
+      "email",
+      "footer",
+      "contact",
+      "address"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 5,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "branding.email.fromName": {
     "key": "branding.email.fromName",
     "module": "tenancy",
@@ -1321,6 +1401,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.email.phone": {
+    "key": "branding.email.phone",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.phone",
+    "description": "setting.branding.email.phone.description",
+    "keywords": [
+      "email",
+      "footer",
+      "phone",
+      "contact"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 4,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "branding.email.replyTo": {
     "key": "branding.email.replyTo",
     "module": "tenancy",
@@ -1341,6 +1456,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "branding",
     "group": "email",
     "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.socials": {
+    "key": "branding.email.socials",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.socials",
+    "description": "setting.branding.email.socials.description",
+    "keywords": [
+      "email",
+      "footer",
+      "social",
+      "instagram",
+      "facebook",
+      "tiktok",
+      "links"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 7,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.email.website": {
+    "key": "branding.email.website",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.email.website",
+    "description": "setting.branding.email.website.description",
+    "keywords": [
+      "email",
+      "footer",
+      "website",
+      "link"
+    ],
+    "page": "branding",
+    "group": "email",
+    "order": 6,
     "control": "text",
     "customPage": null,
     "options": [],
@@ -7695,7 +7883,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "email",
         "keys": [
           "branding.email.fromName",
-          "branding.email.replyTo"
+          "branding.email.replyTo",
+          "branding.email.address",
+          "branding.email.phone",
+          "branding.email.contactEmail",
+          "branding.email.website",
+          "branding.email.socials"
         ]
       },
       {
@@ -8294,10 +8487,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.booking.cancelWindowHours.description",
   "setting.booking.holdMinutes",
   "setting.booking.holdMinutes.description",
+  "setting.branding.email.address",
+  "setting.branding.email.address.description",
+  "setting.branding.email.contactEmail",
+  "setting.branding.email.contactEmail.description",
   "setting.branding.email.fromName",
   "setting.branding.email.fromName.description",
+  "setting.branding.email.phone",
+  "setting.branding.email.phone.description",
   "setting.branding.email.replyTo",
   "setting.branding.email.replyTo.description",
+  "setting.branding.email.socials",
+  "setting.branding.email.socials.description",
+  "setting.branding.email.website",
+  "setting.branding.email.website.description",
   "setting.branding.fallback",
   "setting.branding.fallback.description",
   "setting.branding.push.academyName",

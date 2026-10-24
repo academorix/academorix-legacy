@@ -68,9 +68,30 @@ describe("ensureDemoAccount", () => {
       password: second,
       useDemoPasswordSecret: false,
     });
-    expect(again).toMatchObject({ userId: r.userId, personId: r.personId, created: false });
+    expect(again).toMatchObject({
+      userId: r.userId,
+      personId: r.personId,
+      created: false,
+      passwordUnchanged: false,
+    });
     expect(await signIn(MAYA.email, second)).toBe("ok");
     expect(await signIn(MAYA.email, first)).not.toBe("ok");
+
+    // The same password again (a review refresh): the credential is kept as it is.
+    const hashBefore = await db.queryRow<{ password: string }>`
+      SELECT a.password FROM account a JOIN "user" u ON u.id = a."userId"
+      WHERE u.email = ${MAYA.email} AND a."providerId" = 'credential'`;
+    const same = await identity.ensureDemoAccount({
+      ...MAYA,
+      password: second,
+      useDemoPasswordSecret: false,
+    });
+    expect(same).toMatchObject({ passwordSet: true, passwordUnchanged: true });
+    const hashAfter = await db.queryRow<{ password: string }>`
+      SELECT a.password FROM account a JOIN "user" u ON u.id = a."userId"
+      WHERE u.email = ${MAYA.email} AND a."providerId" = 'credential'`;
+    expect(hashAfter?.password).toBe(hashBefore?.password);
+    expect(await signIn(MAYA.email, second)).toBe("ok");
   });
 
   it("with the secret unset, keeps the account and sets no password", async () => {

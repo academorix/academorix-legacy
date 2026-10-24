@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { businessTypeOf } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
+import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -11,6 +11,7 @@ import { identity, notifications, onboarding, settings, tenancy } from "~encore/
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -259,7 +260,7 @@ export async function inviteStaffAs(
       if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
       const academy = await academyFor(a.tenantID);
       const mail = await renderEmail("staff-invite", {
-        academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
+        academy: academy.frame,
         inviterName: a.displayName,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
@@ -291,25 +292,18 @@ export async function inviteStaffAs(
   );
 }
 
-/** The inviting academy's name, crest and language for the invite email (best effort). */
-async function academyFor(tenantId: string): Promise<{
-  name: string;
-  logoUrl: string | null;
-  logoOn: "light" | "dark";
-  locale: EmailLocale;
-}> {
+/**
+ * The inviting academy's email frame and language (best effort). #65: from tenancy's one
+ * branding read (logo pair, palette, footer contact), never from the request.
+ */
+async function academyFor(tenantId: string): Promise<{ frame: Academy; locale: EmailLocale }> {
   try {
-    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
-    return {
-      name: t?.name ?? "Academorix",
-      logoUrl: t?.logoUrl ?? null,
-      // #16: the public logo copy is the light logo, else the dark one.
-      logoOn: !t?.theme?.logo.light && t?.theme?.logo.dark ? "dark" : "light",
-      locale: emailLocale(t?.defaultLocale),
-    };
+    const { branding: b } = await tenancy.brandingFor({ tenantId });
+    if (b) return { frame: emailFrameOf(b), locale: emailLocale(b.defaultLocale) };
   } catch {
-    return { name: "Academorix", logoUrl: null, logoOn: "light", locale: "en" };
+    // The invite still goes out, in the Academorix frame.
   }
+  return { frame: { name: "Academorix", logoUrl: null, logoOn: "light" }, locale: "en" };
 }
 
 /** `PUT /iam/invites/:inviteId/revoke` — a pending invite can no longer be accepted. */

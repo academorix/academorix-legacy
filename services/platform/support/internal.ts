@@ -24,6 +24,7 @@ import {
   effectiveStatus,
   operatorFactorSatisfied,
   rootPathOf,
+  selfLockout,
   validReason,
 } from "./policy";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
@@ -199,7 +200,7 @@ export const endImpersonatedRequest = api(
 
 // --- Operator roster (criterion 5.1) -----------------------------------------------------------
 
-interface RosterChange {
+export interface RosterChange {
   userId: string;
   /** Display name for the operator list (the user's own name). */
   name?: string;
@@ -212,7 +213,7 @@ interface RosterChange {
  * operator is added with no caller at all (Encore's internal tooling, run by a human) and only
  * while the roster is empty — the bootstrap.
  */
-async function assertRosterAuthority(): Promise<string | null> {
+export async function assertRosterAuthority(): Promise<string | null> {
   const a = getAuthData();
   const orm = await getOrm();
   if (!a) {
@@ -239,83 +240,97 @@ function validCapabilities(caps: string[] | undefined): string[] {
     list.some((c) => !(OPERATOR_CAPABILITIES as readonly string[]).includes(c))
   )
     throw APIError.invalidArgument(
-      "capabilities must be support, roster and / or verification_review",
+      "capabilities must be support, roster, verification_review and / or releases",
     );
   return list;
+}
+
+/** Add an operator or replace their capabilities; one `operator_roster_changes` row. */
+export async function rosterAdd(
+  by: string | null,
+  req: RosterChange,
+): Promise<{ userId: string; capabilities: string[] }> {
+  fromPublicId("user", req.userId);
+  const capabilities = validCapabilities(req.capabilities);
+  const reason = validReason(req.reason);
+  if (by && selfLockout(by, req.userId, capabilities))
+    throw APIError.failedPrecondition("you cannot remove roster from yourself");
+  const now = new Date();
+  await withGlobal(await getOrm(), async (em) => {
+    const existing = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
+    if (existing) {
+      existing.capabilities = capabilities;
+      if (req.name) existing.name = req.name;
+    } else
+      em.create(OperatorRosterRow, {
+        userId: req.userId as never,
+        name: req.name ?? "",
+        capabilities,
+        addedBy: by as never,
+        addedAt: now,
+      });
+    em.create(OperatorRosterChangeRow, {
+      id: newPublicId("event") as never,
+      userId: req.userId as never,
+      change: existing ? "changed" : "added",
+      capabilities,
+      changedBy: by as never,
+      reason,
+      changedAt: now,
+    });
+    await em.flush();
+  });
+  return { userId: req.userId, capabilities };
+}
+
+/** Take an operator off the roster and end their open sessions. */
+export async function rosterRemove(
+  by: string | null,
+  req: RosterChange,
+): Promise<{ removed: boolean }> {
+  const reason = validReason(req.reason);
+  if (by && selfLockout(by, req.userId, null))
+    throw APIError.failedPrecondition("you cannot remove yourself from the roster");
+  const removed = await withGlobal(await getOrm(), async (em) => {
+    const row = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
+    if (!row) return false;
+    em.remove(row);
+    em.create(OperatorRosterChangeRow, {
+      id: newPublicId("event") as never,
+      userId: req.userId as never,
+      change: "removed",
+      capabilities: row.capabilities,
+      changedBy: by as never,
+      reason,
+      changedAt: new Date(),
+    });
+    await em.flush();
+    return true;
+  });
+  // End the removed operator's open sessions: power ends with the roster entry.
+  if (removed) {
+    const open = await withGlobal(await getOrm(), (em) =>
+      em.find(ImpersonationSessionRow, {
+        operatorUserId: req.userId as never,
+        status: "active",
+      }),
+    );
+    for (const g of new Set(open.map((s) => s.grantId as string)))
+      await endSessionsOf(g, "operator_removed");
+  }
+  return { removed };
 }
 
 export const addOperator = api(
   { expose: false, method: "POST", path: "/internal/support/roster/add" },
   async (req: RosterChange): Promise<{ userId: string; capabilities: string[] }> =>
-    guard(async () => {
-      const by = await assertRosterAuthority();
-      fromPublicId("user", req.userId);
-      const capabilities = validCapabilities(req.capabilities);
-      const reason = validReason(req.reason);
-      const now = new Date();
-      await withGlobal(await getOrm(), async (em) => {
-        const existing = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
-        if (existing) {
-          existing.capabilities = capabilities;
-          if (req.name) existing.name = req.name;
-        } else
-          em.create(OperatorRosterRow, {
-            userId: req.userId as never,
-            name: req.name ?? "",
-            capabilities,
-            addedBy: by as never,
-            addedAt: now,
-          });
-        em.create(OperatorRosterChangeRow, {
-          id: newPublicId("event") as never,
-          userId: req.userId as never,
-          change: "added",
-          capabilities,
-          changedBy: by as never,
-          reason,
-          changedAt: now,
-        });
-        await em.flush();
-      });
-      return { userId: req.userId, capabilities };
-    }),
+    guard(async () => rosterAdd(await assertRosterAuthority(), req)),
 );
 
 export const removeOperator = api(
   { expose: false, method: "POST", path: "/internal/support/roster/remove" },
   async (req: RosterChange): Promise<{ removed: boolean }> =>
-    guard(async () => {
-      const by = await assertRosterAuthority();
-      const reason = validReason(req.reason);
-      const removed = await withGlobal(await getOrm(), async (em) => {
-        const row = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
-        if (!row) return false;
-        em.remove(row);
-        em.create(OperatorRosterChangeRow, {
-          id: newPublicId("event") as never,
-          userId: req.userId as never,
-          change: "removed",
-          capabilities: row.capabilities,
-          changedBy: by as never,
-          reason,
-          changedAt: new Date(),
-        });
-        await em.flush();
-        return true;
-      });
-      // End the removed operator's open sessions: power ends with the roster entry.
-      if (removed) {
-        const open = await withGlobal(await getOrm(), (em) =>
-          em.find(ImpersonationSessionRow, {
-            operatorUserId: req.userId as never,
-            status: "active",
-          }),
-        );
-        for (const g of new Set(open.map((s) => s.grantId as string)))
-          await endSessionsOf(g, "operator_removed");
-      }
-      return { removed };
-    }),
+    guard(async () => rosterRemove(await assertRosterAuthority(), req)),
 );
 
 /**

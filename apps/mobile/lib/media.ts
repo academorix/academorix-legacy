@@ -96,3 +96,26 @@ export function rememberPendingUpload(recordKey: string, uri: string): void {
     /* best effort — the file stays in pending-uploads either way */
   }
 }
+
+/** The local photo still waiting for `recordKey`'s upload, when its file is still on the phone. */
+export function pendingUploadFor(recordKey: string): string | null {
+  try {
+    const all = JSON.parse(SecureStore.getItem(PENDING_KEY) ?? "{}") as Record<string, string>;
+    const uri = all[recordKey];
+    return uri && new File(uri).exists ? uri : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Drops `recordKey`'s pending photo (uploaded, or gone) and its local file. */
+export function forgetPendingUpload(recordKey: string): void {
+  try {
+    const all = JSON.parse(SecureStore.getItem(PENDING_KEY) ?? "{}") as Record<string, string>;
+    discardLocal(all[recordKey]);
+    delete all[recordKey];
+    SecureStore.setItem(PENDING_KEY, JSON.stringify(all));
+  } catch {
+    /* best effort */
+  }
+}

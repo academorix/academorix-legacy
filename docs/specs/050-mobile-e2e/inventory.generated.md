@@ -88,7 +88,7 @@
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete, AwardSpecialCard | — | — |
-| `/players/[id]` | Athlete, AthleteGoals, AthleteNotes, AthleteTimeline, CardPortrait, FileUpload, FootbarStatus, PlayerCardExtras, TenantContext | athletes | AddCoachNote, CreateCardAvatar, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents, UpdateAttributes |
+| `/players/[id]` | Athlete, AthleteGoals, AthleteNotes, AthleteTimeline, AttachDocumentFile, CardPortrait, FileUpload, FootbarStatus, PlayerCardExtras, TenantContext | athletes | AddCoachNote, CreateCardAvatar, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents, UpdateAttributes |
 | `/private-sessions/[id]` | PrivateSessions | privateSessions | AcceptPrivateSession, CancelPrivateBooking, MarkPrivateNoShow |
 | `/private-sessions/new` | PrivateSessions | privateSessions | RequestPrivateSession |
 | `/private-sessions` | PrivateSessions | privateSessions | — |

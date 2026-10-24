@@ -10,6 +10,10 @@ import { purgeReviewTenantRows } from "../../lib/seed/purge-all";
 import { REVIEW_TENANT } from "../../lib/seed/review-world";
 import { ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { deleteReviewAcademy, runReviewWorld } from "./review-run";
+
+/** A throwaway test password (not a secret): production uses the DemoAccountPassword secret. */
+const WITH_PASSWORD = { password: "review-test-password-1", useDemoPasswordSecret: false };
 
 /*
  * The App Store review academy (tenancy/review-run.ts — the one seed production allows):
@@ -150,8 +154,11 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
     const bystander = await provision(`bystander-${uniq()}`);
     const before = await rowsOf(bystander.tenantId);
 
-    const first = await tenancy.runReviewSeed();
+    // Production's path: the two sign-in accounts get a password (there, the DemoAccountPassword
+    // secret; here a throwaway test value), so identity hashes and stores a credential.
+    const first = await runReviewWorld(WITH_PASSWORD);
     console.log(JSON.stringify({ steps: first.steps }, null, 1));
+    expect(first.passwordAccounts).toBe(2);
     expect(first.mode).toBe("review");
     expect(first.tenants).toHaveLength(1);
     expect(first.tenants[0]!.slug).toBe(REVIEW_TENANT.slug);
@@ -166,7 +173,7 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
     const shape = await rowsOf(created.id as string);
 
     // Idempotent: a second run replaces the academy with an identical one.
-    const second = await tenancy.runReviewSeed();
+    const second = await runReviewWorld(WITH_PASSWORD);
     expect(second.purge).not.toBeNull();
     expect(second.purge!.tenants).toBe(1);
     expect(second.steps.filter((s) => !s.ok)).toEqual([]);
@@ -181,5 +188,16 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
     expect(await rowsOf(created.id as string)).toEqual({ scopes: 0, configs: 0 });
     expect(await rowsOf(bystander.tenantId)).toEqual(before);
     expect(fromPublicId("tenant", now[0]!.id as string)).toBeTruthy();
+
+    // A run that died after creating the people but before the academy (production 2026-10-24):
+    // the next run reuses every user by email and finishes.
+    await deleteReviewAcademy(now[0]!.id as string);
+    expect((await tenancy.reviewTenant()).tenantId).toBeNull();
+    const resumed = await runReviewWorld(WITH_PASSWORD);
+    expect(resumed.purge).toBeNull();
+    expect(resumed.steps.filter((s) => !s.ok)).toEqual([]);
+    expect(resumed.users).toBe(first.users);
+    expect(resumed.passwordAccounts).toBe(2);
+    expect((await tenancy.reviewTenant()).tenantId).toBe(resumed.tenants[0]!.tenantId);
   }, 900_000);
 });

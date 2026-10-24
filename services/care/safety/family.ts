@@ -658,6 +658,48 @@ export const incident = api(
     }),
 );
 
+/**
+ * A photo / scan on an incident report as a signed URL (5 min): whoever may open the report
+ * (the child's guardians, the athlete, their coaches, console staff). A staff read is logged
+ * like opening the report.
+ */
+export const incidentAttachmentUrl = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents/:incidentId/attachments/:fileId",
+  },
+  async ({
+    incidentId,
+    fileId,
+  }: {
+    incidentId: string;
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", fileId);
+      await read(a, async (em) => {
+        const { i, x, guardian } = await incidentOr404(em, a, incidentId);
+        if (!(i.attachmentFileIds ?? []).includes(fileId))
+          throw APIError.notFound("attachment not found");
+        if (!guardian)
+          await recordAccess(
+            em,
+            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            a.tenantID,
+            x,
+            "incident",
+            "Opened a photo on the incident report",
+            i.eventId ?? null,
+            a,
+          );
+      });
+      return files.ownedFileUrl({ fileId, ownerId: incidentId, purpose: "incident_attachment" });
+    }),
+);
+
 export const signOffIncident = api(
   { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/sign-off" },
   async (req: {

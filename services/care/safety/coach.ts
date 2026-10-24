@@ -48,6 +48,7 @@ import {
   loadSettings,
   localTime,
   notify,
+  ownUploads,
   primaryRole,
   publishAlert,
   recordAccess,
@@ -623,6 +624,8 @@ interface ReportIncidentRequest {
   firstAidGiven: string;
   suspectedConcussion: boolean;
   outcome: string;
+  /** Photos / scans uploaded as `incident_attachment` files by the reporter (up to 5). */
+  attachmentFileIds?: string[];
 }
 
 export const reportIncident = api(
@@ -630,6 +633,7 @@ export const reportIncident = api(
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const attachments = await ownUploads(a, req.attachmentFileIds, "incident_attachment");
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
@@ -682,10 +686,14 @@ export const reportIncident = api(
                 medicalClearance: null,
               }
             : null,
+          attachmentFileIds: attachments,
           version: 1,
         });
         if (i.rtp) i.rtp = { ...i.rtp, incidentId: i.id };
         const guardians = (await guardiansOf(em, [x.id])).get(x.id) ?? [];
+        // Owned by the incident; every reader goes through `incidentAttachmentUrl`.
+        if (attachments.length)
+          await files.attachFiles({ fileIds: attachments, ownerId: i.id, readers: [] });
         intents.push(
           ...incidentReportedIntents({
             incidentId: i.id,
@@ -779,11 +787,14 @@ export const raiseConcern = api(
     category: string;
     severity: string;
     summary: string;
+    /** Photos / files uploaded as `safeguarding_evidence` by the raiser (up to 5). */
+    evidenceFileIds?: string[];
   }): Promise<ConcernReceiptWire> =>
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "safeguarding.concern.raise", null))
         throw APIError.permissionDenied("missing permission safeguarding.concern.raise");
+      const evidence = await ownUploads(a, req.evidenceFileIds, "safeguarding_evidence");
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
       const out = await write(a, "raiseConcern", req.idempotencyKey, async (em) => {
@@ -827,10 +838,15 @@ export const raiseConcern = api(
           restrictedTo: [],
           readerNames: {},
           notes: [],
+          evidenceFileIds: evidence,
           closedAt: null,
           version: 1,
         });
         await em.flush();
+        // Sealed once attached: no reader in files, so the raiser can't read it back; the case's
+        // readers open it through `caseEvidenceUrl`.
+        if (evidence.length)
+          await files.attachFiles({ fileIds: evidence, ownerId: c.id, readers: [] });
         const rota = await dslRota(em);
         intents.push(
           ...concernRaisedIntents({

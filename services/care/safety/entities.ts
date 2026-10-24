@@ -261,6 +261,8 @@ export const CaseRow = defineEntity({
     assignedTo: publicIdRef("user").nullable(),
     assignedToName: p.text().nullable(),
     restrictedTo: textArray(),
+    /** `safeguarding_evidence` file ids (platform/files), sealed to the case's readers. */
+    evidenceFileIds: textArray(),
     readerNames: p.json<Record<string, string>>().defaultRaw("'{}'"),
     notes: p.json<SafeguardingNote[]>().defaultRaw("'[]'"),
     closedAt: ts().nullable(),
@@ -349,6 +351,8 @@ export const IncidentRow = defineEntity({
     status: p.text(),
     signOff: p.json<SignOff | null>().nullable(),
     rtp: p.json<RtpPlan | null>().nullable(),
+    /** `incident_attachment` file ids (platform/files), attached at report time. */
+    attachmentFileIds: textArray(),
     version: p.integer(),
   },
 });

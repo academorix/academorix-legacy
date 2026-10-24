@@ -100,15 +100,15 @@
 | `/safety/access/[athleteId]` | AccessLog | accessLog | — |
 | `/safety/alerts` | AcknowledgeEmergency, MyEmergencyAlerts | emergency | — |
 | `/safety/code` | PickupOverview | pickup | CancelPickupCode |
-| `/safety/concern` | Athlete, RaiseConcern, SessionSafety | raiseConcern | — |
+| `/safety/concern` | Athlete, FileDownloadUrl, FileUpload, RaiseConcern, SessionSafety | raiseConcern | — |
 | `/safety/consents/[athleteId]` | ConsentCenter | consents | SetConsent |
-| `/safety/incident/[id]` | AdvanceRtp, Incident | incidents | SignOffIncident |
+| `/safety/incident/[id]` | AdvanceRtp, Incident, IncidentAttachmentUrl | incidents | SignOffIncident |
 | `/safety/incidents` | Incidents | incidents | — |
 | `/safety/medical-edit` | MedicalCard | medicalRecords | UpdateMedicalCard |
 | `/safety/medical/[athleteId]` | MedicalCard | medicalRecords | — |
 | `/safety/pickup-person` | FileDownloadUrl, FileUpload, PickupOverview | pickup | SavePickupPerson |
 | `/safety/pickup/[athleteId]` | IssuePickupCode, PickupOverview | pickup | CancelPickupCode, RevokePickupPerson |
-| `/safety/report-incident` | Athlete, SessionSafety | incidents | ReportIncident |
+| `/safety/report-incident` | Athlete, FileDownloadUrl, FileUpload, SessionSafety | incidents | ReportIncident |
 | `/safety/roll-call/[id]` | EmergencyBroadcast | emergency | — |
 | `/safety/session/[eventId]` | AdvanceSession, SessionSafety | pickup | — |
 | `/safety/tracker/[athleteId]` | SessionTracker | pickup | — |

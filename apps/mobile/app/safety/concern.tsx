@@ -1,5 +1,10 @@
 import type { ConcernReceipt } from "@academorix/api";
-import { useAthlete, useRaiseConcern, useSessionSafety } from "@academorix/api/react";
+import {
+  useAthlete,
+  useFileUpload,
+  useRaiseConcern,
+  useSessionSafety,
+} from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
   type ConcernCategory,
@@ -15,10 +20,13 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
+import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -43,6 +51,11 @@ export default function ConcernSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const raise = useRaiseConcern();
+  const upload = useFileUpload({ purpose: "safeguarding_evidence" });
+  const [uploading, setUploading] = useState(false);
+  // One optional photo as evidence: sealed to the DSL once sent (the sender can't open it again).
+  const [photo, setPhoto] = useState<string | null>(null);
+  const pending = raise.isPending || uploading;
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(params.athleteId || null);
   const [category, setCategory] = useState<ConcernCategory | null>(null);
   const [severity, setSeverity] = useState<ConcernSeverity>("medium");
@@ -70,7 +83,25 @@ export default function ConcernSheet() {
       return;
     }
     try {
-      const r = await raise.mutateAsync({ athleteId, category, severity, summary: summary.trim() });
+      let fileId = photo;
+      if (isLocalUri(fileId)) {
+        setUploading(true);
+        try {
+          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "concern-photo"))).id;
+          // A retry after a failed send reuses the upload.
+          discardLocal(photo);
+          setPhoto(fileId);
+        } finally {
+          setUploading(false);
+        }
+      }
+      const r = await raise.mutateAsync({
+        athleteId,
+        category,
+        severity,
+        summary: summary.trim(),
+        ...(fileId ? { evidenceFileIds: [fileId] } : {}),
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setReceipt(r);
     } catch (e) {
@@ -184,6 +215,14 @@ export default function ConcernSheet() {
           />
         </TextField>
 
+        <PhotoField
+          purpose="document"
+          label={t("mobile.safety.concern.photo")}
+          value={photo}
+          onChange={setPhoto}
+          hint={t("mobile.safety.concern.photoHint")}
+        />
+
         {shown ? (
           <TextField isInvalid>
             <FieldError>{shown}</FieldError>
@@ -193,13 +232,13 @@ export default function ConcernSheet() {
         <Button
           size="lg"
           variant="danger"
-          isDisabled={raise.isPending}
+          isDisabled={pending}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.safety.concern.sendA11y")}
         >
-          {raise.isPending ? <ButtonSpinner /> : null}
+          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {raise.isPending ? t("common.sending") : t("mobile.safety.concern.send")}
+            {pending ? t("common.sending") : t("mobile.safety.concern.send")}
           </Button.Label>
         </Button>
       </ScrollView>

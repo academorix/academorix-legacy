@@ -309,6 +309,7 @@ export function incidentView(i: Incident, athleteName: string, canSignOff: boole
     eventTitle: i.eventTitle ?? null,
     rtp,
     canSignOff: canSignOff && i.status === "awaiting_sign_off",
+    attachmentFileIds: [...(i.attachmentFileIds ?? [])],
   };
 }
 
@@ -401,6 +402,7 @@ export function caseDetail(
     notes: [...c.notes].sort((a, b) => b.at.localeCompare(a.at)),
     readers: [...readers].map(([userId, name]) => ({ userId, name })),
     allowedTransitions: [...SAFEGUARDING_TRANSITIONS[c.status as SafeguardingStatus]],
+    evidenceFileIds: [...(c.evidenceFileIds ?? [])],
   };
 }
 

@@ -9149,6 +9149,10 @@ export namespace safety {
         eventTitle: string | null
         rtp: RtpWire | null
         canSignOff: boolean
+        /**
+         * Photos / scans on the report; each is read through `incidentAttachmentUrl`.
+         */
+        attachmentFileIds: string[]
     }
 
     export interface MedicalAccessWire {
@@ -9264,6 +9268,10 @@ export namespace safety {
         firstAidGiven: string
         suspectedConcussion: boolean
         outcome: string
+        /**
+         * Photos / scans uploaded as `incident_attachment` files by the reporter (up to 5).
+         */
+        attachmentFileIds?: string[]
     }
 
     export interface RollCallWire {
@@ -9308,6 +9316,11 @@ export namespace safety {
             name: string
         }[]
         allowedTransitions: string[]
+        /**
+         * Evidence files; each is read through `caseEvidenceUrl`.
+         */
+        evidenceFileIds: string[]
+
         id: string
         reference: string
         athleteId: string
@@ -9494,6 +9507,7 @@ export namespace safety {
             this.advanceRtp = this.advanceRtp.bind(this)
             this.advanceSession = this.advanceSession.bind(this)
             this.cancelPickupCode = this.cancelPickupCode.bind(this)
+            this.caseEvidenceUrl = this.caseEvidenceUrl.bind(this)
             this.closeEmergencyBroadcast = this.closeEmergencyBroadcast.bind(this)
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
@@ -9503,6 +9517,7 @@ export namespace safety {
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
             this.familySafety = this.familySafety.bind(this)
             this.incident = this.incident.bind(this)
+            this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
             this.issuePickupCode = this.issuePickupCode.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
@@ -9686,6 +9701,21 @@ export namespace safety {
             return await resp.json() as PickupCodeWire
         }
 
+        /**
+         * One evidence file on a case, signed (5 min) for the case's readers; each read is logged.
+         */
+        public async caseEvidenceUrl(caseId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async closeEmergencyBroadcast(id: string, params: {
     idempotencyKey: string
 }): Promise<EmergencyBroadcastWire> {
@@ -9753,6 +9783,23 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents/${encodeURIComponent(id)}`)
             return await resp.json() as IncidentWire
+        }
+
+        /**
+         * A photo / scan on an incident report as a signed URL (5 min): whoever may open the report
+         * (the child's guardians, the athlete, their coaches, console staff). A staff read is logged
+         * like opening the report.
+         */
+        public async incidentAttachmentUrl(incidentId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents/${encodeURIComponent(incidentId)}/attachments/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         public async incidents(params: {
@@ -9842,6 +9889,10 @@ export namespace safety {
     category: string
     severity: string
     summary: string
+    /**
+     * Photos / files uploaded as `safeguarding_evidence` by the raiser (up to 5).
+     */
+    evidenceFileIds?: string[]
 }): Promise<ConcernReceiptWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -9850,10 +9901,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                category:  params.category,
-                severity:  params.severity,
-                summary:   params.summary,
+                athleteId:       params.athleteId,
+                category:        params.category,
+                evidenceFileIds: params.evidenceFileIds,
+                severity:        params.severity,
+                summary:         params.summary,
             }
 
             // Now make the actual call to the API
@@ -9891,6 +9943,7 @@ export namespace safety {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId:           params.athleteId,
+                attachmentFileIds:   params.attachmentFileIds,
                 bodyPart:            params.bodyPart,
                 description:         params.description,
                 eventId:             params.eventId,
@@ -10140,6 +10193,10 @@ export namespace safety {
     note: string
     assignTo?: string | null
     addReader?: string
+    /**
+     * More evidence the case's readers uploaded as `safeguarding_evidence` (up to 5 a time).
+     */
+    addEvidence?: string[]
 }): Promise<SafeguardingCaseDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10148,10 +10205,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                addReader: params.addReader,
-                assignTo:  params.assignTo,
-                note:      params.note,
-                status:    params.status,
+                addEvidence: params.addEvidence,
+                addReader:   params.addReader,
+                assignTo:    params.assignTo,
+                note:        params.note,
+                status:      params.status,
             }
 
             // Now make the actual call to the API

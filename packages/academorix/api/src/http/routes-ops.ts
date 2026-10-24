@@ -319,6 +319,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "POST /safety/incidents",
     impl: (c) => (i) => wire(c.enc.safety.reportIncident(w(i) as never)),
   },
+  incidentAttachmentUrl: {
+    service: "safety",
+    endpoint: "GET /safety/incidents/:incidentId/attachments/:fileId",
+    impl: (c) => (i) => wire(c.enc.safety.incidentAttachmentUrl(i.incidentId, i.fileId)),
+  },
   advanceRtp: {
     service: "safety",
     endpoint: "PUT /safety/incidents/:incidentId/rtp",

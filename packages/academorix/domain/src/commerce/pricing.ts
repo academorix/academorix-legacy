@@ -290,6 +290,8 @@ export interface DunningPolicy {
   retryDays: readonly number[];
   /** Days after the due date to suspend the membership. */
   suspendAfterDays: number;
+  /** Autopay heads-up: a reminder this many days before the first card charge (default 3, spec 057 G8). */
+  autopayNoticeDays?: number;
 }
 
 export const DEFAULT_DUNNING_POLICY: DunningPolicy = {
@@ -318,9 +320,24 @@ export function dunningSchedule(
     { dayOffset: policy.suspendAfterDays - 2, action: "final_notice" as const },
     { dayOffset: policy.suspendAfterDays, action: "suspend" as const },
   ];
+  const notice = autopayNoticeOffset(policy, autopay);
+  // A reminder 3–4 days ahead already is the heads-up (the default -3 before a +1 retry).
+  if (notice !== null && !policy.reminderDays.some((r) => r >= notice - 1 && r <= notice))
+    steps.push({ dayOffset: notice, action: "reminder" });
   return steps
     .map((s) => ({ ...s, on: addDaysIso(dueOn, s.dayOffset) }))
     .sort((a, b) => a.dayOffset - b.dayOffset || a.action.localeCompare(b.action));
+}
+
+/** Day offset of the first autopay charge (the earliest retry), or null without autopay. */
+export function firstAutopayOffset(policy: DunningPolicy, autopay: boolean): number | null {
+  return autopay && policy.retryDays.length > 0 ? Math.min(...policy.retryDays) : null;
+}
+
+/** Day offset of the autopay heads-up reminder, or null without autopay. */
+export function autopayNoticeOffset(policy: DunningPolicy, autopay: boolean): number | null {
+  const first = firstAutopayOffset(policy, autopay);
+  return first === null ? null : first - (policy.autopayNoticeDays ?? 3);
 }
 
 export interface DunningState {

@@ -1,6 +1,8 @@
 import {
+  addDaysIso,
   addMonthsIso,
   dunningSchedule,
+  firstAutopayOffset,
   refreshPlan,
   type LedgerAccount,
   type LedgerTxnKind,
@@ -441,6 +443,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               });
         const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
         const latest = dueSteps.at(-1);
+        const firstCharge = firstAutopayOffset(s.dunning, !!card);
         for (const step of dueSteps) {
           const taken = await em.execute<{ n: number }[]>(
             `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
@@ -463,6 +466,9 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
                 due,
                 step.dayOffset,
                 `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
+                firstCharge !== null && step.dayOffset < firstCharge
+                  ? addDaysIso(inv.dueOn, firstCharge)
+                  : undefined,
               ),
             });
           else if (step.action === "retry" && card) {

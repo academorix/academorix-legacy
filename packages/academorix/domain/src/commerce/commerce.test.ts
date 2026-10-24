@@ -575,6 +575,19 @@ describe("pricing", () => {
     expect(dunningState("2026-09-10", "2026-09-11").stage).toBe("retrying");
     expect(dunningState("2026-09-10", "2026-09-30").stage).toBe("suspended");
   });
+
+  it("gives an autopay payer a heads-up 3 days before the first card charge", () => {
+    // default: the -3 reminder is 4 days before the +1 retry, so nothing is added
+    expect(dunningSchedule("2026-09-10").filter((x) => x.action === "reminder")).toHaveLength(4);
+    // no early reminder: one is added 3 days before the first retry (+1 → -2)
+    const p = { reminderDays: [0], retryDays: [1, 3], suspendAfterDays: 14 };
+    expect(dunningSchedule("2026-09-10", p)).toContainEqual({
+      on: "2026-09-08",
+      dayOffset: -2,
+      action: "reminder",
+    });
+    expect(dunningSchedule("2026-09-10", p, false).some((x) => x.dayOffset === -2)).toBe(false);
+  });
 });
 
 describe("VAT", () => {

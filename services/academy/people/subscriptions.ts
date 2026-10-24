@@ -131,7 +131,7 @@ export async function onTrialSessionChanged(msg: TrialSessionChangedV1): Promise
  */
 export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  const e = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+  const changed = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const e = await em.findOne(
       EnrollmentRow,
       { id: msg.enrollmentId as never },
@@ -144,15 +144,17 @@ export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
     await em.flush();
     return e;
   });
-  if (e)
+  if (changed)
     await announce(
-      recordChanged.publish(recordChange(msg.tenantId, e.scopePath, "enrollment", e.id, "update")),
+      recordChanged.publish(
+        recordChange(msg.tenantId, changed.scopePath, "enrollment", changed.id, "update"),
+      ),
     );
 }
 
 /** `medical.medical-status-changed` → the athlete's clearance for eligibility. */
 export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void> {
-  const x = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+  const athlete = await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const x = await em.findOne(
       AthleteRow,
       { id: msg.athleteId as never },
@@ -165,7 +167,7 @@ export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void
     return x;
   });
   // Live: status words only reach the client through people's read checks.
-  if (x) await liveAthlete(msg.tenantId, x);
+  if (athlete) await liveAthlete(msg.tenantId, athlete);
 }
 
 export const _trialSessions = new Subscription(trialSessionChanged, "people-trial-sessions", {

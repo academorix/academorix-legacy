@@ -417,6 +417,11 @@ export interface SafetyApi {
 
   // coach
   sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  /** A pickup person's photo for the gate: a 5-minute signed URL, inside the duty window only. */
+  pickupPersonPhoto(input: {
+    eventId: Id<"event">;
+    authorisationId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   advanceSession(
     input: Idempotent & {
       eventId: Id<"event">;

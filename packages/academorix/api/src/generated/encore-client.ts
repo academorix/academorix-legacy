@@ -9507,6 +9507,7 @@ export namespace safety {
             this.issuePickupCode = this.issuePickupCode.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
             this.pickupOverview = this.pickupOverview.bind(this)
+            this.pickupPersonPhoto = this.pickupPersonPhoto.bind(this)
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
@@ -9810,6 +9811,24 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/pickup-overview/${encodeURIComponent(athleteId)}`)
             return await resp.json() as PickupOverviewWire
+        }
+
+        /**
+         * The photo of a person on a child's pickup list, for the coach / desk comparing faces at the
+         * gate (special category): only for a child on this session's roster, only inside the session's
+         * duty window (30 min before → 30 min after), every read on the family's access log. A signed
+         * URL (5 min) from files, vouched for by this authorisation; nothing is cached by the client.
+         */
+        public async pickupPersonPhoto(eventId: string, authorisationId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/sessions/${encodeURIComponent(eventId)}/pickup-photo/${encodeURIComponent(authorisationId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         /**

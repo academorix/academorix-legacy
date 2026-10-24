@@ -19,13 +19,13 @@ beforeAll(async () => {
 });
 afterEach(() => _setAvatarProvider(null));
 
-/** A clean `card_photo` upload by `who` (local scan run inline). */
-async function photo(who: AuthData): Promise<string> {
+/** A clean `card_photo` (or other) upload by `who` (local scan run inline). */
+async function photo(who: AuthData, purpose = "card_photo"): Promise<string> {
   const bytes = Buffer.from("png-bytes");
   const up = await files.requestUpload(
     {
       idempotencyKey: idem(),
-      purpose: "card_photo",
+      purpose,
       name: "card.png",
       mime: "image/png",
       sizeBytes: bytes.length,
@@ -40,7 +40,7 @@ async function photo(who: AuthData): Promise<string> {
     dedupeKey: `x-${up.file.id}`,
     tenantId: W.tenantId,
     fileId: up.file.id,
-    purpose: "card_photo",
+    purpose,
     ownerId: null,
     mime: "image/png",
     sizeBytes: bytes.length,
@@ -142,5 +142,36 @@ describe("stylised avatars (row 12.25)", () => {
     expect(fake.removed).toHaveLength(1);
     // And without consent no new avatar can be made.
     expect(await code(create(kid, await photo(W.coach), W.coach))).toBe("failed_precondition");
+  });
+});
+
+describe("an uploaded card photo (row 15.30)", () => {
+  it("is attached to the athlete and served as a signed URL; another kind of upload is refused", async () => {
+    const kid = W.u10.athletes[1]!;
+    const doc = await photo(W.coach, "document");
+    expect(
+      await code(
+        development.setCardPhoto(
+          { idempotencyKey: idem(), athleteId: kid, photoUri: doc, cutoutUri: null },
+          { authData: W.coach },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const pic = await photo(W.coach);
+    const cut = await photo(W.coach);
+    const x = await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: kid, photoUri: pic, cutoutUri: cut },
+      { authData: W.coach },
+    );
+    expect(x.portrait.kind).toBe("cutout");
+    const uri = (x.portrait as { uri: string }).uri;
+    expect(uri).toMatch(/^https?:/);
+    expect(uri).not.toContain(cut);
+    // Attached to the athlete: the owner service vouches for it.
+    const signed = await files.ownedFileUrl(
+      { fileId: pic, ownerId: kid, purpose: "card_photo" },
+      { authData: W.coach },
+    );
+    expect(signed.url).toBeTruthy();
   });
 });

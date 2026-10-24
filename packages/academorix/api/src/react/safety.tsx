@@ -24,6 +24,8 @@ export const safetyKeys = {
   incident: (id: string) => ["safety", "incident", id] as const,
   alerts: ["safety", "alerts"] as const,
   session: (eventId: string) => ["safety", "session", eventId] as const,
+  pickupPhoto: (eventId: string, authorisationId: string) =>
+    ["safety", "pickupPhoto", eventId, authorisationId] as const,
   broadcast: (id: string) => ["safety", "broadcast", id] as const,
   // console
   cases: ["safety", "admin", "cases"] as const,
@@ -129,6 +131,22 @@ export const useMedicalCard = (
     // The window opens and closes on the clock — re-check each minute; never cache the card.
     refetchInterval: 60_000,
     gcTime: 0,
+  });
+};
+/** The gate's look at a pickup person's photo (special category): never cached, re-signed in time. */
+export const usePickupPersonPhoto = (
+  eventId: Id<"event"> | null,
+  authorisationId: string | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.pickupPhoto(eventId ?? "", authorisationId ?? ""),
+    queryFn: () => api.pickupPersonPhoto({ eventId: eventId!, authorisationId: authorisationId! }),
+    enabled: !!eventId && !!authorisationId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
   });
 };
 export const useIncidents = (athleteId?: Id<"athlete">) => {

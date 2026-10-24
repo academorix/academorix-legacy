@@ -15284,7 +15284,7 @@
   "nav.item.regions": "المناطق",
   "nav.item.registers": "سجلات الحضور",
   "nav.item.registrations": "طلبات التسجيل",
-  "nav.item.reports": "التقارير والتصدير",
+  "nav.item.reports": "نظرة عامة",
   "nav.item.returns": "المرتجعات",
   "nav.item.rosters": "قوائم اللاعبين",
   "nav.item.safety-settings": "النسب والاستلام",
@@ -17521,8 +17521,7 @@
   "mobile.matchDay.away": "خارج أرضنا",
   "mobile.matchDay.vs": "{team} ضد {opponent}",
   "mobile.matchDay.cheer": "بالتوفيق اليوم، واستمتع!",
-  "nav.group.reports": "التقارير والتصدير",
-  "nav.item.reports-overview": "نظرة عامة",
-  "nav.desc.reports-overview": "الأرقام الرئيسية للحضور والمال والنمو.",
-  "settings.security.events.emptyWhy": "ستظهر هنا عمليات منح الصلاحيات أو تغييرها، ودعوة الموظفين، ومفاتيح API، ووصول الدعم."
+  "settings.security.events.emptyWhy": "ستظهر هنا عمليات منح الصلاحيات أو تغييرها، ودعوة الموظفين، ومفاتيح API، ووصول الدعم.",
+  "nav.group.reports-group": "التقارير والتصدير",
+  "nav.desc.reports": "الأرقام الرئيسية للحضور والمال والنمو."
 }

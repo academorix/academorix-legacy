@@ -15284,7 +15284,7 @@
   "nav.item.regions": "Регионы",
   "nav.item.registers": "Журналы посещаемости",
   "nav.item.registrations": "Регистрации",
-  "nav.item.reports": "Отчёты и экспорт",
+  "nav.item.reports": "Обзор",
   "nav.item.returns": "Возвраты товаров",
   "nav.item.rosters": "Составы",
   "nav.item.safety-settings": "Нормы и забор детей",
@@ -17521,8 +17521,7 @@
   "mobile.matchDay.away": "В гостях",
   "mobile.matchDay.vs": "{team} — {opponent}",
   "mobile.matchDay.cheer": "Удачи сегодня, получайте удовольствие!",
-  "nav.group.reports": "Отчёты и экспорт",
-  "nav.item.reports-overview": "Обзор",
-  "nav.desc.reports-overview": "Ключевые показатели посещаемости, финансов и роста.",
-  "settings.security.events.emptyWhy": "Здесь появятся выдача и изменение доступа, приглашения сотрудников, API-ключи и доступ поддержки."
+  "settings.security.events.emptyWhy": "Здесь появятся выдача и изменение доступа, приглашения сотрудников, API-ключи и доступ поддержки.",
+  "nav.group.reports-group": "Отчёты и экспорт",
+  "nav.desc.reports": "Ключевые показатели посещаемости, финансов и роста."
 }

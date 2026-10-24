@@ -15284,7 +15284,7 @@
   "nav.item.regions": "Regions",
   "nav.item.registers": "Registers",
   "nav.item.registrations": "Registrations",
-  "nav.item.reports": "Reports & exports",
+  "nav.item.reports": "Overview",
   "nav.item.returns": "Returns",
   "nav.item.rosters": "Rosters",
   "nav.item.safety-settings": "Ratios & pickup",
@@ -17521,8 +17521,7 @@
   "mobile.matchDay.away": "Away",
   "mobile.matchDay.vs": "{team} vs {opponent}",
   "mobile.matchDay.cheer": "Good luck today, and enjoy it!",
-  "nav.group.reports": "Reports & exports",
-  "nav.item.reports-overview": "Overview",
-  "nav.desc.reports-overview": "Key figures across attendance, money and growth.",
-  "settings.security.events.emptyWhy": "Giving or changing access, inviting staff, API keys and support access will show here."
+  "settings.security.events.emptyWhy": "Giving or changing access, inviting staff, API keys and support access will show here.",
+  "nav.group.reports-group": "Reports & exports",
+  "nav.desc.reports": "Key figures across attendance, money and growth."
 }

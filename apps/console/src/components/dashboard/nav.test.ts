@@ -28,9 +28,9 @@ describe("page-type classification", () => {
 
 describe("currentNavItem", () => {
   it("matches a tab sub-item by its query, else the page itself", () => {
-    assert.equal(currentNavItem("/reports")?.id, "reports-overview");
+    assert.equal(currentNavItem("/reports")?.id, "reports");
     assert.equal(currentNavItem("/reports", "?tab=saved")?.id, "reports-saved");
-    assert.equal(currentNavItem("/reports", "?tab=overview")?.id, "reports-overview");
+    assert.equal(currentNavItem("/reports", "?tab=overview")?.id, "reports");
     assert.equal(currentNavItem("/reports/onboarding", "?tab=saved")?.id, "onboarding-funnel");
   });
 });

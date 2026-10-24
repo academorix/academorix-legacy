@@ -728,7 +728,7 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
   },
   {
     id: "console.reports",
-    surface: "reports",
+    surface: "reports-group",
     version: 1,
     module: "reports",
     audience: [],
@@ -736,17 +736,17 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
       {
         title: "story.console.reports.s1.title",
         body: "story.console.reports.s1.body",
-        illustration: "reports",
+        illustration: "reports-group",
       },
       {
         title: "story.console.reports.s2.title",
         body: "story.console.reports.s2.body",
-        illustration: "reports",
+        illustration: "reports-group",
       },
       {
         title: "story.console.reports.s3.title",
         body: "story.console.reports.s3.body",
-        illustration: "reports",
+        illustration: "reports-group",
         cta: {
           id: "open-reports",
           label: "story.console.reports.cta.open-reports",

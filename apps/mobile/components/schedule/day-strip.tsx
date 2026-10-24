@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 /** Local calendar-day key (device time) used to bucket events under the strip. */
 export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -32,6 +33,7 @@ export function DayStrip({
   countFor: (key: string) => number;
   onSelect: (key: string | null) => void;
 }) {
+  const t = useT();
   return (
     <ScrollView
       horizontal
@@ -50,7 +52,10 @@ export function DayStrip({
             key={k}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={`${dayLabel(d.toISOString())}, ${count} ${count === 1 ? "session" : "sessions"}`}
+            accessibilityLabel={t("mobile.schedule.dayStrip.dayA11y", {
+              day: dayLabel(d.toISOString()),
+              count,
+            })}
             onPress={() => {
               void Haptics.selectionAsync();
               onSelect(isSelected ? null : k);

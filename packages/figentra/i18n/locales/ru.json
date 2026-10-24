@@ -17491,5 +17491,9 @@
   "console.settings.forms.kind.switch": "Да / нет",
   "marketing.sms.movedHint": "SMS-провайдер общий для всех сообщений академии. Настройте его в разделе «Настройки → Интеграции».",
   "marketing.sms.manage": "Настроить SMS-провайдера",
-  "console.settings.organization.legalDocument": "Юридический документ"
+  "console.settings.organization.legalDocument": "Юридический документ",
+  "settings.security.events.title": "События безопасности",
+  "settings.security.events.helper": "Выдача, изменение и отзыв доступа, приглашения, API-ключи, учётные данные провайдеров и доступ поддержки — сначала новые.",
+  "settings.security.events.empty": "Событий безопасности пока нет.",
+  "settings.security.events.viewAll": "Открыть журнал аудита"
 }

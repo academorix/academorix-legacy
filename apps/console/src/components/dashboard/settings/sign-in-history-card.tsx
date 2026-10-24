@@ -1,10 +1,12 @@
 import type { AcademySignIn, SignInEvent } from "@academorix/api";
-import { useAcademySignIns, useMySignInHistory } from "@academorix/api/react";
+import { useAcademySignIns, useAuditLog, useMySignInHistory } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { Button, Chip } from "@heroui/react";
+import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
+import { actionLabel, targetLabel } from "../audit/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
 
@@ -13,6 +15,8 @@ import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
  *   Recent sign-ins   the signed-in member's own history (`GET /identity/me/security/history`)
  *   Academy sign-ins  every member of the active academy (`GET /identity/security/sign-ins`),
  *                     shown to `audit.view` (owner / admin) — the server decides
+ *   Security events   the audit log's `security` retention class (access given / changed,
+ *                     invites, API keys, provider credentials, support access), `audit.view` only
  * Newest first. Coarse device labels only — the server never stores a user agent or IP — and a
  * "New device" chip on a first sign-in from a device.
  */
@@ -115,5 +119,49 @@ export function AcademySignInsCard() {
       q={q}
       title={t("settings.security.academy.title")}
     />
+  );
+}
+
+/** The academy's latest security events from the audit log; nothing for a caller without `audit.view`. */
+export function SecurityEventsCard() {
+  const canView = useCan("audit.view", null);
+  return canView ? <SecurityEvents /> : null;
+}
+
+function SecurityEvents() {
+  const { t, formatLocale } = useI18n();
+  const q = useAuditLog({ retention: "security", limit: 20 });
+  const when = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
+  const title = t("settings.security.events.title");
+  const items = q.data?.items ?? [];
+  return (
+    <SettingsCard flush helper={t("settings.security.events.helper")} title={title}>
+      {q.isError ? (
+        <div className="p-4">
+          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+        </div>
+      ) : q.isPending ? (
+        <div className="p-4">
+          <RowsSkeleton label={title} rows={3} />
+        </div>
+      ) : items.length === 0 ? (
+        <p className="type-small px-5 py-4 text-muted">{t("settings.security.events.empty")}</p>
+      ) : (
+        <SettingsRows>
+          {items.map((e) => (
+            <SettingsRow
+              key={e.id}
+              description={`${e.actor.name} · ${targetLabel(e)} · ${when.format(new Date(e.occurredAt))}`}
+              label={actionLabel(e)}
+            />
+          ))}
+        </SettingsRows>
+      )}
+      <div className="border-t border-separator px-4 py-3 sm:px-5">
+        <Link className="text-link text-sm" to="/settings/audit">
+          {t("settings.security.events.viewAll")}
+        </Link>
+      </div>
+    </SettingsCard>
   );
 }

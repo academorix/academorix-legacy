@@ -17491,5 +17491,9 @@
   "console.settings.forms.kind.switch": "نعم / لا",
   "marketing.sms.movedHint": "مزوّد الرسائل النصية مشترك بين كل الرسائل التي ترسلها الأكاديمية. اضبطه من الإعدادات ← التكاملات.",
   "marketing.sms.manage": "إدارة مزوّد الرسائل النصية",
-  "console.settings.organization.legalDocument": "مستند قانوني"
+  "console.settings.organization.legalDocument": "مستند قانوني",
+  "settings.security.events.title": "أحداث الأمان",
+  "settings.security.events.helper": "منح الصلاحيات أو تغييرها أو إزالتها، والدعوات، ومفاتيح API، وبيانات اعتماد المزوّدين، ووصول الدعم — الأحدث أولاً.",
+  "settings.security.events.empty": "لا توجد أحداث أمان بعد.",
+  "settings.security.events.viewAll": "فتح سجل التدقيق"
 }

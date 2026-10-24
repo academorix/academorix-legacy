@@ -255,6 +255,38 @@ describe("audit log", () => {
     expect(await code(audit.auditLog({ cursor: "x" }, { authData: owner }))).not.toBe("ok");
   });
 
+  it("filters to one retention class (Settings → Security asks for `security`)", async () => {
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "grant.given",
+        target: {
+          type: "grant",
+          id: "grt_x",
+          label: "Coach",
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
+      }),
+    );
+    await appendAuditEvent(msg(tenantId, rootPath));
+    const page = await audit.auditLog({ retention: "security" }, { authData: owner });
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(page.items.every((e) => e.retention === "security")).toBe(true);
+    expect(page.items.map((e) => e.action)).toContain("grant.given");
+    expect(
+      (
+        await audit.auditLog(
+          { retention: "security", action: "athlete.updated" },
+          { authData: owner },
+        )
+      ).items,
+    ).toEqual([]);
+    expect(await code(audit.auditLog({ retention: "nope" }, { authData: owner }))).toBe(
+      "invalid_argument",
+    );
+  });
+
   it("puts a refund on its order's history via the parent link", async () => {
     const orderId = newPublicId("order");
     const refundId = newPublicId("refund");

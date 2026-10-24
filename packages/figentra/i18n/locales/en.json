@@ -17491,5 +17491,9 @@
   "console.settings.forms.kind.switch": "Yes / no",
   "marketing.sms.movedHint": "The SMS provider is shared by every message the academy sends. Configure it under Settings → Integrations.",
   "marketing.sms.manage": "Manage the SMS provider",
-  "console.settings.organization.legalDocument": "Legal document"
+  "console.settings.organization.legalDocument": "Legal document",
+  "settings.security.events.title": "Security events",
+  "settings.security.events.helper": "Access given, changed or removed, invites, API keys, provider credentials and support access — newest first.",
+  "settings.security.events.empty": "No security events yet.",
+  "settings.security.events.viewAll": "Open the audit log"
 }

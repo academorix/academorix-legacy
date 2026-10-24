@@ -23387,6 +23387,7 @@ export namespace audit {
         actorUserId?: string
         action?: string
         module?: string
+        retention?: string
         targetType?: string
         targetId?: string
         athleteId?: string
@@ -23462,6 +23463,7 @@ export namespace audit {
                 limit:       params.limit === undefined ? undefined : String(params.limit),
                 module:      params.module,
                 q:           params.q,
+                retention:   params.retention,
                 scopePath:   params.scopePath,
                 targetId:    params.targetId,
                 targetType:  params.targetType,

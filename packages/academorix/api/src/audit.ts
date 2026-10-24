@@ -5,6 +5,7 @@ import type {
   AuditTargetType,
   ChainBreak,
   FieldClass,
+  RetentionClass,
 } from "@academorix/audit";
 import type { Iso } from "@academorix/domain";
 
@@ -21,6 +22,8 @@ export interface AuditLogFilter {
   actorUserId?: string;
   action?: AuditAction;
   module?: AuditModule;
+  /** Only actions of this retention class (`security` for Settings → Security). */
+  retention?: RetentionClass;
   targetType?: AuditTargetType;
   targetId?: string;
   athleteId?: string;

@@ -186,6 +186,21 @@ export interface OperatorHealth {
   } | null;
   platform: OperatorAnnouncement | null;
   openTickets: number | null;
+  /** The latest App Store review academy run; null when none ran (or it could not be read). */
+  reviewSeed: OperatorReviewSeedRun | null;
+}
+
+/** One review-academy seed run: progress, each step's summary, and the error (no personal data). */
+export interface OperatorReviewSeedRun {
+  runId: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  requestedAt: Iso;
+  finishedAt: Iso | null;
+  currentStep: string | null;
+  stepsDone: number;
+  stepsTotal: number | null;
+  error: string | null;
+  steps: readonly { name: string; ok: boolean; detail: string }[];
 }
 
 /** One operator action on an academy: always a reason (10–500 characters, audited). */

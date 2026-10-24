@@ -1,3 +1,4 @@
+import type { OperatorReviewSeedRun } from "@academorix/api";
 import { useOperatorHealth } from "@academorix/api/react";
 import { KPI } from "@heroui-pro/react/kpi";
 import { Button } from "@heroui/react";
@@ -97,7 +98,63 @@ export function HealthScreen() {
             <p className="text-sm text-muted">{t("ops.health.allClear")}</p>
           ) : null}
         </Section>
+        <ReviewSeedSection run={h.reviewSeed} />
       </div>
     </div>
+  );
+}
+
+/** The App Store review academy's last seed run: status in words, progress, steps, error. */
+function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
+  const { t, format } = useI18n();
+  return (
+    <Section title={t("ops.health.reviewTitle")}>
+      {run ? (
+        <div className="space-y-3">
+          <Facts
+            items={[
+              {
+                label: t("ops.health.reviewStatus"),
+                value: t(`ops.health.reviewStatus.${run.status}`),
+              },
+              {
+                label: t("ops.health.reviewProgress"),
+                value: `${format.number(run.stepsDone)} / ${run.stepsTotal === null ? "—" : format.number(run.stepsTotal)}`,
+              },
+              {
+                label: t("ops.health.reviewStep"),
+                value: <code dir="ltr">{run.currentStep ?? "—"}</code>,
+              },
+              { label: t("ops.health.reviewRequested"), value: format.date(run.requestedAt) },
+            ]}
+          />
+          {run.error ? (
+            <p className="text-sm text-danger" role="alert">
+              {t("ops.health.reviewError")}: <span dir="ltr">{run.error}</span>
+            </p>
+          ) : null}
+          {run.steps.length > 0 ? (
+            <ul className="space-y-1 text-sm">
+              {run.steps.map((s, i) => (
+                <li key={`${s.name}-${i}`} className="flex gap-2">
+                  <span className={s.ok ? "text-success" : "text-danger"}>
+                    {s.ok ? t("ops.health.reviewStepOk") : t("ops.health.reviewStepFailed")}
+                  </span>
+                  <code dir="ltr" className="shrink-0">
+                    {s.name}
+                  </code>
+                  <span className="min-w-0 truncate text-muted" title={s.detail}>
+                    {s.detail}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">{t("ops.health.reviewNone")}</p>
+      )}
+      <p className="mt-3 text-xs text-muted">{t("ops.health.reviewHint")}</p>
+    </Section>
   );
 }

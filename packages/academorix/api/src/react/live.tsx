@@ -74,9 +74,14 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   staff: [["admin", "staff"], ["admin", "branch-staff"], ["team"], ["myTeams"]],
   // People: transfer requests and decisions.
   transfer: [["admin", "transfers"], ["admin", "athlete"], ["admin", "athletePage"], ["rosters"]],
+  // People: family invites (sent, accepted, declined, resent, revoked, on paper).
+  family_invite: [["invites"], ["admin", "athlete"], ["admin", "athletePage"], ["family"]],
   // Scheduling: private-session bookings and coach availability.
   private_booking: [["privateSessions"]],
   private_coach: [["privateSessions"]],
+  // Tenancy: the academy theme and commercial (billing) regions.
+  theme: [["theming"], ["tenant"], ["config", "member"]],
+  region: [["regions"], ["tenancy"], ["data"], ["commerce"]],
   invoice: [
     ["admin", "invoices"],
     ["admin", "overview"],

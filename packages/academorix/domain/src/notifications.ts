@@ -202,7 +202,14 @@ export interface NotificationPayloads {
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
-    payment_due: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
+    payment_due: {
+      invoiceId: string;
+      amountMinor: number;
+      currency: string;
+      dueOn: string;
+      /** The autopay heads-up: the day the saved card is charged. */
+      autopayOn?: string;
+    };
     payment_failed: { invoiceId: string; amountMinor: number; currency: string; reason?: string };
     payment_received: {
       invoiceId: string;

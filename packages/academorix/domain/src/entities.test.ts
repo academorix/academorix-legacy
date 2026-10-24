@@ -33,17 +33,27 @@ describe("business entities", () => {
     ]);
   });
 
-  it("lists what blocks verification: tax details, then a bank account", () => {
-    expect(verificationBlockers(entity({ ibanMasked: "AE07 •••• 3456" }))).toEqual([]);
-    expect(verificationBlockers(entity({}))).toEqual(["IBAN"]);
+  it("lists what blocks verification: tax details, a bank account, then a legal document", () => {
+    const documents = [
+      { id: "file_1", name: "licence.pdf", mime: "application/pdf", sizeBytes: 5 },
+    ];
+    expect(verificationBlockers(entity({ ibanMasked: "AE07 •••• 3456", documents }))).toEqual([]);
+    expect(verificationBlockers(entity({ documents }))).toEqual(["IBAN"]);
+    expect(verificationBlockers(entity({ ibanMasked: "AE07 •••• 3456" }))).toEqual([
+      "Legal document",
+    ]);
     expect(verificationBlockers(entity({ vatNumber: null, ibanMasked: null }))).toEqual([
       "VAT number",
       "IBAN",
+      "Legal document",
     ]);
   });
 
   it("offers verification only for an active, complete, not-yet-submitted entity", () => {
-    const ready = entity({ ibanMasked: "AE07 •••• 3456" });
+    const ready = entity({
+      ibanMasked: "AE07 •••• 3456",
+      documents: [{ id: "file_1", name: "licence.pdf", mime: "application/pdf", sizeBytes: 5 }],
+    });
     expect(canRequestVerification(ready)).toBe(true);
     expect(canRequestVerification({ ...ready, verificationStatus: "rejected" })).toBe(true);
     expect(canRequestVerification({ ...ready, verificationStatus: "pending" })).toBe(false);

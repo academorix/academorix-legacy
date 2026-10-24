@@ -1,7 +1,12 @@
-import type { VerificationBadge, VerificationRequestResult } from "@academorix/api";
+import {
+  REVIEW_REASONS as CLIENT_REVIEW_REASONS,
+  type VerificationBadge,
+  type VerificationRequestResult,
+} from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 import type { VerificationBadgeWire, VerificationCaseWire } from "../platform/verification/api";
+import { REVIEW_REASONS } from "../platform/verification/domain";
 
 /*
  * Contract drift check for verification (row 17.6, type level like contracts.test.ts): every
@@ -17,5 +22,12 @@ describe("verification wire types cover the client contract", () => {
       provides<Provides<VerificationCaseWire, VerificationRequestResult>>(true),
       provides<Provides<VerificationBadgeWire, VerificationBadge>>(true),
     ]).toHaveLength(2);
+  });
+});
+
+describe("review reasons (ACA-261)", () => {
+  // The operator screen offers the client copy; the server re-validates against its own.
+  it("the client copy matches the server's REVIEW_REASONS exactly", () => {
+    expect(CLIENT_REVIEW_REASONS).toEqual(REVIEW_REASONS);
   });
 });

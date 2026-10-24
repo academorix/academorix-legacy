@@ -10,6 +10,7 @@ Academy-authored, versioned forms (row 12.37, ADR 0027, decision D-5). Stores th
 | `GET /forms/:key/draft` | the open draft (`settings.tenant.view`) |
 | `PUT /forms/:key/draft` | save the draft; takes the next version (`settings.tenant.edit`, `Idempotency-Key`) |
 | `PUT /forms/:key/publish` | publish the open draft (`settings.tenant.edit`, `Idempotency-Key`) |
+| `DELETE /forms/:key/draft` | discard the open draft; published versions stay (`settings.tenant.edit`, `Idempotency-Key`) |
 | `GET /forms/:key?version=` | a published version for a renderer, any member; never a draft |
 
 Versions: a draft is always highest published + 1; publishing freezes it. Submission targets:

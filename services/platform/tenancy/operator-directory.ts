@@ -32,6 +32,9 @@ export interface OperatorDirectoryEntry {
   staffLogins: number | null;
 }
 
+/** Per-academy reads in flight at once: well under the pool, so tenant requests keep a connection. */
+const DIRECTORY_CONCURRENCY = 8;
+
 export const operatorDirectory = api(
   { expose: false, method: "POST", path: "/internal/tenancy/operator-directory" },
   async (req: { limit?: number; ids?: string[] }): Promise<{ tenants: OperatorDirectoryEntry[] }> =>
@@ -43,15 +46,15 @@ export const operatorDirectory = api(
       const rows = await withGlobal(orm, (em) =>
         em.find(TenantRow, where, { orderBy: { name: "asc" }, limit }),
       );
-      const tenants: OperatorDirectoryEntry[] = [];
-      for (const t of rows) {
+      // One short transaction per academy, a few at a time (sequential took 12–30 s at 500 rows).
+      const entry = async (t: (typeof rows)[number]): Promise<OperatorDirectoryEntry> => {
         const id = t.id as string;
         const extra = await withTenant(orm, { tenantID: id }, async (em) => ({
           plan: await planOf(em),
           branches: await liveBranchCount(em),
           ...(await planUsageCounts(em)),
         })).catch(() => ({ plan: null, branches: null, athletes: null, staffLogins: null }));
-        tenants.push({
+        return {
           id,
           name: t.name,
           slug: t.slug,
@@ -65,8 +68,11 @@ export const operatorDirectory = api(
           branches: extra.branches,
           athletes: extra.athletes,
           staffLogins: extra.staffLogins,
-        });
-      }
+        };
+      };
+      const tenants: OperatorDirectoryEntry[] = [];
+      for (let i = 0; i < rows.length; i += DIRECTORY_CONCURRENCY)
+        tenants.push(...(await Promise.all(rows.slice(i, i + DIRECTORY_CONCURRENCY).map(entry))));
       return { tenants };
     }),
 );

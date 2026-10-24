@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Bars } from "@gravity-ui/icons";
+import { Bars, Pin, PinFill } from "@gravity-ui/icons";
 import { Button, Checkbox, Input } from "@heroui/react";
 import { clsx } from "clsx";
 
@@ -32,6 +32,7 @@ export function ColumnCustomizerPanel({
   onReorder,
   onRename,
   onReset,
+  onPin,
 }: {
   columns: readonly CustomizableColumn[];
   isCustomized: boolean;
@@ -39,6 +40,7 @@ export function ColumnCustomizerPanel({
   onReorder: (id: string, overId: string) => void;
   onRename: (id: string, label: string) => void;
   onReset: () => void;
+  onPin?: (id: string) => void;
 }) {
   const t = useT();
   const sensors = useSensors(
@@ -84,7 +86,7 @@ export function ColumnCustomizerPanel({
         <SortableContext items={columns.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <ul aria-label={t("console.table.columns")} className="max-h-80 space-y-1 overflow-auto">
             {columns.map((c) => (
-              <Row key={c.id} column={c} onRename={onRename} onToggle={onToggle} />
+              <Row key={c.id} column={c} onPin={onPin} onRename={onRename} onToggle={onToggle} />
             ))}
           </ul>
         </SortableContext>
@@ -97,10 +99,12 @@ function Row({
   column: c,
   onToggle,
   onRename,
+  onPin,
 }: {
   column: CustomizableColumn;
   onToggle: (id: string) => void;
   onRename: (id: string, label: string) => void;
+  onPin?: (id: string) => void;
 }) {
   const t = useT();
   const s = useSortable({ id: c.id });
@@ -149,6 +153,24 @@ function Row({
       ) : (
         <span className="min-w-0 flex-1 truncate px-3 text-sm">{c.label}</span>
       )}
+      {onPin ? (
+        <Button
+          isIconOnly
+          aria-label={t(c.pinned ? "console.table.unpinColumn" : "console.table.pinColumn", {
+            column: c.label,
+          })}
+          aria-pressed={Boolean(c.pinned)}
+          size="sm"
+          variant="ghost"
+          onPress={() => onPin(c.id)}
+        >
+          {c.pinned ? (
+            <PinFill aria-hidden className="size-4" />
+          ) : (
+            <Pin aria-hidden className="size-4 text-muted" />
+          )}
+        </Button>
+      ) : null}
     </li>
   );
 }

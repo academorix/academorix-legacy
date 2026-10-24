@@ -190,7 +190,7 @@ export function ChannelsStep({
                   <span>
                     {a.note}{" "}
                     {c === "sms" ? (
-                      <Link className="text-link" to="/marketing/settings">
+                      <Link className="text-link" to="/settings/integrations/sms/settings">
                         {t("marketing.wizard.openSettings")}
                       </Link>
                     ) : null}

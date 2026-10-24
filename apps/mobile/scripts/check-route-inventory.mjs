@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const out = join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md");
 // shortcut: mutation = verb-prefixed hook name; upgrade to the api package's own hook kind if it exports one.
 const MUTATION =
-  /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report)/;
+  /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report|Appeal|Start)/;
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {

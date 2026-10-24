@@ -4,6 +4,7 @@ import { idem } from "../../lib/testing";
 import { recordChanged, type RecordChangedV1 } from "../../platform/live/events";
 import { people } from "~encore/clients";
 
+import { onMedicalStatus } from "./subscriptions";
 import { buildTestWorld, draft } from "./testing";
 
 /*
@@ -206,5 +207,68 @@ describe("live-publish: guardians and transfers (row 15.26)", () => {
     );
     expect(sent("transfer")).toEqual([expect.objectContaining({ id: t.id, op: "update" })]);
     expect(JSON.stringify(spy.mock.calls)).not.toContain("Closer to home");
+  });
+
+  it("document writes, roster-entry edits and the clearance mirror publish ids only", async () => {
+    const W = await buildTestWorld("ld");
+    const r = await people.createAthlete(draft(W.teams.u10.id), { authData: W.owner });
+    spy.mockClear();
+
+    await people.addDocument(
+      {
+        idempotencyKey: idem(),
+        athleteId: r.athlete.id,
+        type: "birth_certificate",
+        number: "BC 98765",
+      },
+      { authData: W.owner },
+    );
+    expect(sent("athlete")).toEqual([
+      expect.objectContaining({ tenantId: W.tenantId, id: r.athlete.id, op: "update" }),
+    ]);
+
+    spy.mockClear();
+    await people.updateRosterEntry(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        jerseyNumber: 7,
+        position: null,
+        squadRole: "captain",
+      },
+      { authData: W.owner },
+    );
+    expect(sent("enrollment")).toEqual([
+      expect.objectContaining({
+        id: r.enrollment!.id,
+        op: "update",
+        scopePath: W.teams.u10.scopePath,
+      }),
+    ]);
+
+    spy.mockClear();
+    const msg = {
+      version: 1 as const,
+      dedupeKey: "ld-m1",
+      tenantId: W.tenantId,
+      athleteId: r.athlete.id,
+      status: "available",
+      statusNote: null,
+      clearance: "expired",
+      clearanceExpiresOn: "2026-01-01",
+      hasAlert: false,
+      cause: "clearance" as const,
+      occurredAt: new Date().toISOString(),
+    };
+    await onMedicalStatus(msg);
+    expect(sent("athlete").map((m) => m.id)).toEqual([r.athlete.id]);
+    // Same clearance again: nothing changed, nothing published.
+    spy.mockClear();
+    await onMedicalStatus({ ...msg, dedupeKey: "ld-m2" });
+    expect(sent("athlete")).toEqual([]);
+
+    const payload = JSON.stringify(spy.mock.calls);
+    expect(payload).not.toContain("98765");
+    expect(payload).not.toContain("Tariq");
   });
 });

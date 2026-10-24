@@ -11,6 +11,7 @@ import {
   SECURITY_HEADERS,
   slugMoveRedirect,
   slugMoveUrl,
+  stripeConnectReturn,
   workspaceLabel,
 } from "./hosts.ts";
 
@@ -70,6 +71,8 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    const stripe = stripeConnectReturn(url, env.API_ORIGIN);
+    if (stripe) return secured(Response.redirect(stripe.location, stripe.status));
     const apex = (env.APEX ?? APEX).toLowerCase();
     const label = workspaceLabel(url, apex);
     const renamed = label

@@ -28,6 +28,8 @@ export interface TableMemory {
   /** Personal column titles (id → label) for columns that allow renaming. */
   names?: Record<string, string>;
   widths?: Record<string, number>;
+  /** Columns pinned to the start edge (#55); absent = the primary column. */
+  pinned?: string[];
   views?: TableView[];
 }
 
@@ -63,6 +65,7 @@ export function sanitizeMemory(raw: unknown): TableMemory {
   if (PAGE_SIZES.includes(r.pageSize as PageSize)) out.pageSize = r.pageSize as PageSize;
   if (isStrList(r.hidden)) out.hidden = r.hidden.slice(0, 60);
   if (isStrList(r.order)) out.order = r.order.slice(0, 60);
+  if (isStrList(r.pinned)) out.pinned = r.pinned.slice(0, 60);
   if (typeof r.names === "object" && r.names !== null) {
     const n: Record<string, string> = {};
     for (const [k, v] of Object.entries(r.names))

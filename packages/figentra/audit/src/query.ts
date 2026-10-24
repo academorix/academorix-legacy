@@ -7,11 +7,14 @@ import type { Iso } from "@academorix/domain";
 
 import { AUDIT_ACTIONS, type AuditAction, type AuditModule, type AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
+import type { RetentionClass } from "./retention";
 
 export interface AuditQuery {
   actorUserId?: string;
   action?: AuditAction;
   module?: AuditModule;
+  /** Only actions of this retention class (`security`: grants, invites, keys, support access …). */
+  retention?: RetentionClass;
   targetType?: AuditTargetType;
   targetId?: string;
   /** Events on anything belonging to this child (their invoices, medical card, …). */
@@ -57,6 +60,7 @@ export function matchesAuditQuery(e: AuditEvent, q: AuditQuery): boolean {
   if (q.actorUserId && e.actor.userId !== q.actorUserId) return false;
   if (q.action && e.action !== q.action) return false;
   if (q.module && AUDIT_ACTIONS[e.action].module !== q.module) return false;
+  if (q.retention && AUDIT_ACTIONS[e.action].retention !== q.retention) return false;
   if (q.targetType || q.targetId) {
     const hit = (t: { type: AuditTargetType; id: string }) =>
       (!q.targetType || t.type === q.targetType) && (!q.targetId || t.id === q.targetId);
@@ -74,6 +78,13 @@ export function matchesAuditQuery(e: AuditEvent, q: AuditQuery): boolean {
     if (needle && !hay.includes(needle)) return false;
   }
   return true;
+}
+
+/** The actions of one retention class (the backend filters on the action column). */
+export function actionsWithRetention(retention: RetentionClass): AuditAction[] {
+  return (Object.keys(AUDIT_ACTIONS) as AuditAction[]).filter(
+    (k) => AUDIT_ACTIONS[k].retention === retention,
+  );
 }
 
 export function clampLimit(limit: number | undefined): number {

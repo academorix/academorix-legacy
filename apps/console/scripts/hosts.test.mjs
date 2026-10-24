@@ -8,6 +8,7 @@ import {
   hostRedirect,
   slugMoveRedirect,
   slugMoveUrl,
+  stripeConnectReturn,
   workspaceLabel,
 } from "../worker/hosts.ts";
 
@@ -115,4 +116,23 @@ test("an old workspace host moves permanently to the new slug, keeping path and 
   // Not moved, or a malformed answer: no redirect.
   assert.equal(slugMoveRedirect(old, "kouta"), null);
   assert.equal(slugMoveRedirect(old, "evil.example.com/"), null);
+});
+
+test("Stripe Connect's fixed return goes to the API with Stripe's query; other paths don't", () => {
+  const api = "https://staging.api.academorix.com";
+  assert.deepEqual(
+    stripeConnectReturn(
+      new URL("https://staging.console.academorix.com/stripe/connect/return?code=ac_1&state=ab"),
+      api,
+    ),
+    {
+      status: 302,
+      location: `${api}/commerce/connect/oauth-return?code=ac_1&state=ab`,
+    },
+  );
+  assert.equal(stripeConnectReturn(new URL("https://app.academorix.com/settings/pay"), api), null);
+  assert.equal(
+    stripeConnectReturn(new URL("https://app.academorix.com/stripe/connect/return"), undefined),
+    null,
+  );
 });

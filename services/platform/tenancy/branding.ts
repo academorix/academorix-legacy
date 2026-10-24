@@ -10,7 +10,7 @@ import { guard } from "../../lib/errors";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { authAs } from "../../lib/synthetic-auth";
 import { settingsChanged } from "../settings/events";
-import { sanitiseFromName, sanitiseReplyTo } from "./branding-name";
+import { sanitiseFromName, sanitiseReplyTo, shortNameOf } from "./branding-name";
 import { brandingCache } from "./cache";
 import { TenantRow } from "./entities";
 import { tenantUpdated } from "./events";
@@ -18,7 +18,7 @@ import { getOrm } from "./orm";
 import { planOf } from "./plans";
 import { themeWire } from "./theme";
 
-export { sanitiseFromName, sanitiseReplyTo };
+export { sanitiseFromName, sanitiseReplyTo, shortNameOf };
 
 /*
  * Spec 057 §4.2 (V.6): the one branding read every surface (email, push, PDF) takes. The plan
@@ -61,6 +61,8 @@ export interface BrandingPrefs {
   replyTo: string;
   /** `branding.push.academyName`. */
   pushAcademyName: boolean;
+  /** `branding.shortName`; "" = none (push uses the academy name). */
+  shortName: string;
   /** Platform `branding.fallback`: the operator forced the Academorix frame. */
   forceFallback: boolean;
 }
@@ -70,6 +72,7 @@ export const DEFAULT_PREFS: BrandingPrefs = {
   replyTo: "",
   pushAcademyName: true,
   forceFallback: false,
+  shortName: "",
 };
 
 const BRANDING = "academyBranding";
@@ -87,7 +90,7 @@ export function resolveBranding(
   prefs: BrandingPrefs = DEFAULT_PREFS,
 ): AcademyBranding {
   const base = {
-    academy: { id: t.id, name: t.name, shortName: null },
+    academy: { id: t.id, name: t.name, shortName: shortNameOf(prefs.shortName) || null },
     defaultLocale: t.defaultLocale,
     pushAcademyName: prefs.pushAcademyName,
   };
@@ -131,7 +134,9 @@ export function prefsFrom(entries: { key: string; value: unknown }[]): BrandingP
   const replyTo = v("branding.email.replyTo");
   const push = v("branding.push.academyName");
   const fallback = v("branding.fallback");
+  const short = v("branding.shortName");
   return {
+    shortName: typeof short === "string" ? short : DEFAULT_PREFS.shortName,
     fromName: typeof fromName === "string" ? fromName : DEFAULT_PREFS.fromName,
     replyTo: typeof replyTo === "string" ? replyTo : DEFAULT_PREFS.replyTo,
     pushAcademyName: typeof push === "boolean" ? push : DEFAULT_PREFS.pushAcademyName,

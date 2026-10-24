@@ -54,6 +54,33 @@ export interface InvoicePdfData {
   /** The academy's own footer line and refund policy (Settings Registry); absent = none printed. */
   footerText?: string | null;
   refundPolicy?: string | null;
+  /**
+   * Spec 057 V.19: the academy letterhead (an entitled academy's name and contrast-checked band
+   * colours, from tenancy `brandingFor`); absent = the Academorix night band and volt rule.
+   * shortcut: no logo yet — the PDF renderer would have to fetch an academy-set URL server-side;
+   * add it once logos are served from our own bucket.
+   */
+  academy?: {
+    name: string;
+    /** Null = the Academorix night band, chalk text and volt rule under the academy's name. */
+    palette: { band: string; bandForeground: string; keyline: string } | null;
+  } | null;
+}
+
+/** Pure: the academy letterhead from a brandingFor answer; only an entitled academy gets one. */
+export function letterheadOf(
+  b: {
+    source: string;
+    academy: { name: string };
+    palette: { band: string; bandForeground: string; keyline: string } | null;
+  } | null,
+): InvoicePdfData["academy"] {
+  if (!b || b.source !== "academy") return null;
+  const p = b.palette;
+  return {
+    name: b.academy.name,
+    palette: p ? { band: p.band, bandForeground: p.bandForeground, keyline: p.keyline } : null,
+  };
 }
 
 const T = {
@@ -190,6 +217,10 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
   const pct = String(data.rateBps / 100);
   const status = t.statuses[data.status] ?? data.status;
   const issuer = data.issuer;
+  const p = data.academy?.palette;
+  const band = p
+    ? { bg: p.band, fg: p.bandForeground, rule: p.keyline }
+    : { bg: C.night, fg: C.chalk, rule: C.volt };
   const subline = issuer
     ? [
         issuer.address,
@@ -230,10 +261,10 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
       >
         <View
           style={{
-            backgroundColor: C.night,
-            color: C.chalk,
+            backgroundColor: band.bg,
+            color: band.fg,
             borderBottomWidth: 4,
-            borderBottomColor: C.volt,
+            borderBottomColor: band.rule,
             paddingVertical: 28,
             marginTop: -36,
             paddingHorizontal: 45,
@@ -243,12 +274,26 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
           }}
         >
           <View style={{ flex: 1 }}>
+            {data.academy && data.academy.name !== issuer?.legalName ? (
+              <Text
+                style={{
+                  fontFamily: body,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  color: band.fg,
+                  textAlign: start,
+                  marginBottom: 2,
+                }}
+              >
+                {data.academy.name}
+              </Text>
+            ) : null}
             <Text
               style={{
                 fontFamily: body,
                 fontWeight: 700,
-                fontSize: 14,
-                color: C.chalk,
+                fontSize: data.academy && data.academy.name !== issuer?.legalName ? 10 : 14,
+                color: band.fg,
                 textAlign: start,
               }}
             >
@@ -257,7 +302,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
             <Text
               style={{
                 fontSize: 8.5,
-                color: C.chalk,
+                color: band.fg,
                 marginTop: 3,
                 lineHeight: 1.5,
                 textAlign: start,
@@ -273,13 +318,13 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
                 fontWeight: rtl ? 700 : 900,
                 fontStyle: rtl ? "normal" : "italic",
                 fontSize: rtl ? 22 : 26,
-                color: C.chalk,
+                color: band.fg,
                 textTransform: rtl ? "none" : "uppercase",
               }}
             >
               {t.invoice}
             </Text>
-            <Text style={{ fontSize: 9, color: C.chalk, marginTop: 2 }}>{data.number}</Text>
+            <Text style={{ fontSize: 9, color: band.fg, marginTop: 2 }}>{data.number}</Text>
           </View>
         </View>
 

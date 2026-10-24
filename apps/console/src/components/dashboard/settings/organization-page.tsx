@@ -92,10 +92,12 @@ const MISSING_LABEL: Record<
   | "console.settings.organization.vatNumber"
   | "console.settings.organization.commercialRegistration"
   | "console.settings.organization.iban"
+  | "console.settings.organization.legalDocument"
 > = {
   "VAT number": "console.settings.organization.vatNumber",
   "Commercial registration": "console.settings.organization.commercialRegistration",
   IBAN: "console.settings.organization.iban",
+  "Legal document": "console.settings.organization.legalDocument",
 };
 
 /** Verification (KYB) status: a word and an icon, never colour alone. */

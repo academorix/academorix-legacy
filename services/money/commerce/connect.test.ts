@@ -4,7 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { kybGate, payFeeBps } from "./api-connect";
+import {
+  connectOAuthRedirectUri,
+  connectOAuthReturnLocation,
+  kybGate,
+  payFeeBps,
+} from "./api-connect";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
@@ -424,6 +429,16 @@ describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
     expect(u.origin + u.pathname).toBe("https://connect.stripe.com/oauth/authorize");
     expect(u.searchParams.get("scope")).toBe("read_write");
     const state = stateOf(link.url);
+    // Stripe sees only the one registered URL; the academy's own page is kept server side.
+    expect(u.searchParams.get("redirect_uri")).toBe(connectOAuthRedirectUri());
+    expect(link.url).not.toContain("settings%2Fpay");
+    expect(
+      await connectOAuthReturnLocation(new URLSearchParams({ code: "ac_code", state, evil: "1" })),
+    ).toBe(`https://app.academorix.test/settings/pay?code=ac_code&state=${state}`);
+    expect(
+      await connectOAuthReturnLocation(new URLSearchParams({ code: "x", state: "f".repeat(48) })),
+    ).toBeNull();
+    expect(await connectOAuthReturnLocation(new URLSearchParams({ state: "../x" }))).toBeNull();
 
     // Another academy can't complete this academy's round trip.
     await expect(
@@ -443,7 +458,8 @@ describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
       connected: false,
     });
 
-    // The state is single-use.
+    // The state is single-use, and the return hop forgets it too.
+    expect(await connectOAuthReturnLocation(new URLSearchParams({ code: "c", state }))).toBeNull();
     await expect(
       commerce.completeConnectOAuth(
         { idempotencyKey: idem(), code: "ac_code", state },

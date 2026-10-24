@@ -19,6 +19,7 @@ import { getOrm } from "./orm";
  *   GET  /forms/:key/draft         the open draft (view)
  *   PUT  /forms/:key/draft         save the draft; it takes the next version (edit, Idempotency-Key)
  *   PUT  /forms/:key/publish       publish the open draft (edit, Idempotency-Key)
+ *   DELETE /forms/:key/draft       discard the open draft; published versions stay (edit, Idempotency-Key)
  *   GET  /forms/:key               a published version for the renderer — any member; never a draft
  *
  * view = `settings.tenant.view`, edit = `settings.tenant.edit`, both at the academy root. Any
@@ -284,6 +285,42 @@ export const publishForm = api(
             idempotencyKey: req.idempotencyKey,
           });
           return out;
+        },
+      );
+    }),
+);
+
+// --- discard --------------------------------------------------------------------------------------
+
+/** Drop the open draft. Published versions are never touched, so submissions stay readable. */
+export const discardDraft = api(
+  { expose: true, auth: true, method: "DELETE", path: "/forms/:key/draft" },
+  async (req: PublishRequest): Promise<{ ok: true }> =>
+    guard(async () => {
+      const a = authorize(true);
+      checkKey(req.key);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `discardDraft:${req.key}`, key: req.idempotencyKey },
+        async () => {
+          const gone = await withTenant(await getOrm(), a, async (em) => {
+            const draft = await draftOf(em, req.key);
+            const out = { id: draft.id as string, version: draft.version };
+            em.remove(draft);
+            await em.flush();
+            return out;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "form_definition.draft_discarded",
+            scopePath: rootPathOf(a.grantedPaths)!,
+            target: { type: "form_definition", id: gone.id },
+            changes: [
+              { field: "key", before: req.key, class: "public" },
+              { field: "version", before: gone.version, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { ok: true as const };
         },
       );
     }),

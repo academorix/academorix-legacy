@@ -1,10 +1,13 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { OPEN_PREFERENCES_EVENT } from "@/components/platform";
+import { useConsent } from "@academorix/analytics/react";
+import { Button } from "@heroui/react";
 import { useMyTeams } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { Link } from "react-router";
 
-import { useIsTeamScoped } from "@/lib/access";
+import { useCanOpen, useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -56,6 +59,50 @@ function MyTeams() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Me (#52 A): the person's own settings, the same in every academy. */
+function MySettings() {
+  const t = useT();
+  const canOpen = useCanOpen();
+  const { openSettings: openPrivacyChoices } = useConsent();
+  const link = "type-small shrink-0 font-semibold underline-offset-4 hover:underline";
+  return (
+    <Panel description={t("console.me.hub.description")} title={t("console.me.hub.title")}>
+      <ul className="divide-y divide-separator">
+        <li className="flex min-h-11 items-center justify-between gap-3 py-2">
+          <span className="font-medium">{t("console.me.notifications.title")}</span>
+          <Link className={link} to="/me/notifications">
+            {t("console.me.hub.open")}
+          </Link>
+        </li>
+        <li className="flex min-h-11 items-center justify-between gap-3 py-2">
+          <span className="font-medium">{t("console.prefs.title")}</span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT))}
+          >
+            {t("console.me.hub.open")}
+          </Button>
+        </li>
+        <li className="flex min-h-11 items-center justify-between gap-3 py-2">
+          <span className="font-medium">{t("console.shell.privacyChoices")}</span>
+          <Button size="sm" variant="ghost" onPress={() => openPrivacyChoices()}>
+            {t("console.me.hub.open")}
+          </Button>
+        </li>
+        {canOpen("/settings/calendar") ? (
+          <li className="flex min-h-11 items-center justify-between gap-3 py-2">
+            <span className="font-medium">{t("console.me.hub.calendars")}</span>
+            <Link className={link} to="/settings/calendar">
+              {t("console.me.hub.open")}
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </Panel>
   );
 }
 
@@ -114,10 +161,8 @@ export function MyProfileView() {
         >
           <p className="type-small text-muted">{t("auth.security.passkeysBody")}</p>
         </Panel>
-        <p className="type-small text-muted">
-          Language, number style and theme are in the account menu (top right). To change your name
-          or email, ask an academy admin.
-        </p>
+        <MySettings />
+        <p className="type-small text-muted">{t("console.me.hub.nameHint")}</p>
       </div>
     </PageShell>
   );

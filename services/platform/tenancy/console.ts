@@ -1667,6 +1667,17 @@ export const saveBillingRegion = api(
             reason: branchIds.length ? `${branchIds.length} branch(es) now bill under it` : null,
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                saved.rootPath,
+                "region",
+                saved.id,
+                req.id ? "update" : "create",
+              ),
+            ),
+          );
           return regionsBoard(a);
         },
       );

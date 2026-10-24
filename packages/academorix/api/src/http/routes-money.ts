@@ -145,6 +145,16 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/credit-forecast",
     impl: (c) => () => wire(c.enc.commerce.creditForecast()),
   },
+  fxRates: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/fx/rates",
+    impl: (c) => () => wire(c.enc.commerce.fxRates()),
+  },
+  setFxRate: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/fx/rates",
+    impl: (c) => (i) => wire(c.enc.commerce.setFxRate(i)),
+  },
   wallet: {
     service: "commerce",
     endpoint: "GET /commerce/wallet",

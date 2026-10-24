@@ -15,7 +15,7 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { currentNavItem } from "../nav";
-import { useShellChrome } from "./shell-layout";
+import { PageActionsSlot, useShellChrome } from "./shell-layout";
 import { ViewSegment } from "./view-segment";
 
 /*
@@ -322,7 +322,10 @@ function ListLayout({
               {filters}
             </FiltersPopover>
           ) : null}
-          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+            <PageActionsSlot />
+            {actions}
+          </div>
         </div>
       </div>
       {description ? <p className="type-small -mt-1 text-muted">{description}</p> : null}

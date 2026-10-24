@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_WINDOW,
-  setDayTime,
+  addWindow,
+  removeWindow,
+  setWindowTime,
   toggleDay,
   toggleSlot,
   upcomingPrivate,
@@ -46,9 +48,10 @@ describe("toggleSlot", () => {
   });
 });
 
-describe("toggleDay / setDayTime (spec 057 V.37)", () => {
+describe("toggleDay / setWindowTime / addWindow / removeWindow (spec 057 V.37)", () => {
   const mon = { weekday: 1, from: "09:00", to: "11:00" };
   const wed = { weekday: 3, from: "17:00", to: "20:00" };
+  const late = { weekday: 1, from: "18:00", to: "19:00" };
   it("switching a day on adds the default window, kept by day", () => {
     expect(toggleDay([wed], 1, true)).toEqual([{ weekday: 1, ...DEFAULT_WINDOW }, wed]);
   });
@@ -56,16 +59,26 @@ describe("toggleDay / setDayTime (spec 057 V.37)", () => {
     expect(toggleDay([mon, wed], 1, true)).toEqual([mon, wed]);
   });
   it("switching a day off removes all of its windows", () => {
-    const late = { weekday: 1, from: "18:00", to: "19:00" };
     expect(toggleDay([mon, late, wed], 1, false)).toEqual([wed]);
   });
-  it("edits only the day's first window", () => {
-    const late = { weekday: 1, from: "18:00", to: "19:00" };
-    expect(setDayTime([mon, late, wed], 1, "to", "12:00")).toEqual([
-      { ...mon, to: "12:00" },
-      late,
+  it("edits any window of a day by its place in the list", () => {
+    expect(setWindowTime([mon, late, wed], 1, "to", "20:00")).toEqual([
+      mon,
+      { ...late, to: "20:00" },
       wed,
     ]);
-    expect(setDayTime([wed], 2, "from", "08:00")).toEqual([wed]);
+  });
+  it("adds a second window an hour after the day's latest, else the default", () => {
+    expect(addWindow([mon, wed], 1)).toEqual([
+      mon,
+      { weekday: 1, from: "11:00", to: "12:00" },
+      wed,
+    ]);
+    expect(addWindow([wed], 2)).toEqual([{ weekday: 2, ...DEFAULT_WINDOW }, wed]);
+    const lateNight = { weekday: 5, from: "21:00", to: "23:30" };
+    expect(addWindow([lateNight], 5)).toEqual([{ weekday: 5, ...DEFAULT_WINDOW }, lateNight]);
+  });
+  it("removes one window and keeps the rest", () => {
+    expect(removeWindow([mon, late, wed], 1)).toEqual([mon, wed]);
   });
 });

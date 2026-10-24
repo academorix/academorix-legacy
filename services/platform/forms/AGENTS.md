@@ -8,7 +8,7 @@ Academy-authored forms (row 12.37, ADR 0027). The document format and compiler a
 - A published row is never changed. One draft per key; its version is highest published + 1.
 - `getPublishedForm` returns published rows only — a draft never reaches a family.
 - Submissions are not stored here: the target's owner stores answers with the form key + version.
-- Audit: `form_definition.draft_saved / published` — key, version, field count; never content.
+- Audit: `form_definition.draft_saved / published / draft_discarded` — key, version, field count; never content.
 - Secrets: none.
 
 ## PII

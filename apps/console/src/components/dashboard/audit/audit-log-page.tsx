@@ -1,5 +1,5 @@
 import type { AuditEventView, AuditLogFilter } from "@academorix/api";
-import { useAuditLogPages, useVerifyAuditChain } from "@academorix/api/react";
+import { useAuditLogPages, useAuditSummary, useVerifyAuditChain } from "@academorix/api/react";
 import {
   AUDIT_ACTIONS,
   AUDIT_MODULE_LABELS,
@@ -14,6 +14,8 @@ import { useMemo, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
 
+import { KpiStrip, KpiStripSkeleton } from "../analytics/kpi-strip";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { ErrorNote } from "../ui";
@@ -188,6 +190,8 @@ export function AuditLogSettingsPage() {
         </div>
       </header>
 
+      <AuditKpis />
+
       {pages.isError && !first ? (
         <ErrorNote error={pages.error} onRetry={() => void pages.refetch()} />
       ) : (
@@ -278,5 +282,27 @@ export function AuditLogSettingsPage() {
         onOpenChange={(o) => !o && setOpen(null)}
       />
     </div>
+  );
+}
+
+/** The log's KPI group (row 12.35): counted by the server, not from the loaded page. */
+function AuditKpis() {
+  const { t } = useI18n();
+  const q = useAuditSummary();
+  const label = t("console.finance.audit.kpi.label");
+  if (q.isError) return null;
+  if (!q.data) return <KpiStripSkeleton count={4} label={label} />;
+  const s = q.data;
+  return (
+    <KpiStrip label={label}>
+      <MetricKpi label={t("console.finance.audit.kpi.events24h")} value={s.events24h} />
+      <MetricKpi label={t("console.finance.audit.kpi.events7d")} value={s.events7d} />
+      <MetricKpi label={t("console.finance.audit.kpi.security7d")} value={s.security7d} />
+      <MetricKpi
+        detail={t("console.finance.audit.kpi.actors7d", { count: s.actors7d })}
+        label={t("console.finance.audit.kpi.reads7d")}
+        value={s.sensitiveReads7d}
+      />
+    </KpiStrip>
   );
 }

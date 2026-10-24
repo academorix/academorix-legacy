@@ -298,8 +298,14 @@ describe("sample data", () => {
     const { items: jobs } = await notifications.backgroundJobs({ authData: owner });
     expect(jobs[0]).toMatchObject({ kind: "sample_data", status: "done" });
     expect(jobs[0]!.done).toBe(jobs[0]!.total);
-    const inbox = await notifications.notifications({}, { authData: owner });
-    expect(inbox.items.some((n) => n.kind === "job_finished")).toBe(true);
+    // The notification arrives through pub/sub, a moment after the job is marked done.
+    let finished = false;
+    for (let i = 0; i < 40 && !finished; i++) {
+      const inbox = await notifications.notifications({}, { authData: owner });
+      finished = inbox.items.some((n) => n.kind === "job_finished");
+      if (!finished) await sleep(250);
+    }
+    expect(finished).toBe(true);
     await expect(
       onboarding.loadOnboardingSample(
         { idempotencyKey: idem(), size: "full" },

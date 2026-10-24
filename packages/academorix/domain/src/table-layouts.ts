@@ -22,6 +22,8 @@ export interface TableMemory {
   order?: string[];
   names?: Record<string, string>;
   widths?: Record<string, number>;
+  /** Columns pinned to the start edge (launch feedback #55). */
+  pinned?: string[];
   views?: TableView[];
 }
 
@@ -69,7 +71,15 @@ export function validateTableLayouts(value: unknown): string | null {
     if (!isPlainObject(tableValue)) return `table "${tableId}" must be an object`;
 
     const table = tableValue as Record<string, unknown>;
-    const knownKeys = new Set(["pageSize", "hidden", "order", "names", "widths", "views"]);
+    const knownKeys = new Set([
+      "pageSize",
+      "hidden",
+      "order",
+      "names",
+      "widths",
+      "pinned",
+      "views",
+    ]);
 
     for (const key of Object.keys(table)) {
       if (!knownKeys.has(key)) return `has an unknown field "${key}"`;
@@ -100,6 +110,17 @@ export function validateTableLayouts(value: unknown): string | null {
       for (const col of table.order) {
         if (typeof col !== "string" || !isValidColumnId(col)) {
           return `table "${tableId}" order has an invalid column id`;
+        }
+      }
+    }
+
+    // Validate pinned
+    if (table.pinned !== undefined) {
+      if (!Array.isArray(table.pinned)) return `table "${tableId}" pinned must be an array`;
+      if (table.pinned.length > 60) return `table "${tableId}" pinned has too many items`;
+      for (const col of table.pinned) {
+        if (typeof col !== "string" || !isValidColumnId(col)) {
+          return `table "${tableId}" pinned has an invalid column id`;
         }
       }
     }

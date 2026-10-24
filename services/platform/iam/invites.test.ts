@@ -98,6 +98,14 @@ describe("staff invites", () => {
     expect(inv).toMatchObject({ status: "pending", role: "coach", invitedByName: "Olivia Owner" });
     const token = devInviteToken(email)!;
     expect(token).toBeTruthy();
+    // Mail framing: the invite's academy only for the address it was sent to.
+    expect((await iam.inviteAcademy({ token })).tenantId).toBe(A.tenantId);
+    expect((await iam.inviteAcademy({ token, email: email.toUpperCase() })).tenantId).toBe(
+      A.tenantId,
+    );
+    expect((await iam.inviteAcademy({ token, email: "someone-else@example.test" })).tenantId).toBe(
+      null,
+    );
 
     const invitee = await identity.createUser({
       email,

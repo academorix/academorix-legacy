@@ -21,7 +21,7 @@ export type ConsoleSurface =
   | "front-desk"
   | "communication"
   | "marketing"
-  | "reports"
+  | "reports-group"
   | "settings";
 
 export type ConsoleRoleKey = (typeof CONSOLE_ROLE_KEYS)[number];

@@ -31,6 +31,11 @@ export const FORMS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       version(c.enc.forms.publishForm(i.key, { idempotencyKey: i.idempotencyKey })),
   },
+  discardFormDraft: {
+    service: "forms",
+    endpoint: "DELETE /forms/:key/draft",
+    impl: (c) => (i) => c.enc.forms.discardDraft(i.key, { idempotencyKey: i.idempotencyKey }),
+  },
   publishedForm: {
     service: "forms",
     endpoint: "GET /forms/:key",

@@ -52,11 +52,18 @@ export function GeneralSettingsPage() {
     Partial<Record<"name" | "address" | "city", string>>
   >({});
   const [saving, setSaving] = useState(false);
+  // #52: an organisation's contact email + phone are required (they feed the go-live checklist).
+  const [tried, setTried] = useState(false);
 
   const draft = useSettingsDraft(key, {
     email: "",
     phone: "",
   });
+  // A branch shows its organisation's contact as the fallback (read only here).
+  const orgContact = useSettingsDraft(
+    scope?.kind === "branch" ? `${scope.organizationId}:general` : null,
+    { email: "", phone: "" },
+  ).values;
 
   const b = scope?.branch?.branch ?? null;
   const branchValues = useMemo(
@@ -89,7 +96,20 @@ export function GeneralSettingsPage() {
 
   const inv = entities.data ? invoicingEntityFor(scope.id, scope.ancestors, entities.data) : null;
   const v = draft.values;
+  const blank = (x: unknown) => !String(x ?? "").trim();
+  const contactErrors: Record<string, string> =
+    scope.kind === "organization" && tried
+      ? Object.fromEntries(
+          (["email", "phone"] as const)
+            .filter((f) => blank(v[f]))
+            .map((f) => [f, t("console.settings.general.contactRequired")]),
+        )
+      : {};
   const save = async () => {
+    if (scope.kind === "organization" && draft.dirty && (blank(v.email) || blank(v.phone))) {
+      setTried(true);
+      return;
+    }
     setSaving(true);
     try {
       if (branchDirty && b && scope.branch) {
@@ -181,11 +201,22 @@ export function GeneralSettingsPage() {
       >
         <SettingsFields
           disabled={!editable}
-          errors={draft.errors}
-          fields={[
-            { name: "email", label: t("console.settings.general.email"), kind: "email" },
-            { name: "phone", label: t("console.settings.general.phone"), kind: "phone" },
-          ]}
+          errors={{ ...draft.errors, ...contactErrors }}
+          fields={(["email", "phone"] as const).map((name) => ({
+            name,
+            label: t(`console.settings.general.${name}`),
+            kind: name,
+            required: scope.kind === "organization",
+            // A branch without its own contact uses the organisation's.
+            ...(scope.kind === "branch"
+              ? {
+                  description: t("console.settings.general.contactFallback", {
+                    name: scope.organizationName,
+                  }),
+                  placeholder: String(orgContact[name] ?? ""),
+                }
+              : {}),
+          }))}
           values={v}
           onChange={draft.set}
         />

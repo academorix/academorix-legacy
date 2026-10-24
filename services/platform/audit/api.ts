@@ -1,10 +1,13 @@
 import {
+  actionsWithRetention,
   AUDIT_TARGET_LABELS,
+  RETENTION_CLASSES,
   decodeCursor,
   encodeCursor,
   isAuditAction,
   redactEvent,
   type AuditEvent,
+  type RetentionClass,
   type RevealGrant,
 } from "@academorix/audit";
 import { parseIsoDateTime } from "@academorix/domain";
@@ -28,6 +31,7 @@ import type {
   AuditEventViewWire,
   AuditLogPageWire,
   AuditRevealGrantWire,
+  AuditSummaryWire,
   RecordHistoryWire,
 } from "./wire";
 
@@ -43,6 +47,7 @@ interface AuditLogRequest {
   actorUserId?: Query<"actorUserId">;
   action?: Query<"action">;
   module?: Query<"module">;
+  retention?: Query<"retention">;
   targetType?: Query<"targetType">;
   targetId?: Query<"targetId">;
   athleteId?: Query<"athleteId">;
@@ -63,6 +68,8 @@ export const auditLog = api(
       requirePermission(a, "audit.view", null);
       if (req.action && !isAuditAction(req.action))
         throw APIError.invalidArgument("unknown action");
+      if (req.retention && !Object.hasOwn(RETENTION_CLASSES, req.retention))
+        throw APIError.invalidArgument("unknown retention class");
       let scopePath: string | null = null;
       if (req.scopePath) {
         scopePath = scopeWithinGrants(a, assertLtreePath(req.scopePath));
@@ -78,7 +85,10 @@ export const auditLog = api(
       return withScope(orm, a, async (em, scope) => {
         const where: Record<string, unknown> = {};
         if (req.actorUserId) where.actorUserId = req.actorUserId;
-        if (req.action) where.action = req.action;
+        if (req.retention) {
+          const of = actionsWithRetention(req.retention as RetentionClass);
+          where.action = { $in: req.action ? of.filter((x) => x === req.action) : of };
+        } else if (req.action) where.action = req.action;
         if (req.module) where.module = req.module;
         if (req.targetType) where.targetType = req.targetType;
         if (req.targetId) where.targetId = req.targetId;
@@ -234,6 +244,47 @@ export const revealAuditEvent = api(
           return view(e, grant);
         },
       );
+    }),
+);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
+ * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
+ */
+export const auditSummary = api(
+  { expose: true, auth: true, method: "GET", path: "/audit/summary" },
+  async (): Promise<AuditSummaryWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const now = Date.now();
+      const day = new Date(now - DAY_MS);
+      const week = new Date(now - 7 * DAY_MS);
+      return withScope(await getOrm(), a, async (em, scope) => {
+        const since = (d: Date) => ({ occurredAt: { $gte: d } });
+        const pred = scope.sql("scope_path", 1);
+        const [actors] = await em.execute<{ n: string | number }[]>(
+          `SELECT COUNT(DISTINCT actor_user_id) AS n FROM audit_events
+             WHERE tenant_id = ?::uuid AND occurred_at >= ? AND actor_user_id IS NOT NULL
+               AND ${pred.sql.replace(/\$\d+/g, "?")}`,
+          [fromPublicId("tenant", a.tenantID), week, ...pred.params],
+        );
+        return {
+          events24h: await em.count(AuditEventRow, since(day)),
+          events7d: await em.count(AuditEventRow, since(week)),
+          security7d: await em.count(AuditEventRow, {
+            ...since(week),
+            action: { $in: actionsWithRetention("security") },
+          }),
+          sensitiveReads7d: await em.count(AuditEventRow, {
+            ...since(week),
+            action: "record.viewed",
+          }),
+          actors7d: Number(actors?.n ?? 0),
+        };
+      });
     }),
 );
 

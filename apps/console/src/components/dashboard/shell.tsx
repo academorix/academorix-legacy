@@ -10,6 +10,7 @@ import {
   CircleQuestion,
   Keyboard,
   LayoutSideContentLeft,
+  Lock,
   Magnifier,
   Person,
   Shield,
@@ -94,7 +95,7 @@ import {
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
-import { rememberRoute } from "./settings/settings-shell";
+import { rememberRoute } from "./settings/last-route";
 import { RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
@@ -134,8 +135,8 @@ function NavTree({ rail = false }: { rail?: boolean }) {
   const track = useTrack();
   const navigate = useNavigate();
   const wide = useMediaQuery(WIDE);
-  const { pathname } = useLocation();
-  const current = currentNavItem(pathname);
+  const { pathname, search } = useLocation();
+  const current = currentNavItem(pathname, search);
   const t = useT();
   const label = useLabel();
   const canOpen = useCanOpen();
@@ -477,6 +478,8 @@ function UserMenu({ phone }: { phone: boolean }) {
   const run = (key: string) => {
     if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
     if (key === "profile") void navigate("/me");
+    if (key === "security") void navigate("/me/security");
+    if (key === "notifications") void navigate("/me/notifications");
     if (key === "operator") void navigate("/operator");
     if (key === "privacy") openPrivacyChoices();
     if (key === "install") void promptInstall();
@@ -493,9 +496,19 @@ function UserMenu({ phone }: { phone: boolean }) {
       icon: <Person aria-hidden className="size-4" />,
     },
     {
+      id: "security",
+      label: t("auth.security.title"),
+      icon: <Lock aria-hidden className="size-4" />,
+    },
+    {
       id: "preferences",
       label: t("console.prefs.title"),
       icon: <Sliders aria-hidden className="size-4" />,
+    },
+    {
+      id: "notifications",
+      label: t("console.me.notifications.title"),
+      icon: <Bell aria-hidden className="size-4" />,
     },
     {
       id: "privacy",
@@ -816,7 +829,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     ["search", () => setPaletteOpen(true)],
     ["quickSearch", () => setPaletteOpen(true)],
     ["assistant", toggleAssistant],
+    ["assistantAlt", toggleAssistant],
     ["sidebar", toggleSidebar],
+    ["sidebarAlt", toggleSidebar],
     ["preferences", () => setPrefsOpen(true)],
     ["shortcuts", () => setShortcutsOpen(true)],
   ];
@@ -842,10 +857,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       if (!armedAt || Date.now() - armedAt > 1200) return;
       armedAt = 0;
       const to = GO_TO[e.code.replace(/^Key/, "").toLowerCase()];
-      if (to) void navigate(to);
+      if (!to) return;
+      // Capture phase + preventDefault: "G then F" must not also fire the page's F (add filter).
+      e.preventDefault();
+      void navigate(to);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [navigate]);
 
   return (

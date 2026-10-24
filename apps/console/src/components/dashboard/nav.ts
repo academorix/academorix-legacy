@@ -992,27 +992,62 @@ export const NAV: readonly NavEntry[] = [
     ],
   },
   {
-    kind: "link",
-    id: "reports",
+    kind: "group",
+    id: "reports-group",
     label: "Reports & exports", // i18n-ignore: English fallback, catalog key by id
-    href: `${D}/reports`,
     pictogram: "report",
-    module: "M11",
-    status: "live",
-    keywords: [
-      "analytics",
-      "csv",
-      "export",
-      "retention",
-      "churn",
-      "arrears",
-      "ageing",
-      "revenue",
-      "collections",
-      "utilisation",
-      "occupancy",
-      "funnel",
-      "scheduled report",
+    items: [
+      {
+        id: "reports",
+        label: "Overview", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: [
+          "analytics",
+          "csv",
+          "export",
+          "retention",
+          "churn",
+          "arrears",
+          "ageing",
+          "revenue",
+          "collections",
+          "utilisation",
+          "occupancy",
+          "funnel",
+          "scheduled report",
+        ],
+      },
+      // The Reports page's tabs (`?tab=`): currentNavItem matches the query (row 12.35).
+      {
+        id: "reports-library",
+        label: "All reports", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports?tab=reports`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["catalog", "library", "report"],
+      },
+      {
+        id: "reports-saved",
+        label: "Saved views", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports?tab=saved`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["saved", "favourite", "view"],
+      },
+      {
+        id: "reports-schedules",
+        label: "Schedules", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/reports?tab=schedules`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["scheduled report", "email", "weekly", "monthly"],
+      },
     ],
   },
   {
@@ -1070,14 +1105,25 @@ const byHref = new Map(NAV_ITEMS.map((i) => [i.href, i]));
 export const navItemByHref = (href: string) => byHref.get(href);
 export const navItemById = (id: string) => NAV_ITEMS.find((i) => i.id === id);
 
-/** The nav item whose route is the longest prefix of `pathname`. */
-export function currentNavItem(pathname: string) {
+/** Whether every `key=value` of an item's query (`?tab=saved`) holds in `search`. */
+const queryHolds = (query: string, search: string) => {
+  const have = new URLSearchParams(search);
+  return [...new URLSearchParams(query)].every(([k, v]) => have.get(k) === v);
+};
+
+/**
+ * The nav item whose route is the longest prefix of `pathname`. An item with a query (a page's
+ * tab, `/reports?tab=saved`) matches only its own path with that query in `search`.
+ */
+export function currentNavItem(pathname: string, search = "") {
   let best: (typeof NAV_ITEMS)[number] | undefined;
   for (const item of NAV_ITEMS) {
-    const hit =
-      item.href === "/"
+    const [path = "", query] = item.href.split("?");
+    const hit = query
+      ? pathname === path && queryHolds(query, search)
+      : path === "/"
         ? pathname === "/"
-        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        : pathname === path || pathname.startsWith(`${path}/`);
     if (hit && (!best || item.href.length > best.href.length)) best = item;
   }
   return best;
@@ -1108,6 +1154,9 @@ export const PAGE_TYPES: Readonly<Record<string, Exclude<PageType, "crud">>> = {
   reception: "workspace",
   studio: "focused",
   reports: "control-plane",
+  "reports-library": "control-plane",
+  "reports-saved": "control-plane",
+  "reports-schedules": "control-plane",
   settings: "control-plane",
   "access-log": "control-plane",
   "delivery-log": "control-plane",

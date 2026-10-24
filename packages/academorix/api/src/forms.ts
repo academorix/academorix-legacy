@@ -87,6 +87,8 @@ export interface FormsApi {
   saveFormDraft(input: Idempotent & { key: string; document: FormDocument }): Promise<FormVersion>;
   /** `PUT /forms/:key/publish` — the open draft becomes the published version. */
   publishForm(input: Idempotent & { key: string }): Promise<FormVersion>;
+  /** `DELETE /forms/:key/draft` — drop the open draft; published versions stay. */
+  discardFormDraft(input: Idempotent & { key: string }): Promise<{ ok: true }>;
   /** `GET /forms/:key` — a published version for a renderer (latest when `version` is omitted). */
   publishedForm(query: { key: string; version?: number }): Promise<FormVersion>;
 }

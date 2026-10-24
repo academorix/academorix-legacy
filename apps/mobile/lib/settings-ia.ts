@@ -42,6 +42,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   autopay: { section: "persona", personas: PAYERS },
   receipts: { section: "persona", personas: PAYERS },
   desk: { section: "persona", personas: ["staff"] },
+  coaching: { section: "persona", personas: ["coach"] },
+  attendance: { section: "persona", personas: ["coach"] },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },

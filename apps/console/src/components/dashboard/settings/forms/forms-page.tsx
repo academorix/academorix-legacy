@@ -8,6 +8,7 @@ import {
   type FormSubmitTarget,
 } from "@academorix/api";
 import {
+  useDiscardFormDraft,
   useFormDraft,
   useForms,
   usePublishedForm,
@@ -271,9 +272,12 @@ export function FormEditorPage() {
   const published = usePublishedForm(key);
   const save = useSaveFormDraft();
   const publish = usePublishForm();
+  const discard = useDiscardFormDraft();
+  const navigate = useNavigate();
   const [doc, setDoc] = useState<FormDocument | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [newKind, setNewKind] = useState<FormFieldKind>("text");
 
@@ -326,6 +330,16 @@ export function FormEditorPage() {
     <SettingsPage
       actions={
         <div className="flex flex-wrap gap-2">
+          {draft.data ? (
+            <Button
+              isPending={discard.isPending}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setDiscarding(true)}
+            >
+              {t("console.settings.forms.discard")}
+            </Button>
+          ) : null}
           <Button
             isDisabled={!doc || !dirty}
             isPending={save.isPending}
@@ -525,6 +539,30 @@ export function FormEditorPage() {
           }
         }}
         onOpenChange={setConfirming}
+      />
+      <ConfirmDialog
+        isOpen={discarding}
+        spec={{
+          title: t("console.settings.forms.discardTitle"),
+          body: published.data
+            ? t("console.settings.forms.discardBody", { version: published.data.version })
+            : t("console.settings.forms.discardBodyNew"),
+          confirmLabel: t("console.settings.forms.discard"),
+          tone: "danger",
+        }}
+        onConfirm={async () => {
+          try {
+            await discard.mutateAsync({ key });
+            notify.success(t("console.settings.forms.discarded"));
+            setDirty(false);
+            // Back to the published version (the effect reloads it), or to the list if there is none.
+            if (published.data) setDoc(published.data.document);
+            else navigate("/settings/forms");
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={setDiscarding}
       />
     </SettingsPage>
   );

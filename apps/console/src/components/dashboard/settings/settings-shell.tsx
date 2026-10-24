@@ -32,6 +32,7 @@ import {
   searchSettings,
   settingsRouteOf,
 } from "./framework/model";
+import { lastRoute } from "./last-route";
 
 /*
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
@@ -40,26 +41,6 @@ import {
  * user. Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
  * index page and each item pushes its own page.
  */
-
-const LAST_KEY = "academorix.console.lastRoute";
-
-/** Remember the last route outside settings (for "← Settings"). Called by ConsoleShell. */
-export function rememberRoute(pathname: string, search: string) {
-  if (pathname.startsWith("/settings")) return;
-  try {
-    window.sessionStorage.setItem(LAST_KEY, pathname + search);
-  } catch {
-    /* storage blocked */
-  }
-}
-
-function lastRoute(): string {
-  try {
-    return window.sessionStorage.getItem(LAST_KEY) ?? "/";
-  } catch {
-    return "/";
-  }
-}
 
 /** Matches translated and English label/description + keywords. */
 const matches = (

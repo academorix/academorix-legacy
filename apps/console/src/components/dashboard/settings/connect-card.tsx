@@ -234,7 +234,8 @@ export function MerchantWalletRows() {
                 {
                   id: "drift",
                   header: "Drift (Stripe − ledger)",
-                  value: (b) => (b.driftMinor === null ? "" : formatMinorPlain(b.driftMinor, b.currency)),
+                  value: (b) =>
+                    b.driftMinor == null ? "" : formatMinorPlain(b.driftMinor, b.currency),
                 },
               ],
               balances,

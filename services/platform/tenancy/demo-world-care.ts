@@ -822,7 +822,8 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       const subject2 = "Regional gala — 200m freestyle";
       const zainUser = ctx.userId("zain@student.elite.academy");
       if (zainUser && !linaInbox.threads.some((t) => t.subject === subject2)) {
-        // Contacts come from read models that events fill: retry "person not found" a while.
+        // Contacts come from read models that events fill: retry "person not found" for up to a
+        // minute (a loaded CI runner delivered them after the earlier 20 s window).
         const start = () =>
           messaging.startThread(
             {
@@ -835,7 +836,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
             lina,
           );
         let t2 = await start().catch((e) => e);
-        for (let i = 0; i < 10 && t2 instanceof Error; i++) {
+        for (let i = 0; i < 30 && t2 instanceof Error; i++) {
           await new Promise((r) => setTimeout(r, 2_000));
           t2 = await start().catch((e) => e);
         }

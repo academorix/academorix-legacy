@@ -64,6 +64,8 @@ describe("session units follow attendance and cancellations", () => {
       athlete?: string;
       /** A funding that draws no units (PAYG, E.22). */
       noDraws?: boolean;
+      /** The grant is a membership's allowance (row uuid). */
+      membership?: string;
     },
   ) => {
     const athlete = opts.athlete ?? newPublicId("athlete");
@@ -78,9 +80,9 @@ describe("session units follow attendance and cancellations", () => {
     await sql(
       w,
       `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
-         units, valid_from, granted_at)
-       VALUES (?, ${T}, ?, ?, ?, 'pack', ?, current_date, now())`,
-      [grant, `pack:${grant}:0`, a, randomUUID(), units],
+         units, valid_from, granted_at, membership_id)
+       VALUES (?, ${T}, ?, ?, ?, 'pack', ?, current_date, now(), ?)`,
+      [grant, `pack:${grant}:0`, a, randomUUID(), units, opts.membership ?? null],
     );
     await sql(
       w,
@@ -399,16 +401,12 @@ describe("session units follow attendance and cancellations", () => {
       return fromPublicId("membership", id);
     };
     const policyId = await policy(A);
-    const suspended = await booked(A, { policyId, deadline: new Date(Date.now() - HOUR) });
-    const familyPause = await booked(A, { policyId });
-    await sql(A, `UPDATE entitlement_grants SET membership_id = ? WHERE id = ?`, [
-      await membership(null),
-      suspended.grant,
-    ]);
-    await sql(A, `UPDATE entitlement_grants SET membership_id = ? WHERE id = ?`, [
-      await membership(new Date()),
-      familyPause.grant,
-    ]);
+    const suspended = await booked(A, {
+      policyId,
+      deadline: new Date(Date.now() - HOUR),
+      membership: await membership(null),
+    });
+    const familyPause = await booked(A, { policyId, membership: await membership(new Date()) });
     const found = await withTenant(await getOrm(), A.owner, (em) => suspendedReservations(em));
     const ids = [suspended.booking, familyPause.booking].map((b) =>
       fromPublicId("sessionBooking", b),

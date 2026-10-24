@@ -2,7 +2,15 @@ import type { EventSummary } from "@academorix/api";
 import { useCoachToday } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Button, PressableFeedback, Skeleton } from "heroui-native";
-import { ChevronRight, ClipboardCheck, Clock, MapPin, ShieldCheck } from "lucide-react-native";
+import { sport } from "@academorix/domain";
+import {
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  Crosshair,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -156,6 +164,30 @@ function NextUpHero({
             <Icon as={ShieldCheck} size={16} />
             <Button.Label className="font-body-semibold">
               {t("mobile.coach.today.sessionSafety")}
+            </Button.Label>
+          </Button>
+        ) : null}
+        {/* ACA-315: two-tap shot & event tagging, for sports with an event map. */}
+        {canTake && sport(event.sportKey).studio.eventMap ? (
+          <Button
+            testID={`today.tagEvents.${event.id}`}
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: "/studio/event-map/[eventId]",
+                params: {
+                  eventId: event.id,
+                  teamId: team.id,
+                  startsAt: event.startsAt,
+                  endsAt: event.endsAt,
+                },
+              })
+            }
+            accessibilityLabel={t("mobile.coach.today.tagEventsFor", { title: event.title })}
+          >
+            <Icon as={Crosshair} size={16} />
+            <Button.Label className="font-body-semibold">
+              {t("console.studio.eventMap.tagTitle")}
             </Button.Label>
           </Button>
         ) : null}

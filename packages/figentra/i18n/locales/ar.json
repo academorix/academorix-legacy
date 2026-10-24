@@ -12115,6 +12115,7 @@
   "mobile.coach.today.selectTitle": "اختر حصة",
   "mobile.coach.today.sessionSafety": "سلامة الحصة",
   "mobile.coach.today.sessionSafetyFor": "سلامة الحصة لـ{title}: النسبة وتسجيل الوصول والتسليم",
+  "mobile.coach.today.tagEventsFor": "سجّل التسديدات والأحداث لـ {title}",
   "mobile.coach.today.starts": "تبدأ {when}",
   "mobile.coach.today.statRegisters": "سجلات مستحقة",
   "mobile.coach.today.statReplies": "ردود قيد الانتظار",

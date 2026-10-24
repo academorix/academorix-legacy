@@ -26,7 +26,11 @@ import { useToast } from "@/lib/toast";
 /** Bump with the notice wording (en / ar / ru) — same notice as the console's person check. */
 const NOTICE = "kyc-notice-2026-10";
 
-const STARTABLE: readonly VerificationStatus[] = ["not_started", "session_created", "provider_error"];
+const STARTABLE: readonly VerificationStatus[] = [
+  "not_started",
+  "session_created",
+  "provider_error",
+];
 
 const TONE: Partial<Record<VerificationStatus, Tone>> = {
   verified: "success",
@@ -87,14 +91,20 @@ export default function IdentityChecksScreen() {
                 const purpose = t.dynamic(`console.verification.purpose.${c.purpose}`, c.purpose);
                 const canStart = STARTABLE.includes(c.status) && c.attemptsLeft > 0;
                 const action = canStart
-                  ? t(c.consented ? "console.verification.continue" : "console.verification.verifyMe")
+                  ? t(
+                      c.consented
+                        ? "console.verification.continue"
+                        : "console.verification.verifyMe",
+                    )
                   : c.status === "rejected"
                     ? t("console.verification.appeal")
                     : null;
                 return (
                   <ListGroup.Item key={c.id} accessible={false}>
                     <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle className="font-body-semibold">{purpose}</ListGroup.ItemTitle>
+                      <ListGroup.ItemTitle className="font-body-semibold">
+                        {purpose}
+                      </ListGroup.ItemTitle>
                       <View className="flex-row pt-1">
                         <Pill
                           label={t.dynamic(`console.verification.status.${c.status}`, c.status)}

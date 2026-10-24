@@ -12115,6 +12115,7 @@
   "mobile.coach.today.selectTitle": "Select a session",
   "mobile.coach.today.sessionSafety": "Session safety",
   "mobile.coach.today.sessionSafetyFor": "Session safety for {title}: ratio, check-in and pickup",
+  "mobile.coach.today.tagEventsFor": "Tag shots and events for {title}",
   "mobile.coach.today.starts": "Starts {when}",
   "mobile.coach.today.statRegisters": "registers due",
   "mobile.coach.today.statReplies": "replies awaiting",

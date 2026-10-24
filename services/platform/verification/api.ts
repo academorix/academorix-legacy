@@ -442,7 +442,9 @@ export const createSession = api(
       if (!LOCALES.includes(req.locale)) throw APIError.invalidArgument("unsupported locale");
       const production = appMeta().environment.type === "production";
       if (req.returnUrl !== undefined && !returnUrlAllowed(req.returnUrl, production))
-        throw APIError.invalidArgument("returnUrl must be https (or http://localhost outside production)");
+        throw APIError.invalidArgument(
+          "returnUrl must be https (or http://localhost outside production)",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `session:${req.id}`, key: req.idempotencyKey },

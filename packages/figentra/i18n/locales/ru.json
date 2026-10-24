@@ -12115,6 +12115,7 @@
   "mobile.coach.today.selectTitle": "Выберите занятие",
   "mobile.coach.today.sessionSafety": "Безопасность занятия",
   "mobile.coach.today.sessionSafetyFor": "Безопасность занятия {title}: соотношение, отметка о приходе и забор детей",
+  "mobile.coach.today.tagEventsFor": "Отметить удары и события: {title}",
   "mobile.coach.today.starts": "Начало: {when}",
   "mobile.coach.today.statRegisters": "журналов к сдаче",
   "mobile.coach.today.statReplies": "ответов ждут",

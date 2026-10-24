@@ -79,7 +79,8 @@ export function BusinessVerificationRows() {
   const q = useBusinessVerification();
   // Display only: names for party rows from the staff directory; unknown users keep the role.
   const staff = useAdminStaff().data;
-  const nameOf = (userId: string) => staff?.find((r) => r.staff.userId === userId)?.staff.displayName;
+  const nameOf = (userId: string) =>
+    staff?.find((r) => r.staff.userId === userId)?.staff.displayName;
   const open = useOpenBusinessVerification();
   const business = useLaunch("business");
   const person = useLaunch("person");

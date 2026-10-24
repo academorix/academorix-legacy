@@ -1625,6 +1625,7 @@
   "console.care.care.messages.myThreads": "محادثاتي",
   "console.care.care.messages.newMessage": "رسالة جديدة",
   "console.care.care.messages.noConversations": "لا توجد محادثات بعد.",
+  "console.care.care.messages.noConversationsWhy": "تظهر المحادثة هنا بعد أن تبدأها أنت أو إحدى العائلات، أو عند إضافتك إلى محادثة.",
   "console.care.care.messages.notAllowed": "غير مسموح",
   "console.care.care.messages.oversight": "الإشراف (مسؤول الحماية)",
   "console.care.care.messages.oversightNotice": "أنت تطّلع على هذه المحادثة بصلاحية إشراف الحماية، ويُسجَّل هذا الاطّلاع.",

@@ -1625,6 +1625,7 @@
   "console.care.care.messages.myThreads": "Мои переписки",
   "console.care.care.messages.newMessage": "Новое сообщение",
   "console.care.care.messages.noConversations": "Переписок пока нет.",
+  "console.care.care.messages.noConversationsWhy": "Беседа появится здесь, когда вы или семья начнёте её, или когда вас добавят в ветку.",
   "console.care.care.messages.notAllowed": "Не разрешено",
   "console.care.care.messages.oversight": "Надзор (ответственный за защиту)",
   "console.care.care.messages.oversightNotice": "Вы читаете это в режиме надзора за защитой детей. Этот просмотр записывается.",

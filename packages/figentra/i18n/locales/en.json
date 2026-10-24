@@ -1625,6 +1625,7 @@
   "console.care.care.messages.myThreads": "My threads",
   "console.care.care.messages.newMessage": "New message",
   "console.care.care.messages.noConversations": "No conversations yet.",
+  "console.care.care.messages.noConversationsWhy": "A conversation appears here once you or a family starts one, or when you're added to a thread.",
   "console.care.care.messages.notAllowed": "Not allowed",
   "console.care.care.messages.oversight": "Oversight (DSL)",
   "console.care.care.messages.oversightNotice": "You're reading this through safeguarding oversight. This read is logged.",

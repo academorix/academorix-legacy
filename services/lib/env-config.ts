@@ -14,6 +14,9 @@ import { appMeta } from "encore.dev";
  *   type  "production"       -> "production"
  *   anything else on a cloud -> "staging"     (the environment named "staging", and previews)
  *
+ * The AWS environments (docs/runbooks/aws-migration.md) follow their type: `staging-aws`
+ * (development) gets the staging values, `prod-aws` (production) the production values.
+ *
  * A value the owner has not supplied yet is "" — an empty client id means "provider off" and the
  * feature reports "not configured", exactly like an empty secret. Fill the named constants below.
  */
@@ -177,6 +180,16 @@ const PUBLIC_API_ORIGIN = {
 } as const;
 
 /**
+ * Encore environments that serve their API on their OWN origin (Encore's `apiBaseUrl`: the
+ * environment's custom domain once one is attached, else its encr.app URL) instead of their type's
+ * PUBLIC_API_ORIGIN. `staging-aws` runs beside `staging` during the AWS trial, so it must never mint
+ * links or OAuth callbacks on staging's host. Remove it here when staging's custom domain moves to
+ * it (docs/runbooks/aws-migration.md, Phase A step 10). `prod-aws` is not listed: it takes over
+ * `api.academorix.com` at the cutover.
+ */
+const OWN_API_ORIGIN_ENVS: ReadonlySet<string> = new Set(["staging-aws"]);
+
+/**
  * Stripe publishable keys (public, not secrets), per environment. The owner fills them from the
  * Stripe dashboard (test mode for staging). "" = clients get `publishableKey: null`.
  */
@@ -284,9 +297,16 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
   return `android:apk-key-hash:${Buffer.from(fingerprint.replace(/:/g, ""), "hex").toString("base64url")}`;
 }
 
-/** The configuration for an environment name and API origin (pure; `envConfig()` calls it). */
-export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
-  const custom = name === "staging" || name === "production" ? PUBLIC_API_ORIGIN[name] : "";
+/**
+ * The configuration for an environment name and API origin (pure; `envConfig()` calls it).
+ * `encoreEnvName` is the Encore environment's own name (`staging-aws`, …); it only matters for
+ * OWN_API_ORIGIN_ENVS.
+ */
+export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = ""): EnvConfig {
+  const custom =
+    (name === "staging" || name === "production") && !OWN_API_ORIGIN_ENVS.has(encoreEnvName)
+      ? PUBLIC_API_ORIGIN[name]
+      : "";
   const api = (custom || apiBaseUrl).replace(/\/+$/, "");
   const origins = name === "test" ? ORIGINS.local : ORIGINS[name];
   const sandbox = name === "local" || name === "test";
@@ -365,5 +385,5 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 /** The running environment's configuration. */
 export function envConfig(): EnvConfig {
   const meta = appMeta();
-  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl);
+  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl, meta.environment.name);
 }

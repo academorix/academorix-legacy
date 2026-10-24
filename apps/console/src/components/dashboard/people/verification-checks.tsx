@@ -117,10 +117,7 @@ function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
   const add = useAddBusinessVerificationParty();
   const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<BusinessPartyRole | null>(null);
-  const people = useMemo(
-    () => [...staffNames].map(([id, label]) => ({ id, label })),
-    [staffNames],
-  );
+  const people = useMemo(() => [...staffNames].map(([id, label]) => ({ id, label })), [staffNames]);
   const roles = BUSINESS_PARTY_ROLES.map((r) => ({
     id: r,
     label: t.dynamic(`console.verification.role.${r}`, r),
@@ -188,9 +185,7 @@ export function BusinessVerificationRows() {
   const staff = useAdminStaff();
   const staffNames = useMemo(
     () =>
-      new Map<string, string>(
-        (staff.data ?? []).map((r) => [r.staff.userId, r.staff.displayName]),
-      ),
+      new Map<string, string>((staff.data ?? []).map((r) => [r.staff.userId, r.staff.displayName])),
     [staff.data],
   );
   const back = "/settings/payments";

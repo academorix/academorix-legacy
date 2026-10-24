@@ -342,12 +342,13 @@ export const ROUTE_SERVES = {
   myVerificationChecks:
     fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
   addBusinessVerificationParty:
-    fits<
-      Serves<Wire<"verification", "addBusinessParty">, Out<"addBusinessVerificationParty">>
-    >(true),
+    fits<Serves<Wire<"verification", "addBusinessParty">, Out<"addBusinessVerificationParty">>>(
+      true,
+    ),
   appealVerificationCase:
     fits<Serves<Wire<"verification", "appealCase">, Out<"appealVerificationCase">>>(true),
-  verificationUsage: fits<Serves<Wire<"verification", "reviewUsage">, Out<"verificationUsage">>>(true),
+  verificationUsage:
+    fits<Serves<Wire<"verification", "reviewUsage">, Out<"verificationUsage">>>(true),
   verificationReviewCase:
     fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
   decideVerificationCase:

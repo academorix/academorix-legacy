@@ -28,7 +28,11 @@ import { useToast } from "@/lib/toast";
 /** Same notice as the console's person check (verification-checks.tsx); bump both together. */
 const NOTICE = "kyc-notice-2026-10";
 
-const STARTABLE: readonly VerificationStatus[] = ["not_started", "session_created", "provider_error"];
+const STARTABLE: readonly VerificationStatus[] = [
+  "not_started",
+  "session_created",
+  "provider_error",
+];
 
 type Tone = "success" | "danger" | "warning" | "info";
 const tone = (s: VerificationStatus): Tone =>

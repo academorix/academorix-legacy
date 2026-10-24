@@ -105,9 +105,7 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
     service: "verification",
     endpoint: "POST /verification/cases/:id/appeal",
     impl: (c) => async (i) =>
-      summary(
-        await c.enc.verification.appealCase(i.caseId, { idempotencyKey: i.idempotencyKey }),
-      ),
+      summary(await c.enc.verification.appealCase(i.caseId, { idempotencyKey: i.idempotencyKey })),
   },
   // Manual review console (row 17.5): the server gates every call (operator + MFA + capability).
   verificationReviewQueue: {

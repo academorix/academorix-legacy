@@ -17488,5 +17488,7 @@
   "console.settings.forms.kind.date": "Date",
   "console.settings.forms.kind.select": "One choice",
   "console.settings.forms.kind.multiselect": "Several choices",
-  "console.settings.forms.kind.switch": "Yes / no"
+  "console.settings.forms.kind.switch": "Yes / no",
+  "marketing.sms.movedHint": "The SMS provider is shared by every message the academy sends. Configure it under Settings → Integrations.",
+  "marketing.sms.manage": "Manage the SMS provider"
 }

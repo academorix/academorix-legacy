@@ -73,7 +73,7 @@ const visible = () => CONNECTORS.filter((c) => c.soon || pathEnabled(c.configHre
 function useConnectorStatuses(): Record<ConnectorId, ConnectorStatus> {
   const footbarOn = pathEnabled("/settings/integrations/footbar");
   const stripe = useConnectStatus();
-  const sms = useSmsProvider({ enabled: pathEnabled("/marketing/settings") });
+  const sms = useSmsProvider();
   const footbar = useFootbarIntegration();
   const calendar = useCalendarSync();
   const webhooks = useWebhookEndpoints();

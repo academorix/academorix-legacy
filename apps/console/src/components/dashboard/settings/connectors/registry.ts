@@ -92,7 +92,7 @@ export const CONNECTORS: readonly Connector[] = [
     description: k("unifonic", "description"),
     capabilities: caps("sms", 2),
     access: access("sms", 2),
-    configHref: "/marketing/settings",
+    configHref: "/settings/integrations/sms/settings",
     auditTarget: "provider_config",
   },
   {
@@ -102,7 +102,7 @@ export const CONNECTORS: readonly Connector[] = [
     description: k("twilio", "description"),
     capabilities: caps("sms", 2),
     access: access("sms", 2),
-    configHref: "/marketing/settings",
+    configHref: "/settings/integrations/sms/settings",
     auditTarget: "provider_config",
   },
   {

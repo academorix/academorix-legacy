@@ -247,6 +247,7 @@ const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const WebhooksSettings = named(settings, "WebhooksSettingsPage");
+const SmsProviderSettings = named(settings, "SmsProviderSettingsPage");
 const FormsSettings = named(settings, "FormsSettingsPage");
 const FormEditor = named(settings, "FormEditorPage");
 const TeamLoad = named(footbar, "TeamLoadView");
@@ -621,6 +622,7 @@ export const routes: RouteObject[] = [
               { path: "integrations", element: <Connectors /> },
               { path: "integrations/footbar/settings", element: <FootbarSettings /> },
               { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
+              { path: "integrations/sms/settings", element: <SmsProviderSettings /> },
               { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               {
                 path: "invoicing",

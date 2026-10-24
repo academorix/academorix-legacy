@@ -17488,5 +17488,7 @@
   "console.settings.forms.kind.date": "التاريخ",
   "console.settings.forms.kind.select": "خيار واحد",
   "console.settings.forms.kind.multiselect": "عدة خيارات",
-  "console.settings.forms.kind.switch": "نعم / لا"
+  "console.settings.forms.kind.switch": "نعم / لا",
+  "marketing.sms.movedHint": "مزوّد الرسائل النصية مشترك بين كل الرسائل التي ترسلها الأكاديمية. اضبطه من الإعدادات ← التكاملات.",
+  "marketing.sms.manage": "إدارة مزوّد الرسائل النصية"
 }

@@ -160,7 +160,7 @@ describe("forms isolation", () => {
 
   it("a target uses the assigned form; submissions are checked against their version", async () => {
     const target = "people.registration";
-    expect((await forms.formForTarget({ tenantId: A.tenantID, target })).form).toBeNull();
+    expect((await forms.formForTarget({ tenantId: A.tenantID!, target })).form).toBeNull();
     await expect(
       forms.assignForm({ target, formKey: "registration", idempotencyKey: idem() }, { authData: B }),
     ).rejects.toMatchObject({ code: "not_found" });
@@ -178,14 +178,14 @@ describe("forms isolation", () => {
       { target, formKey: "registration" },
     ]);
     expect((await forms.listForms({ authData: B })).assignments).toEqual([]);
-    const { form } = await forms.formForTarget({ tenantId: A.tenantID, target });
+    const { form } = await forms.formForTarget({ tenantId: A.tenantID!, target });
     expect(form?.version).toBe(2);
-    expect((await forms.formForTarget({ tenantId: B.tenantID, target })).form).toBeNull();
+    expect((await forms.formForTarget({ tenantId: B.tenantID!, target })).form).toBeNull();
 
     // v1 is still accepted (opened before v2 went out); a blank required answer is not.
     await expect(
       forms.checkSubmission({
-        tenantId: A.tenantID,
+        tenantId: A.tenantID!,
         target,
         key: "registration",
         version: 1,
@@ -194,7 +194,7 @@ describe("forms isolation", () => {
     ).resolves.toEqual({ answers: { name: "Sam" } });
     await expect(
       forms.checkSubmission({
-        tenantId: A.tenantID,
+        tenantId: A.tenantID!,
         target,
         key: "registration",
         version: 2,
@@ -203,7 +203,7 @@ describe("forms isolation", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
     await expect(
       forms.checkSubmission({
-        tenantId: B.tenantID,
+        tenantId: B.tenantID!,
         target,
         key: "registration",
         version: 2,
@@ -212,7 +212,7 @@ describe("forms isolation", () => {
     ).rejects.toMatchObject({ code: "failed_precondition" });
 
     await forms.assignForm({ target, formKey: null, idempotencyKey: idem() }, { authData: A });
-    expect((await forms.formForTarget({ tenantId: A.tenantID, target })).form).toBeNull();
+    expect((await forms.formForTarget({ tenantId: A.tenantID!, target })).form).toBeNull();
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {

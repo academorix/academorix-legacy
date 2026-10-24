@@ -69,7 +69,7 @@
 | `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
-| `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
+| `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
 | `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately, ThreadTyping | messages | ReportMessage, SendMessage |
 | `/messages/new` | MessageContacts, MessageInbox, StartThread, ThreadPreview | messages | SendBroadcast |

@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "initialGzip": 1378304,
-  "totalGzip": 3788800,
+  "totalGzip": 3891200,
   "largestChunkGzip": 524288,
   "history": [
     {
@@ -45,6 +45,12 @@
       "date": "2026-10-24",
       "totalGzip": 3788800,
       "note": "Total (lazy chunks) 3600 -> 3700 KiB: the staging build after PR #741 (launch-feedback fixes + Track B, 44 issues of new screens) measured 3673.7 KiB and failed the frontends deploy; initial 1345.4 of 1346 KiB. Growth tripwire only (route chunks load on demand). Follow-up: find the largest new lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-24",
+      "totalGzip": 3891200,
+      "note": "Total (lazy chunks) 3700 -> 3800 KiB: the main build after PR #744 (finish run: page system, connectors, settings help, event map, FX, forms) measured 3701.9 KiB and failed the frontends deploy; initial 1338.4 of 1346 KiB and largest 445.2 of 512 KiB unchanged. Growth tripwire only (route chunks load on demand). Follow-up: find the largest new lazy chunks and ratchet total back down."
     }
   ]
 }

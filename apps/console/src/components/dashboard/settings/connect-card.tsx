@@ -219,21 +219,21 @@ export function MerchantWalletRows() {
             "stripe-reconciliation",
             toCsv<B>(
               [
-                { id: "currency", header: "Currency", value: (b) => b.currency },
-                { id: "collected", header: "Collected", value: amt("collectedMinor") },
-                { id: "fees", header: "Academorix fee", value: amt("feesMinor") },
-                { id: "stripeFees", header: "Stripe fees", value: amt("stripeFeesMinor") },
-                { id: "refunded", header: "Refunded", value: amt("refundedMinor") },
-                { id: "paidOut", header: "Paid out", value: amt("paidOutMinor") },
-                { id: "balance", header: "Balance (ledger)", value: amt("balanceMinor") },
+                { id: "currency", header: t("console.settings.connect.csv.currency"), value: (b) => b.currency },
+                { id: "collected", header: t("console.settings.connect.csv.collected"), value: amt("collectedMinor") },
+                { id: "fees", header: t("console.settings.connect.csv.academorixFee"), value: amt("feesMinor") },
+                { id: "stripeFees", header: t("console.settings.connect.csv.stripeFees"), value: amt("stripeFeesMinor") },
+                { id: "refunded", header: t("console.settings.connect.csv.refunded"), value: amt("refundedMinor") },
+                { id: "paidOut", header: t("console.settings.connect.csv.paidOut"), value: amt("paidOutMinor") },
+                { id: "balance", header: t("console.settings.connect.csv.balance"), value: amt("balanceMinor") },
                 {
                   id: "reconciled",
-                  header: "Last reconciled",
+                  header: t("console.settings.connect.csv.lastReconciled"),
                   value: (b) => b.lastReconciledAt ?? "",
                 },
                 {
                   id: "drift",
-                  header: "Drift (Stripe − ledger)",
+                  header: t("console.settings.connect.csv.drift"),
                   value: (b) =>
                     b.driftMinor == null ? "" : formatMinorPlain(b.driftMinor, b.currency),
                 },
@@ -327,16 +327,16 @@ export function PayoutRows() {
             "stripe-payouts",
             toCsv<(typeof list)[number]>(
               [
-                { id: "id", header: "Payout", value: (p) => p.id },
-                { id: "status", header: "Status", value: (p) => p.status },
+                { id: "id", header: t("console.settings.connect.csv.payout"), value: (p) => p.id },
+                { id: "status", header: t("console.settings.connect.csv.status"), value: (p) => p.status },
                 {
                   id: "amount",
-                  header: "Amount",
+                  header: t("console.settings.connect.csv.amount"),
                   value: (p) => formatMinorPlain(p.amount.amountMinor, p.amount.currency),
                 },
-                { id: "currency", header: "Currency", value: (p) => p.amount.currency },
-                { id: "created", header: "Created", value: (p) => p.createdAt },
-                { id: "arrives", header: "Arrives", value: (p) => p.arrivalDate },
+                { id: "currency", header: t("console.settings.connect.csv.currency"), value: (p) => p.amount.currency },
+                { id: "created", header: t("console.settings.connect.csv.created"), value: (p) => p.createdAt },
+                { id: "arrives", header: t("console.settings.connect.csv.arrives"), value: (p) => p.arrivalDate },
               ],
               list,
             ),

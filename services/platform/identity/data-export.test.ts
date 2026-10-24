@@ -83,7 +83,7 @@ describe("POST /identity/me/data-export", () => {
       requestedAt: new Date().toISOString(),
     };
     await onDataExportRequested(msg);
-    await onDataExportRequested(msg); // a redelivery does nothing
+    await onDataExportRequested(msg); // a redelivery (or the topic's own) does nothing
     const sent = await identity.dataExportStatus({ authData: m.auth });
     expect(sent.last).toMatchObject({ status: "sent" });
     expect(sent.last?.expiresAt).not.toBeNull();
@@ -97,7 +97,11 @@ describe("POST /identity/me/data-export", () => {
     expect(doc.academies).toHaveLength(1);
     expect(doc.academies[0].academy.name).toBe("Export academy");
 
-    const { purged } = await purgeExpiredExports(new Date(Date.now() + 2 * 3_600_000));
+    // The topic may have delivered first (policy lead, 72 h): purge just after whatever expiry won.
+    const row2 = await db.queryRow<{ expires_at: Date }>`
+      SELECT expires_at FROM account_data_exports WHERE id = ${row!.id}::uuid`;
+    const later = new Date(row2!.expires_at.getTime() + 60_000);
+    const { purged } = await purgeExpiredExports(later);
     expect(purged).toBeGreaterThanOrEqual(1);
     const after = await identity.dataExportStatus({ authData: m.auth });
     expect(after.last?.status).toBe("expired");

@@ -17503,5 +17503,11 @@
   "nav.desc.reports": "الأرقام الرئيسية للحضور والمال والنمو.",
   "nav.desc.reports-library": "كل التقارير، جاهزة للتشغيل والتصدير.",
   "nav.desc.reports-saved": "تقارير بعوامل التصفية الخاصة بك، محفوظة لإعادة فتحها.",
-  "nav.desc.reports-schedules": "تقارير تُرسل بالبريد الإلكتروني وفق جدول."
+  "nav.desc.reports-schedules": "تقارير تُرسل بالبريد الإلكتروني وفق جدول.",
+  "console.finance.audit.kpi.label": "أرقام التدقيق",
+  "console.finance.audit.kpi.events24h": "الأحداث، آخر 24 ساعة",
+  "console.finance.audit.kpi.events7d": "الأحداث، آخر 7 أيام",
+  "console.finance.audit.kpi.security7d": "أحداث الأمان، 7 أيام",
+  "console.finance.audit.kpi.reads7d": "قراءات حساسة، 7 أيام",
+  "console.finance.audit.kpi.actors7d": "{count, plural, zero {لا أحد نشط} one {شخص واحد نشط} two {شخصان نشطان} few {# أشخاص نشطون} many {# شخصًا نشطًا} other {# شخص نشط}}"
 }

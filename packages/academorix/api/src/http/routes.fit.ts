@@ -71,6 +71,7 @@ export const ROUTE_FITS = {
   recordHistory: fits<Fits<Out<"recordHistory">, Wire<"audit", "recordHistory">>>(true),
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),
+  auditSummary: fits<Fits<Out<"auditSummary">, Wire<"audit", "auditSummary">>>(true),
   addFacilityBlock:
     fits<Fits<Out<"addFacilityBlock">, Wire<"facilities", "addFacilityBlock">>>(true),
   bookFacility: fits<Fits<Out<"bookFacility">, Wire<"facilities", "bookFacility">>>(true),

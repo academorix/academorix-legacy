@@ -569,6 +569,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /audit/verify",
     impl: (c) => () => wire(c.enc.audit.verifyAuditChain()),
   },
+  auditSummary: {
+    service: "audit",
+    endpoint: "GET /audit/summary",
+    impl: (c) => () => wire(c.enc.audit.auditSummary()),
+  },
 
   // --- product services (be-people / be-ops / be-money / …) -----------------------------
   // Same name on both sides, the contract's input fits the endpoint's params, and the

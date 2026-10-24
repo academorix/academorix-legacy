@@ -66,6 +66,20 @@ export interface AuditLogPage {
   scopes: readonly { path: string; label: string }[];
 }
 
+/** The log page's KPI group, counted by the server over the caller's scopes. */
+export interface AuditSummary {
+  /** Events in the last 24 hours. */
+  events24h: number;
+  /** Events in the last 7 days. */
+  events7d: number;
+  /** Security events (access, invites, keys, support access) in the last 7 days. */
+  security7d: number;
+  /** Sensitive-record reads (`record.viewed`) in the last 7 days. */
+  sensitiveReads7d: number;
+  /** People who did something in the last 7 days. */
+  actors7d: number;
+}
+
 export interface RecordHistory {
   targetType: AuditTargetType;
   targetId: string;
@@ -84,6 +98,8 @@ export interface RevealAuditEventInput {
 export interface AuditApi {
   /** The tenant's audit log, newest first, cursor-paginated and redacted for the caller. */
   auditLog(filter?: AuditLogFilter): Promise<AuditLogPage>;
+  /** KPI figures for the log page (counted server-side; the log itself is paginated). */
+  auditSummary(): Promise<AuditSummary>;
   /** Every event on one record (an athlete's also includes their invoices, cards, …). */
   recordHistory(targetType: AuditTargetType, targetId: string): Promise<RecordHistory>;
   /** One event with the values the caller's reveal grant allows. Audited. */

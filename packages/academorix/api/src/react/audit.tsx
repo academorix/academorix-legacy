@@ -21,6 +21,13 @@ export const auditKeys = {
   log: (f?: AuditLogFilter) => ["audit", "log", f ?? {}] as const,
   history: (type: AuditTargetType, id: string) => ["audit", "history", type, id] as const,
   chain: ["audit", "chain"] as const,
+  summary: ["audit", "summary"] as const,
+};
+
+/** The log page's KPI figures (server-side counts). */
+export const useAuditSummary = () => {
+  const api = useApi();
+  return useQuery({ queryKey: auditKeys.summary, queryFn: () => api.auditSummary(), staleTime: 0 });
 };
 
 export const useAuditLog = (filter?: AuditLogFilter) => {

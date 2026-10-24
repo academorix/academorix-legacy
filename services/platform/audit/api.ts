@@ -31,6 +31,7 @@ import type {
   AuditEventViewWire,
   AuditLogPageWire,
   AuditRevealGrantWire,
+  AuditSummaryWire,
   RecordHistoryWire,
 } from "./wire";
 
@@ -243,6 +244,47 @@ export const revealAuditEvent = api(
           return view(e, grant);
         },
       );
+    }),
+);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
+ * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
+ */
+export const auditSummary = api(
+  { expose: true, auth: true, method: "GET", path: "/audit/summary" },
+  async (): Promise<AuditSummaryWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "audit.view", null);
+      const now = Date.now();
+      const day = new Date(now - DAY_MS);
+      const week = new Date(now - 7 * DAY_MS);
+      return withScope(await getOrm(), a, async (em, scope) => {
+        const since = (d: Date) => ({ occurredAt: { $gte: d } });
+        const pred = scope.sql("scope_path", 1);
+        const [actors] = await em.execute<{ n: string | number }[]>(
+          `SELECT COUNT(DISTINCT actor_user_id) AS n FROM audit_events
+             WHERE tenant_id = ?::uuid AND occurred_at >= ? AND actor_user_id IS NOT NULL
+               AND ${pred.sql.replace(/\$\d+/g, "?")}`,
+          [fromPublicId("tenant", a.tenantID), week, ...pred.params],
+        );
+        return {
+          events24h: await em.count(AuditEventRow, since(day)),
+          events7d: await em.count(AuditEventRow, since(week)),
+          security7d: await em.count(AuditEventRow, {
+            ...since(week),
+            action: { $in: actionsWithRetention("security") },
+          }),
+          sensitiveReads7d: await em.count(AuditEventRow, {
+            ...since(week),
+            action: "record.viewed",
+          }),
+          actors7d: Number(actors?.n ?? 0),
+        };
+      });
     }),
 );
 

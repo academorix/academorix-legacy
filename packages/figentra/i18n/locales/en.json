@@ -17503,5 +17503,11 @@
   "nav.desc.reports": "Key figures across attendance, money and growth.",
   "nav.desc.reports-library": "Every report, ready to run and export.",
   "nav.desc.reports-saved": "Reports with your filters, saved to reopen.",
-  "nav.desc.reports-schedules": "Reports sent by email on a schedule."
+  "nav.desc.reports-schedules": "Reports sent by email on a schedule.",
+  "console.finance.audit.kpi.label": "Audit figures",
+  "console.finance.audit.kpi.events24h": "Events, last 24 hours",
+  "console.finance.audit.kpi.events7d": "Events, last 7 days",
+  "console.finance.audit.kpi.security7d": "Security events, 7 days",
+  "console.finance.audit.kpi.reads7d": "Sensitive reads, 7 days",
+  "console.finance.audit.kpi.actors7d": "{count, plural, one {# person active} other {# people active}}"
 }

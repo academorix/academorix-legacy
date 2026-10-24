@@ -287,6 +287,21 @@ describe("audit log", () => {
     );
   });
 
+  it("summarises the log for its KPI group; owner / admin only", async () => {
+    const before = await audit.auditSummary({ authData: owner });
+    await appendAuditEvent(msg(tenantId, rootPath, { action: "record.viewed" }));
+    await appendAuditEvent(
+      msg(tenantId, rootPath, { occurredAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }),
+    );
+    const after = await audit.auditSummary({ authData: owner });
+    expect(after.events24h).toBe(before.events24h + 1);
+    expect(after.events7d).toBe(before.events7d + 2);
+    expect(after.sensitiveReads7d).toBe(before.sensitiveReads7d + 1);
+    expect(after.actors7d).toBeGreaterThanOrEqual(2);
+    const desk = authAs({ tenantID: tenantId, grants: [grant("front_desk", rootPath)] });
+    expect(await code(audit.auditSummary({ authData: desk }))).toBe("permission_denied");
+  });
+
   it("puts a refund on its order's history via the parent link", async () => {
     const orderId = newPublicId("order");
     const refundId = newPublicId("refund");

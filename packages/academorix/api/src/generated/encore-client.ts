@@ -23404,6 +23404,17 @@ export namespace audit {
         special: boolean
     }
 
+    /**
+     * The log page's KPI group: counts over the caller's granted scopes, newest 24 h / 7 days.
+     */
+    export interface AuditSummaryWire {
+        events24h: number
+        events7d: number
+        security7d: number
+        sensitiveReads7d: number
+        actors7d: number
+    }
+
     export interface AuditTargetWire {
         type: string
         id: string
@@ -23444,6 +23455,7 @@ export namespace audit {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.auditLog = this.auditLog.bind(this)
+            this.auditSummary = this.auditSummary.bind(this)
             this.recordHistory = this.recordHistory.bind(this)
             this.revealAuditEvent = this.revealAuditEvent.bind(this)
             this.verifyAuditChain = this.verifyAuditChain.bind(this)
@@ -23473,6 +23485,16 @@ export namespace audit {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/audit/log`, undefined, {query})
             return await resp.json() as AuditLogPageWire
+        }
+
+        /**
+         * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
+         * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
+         */
+        public async auditSummary(): Promise<AuditSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/summary`)
+            return await resp.json() as AuditSummaryWire
         }
 
         /**
@@ -31569,7 +31591,7 @@ export namespace tenancy {
         }
 
         /**
-         * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN and complete tax details.
+         * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document.
          */
         public async requestEntityVerification(id: string, params: EntityVerificationRequest): Promise<contracts.BusinessEntityWire> {
             // Convert our params into the objects we need for the request

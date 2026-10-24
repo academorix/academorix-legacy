@@ -77,6 +77,15 @@ export interface AuditLogPageWire {
   scopes: { path: string; label: string }[];
 }
 
+/** The log page's KPI group: counts over the caller's granted scopes, newest 24 h / 7 days. */
+export interface AuditSummaryWire {
+  events24h: number;
+  events7d: number;
+  security7d: number;
+  sensitiveReads7d: number;
+  actors7d: number;
+}
+
 export interface RecordHistoryWire {
   targetType: string;
   targetId: string;

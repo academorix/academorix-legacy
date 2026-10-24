@@ -17503,5 +17503,11 @@
   "nav.desc.reports": "Ключевые показатели посещаемости, финансов и роста.",
   "nav.desc.reports-library": "Все отчёты — запуск и экспорт.",
   "nav.desc.reports-saved": "Отчёты с вашими фильтрами, сохранённые для повторного открытия.",
-  "nav.desc.reports-schedules": "Отчёты, отправляемые по почте по расписанию."
+  "nav.desc.reports-schedules": "Отчёты, отправляемые по почте по расписанию.",
+  "console.finance.audit.kpi.label": "Показатели аудита",
+  "console.finance.audit.kpi.events24h": "События за 24 часа",
+  "console.finance.audit.kpi.events7d": "События за 7 дней",
+  "console.finance.audit.kpi.security7d": "События безопасности за 7 дней",
+  "console.finance.audit.kpi.reads7d": "Чтения конфиденциальных данных за 7 дней",
+  "console.finance.audit.kpi.actors7d": "{count, plural, one {# активный человек} few {# активных человека} many {# активных человек} other {# активного человека}}"
 }

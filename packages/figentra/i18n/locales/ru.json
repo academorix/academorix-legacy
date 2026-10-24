@@ -18035,5 +18035,7 @@
   "setting.privacy.dataExport.cooldownHours": "Экспорт данных: часов между запросами",
   "setting.privacy.dataExport.cooldownHours.description": "Как часто участник может запрашивать копию своих данных.",
   "setting.privacy.dataExport.linkHours": "Экспорт данных: срок действия ссылки (часы)",
-  "setting.privacy.dataExport.linkHours.description": "Сколько действует ссылка из письма; по истечении файл удаляется (не более 168 часов)."
+  "setting.privacy.dataExport.linkHours.description": "Сколько действует ссылка из письма; по истечении файл удаляется (не более 168 часов).",
+  "console.commerce.settings.memberships.dunning.autopayNotice": "Напоминание об автоплатеже (дней)",
+  "console.commerce.settings.memberships.dunning.autopayNoticeHint": "Семьи с автоплатежом получают напоминание за столько дней до списания с карты (1–14)."
 }

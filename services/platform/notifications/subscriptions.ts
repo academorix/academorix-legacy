@@ -1,7 +1,12 @@
-import { formatMoney, notificationIntent, type NotificationIntent } from "@academorix/domain";
+import {
+  formatMoney,
+  notificationIntent,
+  type NotificationChannel,
+  type NotificationIntent,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
-import { scheduling } from "~encore/clients";
+import { scheduling, settings } from "~encore/clients";
 
 import {
   attendanceRejected,
@@ -98,6 +103,19 @@ export const _guardianLinks = new Subscription(guardianLinked, "notifications-gu
   handler: onGuardianLinks,
 });
 
+/** The payer's own `payments.receipts.email` for this academy; on (the default) when unreadable. */
+async function receiptsByEmail(tenantId: string, userId: string): Promise<boolean> {
+  try {
+    const set = await settings.effectiveInternal(
+      { scope: "user" },
+      { authData: authAs({ tenantID: tenantId, userID: userId, name: "Notifications" }) },
+    );
+    return set.entries.find((e) => e.key === "payments.receipts.email")?.value !== false;
+  } catch {
+    return true;
+  }
+}
+
 /** Handler of `notifications-invoices` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
   const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
@@ -129,6 +147,10 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         currency: m.total.currency,
         number: m.number,
       },
+      // Spec 057 V.25: the payer turned receipt emails off (`payments.receipts.email`).
+      ...((await receiptsByEmail(m.tenantId, m.payerUserId))
+        ? {}
+        : { channels: ["in_app", "push"] as NotificationChannel[] }),
     });
   else if (m.kind === "payment_failed")
     intent = notificationIntent("payments", "payment_failed", {

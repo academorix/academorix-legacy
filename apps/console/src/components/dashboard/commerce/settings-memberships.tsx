@@ -48,6 +48,7 @@ function toValues(s: CommerceSettings): Values {
     reminderDays: listText(s.dunning.reminderDays),
     retryDays: listText(s.dunning.retryDays),
     suspendAfterDays: s.dunning.suspendAfterDays,
+    autopayNoticeDays: s.dunning.autopayNoticeDays ?? 3,
     prorateFirstPeriod: s.prorateFirstPeriod,
     maxInstalments: s.maxInstalments,
     makeUpNever: s.makeUpCreditExpiryDays === null,
@@ -75,6 +76,7 @@ function toPatch(v: Values, currency: string): Partial<Omit<CommerceSettings, "c
       reminderDays: parseList(String(v.reminderDays ?? "")) ?? [],
       retryDays: parseList(String(v.retryDays ?? "")) ?? [],
       suspendAfterDays: num(v.suspendAfterDays),
+      autopayNoticeDays: num(v.autopayNoticeDays),
     },
     prorateFirstPeriod: v.prorateFirstPeriod === true,
     maxInstalments: num(v.maxInstalments),
@@ -283,6 +285,14 @@ export function MembershipsSettingsPage() {
             min: 3,
             max: 90,
             description: t("console.commerce.settings.memberships.dunning.suspendHint"),
+          },
+          {
+            name: "autopayNoticeDays",
+            label: t("console.commerce.settings.memberships.dunning.autopayNotice"),
+            kind: "number",
+            min: 1,
+            max: 14,
+            description: t("console.commerce.settings.memberships.dunning.autopayNoticeHint"),
           },
         ])}
       </SettingsCard>

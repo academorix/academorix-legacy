@@ -1887,6 +1887,9 @@ export const updateCommerceSettings = api(
             next.refundApprovalThreshold.amountMinor < 0
           )
             throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
+          const notice = next.dunning.autopayNoticeDays ?? 3;
+          if (!Number.isInteger(notice) || notice < 1 || notice > 14)
+            throw APIError.invalidArgument("Autopay heads-up: 1–14 days before the charge");
           if (next.maxInstalments < 2 || next.maxInstalments > 12)
             throw APIError.invalidArgument("Instalments: 2–12");
           const n = next.numbering;

@@ -18035,5 +18035,7 @@
   "setting.privacy.dataExport.cooldownHours": "Data export: hours between requests",
   "setting.privacy.dataExport.cooldownHours.description": "How often a member may ask for a copy of their data.",
   "setting.privacy.dataExport.linkHours": "Data export: link lifetime (hours)",
-  "setting.privacy.dataExport.linkHours.description": "How long the emailed download link works; the file is deleted when it expires (at most 168 hours)."
+  "setting.privacy.dataExport.linkHours.description": "How long the emailed download link works; the file is deleted when it expires (at most 168 hours).",
+  "console.commerce.settings.memberships.dunning.autopayNotice": "Autopay heads-up (days)",
+  "console.commerce.settings.memberships.dunning.autopayNoticeHint": "Families with autopay get a reminder this many days before their card is charged (1–14)."
 }

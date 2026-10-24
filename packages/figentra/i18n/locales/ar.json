@@ -18035,5 +18035,7 @@
   "setting.privacy.dataExport.cooldownHours": "تصدير البيانات: الساعات بين الطلبات",
   "setting.privacy.dataExport.cooldownHours.description": "عدد المرات التي يمكن فيها للعضو طلب نسخة من بياناته.",
   "setting.privacy.dataExport.linkHours": "تصدير البيانات: مدة صلاحية الرابط (ساعات)",
-  "setting.privacy.dataExport.linkHours.description": "مدة عمل رابط التنزيل المرسل بالبريد؛ يُحذف الملف عند انتهائه (168 ساعة كحد أقصى)."
+  "setting.privacy.dataExport.linkHours.description": "مدة عمل رابط التنزيل المرسل بالبريد؛ يُحذف الملف عند انتهائه (168 ساعة كحد أقصى).",
+  "console.commerce.settings.memberships.dunning.autopayNotice": "تنبيه الدفع التلقائي (أيام)",
+  "console.commerce.settings.memberships.dunning.autopayNoticeHint": "تتلقى العائلات التي فعّلت الدفع التلقائي تذكيراً قبل خصم البطاقة بهذا العدد من الأيام (1–14)."
 }

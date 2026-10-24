@@ -4038,7 +4038,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:714"
+   "source": "services/academy/attendance/api.ts:723"
   },
   {
    "service": "attendance",
@@ -4213,7 +4213,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:776"
+   "source": "services/academy/attendance/api.ts:787"
   },
   {
    "service": "attendance",
@@ -4397,7 +4397,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:582"
+   "source": "services/academy/attendance/api.ts:587"
   },
   {
    "service": "attendance",
@@ -4543,7 +4543,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:632"
+   "source": "services/academy/attendance/api.ts:639"
   },
   {
    "service": "attendance",
@@ -4671,7 +4671,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:467"
+   "source": "services/academy/attendance/api.ts:468"
   },
   {
    "service": "attendance",
@@ -4862,7 +4862,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:492"
+   "source": "services/academy/attendance/api.ts:495"
   },
   {
    "service": "attendance",
@@ -4940,7 +4940,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/attendance/api.ts:855"
+   "source": "services/academy/attendance/api.ts:868"
   },
   {
    "service": "attendance",
@@ -5758,7 +5758,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:927"
+   "source": "services/academy/attendance/api.ts:940"
   },
   {
    "service": "attendance",
@@ -19822,7 +19822,7 @@
     ],
     "name": "PlanWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1987"
+   "source": "services/money/commerce/api-admin.ts:1990"
   },
   {
    "service": "commerce",
@@ -23615,6 +23615,9 @@
        },
        "suspendAfterDays": {
         "type": "number"
+       },
+       "autopayNoticeDays": {
+        "type": "number"
        }
       },
       "required": [
@@ -23799,6 +23802,9 @@
          },
          "suspendAfterDays": {
           "type": "number"
+         },
+         "autopayNoticeDays": {
+          "type": "number"
          }
         },
         "required": [
@@ -23926,6 +23932,9 @@
         }
        },
        "suspendAfterDays": {
+        "type": "number"
+       },
+       "autopayNoticeDays": {
         "type": "number"
        }
       },
@@ -31983,7 +31992,7 @@
      "plans"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1959"
+   "source": "services/money/commerce/api-admin.ts:1962"
   },
   {
    "service": "commerce",

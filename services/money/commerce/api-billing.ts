@@ -30,7 +30,7 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
-import { letterheadOf } from "./pdf/invoice-document";
+import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
 import { voidInvoice } from "./refunds";
@@ -674,6 +674,7 @@ async function invoiceFile(
     refundPolicy: text.refundPolicy,
     academy: letterheadOf(branding),
   };
+  if (data.academy) data.academy.logo = await letterheadLogo(branding);
   const bytes = await renderInvoicePdf(data, lang);
   return {
     filename: `${inv.number}-${lang}.pdf`,

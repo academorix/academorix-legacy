@@ -1,7 +1,18 @@
 import { Font, renderToBuffer } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 
-export { Document, G, Page, Path, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+export {
+  Document,
+  G,
+  Image,
+  Page,
+  Path,
+  Polygon,
+  StyleSheet,
+  Svg,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 export { PdfTable, type PdfColumn } from "./table";
 
 /** One font face. `data` is the raw font file (woff / ttf / otf); `family` is the name styles refer to. */

@@ -41,6 +41,11 @@ export interface AcademyBranding {
   logoUrl: string | null;
   /** #16: the background `logoUrl` was made for (the light slot wins when both exist). */
   logoOn: "light" | "dark";
+  /**
+   * V.19: `logoUrl` is our own brand-assets copy of an uploaded logo (not an address the academy
+   * typed), so a server may fetch it (the invoice PDF). Absent on answers cached before it.
+   */
+  logoHosted?: boolean;
   /** Email band / keyline, contrast-checked; null = the Academorix night band and volt rule. */
   palette: EmailPalette | null;
   theme: TenantThemeInputWire | null;
@@ -99,6 +104,7 @@ export function resolveBranding(
       ...base,
       logoUrl: null,
       logoOn: "light",
+      logoHosted: false,
       palette: null,
       theme: null,
       email: { fromName: null, replyTo: null },
@@ -108,6 +114,7 @@ export function resolveBranding(
     ...base,
     logoUrl: t.logoUrl,
     logoOn: logoSlotOf(t.theme),
+    logoHosted: !!t.logoUrl && logoIsUpload(t.theme),
     palette: academyEmailPalette(t.theme),
     theme: themeWire(t.theme),
     email: {
@@ -125,6 +132,13 @@ export function resolveBranding(
 export function logoSlotOf(theme: unknown): "light" | "dark" {
   const logo = (theme as { logo?: { light?: unknown; dark?: unknown } } | null)?.logo;
   return !logo?.light && logo?.dark ? "dark" : "light";
+}
+
+/** The published logo slot holds an upload (`fil_…`), served from our brand-assets bucket. */
+export function logoIsUpload(theme: unknown): boolean {
+  const logo = (theme as { logo?: { light?: unknown; dark?: unknown } } | null)?.logo;
+  const v = logo?.light || logo?.dark;
+  return typeof v === "string" && v.startsWith("fil_");
 }
 
 /** Pure: `branding.*` settings entries → prefs; a missing or mistyped value keeps its default. */

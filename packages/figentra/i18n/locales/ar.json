@@ -11808,6 +11808,8 @@
   "mobile.ai.sheet.privateScreen": "لا يطّلع Academorix AI أبدًا على معلومات الحماية أو المعلومات الطبية، لذلك لا يوجد ما يقدمه في هذه الشاشة.",
   "mobile.ai.sheet.promptLabel": "اسأل: {prompt}",
   "mobile.ai.sheet.send": "اسأل",
+  "mobile.ai.sheet.payInvoice": "ادفع {number} · {amount}",
+  "mobile.ai.sheet.payInvoiceHint": "يفتح الفاتورة. تؤكد الدفع هناك.",
   "mobile.ai.sheet.tryAsking": "جرّب أن تسأل",
   "mobile.ai.thread.summarise": "تلخيص المحادثة",
   "mobile.ai.thread.translateMine": "ترجمة",

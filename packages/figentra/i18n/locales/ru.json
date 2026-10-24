@@ -11808,6 +11808,8 @@
   "mobile.ai.sheet.privateScreen": "Academorix AI никогда не видит сведения о защите детей и медицинские данные, поэтому на этом экране он ничем не поможет.",
   "mobile.ai.sheet.promptLabel": "Спросить: {prompt}",
   "mobile.ai.sheet.send": "Спросить",
+  "mobile.ai.sheet.payInvoice": "Оплатить {number} · {amount}",
+  "mobile.ai.sheet.payInvoiceHint": "Открывает счёт. Оплату вы подтверждаете там.",
   "mobile.ai.sheet.tryAsking": "Попробуйте спросить",
   "mobile.ai.thread.summarise": "Кратко пересказать переписку",
   "mobile.ai.thread.translateMine": "Перевести",

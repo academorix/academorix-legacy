@@ -11808,6 +11808,8 @@
   "mobile.ai.sheet.privateScreen": "Academorix AI never sees safeguarding or medical information, so it has nothing to offer on this screen.",
   "mobile.ai.sheet.promptLabel": "Ask: {prompt}",
   "mobile.ai.sheet.send": "Ask",
+  "mobile.ai.sheet.payInvoice": "Pay {number} · {amount}",
+  "mobile.ai.sheet.payInvoiceHint": "Opens the invoice. You confirm the payment there.",
   "mobile.ai.sheet.tryAsking": "Try asking",
   "mobile.ai.thread.summarise": "Summarise thread",
   "mobile.ai.thread.translateMine": "Translate",

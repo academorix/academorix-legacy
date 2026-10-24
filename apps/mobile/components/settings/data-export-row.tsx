@@ -40,7 +40,7 @@ export function DataExportRow() {
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() =>
-          void request.mutateAsync(undefined).then(
+          void request.mutateAsync({}).then(
             () => toastSuccess(toast, t("mobile.dataExport.requested")),
             (e: unknown) => toastFailure(toast, t("mobile.dataExport.failed"), e),
           )

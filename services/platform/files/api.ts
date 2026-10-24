@@ -137,6 +137,23 @@ export const requestUpload = api(
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
           const allowance = storageAllowance((await tenancy.planLimits()).plan);
+          const prior = await withTenant(await getOrm(), a, (em) =>
+            em.findOne(FileRow, {
+              uploadedBy: a.userID as never,
+              requestKey: req.idempotencyKey,
+              status: "pending",
+            }),
+          );
+          if (prior)
+            return {
+              file: fileWire(prior),
+              uploadUrl: await issueUploadUrl({
+                objectKey: prior.objectKey,
+                mime: prior.mime,
+                sizeBytes: prior.sizeBytes,
+              }),
+              expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+            };
           const f = await withTenant(await getOrm(), a, async (em) => {
             // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
             // concurrent uploads can pass the last few MB together — fine for a storage allowance.
@@ -154,6 +171,7 @@ export const requestUpload = api(
               objectKey: key,
               status: "pending",
               uploadedBy: a.userID as never,
+              requestKey: req.idempotencyKey,
               readers: [],
               variants: [],
               createdAt: new Date(),

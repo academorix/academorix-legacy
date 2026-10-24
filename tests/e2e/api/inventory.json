@@ -65891,7 +65891,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:179"
+   "source": "services/platform/files/api.ts:197"
   },
   {
    "service": "files",
@@ -65999,7 +65999,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:233"
+   "source": "services/platform/files/api.ts:251"
   },
   {
    "service": "files",
@@ -66258,7 +66258,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:330"
+   "source": "services/platform/files/api.ts:348"
   },
   {
    "service": "files",
@@ -66309,7 +66309,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:436"
+   "source": "services/platform/files/api.ts:454"
   },
   {
    "service": "files",
@@ -66749,7 +66749,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:463"
+   "source": "services/platform/files/api.ts:481"
   },
   {
    "service": "files",
@@ -66844,7 +66844,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:416"
+   "source": "services/platform/files/api.ts:434"
   },
   {
    "service": "files",
@@ -66894,7 +66894,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:366"
+   "source": "services/platform/files/api.ts:384"
   },
   {
    "service": "files",
@@ -66953,7 +66953,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:385"
+   "source": "services/platform/files/api.ts:403"
   },
   {
    "service": "files",

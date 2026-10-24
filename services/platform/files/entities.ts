@@ -19,6 +19,8 @@ export const FileRow = defineEntity({
     objectKey: p.text(),
     status: p.text(),
     uploadedBy: publicIdRef("user"),
+    /** The requestUpload Idempotency-Key, so a retry finds this pending row (cache replay is best effort). */
+    requestKey: p.text().nullable(),
     readers: p.array().columnType("text[]").defaultRaw("'{}'"),
     /** Derived image sizes written under `<objectKey>/v/<size>` (`derive.ts`). */
     variants: p.array().columnType("text[]").defaultRaw("'{}'"),

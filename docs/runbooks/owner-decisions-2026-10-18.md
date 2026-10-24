@@ -84,3 +84,9 @@ The owner answered these in chat. Every policy value is still an academy setting
 | Test infrastructure | Heavy tests run on 4 EC2 boxes via `ci-box`. Upgrade to 16 vCPU when the quota increase lands. |
 | Old run-4 draft PRs | Keep them; land them phase by phase through merge trains after launch. |
 | Agents | **Always delegate to subagents** and keep the main session clean. One builder at a time by default. |
+
+## Later decisions
+
+| Date | Decision | Answer | Affected |
+|---|---|---|---|
+| 2026-10-24 | AWS hosting region | **UAE, `me-central-1`** (not eu-west-1) for `staging-aws` and `prod-aws`: compute, databases, cache, queues, files, logs and the malware-scan buckets. Amazon Textract and Bedrock Claude are not offered in-region there, so OCR and AI stay in eu-west-1 (EU Geo profile). Closes decision 5 of 2026-10-11 and REMAINING-TASKS 6.1; Encore offering the region is still to be confirmed. | `docs/runbooks/aws-migration.md` (3.3, Q2), ACA-508, 18.8 |

@@ -4,18 +4,24 @@ import { Button } from "@heroui/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from "react-router";
 
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
 import { api, identity } from "./lib/backend";
 import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
 import { LeadsScreen } from "./screens/leads";
+import { OperatorsScreen, TrailScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
+import { PricesScreen } from "./screens/prices";
+import { ReleasesScreen } from "./screens/releases";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
+import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
 import { Loading } from "./ui";
 
@@ -28,17 +34,28 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-const MODULES = [
+/** `cap`: the roster capability a module needs — presentation only, the server refuses anyway. */
+const MODULES: readonly {
+  to: string;
+  key: AcademorixMessageKey;
+  element: React.ReactNode;
+  cap?: string;
+}[] = [
   { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
   { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
+  { to: "/prices", key: "ops.nav.prices", element: <PricesScreen /> },
   { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
   { to: "/leads", key: "ops.nav.leads", element: <LeadsScreen /> },
   { to: "/flags", key: "ops.nav.flags", element: <FlagsScreen /> },
+  { to: "/releases", key: "ops.nav.releases", element: <ReleasesScreen /> },
   { to: "/announcements", key: "ops.nav.announcements", element: <AnnouncementsScreen /> },
+  { to: "/tickets", key: "ops.nav.tickets", element: <TicketsScreen />, cap: "support" },
   { to: "/support", key: "ops.nav.support", element: <SupportScreen /> },
   { to: "/health", key: "ops.nav.health", element: <HealthScreen /> },
   { to: "/verification", key: "ops.nav.verification", element: <VerificationScreen /> },
-] as const;
+  { to: "/operators", key: "ops.nav.operators", element: <OperatorsScreen />, cap: "roster" },
+  { to: "/trail", key: "ops.nav.trail", element: <TrailScreen />, cap: "roster" },
+];
 
 const router = createBrowserRouter([
   {
@@ -47,6 +64,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate replace to="/tenants" /> },
       ...MODULES.map((m) => ({ path: m.to, element: m.element })),
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
+      { path: "/tickets/:id", element: <TicketDetailScreen /> },
       { path: "*", element: <Navigate replace to="/tenants" /> },
     ],
   },
@@ -103,6 +121,8 @@ function OperatorGate() {
 function Frame({ children }: { children: React.ReactNode }) {
   const { t, locale, setLocale } = useI18n();
   const qc = useQueryClient();
+  const caps = useSupportSession().data?.capabilities ?? [];
+  const modules = MODULES.filter((m) => !m.cap || caps.includes(m.cap));
   async function signOut() {
     await identity.signOut().catch(() => undefined);
     qc.clear();
@@ -116,7 +136,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             {t("ops.app.title")}
           </span>
           <nav aria-label={t("ops.nav.label")} className="flex flex-wrap gap-1">
-            {MODULES.map((m) => (
+            {modules.map((m) => (
               <NavLink
                 key={m.to}
                 className={({ isActive }) =>

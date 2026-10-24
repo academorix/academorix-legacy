@@ -1,4 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { fixtureEventFields } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition, scheduling } from "~encore/clients";
 
@@ -117,6 +118,16 @@ describe("match events from competition.fixture-changed", () => {
       { teamId: team.id, name: team.name, sportKey: "football" },
       { authData: cw.owner },
     );
+    // createCompetition publishes this same fixture (same dedupe key) on its own; whichever copy
+    // lands first wins, so the test's copy carries the fields the competition service derives.
+    const oursIsHome = ours.home.ours;
+    const fields = fixtureEventFields({
+      fixture: { ...ours, status: "scheduled", result: null } as never,
+      competitionName: d.competition.name,
+      oursIsHome,
+      opponent: (oursIsHome ? ours.away?.name : ours.home.name) ?? null,
+      eventWord: "Match",
+    });
     const base: FixtureChangedV1 = {
       version: 1,
       dedupeKey: `scheduled:${ours.id}:1`,
@@ -128,12 +139,12 @@ describe("match events from competition.fixture-changed", () => {
       teamId: team.id,
       scopePath: "x",
       eventId: null,
-      title: "vs Al Wasl Juniors · League",
-      opponent: "Al Wasl Juniors",
-      homeAway: "away",
+      title: fields.title,
+      opponent: fields.opponent,
+      homeAway: fields.homeAway,
       startsAt: ours.startsAt,
       endsAt: ours.endsAt,
-      venue: "Al Wasl ground",
+      venue: fields.venue,
       status: "scheduled",
       result: null,
       occurredAt: new Date().toISOString(),
@@ -147,8 +158,8 @@ describe("match events from competition.fixture-changed", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       kind: "match",
-      homeAway: "away",
-      venue: "Al Wasl ground",
+      homeAway: base.homeAway,
+      venue: base.venue,
       title: base.title,
     });
     const linked = await competition.fixture({ id: ours.id }, { authData: cw.owner });

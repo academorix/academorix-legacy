@@ -124,7 +124,7 @@ export function ReplayView({
             setPlaying(true);
           }}
         >
-          <ArrowRotateLeft aria-hidden className="size-4" />
+          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("console.studio.eventMap.replay.restart")}
         </Button>
         <Button

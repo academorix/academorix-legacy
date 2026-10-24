@@ -110,12 +110,13 @@ async function sheet(
   em: EntityManager,
   s: Session,
   acc: ReturnType<typeof access>,
+  defaultStatus: Awaited<ReturnType<typeof attendanceDefaultStatus>>,
 ): Promise<AttendanceSheetWire> {
   const reg = await em.findOne(RegisterRow, { eventId: s.event.id as never });
   const marks = reg ? await em.find(MarkRow, { eventId: s.event.id as never }) : [];
   const names = new Map(s.roster.map((r) => [r.athleteId, r]));
   const byAthlete = new Map(marks.map((m) => [m.athleteId as string, m]));
-  const base = prefill(s, await attendanceDefaultStatus(tenantCaller().tenantID));
+  const base = prefill(s, defaultStatus);
   // Roster first (in roster order), then anyone marked who has since left the roster.
   const rows = [
     ...base.map((b) => {
@@ -469,13 +470,15 @@ export const attendance = api(
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => sheet(em, s, acc));
+      return withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
     }),
 );
 
@@ -494,6 +497,8 @@ export const saveAttendance = api(
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
@@ -540,7 +545,7 @@ export const saveAttendance = api(
           reg.updatedAt = now;
           await em.flush();
           outcomes = await settleRegister(em, reg);
-          return sheet(em, s, acc);
+          return sheet(em, s, acc, dflt);
         },
       );
       if (fresh) {
@@ -584,6 +589,8 @@ export const markAthlete = api(
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
@@ -612,7 +619,7 @@ export const markAthlete = api(
         reg.updatedAt = new Date();
         await em.flush();
         outcomes = await settleRegister(em, reg);
-        return sheet(em, s, acc);
+        return sheet(em, s, acc, dflt);
       });
       if (fresh) await publishOutcomes(a, s, outcomes, "register_edit");
       await announce(
@@ -638,6 +645,8 @@ export const rejectAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
@@ -669,7 +678,7 @@ export const rejectAttendance = api(
           reg.version += 1;
           reg.updatedAt = now;
           await em.flush();
-          return { sheet: await sheet(em, s, acc), submittedBy };
+          return { sheet: await sheet(em, s, acc, dflt), submittedBy };
         },
       );
       if (fresh) {
@@ -719,6 +728,8 @@ export const lockAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
@@ -743,7 +754,7 @@ export const lockAttendance = api(
             reg.updatedAt = now;
             await em.flush();
           }
-          return sheet(em, s, acc);
+          return sheet(em, s, acc, dflt);
         },
       );
       if (fresh) {
@@ -783,6 +794,8 @@ export const correctMark = api(
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
@@ -818,7 +831,7 @@ export const correctMark = api(
         reg.updatedAt = now;
         await em.flush();
         outcomes = await settleRegister(em, reg);
-        return sheet(em, s, acc);
+        return sheet(em, s, acc, dflt);
       });
       if (fresh) {
         await publishOutcomes(a, s, outcomes, "correction");

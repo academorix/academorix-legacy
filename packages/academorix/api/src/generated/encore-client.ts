@@ -17757,6 +17757,11 @@ export namespace commerce {
             byUserId: string
             body: string
             internal: boolean
+            /**
+             * Files on the note; open each through `GET /files/:fileId/download`.
+             */
+            fileIds: string[]
+
             byName: string
         }[]
         sla: {
@@ -18923,10 +18928,15 @@ export namespace commerce {
         status?: string
         priority?: string
         assigneeUserId?: string | null
+        /**
+         * `fileIds`: the caller's `commerce_attachment` uploads (up to 5).
+         */
         note?: {
             body: string
             internal: boolean
+            fileIds?: string[]
         }
+
         /**
          * Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund.
          */
@@ -20930,6 +20940,10 @@ export namespace commerce {
         public async replyToCase(id: string, params: {
     idempotencyKey: string
     body: string
+    /**
+     * `commerce_attachment` uploads by the caller (a photo of the item, a receipt; up to 5).
+     */
+    fileIds?: string[]
 }): Promise<CaseOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -20938,7 +20952,8 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body: params.body,
+                body:    params.body,
+                fileIds: params.fileIds,
             }
 
             // Now make the actual call to the API

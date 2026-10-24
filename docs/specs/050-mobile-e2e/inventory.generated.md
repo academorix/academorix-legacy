@@ -19,7 +19,7 @@
 | `/athlete` | Announcements, Athlete, Events, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
 | `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, Team | attendance | SaveAttendance |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
-| `/cases/[id]` | ReplyToCase, ResolutionCase | financeOps | — |
+| `/cases/[id]` | FileDownloadUrl, FileUpload, ReplyToCase, ResolutionCase | financeOps | — |
 | `/cases/new` | Family, MyOrders, OpenCase | financeOps | — |
 | `/cases` | MyCases | financeOps | — |
 | `/checklist/[athleteId]` | ConsentCenter, FamilySafety, MedicalCard, MyDocuments, PickupOverview | — | — |

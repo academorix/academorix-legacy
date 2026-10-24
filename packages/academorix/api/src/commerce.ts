@@ -301,7 +301,11 @@ export interface CaseView extends Omit<ResolutionCase, "notes"> {
   orderNumber: string | null;
   assigneeName: string | null;
   /** Internal notes are stripped for families. */
-  notes: readonly (CaseNote & { byName: string })[];
+  notes: readonly (CaseNote & {
+    byName: string;
+    /** Files on the note (`commerce_attachment`); open with `useFileDownloadUrl`. */
+    fileIds: readonly string[];
+  })[];
   sla: CaseSla;
   nextStatuses: readonly CaseStatus[];
 }
@@ -796,7 +800,10 @@ export interface CommerceApi {
       athleteId?: Id<"athlete"> | null;
     },
   ): Promise<CaseView>;
-  replyToCase(input: Idempotent & { caseId: CaseId; body: string }): Promise<CaseView>;
+  /** `fileIds`: the payer's `commerce_attachment` uploads (up to 5). */
+  replyToCase(
+    input: Idempotent & { caseId: CaseId; body: string; fileIds?: readonly string[] },
+  ): Promise<CaseView>;
   /** Payer: freeze an active membership (policy-checked); pushes the period end out. */
   freezeMembership(
     input: Idempotent & {
@@ -952,7 +959,8 @@ export interface CommerceApi {
       status?: CaseStatus;
       priority?: CasePriority;
       assigneeUserId?: Id<"user"> | null;
-      note?: { body: string; internal: boolean };
+      /** `fileIds`: the caller's `commerce_attachment` uploads (up to 5). */
+      note?: { body: string; internal: boolean; fileIds?: readonly string[] };
       /** Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund. */
       outcome?: CaseOutcome;
     },

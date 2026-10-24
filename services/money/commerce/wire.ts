@@ -282,6 +282,8 @@ export interface CaseNoteWire {
   byUserId: string;
   body: string;
   internal: boolean;
+  /** Files on the note; open each through `GET /files/:fileId/download`. */
+  fileIds: string[];
 }
 
 export interface CaseOutcomeWire {

@@ -6,6 +6,8 @@ import { medical, people, tenancy } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import type { Caller } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -373,6 +375,11 @@ export const updateRosterEntry = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, e.scopePath, "enrollment", e.id, "update"),
+            ),
+          );
           return (await teamViews(a, [t]))[0]!;
         },
       );

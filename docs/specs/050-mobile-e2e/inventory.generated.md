@@ -14,7 +14,7 @@
 | `/athlete/goal/[id]` | DecideGoal, Goal | — | ConfirmMilestone |
 | `/athlete/goals` | AthleteGoals, GoalOptions | goals | CreateGoal |
 | `/athlete/me` | Family, MessageInbox, MyDocuments, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
-| `/athlete/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Fixtures, FootbarStatus, PlayerCardExtras | — | DisconnectFootbar, SetCardPhoto |
+| `/athlete/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/athlete/schedule` | Events | — | — |
 | `/athlete` | Announcements, Athlete, Events, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
 | `/attendance/[eventId]` | Attendance, Event, Team | attendance | SaveAttendance |
@@ -46,7 +46,7 @@
 | `/facilities` | BookFacility, BookableFacilities, FacilityAvailability, MyFacilityBookings | facilities | CancelMyFacilityBooking |
 | `/family/family` | Family, MessageInbox, MyDocuments, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
 | `/family/payments` | Family, Invoices, MyCases, MyOrders, Wallet | — | — |
-| `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, Fixtures, FootbarStatus, PlayerCardExtras | — | DisconnectFootbar, SetCardPhoto |
+| `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/family/schedule` | Events, Family | — | — |
 | `/family` | Announcements, Family, FamilyEnrollment, FamilySafety, LogoUrl, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
 | `/find-academy` | BootstrapConfig | — | — |
@@ -88,7 +88,7 @@
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete, AwardSpecialCard | — | — |
-| `/players/[id]` | Athlete, AthleteGoals, AthleteNotes, AthleteTimeline, CardPortrait, FootbarStatus, PlayerCardExtras, TenantContext | athletes | AddCoachNote, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents, UpdateAttributes |
+| `/players/[id]` | Athlete, AthleteGoals, AthleteNotes, AthleteTimeline, AttachDocumentFile, CardPortrait, FileUpload, FootbarStatus, PlayerCardExtras, TenantContext | athletes | AddCoachNote, CreateCardAvatar, DisconnectFootbar, SetCardPhoto, SetCoachNoteVisibility, SetConsents, UpdateAttributes |
 | `/private-sessions/[id]` | PrivateSessions | privateSessions | AcceptPrivateSession, CancelPrivateBooking, MarkPrivateNoShow |
 | `/private-sessions/new` | PrivateSessions | privateSessions | RequestPrivateSession |
 | `/private-sessions` | PrivateSessions | privateSessions | — |

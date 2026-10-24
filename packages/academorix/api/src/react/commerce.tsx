@@ -27,6 +27,7 @@ export const commerceKeys = {
   entitlements: ["commerce", "entitlements"] as const,
   /** Under `entitlements`, so a unit write refreshes the forecast too. */
   creditForecast: ["commerce", "entitlements", "forecast"] as const,
+  fxRates: ["commerce", "admin", "fxRates"] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -266,6 +267,15 @@ export const useCreditForecast = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.creditForecast, queryFn: () => api.creditForecast() });
 };
+/** Row 2.48 — entered exchange rates (finance.manage). */
+export const useFxRates = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.fxRates,
+    queryFn: () => api.fxRates(),
+    enabled: opts?.enabled ?? true,
+  });
+};
 /** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
 export const useMembershipRecommendation = (membershipId: string | null) => {
   const api = useApi();
@@ -327,6 +337,7 @@ export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
+export const useSetFxRate = () => useCommerceWrite("setFxRate");
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");
 export const useZatcaSubmissions = (status?: string) => {

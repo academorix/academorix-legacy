@@ -21,6 +21,7 @@ import {
 import { formatFileSize, type Id } from "@academorix/domain";
 import { Bell, BellSlash, Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label, TextArea } from "@heroui/react";
+import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
@@ -116,13 +117,16 @@ export function MessagesView() {
           {inbox.isError ? (
             <ErrorNote error={inbox.error} onRetry={() => void inbox.refetch()} />
           ) : null}
-          {!inbox.data ? (
+          {inbox.isPending ? (
             <RowsSkeleton label={tr("console.care.care.messages.loadingConversations")} rows={6} />
           ) : null}
           {inbox.data?.threads.length === 0 ? (
-            <p className="type-small p-4 text-muted">
-              {tr("console.care.care.messages.noConversations")}
-            </p>
+            <EmptyState
+              className="px-4 py-10"
+              pictogram="message"
+              title={tr("console.care.care.messages.noConversations")}
+              why={tr("console.care.care.messages.noConversationsWhy")}
+            />
           ) : null}
           <ul>
             {inbox.data?.threads.map((t) => (

@@ -111,7 +111,7 @@ export type ReviewReason =
 /**
  * The reason codes each action accepts — mirrors `REVIEW_REASONS` in
  * services/platform/verification/domain.ts, which re-validates every decision (a drift answers
- * `invalid_argument`, never a wrong decision).
+ * `invalid_argument`, never a wrong decision; services/lib/contracts-verification.test.ts fails on drift).
  */
 export const REVIEW_REASONS: Readonly<Record<ReviewAction, readonly ReviewReason[]>> = {
   approve: ["documents_consistent", "appeal_upheld"],
@@ -210,10 +210,18 @@ export interface VerificationApi {
       caseId: string;
       noticeVersion: string;
       locale: string;
-      /** https only; where the provider sends the person back. */
-      returnUrl: string;
+      /**
+       * Where the provider sends the person back: https (loopback http outside production).
+       * Left out (mobile), the provider ends on its own "done" page and the app refetches.
+       */
+      returnUrl?: string;
     },
   ): Promise<{ launchUrl: string }>;
+  /**
+   * `POST /verification/cases/:id/appeal` — the person asks a reviewer to look again at their
+   * rejected check: once per case, within the appeal window (the server refuses otherwise).
+   */
+  appealVerificationCheck(input: Idempotent & { caseId: string }): Promise<VerificationCaseSummary>;
   /** `GET /verification/badges` — at most 100 user ids (usr_…). */
   verificationBadges(userIds: readonly string[]): Promise<{ items: VerificationBadge[] }>;
   /** `POST /verification/requests` — owner / admin only; the server checks the member's grants. */

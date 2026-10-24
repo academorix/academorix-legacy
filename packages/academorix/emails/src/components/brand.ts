@@ -67,4 +67,9 @@ export function BrandProvider({
   return ctx ? React.createElement(ctx.Provider, { value }, children) : children;
 }
 
-export const useBrand = (): EmailBrand => (ctx ? React.useContext(ctx) : ACADEMORIX_BRAND);
+function useAcademyBrand(): EmailBrand {
+  return React.useContext(ctx as React.Context<EmailBrand>);
+}
+
+/** The brand for the parts: picked once per module, so the hook order never changes. */
+export const useBrand: () => EmailBrand = ctx ? useAcademyBrand : () => ACADEMORIX_BRAND;

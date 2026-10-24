@@ -1,4 +1,4 @@
-import { isApiError, newIdempotencyKey } from "@academorix/api";
+import { isApiError } from "@academorix/api";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
@@ -31,7 +31,6 @@ export function MyNotificationsView() {
   const toggle = async (c: NotificationCategory, ch: NotificationChannel, on: boolean) => {
     try {
       await save.mutateAsync({
-        idempotencyKey: newIdempotencyKey(),
         patch: {
           matrix: { [c]: { [ch]: on } } as Partial<
             Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>

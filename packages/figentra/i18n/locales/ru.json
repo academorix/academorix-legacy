@@ -17514,5 +17514,13 @@
   "console.analytics.finance.forecast.cover": "Хватит примерно на",
   "console.analytics.finance.forecast.weeks": "нед.: {count}",
   "console.analytics.finance.forecast.noUse": "Не используются",
-  "console.analytics.finance.forecast.expiring": "Сгорит неиспользованными"
+  "console.analytics.finance.forecast.expiring": "Сгорит неиспользованными",
+  "console.analytics.sessionFill.title": "Занятия, которые скорее всего заполнятся",
+  "console.analytics.sessionFill.hint": "Предстоящие занятия с записью из повторяющейся серии; прогноз по записям на последние занятия.",
+  "console.analytics.sessionFill.session": "Занятие",
+  "console.analytics.sessionFill.booked": "Записано сейчас",
+  "console.analytics.sessionFill.expected": "Ожидается",
+  "console.analytics.sessionFill.status": "Прогноз",
+  "console.analytics.sessionFill.likelyFull": "Скорее всего заполнится",
+  "console.analytics.sessionFill.seatsLikely": "Скорее всего останутся места"
 }

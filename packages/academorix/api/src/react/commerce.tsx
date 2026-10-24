@@ -55,6 +55,7 @@ export const commerceKeys = {
   recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
   fxRates: ["commerce", "admin", "fx-rates"] as const,
+  sessionFill: ["commerce", "admin", "session-fill"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
 };
@@ -327,6 +328,11 @@ export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive"
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
+/** Spec 058 E.43 — upcoming sessions likely to fill (events.manage). */
+export const useSessionFillForecast = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.sessionFill, queryFn: () => api.sessionFillForecast() });
+};
 /** Row 2.48 — entered exchange rates (finance.manage). */
 export const useFxRates = () => {
   const api = useApi();

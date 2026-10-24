@@ -17514,5 +17514,13 @@
   "console.analytics.finance.forecast.cover": "يكفي لحوالي",
   "console.analytics.finance.forecast.weeks": "{count} أسابيع",
   "console.analytics.finance.forecast.noUse": "غير مستخدم",
-  "console.analytics.finance.forecast.expiring": "متوقع أن ينتهي دون استخدام"
+  "console.analytics.finance.forecast.expiring": "متوقع أن ينتهي دون استخدام",
+  "console.analytics.sessionFill.title": "حصص يُتوقع امتلاؤها",
+  "console.analytics.sessionFill.hint": "الحصص القادمة القابلة للحجز ضمن سلسلة متكررة، متوقعة من حجوزات آخر الحصص.",
+  "console.analytics.sessionFill.session": "الحصة",
+  "console.analytics.sessionFill.booked": "المحجوز الآن",
+  "console.analytics.sessionFill.expected": "المتوقع",
+  "console.analytics.sessionFill.status": "التوقع",
+  "console.analytics.sessionFill.likelyFull": "يُتوقع امتلاؤها",
+  "console.analytics.sessionFill.seatsLikely": "يُتوقع بقاء مقاعد"
 }

@@ -17514,5 +17514,13 @@
   "console.analytics.finance.forecast.cover": "Lasts about",
   "console.analytics.finance.forecast.weeks": "{count} weeks",
   "console.analytics.finance.forecast.noUse": "Not being used",
-  "console.analytics.finance.forecast.expiring": "Expected to expire unused"
+  "console.analytics.finance.forecast.expiring": "Expected to expire unused",
+  "console.analytics.sessionFill.title": "Sessions likely to fill",
+  "console.analytics.sessionFill.hint": "Upcoming bookable sessions in a repeating series, forecast from how the last few were booked.",
+  "console.analytics.sessionFill.session": "Session",
+  "console.analytics.sessionFill.booked": "Booked now",
+  "console.analytics.sessionFill.expected": "Expected",
+  "console.analytics.sessionFill.status": "Outlook",
+  "console.analytics.sessionFill.likelyFull": "Likely full",
+  "console.analytics.sessionFill.seatsLikely": "Seats likely left"
 }

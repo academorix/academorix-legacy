@@ -385,10 +385,7 @@ function CreditForecastPanel() {
         ? t("console.analytics.finance.forecast.noUse")
         : t("console.analytics.finance.forecast.weeks", { count: Math.round(c.weeksOfCover) }),
     ],
-    [
-      t("console.analytics.finance.forecast.expiring"),
-      String(Math.round(c.expectedExpiredUnits)),
-    ],
+    [t("console.analytics.finance.forecast.expiring"), String(Math.round(c.expectedExpiredUnits))],
   ];
   return (
     <Panel

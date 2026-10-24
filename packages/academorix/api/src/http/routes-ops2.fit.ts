@@ -45,6 +45,8 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "commerceSettings">, Out<"commerceSettings">>>(true),
   updateCommerceSettings:
     fits<Serves<Wire<"commerce", "updateCommerceSettings">, Out<"updateCommerceSettings">>>(true),
+  sessionFillForecast:
+    fits<Serves<Wire<"scheduling", "sessionFillForecast">, Out<"sessionFillForecast">>>(true),
   fxRates: fits<Serves<Wire<"commerce", "fxRates">, Out<"fxRates">>>(true),
   setFxRate: fits<Serves<Wire<"commerce", "setFxRate">, Out<"setFxRate">>>(true),
   invoicingSettings:

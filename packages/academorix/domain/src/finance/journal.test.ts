@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { trialBalance } from "../commerce/ledger";
 import { ledgerJournalCsv, type JournalTransaction } from "./journal";
 
 const txns: JournalTransaction[] = [
@@ -53,6 +54,19 @@ describe("ledgerJournalCsv", () => {
     const credit = cols.reduce((s, c) => s + minor(c[5]), 0);
     expect(debit).toBe(credit);
     expect(debit).toBe(2_105_00);
+  });
+
+  it("account totals reconcile to the trial balance", () => {
+    const net = new Map<string, number>();
+    for (const c of ledgerJournalCsv(txns)
+      .content.trimEnd()
+      .split("\r\n")
+      .slice(1)
+      .map((l) => l.split(",")))
+      net.set(c[3]!, (net.get(c[3]!) ?? 0) + minor(c[4]) - minor(c[5]));
+    // trialBalance reads entries only.
+    const tb = trialBalance(txns as unknown as Parameters<typeof trialBalance>[0]);
+    expect(Object.fromEntries(net)).toEqual(Object.fromEntries(tb));
   });
 
   it("neutralises spreadsheet formulas and handles an empty period", () => {

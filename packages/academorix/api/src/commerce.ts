@@ -597,6 +597,22 @@ export interface CreditForecast {
   basedOn: number;
 }
 
+/** Spec 058 E.43 — one upcoming bookable session of a recurring series, forecast from its trend. */
+export interface SessionFill {
+  eventId: string;
+  title: string;
+  startsAt: string;
+  /** Seats; null = no limit. */
+  capacity: number | null;
+  /** Live bookings now. */
+  booked: number;
+  expectedBooked: number;
+  fillPercent: number | null;
+  likelyFull: boolean;
+  /** Past occurrences the forecast stands on. */
+  basedOn: number;
+}
+
 /** Row 2.48 / decision D-2 — an exchange rate finance staff entered for a currency the ECB lacks. */
 export interface FxManualRate {
   from: string;
@@ -989,6 +1005,8 @@ export interface CommerceApi {
   membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
   /** Spec 058 E.43: credit burn and expected breakage (entitlements.view). */
   creditForecast(): Promise<CreditForecast>;
+  /** Spec 058 E.43: upcoming bookable sessions' expected fill (events.manage nodes only). */
+  sessionFillForecast(days?: number): Promise<{ sessions: readonly SessionFill[] }>;
   /** Row 2.48: entered exchange rates + unconverted movements (finance.manage). */
   fxRates(): Promise<FxRatesView>;
   /** Enter a rate into the reporting currency; converts the movements it now covers. */

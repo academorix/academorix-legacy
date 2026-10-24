@@ -1,14 +1,17 @@
 import { academorixPayFee, isSignupCountry, payFeeBpsFor } from "@academorix/domain";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, withGlobal } from "@academorix/db";
 import { randomBytes } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { config, tenancy, verification } from "~encore/clients";
+import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
+import { getOrm } from "./orm";
 import { me, read, staff } from "./shared";
 import {
   connectClientId,
@@ -326,6 +329,16 @@ export const startConnectOnboarding = api(
 const OAUTH_STATE_MINUTES = 15;
 
 /**
+ * The one redirect URI registered with Stripe per environment (Stripe allows no wildcards, so an
+ * academy's own subdomain or custom domain can't be one). The console Worker forwards it to
+ * `connectOAuthReturn`, which sends the browser back to the academy's stored origin + path.
+ */
+// shortcut: local dev (no console Worker) has no /stripe/connect/return; the fake provider never redirects, so only a real Stripe test client needs it.
+export function connectOAuthRedirectUri(consoleUrl = envConfig().consoleUrl): string {
+  return `${consoleUrl}/stripe/connect/return`;
+}
+
+/**
  * `POST /commerce/admin/connect/oauth-link` — "I already have a Stripe account" (Stripe Connect
  * OAuth, Standard scope): a one-time authorise URL for the academy's existing account. The `state`
  * is bound to this academy; `…/oauth-complete` exchanges the returned code. An academy that is
@@ -339,11 +352,13 @@ export const startConnectOAuth = api(
     path: "/commerce/admin/connect/oauth-link",
     tags: ["financial"],
   },
+  /** `redirectUri`: where to come back to (the academy's own origin + path), kept server side. */
   async (req: { redirectUri: string }): Promise<{ url: string }> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const redirectUri = checkUrl(req.redirectUri, "redirectUri");
+      const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
+      for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
         throw APIError.failedPrecondition(
           "This academy already has a Stripe account connected. Contact support to switch it.",
@@ -369,14 +384,84 @@ export const startConnectOAuth = api(
           [nonce, String(OAUTH_STATE_MINUTES)],
         ),
       );
+      await withGlobal(await getOrm(), async (em) => {
+        await em.execute(`DELETE FROM connect_oauth_returns WHERE expires_at < now()`);
+        await em.execute(
+          `INSERT INTO connect_oauth_returns (nonce, return_url, expires_at)
+           VALUES (?, ?, now() + (? || ' minutes')::interval)`,
+          [nonce, back.toString(), String(OAUTH_STATE_MINUTES)],
+        );
+      });
       const u = new URL("https://connect.stripe.com/oauth/authorize");
       u.searchParams.set("response_type", "code");
       u.searchParams.set("client_id", clientId ?? "ca_fake_local");
       u.searchParams.set("scope", "read_write");
       u.searchParams.set("state", nonce);
-      u.searchParams.set("redirect_uri", redirectUri);
+      u.searchParams.set("redirect_uri", connectOAuthRedirectUri());
       return { url: u.toString() };
     }),
+);
+
+/** What Stripe appends to the redirect; passed on to the academy's page, nothing else. */
+const OAUTH_RETURN_PARAMS = ["code", "state", "scope", "error", "error_description"] as const;
+
+/**
+ * Where the browser goes after Stripe: the stored return URL of a live state, with Stripe's
+ * params. Read only — `completeConnectOAuth` still consumes the state under the academy's session.
+ * Null for an unknown or expired state.
+ */
+export async function connectOAuthReturnLocation(query: URLSearchParams): Promise<string | null> {
+  const state = query.get("state") ?? "";
+  if (!/^[0-9a-f]{48}$/.test(state)) return null;
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ return_url: string }[]>(
+      `SELECT return_url FROM connect_oauth_returns WHERE nonce = ? AND expires_at > now()`,
+      [state],
+    ),
+  );
+  const target = rows[0]?.return_url;
+  if (!target) return null;
+  const out = new URL(target);
+  for (const k of OAUTH_RETURN_PARAMS) {
+    const v = query.get(k);
+    if (v !== null) out.searchParams.set(k, v.slice(0, 500));
+  }
+  return out.toString();
+}
+
+/**
+ * `GET /commerce/connect/oauth-return` — PUBLIC by necessity: the console Worker forwards Stripe's
+ * fixed redirect (`<console>/stripe/connect/return`) here, and this 302s to the academy's own page.
+ */
+export const connectOAuthReturn = api.raw(
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/commerce/connect/oauth-return",
+    sensitive: true,
+  },
+  async (req: IncomingMessage, resp: ServerResponse) => {
+    let location: string | null = null;
+    try {
+      location = await connectOAuthReturnLocation(
+        new URL(req.url ?? "/", "http://return.local").searchParams,
+      );
+    } catch {
+      location = null;
+    }
+    resp.setHeader("cache-control", "no-store");
+    resp.setHeader("referrer-policy", "no-referrer");
+    if (location) {
+      resp.statusCode = 302;
+      resp.setHeader("location", location);
+      resp.end();
+    } else {
+      resp.statusCode = 400;
+      resp.setHeader("content-type", "text/plain; charset=utf-8");
+      resp.end("This Stripe connection has expired. Start again from Academorix.");
+    }
+  },
 );
 
 /**
@@ -407,6 +492,9 @@ export const completeConnectOAuth = api(
         ),
       );
       if (!used.length) throw APIError.notFound("That Stripe connection has expired. Start again.");
+      await withGlobal(await getOrm(), (em) =>
+        em.execute(`DELETE FROM connect_oauth_returns WHERE nonce = ?`, [req.state]),
+      );
       const country = await defaultCountry(a);
       const acct = await paymentProvider().exchangeOAuthCode(req.code);
       const fresh = await paymentProvider().retrieveAccount(acct.id);

@@ -19063,6 +19063,7 @@ export namespace commerce {
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
+            this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
@@ -19765,6 +19766,14 @@ export namespace commerce {
     balances: MerchantBalanceWire[]
     feeBps: number
 }
+        }
+
+        /**
+         * `GET /commerce/connect/oauth-return` — PUBLIC by necessity: the console Worker forwards Stripe's
+         * fixed redirect (`<console>/stripe/connect/return`) here, and this 302s to the academy's own page.
+         */
+        public async connectOAuthReturn(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/commerce/connect/oauth-return`, body, options)
         }
 
         /**

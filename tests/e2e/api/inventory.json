@@ -201275,7 +201275,7 @@
      "tenants"
     ]
    },
-   "source": "services/platform/tenancy/operator-directory.ts:35"
+   "source": "services/platform/tenancy/operator-directory.ts:38"
   },
   {
    "service": "tenancy",

@@ -27,3 +27,30 @@ export interface ReportDigestRequestedV1 {
 export const reportDigestRequested = new Topic<ReportDigestRequestedV1>("report-digest-requested", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `reports.weekly-digest-requested` v1 (spec 057 V.42) — one member's branded weekly digest:
+ * `staff` (owner / admin / coach: attendance, at-risk, next week, sign-ups, money when they may
+ * see it) or `family` (payments due, next week's sessions for their children). The
+ * notifications service renders it with the `report-digest` template and skips a member who
+ * turned announcement e-mails off (the opt-out).
+ */
+export interface WeeklyDigestRequestedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  audience: "staff" | "family";
+  recipient: { userId: string; name: string; email: string };
+  title: string;
+  scopeLabel: string;
+  periodLabel: string;
+  highlights: { label: string; value: string; tone: string | null }[];
+  preview: { columns: string[]; rows: string[][] };
+  totalRows: number;
+  url: string;
+  occurredAt: string;
+}
+
+export const weeklyDigestRequested = new Topic<WeeklyDigestRequestedV1>("weekly-digest-requested", {
+  deliveryGuarantee: "at-least-once",
+});

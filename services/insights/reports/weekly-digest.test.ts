@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+
+import type { Store } from "./engine";
+import { digestDue, familyDigest, staffDigest } from "./weekly-digest";
+
+/* Spec 057 V.42: the weekly digests — when they go, and what staff and families see. */
+
+const DAY = 86_400_000;
+// Sunday 25 Oct 2026, 14:00 UTC = 18:00 in Dubai.
+const now = new Date("2026-10-25T14:00:00Z");
+const at = (days: number, hour = 13) => new Date(Date.UTC(2026, 9, 25 + days, hour));
+
+function store(): Store {
+  const team = {
+    id: "tea_u10",
+    scopePath: "root.u10",
+    name: "U10",
+    sportKey: "football",
+    branchScopeId: "scp_b",
+    branchName: "Main",
+    capacity: 12,
+    coaches: [],
+    status: "active",
+  };
+  return {
+    timeZone: "Asia/Dubai",
+    currency: "AED",
+    teams: new Map([["tea_u10", team as never]]),
+    athletes: new Map([["ath_omar", { name: "Omar Khalid", photoUrl: null }]]),
+    enrollments: [
+      {
+        athleteId: "ath_omar",
+        teamId: "tea_u10",
+        startedOn: "2026-10-22",
+        endedOn: null,
+        endReason: null,
+      },
+    ],
+    sessions: [
+      {
+        eventId: "evt_1",
+        teamId: "tea_u10",
+        title: "U10 Training",
+        startsAt: at(2),
+        endsAt: at(2, 14),
+        status: "scheduled",
+        venue: "Pitch 2",
+        homeAway: null,
+      },
+      {
+        eventId: "evt_far",
+        teamId: "tea_u10",
+        title: "U10 Training",
+        startsAt: at(9),
+        endsAt: at(9, 14),
+        status: "scheduled",
+        venue: "Pitch 2",
+        homeAway: null,
+      },
+    ],
+    marks: [],
+    invoices: [
+      {
+        invoiceId: "inv_1",
+        number: "INV-1",
+        payerUserId: "usr_sara",
+        athleteId: "ath_omar",
+        currency: "AED",
+        totalMinor: 50_000,
+        amountDueMinor: 50_000,
+        own: { currency: "AED", totalMinor: 50_000 },
+        issuedAt: new Date(now.getTime() - 3 * DAY),
+        dueOn: "2026-10-28",
+        status: "issued",
+      },
+      {
+        invoiceId: "inv_0",
+        number: "INV-0",
+        payerUserId: "usr_sara",
+        athleteId: "ath_omar",
+        currency: "AED",
+        totalMinor: 20_000,
+        amountDueMinor: 20_000,
+        own: { currency: "AED", totalMinor: 20_000 },
+        issuedAt: new Date(now.getTime() - 40 * DAY),
+        dueOn: "2026-10-01",
+        status: "overdue",
+      },
+    ],
+    collections: [],
+    refunds: [],
+    leads: [],
+    people: new Map(),
+    whole: true,
+  };
+}
+
+describe("digestDue", () => {
+  it("is Sunday 18:00–18:59 in the academy's time zone", () => {
+    expect(digestDue(now, "Asia/Dubai")).toEqual({ due: true, localDate: "2026-10-25" });
+    expect(digestDue(new Date("2026-10-25T15:00:00Z"), "Asia/Dubai").due).toBe(false);
+    expect(digestDue(now, "Europe/London").due).toBe(false);
+  });
+});
+
+describe("staffDigest", () => {
+  it("counts next week's sessions and this week's sign-ups; no money without finance", () => {
+    const d = staffDigest(store(), false, now);
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x.value]));
+    expect(h["Sessions next week"]).toBe("1");
+    expect(h["New sign-ups this week"]).toBe("1");
+    expect(h["Collected this month"]).toBeUndefined();
+    expect(d.preview.columns).toEqual(["When", "Session", "Venue"]);
+    expect(d.preview.rows).toHaveLength(1);
+    expect(d.preview.rows[0]![1]).toBe("U10 Training");
+  });
+});
+
+describe("familyDigest", () => {
+  it("shows what is due this week, what is overdue and the children's sessions", () => {
+    const d = familyDigest(store(), "usr_sara", now)!;
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));
+    expect(h["Sessions next week"]!.value).toBe("1");
+    expect(h["Due this week"]!.value).toMatch(/500/);
+    expect(h["Overdue"]!.tone).toBe("danger");
+    expect(d.preview.rows[0]![2]).toBe("Omar");
+  });
+
+  it("sends nothing to someone with no invoices, or with nothing to say", () => {
+    expect(familyDigest(store(), "usr_other", now)).toBeNull();
+    const quiet = store();
+    quiet.sessions = [];
+    quiet.invoices = quiet.invoices.map((i) => ({ ...i, status: "paid", amountDueMinor: 0 }));
+    expect(familyDigest(quiet, "usr_sara", now)).toBeNull();
+  });
+});

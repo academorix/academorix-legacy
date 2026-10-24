@@ -90,6 +90,38 @@ export function pickupBlockedIntents(input: {
   ];
 }
 
+/**
+ * Late pickup (spec 057 V.45 / S2): children still on site `minutes` after their session ended.
+ * One alert per session and recipient; a count and the session only — no child's name.
+ */
+export function latePickupIntents(input: {
+  eventId: string;
+  waiting: number;
+  minutes: number;
+  endedAt: Iso;
+  recipientUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  if (input.waiting < 1) return [];
+  const who = input.waiting === 1 ? "1 child is" : `${input.waiting} children are`;
+  return [...new Set(input.recipientUserIds)].map((recipientUserId) =>
+    notificationIntent("safeguarding", "late_pickup", {
+      dedupeKey: `late_pickup:${input.eventId}:${recipientUserId}`,
+      recipientUserId,
+      athleteId: null,
+      title: "Still waiting for pickup",
+      body: `${who} still waiting ${input.minutes} minutes after the session ended. Check the pickup list.`,
+      createdAt: input.at,
+      data: {
+        eventId: input.eventId,
+        waiting: input.waiting,
+        endedAt: input.endedAt,
+        minutes: input.minutes,
+      },
+    }),
+  );
+}
+
 /** Live tracker stage change ("Checked in at 16:58") — mutable by the guardian's attendance setting. */
 export function sessionStageIntents(input: {
   athleteId: string;

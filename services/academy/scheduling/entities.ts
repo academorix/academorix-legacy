@@ -225,6 +225,8 @@ export const EventRow = defineEntity({
     bookable: p.boolean().default(false),
     version: p.integer(),
     lastChasedAt: ts().nullable(),
+    /** Spec 057 V.41: the one automatic smart RSVP reminder went out (smart-reminder.ts). */
+    autoRemindedAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },

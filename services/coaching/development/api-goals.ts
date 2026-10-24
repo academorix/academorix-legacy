@@ -47,7 +47,8 @@ import {
   TestResultRow,
   type GoalRec,
 } from "./entities";
-import { goalCheered, goalDueSoon, goalProposed } from "./events";
+import { goalCheered, goalDueSoon, goalNudged, goalProposed } from "./events";
+import { goalNudges } from "./goal-nudges";
 import {
   achieve,
   activeGoalCount,
@@ -58,6 +59,7 @@ import {
   goalDetail,
   goalView,
   loadGoalFacts,
+  progressOf,
   publishGoalOutbox,
   pushTimeline,
   settleGoals,
@@ -932,8 +934,38 @@ export async function runGoalsFor(tenantId: string, now = new Date()) {
       g.dueSoonSent = true;
       dueSoon.push({ g, audience: await audienceOf(em, g) });
     }
+    // Spec 057 V.44: one positive nudge at most per goal and day, never on its due-soon day.
+    const told = new Set(soon.map((g) => g.id as string));
+    const active = (await em.find(GoalRow, { status: "active" })).filter((g) => !told.has(g.id));
+    const facts = active.length ? await loadGoalFacts(em, active) : null;
+    const picked = facts
+      ? goalNudges(
+          active.map((g) => ({
+            id: g.id as string,
+            status: g.status,
+            startedOn: g.startedOn,
+            checkInPromptedOn: g.checkInPromptedOn ?? null,
+            nearlySent: g.nearlySent,
+            lastCheckIn: facts.checkIns.get(g.id as string)?.at(-1)?.date ?? null,
+          })),
+          new Map(active.map((g) => [g.id as string, progressOf(facts, g, now)])),
+          day,
+        )
+      : { checkIn: [], nearly: [] };
+    const nudges = [];
+    for (const g of active) {
+      const kind = picked.nearly.includes(g.id)
+        ? ("nearly_there" as const)
+        : picked.checkIn.includes(g.id)
+          ? ("check_in" as const)
+          : null;
+      if (!kind) continue;
+      if (kind === "nearly_there") g.nearlySent = true;
+      else g.checkInPromptedOn = day;
+      nudges.push({ g, kind, audience: await audienceOf(em, g) });
+    }
     await em.flush();
-    return { steps, dueSoon };
+    return { steps, dueSoon, nudges, day };
   });
   await publishGoalOutbox(tenantId, out.steps, async () => undefined);
   for (const { g, audience } of out.dueSoon)
@@ -948,10 +980,23 @@ export async function runGoalsFor(tenantId: string, now = new Date()) {
       occurredAt: now.toISOString(),
       ...audience,
     });
+  for (const { g, kind, audience } of out.nudges)
+    await goalNudged.publish({
+      version: 1,
+      dedupeKey: `goal-nudged:${g.id}:${kind}:${out.day}`,
+      tenantId,
+      goalId: g.id,
+      athleteId: g.athleteId,
+      title: g.title,
+      kind,
+      occurredAt: now.toISOString(),
+      ...audience,
+    });
   return {
     achieved: out.steps.filter((s) => s.kind === "achieved").length,
     missed: out.steps.filter((s) => s.kind === "status").length,
     dueSoon: out.dueSoon.length,
+    nudged: out.nudges.length,
   };
 }
 

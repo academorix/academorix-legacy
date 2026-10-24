@@ -10,13 +10,18 @@ import {
   type CoachNoteSharedV1,
 } from "../../coaching/development/events";
 import { fileQuarantined, type FileQuarantinedV1 } from "../files/events";
-import { reportDigestRequested, type ReportDigestRequestedV1 } from "../../insights/reports/events";
+import {
+  reportDigestRequested,
+  weeklyDigestRequested,
+  type ReportDigestRequestedV1,
+  type WeeklyDigestRequestedV1,
+} from "../../insights/reports/events";
 import {
   wearableConnectionChanged,
   type WearableConnectionChangedV1,
 } from "../../coaching/wearables/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { APP_URL, academyOf, deliverIntent, emailRecipient } from "./core";
+import { APP_URL, academyOf, deliverIntent, emailRecipient, preferenceOf } from "./core";
 import { getOrm } from "./orm";
 import { guardiansOf } from "./subscriptions";
 
@@ -117,6 +122,51 @@ export async function onCoachNoteShared(m: CoachNoteSharedV1): Promise<void> {
 
 export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOutcome | null> {
   if (m.version !== 1) return null;
+  return sendDigestMail(m);
+}
+
+/**
+ * Spec 057 V.42: a member's weekly digest, in the same branded `report-digest` frame. A member
+ * who turned announcement e-mails off in their notification preferences doesn't get it.
+ */
+export async function onWeeklyDigest(m: WeeklyDigestRequestedV1): Promise<SendOutcome | null> {
+  if (m.version !== 1) return null;
+  const pref = await withTenant(await getOrm(), { tenantID: m.tenantId }, (em) =>
+    preferenceOf(em, m.recipient.userId),
+  );
+  if (pref.matrix.announcements?.email === false) return null;
+  return sendDigestMail({
+    dedupeKey: m.dedupeKey,
+    tenantId: m.tenantId,
+    recipient: m.recipient,
+    reportTitle: m.title,
+    scopeLabel: m.scopeLabel,
+    periodLabel: m.periodLabel,
+    highlights: m.highlights,
+    preview: m.preview,
+    totalRows: m.totalRows,
+    reportUrl: m.url,
+    csv: null,
+  });
+}
+
+/** Render and send one digest e-mail, once per dedupe key (`digest_sends`). */
+async function sendDigestMail(
+  m: Pick<
+    ReportDigestRequestedV1,
+    | "dedupeKey"
+    | "tenantId"
+    | "recipient"
+    | "reportTitle"
+    | "scopeLabel"
+    | "periodLabel"
+    | "highlights"
+    | "preview"
+    | "totalRows"
+    | "reportUrl"
+    | "csv"
+  >,
+): Promise<SendOutcome | null> {
   const orm = await getOrm();
   const claimed = await withTenant(orm, { tenantID: m.tenantId }, (em) =>
     em.execute<{ n: number }[]>(
@@ -187,6 +237,15 @@ export const _fileQuarantined = new Subscription(
   "notifications-file-quarantined",
   {
     handler: onFileQuarantined,
+  },
+);
+export const _weeklyDigests = new Subscription(
+  weeklyDigestRequested,
+  "notifications-weekly-digests",
+  {
+    handler: async (m) => {
+      await onWeeklyDigest(m);
+    },
   },
 );
 export const _reportDigests = new Subscription(

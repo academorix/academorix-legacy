@@ -3,7 +3,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
-import { onGoalAchieved, onGoalCheered, onGoalProposed, onGoalStatusChanged } from "./goals";
+import {
+  onGoalAchieved,
+  onGoalCheered,
+  onGoalNudged,
+  onGoalProposed,
+  onGoalStatusChanged,
+} from "./goals";
 import { onGuardianLinks } from "./subscriptions";
 
 let W: World;
@@ -73,5 +79,14 @@ describe("notifications ← development goals", () => {
     const before = (await goalsOf(W.family)).length;
     await onGoalCheered({ ...base(), cheerId: newPublicId("goalCheer") });
     expect((await goalsOf(W.family)).length).toBe(before);
+  });
+
+  it("a nudge reaches the family once, positive and without numbers (spec 057 V.44)", async () => {
+    const m = { ...base(), kind: "nearly_there" as const };
+    await onGoalNudged(m);
+    await onGoalNudged(m);
+    const got = (await goalsOf(W.family)).filter((n) => n.data.goalId === m.goalId);
+    expect(got.map((n) => n.title)).toEqual(["Nearly there!"]);
+    expect(got[0]!.body).not.toMatch(/\d/);
   });
 });

@@ -85,7 +85,11 @@ const COPY: Record<LocalizedForm, Record<string, Copy>> = {
 };
 
 /** A field definition with its copy in the user's language. */
-export function localizeField(t: T, form: LocalizedForm | undefined, f: FieldDef<any>): FieldDef<any> {
+export function localizeField(
+  t: T,
+  form: LocalizedForm | undefined,
+  f: FieldDef<any>,
+): FieldDef<any> {
   const copy = form ? COPY[form][f.name] : undefined;
   if (!copy) return f;
   const out = { ...f } as FieldDef<any> & { options?: readonly FieldOption[] };

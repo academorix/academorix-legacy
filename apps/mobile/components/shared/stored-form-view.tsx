@@ -53,7 +53,10 @@ export function StoredFormView({
         return (
           <View key={s.id} className="gap-3">
             <View className="gap-1">
-              <Text accessibilityRole="header" className="font-heading-semibold text-lg text-foreground">
+              <Text
+                accessibilityRole="header"
+                className="font-heading-semibold text-lg text-foreground"
+              >
                 {localize(s.title, locales) ?? s.id}
               </Text>
               {description ? (

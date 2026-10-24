@@ -2,6 +2,8 @@ import type { AthleteDetail, PlayerCardExtras } from "@academorix/api";
 import {
   useAthleteGoals,
   useCardPortrait,
+  useCreateCardAvatar,
+  useFileUpload,
   usePlayerCardExtras,
   useSetCardPhoto,
 } from "@academorix/api/react";
@@ -19,9 +21,9 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
-import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
+import { Award, Camera, ImageIcon, Sparkles, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 
 import { useToast } from "@/lib/toast";
@@ -29,6 +31,8 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { useIsWide } from "@/components/ui/adaptive";
 import { pickCardPhoto } from "@/lib/card-photo";
+import { discardLocal, pickImage } from "@/lib/media";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
 import { useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
@@ -219,6 +223,7 @@ function Loaded({
 
       <View className="flex-row flex-wrap items-center justify-end gap-2">
         {x.can.setPhoto ? <PhotoButton athleteId={a.id} x={x} /> : null}
+        {x.can.makeAvatar ? <AvatarButton x={x} name={a.firstName} /> : null}
         {canAward ? (
           <Button
             variant="secondary"
@@ -379,6 +384,78 @@ function PhotoButton({
           : has
             ? t("mobile.playerCard.enrollment.changePhoto")
             : t("mobile.playerCard.enrollment.addPhoto")}
+      </Button.Label>
+    </Button>
+  );
+}
+
+/**
+ * Make (or remake) the stylised avatar (row 12.25), the mobile twin of the console control. The
+ * photo goes to the avatar provider, so the person agrees first, then picks; the upload must
+ * pass the virus scan before it is sent. Shown only on the server's `can.makeAvatar`.
+ */
+function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
+  const t = useT();
+  const { toast } = useToast();
+  const upload = useFileUpload({ purpose: "card_photo" });
+  const create = useCreateCardAvatar();
+  const [busy, setBusy] = useState(false);
+  const remake = Boolean(x.avatarFileId);
+
+  const fail = (label: string) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    toast.show({ variant: "danger", label });
+  };
+
+  const make = async () => {
+    const r = await pickImage("library", { purpose: "card-photo" });
+    if (!r.ok) {
+      if (r.reason === "denied")
+        toast.show({ variant: "warning", label: t("mobile.playerCard.enrollment.photoDenied") });
+      return;
+    }
+    setBusy(true);
+    try {
+      const file = await upload.upload(await uploadSourceFromUri(r.uri, "avatar-photo"));
+      const status = file.status === "clean" ? "clean" : await upload.pollStatus(file.id);
+      if (status !== "clean") return fail(t("mobile.playerCard.avatar.notClean"));
+      await create.mutateAsync({ athleteId: x.athleteId, photoFileId: file.id });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("mobile.playerCard.avatar.made", { name }) });
+    } catch (e) {
+      fail(e instanceof Error ? e.message : t("mobile.playerCard.avatar.failed"));
+    } finally {
+      discardLocal(r.uri);
+      setBusy(false);
+    }
+  };
+
+  const ask = () =>
+    Alert.alert(t("mobile.playerCard.avatar.confirmTitle"), t("mobile.playerCard.avatar.help"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("mobile.playerCard.avatar.choosePhoto"), onPress: () => void make() },
+    ]);
+
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      isDisabled={busy}
+      onPress={ask}
+      testID={`playerCard.avatar.${x.athleteId}`}
+      accessibilityLabel={
+        remake
+          ? t("mobile.playerCard.avatar.remakeA11y", { name })
+          : t("mobile.playerCard.avatar.makeA11y", { name })
+      }
+    >
+      {busy ? <ButtonSpinner /> : <Icon as={Sparkles} size={16} />}
+      <Button.Label className="font-body-semibold">
+        {busy
+          ? t("mobile.playerCard.avatar.making")
+          : remake
+            ? t("mobile.playerCard.avatar.remake")
+            : t("mobile.playerCard.avatar.make")}
       </Button.Label>
     </Button>
   );

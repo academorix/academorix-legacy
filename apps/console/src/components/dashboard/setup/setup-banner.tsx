@@ -8,6 +8,8 @@ import { useNavigate } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { CoachMark } from "../help/coach-mark";
+
 /*
  * Setup mode (feedback #37): until the owner presses Go live, nothing reaches families or
  * athletes, so every console screen says so. The server decides (`GET /tenancy/readiness`,
@@ -31,9 +33,20 @@ export function SetupBanner() {
       <p className="type-small min-w-0 flex-1">
         {t("console.setup.banner", { name: tenant?.name ?? "" })}
       </p>
-      <Button size="sm" variant="secondary" onPress={() => void navigate("/setup/go-live")}>
-        {t("console.setup.banner.action")}
-      </Button>
+      <CoachMark id="goLive">
+        {(done) => (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              done();
+              void navigate("/setup/go-live");
+            }}
+          >
+            {t("console.setup.banner.action")}
+          </Button>
+        )}
+      </CoachMark>
     </div>
   );
 }

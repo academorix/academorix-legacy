@@ -375,3 +375,22 @@ export function appealRefusal(
     return "window_closed";
   return null;
 }
+
+/**
+ * Where the provider may send the person back: https, or a loopback http URL outside production
+ * (local development runs on plain-http localhost).
+ */
+export function returnUrlAllowed(url: string, production: boolean): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.protocol === "https:") return true;
+  return (
+    !production &&
+    u.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)
+  );
+}

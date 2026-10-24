@@ -14,6 +14,8 @@ import { tenancy } from "~encore/clients";
 import { facilityOccupancyChanged } from "../facilities/events";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../../platform/live/events";
 import { scopeChanged } from "../../platform/tenancy/events";
 import {
   BusyRow,
@@ -131,7 +133,7 @@ export const syncRoster = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const team = await em.findOne(TeamRow, { id: req.teamId as never });
         if (!team) throw APIError.notFound("team not found");
         const now = new Date();
@@ -214,8 +216,13 @@ export const syncRoster = api(
             left: leavers.map((l) => l.athleteId),
             occurredAt: new Date().toISOString(),
           });
-        return { size: req.members.length };
+        return { size: req.members.length, teamPath: team.scopePath };
       });
+      // Live: the team's session rosters (RSVP lists) refresh (ids only).
+      await announce(
+        recordChanged.publish(recordChange(a.tenantID, out.teamPath, "team", req.teamId, "update")),
+      );
+      return { size: out.size };
     }),
 );
 
@@ -780,7 +787,7 @@ export const setSessionStudio = api(
       if (req.kind !== "plan" && req.kind !== "lineup")
         throw APIError.invalidArgument("kind is plan | lineup");
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const e = await em.findOne(EventRow, { id: req.eventId as never });
         if (!e) throw APIError.notFound("session not found");
         if (req.id && req.teamId && e.teamId !== req.teamId)
@@ -790,7 +797,18 @@ export const setSessionStudio = api(
         if (req.kind === "plan") e.sessionPlanId = req.id;
         else e.lineupId = req.id;
         await em.flush();
-        return { sessionPlanId: e.sessionPlanId ?? null, lineupId: e.lineupId ?? null };
+        return {
+          sessionPlanId: e.sessionPlanId ?? null,
+          lineupId: e.lineupId ?? null,
+          scopePath: e.scopePath,
+        };
       });
+      // Live: the session's plan / lineup chip refreshes (ids only).
+      await announce(
+        recordChanged.publish(
+          recordChange(a.tenantID, out.scopePath, "event", req.eventId, "update"),
+        ),
+      );
+      return { sessionPlanId: out.sessionPlanId, lineupId: out.lineupId };
     }),
 );

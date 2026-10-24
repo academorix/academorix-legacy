@@ -47,6 +47,10 @@ export const useOpenBusinessVerification = () =>
 export const useStartVerificationCheck = () =>
   usePageWrite("startVerificationCheck", ["verification"]);
 
+/** The person asks for a human review of their rejected check (once, inside the window). */
+export const useAppealVerificationCheck = () =>
+  usePageWrite("appealVerificationCheck", ["verification"]);
+
 // --- Manual review console (row 17.5): platform operators with `verification_review` + MFA ---
 
 const REVIEW_QUEUE: EndpointSpec = {

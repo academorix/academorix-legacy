@@ -18,13 +18,16 @@ import {
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import React from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { ColumnCustomizer, ContextMenu, type ContextMenuSpec } from "@/components/platform";
 import { usePageCommands } from "@/components/platform/command-center/registry";
 import type { Command } from "@/components/platform/command-center/registry";
 import { filterCommandSpecs } from "@/components/platform/command-center/filter-commands";
+import { SHORTCUTS, isTypingTarget } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { EnumCombobox } from "../pickers";
@@ -35,6 +38,9 @@ import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 import { PageAction } from "../layout/shell-layout";
 import { BulkActionBar } from "./bulk-action-bar";
+import { FilterBar } from "./filter-bar";
+import { ShortcutButton } from "./shortcut-button";
+import { claimUrl, readUrlState, releaseUrl, writeUrlState } from "./url-state";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
 import type { BulkAction, ConfirmSpec, ResourceColumn, ResourceFilter, RowAction } from "./types";
@@ -213,6 +219,9 @@ export function ResourceTable<T extends object>({
 
   const filterValue = (f: ResourceFilter<T>) => f.value ?? local[f.id] ?? ALL;
   const activeFilters = filters.filter((f) => filterValue(f) !== ALL);
+  const setFilter = (f: ResourceFilter<T>, v: string) =>
+    f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }));
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Saved views: build default state (all filters at ALL, empty search, initial sort, default hidden)
   const defaultHidden = columns.filter((c) => c.defaultHidden).map((c) => c.id);
@@ -333,6 +342,87 @@ export function ResourceTable<T extends object>({
   // A new query, filter or search starts from page 1.
   useEffect(() => setPage(1), [q, local, filters.map((f) => f.value).join("|")]);
 
+  // --- the view in the URL (#44 / #55): shareable, and Back undoes a filter -------------------
+  // The first table on a page owns ?q / f.<id> / sort / page. A drawer route over the list
+  // (another pathname) leaves the table alone; coming back puts the table's state back.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [urlToken] = useState(() => Symbol(tableId));
+  const [ownsUrl, setOwnsUrl] = useState(false);
+  useEffect(() => {
+    setOwnsUrl(claimUrl(urlToken));
+    return () => releaseUrl(urlToken);
+  }, [urlToken]);
+  const home = useRef<string | null>(null);
+  const lastPath = useRef<string | null>(null);
+  const written = useRef<string | null>(null);
+  const restoring = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
+  const filterIds = filters.map((f) => f.id);
+  const applyUrl = (params: URLSearchParams, first: boolean) => {
+    const u = readUrlState(params, filterIds);
+    if (!first || u.search) setText(u.search);
+    for (const f of filters) {
+      const v = u.filters[f.id];
+      if (v || !first) setFilter(f, v ?? ALL);
+    }
+    if (!first || u.sort) setSort(u.sort ?? initialSort);
+    if (!first || u.page > 1) setPage(u.page);
+  };
+  useEffect(() => {
+    if (!ownsUrl) return;
+    const { pathname } = location;
+    const search = location.search.replace(/^\?/, "");
+    const came = lastPath.current !== null && lastPath.current !== pathname;
+    lastPath.current = pathname;
+    if (home.current === null) {
+      home.current = pathname;
+      applyUrl(new URLSearchParams(search), true);
+      written.current = search;
+      setHydrated(true);
+      return;
+    }
+    if (pathname !== home.current) return;
+    const params = new URLSearchParams(search);
+    const ours = [...params.keys()].some(
+      (k) => k === "q" || k === "sort" || k === "page" || k.startsWith("f."),
+    );
+    if (came && !ours) {
+      restoring.current = true; // closed a drawer with navigate(".."): write the view back
+      return;
+    }
+    if (search === written.current) return;
+    written.current = search;
+    applyUrl(params, false);
+  }, [ownsUrl, location.pathname, location.search]);
+  const filterSig = filters.map((f) => `${f.id}=${filterValue(f)}`).join("&");
+  const sortSig = sort ? `${sort.column}.${sort.direction}` : "";
+  useEffect(() => {
+    if (!ownsUrl || !hydrated || home.current !== location.pathname) return;
+    const cur = new URLSearchParams(location.search);
+    const isInitialSort =
+      sort?.column === initialSort?.column && sort?.direction === initialSort?.direction;
+    const state = {
+      search: text.trim(),
+      filters: Object.fromEntries(filters.map((f) => [f.id, filterValue(f)])),
+      sort: isInitialSort ? undefined : sort,
+      page: current,
+    };
+    const next = writeUrlState(cur, state).toString();
+    const replace = restoring.current;
+    restoring.current = false;
+    if (next === cur.toString()) return;
+    // Typing in search replaces the entry; a filter, sort or page change is a new one (Back).
+    const onlyText =
+      writeUrlState(cur, { ...state, search: readUrlState(cur, filterIds).search }).toString() ===
+      cur.toString();
+    written.current = next;
+    void navigate(
+      { pathname: location.pathname, search: next ? `?${next}` : "", hash: location.hash },
+      { replace: replace || onlyText, preventScrollReset: true, state: location.state },
+    );
+  }, [ownsUrl, hydrated, location.pathname, text, filterSig, sortSig, current]);
+
   // Drop selections that no longer exist in the data.
   const selectedRows = useMemo(
     () => (rows ?? []).filter((r) => selected.has(getRowId(r))),
@@ -365,21 +455,26 @@ export function ResourceTable<T extends object>({
     [],
   );
 
+  // Pinned columns stay put on horizontal scroll; the primary one is pinned until changed.
+  const pinned = useMemo(() => new Set(mem.pinned ?? [primary.id]), [mem.pinned, primary.id]);
   const grid: DataGridColumn<T>[] = useMemo(
     () =>
-      visible.map((c) => ({
-        id: c.id,
-        header: c.header,
-        isRowHeader: c === primary,
-        allowsSorting: Boolean(c.value && c.sortable !== false),
-        align: c.align,
-        width: mem.widths?.[c.id] ?? c.width,
-        minWidth: c.minWidth ?? 80,
-        allowsResizing: true,
-        cellClassName: c.align === "end" ? "type-data" : undefined,
-        cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
-      })),
-    [visible, primary, mem.widths, t],
+      [...visible.filter((c) => pinned.has(c.id)), ...visible.filter((c) => !pinned.has(c.id))].map(
+        (c) => ({
+          id: c.id,
+          pinned: pinned.has(c.id) ? ("start" as const) : undefined,
+          header: c.header,
+          isRowHeader: c === primary,
+          allowsSorting: Boolean(c.value && c.sortable !== false),
+          align: c.align,
+          width: mem.widths?.[c.id] ?? c.width,
+          minWidth: c.minWidth ?? 80,
+          allowsResizing: true,
+          cellClassName: c.align === "end" ? "type-data" : undefined,
+          cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+        }),
+      ),
+    [visible, primary, mem.widths, pinned, t],
   );
   const actionsColumn: DataGridColumn<T> | null = useMemo(
     () =>
@@ -390,6 +485,7 @@ export function ResourceTable<T extends object>({
             width: 56,
             minWidth: 56,
             align: "end",
+            pinned: "end",
             cell: (row: T) => (
               // data-row-id: how the row's right-click menu finds its row (rowContextMenu).
               <span className="contents" data-row-id={getRowId(row)}>
@@ -500,6 +596,64 @@ export function ResourceTable<T extends object>({
     },
     [pageRows, getRowId, rowActions, titleOf, perform, t],
   );
+
+  // --- keyboard (#61): J / K move between rows, X selects, ⌘A selects all, V next view ------
+  // ↵ opens the focused row (the grid's own row action); Space also selects.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const rowEls = () => [
+    ...(bodyRef.current?.querySelectorAll<HTMLElement>('tbody [role="row"], li[data-row-id]') ??
+      []),
+  ];
+  const focusedRow = () => rowEls().find((el) => el.contains(document.activeElement));
+  const rowIdOf = (el: HTMLElement) =>
+    el.dataset.key ??
+    el.dataset.rowId ??
+    el.querySelector<HTMLElement>("[data-row-id]")?.dataset.rowId ??
+    null;
+  const moveRow = (by: 1 | -1) => {
+    const els = rowEls();
+    if (!els.length) return;
+    const at = els.findIndex((el) => el.contains(document.activeElement));
+    const next = els[at < 0 ? 0 : Math.max(0, Math.min(els.length - 1, at + by))]!;
+    const target =
+      next.tagName === "LI"
+        ? (next.querySelector<HTMLElement>("button, input, [tabindex]") ?? next)
+        : next;
+    target.focus();
+    target.scrollIntoView({ block: "nearest" });
+  };
+  const hasRows = pageRows.length > 0;
+  useShortcut(SHORTCUTS.rowNext, () => moveRow(1), hasRows);
+  useShortcut(SHORTCUTS.rowPrev, () => moveRow(-1), hasRows);
+  useShortcut(
+    SHORTCUTS.rowSelect,
+    () => {
+      const el = focusedRow();
+      const id = el ? rowIdOf(el) : null;
+      if (id) onSelectRow(id, !selected.has(id));
+    },
+    selectable && hasRows,
+  );
+  useShortcut(
+    SHORTCUTS.nextView,
+    () => {
+      const at = viewOptions.findIndex((v) => v.id === activeViewId);
+      applyView(viewOptions[(at + 1) % viewOptions.length]!.id);
+    },
+    viewOptions.length > 1,
+  );
+  const onBodyKey = (e: React.KeyboardEvent) => {
+    if (
+      selectable &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.altKey &&
+      e.code === "KeyA" &&
+      !isTypingTarget(e.target)
+    ) {
+      e.preventDefault();
+      setSelected(new Set(view.map(getRowId)));
+    }
+  };
 
   // --- states ---------------------------------------------------------------------
   let body: ReactNode;
@@ -685,9 +839,7 @@ export function ResourceTable<T extends object>({
                       label={f.label}
                       options={f.options}
                       value={filterValue(f)}
-                      onChange={(v) =>
-                        f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
-                      }
+                      onChange={(v) => setFilter(f, v)}
                     />
                   ))}
                 </div>
@@ -695,21 +847,14 @@ export function ResourceTable<T extends object>({
             </OverlaySheet>
           </>
         ) : filters.length ? (
-          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
-            {filters.map((f) => (
-              <FilterSelect
-                key={f.id}
-                allLabel={f.allLabel}
-                className="w-full min-w-0 sm:w-52"
-                label={f.label}
-                options={f.options}
-                value={filterValue(f)}
-                onChange={(v) =>
-                  f.onChange ? f.onChange(v) : setLocal((s) => ({ ...s, [f.id]: v }))
-                }
-              />
-            ))}
-          </div>
+          <FilterBar
+            filters={filters}
+            isOpen={pickerOpen}
+            valueOf={filterValue}
+            onChange={setFilter}
+            onClearAll={clearAll}
+            onOpenChange={setPickerOpen}
+          />
         ) : null}
         <div className="ms-auto flex items-center gap-1">
           <ColumnCustomizer
@@ -721,8 +866,19 @@ export function ResourceTable<T extends object>({
               locked: Boolean(c.isPrimary) || c.hideable === false,
               renamable: c.renamable !== false && Boolean(c.header),
               name: mem.names?.[c.id] ?? "",
+              pinned: pinned.has(c.id),
             }))}
-            isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths)}
+            isCustomized={Boolean(mem.hidden || mem.order || mem.names || mem.widths || mem.pinned)}
+            onPin={
+              desktop
+                ? (id) => {
+                    const next = new Set(pinned);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    remember({ pinned: [...next] });
+                  }
+                : undefined
+            }
             onReorder={(id, over) =>
               remember({
                 order: reorderColumn(
@@ -744,6 +900,7 @@ export function ResourceTable<T extends object>({
                 order: undefined,
                 names: undefined,
                 widths: undefined,
+                pinned: undefined,
               });
             }}
             onToggle={(id) => {
@@ -775,15 +932,16 @@ export function ResourceTable<T extends object>({
           ) : null}
           {/* Export is a page action: in the page header when it has a slot (kit adoption, row 12.35). */}
           <PageAction>
-            <Button
+            <ShortcutButton
               isDisabled={view.length === 0}
+              shortcut="pageExport"
               size="sm"
               variant="secondary"
               onPress={() => void exportRows(view)}
             >
               <ArrowDownToLine aria-hidden className="size-4" />
               {t("console.table.exportCsv")}
-            </Button>
+            </ShortcutButton>
           </PageAction>
         </div>
       </div>
@@ -798,7 +956,9 @@ export function ResourceTable<T extends object>({
           </Button>
         </div>
       ) : null}
-      <div aria-busy={query.isFetching || undefined}>{body}</div>
+      <div ref={bodyRef} aria-busy={query.isFetching || undefined} onKeyDown={onBodyKey}>
+        {body}
+      </div>
 
       {selectable ? (
         <BulkActionBar

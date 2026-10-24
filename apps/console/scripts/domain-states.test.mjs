@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
- * Row 3.17, the remaining domains (safety, medical and documents; notifications; money; marketing
- * reports; reports and analytics; settings): every load error offers a retry, every empty list or
- * table is the shared EmptyState (what · why), and no chart series is hard-coded English.
+ * Row 3.17, the remaining domains (safety, medical and documents; messaging and notifications;
+ * money; marketing reports; reports and analytics; settings; Studio; auth and onboarding): every
+ * load error offers a retry, every empty list or table is the shared EmptyState (what · why), and
+ * no chart series is hard-coded English.
  *   node --test scripts/domain-states.test.mjs
  */
 import assert from "node:assert/strict";
@@ -10,20 +11,36 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-const root = new URL("../src/components/dashboard/", import.meta.url).pathname;
+const root = new URL("../src/", import.meta.url).pathname;
 const domains = [
-  "safety",
-  "care",
-  "notifications",
-  "commerce",
-  "finance-ops",
-  "marketing",
-  "reports",
-  "analytics",
-  "settings",
+  "components/dashboard/safety",
+  "components/dashboard/care",
+  "components/dashboard/notifications",
+  "components/dashboard/commerce",
+  "components/dashboard/finance-ops",
+  "components/dashboard/marketing",
+  "components/dashboard/reports",
+  "components/dashboard/analytics",
+  "components/dashboard/settings",
+  // ACA-312: Studio, auth and onboarding.
+  "components/studio",
+  "components/dashboard/studio",
+  "components/auth",
+  "components/signup",
+  "components/onboarding",
+  "components/dashboard/onboarding",
+  "routes",
 ];
-// Inline form hints ("add a line to see the quote"), not empty lists.
-const formHints = new Set(["commerce/order-create.tsx", "commerce/payment-plans-view.tsx"]);
+// Inline hints, not empty lists: form hints ("add a line to see the quote"), the plan
+// builder's drop zone, and Studio AI's "nothing to change" answer.
+const formHints = new Set([
+  "components/dashboard/commerce/order-create.tsx",
+  "components/dashboard/commerce/payment-plans-view.tsx",
+  "components/studio/plan-builder.tsx",
+  "components/studio/studio-ai.tsx",
+]);
+// Not charts: the sign-in slides draw a sample avatar (`<Initials name="M" />`).
+const noCharts = new Set(["components/auth/slides.tsx"]);
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
@@ -57,7 +74,7 @@ test("empty lists use EmptyState with a why line", () => {
     if (!formHints.has(f)) {
       assert.doesNotMatch(
         src,
-        /<(?:p|li)\b[^>]*>\s*\{t\("[^"]*\.(?:empty\w*)"\)\}\s*<\/(?:p|li)>/,
+        /<(?:p|li)\b[^>]*>\s*\{tr?\("[^"]*\.(?:empty\w*)"\)\}\s*<\/(?:p|li)>/,
         `${f}: bare empty line; use EmptyState`,
       );
     }
@@ -72,7 +89,7 @@ test("empty lists use EmptyState with a why line", () => {
 });
 
 test("chart series are translated", () => {
-  for (const f of files) {
+  for (const f of files.filter((x) => !noCharts.has(x))) {
     // A chart series name shows in tooltips and the legend, so it goes through t().
     assert.doesNotMatch(read(f), /\bname="[A-Z]/, `${f}: hard-coded chart series name`);
   }
@@ -88,7 +105,7 @@ test("every new why key exists in en, ar and ru", () => {
     );
   const [en, ar, ru] = ["en", "ar", "ru"].map(loc);
   for (const f of files) {
-    for (const m of read(f).matchAll(/\bt\("([\w.]+Why)"\)/g)) {
+    for (const m of read(f).matchAll(/\btr?\("([\w.]+Why)"\)/g)) {
       for (const [name, cat] of Object.entries({ en, ar, ru })) {
         assert.ok(cat[m[1]], `${f}: ${m[1]} missing in ${name}`);
       }

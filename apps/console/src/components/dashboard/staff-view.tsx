@@ -18,6 +18,7 @@ import {
   type BulkAction,
   type ResourceColumn,
   type RowAction,
+  ShortcutButton,
 } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES } from "./labels";
@@ -254,18 +255,20 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             ? t("console.staff.list.inviteCoach")
             : t("console.staff.list.inviteStaff"),
           module,
+          ...(coaches ? { coachMark: "inviteCoach" as const } : {}),
           onPress: () => void navigate(`${base}/invite`),
         }}
         secondary={
           canInvite ? (
-            <Button
+            <ShortcutButton
+              shortcut="pageImport"
               className="max-sm:flex-1"
               variant="secondary"
               onPress={() => void navigate(`${base}/import`)}
             >
               <ArrowUpFromLine aria-hidden className="size-4" />
               {t("console.staff.import.action")}
-            </Button>
+            </ShortcutButton>
           ) : undefined
         }
         status="live"

@@ -41,8 +41,10 @@ describe("short links", () => {
     expect(isShortLinkChannel("email")).toBe(false);
   });
 
-  it("accepts 10-char base62 codes only", () => {
+  it("accepts 10-char (public) or 22-char (secure) base62 codes only", () => {
     expect(isShortCode("aZ09bY18cX")).toBe(true);
+    expect(isShortCode("aZ09bY18cXaZ09bY18cX12")).toBe(true);
+    expect(isShortCode("aZ09bY18cXaZ09bY18cX1")).toBe(false);
     expect(isShortCode("aZ09bY18c")).toBe(false);
     expect(isShortCode("aZ09bY18c-")).toBe(false);
   });

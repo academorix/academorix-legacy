@@ -48,3 +48,37 @@ test("status mappers follow the server's answer", () => {
   assert.equal(webhooksStatus({ items: [{ enabled: true }] }), "connected");
   assert.equal(calendarStatus({ links: [1] }), "connected");
 });
+
+test("#45: attention reasons and accounts follow the server's answer", async () => {
+  const r = await import("../src/components/dashboard/settings/connectors/registry.ts");
+  assert.equal(r.stripeReason({ state: "active", currentlyDue: [], paused: false }), null);
+  assert.deepEqual(
+    r.stripeReason({ state: "restricted", currentlyDue: ["a", "b"], paused: true }),
+    {
+      key: "console.settings.connectors.reason.stripeDue",
+      values: { count: 2 },
+    },
+  );
+  assert.deepEqual(
+    r.smsReason({ provider: "twilio", status: "paused", pausedReason: "Number blocked" }, "twilio"),
+    { text: "Number blocked" },
+  );
+  assert.equal(r.calendarStatus({ links: [{ status: "needs_reauth" }] }), "attention");
+  assert.deepEqual(
+    r.calendarReason({ links: [{ status: "needs_reauth" }, { status: "connected" }] }),
+    {
+      key: "console.settings.connectors.reason.calendarReauth",
+      values: { count: 1 },
+    },
+  );
+  assert.equal(r.webhooksReason({ items: [{ enabled: true }] }), null);
+  assert.deepEqual(r.stripeAccounts({ connected: false }), []);
+  const [w] = r.webhookAccounts({
+    items: [
+      { id: "we_1", url: "https://x.test/h", description: null, enabled: false, updatedAt: "t" },
+    ],
+  });
+  assert.equal(w.name, "https://x.test/h");
+  assert.equal(w.status, "attention");
+  for (const c of r.CONNECTORS) assert.equal(Boolean(c.danger), !c.soon, c.id);
+});

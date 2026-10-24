@@ -150,9 +150,7 @@ export function FormsSettingsPage() {
             {ASSIGNABLE.map((target) => (
               <AssignField
                 key={target}
-                assigned={
-                  forms.data.assignments.find((a) => a.target === target)?.formKey ?? null
-                }
+                assigned={forms.data.assignments.find((a) => a.target === target)?.formKey ?? null}
                 choices={forms.data.items
                   .filter((f) => f.submitTarget === target && f.publishedVersion !== null)
                   .map((f) => ({ id: f.key, label: localize(f.title, locales) ?? f.key }))}

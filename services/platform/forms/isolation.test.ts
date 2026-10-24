@@ -162,7 +162,10 @@ describe("forms isolation", () => {
     const target = "people.registration";
     expect((await forms.formForTarget({ tenantId: A.tenantID!, target })).form).toBeNull();
     await expect(
-      forms.assignForm({ target, formKey: "registration", idempotencyKey: idem() }, { authData: B }),
+      forms.assignForm(
+        { target, formKey: "registration", idempotencyKey: idem() },
+        { authData: B },
+      ),
     ).rejects.toMatchObject({ code: "not_found" });
     await expect(
       forms.assignForm(

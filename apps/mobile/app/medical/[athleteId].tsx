@@ -240,7 +240,11 @@ function InjuryRow({
  * Opens a scan / photo through a short-lived signed URL. Only medical staff ever receive media
  * entries (server-filtered), and the URL is signed only for `medical.profile.read`.
  */
-function InjuryMediaButton({ fileId }: { fileId: MedicalProfileView["injuryEntries"][number]["fileId"] }) {
+function InjuryMediaButton({
+  fileId,
+}: {
+  fileId: MedicalProfileView["injuryEntries"][number]["fileId"];
+}) {
   const { t } = useI18n();
   const u = useFileDownloadUrl(fileId);
   if (!u.data) return null;

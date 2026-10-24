@@ -154,8 +154,9 @@ export const listForms = api(
     guard(async () => {
       const a = authorize(false);
       return withTenant(await getOrm(), a, async (em) => {
-        const assignments = (await em.find(FormAssignmentRow, {}, { orderBy: { target: "asc" } }))
-          .map((r) => ({ target: r.target, formKey: r.formKey }));
+        const assignments = (
+          await em.find(FormAssignmentRow, {}, { orderBy: { target: "asc" } })
+        ).map((r) => ({ target: r.target, formKey: r.formKey }));
         const rows = await em.find(
           FormDefinitionRow,
           {},
@@ -499,13 +500,18 @@ export const checkSubmission = api(
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const as = await em.findOne(FormAssignmentRow, { target: req.target });
         if (!as || as.formKey !== req.key)
-          throw APIError.failedPrecondition("The academy changed its questions. Reload and try again.");
+          throw APIError.failedPrecondition(
+            "The academy changed its questions. Reload and try again.",
+          );
         const r = await em.findOne(FormDefinitionRow, {
           formKey: req.key,
           version: req.version,
           status: "published",
         });
-        if (!r) throw APIError.failedPrecondition("The academy changed its questions. Reload and try again.");
+        if (!r)
+          throw APIError.failedPrecondition(
+            "The academy changed its questions. Reload and try again.",
+          );
         const out = checkAnswers(r.document, req.answers);
         if (!out.ok)
           throw APIError.invalidArgument(out.errors[0]!.message).withDetails({

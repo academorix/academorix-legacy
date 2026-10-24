@@ -242,7 +242,11 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
 
     // Interrupted after the world build (e.g. during a password step): resuming at history
     // adds nothing twice and ends with the same academy.
-    const again = await runReviewStep("review.history", structuredClone(resumedState), WITH_PASSWORD);
+    const again = await runReviewStep(
+      "review.history",
+      structuredClone(resumedState),
+      WITH_PASSWORD,
+    );
     expect(again.steps.at(-1)?.ok).toBe(true);
     expect((await tenancy.reviewTenant()).tenantId).toBe(live);
   }, 900_000);

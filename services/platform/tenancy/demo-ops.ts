@@ -35,12 +35,7 @@ import type {
 } from "./demo-run-types";
 import { demoRunResult, demoStepNames, runDemoStep } from "./demo-run";
 import { demoSeedRequested, type DemoSeedRequestedV1 } from "./events";
-import {
-  findReviewTenant,
-  reviewRunResult,
-  reviewStepNames,
-  runReviewStep,
-} from "./review-run";
+import { findReviewTenant, reviewRunResult, reviewStepNames, runReviewStep } from "./review-run";
 import { seedKey } from "./secrets";
 
 /*
@@ -213,7 +208,9 @@ export function resumable(
   const names = reviewStepNames();
   if (stepsDone.length === 0 || stepsDone.length >= names.length) return false;
   if (!stepsDone.every((n, i) => names[i] === n)) return false;
-  return !stepsDone.includes("review.tenancy") || (!!builtTenantId && builtTenantId === liveTenantId);
+  return (
+    !stepsDone.includes("review.tenancy") || (!!builtTenantId && builtTenantId === liveTenantId)
+  );
 }
 
 interface OpsSeedRequest {

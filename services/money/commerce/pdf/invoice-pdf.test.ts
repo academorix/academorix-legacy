@@ -93,6 +93,24 @@ describe("renderInvoicePdf", () => {
     }
   }, 30_000);
 
+  it("prints the academy letterhead in both languages (spec 057 V.19)", async () => {
+    const academy = {
+      name: "Harbour Lions",
+      palette: { band: "#123456", bandForeground: "#FFFFFF", keyline: "#FFAA00" },
+    };
+    for (const lang of ["en", "ar"] as const) {
+      const plain = await renderInvoicePdf(data, lang);
+      const branded = await renderInvoicePdf({ ...data, academy }, lang);
+      expect(Buffer.from(branded).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      expect(branded.byteLength).toBeGreaterThan(plain.byteLength);
+      const nameOnly = await renderInvoicePdf(
+        { ...data, academy: { ...academy, palette: null } },
+        lang,
+      );
+      expect(nameOnly.byteLength).toBeGreaterThan(plain.byteLength);
+    }
+  }, 30_000);
+
   it("wraps a 40-line invoice onto a second page", async () => {
     const lines = Array.from({ length: 40 }, (_, i) => ({
       description: `Session pack ${i + 1} · Swimming · Level 2`,

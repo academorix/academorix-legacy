@@ -14,7 +14,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { people } from "~encore/clients";
+import { people, tenancy } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
@@ -623,6 +623,22 @@ export const invoicePdfAttachment = api(
     }),
 );
 
+/** Pure: the academy letterhead from a brandingFor answer; only an entitled academy gets one. */
+export function letterheadOf(
+  b: {
+    source: string;
+    academy: { name: string };
+    palette: { band: string; bandForeground: string; keyline: string } | null;
+  } | null,
+): InvoicePdfData["academy"] {
+  if (!b || b.source !== "academy") return null;
+  const p = b.palette;
+  return {
+    name: b.academy.name,
+    palette: p ? { band: p.band, bandForeground: p.bandForeground, keyline: p.keyline } : null,
+  };
+}
+
 /** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
 async function invoiceFile(
   actor: Actor,
@@ -630,11 +646,16 @@ async function invoiceFile(
   wire: InvoiceWire,
   lang: InvoiceLang,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names, text] = await Promise.all([
+  const [issuer, names, text, branding] = await Promise.all([
     resolveIssuer(actor, inv.scopeId, inv.currency),
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
     pdfTextAt(actor, inv.scopeId, lang).catch(() => ({ footer: null, refundPolicy: null })),
+    // V.19 letterhead; an unreachable branding read keeps the Academorix letterhead.
+    tenancy
+      .brandingFor({ tenantId: actor.tenantID })
+      .then((r) => r.branding)
+      .catch(() => null),
   ]);
   const data: InvoicePdfData = {
     number: inv.number,
@@ -666,6 +687,7 @@ async function invoiceFile(
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
     footerText: text.footer,
     refundPolicy: text.refundPolicy,
+    academy: letterheadOf(branding),
   };
   const bytes = await renderInvoicePdf(data, lang);
   return {

@@ -98,6 +98,8 @@ export interface CustomDomainList {
   domains: readonly CustomDomainView[];
   /** The CNAME target a console domain points at (each record carries its own value). */
   target: string;
+  /** False when certificates for custom domains aren't set up in this environment. */
+  certificatesConfigured: boolean;
   canManage: boolean;
 }
 

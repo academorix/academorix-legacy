@@ -6,11 +6,13 @@ import {
   type ReviewCase,
   type ReviewQueueItem,
   type ReviewReason,
+  type VerificationUsageRow,
 } from "@academorix/api";
 import {
   useDecideVerificationCase,
   useVerificationReviewCase,
   useVerificationReviewQueue,
+  useVerificationUsage,
 } from "@academorix/api/react";
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
 import { ShieldKeyhole } from "@gravity-ui/icons";
@@ -204,7 +206,59 @@ export function VerificationScreen() {
         </>
       )}
       {open ? <CasePanel key={open} id={open} onClose={() => setOpen(null)} /> : null}
+      <UsagePanel />
     </div>
+  );
+}
+
+/*
+ * Provider sessions started per month (17.7 cost view). Each session is one billable check on
+ * the provider's rate card; the price lives with the provider contract, not here.
+ */
+function UsagePanel() {
+  const { t, format } = useI18n();
+  const q = useVerificationUsage();
+  if (q.isError || q.data?.items.length === 0) return null;
+  const columns: DataGridColumn<VerificationUsageRow>[] = [
+    {
+      id: "month",
+      header: t("ops.verify.usage.month"),
+      isRowHeader: true,
+      cell: (r) => <span dir="ltr">{r.month}</span>,
+    },
+    { id: "provider", header: t("ops.verify.usage.provider"), cell: (r) => r.provider },
+    {
+      id: "kind",
+      header: t("ops.verify.usage.kind"),
+      cell: (r) => t(r.kind === "organization" ? "ops.verify.usage.kyb" : "ops.verify.usage.kyc"),
+    },
+    {
+      id: "sessions",
+      header: t("ops.verify.usage.sessions"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (r) => format.number(r.sessions),
+    },
+  ];
+  return (
+    <section aria-labelledby="verify-usage" className="space-y-2">
+      <h2 id="verify-usage" className="font-semibold">
+        {t("ops.verify.usage.title")}
+      </h2>
+      <p className="text-xs text-muted">{t("ops.verify.usage.note")}</p>
+      {q.isPending ? (
+        <Loading />
+      ) : (
+        <DataGrid<VerificationUsageRow>
+          aria-label={t("ops.verify.usage.title")}
+          columns={columns}
+          data={q.data.items}
+          getRowId={(r) => `${r.month}:${r.provider}:${r.kind}`}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+    </section>
   );
 }
 

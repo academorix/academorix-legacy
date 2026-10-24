@@ -17502,5 +17502,13 @@
   "mobile.verification.empty": "Nothing to verify. Your academy hasn't asked you for an identity check.",
   "ops.verify.paging": "Queue pages",
   "ops.verify.prevPage": "Previous 100",
-  "ops.verify.nextPage": "Next 100"
+  "ops.verify.nextPage": "Next 100",
+  "ops.verify.usage.title": "Checks started",
+  "ops.verify.usage.note": "Provider sessions per month for the last 6 months. Each one is a billable check on the provider's rate card.",
+  "ops.verify.usage.month": "Month",
+  "ops.verify.usage.provider": "Provider",
+  "ops.verify.usage.kind": "Check",
+  "ops.verify.usage.kyc": "Identity (KYC)",
+  "ops.verify.usage.kyb": "Business (KYB)",
+  "ops.verify.usage.sessions": "Sessions"
 }

@@ -77,6 +77,12 @@ const REVIEW_CASE: EndpointSpec = {
 export const useVerificationReviewQueue = (filter: ReviewQueueFilter) =>
   useEndpointQuery(REVIEW_QUEUE, filter, (api, p) => api.verificationReviewQueue(p));
 
+const USAGE: EndpointSpec = { resource: "verification", op: "list", method: "GET", params: [] };
+
+/** Provider sessions per month × provider × KYC / KYB (17.7 cost view). Reviewer only. */
+export const useVerificationUsage = () =>
+  useEndpointQuery(USAGE, { usage: true }, (api) => api.verificationUsage());
+
 /** One case with attempts and decision history; the server audits the read. */
 export const useVerificationReviewCase = (id: string | null) =>
   useEndpointQuery(REVIEW_CASE, { id: id ?? "" }, (api, p) => api.verificationReviewCase(p.id), {

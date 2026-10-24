@@ -32626,6 +32626,24 @@ export namespace verification {
         launchUrl: string
     }
 
+    export interface UsageRow {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        provider: string
+        /**
+         * individual = KYC, organization = KYB.
+         */
+        kind: "individual" | "organization"
+
+        /**
+         * Provider sessions started (each one is a billable check on the provider's rate card).
+         */
+        sessions: number
+    }
+
     export interface VerificationBadgeWire {
         userId: string
         verified: boolean
@@ -32686,6 +32704,7 @@ export namespace verification {
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+            this.reviewUsage = this.reviewUsage.bind(this)
         }
 
         public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
@@ -32905,6 +32924,16 @@ export namespace verification {
             return await resp.json() as {
     items: ReviewQueueItem[]
     nextCursor: string | null
+}
+        }
+
+        public async reviewUsage(): Promise<{
+    items: UsageRow[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/usage`)
+            return await resp.json() as {
+    items: UsageRow[]
 }
         }
     }

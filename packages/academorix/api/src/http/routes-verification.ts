@@ -2,6 +2,7 @@ import type {
   BusinessVerification,
   ReviewCase,
   ReviewQueueItem,
+  VerificationUsageRow,
   VerificationCaseSummary,
   VerificationRequestResult,
 } from "../verification";
@@ -122,6 +123,13 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
       });
       return { items: r.items as ReviewQueueItem[], nextCursor: r.nextCursor };
     },
+  },
+  verificationUsage: {
+    service: "verification",
+    endpoint: "GET /verification/review/usage",
+    impl: (c) => async () => ({
+      items: (await c.enc.verification.reviewUsage()).items as VerificationUsageRow[],
+    }),
   },
   verificationReviewCase: {
     service: "verification",

@@ -1,10 +1,10 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support, tenancy, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { VerificationCaseRow, VerificationReviewRow } from "./entities";
+import { VerificationAttemptRow, VerificationCaseRow, VerificationReviewRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -105,6 +105,34 @@ describe("verification review console", () => {
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
     expect(seen).toContain(caseA);
+  });
+
+  it("usage (17.7 cost view): sessions per month × provider × kind, reviewers only", async () => {
+    await withTenant(await getOrm(), A, async (em) => {
+      em.create(VerificationAttemptRow, {
+        id: newPublicId("verificationAttempt") as never,
+        tenantId: A.tenantID as never,
+        caseId: caseA as never,
+        attemptNo: 1,
+        provider: "didit",
+        providerSessionId: `usage-${idem()}`,
+        result: null,
+        reason: null,
+        createdAt: new Date(),
+        completedAt: null,
+      });
+      await em.flush();
+    });
+    const month = new Date().toISOString().slice(0, 7);
+    const { items } = await verification.reviewUsage({ authData: reviewer });
+    const row = items.find(
+      (r) => r.month === month && r.provider === "didit" && r.kind === "individual",
+    );
+    expect(row?.sessions).toBeGreaterThanOrEqual(1);
+    expect(Object.keys(row ?? {}).sort()).toEqual(["kind", "month", "provider", "sessions"]);
+    await expect(verification.reviewUsage({ authData: A })).rejects.toMatchObject({
+      code: "not_found",
+    });
   });
 
   it("a reason code must fit the action", async () => {

@@ -17502,5 +17502,13 @@
   "mobile.verification.empty": "Подтверждать нечего. Академия не просила вас пройти проверку личности.",
   "ops.verify.paging": "Страницы очереди",
   "ops.verify.prevPage": "Предыдущие 100",
-  "ops.verify.nextPage": "Следующие 100"
+  "ops.verify.nextPage": "Следующие 100",
+  "ops.verify.usage.title": "Начатые проверки",
+  "ops.verify.usage.note": "Сессии провайдера по месяцам за последние 6 месяцев. Каждая — платная проверка по тарифам провайдера.",
+  "ops.verify.usage.month": "Месяц",
+  "ops.verify.usage.provider": "Провайдер",
+  "ops.verify.usage.kind": "Проверка",
+  "ops.verify.usage.kyc": "Личность (KYC)",
+  "ops.verify.usage.kyb": "Бизнес (KYB)",
+  "ops.verify.usage.sessions": "Сессии"
 }

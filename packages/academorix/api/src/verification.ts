@@ -204,6 +204,16 @@ export interface ReviewCase extends ReviewQueueItem {
   decisions: ReviewDecision[];
 }
 
+/** Provider sessions started in a month (17.7 cost view): counts only, no academy or person. */
+export interface VerificationUsageRow {
+  /** YYYY-MM (UTC). */
+  month: string;
+  provider: string;
+  /** individual = KYC, organization = KYB. */
+  kind: "individual" | "organization";
+  sessions: number;
+}
+
 export interface VerificationApi {
   /** `GET /verification/mine` — the caller's own checks in the active academy, newest first. */
   myVerificationChecks(): Promise<{ items: VerificationCaseSummary[] }>;
@@ -246,6 +256,8 @@ export interface VerificationApi {
   verificationReviewQueue(
     filter: ReviewQueueFilter,
   ): Promise<{ items: ReviewQueueItem[]; nextCursor: string | null }>;
+  /** `GET /verification/review/usage` — reviewer only; the last 6 months, newest first. */
+  verificationUsage(): Promise<{ items: VerificationUsageRow[] }>;
   /** `GET /verification/review/cases/:id` — reviewer only; every read is audited. */
   verificationReviewCase(id: string): Promise<ReviewCase>;
   /** `POST /verification/review/cases/:id/decision` — reviewer only; audited, append-only. */

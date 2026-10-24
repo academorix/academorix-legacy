@@ -17502,5 +17502,13 @@
   "mobile.verification.empty": "لا يوجد ما يلزم التحقق منه. لم تطلب منك أكاديميتك التحقق من هويتك.",
   "ops.verify.paging": "صفحات قائمة الانتظار",
   "ops.verify.prevPage": "الـ 100 السابقة",
-  "ops.verify.nextPage": "الـ 100 التالية"
+  "ops.verify.nextPage": "الـ 100 التالية",
+  "ops.verify.usage.title": "عمليات التحقق التي بدأت",
+  "ops.verify.usage.note": "جلسات مزوّد الخدمة شهريًا خلال آخر 6 أشهر. كل جلسة عملية تحقق مدفوعة وفق أسعار المزوّد.",
+  "ops.verify.usage.month": "الشهر",
+  "ops.verify.usage.provider": "المزوّد",
+  "ops.verify.usage.kind": "نوع التحقق",
+  "ops.verify.usage.kyc": "الهوية (KYC)",
+  "ops.verify.usage.kyb": "النشاط التجاري (KYB)",
+  "ops.verify.usage.sessions": "الجلسات"
 }

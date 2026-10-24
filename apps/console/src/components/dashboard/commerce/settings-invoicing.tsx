@@ -1,6 +1,6 @@
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { isApiError, type InvoicingEntityView, type ZatcaProfile } from "@academorix/api";
-import { notify, SummaryTable } from "@/components/platform";
+import { EmptyState, notify, SummaryTable } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
@@ -785,9 +785,12 @@ function FxRatesCard() {
             rows={v.rates}
           />
         ) : (
-          <p className="type-small text-muted">
-            {t("console.commerce.settings.invoicing.fx.empty")}
-          </p>
+          <EmptyState
+            className="py-4"
+            pictogram="report"
+            title={t("console.commerce.settings.invoicing.fx.empty")}
+            why={t("console.commerce.settings.invoicing.fx.emptyWhy")}
+          />
         )}
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-32">

@@ -17716,5 +17716,6 @@
   "mobile.matchDay.cheer": "بالتوفيق اليوم، واستمتع!",
   "settings.security.events.emptyWhy": "ستظهر هنا عمليات منح الصلاحيات أو تغييرها، ودعوة الموظفين، ومفاتيح API، ووصول الدعم.",
   "nav.group.reports-group": "التقارير والتصدير",
-  "nav.desc.reports": "الأرقام الرئيسية للحضور والمال والنمو."
+  "nav.desc.reports": "الأرقام الرئيسية للحضور والمال والنمو.",
+  "console.commerce.settings.invoicing.fx.emptyWhy": "أضف سعرًا أدناه لعملة لا ينشرها البنك المركزي الأوروبي."
 }

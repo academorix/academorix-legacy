@@ -17716,5 +17716,6 @@
   "mobile.matchDay.cheer": "Good luck today, and enjoy it!",
   "settings.security.events.emptyWhy": "Giving or changing access, inviting staff, API keys and support access will show here.",
   "nav.group.reports-group": "Reports & exports",
-  "nav.desc.reports": "Key figures across attendance, money and growth."
+  "nav.desc.reports": "Key figures across attendance, money and growth.",
+  "console.commerce.settings.invoicing.fx.emptyWhy": "Add a rate below for a currency the ECB doesn't publish."
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { NAV, NAV_ITEMS, PAGE_TYPES, pageTypeOf } from "./nav";
+import { currentNavItem, NAV, NAV_ITEMS, PAGE_TYPES, pageTypeOf } from "./nav";
 
 /* Row 12.35, spec 051 §1–2: page-type classification and provider-neutral labels. */
 
@@ -23,5 +23,14 @@ describe("page-type classification", () => {
 
   it("names Team load without a provider", () => {
     assert.equal(NAV_ITEMS.find((i) => i.id === "team-load")?.label, "Team load");
+  });
+});
+
+describe("currentNavItem", () => {
+  it("matches a tab sub-item by its query, else the page itself", () => {
+    assert.equal(currentNavItem("/reports")?.id, "reports");
+    assert.equal(currentNavItem("/reports", "?tab=saved")?.id, "reports-saved");
+    assert.equal(currentNavItem("/reports", "?tab=overview")?.id, "reports");
+    assert.equal(currentNavItem("/reports/onboarding", "?tab=saved")?.id, "onboarding-funnel");
   });
 });

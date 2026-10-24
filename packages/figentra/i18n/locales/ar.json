@@ -15284,7 +15284,7 @@
   "nav.item.regions": "المناطق",
   "nav.item.registers": "سجلات الحضور",
   "nav.item.registrations": "طلبات التسجيل",
-  "nav.item.reports": "التقارير والتصدير",
+  "nav.item.reports": "نظرة عامة",
   "nav.item.returns": "المرتجعات",
   "nav.item.rosters": "قوائم اللاعبين",
   "nav.item.safety-settings": "النسب والاستلام",
@@ -17495,5 +17495,13 @@
   "settings.security.events.title": "أحداث الأمان",
   "settings.security.events.helper": "منح الصلاحيات أو تغييرها أو إزالتها، والدعوات، ومفاتيح API، وبيانات اعتماد المزوّدين، ووصول الدعم — الأحدث أولاً.",
   "settings.security.events.empty": "لا توجد أحداث أمان بعد.",
-  "settings.security.events.viewAll": "فتح سجل التدقيق"
+  "settings.security.events.viewAll": "فتح سجل التدقيق",
+  "nav.group.reports-hub": "التقارير والتصدير",
+  "nav.item.reports-library": "كل التقارير",
+  "nav.item.reports-saved": "العروض المحفوظة",
+  "nav.item.reports-schedules": "الجدولة",
+  "nav.desc.reports": "الأرقام الرئيسية للحضور والمال والنمو.",
+  "nav.desc.reports-library": "كل التقارير، جاهزة للتشغيل والتصدير.",
+  "nav.desc.reports-saved": "تقارير بعوامل التصفية الخاصة بك، محفوظة لإعادة فتحها.",
+  "nav.desc.reports-schedules": "تقارير تُرسل بالبريد الإلكتروني وفق جدول."
 }

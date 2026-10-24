@@ -378,3 +378,36 @@ export interface OperatorHealthWire {
     steps: { name: string; ok: boolean; detail: string }[];
   } | null;
 }
+
+/** One platform's app release policy (ACA-505; config owns it). */
+export interface OperatorReleaseWire {
+  platform: "ios" | "android" | "web";
+  /** Below this, a dismissible "update available" notice. */
+  minimumVersion: string;
+  /** Below this, the app must update before use. */
+  forceUpdateBelow: string;
+  updateUrl: string | null;
+}
+
+/** One operator on the roster with their capabilities (least privilege, ACA-505). */
+export interface OperatorRosterEntryWire {
+  userId: string;
+  name: string;
+  capabilities: string[];
+  addedAt: string;
+  /** The caller's own entry (they cannot take `roster` from themselves). */
+  you: boolean;
+}
+
+/** One operator-trail line: an operator action (academy or platform-wide) or a roster change. */
+export interface OperatorTrailEntryWire {
+  id: string;
+  source: "action" | "roster";
+  action: string;
+  tenantId: string | null;
+  tenantName: string | null;
+  operatorName: string;
+  /** The reason / summary; operator free text — never member data. */
+  body: string;
+  at: string;
+}

@@ -28100,6 +28100,24 @@ export namespace support {
     }
 
     /**
+     * One platform's app release policy (ACA-505; config owns it).
+     */
+    export interface OperatorReleaseWire {
+        platform: "ios" | "android" | "web"
+        /**
+         * Below this, a dismissible "update available" notice.
+         */
+        minimumVersion: string
+
+        /**
+         * Below this, the app must update before use.
+         */
+        forceUpdateBelow: string
+
+        updateUrl: string | null
+    }
+
+    /**
      * Customer academies only (demo academies excluded). Money in minor units of `currency`.
      */
     export interface OperatorRevenueSummaryWire {
@@ -28121,6 +28139,20 @@ export namespace support {
          * Subscriptions that ended (Stripe `canceled` / `incomplete_expired`).
          */
         churned: number
+    }
+
+    /**
+     * One operator on the roster with their capabilities (least privilege, ACA-505).
+     */
+    export interface OperatorRosterEntryWire {
+        userId: string
+        name: string
+        capabilities: string[]
+        addedAt: string
+        /**
+         * The caller's own entry (they cannot take `roster` from themselves).
+         */
+        you: boolean
     }
 
     /**
@@ -28247,6 +28279,24 @@ export namespace support {
         }
     }
 
+    /**
+     * One operator-trail line: an operator action (academy or platform-wide) or a roster change.
+     */
+    export interface OperatorTrailEntryWire {
+        id: string
+        source: "action" | "roster"
+        action: string
+        tenantId: string | null
+        tenantName: string | null
+        operatorName: string
+        /**
+         * The reason / summary; operator free text — never member data.
+         */
+        body: string
+
+        at: string
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
@@ -28270,7 +28320,21 @@ export namespace support {
         fileRefs?: string[] | null
     }
 
+    export interface ReleaseWrite {
+        minimumVersion: string
+        forceUpdateBelow: string
+        updateUrl: string | null
+        reason: string
+        idempotencyKey: string
+    }
+
     export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterWrite {
+        capabilities: string[]
+        reason: string
         idempotencyKey: string
     }
 
@@ -28504,21 +28568,27 @@ export namespace support {
             this.operatorHealth = this.operatorHealth.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
+            this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
+            this.operatorTrail = this.operatorTrail.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
+            this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
+            this.setOperatorRelease = this.setOperatorRelease.bind(this)
+            this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
@@ -28879,6 +28949,18 @@ export namespace support {
 }
         }
 
+        public async operatorReleases(): Promise<{
+    releases: OperatorReleaseWire[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/releases`)
+            return await resp.json() as {
+    releases: OperatorReleaseWire[]
+    canEdit: boolean
+}
+        }
+
         public async operatorReply(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -28907,6 +28989,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tickets/${encodeURIComponent(id)}/resolve`, undefined, {headers})
             return await resp.json() as OperatorTicketWire
+        }
+
+        public async operatorRoster(): Promise<{
+    operators: OperatorRosterEntryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/roster`)
+            return await resp.json() as {
+    operators: OperatorRosterEntryWire[]
+}
         }
 
         /**
@@ -28976,6 +29068,23 @@ export namespace support {
 }
         }
 
+        public async operatorTrail(params: {
+    limit?: number
+}): Promise<{
+    entries: OperatorTrailEntryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/trail`, undefined, {query})
+            return await resp.json() as {
+    entries: OperatorTrailEntryWire[]
+}
+        }
+
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -29010,6 +29119,29 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/reinstate`, JSON.stringify(body), {headers})
             return await resp.json() as {
     status: string
+}
+        }
+
+        public async removeOperatorRoster(userId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/remove`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    removed: boolean
 }
         }
 
@@ -29150,6 +29282,48 @@ export namespace support {
             return await resp.json() as {
     key: string
     value: boolean | number | string | null
+}
+        }
+
+        public async setOperatorRelease(platform: string, params: ReleaseWrite): Promise<OperatorReleaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                forceUpdateBelow: params.forceUpdateBelow,
+                minimumVersion:   params.minimumVersion,
+                reason:           params.reason,
+                updateUrl:        params.updateUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/releases/${encodeURIComponent(platform)}`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorReleaseWire
+        }
+
+        public async setOperatorRoster(userId: string, params: RosterWrite): Promise<{
+    userId: string
+    capabilities: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capabilities: params.capabilities,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
 }
         }
 

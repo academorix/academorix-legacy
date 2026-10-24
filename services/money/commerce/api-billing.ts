@@ -30,6 +30,8 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { regionalPlanPrice } from "./region-price";
+import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
@@ -267,7 +269,9 @@ function deskChange(req: DeskChangeRequest): DeskMembershipChange {
 
 /**
  * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
- * change plan from the next period. State only: nothing is charged or refunded. Audited.
+ * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
+ * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
+ * granted. Nothing else is charged or refunded. Audited.
  */
 export const adminUpdateMembership = api(
   { expose: true, auth: true, method: "PUT", path: "/commerce/admin/memberships/:id" },
@@ -296,6 +300,16 @@ export const adminUpdateMembership = api(
         const teams = names.athlete(pre.m.athleteId)?.teamIds ?? [];
         if (!teams.includes(pre.plan.teamId)) planAllowed = `${pre.plan.name} is for another team`;
       }
+      // E.38: an upgrade is priced as renewal would price it (the branch's regional price).
+      const upgrade =
+        pre.plan && (await refundCancelPolicyAt(userActor(a), pre.m.scopeId)).upgradeEffective === "immediate"
+        ? await (async () => {
+            const settings = await read(a, (em) => loadSettings(em));
+            const issuer = await resolveIssuer(userActor(a), pre.m!.scopeId, settings.currency);
+            const price = regionalPlanPrice(pre.plan!, issuer.regionId, issuer.currency);
+            return { settings, issuer, priceMinor: price.priceMinor };
+          })()
+        : null;
       await writeOp(
         userActor(a),
         { op: "adminUpdateMembership", key: req.idempotencyKey, request: req },
@@ -335,8 +349,14 @@ export const adminUpdateMembership = api(
           m.cancelAtPeriodEnd = r.state.cancelAtPeriodEnd;
           m.pausedAt = r.state.pausedAt ? new Date(r.state.pausedAt) : null;
           if (r.pendingPlanId !== undefined) m.pendingPlanId = r.pendingPlanId as never;
+          const fromPlan = { planId: m.planId ?? null, priceMinor: m.priceMinor };
+          const target = r.pendingPlanId ? plans.find((p) => p.id === r.pendingPlanId) : undefined;
+          const upgraded =
+            target && upgrade
+              ? await upgradeNow(tx, m, target, upgrade.priceMinor, upgrade.issuer, upgrade.settings)
+              : null;
           m.updatedAt = tx.now;
-          const next = r.pendingPlanId ? plans.find((p) => p.id === r.pendingPlanId) : undefined;
+          const next = upgraded ? undefined : target;
           await tx.audit({
             action: r.action,
             scopePath: m.scopePath,
@@ -367,8 +387,30 @@ export const adminUpdateMembership = api(
                 after: m.pendingPlanId ?? null,
                 class: "internal",
               },
+              ...(upgraded
+                ? [
+                    {
+                      field: "planId",
+                      before: fromPlan.planId,
+                      after: m.planId ?? null,
+                      class: "public" as const,
+                    },
+                    {
+                      field: "priceMinor",
+                      before: fromPlan.priceMinor,
+                      after: m.priceMinor,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
             ],
-            reason: r.reason ?? (next ? `From the next period: ${next.name}` : null),
+            reason:
+              r.reason ??
+              (upgraded
+                ? `Upgrade applied now: ${m.planName} (${upgraded.chargedMinor} charged for the rest of the cycle, ${upgraded.extraUnits} extra sessions)`
+                : next
+                  ? `From the next period: ${next.name}`
+                  : null),
           });
           return membershipWire(m);
         },

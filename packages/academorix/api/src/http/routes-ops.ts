@@ -121,6 +121,29 @@ export const OPS_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  emailBrandingPreview: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/email-branding/preview",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.emailBrandingPreview({
+          template: i.template,
+          ...(i.locale ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
+  sendEmailBrandingTest: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/email-branding/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.sendEmailBrandingTest({
+          idempotencyKey: i.idempotencyKey,
+          template: i.template,
+          ...(i.locale ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
   notificationTemplateCopy: {
     service: "notifications",
     endpoint: "GET /notifications/admin/templates/:key/:locale",

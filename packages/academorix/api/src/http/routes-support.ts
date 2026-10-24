@@ -216,6 +216,87 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/health",
     impl: (c) => () => wire(c.enc.support.operatorHealth()),
   },
+  operatorTickets: {
+    service: "support",
+    endpoint: "GET /support/operator/tickets",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.operatorTickets({
+          ...(q?.status !== undefined ? { status: q.status } : {}),
+          ...(q?.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q?.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  operatorTicket: {
+    service: "support",
+    endpoint: "GET /support/operator/tickets/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorTicket(id)),
+  },
+  operatorReplyTicket: {
+    service: "support",
+    endpoint: "POST /support/operator/tickets/:id/messages",
+    impl: (c) => (i) =>
+      wire(c.enc.support.operatorReply(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
+  },
+  operatorResolveTicket: {
+    service: "support",
+    endpoint: "PUT /support/operator/tickets/:id/resolve",
+    impl: (c) => (i) =>
+      wire(c.enc.support.operatorResolveTicket(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  operatorReleases: {
+    service: "support",
+    endpoint: "GET /support/operator/releases",
+    impl: (c) => () => wire(c.enc.support.operatorReleases()),
+  },
+  setOperatorRelease: {
+    service: "support",
+    endpoint: "PUT /support/operator/releases/:platform",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setOperatorRelease(i.platform, {
+          idempotencyKey: i.idempotencyKey,
+          minimumVersion: i.minimumVersion,
+          forceUpdateBelow: i.forceUpdateBelow,
+          updateUrl: i.updateUrl,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorRoster: {
+    service: "support",
+    endpoint: "GET /support/operator/roster",
+    impl: (c) => async () => wire((await c.enc.support.operatorRoster()).operators),
+  },
+  setOperatorRoster: {
+    service: "support",
+    endpoint: "PUT /support/operator/roster/:userId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setOperatorRoster(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          capabilities: [...i.capabilities],
+          reason: i.reason,
+        }),
+      ),
+  },
+  removeOperatorRoster: {
+    service: "support",
+    endpoint: "PUT /support/operator/roster/:userId/remove",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.removeOperatorRoster(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorTrail: {
+    service: "support",
+    endpoint: "GET /support/operator/trail",
+    impl: (c) => async () => wire((await c.enc.support.operatorTrail({})).entries),
+  },
   exitSupportSession: {
     service: "support",
     endpoint: "PUT /support/sessions/:id/exit",

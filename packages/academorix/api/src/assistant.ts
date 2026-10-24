@@ -13,7 +13,12 @@
  * refused (`invalid_argument`): the assistant never receives those records, not even
  * their ids — the clients' context registries drop them first; the server is the backstop.
  */
-import { isDeniedAssistantKind, type Iso, type StructureDraft } from "@academorix/domain";
+import {
+  isDeniedAssistantKind,
+  type Iso,
+  type Money,
+  type StructureDraft,
+} from "@academorix/domain";
 
 import { isApiError } from "./errors";
 
@@ -116,6 +121,18 @@ export interface AssistantRunResult {
   suggestions: readonly AttributeSuggestion[];
   /** onboarding.structure only: the validated structure draft; null when nothing usable came back. */
   structure?: StructureDraft | null;
+  /**
+   * family.billing only (spec 058 E.42): next steps built from the payer's records, never from the
+   * model. The app opens its own screen for each, where the person confirms; nothing is written here.
+   */
+  actions?: readonly AssistantAction[];
+}
+
+export interface AssistantAction {
+  kind: "pay_invoice";
+  invoiceId: string;
+  number: string;
+  amountDue: Money;
 }
 
 export interface AiSettings {

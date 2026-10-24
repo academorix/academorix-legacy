@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
+import { useBrand } from "./brand";
 import { DARK_HOOK } from "./dark-mode";
 
 /*
@@ -64,6 +65,7 @@ export function Cta({
   tone?: "primary" | "danger";
 }) {
   const danger = tone === "danger";
+  const brand = useBrand();
   return (
     <Section style={{ margin: "8px 0 0" }}>
       <Button
@@ -71,9 +73,10 @@ export function Cta({
         href={href}
         style={{
           // #13: a plain fill (no gradient), so a recolouring client rewrites fill and label together.
-          backgroundColor: danger ? color.danger : color.volt,
-          color: danger ? "#ffffff" : color.graphite,
-          border: `2px solid ${danger ? color.danger : color.graphite}`,
+          // #65: the academy's button colour (contrast-checked palette), else volt.
+          backgroundColor: danger ? color.danger : brand.accent,
+          color: danger ? "#ffffff" : brand.accentForeground,
+          border: `2px solid ${danger ? color.danger : brand.accentBorder}`,
           borderRadius: radius + 2,
           padding: "12px 20px",
           fontWeight: 700,
@@ -104,13 +107,14 @@ export function LinkFallback({
   locale?: EmailLocale;
 }) {
   const t = frameCopy(locale);
+  const brand = useBrand();
   return (
     <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
       {t.buttonFallback}{" "}
       <Link
         className={DARK_HOOK.link}
         href={href}
-        style={{ color: color.volt700, textDecoration: "underline", fontWeight: 600 }}
+        style={{ color: brand.link, textDecoration: "underline", fontWeight: 600 }}
       >
         {label}
       </Link>
@@ -205,8 +209,13 @@ export function Paragraphs({ text }: { text: string }) {
 
 /** A link inside copy — the footer's link colour, underlined. */
 export function InlineLink({ href, children }: { href: string; children: ReactNode }) {
+  const brand = useBrand();
   return (
-    <Link href={href} style={{ color: color.volt700, textDecoration: "underline" }}>
+    <Link
+      className={DARK_HOOK.link}
+      href={href}
+      style={{ color: brand.link, textDecoration: "underline" }}
+    >
       {children}
     </Link>
   );

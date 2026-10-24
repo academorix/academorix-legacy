@@ -15,8 +15,12 @@ describe("refundCancelPolicyFrom", () => {
       refundWindowDays: 0,
       cancelNoticeDays: 0,
       cancelEffective: "periodEnd",
+      upgradeEffective: "nextPeriod",
     });
     expect(refundCancelPolicyFrom([]).methods).toHaveLength(7);
+    expect(
+      refundCancelPolicyFrom([e("memberships.upgrade.effective", "immediate")]).upgradeEffective,
+    ).toBe("immediate");
   });
   it("reads values, ignores junk, never ends with no method", () => {
     const p = refundCancelPolicyFrom([

@@ -3,6 +3,7 @@ import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
+import { documents, people, settings } from "~encore/clients";
 
 import { coversPath } from "../../lib/relations";
 import { CONSOLE, recipientAccess } from "./api";
@@ -12,19 +13,21 @@ import { weeklyDigestRequested, type WeeklyDigestRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
 /*
- * Weekly digests (spec 057 V.42: G2 family, C10 coach, O1 owner), Sunday 18:00 academy time,
+ * Weekly digests (spec 057 V.42: G2 family, C10 coach, O1 owner), on the academy's
+ * `notifications.weeklyDigest.day` at `.at` (default Sunday 18:00 academy time; "off" = none),
  * built from this service's read models over each member's own grants at send time:
  *
  *   staff  (reports.view)  attendance (30 days, change), athletes at risk, sessions next week,
  *                          new sign-ups this week; collections and arrears with reports.finance.
  *                          The preview lists next week's sessions they can see.
- *   family (a payer)       due this week, overdue, and next week's sessions of the children
- *                          on their invoices.
+ *   family (a guardian     due this week, overdue, forms still to sign (documents, a count),
+ *          or a payer)     and next week's sessions of the children they guard (people's active
+ *                          links) or pay for.
  *
  * Branded and delivered by notifications (`weekly-digest-requested`), which skips a member who
  * turned announcement e-mails off — the per-member opt-out. One per member and week (dedupe key).
- * shortcut: the send time is fixed (Sunday 18:00 local); documents to sign, coach notes,
- * assessments due and unread messages live in other services and are not in the digest yet.
+ * shortcut: coach notes, assessments due and unread messages live in other services and are not
+ * in the digest yet; add them when those services expose per-user counts.
  */
 
 const DAY = 86_400_000;
@@ -34,12 +37,45 @@ type Highlight = WeeklyDigestRequestedV1["highlights"][number];
 
 const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
 
-/** Pure: the academy-local moment the weekly digest goes out (Sunday, 18:00–18:59). */
-export function digestDue(now: Date, timeZone: string): { due: boolean; localDate: string } {
+export const DIGEST_DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+export interface DigestSchedule {
+  /** "off" or a weekday id (`notifications.weeklyDigest.day`). */
+  day: string;
+  /** HH:MM (`notifications.weeklyDigest.at`); only the hour counts. */
+  at: string;
+}
+export const DEFAULT_DIGEST_SCHEDULE: DigestSchedule = { day: "sun", at: "18:00" };
+
+/** Pure: the academy-local moment the weekly digest goes out (its day, that whole hour). */
+export function digestDue(
+  now: Date,
+  timeZone: string,
+  schedule: DigestSchedule = DEFAULT_DIGEST_SCHEDULE,
+): { due: boolean; localDate: string } {
   const local = utcToLocal(now, timeZone);
   const localDate = local.slice(0, 10);
-  const sunday = new Date(`${localDate}T12:00:00Z`).getUTCDay() === 0;
-  return { due: sunday && local.slice(11, 13) === "18", localDate };
+  const weekday = DIGEST_DAYS[new Date(`${localDate}T12:00:00Z`).getUTCDay()];
+  const hour = /^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.at) ? schedule.at.slice(0, 2) : "18";
+  return { due: schedule.day === weekday && local.slice(11, 13) === hour, localDate };
+}
+
+async function scheduleFor(tenantId: string): Promise<DigestSchedule> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId,
+      prefix: "notifications.weeklyDigest.",
+    });
+    const v = (k: string) =>
+      entries.find((x) => x.key === `notifications.weeklyDigest.${k}`)?.value;
+    const day = v("day");
+    const at = v("at");
+    return {
+      day: typeof day === "string" ? day : DEFAULT_DIGEST_SCHEDULE.day,
+      at: typeof at === "string" ? at : DEFAULT_DIGEST_SCHEDULE.at,
+    };
+  } catch {
+    return DEFAULT_DIGEST_SCHEDULE;
+  }
 }
 
 const when = (d: Date, timeZone: string) =>
@@ -112,21 +148,23 @@ export function staffDigest(
   };
 }
 
-/** Pure: a paying family's digest — their money and their children's next week. */
+/** Pure: a family's digest — their money and their children's next week. */
 export function familyDigest(
   s: Store,
   payerUserId: string,
   now: Date,
+  guardedIds: readonly string[] = [],
+  formsToSign = 0,
 ): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> | null {
   const mine = s.invoices.filter((i) => i.payerUserId === payerUserId);
-  if (!mine.length) return null;
+  if (!mine.length && !guardedIds.length && !formsToSign) return null;
   const today = now.toISOString().slice(0, 10);
   const weekOut = new Date(now.getTime() + 7 * DAY).toISOString().slice(0, 10);
   const open = mine.filter((i) => OPEN.has(i.status) && i.amountDueMinor > 0);
   const sum = (xs: typeof open) => xs.reduce((n, i) => n + i.amountDueMinor, 0);
   const dueSoon = sum(open.filter((i) => i.dueOn >= today && i.dueOn <= weekOut));
   const overdue = sum(open.filter((i) => i.dueOn < today));
-  const kids = new Set(mine.flatMap((i) => (i.athleteId ? [i.athleteId] : [])));
+  const kids = new Set([...guardedIds, ...mine.flatMap((i) => (i.athleteId ? [i.athleteId] : []))]);
   const teamKids = new Map<string, string[]>();
   for (const e of s.enrollments)
     if (kids.has(e.athleteId) && e.endedOn === null)
@@ -147,7 +185,9 @@ export function familyDigest(
       value: formatMoney({ amountMinor: overdue, currency: s.currency }),
       tone: "danger",
     });
-  if (!sessions.length && !dueSoon && !overdue) return null;
+  if (formsToSign)
+    highlights.push({ label: "Forms to sign", value: String(formsToSign), tone: "warning" });
+  if (!sessions.length && !dueSoon && !overdue && !formsToSign) return null;
   return {
     highlights,
     preview: {
@@ -164,18 +204,28 @@ export function familyDigest(
   };
 }
 
-/** One academy: every member's digest when it is Sunday 18:00 there (or `force`). */
+/** One academy: every member's digest at its scheduled day and hour there (or `force`). */
 export async function weeklyDigestsFor(tenantId: string, now: Date, force = false) {
   const orm = await getOrm();
+  const schedule = await scheduleFor(tenantId);
   const ctx = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const settings = await em.findOne(RptSettingsRow, {});
     const tz = settings?.timeZone ?? "Asia/Dubai";
-    const { due, localDate } = digestDue(now, tz);
+    const { due, localDate } = digestDue(now, tz, schedule);
     if (!due && !force) return null;
     const people = (await em.find(RptPersonRow, {})).filter((p) => p.email);
     return { localDate, people, all: await loadStore(em, () => true) };
   });
   if (!ctx) return 0;
+  const guarded = new Map<string, string[]>();
+  const { links } = await people
+    .guardianChildrenInternal({ tenantId })
+    .catch(() => ({ links: [] as { userId: string; athleteId: string }[] }));
+  for (const l of links) guarded.set(l.userId, [...(guarded.get(l.userId) ?? []), l.athleteId]);
+  const { counts } = await documents
+    .pendingSignatureCountsInternal({ tenantId })
+    .catch(() => ({ counts: [] as { userId: string; pending: number }[] }));
+  const toSign = new Map(counts.map((c) => [c.userId, c.pending]));
   let sent = 0;
   for (const p of ctx.people) {
     const userId = p.userId as string;
@@ -190,7 +240,7 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
       body = staffDigest(store, acc.finance, now);
     } else {
       audience = "family";
-      body = familyDigest(ctx.all, userId, now);
+      body = familyDigest(ctx.all, userId, now, guarded.get(userId), toSign.get(userId));
     }
     if (!body) continue;
     await weeklyDigestRequested.publish({
@@ -242,7 +292,7 @@ export const runWeeklyDigestsNow = api(
 );
 
 export const _weeklyDigests = new CronJob("reports-weekly-digests", {
-  title: "Weekly digests (Sunday 18:00 academy time): staff and families",
+  title: "Weekly digests (academy day + hour, default Sunday 18:00): staff and families",
   every: "1h",
   endpoint: runWeeklyDigestsNow,
 });

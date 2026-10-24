@@ -167,13 +167,13 @@ export const OperatorRosterChangeRow = defineEntity({
   },
 });
 
-/** The ops console's per-academy notes + operator actions (global, operator routes only). */
+/** The ops console's notes + operator actions (global, operator routes only); tenantId null = platform-wide. */
 export const OperatorTenantLogRow = defineEntity({
   name: "OperatorTenantLogRow",
   tableName: "operator_tenant_log",
   properties: {
     id: publicIdPk("event"),
-    tenantId: publicIdRef("tenant"),
+    tenantId: publicIdRef("tenant").nullable(),
     operatorUserId: publicIdRef("user"),
     operatorName: p.text(),
     kind: p.text(),

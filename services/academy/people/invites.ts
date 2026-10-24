@@ -11,6 +11,7 @@ import { identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, tenantCaller } from "../../lib/authz";
+import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -202,8 +203,15 @@ async function deliver(tenantId: string, invite: FamilyInviteEntity, token: stri
       locale: "en" as const,
     };
     const joinUrl = `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`;
+    // #65: the frame (logo pair, palette, footer contact) from tenancy's one branding read.
+    const branding = await tenancy
+      .brandingFor({ tenantId })
+      .then((r) => r.branding)
+      .catch(() => null);
     const mail = await renderEmail("family-invite", {
-      academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
+      academy: branding
+        ? emailFrameOf(branding)
+        : { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
       joinUrl,
       expiresInDays: TTL_DAYS,
       locale: academy.locale,

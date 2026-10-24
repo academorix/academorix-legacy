@@ -8,9 +8,13 @@ import type {
   AttendanceRecordedV1,
 } from "../../../academy/attendance/events";
 import type { SessionBookingChangedV1, SessionChangedV1 } from "../../../academy/scheduling/events";
+import { MembershipRow } from "../entities";
+import { systemActor, writeOp } from "../op";
 import { getOrm } from "../orm";
 import { makeWorld, type World } from "../test-world";
 import {
+  applySuspensionRelease,
+  suspendedReservations,
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
@@ -60,6 +64,8 @@ describe("session units follow attendance and cancellations", () => {
       athlete?: string;
       /** A funding that draws no units (PAYG, E.22). */
       noDraws?: boolean;
+      /** The grant is a membership's allowance (row uuid). */
+      membership?: string;
     },
   ) => {
     const athlete = opts.athlete ?? newPublicId("athlete");
@@ -74,9 +80,9 @@ describe("session units follow attendance and cancellations", () => {
     await sql(
       w,
       `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
-         units, valid_from, granted_at)
-       VALUES (?, ${T}, ?, ?, ?, 'pack', ?, current_date, now())`,
-      [grant, `pack:${grant}:0`, a, randomUUID(), units],
+         units, valid_from, granted_at, membership_id)
+       VALUES (?, ${T}, ?, ?, ?, 'pack', ?, current_date, now(), ?)`,
+      [grant, `pack:${grant}:0`, a, randomUUID(), units, opts.membership ?? null],
     );
     await sql(
       w,
@@ -359,6 +365,64 @@ describe("session units follow attendance and cancellations", () => {
       `make_up:${fromPublicId("sessionBooking", b.booking)}`,
     ]);
     expect(grants).toEqual([]);
+  });
+
+  it("E.40: a dunning suspension releases its reservations, even past the deadline", async () => {
+    const membership = async (pausedAt: Date | null) => {
+      const id = newPublicId("membership");
+      await withTenant(await getOrm(), A.owner, async (em) => {
+        const today = new Date().toISOString().slice(0, 10);
+        em.create(MembershipRow, {
+          id,
+          tenantId: A.tenantId,
+          scopeId: A.dubai.id,
+          scopePath: A.dubai.path,
+          athleteId: newPublicId("athlete"),
+          payerUserId: newPublicId("user"),
+          planName: "Monthly",
+          priceMinor: 45_000,
+          currency: "AED",
+          cadence: "monthly",
+          status: "paused",
+          currentPeriodStart: today,
+          currentPeriodEnd: today,
+          nextBillOn: null,
+          siblingDiscountBps: 0,
+          planId: null,
+          cancelAtPeriodEnd: false,
+          pausedAt,
+          pendingPlanId: null,
+          sourceKey: `susp-${randomUUID()}`,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } as never);
+        await em.flush();
+      });
+      return fromPublicId("membership", id);
+    };
+    const policyId = await policy(A);
+    const suspended = await booked(A, {
+      policyId,
+      deadline: new Date(Date.now() - HOUR),
+      membership: await membership(null),
+    });
+    const familyPause = await booked(A, { policyId, membership: await membership(new Date()) });
+    const found = await withTenant(await getOrm(), A.owner, (em) => suspendedReservations(em));
+    const ids = [suspended.booking, familyPause.booking].map((b) =>
+      fromPublicId("sessionBooking", b),
+    );
+    expect(found).toContain(ids[0]);
+    expect(found).not.toContain(ids[1]);
+    const release = () =>
+      writeOp(
+        systemActor(A.tenantId, "Dunning"),
+        { op: "t", key: randomUUID(), request: {} },
+        (tx) => applySuspensionRelease(tx, [ids[0]!]),
+      );
+    expect(await release()).toBe(1);
+    expect(await release()).toBe(0);
+    expect(await state(A, suspended)).toEqual({ status: "released", available: 2 });
+    expect(await state(A, familyPause)).toEqual({ status: "reserved", available: 1, reserved: 1 });
   });
 
   it("another tenant's events never touch this tenant's units", async () => {

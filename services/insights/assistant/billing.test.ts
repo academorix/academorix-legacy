@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { billingFacts } from "./context";
+import { billingActions, billingFacts } from "./context";
 
 /*
  * Spec 058 E.42: the billing assistant's facts are an allow-list over the payer's own wallet
@@ -130,5 +130,35 @@ describe("billingFacts", () => {
     const f = ctx.facts as { children: { lots: unknown[] }[] };
     expect(f.children[0]!.lots).toHaveLength(1);
     expect(ctx.records).toBe(2);
+  });
+});
+
+describe("billingActions", () => {
+  const inv = (id: string, status: string, due: number, dueOn: string) =>
+    ({
+      ...invoices[0]!,
+      id,
+      number: id.toUpperCase(),
+      status,
+      dueOn,
+      amountDue: aed(due),
+    }) as Invoices[number];
+
+  it("offers to pay open invoices with something due, oldest first, at most three", () => {
+    const actions = billingActions([
+      inv("inv_c", "issued", 1_000, "2026-10-20"),
+      inv("inv_paid", "paid", 0, "2026-09-01"),
+      inv("inv_a", "overdue", 2_000, "2026-09-15"),
+      inv("inv_void", "void", 5_000, "2026-09-01"),
+      inv("inv_b", "partially_paid", 500, "2026-10-01"),
+      inv("inv_d", "issued", 700, "2026-11-01"),
+    ]);
+    expect(actions.map((a) => a.invoiceId)).toEqual(["inv_a", "inv_b", "inv_c"]);
+    expect(actions[0]).toEqual({
+      kind: "pay_invoice",
+      invoiceId: "inv_a",
+      number: "INV_A",
+      amountDue: aed(2_000),
+    });
   });
 });

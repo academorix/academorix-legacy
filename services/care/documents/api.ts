@@ -1366,3 +1366,28 @@ export const myDocuments = api(
       });
     }),
 );
+
+/**
+ * Internal (the weekly family digest, spec 057 V.42): how many forms each guardian still has to
+ * sign in one academy — counts only, no titles or children's names.
+ */
+export const pendingSignatureCountsInternal = api(
+  { expose: false, method: "POST", path: "/internal/documents/pending-signatures" },
+  async (req: { tenantId: string }): Promise<{ counts: { userId: string; pending: number }[] }> =>
+    guard(async () => {
+      const day = today();
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.find(RequestRow, { status: "pending" }),
+      );
+      const by = new Map<string, number>();
+      for (const r of rows) {
+        const live = effectiveSignatureStatus(
+          { status: r.status as never, dueOn: r.dueOn ?? null, validUntil: r.validUntil ?? null },
+          day,
+        );
+        if (live !== "pending") continue;
+        for (const u of r.signerUserIds) by.set(u, (by.get(u) ?? 0) + 1);
+      }
+      return { counts: [...by].map(([userId, pending]) => ({ userId, pending })) };
+    }),
+);

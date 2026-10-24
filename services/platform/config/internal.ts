@@ -26,6 +26,7 @@ import {
   isPlatform,
   listOverrides,
   platformStatus,
+  releasePolicies,
   writeOverride,
   writePlatformStatus,
   writeReleasePolicy,
@@ -304,9 +305,10 @@ export const capabilityFlag = api(
 /** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
 export const opsConfigState = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },
-  async (): Promise<{ status: PlatformStatus; env: string }> =>
+  async (): Promise<{ status: PlatformStatus; env: string; releases: ReleasePolicy[] }> =>
     guard(async () => {
       operator();
-      return { status: await platformStatus(), env: flagEnv() };
+      const [status, releases] = await Promise.all([platformStatus(), releasePolicies()]);
+      return { status, env: flagEnv(), releases };
     }),
 );

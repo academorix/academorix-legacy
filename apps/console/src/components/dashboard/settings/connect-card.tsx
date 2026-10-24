@@ -5,7 +5,7 @@ import {
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { ACADEMY_PLANS, formatMoney, money } from "@academorix/domain";
+import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
 import { useLocation } from "react-router";
@@ -14,6 +14,7 @@ import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { downloadCsv, toCsv } from "../crud/csv";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsRow, SettingsRows } from "./kit";
@@ -208,7 +209,84 @@ export function MerchantWalletRows() {
           value={<span className="tabular-nums">{m(b.balanceMinor, b.currency)}</span>}
         />
       ))}
+      <ExportRow
+        label={t("console.settings.connect.exportReconciliation")}
+        onPress={() => {
+          // Spec 058 E.41: the ledger's view of the Stripe balance and the last reconciliation.
+          type B = (typeof balances)[number];
+          const amt = (k: keyof B) => (b: B) => formatMinorPlain(b[k] as number, b.currency);
+          downloadCsv(
+            "stripe-reconciliation",
+            toCsv<B>(
+              [
+                {
+                  id: "currency",
+                  header: t("console.settings.connect.csv.currency"),
+                  value: (b) => b.currency,
+                },
+                {
+                  id: "collected",
+                  header: t("console.settings.connect.csv.collected"),
+                  value: amt("collectedMinor"),
+                },
+                {
+                  id: "fees",
+                  header: t("console.settings.connect.csv.academorixFee"),
+                  value: amt("feesMinor"),
+                },
+                {
+                  id: "stripeFees",
+                  header: t("console.settings.connect.csv.stripeFees"),
+                  value: amt("stripeFeesMinor"),
+                },
+                {
+                  id: "refunded",
+                  header: t("console.settings.connect.csv.refunded"),
+                  value: amt("refundedMinor"),
+                },
+                {
+                  id: "paidOut",
+                  header: t("console.settings.connect.csv.paidOut"),
+                  value: amt("paidOutMinor"),
+                },
+                {
+                  id: "balance",
+                  header: t("console.settings.connect.csv.balance"),
+                  value: amt("balanceMinor"),
+                },
+                {
+                  id: "reconciled",
+                  header: t("console.settings.connect.csv.lastReconciled"),
+                  value: (b) => b.lastReconciledAt ?? "",
+                },
+                {
+                  id: "drift",
+                  header: t("console.settings.connect.csv.drift"),
+                  value: (b) =>
+                    b.driftMinor == null ? "" : formatMinorPlain(b.driftMinor, b.currency),
+                },
+              ],
+              balances,
+            ),
+          );
+        }}
+      />
     </SettingsRows>
+  );
+}
+
+/** A trailing "Download CSV" row under a settings list (the file is built on the device). */
+function ExportRow({ label, onPress }: { label: string; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <SettingsRow
+      label={label}
+      trailing={
+        <Button size="sm" variant="secondary" onPress={onPress}>
+          {t("console.settings.connect.downloadCsv")}
+        </Button>
+      }
+    />
   );
 }
 
@@ -270,6 +348,45 @@ export function PayoutRows() {
           }
         />
       ))}
+      <ExportRow
+        label={t("console.settings.connect.exportPayouts")}
+        onPress={() =>
+          downloadCsv(
+            "stripe-payouts",
+            toCsv<(typeof list)[number]>(
+              [
+                { id: "id", header: t("console.settings.connect.csv.payout"), value: (p) => p.id },
+                {
+                  id: "status",
+                  header: t("console.settings.connect.csv.status"),
+                  value: (p) => p.status,
+                },
+                {
+                  id: "amount",
+                  header: t("console.settings.connect.csv.amount"),
+                  value: (p) => formatMinorPlain(p.amount.amountMinor, p.amount.currency),
+                },
+                {
+                  id: "currency",
+                  header: t("console.settings.connect.csv.currency"),
+                  value: (p) => p.amount.currency,
+                },
+                {
+                  id: "created",
+                  header: t("console.settings.connect.csv.created"),
+                  value: (p) => p.createdAt,
+                },
+                {
+                  id: "arrives",
+                  header: t("console.settings.connect.csv.arrives"),
+                  value: (p) => p.arrivalDate,
+                },
+              ],
+              list,
+            ),
+          )
+        }
+      />
     </SettingsRows>
   );
 }

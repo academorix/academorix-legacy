@@ -1,7 +1,17 @@
-import { assistantLocale } from "@academorix/api";
+import { assistantLocale, type AssistantAction } from "@academorix/api";
+import { formatMoney } from "@academorix/domain";
+import { router } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { BottomSheet, Button, Input, PressableFeedback, TextField } from "heroui-native";
-import { Check, Eye, Lock, MessageCircleQuestion, Send, Sparkles } from "lucide-react-native";
+import {
+  Check,
+  CreditCard,
+  Eye,
+  Lock,
+  MessageCircleQuestion,
+  Send,
+  Sparkles,
+} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -36,13 +46,17 @@ export function AssistantSheet({
   const { t, locale } = useI18n();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);
-  const ai = useAiRun();
+  // Billing answers carry next steps from the records (spec 058 E.42); each opens the app's own
+  // screen, where the person confirms — the assistant itself never writes.
+  const [actions, setActions] = useState<readonly AssistantAction[]>([]);
+  const ai = useAiRun((r) => setActions(r.actions ?? []));
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
     if (!isOpen || context.private) return;
+    setActions([]);
     setAsked(null);
     setQuestion("");
     const cap = topicCapability(context.topic);
@@ -59,6 +73,7 @@ export function AssistantSheet({
     const q = text.trim();
     if (!q || ai.state.status === "running") return;
     void Haptics.selectionAsync();
+    setActions([]);
     setAsked(q);
     setQuestion("");
     // Billing screens: the question goes to the billing assistant, which reads the payer's own
@@ -112,6 +127,34 @@ export function AssistantSheet({
                   <Text className="font-body-semibold text-base text-foreground">{asked}</Text>
                 ) : null}
                 <AiResult state={ai.state} onRetry={ai.retry} />
+                {ai.state.status === "done" && actions.length ? (
+                  <View className="gap-2">
+                    {actions.map((a) => (
+                      <PressableFeedback
+                        key={a.invoiceId}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("mobile.ai.sheet.payInvoice", {
+                          number: a.number,
+                          amount: formatMoney(a.amountDue),
+                        })}
+                        accessibilityHint={t("mobile.ai.sheet.payInvoiceHint")}
+                        onPress={() => {
+                          onOpenChange(false);
+                          router.push({ pathname: "/invoices/[id]", params: { id: a.invoiceId } });
+                        }}
+                        className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+                      >
+                        <Icon as={CreditCard} size={18} color="muted" />
+                        <Text className="flex-1 font-body-medium text-base text-foreground">
+                          {t("mobile.ai.sheet.payInvoice", {
+                            number: a.number,
+                            amount: formatMoney(a.amountDue),
+                          })}
+                        </Text>
+                      </PressableFeedback>
+                    ))}
+                  </View>
+                ) : null}
 
                 <View className="gap-2">
                   <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>

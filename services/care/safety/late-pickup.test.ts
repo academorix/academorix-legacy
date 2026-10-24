@@ -2,7 +2,12 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { MarkRow } from "./entities";
-import { lateMinutesOf, latePickupsFor, waitingBySession } from "./late-pickup";
+import {
+  lateMinutesOf,
+  latePickupsFor,
+  waitingAfterScheduledEnd,
+  waitingBySession,
+} from "./late-pickup";
 import { getOrm } from "./orm";
 
 /* Spec 057 V.45: children still waiting after their session ended — a count per session. */
@@ -52,6 +57,41 @@ describe("waitingBySession", () => {
     expect(lateMinutesOf(30)).toBe(30);
     expect(lateMinutesOf(500)).toBe(15);
     expect(lateMinutesOf("x")).toBe(15);
+  });
+});
+
+describe("waitingAfterScheduledEnd", () => {
+  const mark = (eventId: string, athleteId: string, stage: string, byUser = "usr_c") => ({
+    eventId,
+    athleteId,
+    stage,
+    at: ago(90),
+    byUser,
+  });
+
+  it("counts arrivals not picked up once a never-ended session is past its scheduled end", () => {
+    const r = waitingAfterScheduledEnd(
+      [
+        mark("evt_a", "ath_1", "arrived", "usr_desk"),
+        mark("evt_a", "ath_1", "running"),
+        mark("evt_a", "ath_2", "checked_in", "usr_desk"),
+        mark("evt_a", "ath_3", "arrived", "usr_desk"),
+        mark("evt_a", "ath_3", "picked_up", "usr_desk"),
+        // Ended in the app: the end-mark path owns it.
+        mark("evt_b", "ath_4", "arrived"),
+        mark("evt_b", "ath_4", "ended"),
+        // Scheduled end too recent.
+        mark("evt_c", "ath_5", "arrived"),
+      ],
+      new Map([
+        ["evt_a", ago(20)],
+        ["evt_b", ago(20)],
+        ["evt_c", ago(5)],
+      ]),
+      ago(120),
+      ago(15),
+    );
+    expect(r).toEqual([{ eventId: "evt_a", waiting: 2, endedAt: ago(20), endedBy: ["usr_c"] }]);
   });
 });
 

@@ -4,13 +4,21 @@ import type { EmailPalette } from "@academorix/theming/email";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { config, settings } from "~encore/clients";
+import { config, files, settings } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { authAs } from "../../lib/synthetic-auth";
 import { settingsChanged } from "../settings/events";
-import { sanitiseFromName, sanitiseReplyTo, shortNameOf } from "./branding-name";
+import {
+  plainLine,
+  sanitiseFromName,
+  sanitiseHttpsUrl,
+  sanitisePhone,
+  sanitiseReplyTo,
+  shortNameOf,
+  socialLinksOf,
+} from "./branding-name";
 import { brandingCache } from "./cache";
 import { TenantRow } from "./entities";
 import { tenantUpdated } from "./events";
@@ -46,6 +54,13 @@ export interface AcademyBranding {
    * typed), so a server may fetch it (the invoice PDF). Absent on answers cached before it.
    */
   logoHosted?: boolean;
+  /**
+   * #65 / #16: the logo made for dark backgrounds (absolute URL) when the academy uploaded one
+   * besides `logoUrl`; the email band (always dark) shows it. Absent on answers cached before it.
+   */
+  logoDarkUrl?: string | null;
+  /** #65: public contact details for the email footer (academy info: shown on every plan). */
+  contact?: AcademyContact;
   /** Email band / keyline, contrast-checked; null = the Academorix night band and volt rule. */
   palette: EmailPalette | null;
   theme: TenantThemeInputWire | null;
@@ -56,6 +71,14 @@ export interface AcademyBranding {
   /** V.18: the academy allows its short name on push for members of 2+ academies. */
   pushAcademyName: boolean;
   source: "academy" | "fallback";
+}
+
+export interface AcademyContact {
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  socials: string[];
 }
 
 /** The `branding.*` settings values brandingFor applies (defaults when unreadable). */
@@ -70,7 +93,17 @@ export interface BrandingPrefs {
   shortName: string;
   /** Platform `branding.fallback`: the operator forced the Academorix frame. */
   forceFallback: boolean;
+  /** #65: `branding.email.address` / `.phone` / `.contactEmail` / `.website` / `.socials`. */
+  contact: AcademyContact;
 }
+
+export const NO_CONTACT: AcademyContact = {
+  address: null,
+  phone: null,
+  email: null,
+  website: null,
+  socials: [],
+};
 
 export const DEFAULT_PREFS: BrandingPrefs = {
   fromName: "",
@@ -78,6 +111,7 @@ export const DEFAULT_PREFS: BrandingPrefs = {
   pushAcademyName: true,
   forceFallback: false,
   shortName: "",
+  contact: NO_CONTACT,
 };
 
 const BRANDING = "academyBranding";
@@ -90,6 +124,8 @@ export function resolveBranding(
     logoUrl: string | null;
     theme: unknown;
     defaultLocale: string | null;
+    /** The dark-background logo's public address, when it differs from `logoUrl`. */
+    logoDarkUrl?: string | null;
   },
   entitled: boolean,
   prefs: BrandingPrefs = DEFAULT_PREFS,
@@ -98,6 +134,7 @@ export function resolveBranding(
     academy: { id: t.id, name: t.name, shortName: shortNameOf(prefs.shortName) || null },
     defaultLocale: t.defaultLocale,
     pushAcademyName: prefs.pushAcademyName,
+    contact: prefs.contact,
   };
   if (!entitled || prefs.forceFallback)
     return {
@@ -105,6 +142,7 @@ export function resolveBranding(
       logoUrl: null,
       logoOn: "light",
       logoHosted: false,
+      logoDarkUrl: null,
       palette: null,
       theme: null,
       email: { fromName: null, replyTo: null },
@@ -115,6 +153,7 @@ export function resolveBranding(
     logoUrl: t.logoUrl,
     logoOn: logoSlotOf(t.theme),
     logoHosted: !!t.logoUrl && logoIsUpload(t.theme),
+    logoDarkUrl: t.logoDarkUrl && t.logoDarkUrl !== t.logoUrl ? t.logoDarkUrl : null,
     palette: academyEmailPalette(t.theme),
     theme: themeWire(t.theme),
     email: {
@@ -149,7 +188,18 @@ export function prefsFrom(entries: { key: string; value: unknown }[]): BrandingP
   const push = v("branding.push.academyName");
   const fallback = v("branding.fallback");
   const short = v("branding.shortName");
+  const str = (key: string) => {
+    const x = v(key);
+    return typeof x === "string" ? x : "";
+  };
   return {
+    contact: {
+      address: plainLine(str("branding.email.address"), 200),
+      phone: sanitisePhone(str("branding.email.phone")),
+      email: sanitiseReplyTo(str("branding.email.contactEmail")),
+      website: sanitiseHttpsUrl(str("branding.email.website")),
+      socials: socialLinksOf(str("branding.email.socials")) ?? [],
+    },
     shortName: typeof short === "string" ? short : DEFAULT_PREFS.shortName,
     fromName: typeof fromName === "string" ? fromName : DEFAULT_PREFS.fromName,
     replyTo: typeof replyTo === "string" ? replyTo : DEFAULT_PREFS.replyTo,
@@ -185,12 +235,29 @@ async function compute(tenantId: string): Promise<AcademyBranding | null> {
       id: t.id,
       name: t.name,
       logoUrl: t.logoUrl ?? null,
+      logoDarkUrl: await darkLogoUrl(t.id, t.theme).catch(() => null),
       theme: t.theme,
       defaultLocale: t.defaultLocale ?? null,
     },
     ok,
     prefs,
   );
+}
+
+/**
+ * #65: the public address of the theme's dark-background logo when a light one is published too
+ * (theme.ts publishes the light logo as `logoUrl`); null otherwise. An `https` logo as is, an
+ * upload (`fil_…`) by its brand-assets address.
+ */
+async function darkLogoUrl(tenantId: string, theme: unknown): Promise<string | null> {
+  const logo = (theme as { logo?: { light?: unknown; dark?: unknown } } | null)?.logo;
+  const dark = logo?.dark;
+  if (!logo?.light || typeof dark !== "string" || !dark) return null;
+  if (dark.startsWith("https://")) return dark;
+  if (!dark.startsWith("fil_")) return null;
+  const authData = authAs({ tenantID: tenantId, name: "Branding" });
+  const { files: info } = await files.fileInfo({ fileIds: [dark] }, { authData });
+  return info[0]?.url ?? null;
 }
 
 /** `brandingFor(tenantId)` — internal; null for an unknown academy. */

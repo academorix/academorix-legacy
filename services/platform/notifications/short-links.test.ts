@@ -5,7 +5,7 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { resolveShortLink } from "./short-links";
+import { resolveShortLink, shorten } from "./short-links";
 
 const codeOf = (url: string) => url.split("/").pop()!;
 const TARGET = "http://localhost:3200/notifications";
@@ -72,5 +72,16 @@ describe("short links (row 20.21)", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
     expect((await resolveShortLink(codeOf(url), new Date())).status).toBe(302);
+  });
+
+  it("#15: a link whose target carries a secret gets a ~131-bit code that still resolves", async () => {
+    const url = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      shorten(em, { target: TARGET, channel: "sms", expiresAt: null, secure: true }),
+    );
+    expect(codeOf(url)).toHaveLength(22);
+    expect(await resolveShortLink(codeOf(url), new Date())).toEqual({
+      status: 302,
+      location: TARGET,
+    });
   });
 });

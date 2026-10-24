@@ -5,6 +5,8 @@ import {
   isShortCode,
   isShortLinkChannel,
   parseIsoDateTime,
+  SECURE_SHORT_CODE_LENGTH,
+  SHORT_CODE_LENGTH,
   scanDay,
   shortLinkStatus,
   type ShortLinkChannel,
@@ -37,7 +39,7 @@ import { getOrm } from "./orm";
  */
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-const newCode = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(62)]).join("");
+const newCode = (length: number) => Array.from({ length }, () => ALPHABET[randomInt(62)]).join("");
 
 /** Where a code is served: the one short-link origin (#15), `https://go.academorix.com/<code>`. */
 export const shortUrl = (code: string): string => shortLinkUrl(envConfig(), code);
@@ -47,12 +49,18 @@ const allowedTarget = (url: string) => isAllowedShortTarget(url, envConfig().pas
 /** Inside withTenant: store a new short link and return its public URL. */
 export async function shorten(
   em: EntityManager,
-  input: { target: string; channel: ShortLinkChannel; expiresAt: Date | null },
+  input: {
+    target: string;
+    channel: ShortLinkChannel;
+    expiresAt: Date | null;
+    /** #15: the target carries a secret (pay / invite / sign token) — a ~131-bit code. */
+    secure?: boolean;
+  },
 ): Promise<string> {
   if (!allowedTarget(input.target))
     throw APIError.invalidArgument("That address can't be shortened");
   for (let i = 0; i < 3; i++) {
-    const code = newCode();
+    const code = newCode(input.secure ? SECURE_SHORT_CODE_LENGTH : SHORT_CODE_LENGTH);
     const rows = await em.execute<{ code: string }[]>(
       `INSERT INTO short_links (code, tenant_id, target, channel, created_at, expires_at)
        VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now(), ?)

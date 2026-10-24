@@ -1043,9 +1043,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
         </div>
         <div>
           <dt className="type-label text-muted">{t("console.athletes.register.amount")}</dt>
-          <dd className="type-data">
-            {priceText(plan.price)}
-          </dd>
+          <dd className="type-data">{priceText(plan.price)}</dd>
         </div>
         <div>
           <dt className="type-label text-muted">{t("console.athletes.register.billedTo")}</dt>

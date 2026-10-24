@@ -349,8 +349,7 @@ export const customDomains = api(
       const target = envConfig().customDomainTarget;
       const siteTarget = envConfig().sites.domainTarget;
       const certificatesConfigured = customHostnames() !== null;
-      if (!canManage)
-        return { domains: [], target, siteTarget, certificatesConfigured, canManage };
+      if (!canManage) return { domains: [], target, siteTarget, certificatesConfigured, canManage };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
           fromPublicId("tenant", a.tenantID),

@@ -56,7 +56,8 @@ export function readSources(dirs: readonly string[]): string[] {
       if (name === "node_modules" || name === "locales" || name === "dist") continue;
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(tsx?|m?js)$/.test(name) && !/\.test\./.test(name)) out.push(readFileSync(p, "utf8"));
+      else if (/\.(tsx?|m?js)$/.test(name) && !/\.test\./.test(name))
+        out.push(readFileSync(p, "utf8"));
     }
   };
   for (const d of dirs) walk(d);

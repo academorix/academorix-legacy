@@ -21,7 +21,12 @@ describe("salesPolicyFrom", () => {
         e("payments.cash.roundingMinor", 25),
         e("tax.display.prices", "exclusive"),
       ]),
-    ).toEqual({ entry: "gross", rounding: "document", cashRoundingMinor: 25, display: "exclusive" });
+    ).toEqual({
+      entry: "gross",
+      rounding: "document",
+      cashRoundingMinor: 25,
+      display: "exclusive",
+    });
     expect(salesPolicyFrom([e("payments.cash.roundingMinor", 2.5)]).cashRoundingMinor).toBe(0);
   });
 });

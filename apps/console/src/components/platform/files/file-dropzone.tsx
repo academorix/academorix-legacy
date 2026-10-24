@@ -493,7 +493,11 @@ function useRowView(fileRef: FileRef | null, upload: Upload | null, entityId?: B
   // documents are signed through the entity, for every saved clean file (the Open link).
   const saved = !upload && fileRef && fileRef.status === "clean" ? fileRef.id : null;
   const remote = useFileDownloadUrl(
-    !entityId && !upload?.previewUrl && fileRef && fileRef.status === "clean" && PREVIEWABLE.includes(mime)
+    !entityId &&
+      !upload?.previewUrl &&
+      fileRef &&
+      fileRef.status === "clean" &&
+      PREVIEWABLE.includes(mime)
       ? fileRef.id
       : null,
   );

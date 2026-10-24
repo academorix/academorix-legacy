@@ -182,7 +182,12 @@ export function shownPrice(
   if (!policy || policy.rateBps <= 0) return { price, vat: null };
   return {
     price: {
-      amountMinor: displayPriceMinor(price.amountMinor, policy.rateBps, policy.entry, policy.display),
+      amountMinor: displayPriceMinor(
+        price.amountMinor,
+        policy.rateBps,
+        policy.entry,
+        policy.display,
+      ),
       currency: price.currency,
     },
     vat: policy.display === "inclusive" ? "incl" : "excl",

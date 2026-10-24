@@ -36,7 +36,10 @@ test("literal and template references keep their keys; the rest of mobile / ops 
 
 test("prose that mentions mobile is no key; a bare-prefix template keeps everything", () => {
   const prose = pruneCatalog(catalog, reachableForeign(["/** Tried to sign in on mobile. */"]));
-  assert.equal(Object.keys(prose).some((k) => k.startsWith("mobile.")), false);
+  assert.equal(
+    Object.keys(prose).some((k) => k.startsWith("mobile.")),
+    false,
+  );
   const all = pruneCatalog(catalog, reachableForeign(["t(`mobile.${key}`)"]));
   assert.equal(Object.keys(all).filter((k) => k.startsWith("mobile.")).length, 7);
 });

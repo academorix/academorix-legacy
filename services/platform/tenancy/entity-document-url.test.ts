@@ -61,7 +61,10 @@ describe("entity document download across an account's academies", () => {
     );
     const key = `${fromPublicId("tenant", A.tenantId)}/${fromPublicId("file", up.file.id)}`;
     await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
-    await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: A.owner });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: A.owner },
+    );
     await onFileUploaded({
       version: 1,
       dedupeKey: up.file.id,
@@ -102,9 +105,7 @@ describe("entity document download across an account's academies", () => {
     expect(await code(tenancy.entityDocumentUrl(req, { authData: coach }))).toBe(
       "permission_denied",
     );
-    expect(await code(tenancy.entityDocumentUrl(req, { authData: Other.owner }))).toBe(
-      "not_found",
-    );
+    expect(await code(tenancy.entityDocumentUrl(req, { authData: Other.owner }))).toBe("not_found");
     // Only a file the entity lists.
     expect(
       await code(

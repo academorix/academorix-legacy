@@ -31,7 +31,11 @@ export function SupportScreen() {
           "—"
         ),
     },
-    { id: "scope", header: t("ops.support.col.scope"), cell: (g) => t(`ops.support.scope.${g.scope}`) },
+    {
+      id: "scope",
+      header: t("ops.support.col.scope"),
+      cell: (g) => t(`ops.support.scope.${g.scope}`),
+    },
     { id: "member", header: t("ops.support.col.member"), cell: (g) => g.impersonatedName },
     { id: "grantor", header: t("ops.support.col.grantor"), cell: (g) => g.grantorName },
     {

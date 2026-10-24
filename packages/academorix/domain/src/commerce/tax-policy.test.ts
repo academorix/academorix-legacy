@@ -50,7 +50,10 @@ describe("tax policy", () => {
       price: aed(10_000),
       vat: "excl",
     });
-    expect(shownPrice(aed(10_000), { ...p, rateBps: 0 })).toEqual({ price: aed(10_000), vat: null });
+    expect(shownPrice(aed(10_000), { ...p, rateBps: 0 })).toEqual({
+      price: aed(10_000),
+      vat: null,
+    });
     expect(shownPrice(aed(10_000), null)).toEqual({ price: aed(10_000), vat: null });
   });
 

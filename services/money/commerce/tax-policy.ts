@@ -38,7 +38,9 @@ export const salesPolicyAt = (actor: Actor, scopeId: string): Promise<SalesPolic
 export async function salesPolicyAtTenant(actor: Actor): Promise<SalesPolicy> {
   const authData =
     actor.auth ?? authAs({ tenantID: actor.tenantID, name: actor.system ?? "System" });
-  return salesPolicyFrom((await settings.effectiveInternal({ scope: "tenant" }, { authData })).entries);
+  return salesPolicyFrom(
+    (await settings.effectiveInternal({ scope: "tenant" }, { authData })).entries,
+  );
 }
 
 export const pdfTextAt = (actor: Actor, scopeId: string, lang: "en" | "ar"): Promise<PdfText> =>

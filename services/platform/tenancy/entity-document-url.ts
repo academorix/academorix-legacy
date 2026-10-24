@@ -33,7 +33,11 @@ export const entityDocumentUrl = api(
         if (!e || !(e.documents ?? []).some((d) => d.id === req.fileId))
           throw APIError.notFound("document not found");
         const t = await tenantById(em, a.tenantID);
-        const rows = await em.find(TenantRow, { accountId: t.accountId as never }, { fields: ["id"] });
+        const rows = await em.find(
+          TenantRow,
+          { accountId: t.accountId as never },
+          { fields: ["id"] },
+        );
         // The caller's own academy first: it uploaded most of them.
         return [a.tenantID, ...rows.map((r) => r.id as string).filter((id) => id !== a.tenantID)];
       });

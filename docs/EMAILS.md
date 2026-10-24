@@ -29,6 +29,19 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
     then "Powered by" + the Academorix wordmark.
   - **Academorix mail** (`academy: null` — account, security, plan): the Academorix wordmark in the
     band; footer = why it was sent + the legal line (privacy link).
+- **Academy branding (#65)**: every academy email takes its frame from tenancy's one branding
+  read (`tenancy.brandingFor` → `emailFrameOf` / `emailAcademy`, never a request field): the logo
+  pair (the band is always dark, so the logo for dark backgrounds goes on it untiled, else the
+  light logo on a white tile), the academy palette on the band, keyline, **button and links**
+  (`components/brand.ts`, contrast-checked by `@academorix/theming/email`; the Outlook dark-mode
+  sheet is generated in the same colours), the academy name in the account mails' subject and
+  title ("Sign in to Kouta's"), and a footer with the academy's address, phone, contact email,
+  website and social links (settings `branding.email.address` / `.phone` / `.contactEmail` /
+  `.website` / `.socials`, Settings → Branding) above a small "Powered by Academorix".
+  Preview + "Send me a test" for sign-in link, invites, reset, verify, invoice, receipt and
+  session change: Settings → Notifications → Email branding
+  (`GET /notifications/admin/email-branding/preview`, `POST …/email-branding/test-send`, to the
+  caller only).
 - **One set of body parts** (`components/parts.tsx`): `Title`, `Paragraph`, `Facts`, `Cta` (the one
   button: volt, graphite keyline; danger tone only for a failed payment), `LinkFallback` (the link
   spelled out for clients that strip buttons), `Note`, `InlineLink`, `Small`.

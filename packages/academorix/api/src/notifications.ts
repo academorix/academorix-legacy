@@ -133,6 +133,30 @@ export interface ChannelTestResult {
   note: string | null;
 }
 
+/**
+ * #65: the emails Settings → Notifications → Email branding previews (sample content only, in the
+ * caller's academy frame — the server reads the branding, never the client).
+ */
+export const EMAIL_BRANDING_TEMPLATES = [
+  "magic-link",
+  "staff-invite",
+  "family-invite",
+  "reset-password",
+  "verify-email",
+  "payment-due",
+  "payment-receipt",
+  "session-change",
+] as const;
+export type EmailBrandingTemplate = (typeof EMAIL_BRANDING_TEMPLATES)[number];
+
+export interface EmailBrandingPreview {
+  template: string;
+  locale: string;
+  subject: string;
+  /** The full email document — render it in a sandboxed frame only. */
+  html: string;
+}
+
 /** Channels an academy may reword (in-app keeps the producer's text). */
 export type CopyChannel = "push" | "sms" | "whatsapp" | "email";
 
@@ -299,6 +323,15 @@ export interface NotificationsApi {
   /** A test message on one channel to the caller only (`notifications.settings.edit`). */
   testNotificationChannel(
     input: Idempotent & { channel: NotificationChannel },
+  ): Promise<ChannelTestResult>;
+  /** #65: one sample email in the academy's own frame (`console.access`). */
+  emailBrandingPreview(input: {
+    template: EmailBrandingTemplate;
+    locale?: string;
+  }): Promise<EmailBrandingPreview>;
+  /** #65: that sample email to the caller's own address (`notifications.settings.edit`). */
+  sendEmailBrandingTest(
+    input: Idempotent & { template: EmailBrandingTemplate; locale?: string },
   ): Promise<ChannelTestResult>;
   /** The academy's wording for one catalogue notification in one language (`console.access`). */
   notificationTemplateCopy(input: { key: string; locale: string }): Promise<TemplateCopy>;

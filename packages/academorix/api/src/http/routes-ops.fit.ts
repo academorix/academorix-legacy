@@ -86,6 +86,12 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"notifications", "testNotificationChannel">, Out<"testNotificationChannel">>>(
       true,
     ),
+  emailBrandingPreview:
+    fits<Serves<Wire<"notifications", "emailBrandingPreview">, Out<"emailBrandingPreview">>>(true),
+  sendEmailBrandingTest:
+    fits<Serves<Wire<"notifications", "sendEmailBrandingTest">, Out<"sendEmailBrandingTest">>>(
+      true,
+    ),
   notificationTemplateCopy:
     fits<Serves<Wire<"notifications", "templateCopy">, Out<"notificationTemplateCopy">>>(true),
   saveNotificationTemplateCopy:

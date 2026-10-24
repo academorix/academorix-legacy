@@ -19,6 +19,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
+import { EmailBrandingCard } from "./email-branding-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -342,6 +343,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
       </SettingsCard>
 
       <ChannelsCard readOnly={readOnly} settings={settings} />
+
+      <EmailBrandingCard readOnly={readOnly} />
 
       {readOnly ? null : (
         <ContextualSaveBar

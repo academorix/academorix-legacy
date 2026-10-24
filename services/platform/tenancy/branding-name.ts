@@ -54,3 +54,52 @@ export function shortNameOf(raw: string | null | undefined): string {
     .slice(0, 20)
     .trim();
 }
+
+/*
+ * #65: the email footer's public contact details (`branding.email.address` / `.phone` /
+ * `.contactEmail` / `.website` / `.socials`). Same rule for the settings validator and for
+ * `brandingFor`, which applies it again on read.
+ */
+
+/** One line of plain text: CR/LF and `<>` removed, spaces collapsed, at most `max` characters. */
+export function plainLine(raw: string | null | undefined, max: number): string | null {
+  const v = (raw ?? "")
+    .replace(/[\r\n<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max)
+    .trim();
+  return v || null;
+}
+
+const PHONE = /^\+?[0-9][0-9 ()-]{4,23}$/;
+
+/** A phone number as typed (digits, spaces, `+ ( ) -`), or null. */
+export function sanitisePhone(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim();
+  return PHONE.test(v) ? v : null;
+}
+
+/** An https link (no credentials, at most 300 characters), normalised; null otherwise. */
+export function sanitiseHttpsUrl(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim();
+  if (!v || v.length > 300) return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes("."))
+      return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+export const MAX_SOCIAL_LINKS = 6;
+
+/** Social links typed as one line (spaces or commas between them); null when any is unusable. */
+export function socialLinksOf(raw: string | null | undefined): string[] | null {
+  const parts = (raw ?? "").split(/[\s,]+/).filter(Boolean);
+  if (parts.length > MAX_SOCIAL_LINKS) return null;
+  const links = parts.map(sanitiseHttpsUrl);
+  return links.every((l): l is string => l !== null) ? links : null;
+}

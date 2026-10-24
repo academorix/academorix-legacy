@@ -25621,6 +25621,13 @@ export namespace notifications {
         recipientName: string
     }
 
+    export interface EmailBrandingPreviewWire {
+        template: string
+        locale: string
+        subject: string
+        html: string
+    }
+
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
@@ -25849,6 +25856,7 @@ export namespace notifications {
             this.announcements = this.announcements.bind(this)
             this.backgroundJobs = this.backgroundJobs.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
+            this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
@@ -25864,6 +25872,7 @@ export namespace notifications {
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.sendEmailBrandingTest = this.sendEmailBrandingTest.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -26001,6 +26010,24 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/short-links`, JSON.stringify(body), {headers})
             return await resp.json() as ShortLinkWire
+        }
+
+        /**
+         * `GET /notifications/admin/email-branding/preview` — one sample email in the academy's frame.
+         */
+        public async emailBrandingPreview(params: {
+    template: string
+    locale?: string
+}): Promise<EmailBrandingPreviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale:   params.locale,
+                template: params.template,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/email-branding/preview`, undefined, {query})
+            return await resp.json() as EmailBrandingPreviewWire
         }
 
         /**
@@ -26271,6 +26298,30 @@ export namespace notifications {
     deliveries: number
     sendAt: string
 }
+        }
+
+        /**
+         * `POST /notifications/admin/email-branding/test-send` — that sample email, to yourself.
+         */
+        public async sendEmailBrandingTest(params: {
+    idempotencyKey: string
+    template: string
+    locale?: string
+}): Promise<TestSendResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:   params.locale,
+                template: params.template,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/email-branding/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as TestSendResultWire
         }
 
         /**

@@ -28,6 +28,8 @@ never stored here.
 | `unregisterPushDevice`                                      | DELETE      | `/notifications/push-devices/:token`                                          | self; revokes own device on sign-out, idempotent                    |
 | `adminNotificationSettings` / `updateNotificationDefaults`  | GET / PATCH | `/notifications/admin/settings`                                               | console.access / notifications.settings.edit                        |
 | `testNotificationChannel` (13.8)                            | POST        | `/notifications/admin/test-send` — one test on one channel, to the caller only | notifications.settings.edit                                         |
+| `emailBrandingPreview` (#65)                                | GET         | `/notifications/admin/email-branding/preview` — a sample email in the academy frame | console.access |
+| `sendEmailBrandingTest` (#65)                               | POST        | `/notifications/admin/email-branding/test-send` — that sample, to the caller only | notifications.settings.edit |
 | `previewAudience` / `sendAnnouncement`                      | POST        | `/notifications/admin/audience/preview`, `/notifications/admin/announcements` | announcements.send                                                  |
 | `adminAudienceOptions`                                      | GET         | `/notifications/admin/audience/options`                                       | announcements.send (scopes from tenancy, teams from the schedule)   |
 | `announcements`                                             | GET         | `/notifications/announcements`                                                | self: sent ones received; senders see all (pinned, newest; 50)      |

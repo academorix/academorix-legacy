@@ -49,9 +49,15 @@
     {
       "version": "0.0.1",
       "date": "2026-10-24",
+      "totalGzip": 3993600,
+      "note": "Total (lazy chunks) 3700 -> 3900 KiB: main after PR #744 (finish run: page system, settings IA, pay/go-live, ops, tours) measured 3701.9 KiB and failed the frontends deploy; initial 1338.4 of 1346 KiB, largest 445.2 of 512 KiB. Headroom covers the board-clear PR. Growth tripwire only (route chunks load on demand). Follow-up ACA-383: split the largest new lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-24",
       "initialGzip": 1373184,
       "totalGzip": 3686400,
-      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with fix/finish-2026-10-24 (PR #744) merged in, initial 1281.9 / total 3406.1 KiB."
+      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
     }
   ]
 }

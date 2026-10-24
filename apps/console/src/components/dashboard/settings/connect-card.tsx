@@ -5,7 +5,7 @@ import {
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { ACADEMY_PLANS, formatMoney, money } from "@academorix/domain";
+import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
 import { useLocation } from "react-router";
@@ -14,6 +14,7 @@ import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { downloadCsv, toCsv } from "../crud/csv";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsRow, SettingsRows } from "./kit";
@@ -208,7 +209,55 @@ export function MerchantWalletRows() {
           value={<span className="tabular-nums">{m(b.balanceMinor, b.currency)}</span>}
         />
       ))}
+      <ExportRow
+        label={t("console.settings.connect.exportReconciliation")}
+        onPress={() => {
+          // Spec 058 E.41: the ledger's view of the Stripe balance and the last reconciliation.
+          type B = (typeof balances)[number];
+          const amt = (k: keyof B) => (b: B) => formatMinorPlain(b[k] as number, b.currency);
+          downloadCsv(
+            "stripe-reconciliation",
+            toCsv<B>(
+              [
+                { id: "currency", header: "Currency", value: (b) => b.currency },
+                { id: "collected", header: "Collected", value: amt("collectedMinor") },
+                { id: "fees", header: "Academorix fee", value: amt("feesMinor") },
+                { id: "stripeFees", header: "Stripe fees", value: amt("stripeFeesMinor") },
+                { id: "refunded", header: "Refunded", value: amt("refundedMinor") },
+                { id: "paidOut", header: "Paid out", value: amt("paidOutMinor") },
+                { id: "balance", header: "Balance (ledger)", value: amt("balanceMinor") },
+                {
+                  id: "reconciled",
+                  header: "Last reconciled",
+                  value: (b) => b.lastReconciledAt ?? "",
+                },
+                {
+                  id: "drift",
+                  header: "Drift (Stripe − ledger)",
+                  value: (b) => (b.driftMinor === null ? "" : formatMinorPlain(b.driftMinor, b.currency)),
+                },
+              ],
+              balances,
+            ),
+          );
+        }}
+      />
     </SettingsRows>
+  );
+}
+
+/** A trailing "Download CSV" row under a settings list (the file is built on the device). */
+function ExportRow({ label, onPress }: { label: string; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <SettingsRow
+      label={label}
+      trailing={
+        <Button size="sm" variant="secondary" onPress={onPress}>
+          {t("console.settings.connect.downloadCsv")}
+        </Button>
+      }
+    />
   );
 }
 
@@ -270,6 +319,29 @@ export function PayoutRows() {
           }
         />
       ))}
+      <ExportRow
+        label={t("console.settings.connect.exportPayouts")}
+        onPress={() =>
+          downloadCsv(
+            "stripe-payouts",
+            toCsv<(typeof list)[number]>(
+              [
+                { id: "id", header: "Payout", value: (p) => p.id },
+                { id: "status", header: "Status", value: (p) => p.status },
+                {
+                  id: "amount",
+                  header: "Amount",
+                  value: (p) => formatMinorPlain(p.amount.amountMinor, p.amount.currency),
+                },
+                { id: "currency", header: "Currency", value: (p) => p.amount.currency },
+                { id: "created", header: "Created", value: (p) => p.createdAt },
+                { id: "arrives", header: "Arrives", value: (p) => p.arrivalDate },
+              ],
+              list,
+            ),
+          )
+        }
+      />
     </SettingsRows>
   );
 }

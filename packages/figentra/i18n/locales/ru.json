@@ -17514,5 +17514,13 @@
   "mobile.arrival.roster.availability.add": "Добавить время",
   "mobile.arrival.roster.availability.addA11y": "Добавить ещё время в {day}",
   "mobile.arrival.roster.availability.remove": "Удалить",
-  "mobile.arrival.roster.availability.removeA11y": "Удалить {day} с {from} до {to}"
+  "mobile.arrival.roster.availability.removeA11y": "Удалить {day} с {from} до {to}",
+  "mobile.matchDay.title": "{event} сегодня",
+  "mobile.matchDay.kickOff": "Начало",
+  "mobile.matchDay.venue": "Место",
+  "mobile.matchDay.notes": "Заметки",
+  "mobile.matchDay.home": "Дома",
+  "mobile.matchDay.away": "В гостях",
+  "mobile.matchDay.vs": "{team} — {opponent}",
+  "mobile.matchDay.cheer": "Удачи сегодня, получайте удовольствие!"
 }

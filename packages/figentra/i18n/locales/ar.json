@@ -17514,5 +17514,13 @@
   "mobile.arrival.roster.availability.add": "إضافة وقت",
   "mobile.arrival.roster.availability.addA11y": "إضافة وقت آخر يوم {day}",
   "mobile.arrival.roster.availability.remove": "إزالة",
-  "mobile.arrival.roster.availability.removeA11y": "إزالة {day} من {from} إلى {to}"
+  "mobile.arrival.roster.availability.removeA11y": "إزالة {day} من {from} إلى {to}",
+  "mobile.matchDay.title": "{event} اليوم",
+  "mobile.matchDay.kickOff": "يبدأ",
+  "mobile.matchDay.venue": "المكان",
+  "mobile.matchDay.notes": "ملاحظات",
+  "mobile.matchDay.home": "على أرضنا",
+  "mobile.matchDay.away": "خارج أرضنا",
+  "mobile.matchDay.vs": "{team} ضد {opponent}",
+  "mobile.matchDay.cheer": "بالتوفيق اليوم، واستمتع!"
 }

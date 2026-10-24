@@ -17514,5 +17514,13 @@
   "mobile.arrival.roster.availability.add": "Add a time",
   "mobile.arrival.roster.availability.addA11y": "Add another time on {day}",
   "mobile.arrival.roster.availability.remove": "Remove",
-  "mobile.arrival.roster.availability.removeA11y": "Remove {day} {from} to {to}"
+  "mobile.arrival.roster.availability.removeA11y": "Remove {day} {from} to {to}",
+  "mobile.matchDay.title": "{event} day",
+  "mobile.matchDay.kickOff": "Starts",
+  "mobile.matchDay.venue": "Venue",
+  "mobile.matchDay.notes": "Notes",
+  "mobile.matchDay.home": "Home",
+  "mobile.matchDay.away": "Away",
+  "mobile.matchDay.vs": "{team} vs {opponent}",
+  "mobile.matchDay.cheer": "Good luck today, and enjoy it!"
 }

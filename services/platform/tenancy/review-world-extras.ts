@@ -138,7 +138,8 @@ export async function seedReviewExtras(ctx: DemoSeedContext): Promise<ReviewExtr
                   : { athleteId: r.athleteId, status: "present", note: null },
             ),
           },
-          coach.as,
+          // Back-dated history: past `attendance.closeAfterHours` only a manager may write a register.
+          owner,
         );
         registers++;
       }

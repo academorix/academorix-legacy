@@ -30,6 +30,7 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
 import { voidInvoice } from "./refunds";
@@ -622,22 +623,6 @@ export const invoicePdfAttachment = api(
       return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
     }),
 );
-
-/** Pure: the academy letterhead from a brandingFor answer; only an entitled academy gets one. */
-export function letterheadOf(
-  b: {
-    source: string;
-    academy: { name: string };
-    palette: { band: string; bandForeground: string; keyline: string } | null;
-  } | null,
-): InvoicePdfData["academy"] {
-  if (!b || b.source !== "academy") return null;
-  const p = b.palette;
-  return {
-    name: b.academy.name,
-    palette: p ? { band: p.band, bandForeground: p.bandForeground, keyline: p.keyline } : null,
-  };
-}
 
 /** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
 async function invoiceFile(

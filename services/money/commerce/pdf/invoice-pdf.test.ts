@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { zatcaQrPath } from "./invoice-document";
+import { letterheadOf, zatcaQrPath } from "./invoice-document";
 import { renderInvoicePdf, type InvoicePdfData } from "./invoice-pdf";
 
 const data: InvoicePdfData = {
@@ -58,6 +58,19 @@ describe("zatcaQrPath", () => {
     expect(qr.size).toBeGreaterThanOrEqual(29);
     expect(qr.d).toMatch(/^(M\d+ \d+h1v1h-1z)+$/);
     expect(qr.d).not.toContain("M0 0");
+  });
+});
+
+describe("letterheadOf (plan gate, V.21)", () => {
+  const b = (source: "academy" | "fallback") => ({
+    source,
+    academy: { name: "Harbour Lions" },
+    palette: null,
+  });
+  it("only an entitled academy gets a letterhead", () => {
+    expect(letterheadOf(b("fallback"))).toBeNull();
+    expect(letterheadOf(null)).toBeNull();
+    expect(letterheadOf(b("academy"))).toEqual({ name: "Harbour Lions", palette: null });
   });
 });
 

@@ -206,7 +206,7 @@ plugins but `lib.rs` registers none of them; version `0.1.0`; no CI build, no si
 
 | # | Task | P | Owner |
 |---|---|---|---|
-| 6.1 | Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2) | P1 | You |
+| 6.1 | ~~Production region: decide Encore Cloud vs AWS me-central-1 (data residency N2)~~ **Decided 2026-10-24: own AWS account, me-central-1 (UAE)**; OCR (Textract) and AI (Bedrock) stay in eu-west-1. Open: Encore offering me-central-1 (`docs/runbooks/aws-migration.md` 3.3, ACA-508) | P1 | You |
 | 6.2 | GitHub environments `production`/`mobile-production` with reviewers; Turbo remote cache | P2 | You |
 | 6.8 | Local Docker down since reboot (needed for `encore run`/tests) | P1 | You |
 | 6.9 | `LHCI_GITHUB_APP_TOKEN` is missing in Infisical `/ci` (Lighthouse works without it) (was TASKLIST 1.10) | P3 | You |

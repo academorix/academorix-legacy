@@ -21968,6 +21968,10 @@ export namespace finance {
         nextOn: string | null
         generated: number
         active: boolean
+        /**
+         * The contract / lease (`finance_document` files).
+         */
+        documentFileIds: string[]
     }
 
     export interface SaveBudgetRequest {
@@ -22040,6 +22044,11 @@ export namespace finance {
         startsOn: string
         endsOn: string | null
         active?: boolean
+        /**
+         * The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+         */
+        documentFileIds?: string[]
+
         idempotencyKey: string
     }
 
@@ -22275,6 +22284,11 @@ export namespace finance {
          * Approved-but-unpaid total (the payable balance on the ledger).
          */
         owed: MoneyWire
+
+        /**
+         * Papers (`finance_document` files); open with `GET /files/:fileId/download`.
+         */
+        documentFileIds: string[]
     }
 
     export class ServiceClient {
@@ -22860,17 +22874,18 @@ export namespace finance {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                active:        params.active,
-                branchScopeId: params.branchScopeId,
-                cadence:       params.cadence,
-                categoryId:    params.categoryId,
-                description:   params.description,
-                endsOn:        params.endsOn,
-                id:            params.id,
-                payee:         params.payee,
-                startsOn:      params.startsOn,
-                totalMinor:    params.totalMinor,
-                vatRateBps:    params.vatRateBps,
+                active:          params.active,
+                branchScopeId:   params.branchScopeId,
+                cadence:         params.cadence,
+                categoryId:      params.categoryId,
+                description:     params.description,
+                documentFileIds: params.documentFileIds,
+                endsOn:          params.endsOn,
+                id:              params.id,
+                payee:           params.payee,
+                startsOn:        params.startsOn,
+                totalMinor:      params.totalMinor,
+                vatRateBps:      params.vatRateBps,
             }
 
             // Now make the actual call to the API
@@ -22987,6 +23002,10 @@ export namespace finance {
     taxNumber: string | null
     defaultCategoryId?: string | null
     archived?: boolean
+    /**
+     * The vendor's papers; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+     */
+    documentFileIds?: string[]
 }): Promise<VendorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -22997,6 +23016,7 @@ export namespace finance {
             const body: Record<string, any> = {
                 archived:          params.archived,
                 defaultCategoryId: params.defaultCategoryId,
+                documentFileIds:   params.documentFileIds,
                 id:                params.id,
                 name:              params.name,
                 taxNumber:         params.taxNumber,

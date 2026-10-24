@@ -12,6 +12,7 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 const ts = () => p.datetime().columnType("timestamptz");
 const tsNull = () => p.datetime().columnType("timestamptz").nullable();
 const minor = () => p.bigint("number");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
 
 export const CategoryRow = defineEntity({
   name: "CategoryRow",
@@ -38,6 +39,8 @@ export const VendorRow = defineEntity({
     taxNumber: p.text().nullable(),
     defaultCategoryId: publicIdRef("expenseCategory").nullable(),
     archived: p.boolean(),
+    /** `finance_document` file ids (contract, trade licence), owned by the vendor. */
+    documentFileIds: textArray(),
   },
 });
 
@@ -99,6 +102,8 @@ export const RecurringRow = defineEntity({
     active: p.boolean(),
     createdBy: publicIdRef("user"),
     updatedAt: ts(),
+    /** `finance_document` file ids (the contract / lease), owned by the template. */
+    documentFileIds: textArray(),
   },
 });
 

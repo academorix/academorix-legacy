@@ -35,6 +35,7 @@ const allowed = {
     "src/components/dashboard/development/performance-view.tsx",
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/onboarding/personal-journey.tsx",
+    "src/components/dashboard/my-notifications-view.tsx",
     // Branch rows that expand into a teams sub-table (#59); neither shared table expands rows.
     "src/components/dashboard/structure-view.tsx",
   ],

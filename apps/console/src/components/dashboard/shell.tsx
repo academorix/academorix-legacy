@@ -10,6 +10,7 @@ import {
   CircleQuestion,
   Keyboard,
   LayoutSideContentLeft,
+  Lock,
   Magnifier,
   Person,
   Shield,
@@ -477,6 +478,8 @@ function UserMenu({ phone }: { phone: boolean }) {
   const run = (key: string) => {
     if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
     if (key === "profile") void navigate("/me");
+    if (key === "security") void navigate("/me/security");
+    if (key === "notifications") void navigate("/me/notifications");
     if (key === "operator") void navigate("/operator");
     if (key === "privacy") openPrivacyChoices();
     if (key === "install") void promptInstall();
@@ -493,9 +496,19 @@ function UserMenu({ phone }: { phone: boolean }) {
       icon: <Person aria-hidden className="size-4" />,
     },
     {
+      id: "security",
+      label: t("auth.security.title"),
+      icon: <Lock aria-hidden className="size-4" />,
+    },
+    {
       id: "preferences",
       label: t("console.prefs.title"),
       icon: <Sliders aria-hidden className="size-4" />,
+    },
+    {
+      id: "notifications",
+      label: t("console.me.notifications.title"),
+      icon: <Bell aria-hidden className="size-4" />,
     },
     {
       id: "privacy",

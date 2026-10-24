@@ -27974,6 +27974,24 @@ export namespace support {
             until: string | null
         } | null
         openTickets: number | null
+        /**
+         * The latest App Store review academy run (POST /ops/seed-demo, mode review); null = none.
+         */
+        reviewSeed: {
+            runId: string
+            status: string
+            requestedAt: string
+            finishedAt: string | null
+            currentStep: string | null
+            stepsDone: number
+            stepsTotal: number | null
+            error: string | null
+            steps: {
+                name: string
+                ok: boolean
+                detail: string
+            }[]
+        } | null
     }
 
     /**
@@ -29738,6 +29756,11 @@ export namespace tenancy {
          * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
          */
         heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
     }
 
     export interface DemoWorldResult {

@@ -624,7 +624,7 @@ export const operatorHealth = api(
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [deliveries, state, tickets] = await Promise.all([
+      const [deliveries, state, tickets, review] = await Promise.all([
         notifications.opsDeliveryHealth().catch(() => null),
         config.opsConfigState().catch(() => null),
         withPrivileged((em) =>
@@ -632,6 +632,7 @@ export const operatorHealth = api(
             `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
           ),
         ).catch(() => null),
+        tenancy.latestReviewRun().catch(() => null),
       ]);
       return {
         environment: meta.environment.name,
@@ -641,6 +642,7 @@ export const operatorHealth = api(
         deliveries,
         platform: state?.status ?? null,
         openTickets: tickets?.[0]?.n ?? null,
+        reviewSeed: review?.run ?? null,
       };
     }),
 );

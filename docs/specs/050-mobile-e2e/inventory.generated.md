@@ -36,7 +36,7 @@
 | `/consent` | — | — | — |
 | `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
 | `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | CreateShareLink |
-| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileUpload, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
+| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileDownloadUrl, FileUpload, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |
@@ -106,13 +106,13 @@
 | `/safety/incidents` | Incidents | incidents | — |
 | `/safety/medical-edit` | MedicalCard | medicalRecords | UpdateMedicalCard |
 | `/safety/medical/[athleteId]` | MedicalCard | medicalRecords | — |
-| `/safety/pickup-person` | PickupOverview | pickup | SavePickupPerson |
+| `/safety/pickup-person` | FileDownloadUrl, FileUpload, PickupOverview | pickup | SavePickupPerson |
 | `/safety/pickup/[athleteId]` | IssuePickupCode, PickupOverview | pickup | CancelPickupCode, RevokePickupPerson |
 | `/safety/report-incident` | Athlete, SessionSafety | incidents | ReportIncident |
 | `/safety/roll-call/[id]` | EmergencyBroadcast | emergency | — |
 | `/safety/session/[eventId]` | AdvanceSession, SessionSafety | pickup | — |
 | `/safety/tracker/[athleteId]` | SessionTracker | pickup | — |
-| `/safety/verify/[eventId]` | SessionSafety | pickup | VerifyPickup |
+| `/safety/verify/[eventId]` | PickupPersonPhoto, SessionSafety | pickup | VerifyPickup |
 | `/safety` | FamilySafety | pickup | — |
 | `/security/add-passkey` | MySecurity | — | — |
 | `/security/identity-checks` | MyVerificationChecks | — | AppealVerificationCase, StartVerificationCheck |

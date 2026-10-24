@@ -229,7 +229,9 @@ export async function seedDemoTenancy(
       tenantId = t.tenantId;
       scopeIds.set(root.id, t.rootScopeId);
     }
-    const resume = !created && !opts.review && existing?.flags?.[DEMO_SEEDED_FLAG] !== true;
+    // A half-built academy (the run was interrupted) resumes in place — the review academy too:
+    // on a 512 MiB instance a rebuild from zero would die at the same burst every time.
+    const resume = !created && existing?.flags?.[DEMO_SEEDED_FLAG] !== true;
     if (created || resume) {
       // The demo world's paths are kept as-is, so seeded grants and the apps' paths agree. A
       // resumed academy gets only the nodes the interrupted run never reached.

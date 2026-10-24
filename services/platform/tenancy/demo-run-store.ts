@@ -210,6 +210,23 @@ export function beginStep(
 }
 
 /**
+ * Release step `index` (`name`) that failed because its instance went away, so the one retry
+ * delivery's `beginStep` admits it again; false when the run moved on or is no longer running.
+ */
+export function releaseStep(runId: string, index: number, name: string): Promise<boolean> {
+  return run(async (em) => {
+    const rows = await em.execute<{ run_id: string }[]>(
+      `UPDATE ${DEMO_RUN_TABLE} SET current_step = NULL, heartbeat_at = now()
+       WHERE run_id = ?::uuid AND status = 'running'
+         AND jsonb_array_length(steps_done) = ? AND current_step = ?
+       RETURNING run_id::text`,
+      [runId, index, name],
+    );
+    return rows.length > 0;
+  });
+}
+
+/**
  * Record step `name` done with the state it leaves; false when the run is no longer running
  * (stale-marked meanwhile) — the chain then stops.
  */

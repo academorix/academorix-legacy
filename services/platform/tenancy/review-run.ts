@@ -115,6 +115,9 @@ const PURGERS: readonly ReviewPurger[] = [
   { name: "wearables", purge: (r) => wearables.purgeReviewTenant(r) },
 ];
 
+/** An error that means the instance (or a service on it) went away — worth one retry. */
+export const TRANSIENT = /ECONNREFUSED|connection refused|unavailable|socket hang up|ECONNRESET/i;
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
 /** Refuses (as not_found) where the review academy may not live — an unknown environment. */
@@ -184,8 +187,8 @@ const NO_COVERAGE: DemoCoverageSummary = {
  * The review run's steps, in order — one Pub/Sub delivery each (tenancy/demo-ops.ts), every one
  * idempotent so a rerun resumes at the step that was interrupted:
  *   review.purge       delete the previous copy (nothing when there is none);
- *   review.tenancy     the academy, people (passwordless), grants and roster — deleting first a
- *                      half-built copy an interrupted tenancy step left;
+ *   review.tenancy     the academy, people (passwordless), grants and roster — resuming in place
+ *                      a half-built copy an interrupted tenancy step left;
  *   review.history     sessions, registers, invoices, forms, pickup (already-there checks);
  *   review.finish      the audit entry (dedupe key) and, outside production, the coverage count;
  *   review.password.N  the sign-in accounts' passwords, one per step, LAST and alone: hashing is
@@ -250,13 +253,17 @@ export async function runReviewStep(
         : "no previous review academy",
     });
   } else if (name === "review.tenancy") {
-    // A tenancy step that was interrupted left a half-built academy: start it again from clean.
+    // A tenancy step that was interrupted left a half-built academy: it resumes in place (what
+    // exists is skipped), so every retry gets further instead of dying at the same burst.
     const half = await findReviewTenant();
-    if (half) await deleteReviewAcademy(half.id);
     const world = buildReviewWorld(now);
     const seeded = await seedDemoTenancy(PASSWORDLESS, { world, review: true });
     const tenant = seeded.tenants.find((t) => t.slug === REVIEW_TENANT.slug);
     if (!tenant) throw APIError.internal("the review academy was not created");
+    // The world build records per-item failures and goes on; an instance that went away mid-build
+    // must fail the step instead (retried once by the worker, demo-ops.ts), not pass half a world.
+    const lost = seeded.world?.skipped.find((s) => TRANSIENT.test(s));
+    if (lost) throw new Error(`world build interrupted (${seeded.world?.failed} failed): ${lost}`);
     state.tenants = [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }];
     state.users = seeded.users;
     steps.push({
@@ -270,7 +277,7 @@ export async function runReviewStep(
         (seeded.world?.skipped.length
           ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
           : "") +
-        (half ? "; replaced a half-built copy" : ""),
+        (half ? "; resumed a half-built copy" : ""),
     });
   } else if (name === "review.history") {
     const t = await builtAcademy(state);

@@ -101,6 +101,8 @@ export async function onGuardianLinks(msg: GuardianLinkedV1): Promise<void> {
 
 export const _guardianLinks = new Subscription(guardianLinked, "notifications-guardian-links", {
   handler: onGuardianLinks,
+  // One shared 512 MiB instance in production: a seed or import burst must queue, not pile up.
+  maxConcurrency: 2,
 });
 
 /** The payer's own `payments.receipts.email` for this academy; on (the default) when unreadable. */
@@ -189,6 +191,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
 
 export const _invoices = new Subscription(invoiceChanged, "notifications-invoices", {
   handler: onInvoices,
+  // One shared 512 MiB instance in production: a seed or import burst must queue, not pile up.
+  maxConcurrency: 2,
 });
 
 /** Handler of `notifications-refunds` (exported for tests: `encore test` doesn't deliver Pub/Sub). */

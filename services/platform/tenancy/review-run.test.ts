@@ -8,6 +8,7 @@ import { tenancy } from "~encore/clients";
 
 import { purgeReviewTenantRows } from "../../lib/seed/purge-all";
 import { REVIEW_TENANT } from "../../lib/seed/review-world";
+import { DEMO_SEEDED_FLAG } from "./dev-seed";
 import { ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import type { DemoRunState } from "./demo-run-types";
@@ -216,26 +217,32 @@ describe.skipIf(!process.env.REVIEW_SEED)("review academy run", () => {
     ]);
 
     // Interrupted mid-tenancy (the instance died while the academy was half built): the run
-    // resumes AT the tenancy step with the checkpointed state, replaces the half-built copy and
-    // finishes — the step chain (tenancy/demo-ops.ts) does exactly this from the seed-run row.
+    // resumes AT the tenancy step with the checkpointed state, continues the half-built copy in
+    // place (no rebuild from zero) and finishes — the step chain (tenancy/demo-ops.ts) does
+    // exactly this from the seed-run row.
     let state: DemoRunState | null = null;
     state = await runReviewStep("review.purge", state, WITH_PASSWORD);
     const checkpoint = JSON.parse(JSON.stringify(state)) as DemoRunState;
     await runReviewStep("review.tenancy", structuredClone(checkpoint), WITH_PASSWORD);
     const half = (await tenancy.reviewTenant()).tenantId;
     expect(half).not.toBeNull();
+    // Half built = the world build never reached its end (it marks the academy seeded last).
+    await withGlobal(await getOrm(), async (em) => {
+      const row = await em.findOneOrFail(TenantRow, { id: half! });
+      row.flags = { ...row.flags, [DEMO_SEEDED_FLAG]: false };
+      await em.flush();
+    });
     let resumedState: DemoRunState = checkpoint;
     for (const name of names.slice(names.indexOf("review.tenancy")))
       resumedState = await runReviewStep(name, resumedState, WITH_PASSWORD);
     const done = reviewRunResult(resumedState);
     expect(done.steps.filter((s) => !s.ok)).toEqual([]);
     expect(done.steps.find((s) => s.name === "review.tenancy")?.detail).toContain(
-      "replaced a half-built copy",
+      "resumed a half-built copy",
     );
     const live = (await tenancy.reviewTenant()).tenantId;
     expect(live).toBe(done.tenants[0]!.tenantId);
-    expect(live).not.toBe(half);
-    expect(await rowsOf(half!)).toEqual({ scopes: 0, configs: 0 });
+    expect(live).toBe(half);
     expect(
       await withGlobal(await getOrm(), (em) => em.count(TenantRow, { slug: REVIEW_TENANT.slug })),
     ).toBe(1);

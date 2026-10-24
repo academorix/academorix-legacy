@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
-import { error, info } from "encore.dev/log";
+import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { idempotent } from "../../lib/idempotency";
@@ -23,6 +23,7 @@ import {
   getRun,
   latestRun,
   queueRun,
+  releaseStep,
   type RunCheckpoint,
 } from "./demo-run-store";
 import type {
@@ -35,7 +36,13 @@ import type {
 } from "./demo-run-types";
 import { demoRunResult, demoStepNames, runDemoStep } from "./demo-run";
 import { demoSeedRequested, type DemoSeedRequestedV1 } from "./events";
-import { findReviewTenant, reviewRunResult, reviewStepNames, runReviewStep } from "./review-run";
+import {
+  findReviewTenant,
+  reviewRunResult,
+  reviewStepNames,
+  runReviewStep,
+  TRANSIENT,
+} from "./review-run";
 import { seedKey } from "./secrets";
 
 /*
@@ -319,8 +326,10 @@ const demoSteps: DemoStepRunner = {
  * Cloud Run push request never runs long enough to be timed out, throttled or scaled in.
  *   - The first step claims the run (queued → running); `beginStep` admits a step once, so a
  *     redelivered step — done, or still in flight — does nothing.
- *   - A step that throws fails the run with the step's name; nothing is retried blindly
- *     (every step is idempotent: run `seed` again to finish).
+ *   - A step that throws fails the run with the step's name — except once per step when the
+ *     error says the instance went away (connection refused / unavailable): the step is released
+ *     and published again (`attempt: 1`), so a restarted instance runs it again (every step is
+ *     idempotent and resumes what exists). Otherwise run the same mode again to finish.
  * Exported with injectable steps and publisher for the tests.
  */
 export async function runChainStep(
@@ -357,7 +366,21 @@ export async function runChainStep(
   try {
     out = await steps.run(msg.mode, name, begun.state);
   } catch (e) {
-    await fail(message(e));
+    const why = message(e);
+    if (
+      TRANSIENT.test(why) &&
+      (msg.attempt ?? 0) < 1 &&
+      (await releaseStep(msg.runId, index, name))
+    ) {
+      warn("demo-world step lost its instance; retrying once", { runId: msg.runId, step: name });
+      try {
+        await publish({ ...msg, step: index, attempt: 1 });
+      } catch (pe) {
+        await fail(`${why}; publishing the retry: ${message(pe)}`);
+      }
+      return;
+    }
+    await fail(why);
     return;
   }
   // The run went stale meanwhile (read as "interrupted"): the chain stops here.
@@ -365,7 +388,7 @@ export async function runChainStep(
   const next = index + 1;
   if (next < names.length) {
     try {
-      await publish({ ...msg, step: next });
+      await publish({ ...msg, step: next, attempt: 0 });
     } catch (e) {
       await fail(`publishing the next step: ${message(e)}`);
     }

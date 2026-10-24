@@ -240,6 +240,8 @@ export interface DemoSeedRequestedV1 {
   requestedAt: string;
   /** Which step of the run this message runs (tenancy/demo-ops.ts); absent = the first. */
   step?: number;
+  /** 1 on the one retry of a step whose instance went away (tenancy/demo-ops.ts); absent = 0. */
+  attempt?: number;
 }
 
 export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-requested", {

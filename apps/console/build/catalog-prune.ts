@@ -10,7 +10,10 @@ import { join } from "node:path";
 
 export const FOREIGN_PREFIXES = ["mobile.", "ops."];
 
-const LITERAL = /\b(?:mobile|ops)\.[A-Za-z0-9_.-]*/g;
+// A key-like literal: the prefix and at least one segment (prose like "on mobile." is no key).
+const LITERAL = /\b(?:mobile|ops)\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.?/g;
+// A key built from the bare prefix (`mobile.${x}`) could be any key under it.
+const BARE_TEMPLATE = /\b(mobile|ops)\.\$\{/g;
 
 /** What console sources can reach: exact keys / parents, and template prefixes. */
 export interface Reach {
@@ -21,12 +24,14 @@ export interface Reach {
 export function reachableForeign(sources: readonly string[]): Reach {
   const keys = new Set<string>();
   const prefixes = new Set<string>();
-  for (const src of sources)
+  for (const src of sources) {
+    for (const m of src.matchAll(BARE_TEMPLATE)) prefixes.add(`${m[1]}.`);
     for (const m of src.matchAll(LITERAL)) {
       const raw = m[0];
       if (src[m.index! + raw.length] === "$") prefixes.add(raw);
       else keys.add(raw.replace(/\.+$/, ""));
     }
+  }
   return { keys, prefixes: [...prefixes] };
 }
 

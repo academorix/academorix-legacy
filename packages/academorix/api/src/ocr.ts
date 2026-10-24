@@ -76,3 +76,59 @@ export const ocrValue = (job: Pick<OcrJob, "fields">, key: string): string | nul
 /** Still being read: poll until this turns false. */
 export const ocrReading = (job: Pick<OcrJob, "status"> | null | undefined): boolean =>
   job?.status === "queued" || job?.status === "processing";
+
+/**
+ * The scan kind a document record's type is read as, or null when the reader can't help
+ * (CVs, contracts, consent forms). Athlete types (`emirates_id`, `gcc_id`, `birth_certificate`)
+ * and staff types (`work_permit`) map onto the nearest contract kind.
+ */
+export function ocrKindForDocument(type: string | null | undefined): OcrKind | null {
+  switch (type) {
+    case "passport":
+      return "passport";
+    case "national_id":
+    case "emirates_id":
+    case "gcc_id":
+      return "national_id";
+    case "visa":
+    case "work_permit":
+      return "visa";
+    case "certificate":
+    case "birth_certificate":
+      return "certificate";
+    default:
+      return null;
+  }
+}
+
+/** What a reviewed identity or certificate scan fills on a document record. */
+export interface OcrDocumentFill {
+  /** The full number as read (the record's owner masks it on every read). */
+  number?: string;
+  issuedOn?: string;
+  expiresOn?: string;
+  /** A certificate's title. */
+  title?: string;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The record fields a reviewed scan fills — only what was read and is well-formed: an issue
+ * date never in the future, an expiry after the issue date. The form keeps every other value.
+ */
+export function ocrDocumentFill(job: Pick<OcrJob, "fields">, todayIso: string): OcrDocumentFill {
+  const out: OcrDocumentFill = {};
+  const number = (ocrValue(job, "document_number") ?? ocrValue(job, "reference"))
+    ?.replace(/[\s-]/g, "")
+    .toUpperCase();
+  if (number && /^[A-Z0-9]{4,40}$/.test(number)) out.number = number;
+  const issued = ocrValue(job, "issued_on");
+  if (issued && ISO_DAY.test(issued) && issued <= todayIso) out.issuedOn = issued;
+  const expires = ocrValue(job, "expiry_date") ?? ocrValue(job, "expires_on");
+  if (expires && ISO_DAY.test(expires) && (!out.issuedOn || expires > out.issuedOn))
+    out.expiresOn = expires;
+  const title = ocrValue(job, "title")?.trim();
+  if (title && title.length >= 3) out.title = title.slice(0, 120);
+  return out;
+}

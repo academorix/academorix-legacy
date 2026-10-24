@@ -1,4 +1,6 @@
 import {
+  ocrDocumentFill,
+  ocrKindForDocument,
   STAFF_BENEFIT_KINDS,
   STAFF_DOCUMENT_KINDS,
   type FileRef,
@@ -21,6 +23,7 @@ import { useMemo } from "react";
 import { useParams } from "react-router";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -129,16 +132,39 @@ const documentFlow = (t: Translate, l: Labels, entryId: string | null) =>
                 : null,
           },
         ],
-        render: ({ values, set }) => (
-          <FileDropzone
-            className="mt-4"
-            description={t("console.staff.file.document.scanHint")}
-            label={t("console.staff.file.document.scan")}
-            purpose="staff_document"
-            value={values.file}
-            onChange={(f) => set("file", f)}
-          />
-        ),
+        render: ({ values, set, data }) => {
+          const kind = ocrKindForDocument(values.kind);
+          // Only a scan uploaded in this drawer can be read (a scan is its uploader's alone).
+          const fresh =
+            values.file?.status === "clean" &&
+            values.file.id !== data.file.documents.find((x) => x.id === entryId)?.file?.id;
+          return (
+            <div className="mt-4 space-y-2">
+              <FileDropzone
+                description={t("console.staff.file.document.scanHint")}
+                label={t("console.staff.file.document.scan")}
+                purpose="staff_document"
+                value={values.file}
+                onChange={(f) => set("file", f)}
+              />
+              {fresh && kind && values.file ? (
+                <OcrReview
+                  fileId={values.file.id}
+                  key={`${values.file.id}:${kind}`}
+                  kind={kind}
+                  onApply={(job) => {
+                    const fill = ocrDocumentFill(job, today());
+                    // The staff file keeps only the last 4 of a number.
+                    if (fill.number) set("numberLast4", fill.number.slice(-4));
+                    if (fill.issuedOn) set("issuedOn", fill.issuedOn);
+                    if (fill.expiresOn) set("expiresOn", fill.expiresOn);
+                    if (fill.title && !values.title.trim()) set("title", fill.title);
+                  }}
+                />
+              ) : null}
+            </div>
+          );
+        },
       },
     ],
   });

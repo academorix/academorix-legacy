@@ -1,4 +1,4 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, ocrDocumentFill, ocrKindForDocument, type FileRef } from "@academorix/api";
 import {
   useAddDocument,
   useAthlete,
@@ -21,6 +21,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 
 import { useToast } from "@/lib/toast";
 import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
+import { OcrRead } from "@/components/shared/ocr-read";
 import { PhotoField } from "@/components/shared/photo-field";
 import { discardLocal, rememberPendingUpload } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -70,6 +71,9 @@ export default function NewDocument() {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [scan, setScan] = useState<string | null>(null);
+  // The photo once uploaded to be read (row 12.13): attached on save instead of uploading again.
+  const [uploaded, setUploaded] = useState<FileRef | null>(null);
+  const ocrKind = ocrKindForDocument(type);
 
   const draft = {
     type,
@@ -92,7 +96,7 @@ export default function NewDocument() {
   const attachScan = async (documentId: Id<"document">, uri: string): Promise<boolean> => {
     setUploading(true);
     try {
-      const file = await upload.upload(await uploadSourceFromUri(uri, type));
+      const file = uploaded ?? (await upload.upload(await uploadSourceFromUri(uri, type)));
       await attach.mutateAsync({ documentId, file });
       discardLocal(uri);
       return true;
@@ -238,9 +242,29 @@ export default function NewDocument() {
           purpose="document"
           label={t("mobile.documents.new.photo")}
           value={scan}
-          onChange={setScan}
+          onChange={(uri) => {
+            setScan(uri);
+            setUploaded(null);
+          }}
           hint={t("mobile.documents.new.photoHint")}
         />
+
+        {scan && ocrKind ? (
+          <OcrRead
+            key={`${scan}:${ocrKind}`}
+            uri={scan}
+            kind={ocrKind}
+            baseName={type}
+            onUploaded={setUploaded}
+            onApply={(job) => {
+              // Only what was read; the person checks the fields above before saving.
+              const fill = ocrDocumentFill(job, todayIso);
+              if (fill.number) setNumber(fill.number);
+              if (fill.issuedOn) setIssuedOn(fill.issuedOn);
+              if (fill.expiresOn) setExpiresOn(fill.expiresOn);
+            }}
+          />
+        ) : null}
 
         <Button
           size="lg"

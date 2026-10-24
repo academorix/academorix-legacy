@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { errorSentence, notify } from "@/components/platform/notify";
 import type { AdminAthleteDetail, DocumentView, FileRef } from "@academorix/api";
+import { ocrDocumentFill, ocrKindForDocument } from "@academorix/api";
 import {
   useAddDocument,
   useArchiveDocument,
@@ -32,6 +33,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Modal, Switch } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { OcrReview } from "@/components/platform/files/ocr-review";
 import { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "@/components/platform";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -182,6 +184,20 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
               <p className="type-small text-danger" role="alert">
                 {errors.scan}
               </p>
+            ) : null}
+            {values.scan?.status === "clean" && ocrKindForDocument(values.type) ? (
+              <OcrReview
+                fileId={values.scan.id}
+                key={`${values.scan.id}:${values.type}`}
+                kind={ocrKindForDocument(values.type)!}
+                onApply={(job) => {
+                  // Only what was read; the person checks the form before saving.
+                  const fill = ocrDocumentFill(job, today());
+                  if (fill.number) set("number", fill.number);
+                  if (fill.issuedOn) set("issuedOn", fill.issuedOn);
+                  if (fill.expiresOn) set("expiresOn", fill.expiresOn);
+                }}
+              />
             ) : null}
           </div>
         ),

@@ -536,6 +536,28 @@ describe("ledger journal export (row 2.60)", () => {
     }
   });
 
+  it("pages through the ledger in (at, id) order without gaps or repeats", async () => {
+    const from = "2026-01-01T00:00:00Z";
+    const to = new Date(Date.now() + 86_400_000).toISOString();
+    const all = (await commerce.ledgerTransactions({ from, to }, { authData: W.owner }))
+      .transactions;
+    expect(all.length).toBeGreaterThan(2);
+    const paged: string[] = [];
+    let last: (typeof all)[number] | undefined;
+    for (;;) {
+      const page = (
+        await commerce.ledgerTransactions(
+          { from, to, limit: 2, afterAt: last?.at ?? null, afterId: last?.id ?? null },
+          { authData: W.owner },
+        )
+      ).transactions;
+      paged.push(...page.map((t) => t.id));
+      last = page.at(-1);
+      if (page.length < 2) break;
+    }
+    expect(paged).toEqual(all.map((t) => t.id));
+  });
+
   it("needs reports.finance / finance.manage and a valid period", async () => {
     await expect(
       finance.exportLedgerJournal({ from: "2026-02-01", to: "2026-01-01" }, { authData: W.owner }),

@@ -12,7 +12,8 @@ import {
   type UploadPurpose,
   type UploadRejection,
 } from "@academorix/api";
-import { useFileDownloadUrl, useFileUpload } from "@academorix/api/react";
+import { useEntityDocumentUrl, useFileDownloadUrl, useFileUpload } from "@academorix/api/react";
+import type { BusinessEntityId } from "@academorix/domain";
 import {
   ArrowRotateLeft,
   CircleCheckFill,
@@ -80,6 +81,11 @@ interface Common {
    * replace / unmount), so a screen can preview it while the server still scans. null otherwise.
    */
   onPreviewChange?: (url: string | null) => void;
+  /**
+   * A business entity's legal documents (row 12.33): saved files are signed through the entity,
+   * so every academy of the account can open them, and each row gets an Open link.
+   */
+  entityId?: BusinessEntityId;
   className?: string;
 }
 
@@ -127,7 +133,8 @@ let seq = 0;
 const nextKey = () => `u${++seq}`;
 
 export function FileDropzone(props: FileDropzoneProps) {
-  const { purpose, isDisabled, isRequired, onBusyChange, onPreviewChange, className } = props;
+  const { purpose, isDisabled, isRequired, onBusyChange, onPreviewChange, className, entityId } =
+    props;
   const multiple = props.multiple === true;
   const { t, format } = useI18n();
   const uploader = useFileUpload({ purpose });
@@ -383,6 +390,7 @@ export function FileDropzone(props: FileDropzoneProps) {
           fileRef={ref}
           upload={upload}
           accept={accept}
+          entityId={entityId}
           sizeLabel={sizeLabel}
           isDisabled={isDisabled}
           onFiles={addFiles}
@@ -454,6 +462,7 @@ export function FileDropzone(props: FileDropzoneProps) {
               key={upload?.key ?? ref!.id}
               fileRef={ref}
               upload={upload}
+              entityId={entityId}
               sizeLabel={sizeLabel}
               isDisabled={isDisabled}
               onRemove={() => (ref ? removeRef(ref.id) : upload && removeUpload(upload))}
@@ -473,20 +482,27 @@ export function FileDropzone(props: FileDropzoneProps) {
 }
 
 /** What a row (list item or single-file card) shows: local copy first, else a signed URL once clean. */
-function useRowView(fileRef: FileRef | null, upload: Upload | null) {
+function useRowView(fileRef: FileRef | null, upload: Upload | null, entityId?: BusinessEntityId) {
   const { t, format } = useI18n();
   const name = upload?.name ?? fileRef?.name ?? "";
   const mime = upload?.mime ?? fileRef?.mime ?? "";
   const size = upload?.size ?? fileRef?.sizeBytes ?? 0;
   const phase: Phase = upload?.phase ?? toPhase(fileRef?.status ?? "clean");
 
-  // A saved image (no local file): a short-lived signed URL, only once it is clean.
+  // A saved image (no local file): a short-lived signed URL, only once it is clean. An entity's
+  // documents are signed through the entity, for every saved clean file (the Open link).
+  const saved = !upload && fileRef && fileRef.status === "clean" ? fileRef.id : null;
   const remote = useFileDownloadUrl(
-    !upload?.previewUrl && fileRef && fileRef.status === "clean" && PREVIEWABLE.includes(mime)
+    !entityId && !upload?.previewUrl && fileRef && fileRef.status === "clean" && PREVIEWABLE.includes(mime)
       ? fileRef.id
       : null,
   );
-  const preview = upload?.previewUrl ?? remote.data?.url ?? null;
+  const vouched = useEntityDocumentUrl(entityId ?? null, entityId ? saved : null);
+  const openUrl = vouched.data?.url ?? null;
+  const preview =
+    upload?.previewUrl ??
+    remote.data?.url ??
+    (openUrl && PREVIEWABLE.includes(mime) ? openUrl : null);
 
   const statusText =
     phase === "preparing"
@@ -502,12 +518,13 @@ function useRowView(fileRef: FileRef | null, upload: Upload | null) {
               : phase === "unscannable"
                 ? t("files.status.unscannable")
                 : (upload?.error ?? t("files.status.failed"));
-  return { name, mime, size, phase, preview, statusText };
+  return { name, mime, size, phase, preview, statusText, openUrl };
 }
 
 function FileRow({
   fileRef,
   upload,
+  entityId,
   sizeLabel,
   isDisabled,
   onRemove,
@@ -515,13 +532,18 @@ function FileRow({
 }: {
   fileRef: FileRef | null;
   upload: Upload | null;
+  entityId?: BusinessEntityId;
   sizeLabel: (bytes: number) => string;
   isDisabled?: boolean;
   onRemove: () => void;
   onRetry?: () => void;
 }) {
   const { t } = useI18n();
-  const { name, mime, size, phase, preview, statusText } = useRowView(fileRef, upload);
+  const { name, mime, size, phase, preview, statusText, openUrl } = useRowView(
+    fileRef,
+    upload,
+    entityId,
+  );
 
   return (
     <DropZone.FileItem role="listitem" status={itemStatus(phase)}>
@@ -573,6 +595,17 @@ function FileRow({
           </DropZone.FileProgress>
         ) : null}
       </DropZone.FileInfo>
+      {openUrl ? (
+        <a
+          aria-label={t("files.action.openNamed", { name })}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline sm:min-h-9"
+          href={openUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t("files.action.open")}
+        </a>
+      ) : null}
       {phase === "failed" && onRetry ? (
         <DropZone.FileRetryTrigger
           aria-label={t("files.action.retryNamed", { name })}
@@ -597,6 +630,7 @@ function FileCard({
   fileRef,
   upload,
   accept,
+  entityId,
   sizeLabel,
   isDisabled,
   onFiles,
@@ -606,6 +640,7 @@ function FileCard({
   fileRef: FileRef | null;
   upload: Upload | null;
   accept: readonly string[];
+  entityId?: BusinessEntityId;
   sizeLabel: (bytes: number) => string;
   isDisabled?: boolean;
   onFiles: (files: File[]) => void;
@@ -613,7 +648,7 @@ function FileCard({
   onRetry?: () => void;
 }) {
   const { t } = useI18n();
-  const { name, mime, size, phase, preview, statusText } = useRowView(fileRef, upload);
+  const { name, mime, size, phase, preview, statusText } = useRowView(fileRef, upload, entityId);
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const working = phase === "preparing" || phase === "uploading" || phase === "scanning";

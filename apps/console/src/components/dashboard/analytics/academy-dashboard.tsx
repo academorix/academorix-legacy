@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
-import { useAnalyticsOverview } from "@academorix/api/react";
+import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
@@ -16,7 +16,7 @@ import { pathEnabled } from "@/lib/modules";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
-import { formatWeekday } from "../format";
+import { formatDateTime, formatWeekday } from "../format";
 import { useOverview } from "../refine";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
@@ -68,6 +68,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.revenue", span: 2 },
   { id: "academy.today", span: 1 },
   { id: "academy.branches", span: 3 },
+  { id: "academy.sessionFill", span: 3 },
 ];
 
 export function AcademyDashboard() {
@@ -123,6 +124,11 @@ export function AcademyDashboard() {
         id: "academy.branches",
         label: t("console.analytics.branches.title"),
         render: () => <Branches />,
+      },
+      {
+        id: "academy.sessionFill",
+        label: t("console.analytics.sessionFill.title"),
+        render: () => <SessionFill />,
       },
     ],
     [t, money],
@@ -404,6 +410,71 @@ function Today() {
           why={t("console.analytics.overview.noSessionsWhy")}
         />
       )}
+    </Panel>
+  );
+}
+
+/**
+ * Spec 058 E.43: upcoming bookable sessions of a recurring series and how full they're expected
+ * to be, from the series' recent bookings. Hidden when there is nothing to forecast.
+ */
+function SessionFill() {
+  const { t } = useI18n();
+  const q = useSessionFillForecast();
+  const rows = q.data?.sessions ?? [];
+  if (!rows.length) return null;
+  return (
+    <Panel
+      bodyClassName="px-0"
+      description={t("console.analytics.sessionFill.hint")}
+      title={t("console.analytics.sessionFill.title")}
+    >
+      <SummaryTable
+        caption={t("console.analytics.sessionFill.title")}
+        className="px-4"
+        columns={[
+          {
+            id: "session",
+            header: t("console.analytics.sessionFill.session"),
+            cell: (r) => (
+              <>
+                <span className="font-semibold">{r.title}</span>
+                <span className="type-small block text-muted">{formatDateTime(r.startsAt)}</span>
+              </>
+            ),
+          },
+          {
+            id: "booked",
+            header: t("console.analytics.sessionFill.booked"),
+            align: "end",
+            cell: (r) => (r.capacity === null ? String(r.booked) : `${r.booked} / ${r.capacity}`),
+          },
+          {
+            id: "expected",
+            header: t("console.analytics.sessionFill.expected"),
+            align: "end",
+            cell: (r) =>
+              r.fillPercent === null
+                ? String(r.expectedBooked)
+                : `${r.expectedBooked} (${r.fillPercent}%)`,
+          },
+          {
+            id: "status",
+            header: t("console.analytics.sessionFill.status"),
+            cell: (r) =>
+              r.likelyFull ? (
+                <span className="font-semibold text-warning">
+                  {t("console.analytics.sessionFill.likelyFull")}
+                </span>
+              ) : (
+                <span className="text-muted">{t("console.analytics.sessionFill.seatsLikely")}</span>
+              ),
+          },
+        ]}
+        getRowId={(r) => r.eventId}
+        minWidth={520}
+        rows={rows.slice(0, 10)}
+      />
     </Panel>
   );
 }

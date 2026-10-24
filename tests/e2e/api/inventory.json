@@ -14,7 +14,7 @@
   "development": 74,
   "documents": 19,
   "facilities": 23,
-  "files": 17,
+  "files": 18,
   "finance": 40,
   "forms": 9,
   "frontdesk": 30,
@@ -32,14 +32,14 @@
   "presence": 1,
   "reports": 36,
   "safety": 54,
-  "scheduling": 53,
+  "scheduling": 54,
   "settings": 16,
   "structure": 10,
   "studio-sync": 1,
   "studio": 36,
   "support": 50,
-  "tenancy": 148,
-  "verification": 17,
+  "tenancy": 149,
+  "verification": 18,
   "wallet": 4,
   "wearables": 19,
   "webhooks": 9
@@ -11947,7 +11947,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:960"
+   "source": "services/money/commerce/api-billing.ts:964"
   },
   {
    "service": "commerce",
@@ -12020,7 +12020,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:879"
+   "source": "services/money/commerce/api-billing.ts:883"
   },
   {
    "service": "commerce",
@@ -12102,7 +12102,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:834"
+   "source": "services/money/commerce/api-billing.ts:838"
   },
   {
    "service": "commerce",
@@ -12381,7 +12381,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:725"
+   "source": "services/money/commerce/api-billing.ts:729"
   },
   {
    "service": "commerce",
@@ -12696,7 +12696,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:766"
+   "source": "services/money/commerce/api-billing.ts:770"
   },
   {
    "service": "commerce",
@@ -18979,7 +18979,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1087"
+   "source": "services/money/commerce/api-billing.ts:1091"
   },
   {
    "service": "commerce",
@@ -25654,7 +25654,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1018"
+   "source": "services/money/commerce/api-billing.ts:1022"
   },
   {
    "service": "commerce",
@@ -32936,7 +32936,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:581"
+   "source": "services/money/commerce/internal.ts:593"
   },
   {
    "service": "commerce",
@@ -32974,7 +32974,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:559"
+   "source": "services/money/commerce/internal.ts:571"
   },
   {
    "service": "commerce",
@@ -33480,7 +33480,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:546"
+   "source": "services/money/commerce/internal.ts:558"
   },
   {
    "service": "commerce",
@@ -33526,7 +33526,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:530"
+   "source": "services/money/commerce/internal.ts:542"
   },
   {
    "service": "commerce",
@@ -34479,7 +34479,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:682"
+   "source": "services/money/commerce/internal.ts:694"
   },
   {
    "service": "commerce",
@@ -34517,7 +34517,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:668"
+   "source": "services/money/commerce/internal.ts:680"
   },
   {
    "service": "commerce",
@@ -34671,6 +34671,36 @@
       "type": "string",
       "nullable": true
      }
+    },
+    {
+     "name": "limit",
+     "wireName": "limit",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number",
+      "nullable": true
+     }
+    },
+    {
+     "name": "afterAt",
+     "wireName": "afterAt",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    {
+     "name": "afterId",
+     "wireName": "afterId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
     }
    ],
    "response": {
@@ -34794,7 +34824,7 @@
      "transactions"
     ]
    },
-   "source": "services/money/commerce/internal.ts:110"
+   "source": "services/money/commerce/internal.ts:113"
   },
   {
    "service": "commerce",
@@ -34984,7 +35014,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/internal.ts:259"
+   "source": "services/money/commerce/internal.ts:271"
   },
   {
    "service": "commerce",
@@ -35085,16 +35115,46 @@
         "desk"
        ]
       }
+     },
+     "prices": {
+      "type": "object",
+      "properties": {
+       "display": {
+        "type": "string",
+        "enum": [
+         "inclusive",
+         "exclusive"
+        ]
+       },
+       "entry": {
+        "type": "string",
+        "enum": [
+         "net",
+         "gross"
+        ]
+       },
+       "rateBps": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "display",
+       "entry",
+       "rateBps"
+      ],
+      "name": "PriceDisplayWire",
+      "nullable": true
      }
     },
     "required": [
      "connect",
      "currencies",
-     "methods"
+     "methods",
+     "prices"
     ],
     "name": "PaymentConfigWire"
    },
-   "source": "services/money/commerce/payment-config.ts:44"
+   "source": "services/money/commerce/payment-config.ts:56"
   },
   {
    "service": "commerce",
@@ -35122,7 +35182,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:656"
+   "source": "services/money/commerce/internal.ts:668"
   },
   {
    "service": "commerce",
@@ -35160,7 +35220,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:642"
+   "source": "services/money/commerce/internal.ts:654"
   },
   {
    "service": "commerce",
@@ -35337,7 +35397,7 @@
      "moved"
     ]
    },
-   "source": "services/money/commerce/internal.ts:699"
+   "source": "services/money/commerce/internal.ts:711"
   },
   {
    "service": "commerce",
@@ -35369,7 +35429,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:616"
+   "source": "services/money/commerce/internal.ts:628"
   },
   {
    "service": "commerce",
@@ -35411,7 +35471,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:593"
+   "source": "services/money/commerce/internal.ts:605"
   },
   {
    "service": "commerce",
@@ -35482,7 +35542,7 @@
      "submitted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:628"
+   "source": "services/money/commerce/internal.ts:640"
   },
   {
    "service": "commerce",
@@ -66775,6 +66835,66 @@
   },
   {
    "service": "files",
+   "endpoint": "ownedFileUrl",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/internal/files/owned-url",
+   "auth": true,
+   "expose": false,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "fileId",
+     "wireName": "fileId",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "ownerId",
+     "wireName": "ownerId",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "purpose",
+     "wireName": "purpose",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     },
+     "expiresAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "expiresAt"
+    ]
+   },
+   "source": "services/platform/files/api.ts:521"
+  },
+  {
+   "service": "files",
    "endpoint": "grantReaders",
    "kind": "typed",
    "methods": [
@@ -68595,7 +68715,7 @@
     ],
     "name": "PayrollExportFileWire"
    },
-   "source": "services/money/finance/journal.ts:25"
+   "source": "services/money/finance/journal.ts:27"
   },
   {
    "service": "finance",
@@ -183248,6 +183368,90 @@
   },
   {
    "service": "scheduling",
+   "endpoint": "sessionFillForecast",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/scheduling/admin/fill-forecast",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "days",
+     "wireName": "days",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "sessions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "eventId": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "startsAt": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "number",
+         "nullable": true
+        },
+        "booked": {
+         "type": "number"
+        },
+        "expectedBooked": {
+         "type": "number"
+        },
+        "fillPercent": {
+         "type": "number",
+         "nullable": true
+        },
+        "likelyFull": {
+         "type": "boolean"
+        },
+        "basedOn": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "eventId",
+        "title",
+        "startsAt",
+        "capacity",
+        "booked",
+        "expectedBooked",
+        "fillPercent",
+        "likelyFull",
+        "basedOn"
+       ],
+       "name": "SessionFillWire"
+      }
+     }
+    },
+    "required": [
+     "sessions"
+    ]
+   },
+   "source": "services/academy/scheduling/fill-forecast.ts:35"
+  },
+  {
+   "service": "scheduling",
    "endpoint": "cancelSessionBooking",
    "kind": "typed",
    "methods": [
@@ -198300,6 +198504,60 @@
   },
   {
    "service": "tenancy",
+   "endpoint": "entityDocumentUrl",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/account/entities/:entityId/documents/:fileId",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "entityId",
+    "fileId"
+   ],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "entityId",
+     "wireName": "entityId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "fileId",
+     "wireName": "fileId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     },
+     "expiresAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "expiresAt"
+    ]
+   },
+   "source": "services/platform/tenancy/entity-document-url.ts:20"
+  },
+  {
+   "service": "tenancy",
    "endpoint": "setBusinessEntityStatus",
    "kind": "typed",
    "methods": [
@@ -200701,7 +200959,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:575"
+   "source": "services/platform/tenancy/domains.ts:580"
   },
   {
    "service": "tenancy",
@@ -200740,7 +200998,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:565"
+   "source": "services/platform/tenancy/domains.ts:570"
   },
   {
    "service": "tenancy",
@@ -209190,7 +209448,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:449"
+   "source": "services/platform/tenancy/domains.ts:454"
   },
   {
    "service": "tenancy",
@@ -209239,7 +209497,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:484"
+   "source": "services/platform/tenancy/domains.ts:489"
   },
   {
    "service": "tenancy",
@@ -209401,6 +209659,9 @@
      "siteTarget": {
       "type": "string"
      },
+     "certificatesConfigured": {
+      "type": "boolean"
+     },
      "canManage": {
       "type": "boolean"
      }
@@ -209409,11 +209670,12 @@
      "domains",
      "target",
      "siteTarget",
+     "certificatesConfigured",
      "canManage"
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:341"
+   "source": "services/platform/tenancy/domains.ts:343"
   },
   {
    "service": "tenancy",
@@ -209595,7 +209857,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:365"
+   "source": "services/platform/tenancy/domains.ts:370"
   },
   {
    "service": "tenancy",
@@ -218959,7 +219221,7 @@
     ],
     "name": "ReviewCaseWire"
    },
-   "source": "services/platform/verification/review.ts:255"
+   "source": "services/platform/verification/review.ts:300"
   },
   {
    "service": "verification",
@@ -219230,7 +219492,7 @@
     ],
     "name": "ReviewCaseWire"
    },
-   "source": "services/platform/verification/review.ts:230"
+   "source": "services/platform/verification/review.ts:275"
   },
   {
    "service": "verification",
@@ -219388,7 +219650,63 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/review.ts:115"
+   "source": "services/platform/verification/review.ts:117"
+  },
+  {
+   "service": "verification",
+   "endpoint": "reviewUsage",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/verification/review/usage",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "month": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "individual",
+          "organization"
+         ]
+        },
+        "sessions": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "month",
+        "provider",
+        "kind",
+        "sessions"
+       ],
+       "name": "UsageRow"
+      }
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "source": "services/platform/verification/review.ts:169"
   },
   {
    "service": "verification",

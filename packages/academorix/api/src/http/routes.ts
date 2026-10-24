@@ -520,6 +520,11 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  entityDocumentUrl: {
+    service: "tenancy",
+    endpoint: "GET /account/entities/:entityId/documents/:fileId",
+    impl: (c) => (input) => wire(c.enc.tenancy.entityDocumentUrl(input.entityId, input.fileId)),
+  },
   requestEntityVerification: {
     service: "tenancy",
     endpoint: "PUT /account/entities/:id/verification",

@@ -621,6 +621,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-security-add-passkey
+- openLink: academorix://security/identity-checks
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-security-identity-checks
 - openLink: academorix://security/passkeys
 - runFlow:
     when:

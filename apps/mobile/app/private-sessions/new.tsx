@@ -1,7 +1,6 @@
 import type { PrivateSessionsBoard } from "@academorix/api";
 import { usePrivateSessions, useRequestPrivateSession } from "@academorix/api/react";
 import {
-  formatMoney,
   PRIVATE_SESSION_DURATIONS,
   privateSlotCandidates,
   type Id,
@@ -20,6 +19,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import * as Haptics from "@/lib/haptics";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { usePriceText } from "@/lib/price";
 import { toggleSlot, MAX_PREFERRED_SLOTS } from "@/lib/private-sessions";
 import { useToast } from "@/lib/toast";
 
@@ -52,6 +52,7 @@ export default function RequestPrivateSession() {
 
 function RequestForm({ board }: { board: PrivateSessionsBoard }) {
   const { t } = useI18n();
+  const priceText = usePriceText();
   const { toast } = useToast();
   const send = useRequestPrivateSession();
   const [athleteIds, setAthleteIds] = useState<Id<"athlete">[]>(
@@ -112,7 +113,7 @@ function RequestForm({ board }: { board: PrivateSessionsBoard }) {
         {board.coaches.map((c) => (
           <ChoiceChip
             key={c.staffId}
-            label={`${c.name} · ${t("mobile.privateSessions.rate", { price: formatMoney(c.hourlyRate) })}`}
+            label={`${c.name} · ${t("mobile.privateSessions.rate", { price: priceText(c.hourlyRate) })}`}
             selected={c.staffId === staffId}
             onPress={() => {
               setStaffId(c.staffId);

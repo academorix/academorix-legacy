@@ -6,11 +6,13 @@ import {
   type ReviewCase,
   type ReviewQueueItem,
   type ReviewReason,
+  type VerificationUsageRow,
 } from "@academorix/api";
 import {
   useDecideVerificationCase,
   useVerificationReviewCase,
   useVerificationReviewQueue,
+  useVerificationUsage,
 } from "@academorix/api/react";
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
 import { ShieldKeyhole } from "@gravity-ui/icons";
@@ -47,11 +49,14 @@ export function VerificationScreen() {
   const [escalated, setEscalated] = useState(false);
   const [purpose, setPurpose] = useState<string>(ALL);
   const [open, setOpen] = useState<string | null>(null);
-  // shortcut: first 100 only (no "load more"); add cursor paging when the queue outgrows it.
+  // Cursors of the pages before this one (oldest first); a filter change starts again at page 1.
+  const [pages, setPages] = useState<string[]>([]);
+  const cursor = pages.at(-1);
   const q = useVerificationReviewQueue({
     escalated: escalated || undefined,
     purpose: purpose === ALL ? undefined : purpose,
     limit: 100,
+    cursor,
   });
 
   if (q.isError && isApiError(q.error, "not_found")) {
@@ -121,7 +126,10 @@ export function VerificationScreen() {
                 aria-pressed={escalated === v}
                 size="sm"
                 variant={escalated === v ? "secondary" : "ghost"}
-                onPress={() => setEscalated(v)}
+                onPress={() => {
+                  setEscalated(v);
+                  setPages([]);
+                }}
               >
                 {t(v ? "ops.verify.escalatedOnly" : "ops.verify.allCases")}
               </Button>
@@ -131,7 +139,10 @@ export function VerificationScreen() {
             className="w-56"
             selectionMode="single"
             value={purpose}
-            onChange={(k: Key | Key[] | null) => setPurpose(typeof k === "string" ? k : ALL)}
+            onChange={(k: Key | Key[] | null) => {
+              setPurpose(typeof k === "string" ? k : ALL);
+              setPages([]);
+            }}
           >
             <Label>{t("ops.verify.col.purpose")}</Label>
             <Select.Trigger>
@@ -169,11 +180,85 @@ export function VerificationScreen() {
             scrollContainerClassName="overflow-auto"
             variant="secondary"
           />
-          {q.data.nextCursor ? <p className="text-xs text-muted">{t("ops.verify.more")}</p> : null}
+          {q.data.nextCursor || pages.length > 0 ? (
+            <nav aria-label={t("ops.verify.paging")} className="flex flex-wrap gap-2">
+              <Button
+                isDisabled={pages.length === 0}
+                size="sm"
+                variant="ghost"
+                onPress={() => setPages((p) => p.slice(0, -1))}
+              >
+                {t("ops.verify.prevPage")}
+              </Button>
+              <Button
+                isDisabled={!q.data.nextCursor}
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  const next = q.data.nextCursor;
+                  if (next) setPages((p) => [...p, next]);
+                }}
+              >
+                {t("ops.verify.nextPage")}
+              </Button>
+            </nav>
+          ) : null}
         </>
       )}
       {open ? <CasePanel key={open} id={open} onClose={() => setOpen(null)} /> : null}
+      <UsagePanel />
     </div>
+  );
+}
+
+/*
+ * Provider sessions started per month (17.7 cost view). Each session is one billable check on
+ * the provider's rate card; the price lives with the provider contract, not here.
+ */
+function UsagePanel() {
+  const { t, format } = useI18n();
+  const q = useVerificationUsage();
+  if (q.isError || q.data?.items.length === 0) return null;
+  const columns: DataGridColumn<VerificationUsageRow>[] = [
+    {
+      id: "month",
+      header: t("ops.verify.usage.month"),
+      isRowHeader: true,
+      cell: (r) => <span dir="ltr">{r.month}</span>,
+    },
+    { id: "provider", header: t("ops.verify.usage.provider"), cell: (r) => r.provider },
+    {
+      id: "kind",
+      header: t("ops.verify.usage.kind"),
+      cell: (r) => t(r.kind === "organization" ? "ops.verify.usage.kyb" : "ops.verify.usage.kyc"),
+    },
+    {
+      id: "sessions",
+      header: t("ops.verify.usage.sessions"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (r) => format.number(r.sessions),
+    },
+  ];
+  return (
+    <section aria-labelledby="verify-usage" className="space-y-2">
+      <h2 id="verify-usage" className="font-semibold">
+        {t("ops.verify.usage.title")}
+      </h2>
+      <p className="text-xs text-muted">{t("ops.verify.usage.note")}</p>
+      {q.isPending ? (
+        <Loading />
+      ) : (
+        <DataGrid<VerificationUsageRow>
+          aria-label={t("ops.verify.usage.title")}
+          columns={columns}
+          data={q.data.items}
+          getRowId={(r) => `${r.month}:${r.provider}:${r.kind}`}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+    </section>
   );
 }
 

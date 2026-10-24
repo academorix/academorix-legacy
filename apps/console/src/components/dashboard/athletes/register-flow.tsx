@@ -6,7 +6,6 @@ import {
   CONSENT_KINDS,
   DEFAULT_COMMUNICATION,
   DOCUMENT_TYPES,
-  formatMoney,
   RELATIONSHIPS,
   SQUAD_ROLES,
   toIsoDate,
@@ -21,6 +20,7 @@ import {
   type GuardianDraft,
   type Id,
   type MembershipPlan,
+  type Money,
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
@@ -33,6 +33,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useT } from "@/lib/i18n";
+import { usePriceText } from "@/lib/price";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
@@ -1023,6 +1024,7 @@ function EligibilityPanel({
 
 function MembershipNote({ values, data }: StepRenderProps<RegisterValues, RegisterData>) {
   const t = useT();
+  const priceText = usePriceText();
   const plan = data.plans.find((p) => p.id === values.planId);
   if (!values.teamId)
     return <StepNote>{t("console.athletes.register.membershipNeedsTeam")}</StepNote>;
@@ -1042,8 +1044,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
         <div>
           <dt className="type-label text-muted">{t("console.athletes.register.amount")}</dt>
           <dd className="type-data">
-            {formatMoney(plan.price)}{" "}
-            <span className="type-small text-muted">{t("console.athletes.register.plusTax")}</span>
+            {priceText(plan.price)}
           </dd>
         </div>
         <div>
@@ -1075,6 +1076,7 @@ const PLAN_OPTION = {
 export function buildRegisterFlow(
   serverErrors: MutableRefObject<{ sig: string; errors: readonly FieldError[] }>,
   t: T,
+  priceText: (price: Money) => string,
 ) {
   const withServer = (step: AthleteDraftStep, v: RegisterValues) => {
     const sig = JSON.stringify(toDraft(v));
@@ -1294,7 +1296,7 @@ export function buildRegisterFlow(
               .filter((p) => !p.teamId || p.teamId === v.teamId)
               .map((p) => ({
                 id: p.id as string,
-                label: t(PLAN_OPTION[p.cadence], { plan: p.name, price: formatMoney(p.price) }),
+                label: t(PLAN_OPTION[p.cadence], { plan: p.name, price: priceText(p.price) }),
               })),
             hidden: (x) => !x.teamId,
           },

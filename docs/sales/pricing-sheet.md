@@ -48,4 +48,4 @@ AI assistants. Families never pay to use the apps.
 - **Referral:** when an academy refers another that becomes a paying customer, both get one month
   of their plan free after the referred academy's first paid month (pilot agreement clause 4.6).
 
-Questions or a quote: [Contact]
+Questions or a quote: hello@academorix.com

@@ -74,7 +74,12 @@ describe("Property 6: secret sentinel", () => {
         limits: null,
         usage: {},
       }),
-      paymentConfig: async () => ({ connect: "active", currencies: ["AED"], methods: ["card"] }),
+      paymentConfig: async () => ({
+        connect: "active",
+        currencies: ["AED"],
+        methods: ["card"],
+        prices: null,
+      }),
       appearance: async () => null,
       publishableKey: () => "sk_live_oops",
     };

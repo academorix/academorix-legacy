@@ -3,6 +3,8 @@
 export interface PdfText {
   footer: string | null;
   refundPolicy: string | null;
+  /** `tax.showTaxNumber`: print the entity's tax registration number (default yes). */
+  showTaxNumber: boolean;
 }
 
 /** The text in the document's language, else the other one; empty becomes null. */
@@ -23,5 +25,6 @@ export function pdfTextFrom(
   return {
     footer: pick(v("documents.pdf.footerText"), lang),
     refundPolicy: pick(v("documents.policies.refund"), lang),
+    showTaxNumber: v("tax.showTaxNumber") !== false,
   };
 }

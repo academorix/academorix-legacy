@@ -634,7 +634,11 @@ async function invoiceFile(
     resolveIssuer(actor, inv.scopeId, inv.currency),
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
-    pdfTextAt(actor, inv.scopeId, lang).catch(() => ({ footer: null, refundPolicy: null })),
+    pdfTextAt(actor, inv.scopeId, lang).catch(() => ({
+      footer: null,
+      refundPolicy: null,
+      showTaxNumber: true,
+    })),
   ]);
   const data: InvoicePdfData = {
     number: inv.number,
@@ -660,7 +664,7 @@ async function invoiceFile(
     issuer: issuer.entity && {
       legalName: issuer.entity.legalName,
       address: issuer.entity.address,
-      vatNumber: issuer.entity.vatNumber,
+      vatNumber: text.showTaxNumber ? issuer.entity.vatNumber : null,
       crNumber: issuer.entity.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,

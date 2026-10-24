@@ -512,3 +512,35 @@ export const storeGenerated = api(
       return { file: fileWire(f) };
     }),
 );
+
+/**
+ * A signed URL for a file its owner service vouches for: the row must carry this `ownerId` and
+ * `purpose`. Tenancy calls it as the uploading academy so a sibling academy of the same account
+ * can read a business entity's legal papers (row 12.33); the caller's own check happens there.
+ */
+export const ownedFileUrl = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
+  async (req: {
+    fileId: string;
+    ownerId: string;
+    purpose: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, {
+          id: req.fileId as never,
+          ownerId: req.ownerId,
+          purpose: req.purpose,
+        }),
+      );
+      if (!f) throw APIError.notFound("file not found");
+      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      return {
+        url: signed.url,
+        expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
+      };
+    }),
+);

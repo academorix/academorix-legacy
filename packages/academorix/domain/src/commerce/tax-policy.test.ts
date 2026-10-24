@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildZatcaInvoice, computeTax, displayPriceMinor, roundCash } from "./tax";
+import { buildZatcaInvoice, computeTax, displayPriceMinor, roundCash, shownPrice } from "./tax";
 
 const three = [1, 2, 3].map(() => ({ quantity: 1, unitMinor: 333, discountMinor: 0 }));
 
@@ -40,6 +40,18 @@ describe("tax policy", () => {
     expect(displayPriceMinor(10_000, 500, "net", "exclusive")).toBe(10_000);
     expect(displayPriceMinor(10_500, 500, "gross", "exclusive")).toBe(10_000);
     expect(displayPriceMinor(10_500, 500, "gross", "inclusive")).toBe(10_500);
+  });
+
+  it("shownPrice: a family's price with its VAT marker; no VAT or no policy leaves it as stored", () => {
+    const aed = (amountMinor: number) => ({ amountMinor, currency: "AED" });
+    const p = { display: "inclusive", entry: "net", rateBps: 500 } as const;
+    expect(shownPrice(aed(10_000), p)).toEqual({ price: aed(10_500), vat: "incl" });
+    expect(shownPrice(aed(10_000), { ...p, display: "exclusive" })).toEqual({
+      price: aed(10_000),
+      vat: "excl",
+    });
+    expect(shownPrice(aed(10_000), { ...p, rateBps: 0 })).toEqual({ price: aed(10_000), vat: null });
+    expect(shownPrice(aed(10_000), null)).toEqual({ price: aed(10_000), vat: null });
   });
 
   it("rounds cash half-up to the step, and not at all when the step is 0 or 1", () => {

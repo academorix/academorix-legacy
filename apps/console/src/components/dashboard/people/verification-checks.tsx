@@ -1,5 +1,14 @@
-import { isApiError, type VerificationStatus } from "@academorix/api";
 import {
+  BUSINESS_PARTY_ROLES,
+  isApiError,
+  type BusinessPartyRole,
+  type VerificationCaseSummary,
+  type VerificationStatus,
+} from "@academorix/api";
+import {
+  useAddBusinessVerificationParty,
+  useAdminStaff,
+  useAppealVerificationCase,
   useBusinessVerification,
   useMe,
   useMyVerificationChecks,
@@ -8,11 +17,14 @@ import {
 } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleInfo, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 
+import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
 
@@ -55,11 +67,13 @@ function useLaunch(kind: keyof typeof NOTICE) {
     isPending: start.isPending,
     run: async (caseId: string, back: string) => {
       try {
+        // The server takes https return URLs only; plain-http dev origins use the provider's page.
+        const origin = window.location.origin;
         const r = await start.mutateAsync({
           caseId,
           noticeVersion: NOTICE[kind],
           locale,
-          returnUrl: `${window.location.origin}${back}`,
+          returnUrl: origin.startsWith("https://") ? `${origin}${back}` : undefined,
         });
         window.location.assign(r.launchUrl);
       } catch (e) {
@@ -69,6 +83,98 @@ function useLaunch(kind: keyof typeof NOTICE) {
   };
 }
 
+/** A rejected case: ask a reviewer to look again (once, within 30 days — the server decides). */
+function AppealButton({ c }: { c: VerificationCaseSummary }) {
+  const { t } = useI18n();
+  const appeal = useAppealVerificationCase();
+  if (c.status !== "rejected") return null;
+  return (
+    <Button
+      isPending={appeal.isPending}
+      size="sm"
+      variant="ghost"
+      onPress={() =>
+        void appeal
+          .mutateAsync({ caseId: c.id })
+          .then(() => notify.success(t("console.verification.appealed")))
+          .catch((e: unknown) => notify.apiError(e))
+      }
+    >
+      {t("console.verification.appeal")}
+    </Button>
+  );
+}
+
+/** Start / continue label: a reviewer asked for a new attempt when a startable case has a reason. */
+function startLabel(t: ReturnType<typeof useI18n>["t"], c: VerificationCaseSummary) {
+  if (c.reason && c.status === "not_started") return t("console.verification.tryAgain");
+  return c.consented ? t("console.verification.continue") : t("console.verification.verifyMe");
+}
+
+/** Owner / admin links an academy member to the open business check in a role. */
+function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
+  const { t } = useI18n();
+  const add = useAddBusinessVerificationParty();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [role, setRole] = useState<BusinessPartyRole | null>(null);
+  const people = useMemo(() => [...staffNames].map(([id, label]) => ({ id, label })), [staffNames]);
+  const roles = BUSINESS_PARTY_ROLES.map((r) => ({
+    id: r,
+    label: t.dynamic(`console.verification.role.${r}`, r),
+  }));
+  const submit = () => {
+    if (!userId || !role) return;
+    void add
+      .mutateAsync({ subjectUserId: userId, role })
+      .then(() => {
+        notify.success(
+          t("console.verification.business.added", { name: staffNames.get(userId) ?? "" }),
+        );
+        setUserId(null);
+        setRole(null);
+      })
+      .catch((e: unknown) => notify.apiError(e));
+  };
+  return (
+    <div className="space-y-3 px-4 py-4 sm:px-5">
+      <div>
+        <p className="font-medium">{t("console.verification.business.addTitle")}</p>
+        <p className="type-small text-muted">
+          {t("console.verification.business.addBody")}{" "}
+          <Link className="text-accent underline" to="/settings/users/invite">
+            {t("console.verification.business.invite")}
+          </Link>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <EntityCombobox
+          className="min-w-56 flex-1"
+          label={t("console.verification.business.person")}
+          options={people}
+          value={userId}
+          onChange={setUserId}
+        />
+        <EnumCombobox
+          className="w-56"
+          label={t("console.verification.business.role")}
+          options={roles}
+          value={role}
+          onChange={(v) => setRole(v as BusinessPartyRole | null)}
+        />
+        <Button
+          isDisabled={!userId || !role}
+          isPending={add.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={submit}
+        >
+          {t("console.verification.business.add")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function BusinessVerificationRows() {
   const { t } = useI18n();
   const me = useMe().data?.user.id;
@@ -76,6 +182,12 @@ export function BusinessVerificationRows() {
   const open = useOpenBusinessVerification();
   const business = useLaunch("business");
   const person = useLaunch("person");
+  const staff = useAdminStaff();
+  const staffNames = useMemo(
+    () =>
+      new Map<string, string>((staff.data ?? []).map((r) => [r.staff.userId, r.staff.displayName])),
+    [staff.data],
+  );
   const back = "/settings/payments";
 
   if (q.isPending)
@@ -118,6 +230,7 @@ export function BusinessVerificationRows() {
         trailing={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {c ? statusChip(t, c.status) : statusChip(t, "not_started")}
+            {c ? <AppealButton c={c} /> : null}
             {closed ? (
               <Button
                 isPending={open.isPending || business.isPending}
@@ -144,6 +257,8 @@ export function BusinessVerificationRows() {
         .filter((p) => p.required)
         .map((p) => {
           const mine = p.userId === me;
+          const name = staffNames.get(p.userId);
+          const role = t.dynamic(`console.verification.role.${p.role}`, p.role);
           const canStart =
             mine && p.caseId !== null && STARTABLE.includes(p.status ?? "not_started");
           return (
@@ -154,7 +269,7 @@ export function BusinessVerificationRows() {
                   ? t("console.verification.business.partyYou")
                   : t("console.verification.business.partyOther")
               }
-              label={t.dynamic(`console.verification.role.${p.role}`, p.role)}
+              label={name ? `${name} · ${role}` : role}
               trailing={
                 <span className="flex flex-wrap items-center justify-end gap-2">
                   {statusChip(t, p.status ?? "not_started")}
@@ -173,6 +288,7 @@ export function BusinessVerificationRows() {
             />
           );
         })}
+      {c && !closed && c.status !== "verified" ? <AddPartyRow staffNames={staffNames} /> : null}
       <SettingsRow
         description={t("console.verification.business.noRoleBody")}
         label={t("console.verification.business.noRoleTitle")}
@@ -209,6 +325,7 @@ export function MyVerificationChecks() {
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 {statusChip(t, c.status)}
+                <AppealButton c={c} />
                 {STARTABLE.includes(c.status) && c.attemptsLeft > 0 ? (
                   <Button
                     isPending={launch.isPending}
@@ -216,9 +333,7 @@ export function MyVerificationChecks() {
                     variant="secondary"
                     onPress={() => void launch.run(c.id, "/me/security")}
                   >
-                    {c.consented
-                      ? t("console.verification.continue")
-                      : t("console.verification.verifyMe")}
+                    {startLabel(t, c)}
                   </Button>
                 ) : null}
               </span>

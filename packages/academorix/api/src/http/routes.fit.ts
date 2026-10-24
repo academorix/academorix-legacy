@@ -64,6 +64,9 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"updateBusinessEntity">, Wire<"tenancy", "updateBusinessEntity">>>(true),
   setBusinessEntityStatus:
     fits<Fits<Out<"setBusinessEntityStatus">, Wire<"tenancy", "setBusinessEntityStatus">>>(true),
+  entityDocumentUrl: fits<Fits<Out<"entityDocumentUrl">, Wire<"tenancy", "entityDocumentUrl">>>(
+    true,
+  ),
   requestEntityVerification:
     fits<Fits<Out<"requestEntityVerification">, Wire<"tenancy", "requestEntityVerification">>>(
       true,
@@ -341,6 +344,14 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
   myVerificationChecks:
     fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
+  addBusinessVerificationParty:
+    fits<Serves<Wire<"verification", "addBusinessParty">, Out<"addBusinessVerificationParty">>>(
+      true,
+    ),
+  appealVerificationCase:
+    fits<Serves<Wire<"verification", "appealCase">, Out<"appealVerificationCase">>>(true),
+  verificationUsage:
+    fits<Serves<Wire<"verification", "reviewUsage">, Out<"verificationUsage">>>(true),
   verificationReviewCase:
     fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
   decideVerificationCase:

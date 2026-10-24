@@ -198,6 +198,49 @@ export default defineSettings("notifications", {
     ui: UI,
     surfaces: ["console", "mobile"],
   },
+  // Weekly digest (spec 057 V.42): the academy-local day and hour the staff + family digest goes
+  // out (reports/weekly-digest.ts reads them; the hour's minutes are ignored, the cron is hourly).
+  "notifications.weeklyDigest.day": {
+    type: "enum",
+    default: "sun",
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.weeklyDigest.day",
+      description: "setting.notifications.weeklyDigest.day.description",
+    },
+    keywords: ["weekly", "digest", "summary", "week ahead"],
+    page: "notifications",
+    group: "weeklyDigest",
+    order: 1,
+    ui: {
+      options: [
+        { id: "off", i18n: "setting.option.weeklyDigest.off" },
+        ...(["sat", "sun", "mon", "tue", "wed", "thu", "fri"] as const).map((d) => ({
+          id: d,
+          i18n: `setting.option.weekday.${d}`,
+        })),
+      ],
+    },
+    surfaces: ["console"],
+  },
+  "notifications.weeklyDigest.at": {
+    type: "time",
+    default: "18:00",
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.weeklyDigest.at",
+      description: "setting.notifications.weeklyDigest.at.description",
+    },
+    keywords: ["weekly", "digest", "time"],
+    page: "notifications",
+    group: "weeklyDigest",
+    order: 2,
+    surfaces: ["console"],
+  },
   "notifications.providers.sms.unifonic.credentials": {
     type: "string",
     default: null,

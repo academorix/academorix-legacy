@@ -12,6 +12,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { checkDraft } from "./checks";
+import type { AssistantActionWire } from "./context";
 import { saveDraft } from "./drafts";
 import {
   ASSISTANT_LOCALES,
@@ -67,6 +68,8 @@ export interface AssistantRunWire {
   suggestions: AttributeSuggestion[];
   /** onboarding.structure: the validated structure draft (null when nothing usable / otherwise). */
   structure: StructureDraftWire | null;
+  /** family.billing: next steps from the records (spec 058 E.42); the app confirms each. */
+  actions: AssistantActionWire[];
 }
 
 export interface StructureDraftWire {
@@ -188,6 +191,7 @@ export const assistantRun = api(
             model: res.model,
             suggestions,
             structure,
+            actions: ctx.actions ?? [],
           };
         },
       );

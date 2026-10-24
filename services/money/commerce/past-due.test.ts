@@ -192,6 +192,58 @@ describe("billing (one payer per membership)", () => {
     });
   });
 
+  // Spec 058 E.38: with `memberships.upgrade.effective = immediate` an upgrade applies now.
+  it("applies a desk upgrade now, invoicing the rest of the cycle, when the academy says so", async () => {
+    const put = (key: string, value: unknown) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key, value },
+        { authData: W.owner },
+      );
+    const plus = await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "Monthly squad plus",
+        cadence: "monthly",
+        priceMinor: 60_000,
+        currency: "AED",
+        teamId: null,
+        description: "Monthly squad plus",
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const m = await membership(W.athleteId);
+    await put("memberships.upgrade.effective", "immediate");
+    try {
+      const row = await commerce.adminUpdateMembership(
+        { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: plus.id },
+        { authData: W.admin },
+      );
+      expect(row.plan.id).toBe(plus.id);
+      expect(row.pendingPlan).toBeNull();
+      expect(row.membership.price.amountMinor).toBe(60_000);
+      const { invoices } = await commerce.adminInvoices({}, { authData: W.finance });
+      const mine = invoices.filter((i) => i.membershipId === m.id);
+      expect(mine).toHaveLength(2); // the first period + the upgrade for the rest of it
+      const up = await commerce.familyInvoice(
+        { id: mine.find((i) => i.id !== m.invoiceId)!.id },
+        { authData: W.family },
+      );
+      expect(up.lines[0]!.description).toMatch(/^Upgrade to Monthly squad plus/);
+      expect(up.lines[0]!.unit.amountMinor).toBeGreaterThan(0);
+      expect(up.lines[0]!.unit.amountMinor).toBeLessThanOrEqual(15_000);
+      // A downgrade still waits for the next period.
+      const down = await commerce.adminUpdateMembership(
+        { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId },
+        { authData: W.admin },
+      );
+      expect(down.plan.id).toBe(plus.id);
+      expect(down.pendingPlan?.id).toBe(planId);
+    } finally {
+      await put("memberships.upgrade.effective", "nextPeriod");
+    }
+  });
+
   // Ported from console-pages.test.ts ("memberships": a team plan for another team is refused).
   it("refuses a plan change to another team's plan", async () => {
     const m = await membership(W.athleteId);

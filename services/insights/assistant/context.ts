@@ -24,6 +24,37 @@ export interface BuiltContext {
   records: number;
   /** Ids the handler needs afterwards (never sent to the model). */
   enrollments?: { id: string; sportKey: string }[];
+  /** family.billing: what the person can do next, each through the app's own screen. */
+  actions?: AssistantActionWire[];
+}
+
+/**
+ * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
+ * never from the model's text; the app opens its own screen, where the person confirms and the
+ * write runs under the same permission checks as doing it by hand.
+ */
+export interface AssistantActionWire {
+  kind: "pay_invoice";
+  invoiceId: string;
+  number: string;
+  amountDue: Money;
+}
+
+const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
+const MAX_ACTIONS = 3;
+
+/** Pure: the payer's open invoices, oldest due first, as "pay" actions. */
+export function billingActions(invoices: readonly BillingInvoice[]): AssistantActionWire[] {
+  return invoices
+    .filter((i) => PAYABLE.has(i.status) && i.amountDue.amountMinor > 0)
+    .sort((a, b) => (a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0))
+    .slice(0, MAX_ACTIONS)
+    .map((i) => ({
+      kind: "pay_invoice",
+      invoiceId: i.id,
+      number: i.number,
+      amountDue: i.amountDue,
+    }));
 }
 
 const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? "";
@@ -254,5 +285,5 @@ export function billingFacts(
 /** A payer's billing, as they see it in the wallet (commerce's family endpoints, as the caller). */
 export async function familyBillingContext(): Promise<BuiltContext> {
   const [ent, inv] = await Promise.all([commerce.myEntitlements(), commerce.myInvoices()]);
-  return billingFacts(ent.children, inv.invoices);
+  return { ...billingFacts(ent.children, inv.invoices), actions: billingActions(inv.invoices) };
 }

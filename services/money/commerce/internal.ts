@@ -44,6 +44,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { expireCredit } from "./wallet";
+import { releaseSuspendedReservations } from "./entitlements/suspension";
 import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
 import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
@@ -559,6 +560,8 @@ export const runDunning = api(
     );
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
     const lateFees = await forEachTenant("late fees", (t) => runLateFeesFor(t, day));
+    // Spec 058 E.40: suspended memberships give up the sessions they had reserved.
+    await forEachTenant("suspension release", (t) => releaseSuspendedReservations(t, day));
     return { invoicesBilled, stepsTaken, lateFees };
   },
 );

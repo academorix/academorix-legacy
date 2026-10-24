@@ -234,8 +234,13 @@ export function hintOfLink(
 }
 
 /** The academy the link names: an invite's own academy, or a hinted one the address belongs to. */
-async function hintedTenant(hint: LinkHint, memberOf: readonly string[]): Promise<string | null> {
-  if ("invite" in hint) return (await iam.inviteAcademy({ token: hint.invite })).tenantId;
+async function hintedTenant(
+  hint: LinkHint,
+  memberOf: readonly string[],
+  email: string,
+): Promise<string | null> {
+  // Only an invite sent to this address frames its mail.
+  if ("invite" in hint) return (await iam.inviteAcademy({ token: hint.invite, email })).tenantId;
   const { academy } = await tenancy.academyProfile(
     "workspace" in hint ? { slug: hint.workspace } : { host: hint.host },
   );
@@ -258,7 +263,7 @@ async function academyFrameFor(email: string, url: string | null): Promise<Acade
       const env = envConfig();
       const hint = url ? hintOfLink(url, env.consoleUrl, [new URL(env.authUrl).hostname]) : null;
       const tenantId =
-        (hint ? await hintedTenant(hint, memberOf) : null) ??
+        (hint ? await hintedTenant(hint, memberOf, email) : null) ??
         (memberOf.length === 1 ? memberOf[0]! : null);
       if (!tenantId) return null;
       return frameOf((await tenancy.brandingFor({ tenantId })).branding);

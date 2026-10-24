@@ -356,11 +356,13 @@ export const revokeStaffInvite = api(
 /**
  * Internal (spec 042 remote-config): the academy a pending, unexpired invite token belongs to,
  * so the sign-in page can carry that academy's branding. Nothing about the invitee (email,
- * role, name) leaves this endpoint; an unknown, spent or expired token answers `null`.
+ * role, name) leaves this endpoint; an unknown, spent or expired token answers `null`. With
+ * `email` (account mail framing), only an invite sent to that address counts, so an academy
+ * can't put its branding on sign-in mail for someone it never invited.
  */
 export const inviteAcademy = api(
   { expose: false, method: "POST", path: "/internal/iam/invites/academy" },
-  async (req: { token: string }): Promise<{ tenantId: string | null }> =>
+  async (req: { token: string; email?: string }): Promise<{ tenantId: string | null }> =>
     guard(async () => {
       const [tenantPart, secret] = req.token.split(".");
       if (!tenantPart || !secret || !tryFromPublicId("tenant", tenantPart))
@@ -369,8 +371,9 @@ export const inviteAcademy = api(
         const tenantUuid = fromPublicId("tenant", tenantPart);
         return em.execute<{ n: number }[]>(
           `SELECT 1 AS n FROM staff_invites
-            WHERE tenant_id = ?::uuid AND token_hash = ? AND status = 'pending' AND expires_at > now() LIMIT 1`,
-          [tenantUuid, hash(req.token)],
+            WHERE tenant_id = ?::uuid AND token_hash = ? AND status = 'pending' AND expires_at > now()
+              AND (?::text IS NULL OR email = ?::text) LIMIT 1`,
+          [tenantUuid, hash(req.token), ...Array(2).fill(req.email ? normEmail(req.email) : null)],
         );
       });
       return { tenantId: rows.length > 0 ? tenantPart : null };

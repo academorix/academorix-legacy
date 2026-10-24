@@ -84054,7 +84054,7 @@
      "active"
     ]
    },
-   "source": "services/platform/iam/invites.ts:384"
+   "source": "services/platform/iam/invites.ts:387"
   },
   {
    "service": "iam",
@@ -84775,6 +84775,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "email",
+     "wireName": "email",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -84789,7 +84798,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/iam/invites.ts:361"
+   "source": "services/platform/iam/invites.ts:363"
   },
   {
    "service": "iam",

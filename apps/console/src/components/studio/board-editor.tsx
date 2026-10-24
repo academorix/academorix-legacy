@@ -1914,6 +1914,7 @@ function BoardEditor({
           <BoardComments
             anchor={commentAnchor}
             boardId={board.id}
+            collaborating={presence.others.length > 0}
             focusId={focusComment}
             pins={pins}
             onShowPin={(c) => showPin(c.id)}

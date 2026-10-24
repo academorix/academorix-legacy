@@ -12271,6 +12271,7 @@
   "mobile.dateField.done": "Done",
   "mobile.development.ageMedian": "Age median",
   "mobile.development.awards": "Awards",
+  "mobile.development.eventMaps": "Shots and events",
   "mobile.development.best": "Best",
   "mobile.development.card.a11y": "{name}'s tests and awards{pbs, plural, =0 {} one {, # personal best} other {, # personal bests}}",
   "mobile.development.card.band.above": "Above average",

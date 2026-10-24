@@ -35,7 +35,7 @@
 | `/competition` | Competitions, Fixtures | competition | — |
 | `/consent` | — | — | — |
 | `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
-| `/development/[athleteId]` | Athlete, AthletePerformance, Awards | performance | — |
+| `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | — |
 | `/documents/new` | Athlete, AttachDocumentFile, FileUpload, ReplaceDocument | documents | AddDocument |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |

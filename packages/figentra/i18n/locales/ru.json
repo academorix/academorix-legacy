@@ -12271,6 +12271,7 @@
   "mobile.dateField.done": "Готово",
   "mobile.development.ageMedian": "Медиана по возрасту",
   "mobile.development.awards": "Награды",
+  "mobile.development.eventMaps": "Удары и события",
   "mobile.development.best": "Лучший",
   "mobile.development.card.a11y": "Тесты и награды: {name}{pbs, plural, =0 {} one {, # личный рекорд} few {, # личных рекорда} many {, # личных рекордов} other {, # личного рекорда}}",
   "mobile.development.card.band.above": "Выше среднего",

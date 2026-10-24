@@ -12271,6 +12271,7 @@
   "mobile.dateField.done": "تم",
   "mobile.development.ageMedian": "وسيط العمر",
   "mobile.development.awards": "الجوائز",
+  "mobile.development.eventMaps": "التسديدات والأحداث",
   "mobile.development.best": "الأفضل",
   "mobile.development.card.a11y": "اختبارات وجوائز {name}{pbs, plural, =0 {} one {، رقم شخصي قياسي واحد} two {، رقمان شخصيان قياسيان} few {، # أرقام شخصية قياسية} other {، # رقمًا شخصيًا قياسيًا}}",
   "mobile.development.card.band.above": "فوق المتوسط",

@@ -279,6 +279,24 @@ describe("console structure", () => {
 
   it("regions: a region node takes a branch and gives it back; archive refuses while it holds one", async () => {
     const root = (await tenancy.adminRegions({ authData: A.owner })).parents[0]!;
+    // Its own branch: the two moves publish scopeChanged, and iam rewrites grant paths from
+    // them asynchronously (and unordered), so moving the shared branch could relocate a grant
+    // a later test gives at it.
+    const st = await tenancy.adminStructure({ authData: A.owner });
+    const { scopeId: branchId } = await tenancy.upsertBranch(
+      {
+        idempotencyKey: idem(),
+        organizationScopeId: st.organizations[0]!.organization.scopeId,
+        regionId: st.regions[0]!.id,
+        name: "Marina",
+        address: "Marina Walk",
+        city: "Dubai",
+        sports: ["football"],
+        capacity: 40,
+        facilities: [],
+      },
+      { authData: A.owner },
+    );
     const region = await tenancy.saveScopeNode(
       { idempotencyKey: idem(), type: "region", parentId: root.id, name: "Gulf" },
       { authData: A.owner },

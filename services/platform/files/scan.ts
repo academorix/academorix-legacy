@@ -311,7 +311,8 @@ export async function onFileUploaded(
   } catch (e) {
     // A concurrent delivery decided first (and removed an infected object): settle like a redelivery.
     const now = await loadFile(msg.tenantId, msg.fileId);
-    if (now && isVerdict(now.status)) return settle(msg.tenantId, now, now.objectKey, provider.name);
+    if (now && isVerdict(now.status))
+      return settle(msg.tenantId, now, now.objectKey, provider.name);
     // Stays queued, never a silent clean: the sweeper retries and alerts when overdue.
     error("files: virus scan could not start", {
       fileId: f.id,

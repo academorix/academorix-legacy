@@ -105,7 +105,8 @@ function noticesFor(
   return spy.mock.calls
     .map((c) => c[0])
     .filter(
-      (m) => m.tenantId === w.W.tenantId && m.resource === resource && (id === undefined || m.id === id),
+      (m) =>
+        m.tenantId === w.W.tenantId && m.resource === resource && (id === undefined || m.id === id),
     );
 }
 beforeAll(async () => {
@@ -127,7 +128,9 @@ describe("live publish", () => {
     expect(result.state).toBe("rejected");
     // encore test delivers Pub/Sub asynchronously: the real document-changed reaches `documents-records`
     // and announces by itself. Let it land here so it cannot leak into a later test's spy.
-    await vi.waitFor(() => expect(noticesFor(spy, "document", w.documentId)).toHaveLength(1), { timeout: 5000 });
+    await vi.waitFor(() => expect(noticesFor(spy, "document", w.documentId)).toHaveLength(1), {
+      timeout: 5000,
+    });
     spy.mockClear();
     // Simulate the document-changed event that people would publish
     await onDocumentChanged({

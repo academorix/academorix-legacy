@@ -10,6 +10,9 @@
 #                                            already passed; docs/runbooks/incident.md §3)
 #
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only).
+# AWS environments (docs/runbooks/aws-migration.md): `staging-aws` / `prod-aws` by manual run only;
+# prod-aws goes through the `production` approval like prod. Until the owner creates an environment
+# in Encore, a rollout to it fails at "Encore did not create a rollout" and nothing changes.
 # `encore test` runs on our EC2 boxes (self-hosted, academorix-box); the rollout job is API calls only.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
@@ -42,7 +45,7 @@ on:
       env:
         description: Encore environment to roll out to (prod needs the production environment's approval)
         type: choice
-        options: [staging, prod]
+        options: [staging, prod, staging-aws, prod-aws]
         default: staging
       sha:
         description: Roll out this full commit SHA from main instead of the branch HEAD (rollback; tests are skipped)
@@ -99,7 +102,7 @@ jobs:
       ENCORE_APP: academorix-xt52
     runs-on: [self-hosted, academorix-box] # API calls + polling only (holds one box ~10 min); hosted minutes are billed on this private repo
     timeout-minutes: 45
-    environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
+    environment: ${{ (inputs.env == 'prod' || inputs.env == 'prod-aws') && 'production' || 'staging' }}
     concurrency:
       group: encore-rollout-${{ inputs.env || 'staging' }}
       cancel-in-progress: false # never cancel a half-done rollout

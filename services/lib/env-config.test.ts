@@ -16,6 +16,38 @@ describe("selectEnvName", () => {
       "production",
     );
   });
+
+  it("AWS environments follow their type (docs/runbooks/aws-migration.md)", () => {
+    expect(selectEnvName({ name: "staging-aws", type: "development", cloud: "aws" })).toBe(
+      "staging",
+    );
+    expect(selectEnvName({ name: "prod-aws", type: "production", cloud: "aws" })).toBe(
+      "production",
+    );
+  });
+});
+
+describe("configFor on the AWS environments", () => {
+  it("staging-aws keeps staging's values but serves on its own origin, never staging's host", () => {
+    const own = "https://staging-aws-academorix-xt52.encr.app/";
+    const c = configFor("staging", own, "staging-aws");
+    expect(c.apiBaseUrl).toBe("https://staging-aws-academorix-xt52.encr.app");
+    expect(c.footbar.redirectUri).toBe(
+      "https://staging-aws-academorix-xt52.encr.app/integrations/footbar/callback",
+    );
+    expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
+    expect(c.sessionCookieDomain).toBe("");
+    expect(configFor("staging", own, "staging").apiBaseUrl).toBe(
+      "https://staging.api.academorix.com",
+    );
+  });
+
+  it("prod-aws gets the production values, api.academorix.com included", () => {
+    const c = configFor("production", "https://prod-aws-academorix-xt52.encr.app", "prod-aws");
+    expect(c.apiBaseUrl).toBe("https://api.academorix.com");
+    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.sessionCookieDomain).toBe("academorix.com");
+  });
 });
 
 describe("shortLinkUrl (#15)", () => {

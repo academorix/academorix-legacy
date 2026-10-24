@@ -39,6 +39,8 @@ export interface InvoiceChangedV1 {
   dueOn: string;
   /** Dunning: days relative to the due date (reminder / overdue); 0 otherwise. */
   dayOffset: number;
+  /** A reminder before the first autopay charge: the day the saved card is charged (spec 057 G8). */
+  autopayOn?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
   reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
   occurredAt: string;

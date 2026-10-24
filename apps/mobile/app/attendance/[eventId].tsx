@@ -1,6 +1,12 @@
 import type { EventDetail, RosterEntry } from "@academorix/api";
 import { isApiError } from "@academorix/api";
-import { useAttendance, useEvent, useSaveAttendance, useTeam } from "@academorix/api/react";
+import {
+  useAttendance,
+  useEffectiveSettings,
+  useEvent,
+  useSaveAttendance,
+  useTeam,
+} from "@academorix/api/react";
 import {
   type AttendanceMark,
   type AttendanceSheet,
@@ -92,6 +98,10 @@ function Register({
   const online = useIsOnline();
   const { enqueue } = useQueue();
   const queuedMarks = useQueuedMarks(event.id);
+  // spec 057 V.27: the coach may turn offline marks off (then an offline save waits for signal).
+  const offlineAllowed =
+    useEffectiveSettings("user").data?.entries.find((e) => e.key === "attendance.offline")
+      ?.value !== false;
 
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() => toRecord(sheet.marks));
   const [dirty, setDirty] = useState(false);
@@ -149,6 +159,10 @@ function Register({
   };
 
   const handleSaveDraft = async () => {
+    if (!online && !offlineAllowed) {
+      toast.show({ variant: "warning", label: t("mobile.attendance.offlineOff") });
+      return;
+    }
     if (!online) {
       // Offline path: enqueue each changed mark
       const payload: AttendanceMark[] = sheet.marks.map((m) => ({

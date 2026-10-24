@@ -7,6 +7,7 @@ import {
   resolveBranding,
   sanitiseFromName,
   sanitiseReplyTo,
+  shortNameOf,
 } from "./branding";
 import tenancySettings from "./settings";
 
@@ -25,6 +26,16 @@ describe("logoSlotOf (#16)", () => {
     expect(logoSlotOf(null)).toBe("light");
     expect(logoSlotOf({ logo: { light: "fil_a", dark: "fil_b" } })).toBe("light");
     expect(logoSlotOf({ logo: { light: null, dark: "fil_b" } })).toBe("dark");
+  });
+});
+
+describe("short name (V.18)", () => {
+  it("comes from branding.shortName, cleaned, whatever the plan", () => {
+    const prefs = prefsFrom([{ key: "branding.shortName", value: "  Lions · FC  " }]);
+    expect(resolveBranding(row, true, prefs).academy.shortName).toBe("Lions FC");
+    expect(resolveBranding(row, false, prefs).academy.shortName).toBe("Lions FC");
+    expect(resolveBranding(row, true).academy.shortName).toBeNull();
+    expect(shortNameOf("A".repeat(30))).toHaveLength(20);
   });
 });
 
@@ -103,7 +114,7 @@ describe("branding settings", () => {
         { key: "branding.push.academyName", value: "no" },
         { key: "branding.fallback", value: true },
       ]),
-    ).toEqual({ fromName: "Lions", replyTo: "", pushAcademyName: true, forceFallback: true });
+    ).toEqual({ ...DEFAULT_PREFS, fromName: "Lions", forceFallback: true });
   });
 });
 

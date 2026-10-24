@@ -237,6 +237,33 @@ describe("events → intents", () => {
     expect(found[0]!.deepLink).not.toBeNull();
   });
 
+  it("an autopay reminder names the day the card is charged (spec 057 G8)", async () => {
+    const invoiceId = newPublicId("invoice");
+    await onInvoices({
+      version: 1,
+      dedupeKey: `invoice-reminder:${invoiceId}:reminder:-3`,
+      tenantId: W.tenantId,
+      kind: "reminder",
+      invoiceId,
+      number: "INV-AUTO1",
+      payerUserId: W.family.userID,
+      athleteId: null,
+      scopePath: W.dubai.path,
+      total: { amountMinor: 50_000, currency: "AED" },
+      amountDue: { amountMinor: 50_000, currency: "AED" },
+      dueOn: "2099-01-10",
+      dayOffset: -3,
+      autopayOn: "2099-01-11",
+      occurredAt: new Date().toISOString(),
+    });
+    const found = (
+      await notifications.notifications({ category: "payments" }, { authData: W.family })
+    ).items.filter((x) => x.data.invoiceId === invoiceId);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.kind).toBe("payment_due");
+    expect(found[0]!.title).toContain("2099-01-11");
+  });
+
   it("a registration decision tells the guardian once", async () => {
     const msg = {
       version: 1 as const,

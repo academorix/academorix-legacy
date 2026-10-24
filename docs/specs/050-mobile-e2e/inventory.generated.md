@@ -17,7 +17,7 @@
 | `/athlete/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/athlete/schedule` | Events | — | — |
 | `/athlete` | Announcements, Athlete, Events, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary | — | — |
-| `/attendance/[eventId]` | Attendance, Event, Team | attendance | SaveAttendance |
+| `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, Team | attendance | SaveAttendance |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
 | `/cases/[id]` | ReplyToCase, ResolutionCase | financeOps | — |
 | `/cases/new` | Family, MyOrders, OpenCase | financeOps | — |

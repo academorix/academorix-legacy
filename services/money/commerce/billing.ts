@@ -185,6 +185,7 @@ export async function invoiceEvent(
   amountDueMinor: number,
   dayOffset = 0,
   dedupe?: string,
+  autopayOn?: string,
 ) {
   return {
     version: 1 as const,
@@ -200,6 +201,7 @@ export async function invoiceEvent(
     amountDue: money(amountDueMinor, inv.currency),
     dueOn: inv.dueOn,
     dayOffset,
+    ...(autopayOn ? { autopayOn } : {}),
     reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
   };

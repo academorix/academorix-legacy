@@ -337,6 +337,12 @@ export const ROUTE_SERVES = {
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
+  submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),
+  ocrJob: fits<Serves<Wire<"ocr", "getJob">, Out<"ocrJob">>>(true),
+  editOcrField: fits<Serves<Wire<"ocr", "editField">, Out<"editOcrField">>>(true),
+  confirmOcrJob: fits<Serves<Wire<"ocr", "confirmJob">, Out<"confirmOcrJob">>>(true),
+  discardOcrJob: fits<Serves<Wire<"ocr", "discardJob">, Out<"discardOcrJob">>>(true),
+  retryOcrJob: fits<Serves<Wire<"ocr", "retryJob">, Out<"retryOcrJob">>>(true),
   businessVerification:
     fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
   myVerificationChecks:

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1gpwb0j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1mqo4hq";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -20,6 +20,10 @@ export type SettingKey =
   | "appearance.sidebar"
   | "appearance.textSize"
   | "attendance.absenceAlertAfter"
+  | "attendance.closeAfterHours"
+  | "attendance.defaultStatus"
+  | "attendance.lateAfterMinutes"
+  | "attendance.offline"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.whatsapp.academyCap"
@@ -31,6 +35,10 @@ export type SettingKey =
   | "branding.email.replyTo"
   | "branding.fallback"
   | "branding.push.academyName"
+  | "branding.shortName"
+  | "coach.rsvpSummary.at"
+  | "coach.session.defaultMinutes"
+  | "coach.session.reminderMinutes"
   | "credits.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
@@ -200,6 +208,10 @@ export interface SettingValues {
   "appearance.sidebar": "auto" | "expanded" | "collapsed";
   "appearance.textSize": string;
   "attendance.absenceAlertAfter": number;
+  "attendance.closeAfterHours": number;
+  "attendance.defaultStatus": "rsvp" | "present" | "absent";
+  "attendance.lateAfterMinutes": number;
+  "attendance.offline": boolean;
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.whatsapp.academyCap": number;
@@ -211,6 +223,10 @@ export interface SettingValues {
   "branding.email.replyTo": string;
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
+  "branding.shortName": string;
+  "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
+  "coach.session.defaultMinutes": number;
+  "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "credits.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
@@ -861,6 +877,161 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "attendance.closeAfterHours": {
+    "key": "attendance.closeAfterHours",
+    "module": "attendance",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.closeAfterHours",
+    "description": "setting.attendance.closeAfterHours.description",
+    "keywords": [
+      "attendance",
+      "register",
+      "close",
+      "lock"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.defaultStatus": {
+    "key": "attendance.defaultStatus",
+    "module": "attendance",
+    "type": "enum",
+    "default": "rsvp",
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.defaultStatus",
+    "description": "setting.attendance.defaultStatus.description",
+    "keywords": [
+      "attendance",
+      "register",
+      "default",
+      "prefill"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "rsvp",
+        "i18n": "setting.option.attendanceDefault.rsvp"
+      },
+      {
+        "id": "present",
+        "i18n": "setting.option.attendanceDefault.present"
+      },
+      {
+        "id": "absent",
+        "i18n": "setting.option.attendanceDefault.absent"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.lateAfterMinutes": {
+    "key": "attendance.lateAfterMinutes",
+    "module": "attendance",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.lateAfterMinutes",
+    "description": "setting.attendance.lateAfterMinutes.description",
+    "keywords": [
+      "late",
+      "attendance",
+      "check-in",
+      "minutes"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 120,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.offline": {
+    "key": "attendance.offline",
+    "module": "attendance",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.offline",
+    "description": "setting.attendance.offline.description",
+    "keywords": [
+      "offline",
+      "attendance",
+      "sync",
+      "no signal"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "billing.credits.ai.academyCap": {
     "key": "billing.credits.ai.academyCap",
     "module": "tenancy",
@@ -1247,6 +1418,184 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.shortName": {
+    "key": "branding.shortName",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.shortName",
+    "description": "setting.branding.shortName.description",
+    "keywords": [
+      "short name",
+      "push",
+      "abbreviation",
+      "nickname"
+    ],
+    "page": "branding",
+    "group": "push",
+    "order": 0,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "coach.rsvpSummary.at": {
+    "key": "coach.rsvpSummary.at",
+    "module": "scheduling",
+    "type": "enum",
+    "default": "120",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.coach.rsvpSummary.at",
+    "description": "setting.coach.rsvpSummary.at.description",
+    "keywords": [
+      "rsvp",
+      "summary",
+      "coach",
+      "who is coming"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "60",
+        "i18n": "setting.option.coachLead.60"
+      },
+      {
+        "id": "120",
+        "i18n": "setting.option.coachLead.120"
+      },
+      {
+        "id": "240",
+        "i18n": "setting.option.coachLead.240"
+      },
+      {
+        "id": "1440",
+        "i18n": "setting.option.coachLead.1440"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "coach.session.defaultMinutes": {
+    "key": "coach.session.defaultMinutes",
+    "module": "scheduling",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.coach.session.defaultMinutes",
+    "description": "setting.coach.session.defaultMinutes.description",
+    "keywords": [
+      "session",
+      "length",
+      "duration",
+      "coach"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 15,
+    "max": 480,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "coach.session.reminderMinutes": {
+    "key": "coach.session.reminderMinutes",
+    "module": "scheduling",
+    "type": "enum",
+    "default": "60",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.coach.session.reminderMinutes",
+    "description": "setting.coach.session.reminderMinutes.description",
+    "keywords": [
+      "session",
+      "reminder",
+      "coach"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "0",
+        "i18n": "setting.option.coachLead.0"
+      },
+      {
+        "id": "15",
+        "i18n": "setting.option.coachLead.15"
+      },
+      {
+        "id": "30",
+        "i18n": "setting.option.coachLead.30"
+      },
+      {
+        "id": "60",
+        "i18n": "setting.option.coachLead.60"
+      },
+      {
+        "id": "120",
+        "i18n": "setting.option.coachLead.120"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
     "operatorOnly": false
   },
   "credits.expiryDays": {
@@ -7282,6 +7631,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "push",
         "keys": [
+          "branding.shortName",
           "branding.push.academyName"
         ]
       }
@@ -7383,7 +7733,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "attendance",
         "keys": [
-          "attendance.absenceAlertAfter"
+          "attendance.absenceAlertAfter",
+          "attendance.defaultStatus",
+          "attendance.lateAfterMinutes",
+          "attendance.closeAfterHours",
+          "attendance.offline"
+        ]
+      },
+      {
+        "id": "coaching",
+        "keys": [
+          "coach.session.defaultMinutes",
+          "coach.session.reminderMinutes",
+          "coach.rsvpSummary.at"
         ]
       },
       {
@@ -7824,6 +8186,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.appearance.textSize.description",
   "setting.attendance.absenceAlertAfter",
   "setting.attendance.absenceAlertAfter.description",
+  "setting.attendance.closeAfterHours",
+  "setting.attendance.closeAfterHours.description",
+  "setting.attendance.defaultStatus",
+  "setting.attendance.defaultStatus.description",
+  "setting.attendance.lateAfterMinutes",
+  "setting.attendance.lateAfterMinutes.description",
+  "setting.attendance.offline",
+  "setting.attendance.offline.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
@@ -7844,6 +8214,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.fallback.description",
   "setting.branding.push.academyName",
   "setting.branding.push.academyName.description",
+  "setting.branding.shortName",
+  "setting.branding.shortName.description",
+  "setting.coach.rsvpSummary.at",
+  "setting.coach.rsvpSummary.at.description",
+  "setting.coach.session.defaultMinutes",
+  "setting.coach.session.defaultMinutes.description",
+  "setting.coach.session.reminderMinutes",
+  "setting.coach.session.reminderMinutes.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
   "setting.currency.default",
@@ -7995,8 +8373,18 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.appIcon.mono",
   "setting.option.appIcon.night",
   "setting.option.appIcon.paper",
+  "setting.option.attendanceDefault.absent",
+  "setting.option.attendanceDefault.present",
+  "setting.option.attendanceDefault.rsvp",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
+  "setting.option.coachLead.0",
+  "setting.option.coachLead.120",
+  "setting.option.coachLead.1440",
+  "setting.option.coachLead.15",
+  "setting.option.coachLead.240",
+  "setting.option.coachLead.30",
+  "setting.option.coachLead.60",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
   "setting.option.dateFormat.mdy",

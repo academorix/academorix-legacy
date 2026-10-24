@@ -55,3 +55,18 @@ export function inCheckinWindow(
     now < Date.parse(s.endsAt)
   );
 }
+
+/**
+ * The mark a check-in tap gives (spec 057 V.27): present, or late once `lateAfterMinutes` have
+ * passed since the start (minutes late counted from the start, capped at the mark's 600).
+ */
+export function checkInMark(
+  startsAt: string,
+  now: number,
+  lateAfterMinutes: number,
+): { status: "present" } | { status: "late"; minutesLate: number } {
+  const minutes = Math.floor((now - Date.parse(startsAt)) / 60_000);
+  return minutes > lateAfterMinutes && minutes >= 1
+    ? { status: "late", minutesLate: Math.min(600, minutes) }
+    : { status: "present" };
+}

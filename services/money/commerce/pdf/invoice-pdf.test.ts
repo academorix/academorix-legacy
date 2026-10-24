@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { zatcaQrPath } from "./invoice-document";
+import { letterheadOf, zatcaQrPath } from "./invoice-document";
 import { renderInvoicePdf, type InvoicePdfData } from "./invoice-pdf";
 
 const data: InvoicePdfData = {
@@ -61,6 +61,19 @@ describe("zatcaQrPath", () => {
   });
 });
 
+describe("letterheadOf (plan gate, V.21)", () => {
+  const b = (source: "academy" | "fallback") => ({
+    source,
+    academy: { name: "Harbour Lions" },
+    palette: null,
+  });
+  it("only an entitled academy gets a letterhead", () => {
+    expect(letterheadOf(b("fallback"))).toBeNull();
+    expect(letterheadOf(null)).toBeNull();
+    expect(letterheadOf(b("academy"))).toEqual({ name: "Harbour Lions", palette: null });
+  });
+});
+
 describe("renderInvoicePdf", () => {
   it("prints the academy footer and refund policy", async () => {
     const plain = await renderInvoicePdf(data, "en");
@@ -90,6 +103,24 @@ describe("renderInvoicePdf", () => {
       expect(withQr.byteLength).toBeGreaterThan(without.byteLength);
       if (process.env.PREVIEW_DIR)
         writeFileSync(`${process.env.PREVIEW_DIR}/invoice-${lang}-zatca.pdf`, withQr);
+    }
+  }, 30_000);
+
+  it("prints the academy letterhead in both languages (spec 057 V.19)", async () => {
+    const academy = {
+      name: "Harbour Lions",
+      palette: { band: "#123456", bandForeground: "#FFFFFF", keyline: "#FFAA00" },
+    };
+    for (const lang of ["en", "ar"] as const) {
+      const plain = await renderInvoicePdf(data, lang);
+      const branded = await renderInvoicePdf({ ...data, academy }, lang);
+      expect(Buffer.from(branded).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      expect(branded.byteLength).toBeGreaterThan(plain.byteLength);
+      const nameOnly = await renderInvoicePdf(
+        { ...data, academy: { ...academy, palette: null } },
+        lang,
+      );
+      expect(nameOnly.byteLength).toBeGreaterThan(plain.byteLength);
     }
   }, 30_000);
 

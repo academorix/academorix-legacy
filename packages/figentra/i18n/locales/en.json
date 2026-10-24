@@ -9945,6 +9945,8 @@
   "console.workspace.notAvailable": "Not available yet",
   "console.workspace.workspacePicker.yourAcademies": "Your academies",
   "console.workspace.workspaceSwitcher.signInToAnotherAcademy": "Sign in to another academy",
+  "files.action.open": "Open",
+  "files.action.openNamed": "Open {name}",
   "files.action.remove": "Remove {name}",
   "files.action.retry": "Try again",
   "files.action.retryNamed": "Upload {name} again",

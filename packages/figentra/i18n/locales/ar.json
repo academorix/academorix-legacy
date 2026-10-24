@@ -9945,6 +9945,8 @@
   "console.workspace.notAvailable": "غير متاحة بعد",
   "console.workspace.workspacePicker.yourAcademies": "أكاديمياتك",
   "console.workspace.workspaceSwitcher.signInToAnotherAcademy": "تسجيل الدخول إلى أكاديمية أخرى",
+  "files.action.open": "فتح",
+  "files.action.openNamed": "فتح {name}",
   "files.action.remove": "إزالة {name}",
   "files.action.retry": "حاول مرة أخرى",
   "files.action.retryNamed": "إعادة رفع {name}",

@@ -775,6 +775,7 @@ export function EntityEditRoute() {
                   description={t("console.settings.organization.documentsHint")}
                   label={t("console.settings.organization.documentsLabel")}
                   maxFiles={10}
+                  entityId={e?.id}
                   purpose="entity_document"
                   value={values.documents as readonly FileRef[]}
                   onChange={(v) => set("documents", v)}

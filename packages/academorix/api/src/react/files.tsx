@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { BusinessEntityId, Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
@@ -27,6 +27,8 @@ import { useApi } from "./api-context";
 export const filesKeys = {
   download: (fileId: string, variant?: FileVariant) =>
     ["files", "download", fileId, variant ?? "original"] as const,
+  entityDocument: (entityId: string, fileId: string) =>
+    ["files", "entity-document", entityId, fileId] as const,
 };
 
 export interface FileUploadLimits {
@@ -103,6 +105,27 @@ export const useFileDownloadUrl = (
     queryKey: filesKeys.download(fileId ?? "", variant),
     queryFn: () => api.downloadUrl(fileId!, variant),
     enabled: !!fileId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * A business entity's legal document as a signed GET URL, from any academy of the account (the
+ * file stays under the academy that uploaded it). Same caching rules as `useFileDownloadUrl`.
+ */
+export const useEntityDocumentUrl = (
+  entityId: BusinessEntityId | null | undefined,
+  fileId: Id<"file"> | null | undefined,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: filesKeys.entityDocument(entityId ?? "", fileId ?? ""),
+    queryFn: () => api.entityDocumentUrl({ entityId: entityId!, fileId: fileId! }),
+    enabled: !!entityId && !!fileId,
     staleTime: 4 * 60_000,
     refetchInterval: 4 * 60_000,
     gcTime: 0,

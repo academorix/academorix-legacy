@@ -9945,6 +9945,8 @@
   "console.workspace.notAvailable": "Пока недоступна",
   "console.workspace.workspacePicker.yourAcademies": "Ваши академии",
   "console.workspace.workspaceSwitcher.signInToAnotherAcademy": "Войти в другую академию",
+  "files.action.open": "Открыть",
+  "files.action.openNamed": "Открыть {name}",
   "files.action.remove": "Удалить {name}",
   "files.action.retry": "Повторить",
   "files.action.retryNamed": "Загрузить {name} ещё раз",

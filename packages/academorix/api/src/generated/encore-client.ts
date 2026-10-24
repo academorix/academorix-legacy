@@ -30342,6 +30342,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
@@ -31323,6 +31324,26 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
+         * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
+         * the account lists its documents, but platform/files keeps each file under the academy that
+         * uploaded it. Owners / admins (`settings.tenant.view`) of any academy of the account: the entity
+         * must be visible to the caller and list the file; files answers as the uploading academy,
+         * matched by owner (the entity) and purpose.
+         */
+        public async entityDocumentUrl(entityId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/account/entities/${encodeURIComponent(entityId)}/documents/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         /**

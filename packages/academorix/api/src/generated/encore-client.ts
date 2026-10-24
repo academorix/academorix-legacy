@@ -16319,6 +16319,18 @@ export namespace assistant {
         } | null
     }
 
+    /**
+     * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
+     * never from the model's text; the app opens its own screen, where the person confirms and the
+     * write runs under the same permission checks as doing it by hand.
+     */
+    export interface AssistantActionWire {
+        kind: "pay_invoice"
+        invoiceId: string
+        number: string
+        amountDue: src.Money
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -16353,6 +16365,11 @@ export namespace assistant {
          * onboarding.structure: the validated structure draft (null when nothing usable / otherwise).
          */
         structure: StructureDraftWire | null
+
+        /**
+         * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
+         */
+        actions: AssistantActionWire[]
     }
 
     export interface AssistantSavedRequestWire {
@@ -19570,7 +19587,9 @@ export namespace commerce {
 
         /**
          * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
-         * change plan from the next period. State only: nothing is charged or refunded. Audited.
+         * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
+         * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
+         * granted. Nothing else is charged or refunded. Audited.
          */
         public async adminUpdateMembership(id: string, params: DeskChangeRequest): Promise<MembershipBoardRowWire> {
             // Convert our params into the objects we need for the request
@@ -35016,6 +35035,14 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type MarketingPersona = "guardian" | "adult_athlete"
+
+    /**
+     * Money is always integer minor units + ISO 4217 currency. Never a float.
+     */
+    export interface Money {
+        amountMinor: number
+        currency: string
+    }
 
     export interface PeerWire {
         /**

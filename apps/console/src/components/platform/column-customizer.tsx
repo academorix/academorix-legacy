@@ -19,6 +19,8 @@ export interface CustomizableColumn {
   renamable: boolean;
   /** The personal rename as typed ("" when there is none). */
   name: string;
+  /** Pinned to the start edge (desktop grid only). */
+  pinned?: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function ColumnCustomizer({
   onReorder,
   onRename,
   onReset,
+  onPin,
 }: {
   columns: readonly CustomizableColumn[];
   isCustomized: boolean;
@@ -43,6 +46,8 @@ export function ColumnCustomizer({
   /** An empty label restores the declared header. */
   onRename: (id: string, label: string) => void;
   onReset: () => void;
+  /** Pin / unpin a column; absent where pinning has no meaning (the phone card list). */
+  onPin?: (id: string) => void;
 }) {
   const t = useT();
   const phone = useMediaQuery("(max-width: 639px)");
@@ -76,6 +81,7 @@ export function ColumnCustomizer({
               isCustomized={isCustomized}
               onReorder={onReorder}
               onRename={onRename}
+              onPin={onPin}
               onReset={onReset}
               onToggle={onToggle}
             />
@@ -97,6 +103,7 @@ export function ColumnCustomizer({
             isCustomized={isCustomized}
             onReorder={onReorder}
             onRename={onRename}
+            onPin={onPin}
             onReset={onReset}
             onToggle={onToggle}
           />

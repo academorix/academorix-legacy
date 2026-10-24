@@ -17,6 +17,20 @@ export const SHORTCUTS = {
   shortcuts: { key: "?" },
   /** The view's one primary action: Add on a list page, Save / Create in a drawer, Confirm in a dialog (20.31). */
   primary: { mod: true, key: "Enter", whileTyping: true },
+  // Launch feedback #61: Linear-style plain keys. Plain keys never fire inside a field.
+  /** `[` folds the sidebar (⌘B still works). */
+  sidebarAlt: { key: "[" },
+  /** ⌘. opens the assistant (⌘J still works). */
+  assistantAlt: { mod: true, key: ".", whileTyping: true },
+  /** List pages: the header's primary action ("Add team"). */
+  pageCreate: { key: "C" },
+  pageImport: { key: "I" },
+  pageExport: { key: "E" },
+  addFilter: { key: "F" },
+  nextView: { key: "V" },
+  rowNext: { key: "J" },
+  rowPrev: { key: "K" },
+  rowSelect: { key: "X" },
 } as const satisfies Record<string, CommandShortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

@@ -816,7 +816,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     ["search", () => setPaletteOpen(true)],
     ["quickSearch", () => setPaletteOpen(true)],
     ["assistant", toggleAssistant],
+    ["assistantAlt", toggleAssistant],
     ["sidebar", toggleSidebar],
+    ["sidebarAlt", toggleSidebar],
     ["preferences", () => setPrefsOpen(true)],
     ["shortcuts", () => setShortcutsOpen(true)],
   ];
@@ -842,10 +844,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       if (!armedAt || Date.now() - armedAt > 1200) return;
       armedAt = 0;
       const to = GO_TO[e.code.replace(/^Key/, "").toLowerCase()];
-      if (to) void navigate(to);
+      if (!to) return;
+      // Capture phase + preventDefault: "G then F" must not also fire the page's F (add filter).
+      e.preventDefault();
+      void navigate(to);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [navigate]);
 
   return (

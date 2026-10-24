@@ -76,6 +76,14 @@ export function ResourcePageHeader({
     },
     Boolean(primary),
   );
+  // C = the same primary action, Linear-style (#61); a plain key, so never inside a field.
+  useShortcut(
+    SHORTCUTS.pageCreate,
+    () => {
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) primary?.onPress();
+    },
+    Boolean(primary),
+  );
   const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
@@ -107,14 +115,14 @@ export function ResourcePageHeader({
             {secondary}
             {primary && !phone ? (
               <Button
-                aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+                aria-keyshortcuts={`${ariaKeyShortcuts(SHORTCUTS.pageCreate)} ${ariaKeyShortcuts(SHORTCUTS.primary)}`}
                 className="max-sm:flex-1"
                 variant="primary"
                 onPress={primary.onPress}
               >
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
-                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.pageCreate} />
               </Button>
             ) : null}
           </div>

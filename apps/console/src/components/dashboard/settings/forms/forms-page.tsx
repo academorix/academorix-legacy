@@ -397,7 +397,7 @@ export function FormEditorPage() {
             <Button
               isPending={discard.isPending}
               size="sm"
-              variant="tertiary"
+              variant="danger-soft"
               onPress={() => setDiscarding(true)}
             >
               {t("console.settings.forms.discard")}
@@ -611,15 +611,16 @@ export function FormEditorPage() {
             ? t("console.settings.forms.discardBody", { version: published.data.version })
             : t("console.settings.forms.discardBodyNew"),
           confirmLabel: t("console.settings.forms.discard"),
+          tone: "danger",
         }}
         onConfirm={async () => {
           try {
             await discard.mutateAsync({ key });
             notify.success(t("console.settings.forms.discarded"));
             setDirty(false);
-            setDoc(null);
-            // Never published: nothing is left to edit.
-            if (!published.data) void navigate("/settings/forms");
+            // Back to the published version (the effect reloads it), or to the list if there is none.
+            if (published.data) setDoc(published.data.document);
+            else navigate("/settings/forms");
           } catch (e) {
             notify.apiError(e);
           }

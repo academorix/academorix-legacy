@@ -485,7 +485,8 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
               return { athleteId: r.athleteId, status: "excused", note: "School trip" };
             }),
           },
-          coach.as,
+          // Back-dated history: past `attendance.closeAfterHours` only a manager may write a register.
+          owner,
         );
         registers++;
       }

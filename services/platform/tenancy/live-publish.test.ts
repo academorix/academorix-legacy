@@ -182,4 +182,33 @@ describe("live-publish: tenancy (row 15.26)", () => {
     await tenancy.updateStaff({ ...input, idempotencyKey: idem() }, { authData: A.owner });
     expect(sent("staff")).toEqual([]);
   });
+
+  it("saveTenantTheme (reset) publishes theme update at the tenant root", async () => {
+    await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, { authData: A.owner });
+    expect(sent("theme")).toEqual([
+      expect.objectContaining({ id: A.tenantId, op: "update", scopePath: A.rootPath }),
+    ]);
+  });
+
+  it("saveBillingRegion publishes region create, then update on edit", async () => {
+    const as = { authData: A.owner };
+    const input = {
+      name: "Saudi Arabia",
+      currency: "SAR",
+      locale: "ar-SA",
+      timezone: "Asia/Riyadh",
+      taxBps: 1500,
+      countries: ["SA"],
+    };
+    await tenancy.saveBillingRegion({ idempotencyKey: idem(), ...input }, as);
+    const [created] = sent("region");
+    expect(created).toMatchObject({ op: "create", scopePath: A.rootPath });
+    spy.mockClear();
+    await tenancy.saveBillingRegion(
+      { idempotencyKey: idem(), ...input, id: created!.id, taxBps: 1000 },
+      as,
+    );
+    expect(sent("region")).toEqual([expect.objectContaining({ id: created!.id, op: "update" })]);
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("Saudi");
+  });
 });

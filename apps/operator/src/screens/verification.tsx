@@ -49,14 +49,13 @@ export function VerificationScreen() {
   const [escalated, setEscalated] = useState(false);
   const [purpose, setPurpose] = useState<string>(ALL);
   const [open, setOpen] = useState<string | null>(null);
-  // Cursors of the pages before this one (oldest first); a filter change starts again at page 1.
-  const [pages, setPages] = useState<string[]>([]);
-  const cursor = pages.at(-1);
+  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
+  const [cursors, setCursors] = useState<string[]>([]);
   const q = useVerificationReviewQueue({
     escalated: escalated || undefined,
     purpose: purpose === ALL ? undefined : purpose,
+    cursor: cursors.at(-1),
     limit: 100,
-    cursor,
   });
 
   if (q.isError && isApiError(q.error, "not_found")) {
@@ -128,7 +127,7 @@ export function VerificationScreen() {
                 variant={escalated === v ? "secondary" : "ghost"}
                 onPress={() => {
                   setEscalated(v);
-                  setPages([]);
+                  setCursors([]);
                 }}
               >
                 {t(v ? "ops.verify.escalatedOnly" : "ops.verify.allCases")}
@@ -141,7 +140,7 @@ export function VerificationScreen() {
             value={purpose}
             onChange={(k: Key | Key[] | null) => {
               setPurpose(typeof k === "string" ? k : ALL);
-              setPages([]);
+              setCursors([]);
             }}
           >
             <Label>{t("ops.verify.col.purpose")}</Label>
@@ -180,23 +179,26 @@ export function VerificationScreen() {
             scrollContainerClassName="overflow-auto"
             variant="secondary"
           />
-          {q.data.nextCursor || pages.length > 0 ? (
-            <nav aria-label={t("ops.verify.paging")} className="flex flex-wrap gap-2">
+          {cursors.length > 0 || q.data.nextCursor ? (
+            <nav aria-label={t("ops.verify.paging")} className="flex items-center gap-3">
               <Button
-                isDisabled={pages.length === 0}
+                isDisabled={cursors.length === 0}
                 size="sm"
-                variant="ghost"
-                onPress={() => setPages((p) => p.slice(0, -1))}
+                variant="secondary"
+                onPress={() => setCursors((c) => c.slice(0, -1))}
               >
                 {t("ops.verify.prevPage")}
               </Button>
+              <span className="text-xs text-muted tabular-nums">
+                {t("ops.verify.page", { n: format.number(cursors.length + 1) })}
+              </span>
               <Button
                 isDisabled={!q.data.nextCursor}
                 size="sm"
                 variant="secondary"
                 onPress={() => {
                   const next = q.data.nextCursor;
-                  if (next) setPages((p) => [...p, next]);
+                  if (next) setCursors((c) => [...c, next]);
                 }}
               >
                 {t("ops.verify.nextPage")}

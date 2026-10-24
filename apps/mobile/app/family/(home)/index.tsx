@@ -10,6 +10,7 @@ import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
 import { InvoiceBanner } from "@/components/family/invoice-banner";
+import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
 import { rsvpOpen } from "@/components/family/rsvp-actions";
 import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
@@ -122,6 +123,7 @@ export default function FamilyHome() {
                         }
                         pictogram="session"
                       >
+                        <MatchDayCard summary={c.nextEvent} />
                         <NextUp
                           summary={c.nextEvent}
                           mode="family"

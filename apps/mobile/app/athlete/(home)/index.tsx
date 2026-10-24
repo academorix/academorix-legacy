@@ -10,6 +10,7 @@ import { TeamCard } from "@/components/athlete/team-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram } from "@/components/brand/pictogram";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
+import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
@@ -91,12 +92,15 @@ function AthleteHomeBody({
                   onAction={() => router.push("/athlete/schedule")}
                 >
                   {next ? (
-                    <NextUp
-                      summary={next}
-                      mode="athlete"
-                      selfAthleteId={athleteId}
-                      emphasis="primary"
-                    />
+                    <>
+                      <MatchDayCard summary={next} />
+                      <NextUp
+                        summary={next}
+                        mode="athlete"
+                        selfAthleteId={athleteId}
+                        emphasis="primary"
+                      />
+                    </>
                   ) : (
                     <Card className="flex-row items-center gap-3">
                       <CalendarCheckIcon />

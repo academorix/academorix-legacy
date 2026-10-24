@@ -101,24 +101,6 @@ export const OPS2_ROUTES: HttpRoutes = {
     impl: (c) => (days) =>
       wire(c.enc.scheduling.sessionFillForecast(days ? { days: String(days) } : {})),
   },
-  fxRates: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/fx/rates",
-    impl: (c) => () => wire(c.enc.commerce.fxRates()),
-  },
-  setFxRate: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/fx/rates",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.commerce.setFxRate({
-          idempotencyKey: i.idempotencyKey,
-          from: i.from,
-          rate: i.rate,
-          rateDate: i.rateDate,
-        }),
-      ),
-  },
   invoicingSettings: {
     service: "commerce",
     endpoint: "GET /commerce/admin/invoicing",

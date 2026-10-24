@@ -48,4 +48,75 @@ export default defineSettings("scheduling", {
     },
     surfaces: ["console"],
   },
+  // Coach defaults (spec 057 V.27): the academy sets the default length (and may lock it); each
+  // coach keeps their own reminder and RSVP-summary lead times.
+  "coach.session.defaultMinutes": {
+    type: "integer",
+    default: 90,
+    scopes: ["tenant", "user"],
+    permission: EDIT,
+    perTenantUser: true,
+    lockable: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 15 && Number(v) <= 480 ? null : "Choose 15 to 480",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.coach.session.defaultMinutes",
+      description: "setting.coach.session.defaultMinutes.description",
+    },
+    keywords: ["session", "length", "duration", "coach"],
+    page: "general",
+    group: "coaching",
+    order: 1,
+    ui: { min: 15, max: 480, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  // Minute leads as enum ids so the app's settings list can offer them as choices.
+  "coach.session.reminderMinutes": {
+    type: "enum",
+    default: "60",
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.coach.session.reminderMinutes",
+      description: "setting.coach.session.reminderMinutes.description",
+    },
+    keywords: ["session", "reminder", "coach"],
+    page: "general",
+    group: "coaching",
+    order: 2,
+    ui: {
+      options: ["0", "15", "30", "60", "120"].map((id) => ({
+        id,
+        i18n: `setting.option.coachLead.${id}`,
+      })),
+    },
+    surfaces: ["mobile"],
+  },
+  // How long before the start the coach gets the RSVP summary (default 2 h).
+  "coach.rsvpSummary.at": {
+    type: "enum",
+    default: "120",
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.coach.rsvpSummary.at",
+      description: "setting.coach.rsvpSummary.at.description",
+    },
+    keywords: ["rsvp", "summary", "coach", "who is coming"],
+    page: "general",
+    group: "coaching",
+    order: 3,
+    ui: {
+      options: ["60", "120", "240", "1440"].map((id) => ({
+        id,
+        i18n: `setting.option.coachLead.${id}`,
+      })),
+    },
+    surfaces: ["mobile"],
+  },
 });

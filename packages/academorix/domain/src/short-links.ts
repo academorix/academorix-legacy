@@ -72,8 +72,16 @@ export type ShortLinkChannel = (typeof SHORT_LINK_CHANNELS)[number];
 export const isShortLinkChannel = (c: string): c is ShortLinkChannel =>
   (SHORT_LINK_CHANNELS as readonly string[]).includes(c);
 
-/** A short code: 10 base62 characters (~59 bits), so codes can't be walked. */
-export const isShortCode = (s: string): boolean => /^[A-Za-z0-9]{10}$/.test(s);
+/** A public short code: 10 base62 characters (~59 bits), so codes can't be walked. */
+export const SHORT_CODE_LENGTH = 10;
+/**
+ * A secure short code (#15): 22 base62 characters (~131 bits) for a link whose target carries a
+ * secret (a pay link's one-time token, an invite, a sign link), so the code is as hard to guess as
+ * the token behind it.
+ */
+export const SECURE_SHORT_CODE_LENGTH = 22;
+
+export const isShortCode = (s: string): boolean => /^(?:[A-Za-z0-9]{10}|[A-Za-z0-9]{22})$/.test(s);
 
 /**
  * Only our own hosts may sit behind a short link, so `go.<apex>` can never become an open

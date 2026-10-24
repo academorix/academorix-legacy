@@ -178,6 +178,10 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
+const MyNotifications = named(
+  () => import("@/components/dashboard/my-notifications-view"),
+  "MyNotificationsView",
+);
 const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
@@ -247,6 +251,7 @@ const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
 const ConnectorDetail = named(settings, "ConnectorDetailPage");
 const WebhooksSettings = named(settings, "WebhooksSettingsPage");
+const SmsProviderSettings = named(settings, "SmsProviderSettingsPage");
 const FormsSettings = named(settings, "FormsSettingsPage");
 const FormEditor = named(settings, "FormEditorPage");
 const TeamLoad = named(footbar, "TeamLoadView");
@@ -621,6 +626,7 @@ export const routes: RouteObject[] = [
               { path: "integrations", element: <Connectors /> },
               { path: "integrations/footbar/settings", element: <FootbarSettings /> },
               { path: "integrations/webhooks/settings", element: <WebhooksSettings /> },
+              { path: "integrations/sms/settings", element: <SmsProviderSettings /> },
               { path: "integrations/:connectorId", element: <ConnectorDetail /> },
               {
                 path: "invoicing",
@@ -906,7 +912,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "reports",
-            element: page("nav.item.reports", <ReportsHome />),
+            element: page("nav.group.reports-group", <ReportsHome />),
             children: [
               { path: "schedules/new", element: <ReportSchedule /> },
               { path: "schedules/:id", element: <ReportSchedule /> },
@@ -1088,6 +1094,10 @@ export const routes: RouteObject[] = [
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
           { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
           { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          {
+            path: "me/notifications",
+            element: page("console.me.notifications.title", <MyNotifications />),
+          },
           // The "support entered your account" notification links here (spec 046, 2.2).
           {
             path: "help/support-access",

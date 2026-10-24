@@ -5,6 +5,7 @@ import { Timeline } from "heroui-native-pro";
 import { Text, View } from "react-native";
 
 import { SpeedBar } from "@/components/brand/speed-bar";
+import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
@@ -24,9 +25,7 @@ export function CareerTimeline({ athleteId }: { athleteId: Id<"athlete"> }) {
         <Skeleton className="h-32 w-full rounded-md" />
       ) : !q.data?.length ? (
         <Card>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.athleteProfile.career.empty")}
-          </Text>
+          <Empty compact pictogram="next" title={t("mobile.athleteProfile.career.empty")} />
         </Card>
       ) : (
         <Card className="py-3">

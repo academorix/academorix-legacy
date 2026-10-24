@@ -35,7 +35,9 @@ import { SettingsRow, SettingsRows } from "../settings/kit";
  *                              `pay.requireBusinessVerification` flag on, the server refuses the
  *                              first Stripe onboarding until it is verified. Owner / admin only.
  *   MyVerificationChecks       /me/security: the checks asked of me (staff onboarding, guardian
- *                              step-up) and my part in the business check — consent + start.
+ *                              step-up) and my part in the business check — consent + start;
+ *                              a resubmission request reopens "start"; a rejection offers one
+ *                              appeal (the server enforces once + the window).
  *
  * "Start" records consent to the notice shown (its version goes with it), then opens the
  * provider's hosted page. A verified result never grants a role; the server decides everything.
@@ -269,7 +271,7 @@ export function BusinessVerificationRows() {
                   ? t("console.verification.business.partyYou")
                   : t("console.verification.business.partyOther")
               }
-              label={name ? `${name} · ${role}` : role}
+              label={name ? t("console.verification.business.partyName", { name, role }) : role}
               trailing={
                 <span className="flex flex-wrap items-center justify-end gap-2">
                   {statusChip(t, p.status ?? "not_started")}

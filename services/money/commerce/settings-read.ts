@@ -41,3 +41,21 @@ export async function bookingPolicySettings(tenantId: string): Promise<BookingPo
   );
   return bookingPolicyFromSettings((k) => values.get(k as (typeof keys)[number]));
 }
+
+/** `payments.autopay.allowed` (spec 057 V.25): false = the academy takes no automatic card payments. */
+export async function autopayAllowed(tenantId: string): Promise<boolean> {
+  return (await (await getClient()).value(tenantId, "payments.autopay.allowed")) !== false;
+}
+
+/** The same value without a caller (the dunning cron); unreadable = the default (allowed). */
+export async function autopayAllowedFor(tenantId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId,
+      prefix: "payments.autopay.",
+    });
+    return entries.find((e) => e.key === "payments.autopay.allowed")?.value !== false;
+  } catch {
+    return true;
+  }
+}

@@ -60,23 +60,26 @@ const ROUTES: Readonly<Record<string, Routes>> = {
   },
 };
 
-const fromNav: ResourceProps[] = NAV_ITEMS.map((item) => {
-  const r = ROUTES[item.id] ?? {};
-  return {
-    name: r.name ?? item.id,
-    identifier: item.id,
-    list: item.href,
-    ...(r.create ? { create: r.create } : {}),
-    ...(r.show ? { show: r.show } : {}),
-    ...(r.edit ? { edit: r.edit } : {}),
-    meta: {
-      label: item.label,
-      module: item.module,
-      status: item.status,
-      ...(item.group ? { parent: item.group } : {}),
-    } satisfies ConsoleResourceMeta,
-  };
-});
+// A tab of a page (`/reports?tab=saved`) is a nav entry, not a Refine resource of its own.
+const fromNav: ResourceProps[] = NAV_ITEMS.filter((item) => !item.href.includes("?")).map(
+  (item) => {
+    const r = ROUTES[item.id] ?? {};
+    return {
+      name: r.name ?? item.id,
+      identifier: item.id,
+      list: item.href,
+      ...(r.create ? { create: r.create } : {}),
+      ...(r.show ? { show: r.show } : {}),
+      ...(r.edit ? { edit: r.edit } : {}),
+      meta: {
+        label: item.label,
+        module: item.module,
+        status: item.status,
+        ...(item.group ? { parent: item.group } : {}),
+      } satisfies ConsoleResourceMeta,
+    };
+  },
+);
 
 /** Datasets with no nav entry of their own. */
 const hidden: ResourceProps[] = [

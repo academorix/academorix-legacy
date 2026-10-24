@@ -6,7 +6,7 @@ import { ga4Adapter } from "../adapters/ga4";
 import { googleAdsAdapter } from "../adapters/google-ads";
 import { metaPixelAdapter } from "../adapters/meta-pixel";
 import { posthogNativeAdapter, type PostHogNativeLike } from "../adapters/posthog-native";
-import { posthogWebAdapter } from "../adapters/posthog-web";
+import { posthogWebAdapter, scrubPostHogUrls } from "../adapters/posthog-web";
 import { AnalyticsProvider } from "../react/context";
 import { Trackable } from "../web/trackable";
 import { CatalogError, defineEvents, p } from "./catalog";
@@ -523,10 +523,36 @@ describe("adapters", () => {
       capture_pageview: false,
       disable_session_recording: true,
       session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+      before_send: scrubPostHogUrls,
     });
     expect(ph.capture).toHaveBeenCalledWith("click", { target: "nav.athletes" });
     consent.dispatch({ type: "withdraw" });
     expect(ph.opt_out_capturing).toHaveBeenCalled();
+  });
+
+  it("posthog web: before_send drops search text and filters from every URL property", () => {
+    const url = "https://console.example.test/athletes?q=Ahmed&f.team=tm_1&sort=name";
+    const event = scrubPostHogUrls({
+      uuid: "u",
+      event: "click",
+      properties: {
+        $current_url: url,
+        $pathname: "/athletes",
+        $referrer: url,
+        $initial_current_url: url,
+        $initial_referrer: "$direct",
+        target: "nav.home",
+      },
+      $set: { $current_url: url },
+      $set_once: { $initial_current_url: url },
+    } as never)!;
+    const all = JSON.stringify(event);
+    expect(all).not.toContain("Ahmed");
+    expect(all).not.toContain("f.team");
+    expect(event.properties.$current_url).toBe("https://console.example.test/athletes");
+    expect(event.properties.$initial_referrer).toBe("$direct");
+    expect(event.properties.target).toBe("nav.home");
+    expect(scrubPostHogUrls(null)).toBeNull();
   });
 
   it("posthog native: a no-op without a client; gated with one", () => {

@@ -14,7 +14,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { people } from "~encore/clients";
+import { people, tenancy } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
@@ -30,6 +30,7 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
 import { voidInvoice } from "./refunds";
@@ -630,7 +631,7 @@ async function invoiceFile(
   wire: InvoiceWire,
   lang: InvoiceLang,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names, text] = await Promise.all([
+  const [issuer, names, text, branding] = await Promise.all([
     resolveIssuer(actor, inv.scopeId, inv.currency),
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
@@ -639,6 +640,11 @@ async function invoiceFile(
       refundPolicy: null,
       showTaxNumber: true,
     })),
+    // V.19 letterhead; an unreachable branding read keeps the Academorix letterhead.
+    tenancy
+      .brandingFor({ tenantId: actor.tenantID })
+      .then((r) => r.branding)
+      .catch(() => null),
   ]);
   const data: InvoicePdfData = {
     number: inv.number,
@@ -670,6 +676,7 @@ async function invoiceFile(
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
     footerText: text.footer,
     refundPolicy: text.refundPolicy,
+    academy: letterheadOf(branding),
   };
   const bytes = await renderInvoicePdf(data, lang);
   return {

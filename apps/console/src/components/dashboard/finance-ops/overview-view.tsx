@@ -1,6 +1,7 @@
-import type { FinanceOverview, FinanceSetup } from "@academorix/api";
+import { isApiError, type FinanceOverview, type FinanceSetup } from "@academorix/api";
 import type { PnlFigures } from "@academorix/domain";
 import {
+  useCreditForecast,
   useExportLedgerJournal,
   useFinanceOverview,
   useFinanceSetup,
@@ -324,11 +325,62 @@ export function FinanceOverviewView() {
                 </dl>
               </Panel>
             </div>
+            <CreditForecastPanel />
             <BudgetPanel branch={branch} m={m} overview={o} setup={setup.data} />
           </>
         )}
       </div>
     </PageShell>
+  );
+}
+
+/**
+ * Spec 058 E.43: session credits on hand, the weekly burn and what is expected to expire unused.
+ * Only for entitlements.view holders (the server answers the rest with permission_denied).
+ */
+function CreditForecastPanel() {
+  const t = useT();
+  const q = useCreditForecast();
+  if (isApiError(q.error, "permission_denied")) return null;
+  const f = q.data;
+  return (
+    <Panel
+      description={t("console.finance.overview.credits.description")}
+      title={t("console.finance.overview.credits.title")}
+    >
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !f ? (
+        <KpiSkeleton label={t("console.finance.overview.credits.loading")} rows={4} />
+      ) : (
+        <KpiStrip label={t("console.finance.overview.credits.title")}>
+          <MetricKpi label={t("console.finance.overview.credits.available")} value={f.available} />
+          <MetricKpi
+            detail={t("console.finance.overview.credits.basedOn", { count: f.basedOn })}
+            label={t("console.finance.overview.credits.weeklyBurn")}
+            spark={f.weeklyConsumed}
+            value={f.weeklyBurn}
+          />
+          <MetricKpi
+            display={
+              f.weeksOfCover === null
+                ? t("console.finance.overview.credits.noUse")
+                : t("console.finance.overview.credits.weeks", {
+                    count: Math.floor(f.weeksOfCover),
+                  })
+            }
+            label={t("console.finance.overview.credits.cover")}
+            tone={f.weeksOfCover !== null && f.weeksOfCover < 2 ? "warning" : undefined}
+            value={f.weeksOfCover ?? 0}
+          />
+          <MetricKpi
+            label={t("console.finance.overview.credits.expiring")}
+            tone={f.expectedExpiredUnits > 0 ? "warning" : undefined}
+            value={f.expectedExpiredUnits}
+          />
+        </KpiStrip>
+      )}
+    </Panel>
   );
 }
 

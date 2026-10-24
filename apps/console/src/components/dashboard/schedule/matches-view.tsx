@@ -537,7 +537,6 @@ export function MatchesView() {
           `${r.summary.team.name} ${r.opponent ?? ""} ${r.summary.event.venue} ${r.fixture?.competitionName ?? ""}`
         }
         searchPlaceholder={t("console.matches.search")}
-        selectable={false}
         onView={setOpen}
       />
       <MatchDrawer

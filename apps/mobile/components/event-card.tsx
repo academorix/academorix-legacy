@@ -12,6 +12,7 @@ import { ConflictBanner } from "@/components/schedule/conflict-banner";
 import { DataNum } from "@/components/ui/typography";
 import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
+import { siblingColour, siblingInitial } from "@/lib/sibling";
 
 import { RSVP } from "./status";
 import { Icon } from "./ui/icon";
@@ -126,15 +127,28 @@ export function EventCard({
             ) : (
               <View className="flex-row flex-wrap gap-1.5">
                 {mine.map((r) => (
-                  <Pill
-                    key={r.athleteId}
-                    label={
-                      mode === "family"
-                        ? `${r.athlete.firstName}: ${t(RSVP[r.status].labelKey)}`
-                        : t(RSVP[r.status].labelKey)
-                    }
-                    tone={RSVP[r.status].tone}
-                  />
+                  <View key={r.athleteId} className="flex-row items-center gap-1">
+                    {/* Sibling view (G11): the child's colour + initial; the pill names them. */}
+                    {mode === "family" ? (
+                      <View
+                        importantForAccessibility="no-hide-descendants"
+                        accessibilityElementsHidden
+                        className={`size-5 items-center justify-center rounded-full ${siblingColour(r.athleteId)}`}
+                      >
+                        <Text className="font-body-bold text-[11px] text-white">
+                          {siblingInitial(r.athlete.firstName)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <Pill
+                      label={
+                        mode === "family"
+                          ? `${r.athlete.firstName}: ${t(RSVP[r.status].labelKey)}`
+                          : t(RSVP[r.status].labelKey)
+                      }
+                      tone={RSVP[r.status].tone}
+                    />
+                  </View>
                 ))}
               </View>
             )}

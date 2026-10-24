@@ -10,7 +10,7 @@ import {
 } from "@academorix/emails";
 import { normalizeEmail } from "@academorix/identity";
 import { warn } from "encore.dev/log";
-import { notifications, tenancy } from "~encore/clients";
+import { iam, notifications, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
@@ -191,24 +191,89 @@ export function frameOf(b: AcademyBranding | null | undefined): Academy | null {
   return { name: b.academy.name, logoUrl: b.logoUrl, palette: b.palette };
 }
 
+/** The academy context an emailed link carries (spec 057 V.14), read from its `callbackURL`. */
+export type LinkHint = { invite: string } | { workspace: string } | { host: string };
+
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
 /**
- * The academy frame for an account mail, or null (Academorix). Only when exactly one academy
- * context is known — here: the address has exactly one active membership. A guess is never made;
- * any failure or a slow branding read gives the Academorix frame and the mail still goes.
+ * Pure: the hint in a Better Auth link's `callbackURL` — an invite token (`invite=`), a
+ * workspace slug (`workspace=`, or the `<slug>.<apex>` host, the apex being the console host
+ * minus its first label), or another host (a custom domain). Null without one.
  */
-async function academyFrameFor(email: string): Promise<Academy | null> {
+export function hintOfLink(
+  url: string,
+  consoleUrl: string,
+  ownHosts: readonly string[] = [],
+): LinkHint | null {
+  let cb: URL;
   try {
-    const row = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
-    if (!row) return null;
-    const memberships = await activeMembershipsOf(toPublicId("user", row.id));
-    if (memberships.length !== 1) return null;
-    const { branding } = await Promise.race([
-      tenancy.brandingFor({ tenantId: memberships[0]!.tenantId as string }),
+    const raw = new URL(url).searchParams.get("callbackURL");
+    cb = new URL(raw ?? url);
+  } catch {
+    return null;
+  }
+  const invite = cb.searchParams.get("invite")?.trim();
+  if (invite) return { invite };
+  const workspace = cb.searchParams.get("workspace")?.trim().toLowerCase();
+  if (workspace && SLUG.test(workspace)) return { workspace };
+  const host = cb.hostname.toLowerCase();
+  let consoleHost = "";
+  try {
+    consoleHost = new URL(consoleUrl).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!host || host === consoleHost || host === "localhost" || ownHosts.includes(host)) return null;
+  const apex = consoleHost.split(".").slice(1).join(".");
+  if (apex && host.endsWith(`.${apex}`)) {
+    const slug = host.slice(0, -apex.length - 1);
+    return SLUG.test(slug) ? { workspace: slug } : null;
+  }
+  return { host };
+}
+
+/** The academy the link names: an invite's own academy, or a hinted one the address belongs to. */
+async function hintedTenant(
+  hint: LinkHint,
+  memberOf: readonly string[],
+  email: string,
+): Promise<string | null> {
+  // Only an invite sent to this address frames its mail.
+  if ("invite" in hint) return (await iam.inviteAcademy({ token: hint.invite, email })).tenantId;
+  const { academy } = await tenancy.academyProfile(
+    "workspace" in hint ? { slug: hint.workspace } : { host: hint.host },
+  );
+  // A hint never frames mail for an academy the address isn't a member of.
+  return academy && memberOf.includes(academy.id) ? academy.id : null;
+}
+
+/**
+ * The academy frame for an account mail, or null (Academorix). Only when one academy context
+ * is known: the link's invite or workspace hint (V.14), else the address's only active
+ * membership. A guess is never made; any failure or a slow read gives the Academorix frame and
+ * the mail still goes.
+ */
+async function academyFrameFor(email: string, url: string | null): Promise<Academy | null> {
+  try {
+    const frame = async () => {
+      const row = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
+      const memberships = row ? await activeMembershipsOf(toPublicId("user", row.id)) : [];
+      const memberOf = memberships.map((m) => m.tenantId as string);
+      const env = envConfig();
+      const hint = url ? hintOfLink(url, env.consoleUrl, [new URL(env.authUrl).hostname]) : null;
+      const tenantId =
+        (hint ? await hintedTenant(hint, memberOf, email) : null) ??
+        (memberOf.length === 1 ? memberOf[0]! : null);
+      if (!tenantId) return null;
+      return frameOf((await tenancy.brandingFor({ tenantId })).branding);
+    };
+    return await Promise.race([
+      frame(),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
       ),
     ]);
-    return frameOf(branding);
   } catch {
     return null;
   }
@@ -298,7 +363,9 @@ export async function sendAuthEmail(input: AuthEmail & { locale?: string | null 
   if (isLocal() && url) devOutbox.set(email, { kind: input.kind, url, at: Date.now() });
   try {
     const locale = input.locale ? emailLocale(input.locale) : await localeFor(email);
-    const academy = ACADEMY_FRAMED_KINDS.includes(input.kind) ? await academyFrameFor(email) : null;
+    const academy = ACADEMY_FRAMED_KINDS.includes(input.kind)
+      ? await academyFrameFor(email, url)
+      : null;
     const mail = await renderAuthEmail(input, locale, academy);
     const key = url ?? `${email}:${"dedupe" in input ? input.dedupe : ""}`;
     await notifications.sendTransactionalEmail({

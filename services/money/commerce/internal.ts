@@ -1,6 +1,8 @@
 import {
+  addDaysIso,
   addMonthsIso,
   dunningSchedule,
+  firstAutopayOffset,
   refreshPlan,
   type LedgerAccount,
   type LedgerTxnKind,
@@ -47,6 +49,7 @@ import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
+import { autopayAllowedFor } from "./settings-read";
 
 /*
  * Internal endpoints (expose: false) — the finance service posts to the ONE ledger and reads it
@@ -425,6 +428,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
         status: { $in: ["issued", "partially_paid", "overdue"] },
       });
       const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
+      // `payments.autopay.allowed` off: reminders only, no card is charged.
+      const autopayOn = await autopayAllowedFor(tenantId);
       for (const inv of open) {
         if (inv.payerUserId === walkIn) continue;
         const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
@@ -443,7 +448,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
         // Direct charges: only a card saved on the account the retry is charged on can be used.
         const onAccountRef = await chargeAccountRef(em).catch(() => undefined);
         const card =
-          onAccountRef === undefined
+          onAccountRef === undefined || !autopayOn
             ? null
             : await em.findOne(PaymentMethodRow, {
                 userId: inv.payerUserId as never,
@@ -453,6 +458,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               });
         const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
         const latest = dueSteps.at(-1);
+        const firstCharge = firstAutopayOffset(s.dunning, !!card);
         for (const step of dueSteps) {
           const taken = await em.execute<{ n: number }[]>(
             `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
@@ -475,6 +481,9 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
                 due,
                 step.dayOffset,
                 `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
+                firstCharge !== null && step.dayOffset < firstCharge
+                  ? addDaysIso(inv.dueOn, firstCharge)
+                  : undefined,
               ),
             });
           else if (step.action === "retry" && card) {

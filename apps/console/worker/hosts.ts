@@ -35,6 +35,18 @@ export interface Redirect {
 // Files (`/assets/x.js`, `/favicon.svg`) are served on every host; only page routes move.
 const isFile = (path: string) => path.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(path);
 
+/**
+ * Stripe Connect OAuth returns to one fixed URL per environment (`<console>/stripe/connect/return`;
+ * Stripe takes no wildcards). Hand it to the API, which 302s to the academy's own page.
+ */
+export function stripeConnectReturn(url: URL, apiOrigin: string | undefined): Redirect | null {
+  if (!apiOrigin || url.pathname.replace(/\/+$/, "") !== "/stripe/connect/return") return null;
+  return {
+    status: 302,
+    location: `${apiOrigin.replace(/\/+$/, "")}/commerce/connect/oauth-return${url.search}`,
+  };
+}
+
 export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
   if (!apex) return null;
   const host = url.hostname.toLowerCase();

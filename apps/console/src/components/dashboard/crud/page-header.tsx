@@ -9,8 +9,9 @@ import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
-import { useShellChrome } from "../layout/shell-layout";
+import { PageActionsSlot, useShellChrome } from "../layout/shell-layout";
 
+import { CoachMark, type CoachMarkId } from "../help/coach-mark";
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
@@ -60,7 +61,13 @@ export function ResourcePageHeader({
   module?: ModuleId;
   status?: NavStatus;
   /** The one volt action on the page. */
-  primary?: { label: string; onPress: () => void; module?: ModuleId }; // ignored; callers still pass it, removed by a later codemod
+  primary?: {
+    label: string;
+    onPress: () => void;
+    module?: ModuleId; // ignored; callers still pass it, removed by a later codemod
+    /** A first-visit hint on this action (#56). */
+    coachMark?: CoachMarkId;
+  };
   secondary?: ReactNode;
   children?: ReactNode;
 }) {
@@ -71,6 +78,14 @@ export function ResourcePageHeader({
   // primary, mounted later, owns the key while it is open; this also checks at press time).
   useShortcut(
     SHORTCUTS.primary,
+    () => {
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) primary?.onPress();
+    },
+    Boolean(primary),
+  );
+  // C = the same primary action, Linear-style (#61); a plain key, so never inside a field.
+  useShortcut(
+    SHORTCUTS.pageCreate,
     () => {
       if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) primary?.onPress();
     },
@@ -105,20 +120,35 @@ export function ResourcePageHeader({
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
-            {primary && !phone ? (
-              <Button
-                aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-                className="max-sm:flex-1"
-                variant="primary"
-                onPress={primary.onPress}
-              >
-                <Plus aria-hidden className="size-4" />
-                {primary.label}
-                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
-              </Button>
-            ) : null}
+            <PageActionsSlot />
+            {primary && !phone
+              ? (() => {
+                  const button = (done?: () => void) => (
+                    <Button
+                      aria-keyshortcuts={`${ariaKeyShortcuts(SHORTCUTS.pageCreate)} ${ariaKeyShortcuts(SHORTCUTS.primary)}`}
+                      className="max-sm:flex-1"
+                      variant="primary"
+                      onPress={() => {
+                        done?.();
+                        primary.onPress();
+                      }}
+                    >
+                      <Plus aria-hidden className="size-4" />
+                      {primary.label}
+                      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.pageCreate} />
+                    </Button>
+                  );
+                  return primary.coachMark ? (
+                    <CoachMark id={primary.coachMark}>{button}</CoachMark>
+                  ) : (
+                    button()
+                  );
+                })()
+              : null}
           </div>
-        ) : null}
+        ) : (
+          <PageActionsSlot />
+        )}
       </div>
       {children}
       {/* Reserve space for the sticky primary bar on phone so content isn't hidden. */}

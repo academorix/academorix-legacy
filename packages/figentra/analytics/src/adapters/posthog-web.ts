@@ -1,6 +1,7 @@
-import type { PostHog, PostHogConfig } from "posthog-js";
+import type { CaptureResult, PostHog, PostHogConfig } from "posthog-js";
 
 import type { ConsentChoices } from "../core/consent";
+import { normalizePath } from "../core/redact";
 import { MASKED_REPLAY_CONFIG } from "../core/replay";
 import type { AnalyticsAdapter } from "../core/tracker";
 
@@ -10,6 +11,34 @@ export interface PostHogWebOptions {
   apiHost?: string;
   /** Loads posthog-js; injectable for tests. */
   load?: () => Promise<PostHog>;
+}
+
+/** URL properties posthog-js adds itself; list search text (`?q=`) and filters would carry names. */
+const URL_PROPS = [
+  "$current_url",
+  "$pathname",
+  "$referrer",
+  "$initial_current_url",
+  "$initial_referrer",
+] as const;
+
+function scrubUrls(props: Record<string, unknown> | undefined): void {
+  if (!props) return;
+  for (const key of URL_PROPS) {
+    const value = props[key];
+    if (typeof value === "string" && value !== "$direct") props[key] = normalizePath(value);
+  }
+}
+
+/** Drops query strings and id-like path segments from every URL property before an event leaves the browser. */
+export function scrubPostHogUrls(event: CaptureResult | null): CaptureResult | null {
+  if (!event) return event;
+  scrubUrls(event.properties);
+  scrubUrls(event.$set as Record<string, unknown> | undefined);
+  scrubUrls(event.$set_once as Record<string, unknown> | undefined);
+  scrubUrls(event.properties?.$set as Record<string, unknown> | undefined);
+  scrubUrls(event.properties?.$set_once as Record<string, unknown> | undefined);
+  return event;
 }
 
 /**
@@ -39,6 +68,7 @@ export function posthogWebAdapter({
     mask_all_element_attributes: true,
     person_profiles: "identified_only",
     persistence: "localStorage+cookie",
+    before_send: scrubPostHogUrls,
   };
 
   const withClient = (fn: (ph: PostHog) => void) => {

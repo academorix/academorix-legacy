@@ -30,6 +30,7 @@ import {
   type BulkAction,
   type ResourceColumn,
   type RowAction,
+  ShortcutButton,
 } from "./crud";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 
@@ -332,20 +333,22 @@ export function TeamsView() {
             ? {
                 label: t("console.teams.new"),
                 module: "M3",
+                coachMark: "addTeam",
                 onPress: () => void navigate("/teams/new"),
               }
             : undefined
         }
         secondary={
           canEdit ? (
-            <Button
+            <ShortcutButton
+              shortcut="pageImport"
               className="max-sm:flex-1"
               variant="secondary"
               onPress={() => void navigate("/teams/import")}
             >
               <ArrowUpFromLine aria-hidden className="size-4" />
               {t("console.teams.import.action")}
-            </Button>
+            </ShortcutButton>
           ) : undefined
         }
         status="live"

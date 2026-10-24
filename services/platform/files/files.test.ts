@@ -5,6 +5,7 @@ import { files } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { brandAssets, careFiles } from "./bucket";
+import { idempotencyStore } from "./cache";
 import { FileRow } from "./entities";
 import { onFileUploaded } from "./scan";
 import { getOrm } from "./orm";
@@ -44,6 +45,22 @@ async function uploaded(who = () => w.guardian, bytes = Buffer.from("%PDF-1.4 te
 }
 
 describe("files", () => {
+  it("a retried request with the same key gets the same pending row, even when the cache lost it", async () => {
+    const key = idem();
+    const req = {
+      idempotencyKey: key,
+      purpose: "document",
+      name: "retry.pdf",
+      mime: "application/pdf",
+      sizeBytes: 10,
+    };
+    const first = await files.requestUpload(req, { authData: w.guardian });
+    await idempotencyStore.delete({ tenant: w.guardian.tenantID!, op: "requestUpload", key });
+    const again = await files.requestUpload(req, { authData: w.guardian });
+    expect(again.file.id).toBe(first.file.id);
+    expect(again.uploadUrl).toBeTruthy();
+  });
+
   it("rejects a wrong type or an oversize file before any URL is signed", async () => {
     const g = { authData: w.guardian };
     expect(

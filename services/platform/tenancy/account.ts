@@ -1,6 +1,7 @@
 import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { files } from "~encore/clients";
 
@@ -58,9 +59,8 @@ const MAX_ENTITY_DOCUMENTS = 10;
  * the entity must be the caller's own `entity_document` uploads; platform/files then attaches
  * them to the entity, which lets `settings.tenant.view` download them. Answers the metadata kept
  * on the entity row.
- * shortcut: a removed document is only dropped from the list (the file stays owned by the
- * entity and in the bucket); add an owner-scoped single-file removal to platform/files when the
- * retention policy for legal papers is set.
+ * A document dropped from the list is removed from platform/files after the save
+ * (`dropEntityDocuments`).
  * shortcut: files are tenant-owned, so a sibling academy of the same account sees the list but
  * can't download a file uploaded from another academy; move entity files to an account-level
  * owner when platform/files gets one.
@@ -88,6 +88,20 @@ async function entityDocuments(
       known.set(f.id, { id: f.id, name: f.name, mime: f.mime, sizeBytes: f.sizeBytes });
   }
   return wanted.map((id) => known.get(id)!);
+}
+
+/** Delete the files of documents an edit dropped; a failure leaves an unlisted file, never data loss. */
+async function dropEntityDocuments(
+  prev: readonly EntityDocumentWire[],
+  next: readonly EntityDocumentWire[],
+  entityId: string,
+): Promise<void> {
+  const kept = new Set(next.map((d) => d.id));
+  const fileIds = prev.map((d) => d.id).filter((id) => !kept.has(id));
+  if (!fileIds.length) return;
+  await files
+    .removeOwnedFiles({ ownerId: entityId, purpose: "entity_document", fileIds })
+    .catch((e) => warn("tenancy: entity document removal failed", { entityId, error: String(e) }));
 }
 
 async function accountOf(em: EntityManager, tenantId: string) {
@@ -254,19 +268,19 @@ export const updateBusinessEntity = api(
           const { iban, documentIds, ...rest } = req.patch;
           // Attached before the save (files is another service); a failed save leaves the files
           // owned by the entity but unlisted, which reads nothing new.
+          const prevDocs =
+            documentIds === undefined
+              ? []
+              : await withTenant(orm, a, async (em) => {
+                  const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+                  if (!e) throw APIError.notFound("business entity not found");
+                  return e.documents ?? [];
+                });
           const documents =
             documentIds === undefined
               ? undefined
-              : await entityDocuments(
-                  await withTenant(orm, a, async (em) => {
-                    const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
-                    if (!e) throw APIError.notFound("business entity not found");
-                    return e.documents ?? [];
-                  }),
-                  documentIds,
-                  req.id,
-                );
-          return withTenant(orm, a, async (em) => {
+              : await entityDocuments(prevDocs, documentIds, req.id);
+          const saved = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
             if (!e) throw APIError.notFound("business entity not found");
             const docsChanged =
@@ -310,6 +324,8 @@ export const updateBusinessEntity = api(
             await em.flush();
             return entityWire(e);
           });
+          if (documents) await dropEntityDocuments(prevDocs, documents, req.id);
+          return saved;
         },
       );
     }),
@@ -347,7 +363,7 @@ interface EntityVerificationRequest {
   id: string;
 }
 
-/** `PUT /account/entities/:id/verification` — submit for review; needs an IBAN and complete tax details. */
+/** `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document. */
 export const requestEntityVerification = api(
   { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/verification" },
   async (req: EntityVerificationRequest): Promise<BusinessEntityWire> =>
@@ -364,6 +380,7 @@ export const requestEntityVerification = api(
             if (!e) throw APIError.notFound("business entity not found");
             const missing = missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]);
             if (!e.iban) missing.push("IBAN");
+            if (!e.documents?.length) missing.push("Legal document");
             if (missing.length) throw APIError.failedPrecondition(`missing ${missing.join(", ")}`);
             if (e.verificationStatus === "unverified" || e.verificationStatus === "rejected") {
               e.verificationStatus = "pending";

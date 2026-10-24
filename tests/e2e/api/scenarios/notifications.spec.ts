@@ -553,15 +553,24 @@ test.describe("notifications: inbox", () => {
     expect(await inFolder("read")).toContain(a);
     expect(await inFolder("unread")).not.toContain(a);
     expect(await inFolder("unread")).toContain(b);
-    const c1 = obj((await g.get("/notifications/counts")).json);
     shape(await g.get("/notifications/counts"), "notificationCounts", "guardian", {
       unread: "number",
       read: "number",
       archived: "number",
       unreadByCategory: "object",
     });
-    const listCounts = obj(obj((await g.get("/notifications")).json).counts);
-    expect(listCounts.unread, "the bell and the list agree").toBe(c1.unread);
+    // Other specs notify the shared guardian in parallel: compare a list read between two equal bell reads.
+    await expect
+      .poll(
+        async () => {
+          const before = obj((await g.get("/notifications/counts")).json).unread;
+          const listed = obj(obj((await g.get("/notifications")).json).counts).unread;
+          const after = obj((await g.get("/notifications/counts")).json).unread;
+          return before === after ? listed === before : "inbox still moving";
+        },
+        { message: "the bell and the list agree", timeout: 20_000 },
+      )
+      .toBe(true);
 
     must(
       await g.post("/notifications/mark", { ids: [a], action: "unread" }),

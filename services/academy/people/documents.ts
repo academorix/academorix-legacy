@@ -14,6 +14,7 @@ import { idempotent } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { liveAthlete } from "./core";
 import { DocumentRow, type Athlete, type DocumentEntity } from "./entities";
 import { documentChanged } from "./events";
 import { getOrm } from "./orm";
@@ -71,6 +72,7 @@ async function publishDocumentChanged(
       replacedById: (d.replacedById as string | null) ?? null,
     },
   });
+  await liveAthlete(tenantId, athlete);
 }
 
 async function documentFor(

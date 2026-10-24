@@ -237,7 +237,10 @@ export interface VerificationApi {
       caseId: string;
       noticeVersion: string;
       locale: string;
-      /** https only; where the provider sends the person back (omitted: the provider's own page). */
+      /**
+       * Where the provider sends the person back: https (loopback http outside production).
+       * Left out (mobile), the provider ends on its own "done" page and the app refetches.
+       */
       returnUrl?: string;
     },
   ): Promise<{ launchUrl: string }>;

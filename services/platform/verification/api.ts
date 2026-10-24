@@ -1,4 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -17,6 +18,7 @@ import {
   isTerminal,
   MAX_ATTEMPTS,
   REQUESTABLE_PURPOSES,
+  returnUrlAllowed,
   type CaseStatus,
   type Purpose,
   type Reason,
@@ -422,7 +424,7 @@ interface SessionRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;
   locale: string;
-  /** Where the provider sends the person afterwards (https only). */
+  /** Where the provider sends the person afterwards (https; loopback http outside production). */
   returnUrl?: string;
 }
 
@@ -438,8 +440,11 @@ export const createSession = api(
     guard(async () => {
       const a = tenantCaller();
       if (!LOCALES.includes(req.locale)) throw APIError.invalidArgument("unsupported locale");
-      if (req.returnUrl !== undefined && !req.returnUrl.startsWith("https://"))
-        throw APIError.invalidArgument("returnUrl must be https");
+      const production = appMeta().environment.type === "production";
+      if (req.returnUrl !== undefined && !returnUrlAllowed(req.returnUrl, production))
+        throw APIError.invalidArgument(
+          "returnUrl must be https (or http://localhost outside production)",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `session:${req.id}`, key: req.idempotencyKey },

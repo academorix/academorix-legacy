@@ -142,6 +142,15 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         currency: m.amountDue.currency,
       },
     });
+  else if (m.kind === "reminder" && m.autopayOn)
+    // Spec 057 G8: the heads-up before an autopay charge names the charge day.
+    intent = notificationIntent("payments", "payment_due", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title: `${m.number}: card payment on ${m.autopayOn}`,
+      body: `We'll charge ${money(m.amountDue)} to your saved card on ${m.autopayOn}. Pay before then or change your card in the app.`,
+      data: { ...data, autopayOn: m.autopayOn },
+    });
   else if (m.kind === "reminder" || m.kind === "overdue")
     intent = notificationIntent("payments", "payment_due", {
       ...base,

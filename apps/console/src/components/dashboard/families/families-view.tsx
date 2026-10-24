@@ -27,6 +27,7 @@ import {
   ResourceTable,
   useResource,
   type ResourceColumn,
+  ShortcutButton,
 } from "../crud";
 import {
   DrawerSection,
@@ -242,14 +243,15 @@ export function FamiliesView() {
         }
         secondary={
           canLink ? (
-            <Button
+            <ShortcutButton
+              shortcut="pageImport"
               className="max-sm:flex-1"
               variant="secondary"
               onPress={() => void navigate("import")}
             >
               <ArrowUpFromLine aria-hidden className="size-4" />
               {t("console.guardians.import.action")}
-            </Button>
+            </ShortcutButton>
           ) : undefined
         }
         status="live"

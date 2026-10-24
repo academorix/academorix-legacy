@@ -80,10 +80,14 @@ export function missingTaxDetails(
  * why the action is unavailable.
  */
 export function verificationBlockers(
-  e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked">,
+  e: Pick<
+    BusinessEntity,
+    "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked" | "documents"
+  >,
 ): string[] {
   const missing = missingTaxDetails(e);
   if (!e.ibanMasked) missing.push("IBAN");
+  if (!e.documents?.length) missing.push("Legal document");
   return missing;
 }
 
@@ -91,7 +95,14 @@ export function verificationBlockers(
 export function canRequestVerification(
   e: Pick<
     BusinessEntity,
-    "country" | "type" | "vatNumber" | "crNumber" | "ibanMasked" | "verificationStatus" | "status"
+    | "country"
+    | "type"
+    | "vatNumber"
+    | "crNumber"
+    | "ibanMasked"
+    | "documents"
+    | "verificationStatus"
+    | "status"
   >,
 ): boolean {
   const st = e.verificationStatus ?? "unverified";

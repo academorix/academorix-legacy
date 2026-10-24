@@ -39,3 +39,18 @@ export function sanitiseReplyTo(raw: string | null | undefined): string | null {
   if (!v || v.length > 254 || !ADDRESS.test(v) || OWN_DOMAIN.test(v)) return null;
   return v;
 }
+
+export const SHORT_NAME_RULE = "Use up to 20 letters, numbers and spaces, or leave it empty";
+
+/**
+ * V.18: the academy short name on push — CR/LF, quotes, `<>` and `·` removed (the push prefix
+ * separator), spaces collapsed, at most 20 characters; "" when nothing is left.
+ */
+export function shortNameOf(raw: string | null | undefined): string {
+  return (raw ?? "")
+    .replace(/[\r\n"'`<>·]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 20)
+    .trim();
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  actionsWithRetention,
   AUDIT_ACTIONS,
   classifyField,
   createAuditLog,
@@ -273,6 +274,8 @@ describe("query", () => {
   it("filters by action, module, target, athlete, scope and date", () => {
     expect(log.query({ action: "invoice.paid" }).items).toHaveLength(3);
     expect(log.query({ module: "billing" }).items).toHaveLength(3);
+    expect(log.query({ retention: "financial" }).items).toHaveLength(3);
+    expect(log.query({ retention: "security" }).items).toHaveLength(0);
     expect(log.query({ targetType: "invoice", targetId: "inv_4" }).items).toHaveLength(1);
     expect(log.query({ athleteId: "ath_adam" }).items).toHaveLength(7);
     expect(log.query({ scopePath: "falcons.riyadh" }).items).toHaveLength(4);
@@ -281,6 +284,13 @@ describe("query", () => {
       4, 3,
     ]);
     expect(log.query({ q: "inv-6" }).items.map((e) => e.seq)).toEqual([6]);
+  });
+
+  it("lists the actions of a retention class", () => {
+    const security = actionsWithRetention("security");
+    expect(security).toContain("grant.given");
+    expect(security).not.toContain("athlete.updated");
+    expect(security.every((a) => AUDIT_ACTIONS[a].retention === "security")).toBe(true);
   });
 
   it("pages newest first with a cursor", () => {

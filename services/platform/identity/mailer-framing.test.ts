@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { ACADEMY_FRAMED_KINDS, frameOf, renderAuthEmail, type AuthEmail } from "./mailer";
+import {
+  ACADEMY_FRAMED_KINDS,
+  frameOf,
+  hintOfLink,
+  renderAuthEmail,
+  type AuthEmail,
+} from "./mailer";
 
 /*
  * Spec 057 V.14: verify-email, magic-link and reset-password take the academy frame only when
@@ -49,5 +55,35 @@ describe("account mail framing (V.14)", () => {
     const framed = await renderAuthEmail(input, "en", frameOf(branding("academy")));
     expect(framed.html).toContain("Harbour Lions");
     expect(framed.html).toContain("http://localhost:3200/m?t=1");
+  });
+});
+
+describe("the academy a link names (V.14)", () => {
+  const origin = "https://app.academorix.com";
+  const link = (cb: string) =>
+    `https://api.academorix.com/auth/magic-link/verify?token=t&callbackURL=${encodeURIComponent(cb)}`;
+
+  it("reads an invite, a workspace slug or a custom domain from the callback", () => {
+    expect(
+      hintOfLink(link("https://app.academorix.com/sign-up?verified=1&invite=ten_ab.cd"), origin),
+    ).toEqual({ invite: "ten_ab.cd" });
+    expect(hintOfLink(link("https://app.academorix.com/sign-in?workspace=Elite"), origin)).toEqual({
+      workspace: "elite",
+    });
+    expect(hintOfLink(link("https://elite.academorix.com/sign-in"), origin)).toEqual({
+      workspace: "elite",
+    });
+    expect(hintOfLink(link("https://club.example.org/sign-in"), origin)).toEqual({
+      host: "club.example.org",
+    });
+  });
+
+  it("names nothing for the console itself, our own hosts or junk", () => {
+    expect(hintOfLink(link("https://app.academorix.com/sign-in"), origin)).toBeNull();
+    expect(
+      hintOfLink(link("https://auth.academorix.com/sign-in"), origin, ["auth.academorix.com"]),
+    ).toBeNull();
+    expect(hintOfLink("not a url", origin)).toBeNull();
+    expect(hintOfLink(link("https://a.b.academorix.com/"), origin)).toBeNull();
   });
 });

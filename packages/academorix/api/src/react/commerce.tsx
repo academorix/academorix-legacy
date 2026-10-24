@@ -27,6 +27,7 @@ export const commerceKeys = {
   entitlements: ["commerce", "entitlements"] as const,
   /** Under `entitlements`, so a unit write refreshes the forecast too. */
   creditForecast: ["commerce", "entitlements", "forecast"] as const,
+  fxRates: ["commerce", "admin", "fxRates"] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -54,7 +55,6 @@ export const commerceKeys = {
   settings: ["commerce", "admin", "settings"] as const,
   recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
-  fxRates: ["commerce", "admin", "fx-rates"] as const,
   sessionFill: ["commerce", "admin", "session-fill"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
@@ -268,6 +268,15 @@ export const useCreditForecast = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.creditForecast, queryFn: () => api.creditForecast() });
 };
+/** Row 2.48 — entered exchange rates (finance.manage). */
+export const useFxRates = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.fxRates,
+    queryFn: () => api.fxRates(),
+    enabled: opts?.enabled ?? true,
+  });
+};
 /** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
 export const useMembershipRecommendation = (membershipId: string | null) => {
   const api = useApi();
@@ -333,13 +342,8 @@ export const useSessionFillForecast = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.sessionFill, queryFn: () => api.sessionFillForecast() });
 };
-/** Row 2.48 — entered exchange rates (finance.manage). */
-export const useFxRates = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.fxRates, queryFn: () => api.fxRates() });
-};
-export const useSetFxRate = () => useCommerceWrite("setFxRate");
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
+export const useSetFxRate = () => useCommerceWrite("setFxRate");
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");
 export const useZatcaSubmissions = (status?: string) => {

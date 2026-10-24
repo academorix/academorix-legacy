@@ -127,6 +127,34 @@ describe("forms isolation", () => {
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
+  it("discarding a draft keeps every published version; a coach can't discard", async () => {
+    await forms.saveDraft(
+      { key: "registration", idempotencyKey: idem(), document: document("Name v3") },
+      { authData: A },
+    );
+    const coach = authAs({
+      tenantID: A.tenantID,
+      grants: [grant("coach", A.grants[0]!.scopePath)],
+    });
+    await expect(
+      forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: coach }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: B }),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    await forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: A });
+    await expect(forms.getDraft({ key: "registration" }, { authData: A })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const latest = await forms.getPublishedForm({ key: "registration" }, { authData: A });
+    expect(latest.version).toBe(2);
+    const listed = (await forms.listForms({ authData: A })).items.find(
+      (f) => f.key === "registration",
+    );
+    expect(listed).toMatchObject({ publishedVersion: 2, draftVersion: null });
+  });
+
   it("refuses an unknown submission target", async () => {
     await expect(
       forms.saveDraft(

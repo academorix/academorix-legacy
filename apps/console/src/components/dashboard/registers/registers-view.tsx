@@ -283,7 +283,6 @@ export function RegistersView() {
         ]}
         search={(r) => `${r.session.team.name} ${r.session.event.title} ${r.coachNames.join(" ")}`}
         searchPlaceholder={t("console.registers.registers.teamSessionOrCoach")}
-        selectable={false}
         onView={(r) => setOpen(r.session)}
       />
       <RegistersFocus

@@ -15,7 +15,8 @@ export {
   OrganizationSettingsPage,
 } from "./organization-page";
 export { SETTINGS_ITEMS, settingsItem, type SettingsItem } from "./registry";
-export { rememberRoute, SettingsLayout } from "./settings-shell";
+export { rememberRoute } from "./last-route";
+export { SettingsLayout } from "./settings-shell";
 export { SpecRowDrawer, SpecSettingsPage } from "./spec-page";
 export { SportsInSettings } from "./sports-page";
 export { StructureSettingsPage, UsersSettingsPage } from "./tenant-pages";
@@ -28,4 +29,5 @@ export { BrandingSettingsPage } from "./branding-page";
 export { NumberingDrawerRoute } from "./id-formats-card";
 export { ConnectorDetailPage, ConnectorsPage } from "./connectors/connectors-page";
 export { WebhooksSettingsPage } from "./connectors/webhooks-page";
+export { SmsProviderSettingsPage } from "./connectors/sms-page";
 export { FormEditorPage, FormsSettingsPage } from "./forms/forms-page";

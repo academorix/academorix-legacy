@@ -19134,6 +19134,7 @@ export namespace commerce {
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
+            this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
@@ -19836,6 +19837,14 @@ export namespace commerce {
     balances: MerchantBalanceWire[]
     feeBps: number
 }
+        }
+
+        /**
+         * `GET /commerce/connect/oauth-return` — PUBLIC by necessity: the console Worker forwards Stripe's
+         * fixed redirect (`<console>/stripe/connect/return`) here, and this 302s to the academy's own page.
+         */
+        public async connectOAuthReturn(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/commerce/connect/oauth-return`, body, options)
         }
 
         /**
@@ -23458,6 +23467,7 @@ export namespace audit {
         actorUserId?: string
         action?: string
         module?: string
+        retention?: string
         targetType?: string
         targetId?: string
         athleteId?: string
@@ -23472,6 +23482,17 @@ export namespace audit {
     export interface AuditRevealGrantWire {
         pii: boolean
         special: boolean
+    }
+
+    /**
+     * The log page's KPI group: counts over the caller's granted scopes, newest 24 h / 7 days.
+     */
+    export interface AuditSummaryWire {
+        events24h: number
+        events7d: number
+        security7d: number
+        sensitiveReads7d: number
+        actors7d: number
     }
 
     export interface AuditTargetWire {
@@ -23514,6 +23535,7 @@ export namespace audit {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.auditLog = this.auditLog.bind(this)
+            this.auditSummary = this.auditSummary.bind(this)
             this.recordHistory = this.recordHistory.bind(this)
             this.revealAuditEvent = this.revealAuditEvent.bind(this)
             this.verifyAuditChain = this.verifyAuditChain.bind(this)
@@ -23533,6 +23555,7 @@ export namespace audit {
                 limit:       params.limit === undefined ? undefined : String(params.limit),
                 module:      params.module,
                 q:           params.q,
+                retention:   params.retention,
                 scopePath:   params.scopePath,
                 targetId:    params.targetId,
                 targetType:  params.targetType,
@@ -23542,6 +23565,16 @@ export namespace audit {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/audit/log`, undefined, {query})
             return await resp.json() as AuditLogPageWire
+        }
+
+        /**
+         * `GET /audit/summary` — the log page's KPI group. Counted in the database over the caller's
+         * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
+         */
+        public async auditSummary(): Promise<AuditSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/summary`)
+            return await resp.json() as AuditSummaryWire
         }
 
         /**
@@ -23894,7 +23927,6 @@ export namespace forms {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
-            this.assignForm = this.assignForm.bind(this)
             this.discardDraft = this.discardDraft.bind(this)
             this.getDraft = this.getDraft.bind(this)
             this.getPublishedForm = this.getPublishedForm.bind(this)
@@ -23904,36 +23936,10 @@ export namespace forms {
         }
 
         /**
-         * Choose which published form a target (registration, enrolment) asks, or none.
-         */
-        public async assignForm(target: string, params: AssignRequest): Promise<{
-    target: string
-    formKey: string | null
-}> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                formKey: params.formKey,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/targets/${encodeURIComponent(target)}`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    target: string
-    formKey: string | null
-}
-        }
-
-        /**
-         * Throw the open draft away; the published versions (and their submissions) stay untouched.
+         * Drop the open draft. Published versions are never touched, so submissions stay readable.
          */
         public async discardDraft(key: string, params: PublishRequest): Promise<{
-    key: string
-    version: number
+    ok: true
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -23943,8 +23949,7 @@ export namespace forms {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
             return await resp.json() as {
-    key: string
-    version: number
+    ok: true
 }
         }
 
@@ -31734,7 +31739,7 @@ export namespace tenancy {
         }
 
         /**
-         * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN and complete tax details.
+         * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document.
          */
         public async requestEntityVerification(id: string, params: EntityVerificationRequest): Promise<contracts.BusinessEntityWire> {
             // Convert our params into the objects we need for the request
@@ -32780,7 +32785,7 @@ export namespace verification {
         idempotencyKey: string
         locale: string
         /**
-         * Where the provider sends the person afterwards (https only).
+         * Where the provider sends the person afterwards (https; loopback http outside production).
          */
         returnUrl?: string
     }

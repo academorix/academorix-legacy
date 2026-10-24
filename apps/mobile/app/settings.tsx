@@ -1,4 +1,4 @@
-import { useMyReferral, useMySecurity } from "@academorix/api/react";
+import { useMyReferral, useMySecurity, useMyVerificationChecks } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -48,6 +48,7 @@ export default function Settings() {
   // QA pseudo-locales (accented / RTL English) only in development builds.
   const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
   const factors = useMySecurity().data;
+  const identityChecks = useMyVerificationChecks().data?.items.length ?? 0;
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind, t);
   const canUseBiometrics = kind !== null && kind !== "none";
@@ -93,8 +94,14 @@ export default function Settings() {
               }
               href="/security/two-factor"
             />
-            {/* Row 17.6: identity checks the academy asked of me (consent + start, appeal). */}
-            <NavRow label={t("console.verification.mine.title")} href="/security/identity-checks" />
+            {/* ACA-262: only when the academy asked this person for an identity check. */}
+            {identityChecks ? (
+              <NavRow
+                label={t("console.verification.mine.title")}
+                description={t("mobile.verification.count", { count: identityChecks })}
+                href="/security/identity-checks"
+              />
+            ) : null}
             <ListGroup.Item accessible={false}>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle className="font-body-semibold">

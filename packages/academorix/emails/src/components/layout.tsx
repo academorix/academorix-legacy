@@ -19,7 +19,7 @@ import type { EmailPalette } from "@academorix/theming/email";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
-import { BrandContext, brandOf } from "./brand";
+import { BrandProvider, brandOf } from "./brand";
 import { DARK_HOOK, darkModeCss, solidBackground } from "./dark-mode";
 import { jsonLd } from "./markup";
 
@@ -180,7 +180,7 @@ export function Layout({
   const contactLine = [contact?.phone?.trim(), contact?.email?.trim()].filter(Boolean);
   const footerLink = { color: brand.link, textDecoration: "underline" } as const;
   return (
-    <BrandContext.Provider value={brand}>
+    <BrandProvider value={brand}>
       <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
         <Head>
           <Font
@@ -419,6 +419,6 @@ export function Layout({
           </Container>
         </Body>
       </Html>
-    </BrandContext.Provider>
+    </BrandProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import * as React from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";
 
@@ -49,6 +49,22 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
   };
 }
 
-export const BrandContext = createContext<EmailBrand>(ACADEMORIX_BRAND);
+// React's server build (Next route handlers, e.g. apps/web form mail) has no context API, and a
+// named import of it fails that build: there the emails keep the Academorix brand.
+const ctx =
+  typeof React.createContext === "function"
+    ? React.createContext<EmailBrand>(ACADEMORIX_BRAND)
+    : null;
 
-export const useBrand = () => useContext(BrandContext);
+/** Provides the academy brand to the parts below; renders the children alone where there is no context. */
+export function BrandProvider({
+  value,
+  children,
+}: {
+  value: EmailBrand;
+  children: React.ReactNode;
+}) {
+  return ctx ? React.createElement(ctx.Provider, { value }, children) : children;
+}
+
+export const useBrand = (): EmailBrand => (ctx ? React.useContext(ctx) : ACADEMORIX_BRAND);

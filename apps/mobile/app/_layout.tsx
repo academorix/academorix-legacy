@@ -329,6 +329,10 @@ function RootStack() {
           <Stack.Screen name="medical/team" options={{ title: t("mobile.header.medical") }} />
           {/* Coach Studio (viewer + light edit) and the athlete's read-only "My role". */}
           <Stack.Screen name="studio/board/[id]" options={{ title: "" }} />
+          <Stack.Screen
+            name="studio/event-map/[eventId]"
+            options={{ title: t("console.studio.eventMap.tagTitle") }}
+          />
           <Stack.Screen name="studio/lineup/[id]" options={{ title: "" }} />
           <Stack.Screen name="studio/plan/[id]" options={{ title: "" }} />
           <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
@@ -488,6 +492,10 @@ function RootStack() {
           <Stack.Screen
             name="security/two-factor"
             options={{ title: t("auth.security.twoFactor") }}
+          />
+          <Stack.Screen
+            name="security/identity-checks"
+            options={{ title: t("console.verification.mine.title") }}
           />
           <Stack.Screen
             name="account-deletion"

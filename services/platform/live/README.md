@@ -67,6 +67,15 @@ scheduling — `publishSessionChanges` (`event`; created → `create`, moved / c
 | scheduling | `publishPrivate` (booked → `create`), request, propose, withdraw         | `private_booking`     |
 | scheduling | `savePrivateCoach`                                                       | `private_coach`       |
 | attendance | register saves, marks, locks, credential check-ins                       | `attendance`          |
+| tenancy    | `saveTenantTheme` (tenant root)                                          | `theme`               |
+| tenancy    | `saveBillingRegion` (new → `create`)                                     | `region`              |
+| people     | document add / edit / verify / reject / archive / replace / delete       | `athlete`             |
+| people     | family invite sent, accepted, declined, resent, revoked, email changed, on paper | `family_invite` |
+| people     | guardian link suspend / reactivate, internal `linkAthleteLogin`          | `athlete`             |
+| people     | `updateRosterEntry`; card mirror (`people-card-mirror`)                  | `enrollment`          |
+| people     | medical clearance mirror (only when the clearance changed)               | `athlete`             |
+| scheduling | internal `syncRoster`                                                    | `team`                |
+| scheduling | internal `setSessionStudio` (plan / lineup attach)                       | `event`               |
 
 Tenant-wide records (sports, season rules, staff) publish at the tenant root path. A replay
 (answered from the idempotency store), a no-op or a refused write publishes nothing.

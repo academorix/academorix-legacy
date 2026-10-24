@@ -111,3 +111,22 @@ test("a native menu echo of a shortcut the page just ran is dropped", () => {
   assert.ok(!isShortcutEcho("palette", 2000));
   assert.ok(!isShortcutEcho("create", 1200));
 });
+
+test("no two shortcuts share a chord, and none takes a browser chord (#61)", () => {
+  const chord = (s) =>
+    `${s.mod ? "mod+" : ""}${s.shift || s.key === "?" ? "shift+" : ""}${s.key.toLowerCase()}`;
+  const seen = new Map();
+  for (const [id, s] of Object.entries(SHORTCUTS)) {
+    const c = chord(s);
+    assert.ok(!seen.has(c), `${id} and ${seen.get(c)} share ${c}`);
+    seen.set(c, id);
+  }
+  for (const c of ["mod+w", "mod+t", "mod+q", "mod+r", "mod+l", "mod+a"])
+    assert.ok(!seen.has(c), c);
+});
+
+test("plain-key shortcuts never fire while typing (#61)", () => {
+  for (const [id, s] of Object.entries(SHORTCUTS)) {
+    if (!s.mod) assert.equal("whileTyping" in s, false, id);
+  }
+});

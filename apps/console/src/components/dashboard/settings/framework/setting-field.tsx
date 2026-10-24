@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { Field } from "../../crud/resource-form";
 import type { FieldValue, FormField } from "../../crud/types";
+import { biggerUnit, FieldInfo, rangeText } from "./field-info";
 import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
 
@@ -118,7 +119,14 @@ export function SettingField({
   const dirty = !same(draft, entry.value) || enforce !== entry.enforced;
   const busy = save.isPending || reset.isPending;
   const lockable = meta.lockable && kind !== "user" && entry.editable;
-  const field = formField(meta, tr);
+  const base = formField(meta, tr);
+  // #40: a number names its unit and limits under the field ("1–720 hours").
+  const range = rangeText(meta, (key, values) => t.dynamic(key, key, values));
+  const field =
+    base && base.kind === "number" && range
+      ? { ...base, description: [base.description, range].filter(Boolean).join(" · ") }
+      : base;
+  const bigger = biggerUnit(meta.unit, draft);
 
   const fail = (e: unknown) =>
     notify.danger(isApiError(e) ? e.message : tr("settings.fw.loadError"));
@@ -173,6 +181,10 @@ export function SettingField({
   return (
     <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
       <div className="flex flex-wrap items-center gap-1.5">
+        <FieldInfo
+          defaultText={meta.sensitivity === "secret" ? undefined : display(meta, meta.default, tr)}
+          meta={meta}
+        />
         {badges.locked && entry.locked ? (
           <Chip color="warning" size="sm" variant="soft">
             <Lock aria-hidden className="size-3" />
@@ -259,6 +271,11 @@ export function SettingField({
               setDraft(meta.control === "number" && typeof v === "string" ? Number(v) : v)
             }
           />
+          {bigger ? (
+            <p className="type-small mt-1 text-muted">
+              {t.dynamic(bigger.key, bigger.key, { count: bigger.count })}
+            </p>
+          ) : null}
         </fieldset>
       ) : (
         <div>

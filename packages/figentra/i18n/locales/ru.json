@@ -17490,5 +17490,6 @@
   "console.settings.forms.kind.multiselect": "Несколько вариантов",
   "console.settings.forms.kind.switch": "Да / нет",
   "marketing.sms.movedHint": "SMS-провайдер общий для всех сообщений академии. Настройте его в разделе «Настройки → Интеграции».",
-  "marketing.sms.manage": "Настроить SMS-провайдера"
+  "marketing.sms.manage": "Настроить SMS-провайдера",
+  "console.settings.organization.legalDocument": "Юридический документ"
 }

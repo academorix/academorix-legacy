@@ -377,17 +377,28 @@ export const grantReaders = api(
 );
 
 /**
- * Remove the files a record owned (an Activity comment deleted): the objects leave the bucket
- * and the rows go, so no reader can download them afterwards. Bounded to one purpose so an
- * owner can only remove its own kind of file.
+ * Remove the files a record owned (an Activity comment deleted, a document dropped from a
+ * business entity): the objects leave the bucket and the rows go, so no reader can download them
+ * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
+ * narrows it to some of them (absent = all).
  */
 export const removeOwnedFiles = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/remove-owned" },
-  async (req: { ownerId: string; purpose: string }): Promise<{ removed: number }> =>
+  async (req: {
+    ownerId: string;
+    purpose: string;
+    fileIds?: string[];
+  }): Promise<{ removed: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      if (req.fileIds?.length === 0) return { removed: 0 };
+      for (const id of req.fileIds ?? []) fromPublicId("file", id);
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: req.purpose });
+        const rows = await em.find(FileRow, {
+          ownerId: req.ownerId,
+          purpose: req.purpose,
+          ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
+        });
         for (const f of rows) {
           await careFiles
             .remove(f.objectKey)

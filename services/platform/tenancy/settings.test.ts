@@ -57,6 +57,35 @@ const entity = (legalName: string) => ({
   address: "Riyadh",
 });
 
+/** A clean upload of `purpose` by `by` (A.owner by default), ready to attach. */
+async function upload(purpose: string, by: AuthData = A.owner) {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose,
+      name: "trade-licence.pdf",
+      mime: "application/pdf",
+      sizeBytes: 5,
+    },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", A.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId: A.tenantId,
+    fileId: up.file.id,
+    purpose,
+    ownerId: null,
+    mime: "application/pdf",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
 describe("account + business entities", () => {
   it("serves the account and its academies, and the entities it holds", async () => {
     const as = { authData: A.owner };
@@ -100,6 +129,11 @@ describe("account + business entities", () => {
       await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
     ).toBe("failed_precondition");
     await patch({ vatNumber: "300000000000003", crNumber: "1010101010" });
+    // ...and at least one legal document.
+    expect(
+      await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
+    ).toBe("failed_precondition");
+    await patch({ documentIds: [await upload("entity_document")] });
     expect(
       await code(tenancy.requestEntityVerification({ idempotencyKey: idem(), id: e.id }, as)),
     ).toBe("ok");
@@ -113,7 +147,8 @@ describe("account + business entities", () => {
     );
     const patch = (p: object) =>
       tenancy.updateBusinessEntity({ idempotencyKey: idem(), id: e.id, patch: p }, as);
-    await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
+    const licence = await upload("entity_document");
+    await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank", documentIds: [licence] });
     const pending = await tenancy.requestEntityVerification(
       { idempotencyKey: idem(), id: e.id },
       as,
@@ -167,33 +202,6 @@ describe("account + business entities", () => {
 
   it("attaches legal documents for owners / admins only; a change resets a pending review", async () => {
     const as = { authData: A.owner };
-    const upload = async (purpose: string, by: AuthData = A.owner) => {
-      const up = await files.requestUpload(
-        {
-          idempotencyKey: idem(),
-          purpose,
-          name: "trade-licence.pdf",
-          mime: "application/pdf",
-          sizeBytes: 5,
-        },
-        { authData: by },
-      );
-      const key = `${fromPublicId("tenant", A.tenantId)}/${fromPublicId("file", up.file.id)}`;
-      await careFiles.upload(key, Buffer.from("12345"), { contentType: "application/pdf" });
-      await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
-      await onFileUploaded({
-        version: 1,
-        dedupeKey: up.file.id,
-        tenantId: A.tenantId,
-        fileId: up.file.id,
-        purpose,
-        ownerId: null,
-        mime: "application/pdf",
-        sizeBytes: 5,
-        occurredAt: new Date().toISOString(),
-      });
-      return up.file.id;
-    };
     const e = await tenancy.createBusinessEntity(
       { ...entity("Set Papers Co"), vatNumber: "300000000000003", crNumber: "1010101010" },
       as,
@@ -234,10 +242,14 @@ describe("account + business entities", () => {
     const both = await patch({ documentIds: [vat, licence] });
     expect(both.documents?.map((d) => d.id)).toEqual([vat, licence]);
     expect(both.verificationStatus).toBe("unverified");
-    // Removing one keeps the other; omitting the list keeps it.
+    // Removing one keeps the other (the dropped file leaves platform/files); omitting the list keeps it.
     expect((await patch({ documentIds: [licence] })).documents?.map((d) => d.id)).toEqual([
       licence,
     ]);
+    expect(await code(files.downloadUrl({ fileId: vat }, { authData: admin }))).toBe("not_found");
+    expect((await files.downloadUrl({ fileId: licence }, { authData: admin })).file.id).toBe(
+      licence,
+    );
     expect((await patch({ address: "Dammam" })).documents?.map((d) => d.id)).toEqual([licence]);
     expect(
       await code(patch({ documentIds: Array.from({ length: 11 }, (_, i) => `${licence}${i}`) })),

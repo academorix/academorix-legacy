@@ -17490,5 +17490,6 @@
   "console.settings.forms.kind.multiselect": "عدة خيارات",
   "console.settings.forms.kind.switch": "نعم / لا",
   "marketing.sms.movedHint": "مزوّد الرسائل النصية مشترك بين كل الرسائل التي ترسلها الأكاديمية. اضبطه من الإعدادات ← التكاملات.",
-  "marketing.sms.manage": "إدارة مزوّد الرسائل النصية"
+  "marketing.sms.manage": "إدارة مزوّد الرسائل النصية",
+  "console.settings.organization.legalDocument": "مستند قانوني"
 }

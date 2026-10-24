@@ -2,7 +2,7 @@
 
 Source: the Guardian safety and Trust center pages (`apps/web/lib/marketing/content/docs/safety.ts`)
 and the PII table in `AGENTS.md`, as of 2026-10-17. Answer only from this sheet; anything not here
-goes to [Contact].
+goes to hello@academorix.com.
 
 ## For guardians
 

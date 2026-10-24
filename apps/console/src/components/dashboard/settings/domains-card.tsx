@@ -234,6 +234,10 @@ export function CustomDomainsBody() {
                       reason: d.certificateProblem,
                     })}
                   </p>
+                ) : d.stage === "dns_verified" && !list.data.certificatesConfigured ? (
+                  <p className="type-small text-warning" role="status">
+                    {t("console.settings.domains.certificatesOff")}
+                  </p>
                 ) : d.stage === "dns_verified" || d.stage === "certificate_issued" ? (
                   <p className="type-small text-muted" role="status">
                     {t("console.settings.domains.certificatePending")}

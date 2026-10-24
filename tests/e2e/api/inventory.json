@@ -32,7 +32,7 @@
   "presence": 1,
   "reports": 36,
   "safety": 54,
-  "scheduling": 53,
+  "scheduling": 54,
   "settings": 16,
   "structure": 10,
   "studio-sync": 1,
@@ -32936,7 +32936,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:581"
+   "source": "services/money/commerce/internal.ts:593"
   },
   {
    "service": "commerce",
@@ -32974,7 +32974,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:559"
+   "source": "services/money/commerce/internal.ts:571"
   },
   {
    "service": "commerce",
@@ -33480,7 +33480,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:546"
+   "source": "services/money/commerce/internal.ts:558"
   },
   {
    "service": "commerce",
@@ -33526,7 +33526,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:530"
+   "source": "services/money/commerce/internal.ts:542"
   },
   {
    "service": "commerce",
@@ -34479,7 +34479,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:682"
+   "source": "services/money/commerce/internal.ts:694"
   },
   {
    "service": "commerce",
@@ -34517,7 +34517,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:668"
+   "source": "services/money/commerce/internal.ts:680"
   },
   {
    "service": "commerce",
@@ -34671,6 +34671,36 @@
       "type": "string",
       "nullable": true
      }
+    },
+    {
+     "name": "limit",
+     "wireName": "limit",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number",
+      "nullable": true
+     }
+    },
+    {
+     "name": "afterAt",
+     "wireName": "afterAt",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    {
+     "name": "afterId",
+     "wireName": "afterId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
     }
    ],
    "response": {
@@ -34794,7 +34824,7 @@
      "transactions"
     ]
    },
-   "source": "services/money/commerce/internal.ts:110"
+   "source": "services/money/commerce/internal.ts:113"
   },
   {
    "service": "commerce",
@@ -34984,7 +35014,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/internal.ts:259"
+   "source": "services/money/commerce/internal.ts:271"
   },
   {
    "service": "commerce",
@@ -35122,7 +35152,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:656"
+   "source": "services/money/commerce/internal.ts:668"
   },
   {
    "service": "commerce",
@@ -35160,7 +35190,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:642"
+   "source": "services/money/commerce/internal.ts:654"
   },
   {
    "service": "commerce",
@@ -35337,7 +35367,7 @@
      "moved"
     ]
    },
-   "source": "services/money/commerce/internal.ts:699"
+   "source": "services/money/commerce/internal.ts:711"
   },
   {
    "service": "commerce",
@@ -35369,7 +35399,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:616"
+   "source": "services/money/commerce/internal.ts:628"
   },
   {
    "service": "commerce",
@@ -35411,7 +35441,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:593"
+   "source": "services/money/commerce/internal.ts:605"
   },
   {
    "service": "commerce",
@@ -35482,7 +35512,7 @@
      "submitted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:628"
+   "source": "services/money/commerce/internal.ts:640"
   },
   {
    "service": "commerce",
@@ -68595,7 +68625,7 @@
     ],
     "name": "PayrollExportFileWire"
    },
-   "source": "services/money/finance/journal.ts:25"
+   "source": "services/money/finance/journal.ts:27"
   },
   {
    "service": "finance",
@@ -182599,6 +182629,90 @@
   },
   {
    "service": "scheduling",
+   "endpoint": "sessionFillForecast",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/scheduling/admin/fill-forecast",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "days",
+     "wireName": "days",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "sessions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "eventId": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "startsAt": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "number",
+         "nullable": true
+        },
+        "booked": {
+         "type": "number"
+        },
+        "expectedBooked": {
+         "type": "number"
+        },
+        "fillPercent": {
+         "type": "number",
+         "nullable": true
+        },
+        "likelyFull": {
+         "type": "boolean"
+        },
+        "basedOn": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "eventId",
+        "title",
+        "startsAt",
+        "capacity",
+        "booked",
+        "expectedBooked",
+        "fillPercent",
+        "likelyFull",
+        "basedOn"
+       ],
+       "name": "SessionFillWire"
+      }
+     }
+    },
+    "required": [
+     "sessions"
+    ]
+   },
+   "source": "services/academy/scheduling/fill-forecast.ts:35"
+  },
+  {
+   "service": "scheduling",
    "endpoint": "cancelSessionBooking",
    "kind": "typed",
    "methods": [
@@ -200052,7 +200166,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:575"
+   "source": "services/platform/tenancy/domains.ts:580"
   },
   {
    "service": "tenancy",
@@ -200091,7 +200205,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:565"
+   "source": "services/platform/tenancy/domains.ts:570"
   },
   {
    "service": "tenancy",
@@ -208541,7 +208655,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:449"
+   "source": "services/platform/tenancy/domains.ts:454"
   },
   {
    "service": "tenancy",
@@ -208590,7 +208704,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:484"
+   "source": "services/platform/tenancy/domains.ts:489"
   },
   {
    "service": "tenancy",
@@ -208752,6 +208866,9 @@
      "siteTarget": {
       "type": "string"
      },
+     "certificatesConfigured": {
+      "type": "boolean"
+     },
      "canManage": {
       "type": "boolean"
      }
@@ -208760,11 +208877,12 @@
      "domains",
      "target",
      "siteTarget",
+     "certificatesConfigured",
      "canManage"
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:341"
+   "source": "services/platform/tenancy/domains.ts:343"
   },
   {
    "service": "tenancy",
@@ -208946,7 +209064,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:365"
+   "source": "services/platform/tenancy/domains.ts:370"
   },
   {
    "service": "tenancy",

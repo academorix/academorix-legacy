@@ -13,6 +13,7 @@ import { LeadsScreen } from "./screens/leads";
 import { PaymentsScreen } from "./screens/payments";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
+import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { VerificationScreen } from "./screens/verification";
@@ -34,6 +35,7 @@ const MODULES = [
   { to: "/leads", key: "ops.nav.leads", element: <LeadsScreen /> },
   { to: "/flags", key: "ops.nav.flags", element: <FlagsScreen /> },
   { to: "/announcements", key: "ops.nav.announcements", element: <AnnouncementsScreen /> },
+  { to: "/support", key: "ops.nav.support", element: <SupportScreen /> },
   { to: "/health", key: "ops.nav.health", element: <HealthScreen /> },
   { to: "/verification", key: "ops.nav.verification", element: <VerificationScreen /> },
 ] as const;

@@ -22,7 +22,7 @@ export function FileLinkList({ fileIds }: { fileIds: readonly string[] }) {
 function FileLink({ id, n }: { id: Id<"file">; n: number }) {
   const { t } = useI18n();
   const url = useFileDownloadUrl(id);
-  const cls = "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 text-xs";
+  const cls = "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
   const label = (
     <>
       <Paperclip aria-hidden className="size-3.5 shrink-0" />

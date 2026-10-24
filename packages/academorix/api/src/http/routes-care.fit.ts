@@ -54,6 +54,7 @@ export const CARE_ROUTE_SERVES = {
   safeguardingCases:
     fits<Serves<Wire<"safety", "safeguardingCases">, Out<"safeguardingCases">>>(true),
   safeguardingCase: fits<Serves<Wire<"safety", "safeguardingCase">, Out<"safeguardingCase">>>(true),
+  caseEvidenceUrl: fits<Serves<Wire<"safety", "caseEvidenceUrl">, Out<"caseEvidenceUrl">>>(true),
   updateSafeguardingCase:
     fits<Serves<Wire<"safety", "updateSafeguardingCase">, Out<"updateSafeguardingCase">>>(true),
   credentialBoard: fits<Serves<Wire<"safety", "credentialBoard">, Out<"credentialBoard">>>(true),

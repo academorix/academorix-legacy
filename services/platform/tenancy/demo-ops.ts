@@ -2,7 +2,7 @@ import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
-import { error, info } from "encore.dev/log";
+import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { idempotent } from "../../lib/idempotency";
@@ -15,17 +15,34 @@ import {
   type SeedEnvironment,
 } from "../../lib/seed/policy";
 import { idempotencyStore, opsSeedCounters } from "./cache";
-import { beginStep, claimRun, completeStep, finishRun, getRun, queueRun } from "./demo-run-store";
+import {
+  beginStep,
+  claimRun,
+  completeStep,
+  finishRun,
+  getRun,
+  latestRun,
+  queueRun,
+  releaseStep,
+  type RunCheckpoint,
+} from "./demo-run-store";
 import type {
   DemoRunMode,
   DemoRunResult,
   DemoRunState,
   DemoRunStatus,
+  DemoRunStep,
   DemoSeedRunRecord,
 } from "./demo-run-types";
 import { demoRunResult, demoStepNames, runDemoStep } from "./demo-run";
 import { demoSeedRequested, type DemoSeedRequestedV1 } from "./events";
-import { runReviewWorld } from "./review-run";
+import {
+  findReviewTenant,
+  reviewRunResult,
+  reviewStepNames,
+  runReviewStep,
+  TRANSIENT,
+} from "./review-run";
 import { seedKey } from "./secrets";
 
 /*
@@ -146,10 +163,12 @@ async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
     stepsDone: 0,
     stepsTotal: null,
     heartbeatAt: null,
+    steps: [],
   };
+  const from = mode === "review" ? await reviewCheckpoint() : undefined;
   let q: { run: DemoSeedRunRecord; queued: boolean };
   try {
-    q = await queueRun(record);
+    q = await queueRun(record, from);
   } catch (e) {
     // The holder finished between the insert attempt and the read (demo-run-store.ts): retry.
     if (attempt < 2 && e instanceof Error && e.message.includes("lock changed hands"))
@@ -163,9 +182,42 @@ async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
       status: q.run.status,
       statusPath: statusPath(q.run.runId),
     };
-  await demoSeedRequested.publish({ version: 1, runId, mode, requestedAt: now });
-  info("demo-world run queued", { runId, mode });
+  const step = from?.stepsDone.length ?? 0;
+  await demoSeedRequested.publish({ version: 1, runId, mode, requestedAt: now, step });
+  info("demo-world run queued", { runId, mode, resumedAt: step });
   return { runId, mode, status: "queued", statusPath: statusPath(runId) };
+}
+
+/**
+ * Where a new review run starts: after the steps the last review run finished, when that run
+ * failed or was interrupted part-way and its academy is still the live one (every step is
+ * idempotent, so the failed step simply runs again); otherwise from the start (a refresh).
+ */
+export async function reviewCheckpoint(): Promise<RunCheckpoint | undefined> {
+  const last = await latestRun("review");
+  if (!last || last.run.status !== "failed") return undefined;
+  const { stepsDone, state } = last.checkpoint;
+  return resumable(stepsDone, state?.tenants[0]?.tenantId, (await findReviewTenant())?.id)
+    ? last.checkpoint
+    : undefined;
+}
+
+/**
+ * Pure: whether an interrupted review run's steps are a prefix of today's steps (an older
+ * deploy's single `review` step is not) and — past the tenancy step — its academy is still the
+ * live review academy.
+ */
+export function resumable(
+  stepsDone: readonly string[],
+  builtTenantId: string | undefined,
+  liveTenantId: string | undefined,
+): boolean {
+  const names = reviewStepNames();
+  if (stepsDone.length === 0 || stepsDone.length >= names.length) return false;
+  if (!stepsDone.every((n, i) => names[i] === n)) return false;
+  return (
+    !stepsDone.includes("review.tenancy") || (!!builtTenantId && builtTenantId === liveTenantId)
+  );
 }
 
 interface OpsSeedRequest {
@@ -255,22 +307,13 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).sli
 
 const source = { password: null, useDemoPasswordSecret: true };
 
-const EMPTY_STATE: DemoRunState = {
-  purge: null,
-  tenants: [],
-  users: [],
-  passwordAccounts: 0,
-  steps: [],
-  coverage: null,
-};
-
 const demoSteps: DemoStepRunner = {
-  // The review academy is one small academy: a single step.
-  names: (mode) => (mode === "review" ? ["review"] : demoStepNames(mode)),
+  names: (mode) => (mode === "review" ? reviewStepNames() : demoStepNames(mode)),
   async run(mode, name, prior) {
     if (mode === "review") {
-      const result = await runReviewWorld(source);
-      return { state: prior ?? { ...EMPTY_STATE }, result };
+      const state = await runReviewStep(name, prior, source);
+      const last = name === reviewStepNames().at(-1);
+      return { state, result: last ? reviewRunResult(state) : null };
     }
     const state = await runDemoStep(name, prior, source);
     return { state, result: name === "coverage" ? demoRunResult(mode, state) : null };
@@ -283,8 +326,10 @@ const demoSteps: DemoStepRunner = {
  * Cloud Run push request never runs long enough to be timed out, throttled or scaled in.
  *   - The first step claims the run (queued → running); `beginStep` admits a step once, so a
  *     redelivered step — done, or still in flight — does nothing.
- *   - A step that throws fails the run with the step's name; nothing is retried blindly
- *     (every step is idempotent: run `seed` again to finish).
+ *   - A step that throws fails the run with the step's name — except once per step when the
+ *     error says the instance went away (connection refused / unavailable): the step is released
+ *     and published again (`attempt: 1`), so a restarted instance runs it again (every step is
+ *     idempotent and resumes what exists). Otherwise run the same mode again to finish.
  * Exported with injectable steps and publisher for the tests.
  */
 export async function runChainStep(
@@ -296,7 +341,9 @@ export async function runChainStep(
   const index = msg.step ?? 0;
   const name = names[index];
   if (name === undefined) return;
-  if (index === 0) await claimRun(msg.runId, names.length);
+  // The first message claims the run — step 0, or the checkpoint a resumed run starts at; on
+  // any later step the claim finds the run already running and does nothing.
+  await claimRun(msg.runId, names.length);
   const begun = await beginStep(msg.runId, index, name);
   if (!begun) return;
   const fail = async (errorMsg: string) => {
@@ -310,14 +357,30 @@ export async function runChainStep(
       // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts).
       error:
         `step ${name}: ${errorMsg}` +
-        (msg.mode === "review" ? "" : " — run `seed` (no reset) to finish"),
+        (msg.mode === "review"
+          ? " — run `review` again: it resumes at this step"
+          : " — run `seed` (no reset) to finish"),
     });
   };
   let out: { state: DemoRunState; result: DemoRunResult | null };
   try {
     out = await steps.run(msg.mode, name, begun.state);
   } catch (e) {
-    await fail(message(e));
+    const why = message(e);
+    if (
+      TRANSIENT.test(why) &&
+      (msg.attempt ?? 0) < 1 &&
+      (await releaseStep(msg.runId, index, name))
+    ) {
+      warn("demo-world step lost its instance; retrying once", { runId: msg.runId, step: name });
+      try {
+        await publish({ ...msg, step: index, attempt: 1 });
+      } catch (pe) {
+        await fail(`${why}; publishing the retry: ${message(pe)}`);
+      }
+      return;
+    }
+    await fail(why);
     return;
   }
   // The run went stale meanwhile (read as "interrupted"): the chain stops here.
@@ -325,7 +388,7 @@ export async function runChainStep(
   const next = index + 1;
   if (next < names.length) {
     try {
-      await publish({ ...msg, step: next });
+      await publish({ ...msg, step: next, attempt: 0 });
     } catch (e) {
       await fail(`publishing the next step: ${message(e)}`);
     }
@@ -350,3 +413,42 @@ export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-wo
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });
+
+/**
+ * The latest App Store review academy run, for the ops console's Health page (support's
+ * operatorHealth): status, progress, each step's short summary and the error. Ids, counts and
+ * step names only — no credential, no personal data. Private.
+ */
+export const latestReviewRun = api(
+  { expose: false, method: "GET", path: "/internal/tenancy/review/latest-run" },
+  async (): Promise<{ run: ReviewRunSummary | null }> => {
+    const last = await latestRun("review");
+    if (!last) return { run: null };
+    const r = last.run;
+    return {
+      run: {
+        runId: r.runId,
+        status: r.status,
+        requestedAt: r.requestedAt,
+        finishedAt: r.finishedAt,
+        currentStep: r.currentStep,
+        stepsDone: r.stepsDone,
+        stepsTotal: r.stepsTotal,
+        error: r.error,
+        steps: r.steps,
+      },
+    };
+  },
+);
+
+export interface ReviewRunSummary {
+  runId: string;
+  status: DemoRunStatus;
+  requestedAt: string;
+  finishedAt: string | null;
+  currentStep: string | null;
+  stepsDone: number;
+  stepsTotal: number | null;
+  error: string | null;
+  steps: DemoRunStep[];
+}

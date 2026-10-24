@@ -8,6 +8,7 @@ import { Segment } from "heroui-native-pro";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
@@ -54,6 +55,7 @@ export default function Settings() {
   const canUseBiometrics = kind !== null && kind !== "none";
   const idsOn = useRouteOn("/academorix-id") && persona === "family";
   const calendarOn = useRouteOn("/calendar-subscribe");
+  const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
   const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
   const personaGroups = groups("persona");
@@ -278,6 +280,17 @@ export default function Settings() {
           {/* Row 4.40: register this device as the academy's shared desk (server decides). */}
           {staff ? <SharedDeskSettings /> : null}
           {persona === "family" ? <InviteFriendRow /> : null}
+          {/* Spec 057 V.27: weekly windows and days away, while private sessions are on. */}
+          {persona === "coach" && privateOn ? (
+            <ListGroup className="rounded-md">
+              <NavRow
+                testID="settings.availability"
+                label={t("mobile.header.myAvailability")}
+                description={t("mobile.availability.rowHint")}
+                href="/private-sessions/availability"
+              />
+            </ListGroup>
+          ) : null}
           {me?.consoleRole ? (
             <ListGroup className="rounded-md">
               <NavRow
@@ -302,6 +315,7 @@ export default function Settings() {
           />
         </ListGroup>
         <UserSettings groups={groups("privacy")} />
+        <DataExportRow />
       </SettingsBlock>
 
       {/* 7. Connected: calendar subscription, payment methods. */}

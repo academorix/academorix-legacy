@@ -96,7 +96,7 @@ describe("mapLimit", () => {
     expect(calls).toBe(0);
   });
 
-  it("the demo seed's cap is the owner's 4", () => {
-    expect(DEMO_RPC_LIMIT).toBe(4);
+  it("the demo seed cap is 2 (the 512 MiB production instance)", () => {
+    expect(DEMO_RPC_LIMIT).toBe(2);
   });
 });

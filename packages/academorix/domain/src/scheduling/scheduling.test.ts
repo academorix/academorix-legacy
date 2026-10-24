@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
 import {
+  exceptionProblems,
   applySeriesEdit,
   breakOn,
   addToCalendarLinks,
@@ -772,6 +773,34 @@ describe("detectConflicts", () => {
         message: "Coach Omar's calendar shows busy 18:00–19:00",
       }),
     ]);
+  });
+
+  it("says a coach is away for an availability exception (not a calendar)", () => {
+    const busy = [
+      {
+        staffId: "stf_omar" as Id<"staff">,
+        provider: "exception",
+        start: "2026-10-12T00:00:00Z",
+        end: "2026-10-13T00:00:00Z",
+      },
+    ] as unknown as FreeBusyBlock[];
+    expect(detectConflicts(slot({ id: "e" }), ctx({ busy }))[0]?.message).toMatch(
+      /^Coach Omar is away /,
+    );
+  });
+
+  it("checks availability exceptions", () => {
+    const ok = { from: "2026-11-01", until: "2026-11-03", reason: "leave" };
+    expect(exceptionProblems(ok, "2026-10-24")).toEqual([]);
+    expect(exceptionProblems({ ...ok, reason: "holiday" }, "2026-10-24")).toHaveLength(1);
+    expect(exceptionProblems({ ...ok, until: "2026-10-30" }, "2026-10-24")).toContain(
+      "The last day is before the first",
+    );
+    expect(exceptionProblems(ok, "2026-11-04")).toContain("The exception is already over");
+    expect(exceptionProblems({ ...ok, from: "2026-02-30" }, "2026-10-24")).toEqual([
+      "Dates are YYYY-MM-DD",
+    ]);
+    expect(exceptionProblems({ ...ok, until: "2027-06-01" }, "2026-10-24")).toHaveLength(1);
   });
 
   it("refuses the past and an inverted range", () => {

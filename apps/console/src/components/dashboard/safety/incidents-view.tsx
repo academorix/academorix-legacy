@@ -1,13 +1,18 @@
 import { ResourceKpis } from "@/components/platform";
 import type { IncidentView } from "@academorix/api";
-import { useAdminIncidents, useAdvanceRtp, useRecordRtpClearance } from "@academorix/api/react";
+import {
+  useAdminIncidents,
+  useAdvanceRtp,
+  useIncidentAttachmentUrl,
+  useRecordRtpClearance,
+} from "@academorix/api/react";
 import {
   INCIDENT_KIND_LABELS,
   RTP_STAGES,
   type IncidentKind,
   type IncidentStatus,
 } from "@academorix/domain";
-import { ArrowRight, CircleCheck, Clock, FileCheck } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, Clock, FileCheck, Picture } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
@@ -381,6 +386,15 @@ function IncidentDetail({ id }: { id: string | undefined }) {
             {i.firstAidGiven || t("console.care.safety.incidents.none")}
           </p>
         </DrawerSection>
+        {i.attachmentFileIds.length ? (
+          <DrawerSection title={t("console.care.safety.incidents.photos")}>
+            <div className="flex flex-wrap gap-2">
+              {i.attachmentFileIds.map((id, n) => (
+                <IncidentPhotoLink key={id} incidentId={i.id} fileId={id} n={n + 1} />
+              ))}
+            </div>
+          </DrawerSection>
+        ) : null}
         <DrawerSection title={t("console.care.safety.incidents.guardianSignOff")}>
           {i.signOff ? (
             <p className="text-sm">
@@ -560,5 +574,40 @@ export function RtpClearanceRoute() {
         notify.success(t("console.care.safety.incidents.clearanceRecorded"));
       }}
     />
+  );
+}
+
+/** A photo on the report: signed per read by safety (which logs the staff read). */
+function IncidentPhotoLink({
+  incidentId,
+  fileId,
+  n,
+}: {
+  incidentId: string;
+  fileId: string;
+  n: number;
+}) {
+  const t = useT();
+  const url = useIncidentAttachmentUrl(incidentId, fileId);
+  const cls =
+    "inline-flex items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
+  const label = (
+    <>
+      <Picture aria-hidden className="size-3.5 shrink-0" />
+      {t("console.care.safety.incidents.photoLink", { n })}
+    </>
+  );
+  return url.data ? (
+    <a
+      aria-label={t("console.care.safety.incidents.photoA11y", { n })}
+      className={`${cls} hover:bg-surface-secondary`}
+      href={url.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+    </a>
+  ) : (
+    <span className={`${cls} text-muted`}>{label}</span>
   );
 }

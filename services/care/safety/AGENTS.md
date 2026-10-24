@@ -15,7 +15,7 @@
 | -------------------------------------------- | -------------------------------- | -------------------- | ----------------------------------------- |
 | Athlete names, date of birth, photo          | `athletes`                       | pii                  | read model from people                    |
 | Guardian / staff / athlete names             | `directory`, `staff`, `dsl_rota` | pii                  | display names only                        |
-| Pickup people: name, phone, photo reference  | `pickup_authorisations`          | pii                  | phone never shown to coaches              |
+| Pickup people: name, phone, photo reference  | `pickup_authorisations`          | pii                  | phone never shown to coaches; the photo is a `pickup_photo` file the guardians read, signed for the session coach / desk only inside the duty window (`pickupPersonPhoto`, access-logged) |
 | Pickup code hash + last 2 digits             | `pickup_codes`                   | internal             | the code itself is never stored           |
 | Collector name / description at the gate     | `pickup_events`                  | pii                  | append-only (trigger)                     |
 | Consent decisions                            | `consents`                       | pii                  | append-only                               |

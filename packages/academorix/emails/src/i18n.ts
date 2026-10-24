@@ -20,6 +20,10 @@ export function bilingual<T>(table: Record<EmailLocale, T>): (locale?: EmailLoca
   return (locale = "en") => table[locale];
 }
 
+/** #65: who an account mail names in its subject and title — the framing academy, else Academorix. */
+export const senderOf = (p: { academy?: { name: string } | null }) =>
+  p.academy?.name?.trim() || "Academorix";
+
 /** The frame's own words (header, footer). */
 export const frameCopy = bilingual({
   en: {

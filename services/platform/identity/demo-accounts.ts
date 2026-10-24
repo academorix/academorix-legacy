@@ -61,8 +61,10 @@ interface EnsureDemoAccountResponse {
   userId: string;
   personId: string;
   created: boolean;
-  /** Whether an email + password credential was set on this run. */
+  /** Whether the account has the email + password credential after this call. */
   passwordSet: boolean;
+  /** The stored credential already matched: nothing was hashed or written. */
+  passwordUnchanged: boolean;
 }
 
 export const ensureDemoAccount = api(
@@ -111,18 +113,25 @@ export const ensureDemoAccount = api(
                     WHERE id = ${uuid}`;
 
       let passwordSet = false;
+      let passwordUnchanged = false;
       if (password) {
         const ctx = await getAuth().$context;
-        const hash = await ctx.password.hash(password);
         const accounts = await ctx.internalAdapter.findAccounts(uuid);
-        if (accounts.some((a) => a.providerId === "credential"))
-          await ctx.internalAdapter.updatePassword(uuid, hash);
+        const credential = accounts.find((a) => a.providerId === "credential");
+        // A refresh keeps a credential that already matches: no new hash, no write.
+        if (
+          credential?.password &&
+          (await ctx.password.verify({ hash: credential.password, password }))
+        )
+          passwordUnchanged = true;
+        else if (credential)
+          await ctx.internalAdapter.updatePassword(uuid, await ctx.password.hash(password));
         else
           await ctx.internalAdapter.linkAccount({
             userId: uuid,
             providerId: "credential",
             accountId: uuid,
-            password: hash,
+            password: await ctx.password.hash(password),
           });
         passwordSet = true;
       } else if (req.useDemoPasswordSecret) {
@@ -134,6 +143,12 @@ export const ensureDemoAccount = api(
           },
         );
       }
-      return { userId: toPublicId("user", uuid), personId, created, passwordSet };
+      return {
+        userId: toPublicId("user", uuid),
+        personId,
+        created,
+        passwordSet,
+        passwordUnchanged,
+      };
     }),
 );

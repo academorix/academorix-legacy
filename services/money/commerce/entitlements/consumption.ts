@@ -438,3 +438,54 @@ export async function onSessionChanged(msg: SessionChangedV1): Promise<void> {
 export const _sessionCancelled = new Subscription(sessionChanged, "commerce-session-cancel-units", {
   handler: onSessionChanged,
 });
+
+/**
+ * Spec 058 E.40: the live bookings drawing on the allowance of a membership dunning suspended
+ * (paused without `pausedAt`). Booking row uuids, for scheduling to say which are still ahead.
+ */
+export async function suspendedReservations(em: EntityManager): Promise<string[]> {
+  const rows = await em.execute<{ booking_id: string }[]>(
+    `SELECT DISTINCT f.booking_id::text AS booking_id
+       FROM booking_fundings f
+       CROSS JOIN LATERAL jsonb_array_elements(f.draws) d
+       JOIN entitlement_grants g ON g.tenant_id = f.tenant_id AND g.id = (d->>'grantId')::uuid
+       JOIN memberships m ON m.tenant_id = g.tenant_id AND m.id = g.membership_id
+      WHERE f.tenant_id = ${TENANT} AND f.status IN ('held', 'reserved')
+        AND m.status = 'paused' AND m.paused_at IS NULL`,
+  );
+  return rows.map((r) => r.booking_id);
+}
+
+/**
+ * Spec 058 E.40: release the funding of future bookings whose membership was suspended — the
+ * units go back (frozen with the allowance until reinstatement), never forfeited: the academy
+ * cancelled, not the family. Same `release:<booking>` key as any other release.
+ */
+export async function applySuspensionRelease(tx: Tx, bookingIds: readonly string[]) {
+  let released = 0;
+  for (const booking of bookingIds) {
+    const found = await tx.em.execute<{ id: string; athlete_id: string }[]>(
+      `SELECT id::text AS id, athlete_id::text AS athlete_id FROM booking_fundings
+        WHERE tenant_id = ${TENANT} AND booking_id = ?`,
+      [booking],
+    );
+    if (!found[0]) continue;
+    await lockAthleteUnits(tx, found[0].athlete_id);
+    const f = await fundingForUpdate(tx, found[0].id);
+    if (!LIVE.has(f.status)) continue;
+    if (f.draws.length)
+      await postUnits(
+        tx,
+        {
+          kind: "release",
+          key: entitlementKeys.release(booking),
+          athleteId: f.athlete_id,
+          bookingId: booking,
+        },
+        drawMoves(f, "release"),
+      );
+    await setFunding(tx.em, f.id, { status: "released" }, tx.now);
+    released++;
+  }
+  return released;
+}

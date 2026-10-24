@@ -6246,6 +6246,37 @@ export namespace people {
  * safety's ratio guard, RSVPs, ICS feeds, free/busy, and the `session-changed` event.
  */
 export namespace scheduling {
+    export interface AddExceptionRequest {
+        from: string
+        until: string
+        reason: string
+        idempotencyKey: string
+    }
+
+    /**
+     * A literal union (not `typeof …[number]`): Encore's parser reads this type on the wire.
+     */
+    export type AvailabilityExceptionReason = "leave" | "tournament" | "other"
+
+    export interface AvailabilityExceptionWire {
+        id: string
+        /**
+         * First and last local day away (inclusive, the academy calendar's zone).
+         */
+        from: string
+
+        until: string
+        reason: AvailabilityExceptionReason
+    }
+
+    export interface AvailabilityExceptionsWire {
+        exceptions: AvailabilityExceptionWire[]
+        /**
+         * The academy calendar's IANA zone the days are read in.
+         */
+        timeZone: string
+    }
+
     export interface BoardBranchWire {
         scopeId: string
         name: string
@@ -7040,6 +7071,8 @@ export namespace scheduling {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.acceptPrivateSession = this.acceptPrivateSession.bind(this)
+            this.addAvailabilityException = this.addAvailabilityException.bind(this)
+            this.availabilityExceptions = this.availabilityExceptions.bind(this)
             this.bookSession = this.bookSession.bind(this)
             this.calendarFeedIcs = this.calendarFeedIcs.bind(this)
             this.calendarFeeds = this.calendarFeeds.bind(this)
@@ -7059,6 +7092,7 @@ export namespace scheduling {
             this.previewSessionMove = this.previewSessionMove.bind(this)
             this.privateSessions = this.privateSessions.bind(this)
             this.proposePrivateSession = this.proposePrivateSession.bind(this)
+            this.removeAvailabilityException = this.removeAvailabilityException.bind(this)
             this.requestPrivateSession = this.requestPrivateSession.bind(this)
             this.resources = this.resources.bind(this)
             this.respondRsvp = this.respondRsvp.bind(this)
@@ -7091,6 +7125,39 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/accept`, undefined, {headers})
             return await resp.json() as PrivateBookingViewWire
+        }
+
+        /**
+         * `POST /private-sessions/coaches/:staffId/exceptions` — whole local days away (leave, a
+         * tournament, other). Stored as a busy block, so the planner warns on a session that needs him
+         * then and private sessions can't be booked with him. Existing bookings are not cancelled.
+         */
+        public async addAvailabilityException(staffId: string, params: AddExceptionRequest): Promise<AvailabilityExceptionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:   params.from,
+                reason: params.reason,
+                until:  params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions`, JSON.stringify(body), {headers})
+            return await resp.json() as AvailabilityExceptionsWire
+        }
+
+        /**
+         * `GET /private-sessions/coaches/:staffId/exceptions` — the coach's days away (today on). The
+         * coach himself or staff who book on his branch; anyone else gets `not_found`.
+         */
+        public async availabilityExceptions(staffId: string): Promise<AvailabilityExceptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions`)
+            return await resp.json() as AvailabilityExceptionsWire
         }
 
         /**
@@ -7469,6 +7536,22 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/propose`, JSON.stringify(body), {headers})
             return await resp.json() as PrivateBookingViewWire
+        }
+
+        /**
+         * `DELETE /private-sessions/coaches/:staffId/exceptions/:id` — he is available again.
+         */
+        public async removeAvailabilityException(staffId: string, id: string, params: {
+    idempotencyKey: string
+}): Promise<AvailabilityExceptionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as AvailabilityExceptionsWire
         }
 
         /**
@@ -9149,6 +9232,10 @@ export namespace safety {
         eventTitle: string | null
         rtp: RtpWire | null
         canSignOff: boolean
+        /**
+         * Photos / scans on the report; each is read through `incidentAttachmentUrl`.
+         */
+        attachmentFileIds: string[]
     }
 
     export interface MedicalAccessWire {
@@ -9264,6 +9351,10 @@ export namespace safety {
         firstAidGiven: string
         suspectedConcussion: boolean
         outcome: string
+        /**
+         * Photos / scans uploaded as `incident_attachment` files by the reporter (up to 5).
+         */
+        attachmentFileIds?: string[]
     }
 
     export interface RollCallWire {
@@ -9308,6 +9399,11 @@ export namespace safety {
             name: string
         }[]
         allowedTransitions: string[]
+        /**
+         * Evidence files; each is read through `caseEvidenceUrl`.
+         */
+        evidenceFileIds: string[]
+
         id: string
         reference: string
         athleteId: string
@@ -9494,6 +9590,7 @@ export namespace safety {
             this.advanceRtp = this.advanceRtp.bind(this)
             this.advanceSession = this.advanceSession.bind(this)
             this.cancelPickupCode = this.cancelPickupCode.bind(this)
+            this.caseEvidenceUrl = this.caseEvidenceUrl.bind(this)
             this.closeEmergencyBroadcast = this.closeEmergencyBroadcast.bind(this)
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
@@ -9503,10 +9600,12 @@ export namespace safety {
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
             this.familySafety = this.familySafety.bind(this)
             this.incident = this.incident.bind(this)
+            this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
             this.issuePickupCode = this.issuePickupCode.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
             this.pickupOverview = this.pickupOverview.bind(this)
+            this.pickupPersonPhoto = this.pickupPersonPhoto.bind(this)
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
@@ -9685,6 +9784,21 @@ export namespace safety {
             return await resp.json() as PickupCodeWire
         }
 
+        /**
+         * One evidence file on a case, signed (5 min) for the case's readers; each read is logged.
+         */
+        public async caseEvidenceUrl(caseId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async closeEmergencyBroadcast(id: string, params: {
     idempotencyKey: string
 }): Promise<EmergencyBroadcastWire> {
@@ -9754,6 +9868,23 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * A photo / scan on an incident report as a signed URL (5 min): whoever may open the report
+         * (the child's guardians, the athlete, their coaches, console staff). A staff read is logged
+         * like opening the report.
+         */
+        public async incidentAttachmentUrl(incidentId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents/${encodeURIComponent(incidentId)}/attachments/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async incidents(params: {
     athleteId?: string
 }): Promise<{
@@ -9813,6 +9944,24 @@ export namespace safety {
         }
 
         /**
+         * The photo of a person on a child's pickup list, for the coach / desk comparing faces at the
+         * gate (special category): only for a child on this session's roster, only inside the session's
+         * duty window (30 min before → 30 min after), every read on the family's access log. A signed
+         * URL (5 min) from files, vouched for by this authorisation; nothing is cached by the client.
+         */
+        public async pickupPersonPhoto(eventId: string, authorisationId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/sessions/${encodeURIComponent(eventId)}/pickup-photo/${encodeURIComponent(authorisationId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        /**
          * Raise a safeguarding concern. Routed to the DSL rota; the raiser gets a receipt only and can
          * never read the case back (unless they are on the rota). Coaches of the athlete, console staff,
          * the athlete's guardians and the athlete themself may raise one.
@@ -9823,6 +9972,10 @@ export namespace safety {
     category: string
     severity: string
     summary: string
+    /**
+     * Photos / files uploaded as `safeguarding_evidence` by the raiser (up to 5).
+     */
+    evidenceFileIds?: string[]
 }): Promise<ConcernReceiptWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -9831,10 +9984,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                category:  params.category,
-                severity:  params.severity,
-                summary:   params.summary,
+                athleteId:       params.athleteId,
+                category:        params.category,
+                evidenceFileIds: params.evidenceFileIds,
+                severity:        params.severity,
+                summary:         params.summary,
             }
 
             // Now make the actual call to the API
@@ -9872,6 +10026,7 @@ export namespace safety {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId:           params.athleteId,
+                attachmentFileIds:   params.attachmentFileIds,
                 bodyPart:            params.bodyPart,
                 description:         params.description,
                 eventId:             params.eventId,
@@ -10121,6 +10276,10 @@ export namespace safety {
     note: string
     assignTo?: string | null
     addReader?: string
+    /**
+     * More evidence the case's readers uploaded as `safeguarding_evidence` (up to 5 a time).
+     */
+    addEvidence?: string[]
 }): Promise<SafeguardingCaseDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10129,10 +10288,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                addReader: params.addReader,
-                assignTo:  params.assignTo,
-                note:      params.note,
-                status:    params.status,
+                addEvidence: params.addEvidence,
+                addReader:   params.addReader,
+                assignTo:    params.assignTo,
+                note:        params.note,
+                status:      params.status,
             }
 
             // Now make the actual call to the API
@@ -16319,6 +16479,18 @@ export namespace assistant {
         } | null
     }
 
+    /**
+     * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
+     * never from the model's text; the app opens its own screen, where the person confirms and the
+     * write runs under the same permission checks as doing it by hand.
+     */
+    export interface AssistantActionWire {
+        kind: "pay_invoice"
+        invoiceId: string
+        number: string
+        amountDue: src.Money
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -16353,6 +16525,11 @@ export namespace assistant {
          * onboarding.structure: the validated structure draft (null when nothing usable / otherwise).
          */
         structure: StructureDraftWire | null
+
+        /**
+         * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
+         */
+        actions: AssistantActionWire[]
     }
 
     export interface AssistantSavedRequestWire {
@@ -17680,6 +17857,11 @@ export namespace commerce {
             byUserId: string
             body: string
             internal: boolean
+            /**
+             * Files on the note; open each through `GET /files/:fileId/download`.
+             */
+            fileIds: string[]
+
             byName: string
         }[]
         sla: {
@@ -17743,6 +17925,10 @@ export namespace commerce {
             reminderDays: number[]
             retryDays: number[]
             suspendAfterDays: number
+            /**
+             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
+             */
+            autopayNoticeDays?: number
         }
         prorateFirstPeriod: boolean
         maxInstalments: number
@@ -18846,10 +19032,15 @@ export namespace commerce {
         status?: string
         priority?: string
         assigneeUserId?: string | null
+        /**
+         * `fileIds`: the caller's `commerce_attachment` uploads (up to 5).
+         */
         note?: {
             body: string
             internal: boolean
+            fileIds?: string[]
         }
+
         /**
          * Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund.
          */
@@ -19570,7 +19761,9 @@ export namespace commerce {
 
         /**
          * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
-         * change plan from the next period. State only: nothing is charged or refunded. Audited.
+         * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
+         * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
+         * granted. Nothing else is charged or refunded. Audited.
          */
         public async adminUpdateMembership(id: string, params: DeskChangeRequest): Promise<MembershipBoardRowWire> {
             // Convert our params into the objects we need for the request
@@ -20853,6 +21046,10 @@ export namespace commerce {
         public async replyToCase(id: string, params: {
     idempotencyKey: string
     body: string
+    /**
+     * `commerce_attachment` uploads by the caller (a photo of the item, a receipt; up to 5).
+     */
+    fileIds?: string[]
 }): Promise<CaseOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -20861,7 +21058,8 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body: params.body,
+                body:    params.body,
+                fileIds: params.fileIds,
             }
 
             // Now make the actual call to the API
@@ -21240,6 +21438,10 @@ export namespace commerce {
             reminderDays: number[]
             retryDays: number[]
             suspendAfterDays: number
+            /**
+             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
+             */
+            autopayNoticeDays?: number
         }
         prorateFirstPeriod?: boolean
         maxInstalments?: number
@@ -21857,6 +22059,10 @@ export namespace finance {
         nextOn: string | null
         generated: number
         active: boolean
+        /**
+         * The contract / lease (`finance_document` files).
+         */
+        documentFileIds: string[]
     }
 
     export interface SaveBudgetRequest {
@@ -21929,6 +22135,11 @@ export namespace finance {
         startsOn: string
         endsOn: string | null
         active?: boolean
+        /**
+         * The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+         */
+        documentFileIds?: string[]
+
         idempotencyKey: string
     }
 
@@ -22164,6 +22375,11 @@ export namespace finance {
          * Approved-but-unpaid total (the payable balance on the ledger).
          */
         owed: MoneyWire
+
+        /**
+         * Papers (`finance_document` files); open with `GET /files/:fileId/download`.
+         */
+        documentFileIds: string[]
     }
 
     export class ServiceClient {
@@ -22749,17 +22965,18 @@ export namespace finance {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                active:        params.active,
-                branchScopeId: params.branchScopeId,
-                cadence:       params.cadence,
-                categoryId:    params.categoryId,
-                description:   params.description,
-                endsOn:        params.endsOn,
-                id:            params.id,
-                payee:         params.payee,
-                startsOn:      params.startsOn,
-                totalMinor:    params.totalMinor,
-                vatRateBps:    params.vatRateBps,
+                active:          params.active,
+                branchScopeId:   params.branchScopeId,
+                cadence:         params.cadence,
+                categoryId:      params.categoryId,
+                description:     params.description,
+                documentFileIds: params.documentFileIds,
+                endsOn:          params.endsOn,
+                id:              params.id,
+                payee:           params.payee,
+                startsOn:        params.startsOn,
+                totalMinor:      params.totalMinor,
+                vatRateBps:      params.vatRateBps,
             }
 
             // Now make the actual call to the API
@@ -22876,6 +23093,10 @@ export namespace finance {
     taxNumber: string | null
     defaultCategoryId?: string | null
     archived?: boolean
+    /**
+     * The vendor's papers; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+     */
+    documentFileIds?: string[]
 }): Promise<VendorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -22886,6 +23107,7 @@ export namespace finance {
             const body: Record<string, any> = {
                 archived:          params.archived,
                 defaultCategoryId: params.defaultCategoryId,
+                documentFileIds:   params.documentFileIds,
                 id:                params.id,
                 name:              params.name,
                 taxNumber:         params.taxNumber,
@@ -24513,6 +24735,25 @@ export namespace identity {
         expiresAt?: string | null
     }
 
+    export interface DataExportStatusWire {
+        /**
+         * The last request, or null when the member never asked.
+         */
+        last: {
+            requestedAt: string
+            status: ExportStatus
+            /**
+             * When the emailed link stops working (sent only).
+             */
+            expiresAt: string | null
+        } | null
+
+        /**
+         * The earliest time another request is accepted (null = now).
+         */
+        nextAllowedAt: string | null
+    }
+
     export interface DemoAccountWire {
         email: string
         name: string
@@ -24555,6 +24796,8 @@ export namespace identity {
 
         expiresAt: string
     }
+
+    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
 
     export type FactorRequirementWire = "none" | "recommended" | "required"
 
@@ -25009,6 +25252,7 @@ export namespace identity {
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
+            this.dataExportStatus = this.dataExportStatus.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
@@ -25025,6 +25269,7 @@ export namespace identity {
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
+            this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
@@ -25107,6 +25352,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/console-handoff`)
             return await resp.json() as HandoffResponse
+        }
+
+        /**
+         * `GET /identity/me/data-export` — the member's last request and when they may ask again.
+         */
+        public async dataExportStatus(): Promise<DataExportStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/data-export`)
+            return await resp.json() as DataExportStatusWire
         }
 
         public async demoAccounts(): Promise<DemoAccountsResponse> {
@@ -25255,6 +25509,23 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
             return await resp.json() as RegisterAccountResponse
+        }
+
+        /**
+         * `POST /identity/me/data-export` — queue a copy of the member's data, emailed as a signed link
+         * to their account address. Refused (`resource_exhausted`) inside the cooldown.
+         */
+        public async requestDataExport(params: {
+    idempotencyKey: string
+}): Promise<DataExportStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/data-export`, undefined, {headers})
+            return await resp.json() as DataExportStatusWire
         }
 
         /**
@@ -25621,6 +25892,13 @@ export namespace notifications {
         recipientName: string
     }
 
+    export interface EmailBrandingPreviewWire {
+        template: string
+        locale: string
+        subject: string
+        html: string
+    }
+
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
@@ -25849,6 +26127,7 @@ export namespace notifications {
             this.announcements = this.announcements.bind(this)
             this.backgroundJobs = this.backgroundJobs.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
+            this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
@@ -25864,6 +26143,7 @@ export namespace notifications {
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.sendEmailBrandingTest = this.sendEmailBrandingTest.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -26001,6 +26281,24 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/short-links`, JSON.stringify(body), {headers})
             return await resp.json() as ShortLinkWire
+        }
+
+        /**
+         * `GET /notifications/admin/email-branding/preview` — one sample email in the academy's frame.
+         */
+        public async emailBrandingPreview(params: {
+    template: string
+    locale?: string
+}): Promise<EmailBrandingPreviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale:   params.locale,
+                template: params.template,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/email-branding/preview`, undefined, {query})
+            return await resp.json() as EmailBrandingPreviewWire
         }
 
         /**
@@ -26271,6 +26569,30 @@ export namespace notifications {
     deliveries: number
     sendAt: string
 }
+        }
+
+        /**
+         * `POST /notifications/admin/email-branding/test-send` — that sample email, to yourself.
+         */
+        public async sendEmailBrandingTest(params: {
+    idempotencyKey: string
+    template: string
+    locale?: string
+}): Promise<TestSendResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:   params.locale,
+                template: params.template,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/email-branding/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as TestSendResultWire
         }
 
         /**
@@ -27974,6 +28296,24 @@ export namespace support {
             until: string | null
         } | null
         openTickets: number | null
+        /**
+         * The latest App Store review academy run (POST /ops/seed-demo, mode review); null = none.
+         */
+        reviewSeed: {
+            runId: string
+            status: string
+            requestedAt: string
+            finishedAt: string | null
+            currentStep: string | null
+            stepsDone: number
+            stepsTotal: number | null
+            error: string | null
+            steps: {
+                name: string
+                ok: boolean
+                detail: string
+            }[]
+        } | null
     }
 
     /**
@@ -28082,6 +28422,24 @@ export namespace support {
     }
 
     /**
+     * One platform's app release policy (ACA-505; config owns it).
+     */
+    export interface OperatorReleaseWire {
+        platform: "ios" | "android" | "web"
+        /**
+         * Below this, a dismissible "update available" notice.
+         */
+        minimumVersion: string
+
+        /**
+         * Below this, the app must update before use.
+         */
+        forceUpdateBelow: string
+
+        updateUrl: string | null
+    }
+
+    /**
      * Customer academies only (demo academies excluded). Money in minor units of `currency`.
      */
     export interface OperatorRevenueSummaryWire {
@@ -28103,6 +28461,20 @@ export namespace support {
          * Subscriptions that ended (Stripe `canceled` / `incomplete_expired`).
          */
         churned: number
+    }
+
+    /**
+     * One operator on the roster with their capabilities (least privilege, ACA-505).
+     */
+    export interface OperatorRosterEntryWire {
+        userId: string
+        name: string
+        capabilities: string[]
+        addedAt: string
+        /**
+         * The caller's own entry (they cannot take `roster` from themselves).
+         */
+        you: boolean
     }
 
     /**
@@ -28229,6 +28601,24 @@ export namespace support {
         }
     }
 
+    /**
+     * One operator-trail line: an operator action (academy or platform-wide) or a roster change.
+     */
+    export interface OperatorTrailEntryWire {
+        id: string
+        source: "action" | "roster"
+        action: string
+        tenantId: string | null
+        tenantName: string | null
+        operatorName: string
+        /**
+         * The reason / summary; operator free text — never member data.
+         */
+        body: string
+
+        at: string
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
@@ -28252,7 +28642,21 @@ export namespace support {
         fileRefs?: string[] | null
     }
 
+    export interface ReleaseWrite {
+        minimumVersion: string
+        forceUpdateBelow: string
+        updateUrl: string | null
+        reason: string
+        idempotencyKey: string
+    }
+
     export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterWrite {
+        capabilities: string[]
+        reason: string
         idempotencyKey: string
     }
 
@@ -28486,21 +28890,27 @@ export namespace support {
             this.operatorHealth = this.operatorHealth.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
+            this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
+            this.operatorTrail = this.operatorTrail.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
+            this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
+            this.setOperatorRelease = this.setOperatorRelease.bind(this)
+            this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
@@ -28861,6 +29271,18 @@ export namespace support {
 }
         }
 
+        public async operatorReleases(): Promise<{
+    releases: OperatorReleaseWire[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/releases`)
+            return await resp.json() as {
+    releases: OperatorReleaseWire[]
+    canEdit: boolean
+}
+        }
+
         public async operatorReply(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -28889,6 +29311,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tickets/${encodeURIComponent(id)}/resolve`, undefined, {headers})
             return await resp.json() as OperatorTicketWire
+        }
+
+        public async operatorRoster(): Promise<{
+    operators: OperatorRosterEntryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/roster`)
+            return await resp.json() as {
+    operators: OperatorRosterEntryWire[]
+}
         }
 
         /**
@@ -28958,6 +29390,23 @@ export namespace support {
 }
         }
 
+        public async operatorTrail(params: {
+    limit?: number
+}): Promise<{
+    entries: OperatorTrailEntryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/trail`, undefined, {query})
+            return await resp.json() as {
+    entries: OperatorTrailEntryWire[]
+}
+        }
+
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -28992,6 +29441,29 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/reinstate`, JSON.stringify(body), {headers})
             return await resp.json() as {
     status: string
+}
+        }
+
+        public async removeOperatorRoster(userId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/remove`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    removed: boolean
 }
         }
 
@@ -29132,6 +29604,48 @@ export namespace support {
             return await resp.json() as {
     key: string
     value: boolean | number | string | null
+}
+        }
+
+        public async setOperatorRelease(platform: string, params: ReleaseWrite): Promise<OperatorReleaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                forceUpdateBelow: params.forceUpdateBelow,
+                minimumVersion:   params.minimumVersion,
+                reason:           params.reason,
+                updateUrl:        params.updateUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/releases/${encodeURIComponent(platform)}`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorReleaseWire
+        }
+
+        public async setOperatorRoster(userId: string, params: RosterWrite): Promise<{
+    userId: string
+    capabilities: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capabilities: params.capabilities,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
 }
         }
 
@@ -29738,6 +30252,11 @@ export namespace tenancy {
          * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
          */
         heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
     }
 
     export interface DemoWorldResult {
@@ -35016,6 +35535,14 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type MarketingPersona = "guardian" | "adult_athlete"
+
+    /**
+     * Money is always integer minor units + ISO 4217 currency. Never a float.
+     */
+    export interface Money {
+        amountMinor: number
+        currency: string
+    }
 
     export interface PeerWire {
         /**

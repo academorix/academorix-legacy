@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, senderOf, type EmailLocale } from "../i18n";
 
 /** Account: confirm the address after sign-up (Better Auth `sendVerificationEmail`). */
 export interface VerifyEmailProps {
@@ -14,8 +14,8 @@ export interface VerifyEmailProps {
 
 const copy = bilingual({
   en: {
-    subject: "Confirm your email for Academorix",
-    preview: "One click to finish setting up your Academorix account.",
+    subject: (w: string) => `Confirm your email for ${w}`,
+    preview: (w: string) => `One click to finish setting up your account at ${w}.`,
     title: "Confirm your email",
     greeting: (n: string | null | undefined) => (n ? `Hi ${n},` : "Hi,"),
     body: "Confirm your email address to finish setting up your Academorix account. The link works once, for 24 hours.",
@@ -24,8 +24,8 @@ const copy = bilingual({
     reason: "You're getting this because someone signed up for Academorix with this address.",
   },
   ar: {
-    subject: "أكّد بريدك الإلكتروني في Academorix",
-    preview: "نقرة واحدة لإكمال إعداد حسابك في Academorix.",
+    subject: (w: string) => `أكّد بريدك الإلكتروني في ${w}`,
+    preview: (w: string) => `نقرة واحدة لإكمال إعداد حسابك في ${w}.`,
     title: "أكّد بريدك الإلكتروني",
     greeting: (n: string | null | undefined) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: "أكّد عنوان بريدك الإلكتروني لإكمال إعداد حسابك في Academorix. يعمل الرابط مرة واحدة خلال 24 ساعة.",
@@ -34,8 +34,8 @@ const copy = bilingual({
     reason: "تصلك هذه الرسالة لأن أحدهم أنشأ حساباً في Academorix بهذا العنوان.",
   },
   ru: {
-    subject: "Подтвердите почту для Academorix",
-    preview: "Один клик для завершения настройки учётной записи Academorix.",
+    subject: (w: string) => `Подтвердите почту для ${w}`,
+    preview: (w: string) => `Один клик для завершения настройки учётной записи ${w}.`,
     title: "Подтвердите почту",
     greeting: (n: string | null | undefined) => (n ? `Привет, ${n}!` : "Привет!"),
     body: "Подтвердите адрес электронной почты для завершения настройки учётной записи Academorix. Ссылка действует один раз в течение 24 часов.",
@@ -46,14 +46,14 @@ const copy = bilingual({
   },
 });
 
-export const subject = (p: VerifyEmailProps) => copy(p.locale).subject;
+export const subject = (p: VerifyEmailProps) => copy(p.locale).subject(senderOf(p));
 
 export default function VerifyEmail(p: VerifyEmailProps) {
   const t = copy(p.locale);
   return (
     <Layout
       academy={p.academy ?? null}
-      preview={t.preview}
+      preview={t.preview(senderOf(p))}
       locale={p.locale}
       mandatoryReason={t.reason}
     >

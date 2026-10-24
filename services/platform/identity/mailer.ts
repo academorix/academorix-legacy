@@ -12,6 +12,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { warn } from "encore.dev/log";
 import { iam, notifications, tenancy } from "~encore/clients";
 
+import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
@@ -188,7 +189,7 @@ type AcademyBranding = Awaited<ReturnType<typeof tenancy.brandingFor>>["branding
 /** Pure: the academy frame from a brandingFor answer; only an entitled academy frames mail. */
 export function frameOf(b: AcademyBranding | null | undefined): Academy | null {
   if (!b || b.source !== "academy") return null;
-  return { name: b.academy.name, logoUrl: b.logoUrl, palette: b.palette };
+  return emailFrameOf(b);
 }
 
 /** The academy context an emailed link carries (spec 057 V.14), read from its `callbackURL`. */

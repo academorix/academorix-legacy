@@ -295,6 +295,8 @@ export const BusyRow = defineEntity({
     provider: p.text(),
     startsAt: ts(),
     endsAt: ts(),
+    /** An availability exception's reason (leave | tournament | other); null otherwise. */
+    reason: p.text().nullable(),
   },
 });
 

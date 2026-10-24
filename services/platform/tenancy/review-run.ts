@@ -37,14 +37,15 @@ import {
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
 } from "../../lib/seed/purge-all";
-import { buildReviewWorld, REVIEW_TENANT } from "../../lib/seed/review-world";
+import type { DemoWorld } from "../../lib/seed/demo-world";
+import { buildReviewWorld, REVIEW_ACCOUNTS, REVIEW_TENANT } from "../../lib/seed/review-world";
 import { recordAudit } from "./audit-publish";
 import { demoCoverage } from "./demo-run";
 import type {
   DemoCoverageSummary,
   DemoPurgeSummary,
   DemoRunResult,
-  DemoRunStep,
+  DemoRunState,
 } from "./demo-run-types";
 import { demoSeedContext } from "./demo-world-context";
 import { seedDemoTenancy, type DemoPasswordSource } from "./dev-seed";
@@ -66,7 +67,12 @@ import { seedReviewExtras } from "./review-world-extras";
  *      sign-in accounts (global identity users) stay; their memberships went with the tenant.
  *   3. load the review world through the owners' endpoints (tenancy/dev-seed.ts with the review
  *      world: a new tenant id, `is_demo`), then its history (tenancy/review-world-extras.ts).
- *   4. record `sample_data.loaded` in the new academy's audit log.
+ *   4. record `sample_data.loaded` in the new academy's audit log;
+ *   5. last, one step per account, the two sign-in passwords (`reviewStepNames` below).
+ *
+ * Production runs these as a chain of steps, one Pub/Sub delivery each, checkpointed in the
+ * seed-run row (tenancy/demo-ops.ts); a rerun after a failure or an interruption resumes at the
+ * step that did not finish.
  *
  * Every refresh therefore ends in the same academy — idempotent by construction — and never
  * reads or writes another tenant's rows. Append-only rows (ledger, audit, signatures …) of the
@@ -108,6 +114,9 @@ const PURGERS: readonly ReviewPurger[] = [
   { name: "studio", purge: (r) => studio.purgeReviewTenant(r) },
   { name: "wearables", purge: (r) => wearables.purgeReviewTenant(r) },
 ];
+
+/** An error that means the instance (or a service on it) went away — worth one retry. */
+export const TRANSIENT = /ECONNREFUSED|connection refused|unavailable|socket hang up|ECONNRESET/i;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
@@ -174,90 +183,196 @@ const NO_COVERAGE: DemoCoverageSummary = {
   unreadable: ["not counted in production"],
 };
 
-/** Create or refresh the App Store review academy (see the header). */
-export async function runReviewWorld(source: DemoPasswordSource): Promise<DemoRunResult> {
+/**
+ * The review run's steps, in order — one Pub/Sub delivery each (tenancy/demo-ops.ts), every one
+ * idempotent so a rerun resumes at the step that was interrupted:
+ *   review.purge       delete the previous copy (nothing when there is none);
+ *   review.tenancy     the academy, people (passwordless), grants and roster — resuming in place
+ *                      a half-built copy an interrupted tenancy step left;
+ *   review.history     sessions, registers, invoices, forms, pickup (already-there checks);
+ *   review.finish      the audit entry (dedupe key) and, outside production, the coverage count;
+ *   review.password.N  the sign-in accounts' passwords, one per step, LAST and alone: hashing is
+ *                      the run's one memory / CPU spike (production 2026-10-24: the instance shut
+ *                      down ~1 s after the first hash, mid world build). A credential that already
+ *                      matches is left as it is.
+ */
+export function reviewStepNames(): string[] {
+  return [
+    "review.purge",
+    "review.tenancy",
+    "review.history",
+    "review.finish",
+    ...REVIEW_ACCOUNTS.map((_, i) => `review.password.${i + 1}`),
+  ];
+}
+
+const newState = (): DemoRunState => ({
+  purge: null,
+  tenants: [],
+  users: [],
+  passwordAccounts: 0,
+  steps: [],
+  coverage: null,
+});
+
+/** The world build creates the sign-in accounts without a password (the last steps set it). */
+const PASSWORDLESS: DemoPasswordSource = { password: null, useDemoPasswordSecret: false };
+
+const rootPathOf = (world: DemoWorld) =>
+  world.tenancy.trees.get(world.tenant.id)?.find((n) => n.parentId === null)?.path ??
+  REVIEW_TENANT.slug;
+
+/** The academy the earlier steps built — refuses when it was replaced or removed meanwhile. */
+async function builtAcademy(state: DemoRunState) {
+  const t = state.tenants[0];
+  const found = await findReviewTenant();
+  if (!t || !found || found.id !== t.tenantId)
+    throw APIError.failedPrecondition("the review academy changed since the tenancy step");
+  return t;
+}
+
+/** Run one review step against `prior` (null before the first); returns the state it leaves. */
+export async function runReviewStep(
+  name: string,
+  prior: DemoRunState | null,
+  source: DemoPasswordSource,
+): Promise<DemoRunState> {
   assertReviewAllowed();
-  const steps: DemoRunStep[] = [];
+  const state = prior ?? newState();
+  const { steps } = state;
   const now = new Date();
 
-  const existing = await findReviewTenant();
-  const purge = existing ? await deleteReviewAcademy(existing.id) : null;
-  if (purge)
+  if (name === "review.purge") {
+    const existing = await findReviewTenant();
+    state.purge = existing ? await deleteReviewAcademy(existing.id) : null;
     steps.push({
-      name: "purge",
+      name,
       ok: true,
-      detail: `${purge.deleted} rows of the previous review academy in ${purge.services} services`,
+      detail: state.purge
+        ? `${state.purge.deleted} rows of the previous review academy in ${state.purge.services} services`
+        : "no previous review academy",
     });
-
-  const world = buildReviewWorld(now);
-  const seeded = await seedDemoTenancy(source, { world, review: true });
-  const tenant = seeded.tenants.find((t) => t.slug === REVIEW_TENANT.slug);
-  if (!tenant) throw APIError.internal("the review academy was not created");
-  steps.push({
-    name: "tenancy",
-    ok: true,
-    detail:
-      `${seeded.users.length} people, ${seeded.grants} grants` +
-      (seeded.world
-        ? `, ${seeded.world.athletes} athletes, ${seeded.world.sessions} sessions`
-        : "") +
-      (seeded.world?.skipped.length
-        ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
-        : ""),
-  });
-
-  const rootPath =
-    world.tenancy.trees.get(world.tenant.id)?.find((n) => n.parentId === null)?.path ??
-    REVIEW_TENANT.slug;
-  const ctx = demoSeedContext({
-    tenantId: tenant.tenantId,
-    slug: tenant.slug,
-    rootPath,
-    users: seeded.users,
-    now,
-  });
-  try {
-    const extras = await seedReviewExtras(ctx);
+  } else if (name === "review.tenancy") {
+    // A tenancy step that was interrupted left a half-built academy: it resumes in place (what
+    // exists is skipped), so every retry gets further instead of dying at the same burst.
+    const half = await findReviewTenant();
+    const world = buildReviewWorld(now);
+    const seeded = await seedDemoTenancy(PASSWORDLESS, { world, review: true });
+    const tenant = seeded.tenants.find((t) => t.slug === REVIEW_TENANT.slug);
+    if (!tenant) throw APIError.internal("the review academy was not created");
+    // The world build records per-item failures and goes on; an instance that went away mid-build
+    // must fail the step instead (retried once by the worker, demo-ops.ts), not pass half a world.
+    const lost = seeded.world?.skipped.find((s) => TRANSIENT.test(s));
+    if (lost) throw new Error(`world build interrupted (${seeded.world?.failed} failed): ${lost}`);
+    state.tenants = [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }];
+    state.users = seeded.users;
     steps.push({
-      name: "history",
-      ok: extras.failures.length === 0,
-      detail: [...extras.done, ...extras.failures.map((f) => `failed: ${f}`)].join("; ") || "-",
+      name,
+      ok: true,
+      detail:
+        `${seeded.users.length} people, ${seeded.grants} grants` +
+        (seeded.world
+          ? `, ${seeded.world.athletes} athletes, ${seeded.world.sessions} sessions`
+          : "") +
+        (seeded.world?.skipped.length
+          ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
+          : "") +
+        (half ? "; resumed a half-built copy" : ""),
     });
-  } catch (e) {
-    steps.push({ name: "history", ok: false, detail: message(e) });
-  }
+  } else if (name === "review.history") {
+    const t = await builtAcademy(state);
+    const ctx = demoSeedContext({
+      tenantId: t.tenantId,
+      slug: t.slug,
+      rootPath: rootPathOf(buildReviewWorld(now)),
+      users: state.users,
+      now,
+    });
+    try {
+      const extras = await seedReviewExtras(ctx);
+      steps.push({
+        name,
+        ok: extras.failures.length === 0,
+        detail: [...extras.done, ...extras.failures.map((f) => `failed: ${f}`)].join("; ") || "-",
+      });
+    } catch (e) {
+      steps.push({ name, ok: false, detail: message(e) });
+    }
+  } else if (name === "review.finish") {
+    const t = await builtAcademy(state);
+    const rootPath = rootPathOf(buildReviewWorld(now));
+    const ctx = demoSeedContext({
+      tenantId: t.tenantId,
+      slug: t.slug,
+      rootPath,
+      users: state.users,
+      now,
+    });
+    await recordAudit(ctx.owner.authData, t.tenantId, {
+      action: "sample_data.loaded",
+      scopePath: rootPath,
+      target: { type: "settings", id: `${t.tenantId}:review`, label: REVIEW_TENANT.name },
+      changes: [
+        { field: "academy", after: REVIEW_TENANT.slug, class: "public" },
+        { field: "refreshed", after: state.purge !== null, class: "public" },
+        { field: "people", after: state.users.length, class: "public" },
+      ],
+      reason: "App Store review academy (POST /ops/seed-demo, mode review)",
+      dedupeKey: `review-academy:${t.tenantId}`,
+    });
+    // The coverage count reads every service's private demoCoverage, which production refuses.
+    state.coverage = seedAllowed(appMeta().environment, "demo")
+      ? await demoCoverage([t.tenantId])
+      : NO_COVERAGE;
+    steps.push({ name, ok: true, detail: "audit recorded" });
+    info("review academy loaded", {
+      tenant: t.tenantId,
+      refreshed: state.purge !== null,
+      users: state.users.length,
+    });
+  } else if (name.startsWith("review.password.")) {
+    const account = REVIEW_ACCOUNTS[Number(name.slice("review.password.".length)) - 1];
+    if (!account) throw new Error(`unknown review step "${name}"`);
+    const [givenName = account.name, ...rest] = account.name.split(" ");
+    const r = await identity.ensureDemoAccount({
+      email: account.email,
+      name: account.name,
+      givenName,
+      familyName: rest.join(" "),
+      ...source,
+    });
+    if (r.passwordSet) state.passwordAccounts++;
+    steps.push({
+      name,
+      ok: r.passwordSet,
+      detail: r.passwordSet
+        ? r.passwordUnchanged
+          ? "password already current"
+          : "password set"
+        : "no password (DemoAccountPassword is not set)",
+    });
+  } else throw new Error(`unknown review step "${name}"`);
+  return state;
+}
 
-  await recordAudit(ctx.owner.authData, tenant.tenantId, {
-    action: "sample_data.loaded",
-    scopePath: rootPath,
-    target: { type: "settings", id: `${tenant.tenantId}:review`, label: REVIEW_TENANT.name },
-    changes: [
-      { field: "academy", after: REVIEW_TENANT.slug, class: "public" },
-      { field: "refreshed", after: existing !== null, class: "public" },
-      { field: "athletes", after: seeded.world?.athletes ?? 0, class: "public" },
-    ],
-    reason: "App Store review academy (POST /ops/seed-demo, mode review)",
-    dedupeKey: `review-academy:${tenant.tenantId}`,
-  });
-  info("review academy loaded", {
-    tenant: tenant.tenantId,
-    refreshed: existing !== null,
-    users: seeded.users.length,
-  });
-
-  // The coverage count reads every service's private demoCoverage, which production refuses.
-  const coverage = seedAllowed(appMeta().environment, "demo")
-    ? await demoCoverage([tenant.tenantId])
-    : NO_COVERAGE;
+/** The run's answer once its last step ran. */
+export function reviewRunResult(state: DemoRunState): DemoRunResult {
   return {
     mode: "review",
-    purge,
-    tenants: [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }],
-    users: seeded.users.length,
-    passwordAccounts: seeded.passwordAccounts,
-    steps,
-    coverage,
+    purge: state.purge,
+    tenants: state.tenants,
+    users: state.users.length,
+    passwordAccounts: state.passwordAccounts,
+    steps: state.steps,
+    coverage: state.coverage ?? NO_COVERAGE,
   };
+}
+
+/** Create or refresh the App Store review academy in one call (tests, local): every step in turn. */
+export async function runReviewWorld(source: DemoPasswordSource): Promise<DemoRunResult> {
+  let state: DemoRunState | null = null;
+  for (const name of reviewStepNames()) state = await runReviewStep(name, state, source);
+  return reviewRunResult(state ?? newState());
 }
 
 // --- internal endpoints ---------------------------------------------------------------------------

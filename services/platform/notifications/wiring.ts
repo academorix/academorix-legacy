@@ -21,7 +21,14 @@ import {
   type WearableConnectionChangedV1,
 } from "../../coaching/wearables/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { APP_URL, academyOf, deliverIntent, emailRecipient, preferenceOf } from "./core";
+import {
+  APP_URL,
+  academyOf,
+  deliverIntent,
+  emailAcademy,
+  emailRecipient,
+  preferenceOf,
+} from "./core";
 import { getOrm } from "./orm";
 import { guardiansOf } from "./subscriptions";
 
@@ -182,7 +189,7 @@ async function sendDigestMail(
     (await emailRecipient(m.tenantId, m.recipient.userId, academy).catch(() => null))?.locale ??
     emailLocale(academy.defaultLocale);
   const mail = await renderEmail("report-digest", {
-    academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
+    academy: emailAcademy(academy),
     locale,
     recipientFirstName: m.recipient.name.split(/\s+/)[0] ?? m.recipient.name,
     reportTitle: m.reportTitle,

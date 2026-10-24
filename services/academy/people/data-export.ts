@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { loadViewer, visibleAthlete } from "./access";
+import { loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 import {
@@ -14,6 +14,7 @@ import {
   guardianViews,
   loadBundle,
   teamRefWire,
+  type Bundle,
   timelineOf,
 } from "./views";
 import type {
@@ -45,6 +46,22 @@ export interface AthleteDataExportWire {
   timeline: TimelineEntryWire[];
 }
 
+/** One athlete's export from a loaded bundle (also the account export's per-child part). */
+export function athleteExportOf(b: Bundle, athleteId: string, v: Viewer): AthleteDataExportWire {
+  const athlete = b.athletes.get(athleteId)!;
+  return {
+    generatedAt: new Date().toISOString(),
+    athlete: athleteWire(athlete),
+    enrollments: b.enrollments
+      .filter((e) => e.athleteId === athleteId)
+      .map((e) => ({ ...enrollmentWire(e), team: teamRefWire(b.teams.get(e.teamId), e.teamId) })),
+    guardians: guardianViews(b, athleteId),
+    consents: consentSummary(b, athleteId),
+    documents: documentViews(b, athleteId, v),
+    timeline: timelineOf(b, athleteId),
+  };
+}
+
 /** `POST /people/athletes/:id/data-export` */
 export const athleteDataExport = api(
   { expose: true, auth: true, method: "POST", path: "/people/athletes/:id/data-export" },
@@ -63,20 +80,7 @@ export const athleteDataExport = api(
         return {
           scopePath: athlete.scopePath,
           name: `${athlete.firstName} ${athlete.lastName}`.trim(),
-          wire: {
-            generatedAt: new Date().toISOString(),
-            athlete: athleteWire(athlete),
-            enrollments: b.enrollments
-              .filter((e) => e.athleteId === athlete.id)
-              .map((e) => ({
-                ...enrollmentWire(e),
-                team: teamRefWire(b.teams.get(e.teamId), e.teamId),
-              })),
-            guardians: guardianViews(b, athlete.id),
-            consents: consentSummary(b, athlete.id),
-            documents: documentViews(b, athlete.id, v),
-            timeline: timelineOf(b, athlete.id),
-          },
+          wire: athleteExportOf(b, athlete.id, v),
         };
       });
       await recordAudit(a, a.tenantID, {

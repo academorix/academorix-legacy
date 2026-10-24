@@ -86,6 +86,12 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"notifications", "testNotificationChannel">, Out<"testNotificationChannel">>>(
       true,
     ),
+  emailBrandingPreview:
+    fits<Serves<Wire<"notifications", "emailBrandingPreview">, Out<"emailBrandingPreview">>>(true),
+  sendEmailBrandingTest:
+    fits<Serves<Wire<"notifications", "sendEmailBrandingTest">, Out<"sendEmailBrandingTest">>>(
+      true,
+    ),
   notificationTemplateCopy:
     fits<Serves<Wire<"notifications", "templateCopy">, Out<"notificationTemplateCopy">>>(true),
   saveNotificationTemplateCopy:
@@ -123,9 +129,13 @@ export const OPS_ROUTE_SERVES = {
   acknowledgeEmergency:
     fits<Serves<Wire<"safety", "acknowledgeEmergency">, Out<"acknowledgeEmergency">>>(true),
   sessionSafety: fits<Serves<Wire<"safety", "sessionSafety">, Out<"sessionSafety">>>(true),
+  pickupPersonPhoto:
+    fits<Serves<Wire<"safety", "pickupPersonPhoto">, Out<"pickupPersonPhoto">>>(true),
   advanceSession: fits<Serves<Wire<"safety", "advanceSession">, Out<"advanceSession">>>(true),
   verifyPickup: fits<Serves<Wire<"safety", "verifyPickup">, Out<"verifyPickup">>>(true),
   reportIncident: fits<Serves<Wire<"safety", "reportIncident">, Out<"reportIncident">>>(true),
+  incidentAttachmentUrl:
+    fits<Serves<Wire<"safety", "incidentAttachmentUrl">, Out<"incidentAttachmentUrl">>>(true),
   advanceRtp: fits<Serves<Wire<"safety", "advanceRtp">, Out<"advanceRtp">>>(true),
   emergencyBroadcast:
     fits<Serves<Wire<"safety", "emergencyBroadcast">, Out<"emergencyBroadcast">>>(true),

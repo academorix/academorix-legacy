@@ -28,6 +28,8 @@ export interface RefundCancelPolicy {
   refundWindowDays: number;
   cancelNoticeDays: number;
   cancelEffective: "periodEnd" | "immediate";
+  /** Spec 058 E.38: a desk upgrade applies now (pro rata) or from the next period. */
+  upgradeEffective: "nextPeriod" | "immediate";
   methods: PayMethod[];
 }
 
@@ -44,6 +46,8 @@ export function refundCancelPolicyFrom(entries: Entry[]): RefundCancelPolicy {
     refundWindowDays: days("refunds.requestWindowDays"),
     cancelNoticeDays: days("memberships.cancel.noticeDays"),
     cancelEffective: v("memberships.cancel.effective") === "immediate" ? "immediate" : "periodEnd",
+    upgradeEffective:
+      v("memberships.upgrade.effective") === "immediate" ? "immediate" : "nextPeriod",
     methods: methods.length ? methods : ALL,
   };
 }

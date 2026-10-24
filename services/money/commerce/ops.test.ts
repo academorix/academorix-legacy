@@ -385,3 +385,72 @@ async function upload(by: AuthData, purpose: string, scanned = true) {
     });
   return up.file.id;
 }
+
+describe("case note files (row 15.30)", () => {
+  it("a family-visible note's files reach the payer; an internal note's never do", async () => {
+    const made = await commerce.createCase(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        category: "billing",
+        subject: "Double charge",
+        description: "I was charged twice for the March fee, statement attached.",
+      },
+      { authData: W.finance },
+    );
+    const wrong = await upload(W.finance, "document");
+    expect(
+      await commerce
+        .updateCase(
+          {
+            idempotencyKey: idem(),
+            id: made.id,
+            note: { body: "See file", internal: false, fileIds: [wrong] },
+          },
+          { authData: W.finance },
+        )
+        .then(
+          () => "ok",
+          (e: { code?: string }) => e.code,
+        ),
+    ).toBe("invalid_argument");
+
+    const shared = await upload(W.finance, "commerce_attachment");
+    const internal = await upload(W.finance, "commerce_attachment");
+    await commerce.updateCase(
+      {
+        idempotencyKey: idem(),
+        id: made.id,
+        note: { body: "Your refund receipt", internal: false, fileIds: [shared] },
+      },
+      { authData: W.finance },
+    );
+    const staffView = await commerce.updateCase(
+      {
+        idempotencyKey: idem(),
+        id: made.id,
+        note: { body: "", internal: true, fileIds: [internal] },
+      },
+      { authData: W.finance },
+    );
+    expect(staffView.notes.map((n) => n.fileIds)).toEqual([[shared], [internal]]);
+    const fam = { authData: W.family };
+    expect((await files.downloadUrl({ fileId: shared }, fam)).url).toBeTruthy();
+    await expect(files.downloadUrl({ fileId: internal }, fam)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const asPayer = await commerce.resolutionCase({ id: made.id }, fam);
+    expect(asPayer.notes.flatMap((n) => n.fileIds)).toEqual([shared]);
+
+    // The family's own reply carries a photo; staff read it through cases.manage.
+    const photo = await upload(W.family, "commerce_attachment");
+    await commerce.replyToCase(
+      { idempotencyKey: idem(), id: made.id, body: "Here's my bank statement", fileIds: [photo] },
+      fam,
+    );
+    expect((await files.downloadUrl({ fileId: photo }, { authData: W.finance })).url).toBeTruthy();
+    await expect(
+      files.downloadUrl({ fileId: photo }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+});

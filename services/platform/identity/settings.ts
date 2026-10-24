@@ -522,6 +522,48 @@ export default defineSettings("identity", {
     },
     surfaces: ["mobile"],
   },
+  // Spec 057 V.30: the account data export's policy (operators set it; members just ask).
+  "privacy.dataExport.cooldownHours": {
+    type: "integer",
+    default: 24,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 720 ? null : "Choose 1 to 720",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.privacy.dataExport.cooldownHours",
+      description: "setting.privacy.dataExport.cooldownHours.description",
+    },
+    keywords: ["data export", "privacy", "dsar", "download my data"],
+    page: "privacy",
+    group: "dataExport",
+    order: 1,
+    ui: { min: 1, max: 720, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  // A signed storage URL lasts at most 7 days (168 h).
+  "privacy.dataExport.linkHours": {
+    type: "integer",
+    default: 72,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 168 ? null : "Choose 1 to 168",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.privacy.dataExport.linkHours",
+      description: "setting.privacy.dataExport.linkHours.description",
+    },
+    keywords: ["data export", "privacy", "link", "expiry"],
+    page: "privacy",
+    group: "dataExport",
+    order: 2,
+    ui: { min: 1, max: 168, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
   "tours.autoplay": {
     type: "boolean",
     default: true,

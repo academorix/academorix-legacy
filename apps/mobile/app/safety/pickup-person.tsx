@@ -1,4 +1,4 @@
-import { usePickupOverview, useSavePickupPerson } from "@academorix/api/react";
+import { useFileUpload, usePickupOverview, useSavePickupPerson } from "@academorix/api/react";
 import { toIsoDate, type Id } from "@academorix/domain";
 import { FORM_ERROR } from "@academorix/forms";
 import { useWatch, useZodForm, type NativeFieldSlots } from "@academorix/forms/native";
@@ -8,6 +8,8 @@ import {
   type PickupPersonValues,
 } from "@academorix/forms/schemas";
 import * as Haptics from "@/lib/haptics";
+import { discardLocal, isLocalUri } from "@/lib/media";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextField } from "heroui-native";
 import { useEffect, useMemo, useState } from "react";
@@ -54,12 +56,15 @@ export default function PickupPersonSheet() {
   const { athleteId, id } = useLocalSearchParams<{ athleteId: Id<"athlete">; id?: string }>();
   const q = usePickupOverview(athleteId);
   const save = useSavePickupPerson();
+  const upload = useFileUpload({ purpose: "pickup_photo" });
+  const [uploading, setUploading] = useState(false);
+  const pending = save.isPending || uploading;
   const { toast } = useToast();
   const existing = id ? q.data?.people.find((p) => p.id === id) : undefined;
 
   const [loaded, setLoaded] = useState(!id);
   const [serverError, setServerError] = useState<string | null>(null);
-  // Local file URI until storage exists; `undefined` = unchanged from what's on file.
+  // A picked local file URI until saved (then uploaded); `undefined` = unchanged from what's on file.
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const form = useZodForm(pickupPersonForm, ctx, {
     mode: "onSubmit",
@@ -101,12 +106,21 @@ export default function PickupPersonSheet() {
   const submit = form.handleSubmit(
     async (draft) => {
       try {
-        await save.mutateAsync({
-          athleteId,
-          ...(id ? { id } : {}),
-          ...draft,
-          photoRef: photo === undefined ? (existing?.photoRef ?? null) : photo,
-        });
+        let photoRef = photo === undefined ? (existing?.photoRef ?? null) : photo;
+        if (photo !== undefined && isLocalUri(photoRef)) {
+          // The face photo is uploaded privately; the server attaches it for the gate.
+          setUploading(true);
+          try {
+            photoRef = (await upload.upload(await uploadSourceFromUri(photoRef, "pickup-photo")))
+              .id;
+            // A retry after a failed save reuses the upload.
+            discardLocal(photo);
+            setPhoto(photoRef);
+          } finally {
+            setUploading(false);
+          }
+        }
+        await save.mutateAsync({ athleteId, ...(id ? { id } : {}), ...draft, photoRef });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         toast.show({
           variant: "success",
@@ -218,7 +232,7 @@ export default function PickupPersonSheet() {
 
         <Button
           size="lg"
-          isDisabled={save.isPending}
+          isDisabled={pending}
           onPress={() => {
             setServerError(null);
             void submit();
@@ -229,9 +243,9 @@ export default function PickupPersonSheet() {
               : t("mobile.safety.pickupPerson.addPerson")
           }
         >
-          {save.isPending ? <ButtonSpinner /> : null}
+          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {save.isPending
+            {pending
               ? t("mobile.safety.common.saving")
               : id
                 ? t("mobile.safety.pickupPerson.saveChanges")

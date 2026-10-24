@@ -22,12 +22,18 @@ export const safetyKeys = {
     ["safety", "medical", athleteId, eventId ?? null] as const,
   incidents: (athleteId?: string) => ["safety", "incidents", athleteId ?? "all"] as const,
   incident: (id: string) => ["safety", "incident", id] as const,
+  incidentAttachment: (incidentId: string, fileId: string) =>
+    ["safety", "incidentAttachment", incidentId, fileId] as const,
   alerts: ["safety", "alerts"] as const,
   session: (eventId: string) => ["safety", "session", eventId] as const,
+  pickupPhoto: (eventId: string, authorisationId: string) =>
+    ["safety", "pickupPhoto", eventId, authorisationId] as const,
   broadcast: (id: string) => ["safety", "broadcast", id] as const,
   // console
   cases: ["safety", "admin", "cases"] as const,
   case: (id: string) => ["safety", "admin", "case", id] as const,
+  caseEvidence: (caseId: string, fileId: string) =>
+    ["safety", "admin", "caseEvidence", caseId, fileId] as const,
   credentials: ["safety", "admin", "credentials"] as const,
   settings: ["safety", "admin", "settings"] as const,
   pickupEvents: (q?: { from?: string; to?: string; scopePath?: string; athleteId?: string }) =>
@@ -131,6 +137,22 @@ export const useMedicalCard = (
     gcTime: 0,
   });
 };
+/** The gate's look at a pickup person's photo (special category): never cached, re-signed in time. */
+export const usePickupPersonPhoto = (
+  eventId: Id<"event"> | null,
+  authorisationId: string | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.pickupPhoto(eventId ?? "", authorisationId ?? ""),
+    queryFn: () => api.pickupPersonPhoto({ eventId: eventId!, authorisationId: authorisationId! }),
+    enabled: !!eventId && !!authorisationId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
+  });
+};
 export const useIncidents = (athleteId?: Id<"athlete">) => {
   const api = useApi();
   return useQuery({
@@ -147,6 +169,19 @@ export const useIncident = (id: string | null) => {
     queryFn: () => api.incident(id!),
     enabled: !!id,
     gcTime: 0,
+  });
+};
+/** A photo on an incident report (names a child's injury): never cached, re-signed in time. */
+export const useIncidentAttachmentUrl = (incidentId: string | null, fileId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.incidentAttachment(incidentId ?? "", fileId ?? ""),
+    queryFn: () => api.incidentAttachmentUrl({ incidentId: incidentId!, fileId: fileId! }),
+    enabled: !!incidentId && !!fileId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
   });
 };
 export const useMyEmergencyAlerts = () => {
@@ -194,6 +229,19 @@ export const useSafeguardingCase = (id: string | null) => {
     queryKey: safetyKeys.case(id ?? ""),
     queryFn: () => api.safeguardingCase(id!),
     enabled: !!id,
+    retry: false,
+  });
+};
+/** One evidence file on a safeguarding case: never cached, re-signed in time. */
+export const useCaseEvidenceUrl = (caseId: string | null, fileId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.caseEvidence(caseId ?? "", fileId ?? ""),
+    queryFn: () => api.caseEvidenceUrl({ caseId: caseId!, fileId: fileId! }),
+    enabled: !!caseId && !!fileId,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
     retry: false,
   });
 };

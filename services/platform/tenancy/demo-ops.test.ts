@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { resetConfirmed, type SeedEnvironment } from "../../lib/seed/policy";
-import { opsAdmitted, opsAllowed, seedKeyMatches, seedModeOf } from "./demo-ops";
+import { opsAdmitted, opsAllowed, resumable, seedKeyMatches, seedModeOf } from "./demo-ops";
+import { reviewStepNames } from "./review-run";
 
 /*
  * The demo-world trigger's guards. Tests run with no secret set, so `SeedKey` is
@@ -118,5 +119,34 @@ describe("POST /ops/seed-demo, /ops/reset-demo, GET /ops/seed-demo/runs/:runId",
         }),
       ),
     ).toBe("not_found");
+  });
+});
+
+describe("review run resume (a rerun continues an interrupted run at its checkpoint)", () => {
+  const names = reviewStepNames();
+  it("the review steps: purge, world, history, finish, then the passwords one by one, last", () => {
+    expect(names.slice(0, 4)).toEqual([
+      "review.purge",
+      "review.tenancy",
+      "review.history",
+      "review.finish",
+    ]);
+    expect(names.slice(4)).toEqual(["review.password.1", "review.password.2"]);
+  });
+  it("resumes a run interrupted before the world was built", () => {
+    expect(resumable(["review.purge"], undefined, undefined)).toBe(true);
+  });
+  it("resumes after the world build only while its academy is still the live one", () => {
+    const done = names.slice(0, 4);
+    expect(resumable(done, "ten_a", "ten_a")).toBe(true);
+    expect(resumable(done, "ten_a", "ten_b")).toBe(false);
+    expect(resumable(done, "ten_a", undefined)).toBe(false);
+    expect(resumable(done, undefined, undefined)).toBe(false);
+  });
+  it("starts fresh after nothing, everything, or an older deploy's steps", () => {
+    expect(resumable([], undefined, undefined)).toBe(false);
+    expect(resumable(names, "ten_a", "ten_a")).toBe(false);
+    expect(resumable(["review"], undefined, undefined)).toBe(false);
+    expect(resumable(["review.tenancy"], "ten_a", "ten_a")).toBe(false);
   });
 });

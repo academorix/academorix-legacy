@@ -96,6 +96,8 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
 
 export const _athleteRegistered = new Subscription(athleteRegistered, "commerce-start-membership", {
   handler: onAthleteRegistered,
+  // One shared 512 MiB instance in production: a seed or import burst must queue, not pile up.
+  maxConcurrency: 2,
 });
 
 export async function onBookingCreated(msg: BookingCreatedV1): Promise<void> {

@@ -367,6 +367,10 @@ export const ROUTE_SERVES = {
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
   requestAccountDeletion:
     fits<Serves<Wire<"identity", "requestDeletion">, Out<"requestAccountDeletion">>>(true),
+  dataExportStatus:
+    fits<Serves<Wire<"identity", "dataExportStatus">, Out<"dataExportStatus">>>(true),
+  requestDataExport:
+    fits<Serves<Wire<"identity", "requestDataExport">, Out<"requestDataExport">>>(true),
   // goals (services/coaching/development)
   athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),
   goal: fits<Serves<Wire<"development", "goal">, Out<"goal">>>(true),

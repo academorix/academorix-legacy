@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { EndpointSpec } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
-import { useEndpointMutation } from "./endpoint-hooks";
+import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Identity hooks — account deletion (App Store guideline 5.1.1(v)) and the member's own profile
@@ -47,4 +47,22 @@ export const useConfirmSecondFactor = () =>
 export const useSaveMyProfile = () =>
   useEndpointMutation(saveMyProfile, (api, input: Parameters<typeof api.saveMyProfile>[0]) =>
     api.saveMyProfile(input),
+  );
+
+const dataExportStatus: EndpointSpec = { resource: "dataExport", op: "get", method: "GET" };
+const requestDataExport: EndpointSpec = {
+  resource: "dataExport",
+  op: "action",
+  method: "POST",
+  invalidates: ["dataExport"],
+};
+
+/** Spec 057 V.30: the member's last data-export request and when they may ask again. */
+export const useDataExportStatus = () =>
+  useEndpointQuery(dataExportStatus, {}, (api) => api.dataExportStatus());
+
+/** Queue a copy of the member's data (emailed as an expiring link). */
+export const useRequestDataExport = () =>
+  useEndpointMutation(requestDataExport, (api, input: { idempotencyKey: string }) =>
+    api.requestDataExport(input),
   );

@@ -214,7 +214,6 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
   });
 
   // --- 3. files: slots for a pickup photo and a guardian's scan (metadata only) --------------
-  let pickupPhoto: string | null = null;
   await block("files", async () => {
     const r = await files.seedDemoFiles({
       tenantId: ctx.tenantId,
@@ -235,7 +234,6 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
       ],
     });
-    pickupPhoto = r.fileIds[0] ?? null;
     return r.created ? `${r.created} file slots` : null;
   });
 
@@ -291,7 +289,8 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
           name: "Mariam Al Mansoori",
           relationship: "relative",
           phone: "+971 50 418 2290",
-          photoRef: pickupPhoto,
+          // The seeded slot has no bytes (status pending): attaching it is refused (ACA-229).
+          photoRef: null,
           validFrom: localDate(ctx.now, -1),
           validUntil: null,
           days: null,

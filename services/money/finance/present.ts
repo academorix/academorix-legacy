@@ -272,6 +272,7 @@ export const vendorView = (
   defaultCategoryId: v.defaultCategoryId ?? null,
   archived: v.archived,
   owed: money(owed.get(v.id) ?? 0, currency),
+  documentFileIds: [...(v.documentFileIds ?? [])],
 });
 
 export function recurringView(
@@ -299,6 +300,7 @@ export function recurringView(
     }),
     generated: r.generated,
     active: r.active,
+    documentFileIds: [...(r.documentFileIds ?? [])],
   };
 }
 

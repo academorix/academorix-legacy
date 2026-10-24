@@ -228,6 +228,17 @@ export default defineSettings("commerce", {
     keywords: ["membership", "cancel", "period end", "immediate"],
     ui: { options: opts("membershipCancelEffective", ["periodEnd", "immediate"]) },
   },
+  // Spec 058 E.38: an upgrade (dearer plan, or same price with more sessions) from the desk can
+  // apply now — the rest of the cycle invoiced pro rata, the extra sessions granted. Downgrades
+  // always wait for the next period. Default: today's behaviour (next period).
+  "memberships.upgrade.effective": {
+    ...sales("refunds", "memberships", 3),
+    type: "enum",
+    default: "nextPeriod",
+    i18n: label("memberships.upgrade.effective"),
+    keywords: ["membership", "upgrade", "plan change", "pro rata", "prorate"],
+    ui: { options: opts("membershipUpgradeEffective", ["nextPeriod", "immediate"]) },
+  },
   "documents.pdf.footerText": {
     ...sales("documents", "pdf", 1),
     type: "json",

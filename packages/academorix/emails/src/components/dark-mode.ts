@@ -1,4 +1,5 @@
 import { color } from "../tokens";
+import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
 
 /*
  * Dark-mode hardening. Every Academorix email is light-only (see Layout). Clients that honour
@@ -29,21 +30,30 @@ export const DARK_HOOK = {
 
 const { header, headerText, cta, ctaDanger, link } = DARK_HOOK;
 
-/** The `<style>` body for `<Head>`: color-scheme lock + Outlook / prefers-color-scheme overrides. */
-export const DARK_MODE_CSS = [
-  ":root { color-scheme: light only; supported-color-schemes: light only; }",
-  // Outlook apps / Outlook.com (data-ogsc = text was recoloured, data-ogsb = background was).
-  `[data-ogsb] .${header} { background-color: ${color.night} !important; background-image: linear-gradient(${color.night}, ${color.night}) !important; }`,
-  `[data-ogsc] .${headerText} { color: ${color.chalk} !important; }`,
-  `[data-ogsb] .${cta} { background-color: ${color.volt} !important; background-image: linear-gradient(${color.volt}, ${color.volt}) !important; }`,
-  `[data-ogsc] .${cta} { color: ${color.graphite} !important; border-color: ${color.graphite} !important; }`,
-  `[data-ogsb] .${ctaDanger} { background-color: ${color.danger} !important; background-image: linear-gradient(${color.danger}, ${color.danger}) !important; }`,
-  `[data-ogsc] .${ctaDanger} { color: #ffffff !important; border-color: ${color.danger} !important; }`,
-  `[data-ogsc] .${link} { color: ${color.volt700} !important; }`,
-  // Clients that apply their own dark stylesheet through the media query (Apple Mail when the
-  // meta is ignored, some webmail): keep the brand surfaces.
-  `@media (prefers-color-scheme: dark) { .${header} { background-color: ${color.night} !important; } .${headerText} { color: ${color.chalk} !important; } .${cta} { background-color: ${color.volt} !important; color: ${color.graphite} !important; } .${ctaDanger} { background-color: ${color.danger} !important; color: #ffffff !important; } }`,
-].join("\n");
+/**
+ * The `<style>` body for `<Head>`: color-scheme lock + Outlook / prefers-color-scheme overrides,
+ * in the sender's colours (#65: an academy's band, button and links; else Academorix's). Brand
+ * values are plain hex (`brandOf` drops anything else), so nothing here can close the sheet.
+ */
+export function darkModeCss(b: EmailBrand = ACADEMORIX_BRAND): string {
+  return [
+    ":root { color-scheme: light only; supported-color-schemes: light only; }",
+    // Outlook apps / Outlook.com (data-ogsc = text was recoloured, data-ogsb = background was).
+    `[data-ogsb] .${header} { background-color: ${b.band} !important; background-image: linear-gradient(${b.band}, ${b.band}) !important; }`,
+    `[data-ogsc] .${headerText} { color: ${b.bandForeground} !important; }`,
+    `[data-ogsb] .${cta} { background-color: ${b.accent} !important; background-image: linear-gradient(${b.accent}, ${b.accent}) !important; }`,
+    `[data-ogsc] .${cta} { color: ${b.accentForeground} !important; border-color: ${b.accentBorder} !important; }`,
+    `[data-ogsb] .${ctaDanger} { background-color: ${color.danger} !important; background-image: linear-gradient(${color.danger}, ${color.danger}) !important; }`,
+    `[data-ogsc] .${ctaDanger} { color: #ffffff !important; border-color: ${color.danger} !important; }`,
+    `[data-ogsc] .${link} { color: ${b.link} !important; }`,
+    // Clients that apply their own dark stylesheet through the media query (Apple Mail when the
+    // meta is ignored, some webmail): keep the brand surfaces.
+    `@media (prefers-color-scheme: dark) { .${header} { background-color: ${b.band} !important; } .${headerText} { color: ${b.bandForeground} !important; } .${cta} { background-color: ${b.accent} !important; color: ${b.accentForeground} !important; } .${ctaDanger} { background-color: ${color.danger} !important; color: #ffffff !important; } }`,
+  ].join("\n");
+}
+
+/** The Academorix sheet (no academy palette). */
+export const DARK_MODE_CSS = darkModeCss();
 
 /**
  * Inline background for a brand surface: a same-colour gradient on top of the solid colour.

@@ -113,6 +113,7 @@ import {
   type PlanOutWire,
 } from "./present";
 import { files, iam, settings, tenancy } from "~encore/clients";
+import { attachNoteFiles, noteFiles } from "./case-files";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
@@ -1102,7 +1103,8 @@ interface UpdateCaseRequest extends Idem {
   status?: string;
   priority?: string;
   assigneeUserId?: string | null;
-  note?: { body: string; internal: boolean };
+  /** `fileIds`: the caller's `commerce_attachment` uploads (up to 5). */
+  note?: { body: string; internal: boolean; fileIds?: string[] };
   /** Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund. */
   outcome?: CaseOutcomeWire;
 }
@@ -1116,6 +1118,7 @@ export const updateCase = api(
       staff(a, "cases.manage");
       if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
         throw APIError.invalidArgument("Priority is low, normal or high");
+      const noteFileIds = await noteFiles(a.userID, req.note?.fileIds);
       const done = await writeOp(
         userActor(a),
         { op: "updateCase", key: req.idempotencyKey, request: req },
@@ -1141,7 +1144,7 @@ export const updateCase = api(
             });
             c.assigneeUserId = req.assigneeUserId as never;
           }
-          if (req.note?.body.trim())
+          if (req.note && (req.note.body.trim() || noteFileIds.length)) {
             c.notes = [
               ...c.notes,
               {
@@ -1149,8 +1152,12 @@ export const updateCase = api(
                 byUserId: a.userID,
                 body: req.note.body.trim().slice(0, 2000),
                 internal: req.note.internal,
+                ...(noteFileIds.length ? { fileIds: noteFileIds } : {}),
               },
             ];
+            // An internal note's files stay with staff; a family-visible note's reach the payer.
+            await attachNoteFiles(c.id, noteFileIds, req.note.internal ? [] : [c.payerUserId]);
+          }
           if (req.status && req.status !== c.status) {
             const blocker = caseTransitionBlocker(
               { status: c.status as never },
@@ -1887,6 +1894,9 @@ export const updateCommerceSettings = api(
             next.refundApprovalThreshold.amountMinor < 0
           )
             throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
+          const notice = next.dunning.autopayNoticeDays ?? 3;
+          if (!Number.isInteger(notice) || notice < 1 || notice > 14)
+            throw APIError.invalidArgument("Autopay heads-up: 1–14 days before the charge");
           if (next.maxInstalments < 2 || next.maxInstalments > 12)
             throw APIError.invalidArgument("Instalments: 2–12");
           const n = next.numbering;

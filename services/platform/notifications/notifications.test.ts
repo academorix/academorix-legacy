@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, iam, identity, notifications } from "~encore/clients";
+import { commerce, iam, identity, notifications, settings } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -262,6 +262,37 @@ describe("events → intents", () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.kind).toBe("payment_due");
     expect(found[0]!.title).toContain("2099-01-11");
+  });
+
+  it("a payer who turned receipt emails off gets the receipt in the app only (spec 057 V.25)", async () => {
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "user", key: "payments.receipts.email", value: false },
+      { authData: W.family },
+    );
+    const invoiceId = newPublicId("invoice");
+    await onInvoices({
+      version: 1,
+      dedupeKey: `invoice-paid:${invoiceId}`,
+      tenantId: W.tenantId,
+      kind: "paid",
+      invoiceId,
+      number: "INV-RCPT1",
+      payerUserId: W.family.userID,
+      athleteId: null,
+      scopePath: W.dubai.path,
+      total: { amountMinor: 50_000, currency: "AED" },
+      amountDue: { amountMinor: 0, currency: "AED" },
+      dueOn: "2099-01-10",
+      dayOffset: 0,
+      occurredAt: new Date().toISOString(),
+    });
+    const mine = (await deliveries(W.family.userID)).filter((d) => d.kind === "payment_received");
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.map((d) => d.channel)).not.toContain("email");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "user", key: "payments.receipts.email", value: true },
+      { authData: W.family },
+    );
   });
 
   it("a registration decision tells the guardian once", async () => {

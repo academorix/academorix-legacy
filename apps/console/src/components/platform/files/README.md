@@ -14,8 +14,10 @@ cloud, an EICAR check locally) marks it `clean`, `infected` or `unscannable`. Fi
 (`{ id, name, mime, sizeBytes, status }`). The owning service attaches them to its record. A
 download URL is signed for each read and expires after 5 minutes (`useFileDownloadUrl`).
 
-Limits come from `@academorix/api` and match the service: `UPLOAD_PURPOSES`
-(`document`, `message`, `signature`, `pickup_photo`, `template`, `card_photo`),
+Limits come from `@academorix/api` and match the service: `UPLOAD_PURPOSES` (one per kind of
+record — `document`, `card_photo`, `incident_attachment`, `safeguarding_evidence`,
+`commerce_attachment`, `finance_document`, `expense_receipt` … see `files.ts`; the owning
+service checks the purpose before it attaches a file to its record),
 `UPLOAD_ACCEPTED_MIME` (PDF, JPEG, PNG, HEIC, WebP), `UPLOAD_IMAGE_MIME`,
 `UPLOAD_MAX_BYTES` (10 MB) and `UPLOAD_MAX_FILES` (5).
 

@@ -17,7 +17,7 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
-import { notifications, scheduling } from "~encore/clients";
+import { files, notifications, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -461,6 +461,29 @@ export async function recordAccess(
       },
       reason,
     });
+}
+
+/**
+ * Files the caller uploaded for a record (an incident's photos, a concern's evidence): at most
+ * `max`, each the caller's own clean-or-scanning upload of `purpose`. Deduplicated ids.
+ */
+export async function ownUploads(
+  a: Pick<AuthData, "userID">,
+  ids: readonly string[] | undefined,
+  purpose: string,
+  max = 5,
+): Promise<string[]> {
+  const out = [...new Set(ids ?? [])];
+  if (out.length > max) throw APIError.invalidArgument(`Attach up to ${max} files`);
+  if (!out.length) return out;
+  for (const id of out) fromPublicId("file", id);
+  const { files: found } = await files.fileInfo({ fileIds: out });
+  if (
+    found.length !== out.length ||
+    found.some((f) => f.purpose !== purpose || f.uploadedBy !== a.userID)
+  )
+    throw APIError.invalidArgument("Attach files you uploaded for this record");
+  return out;
 }
 
 export const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);

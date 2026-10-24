@@ -121,6 +121,29 @@ export const OPS_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  emailBrandingPreview: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/email-branding/preview",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.emailBrandingPreview({
+          template: i.template,
+          ...(i.locale ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
+  sendEmailBrandingTest: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/email-branding/test-send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.sendEmailBrandingTest({
+          idempotencyKey: i.idempotencyKey,
+          template: i.template,
+          ...(i.locale ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
   notificationTemplateCopy: {
     service: "notifications",
     endpoint: "GET /notifications/admin/templates/:key/:locale",
@@ -292,6 +315,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/sessions/:eventId",
     impl: (c) => (id) => wire(c.enc.safety.sessionSafety(id)),
   },
+  pickupPersonPhoto: {
+    service: "safety",
+    endpoint: "GET /safety/sessions/:eventId/pickup-photo/:authorisationId",
+    impl: (c) => (i) => wire(c.enc.safety.pickupPersonPhoto(i.eventId, i.authorisationId)),
+  },
   advanceSession: {
     service: "safety",
     endpoint: "POST /safety/sessions/:eventId/stage",
@@ -313,6 +341,11 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "safety",
     endpoint: "POST /safety/incidents",
     impl: (c) => (i) => wire(c.enc.safety.reportIncident(w(i) as never)),
+  },
+  incidentAttachmentUrl: {
+    service: "safety",
+    endpoint: "GET /safety/incidents/:incidentId/attachments/:fileId",
+    impl: (c) => (i) => wire(c.enc.safety.incidentAttachmentUrl(i.incidentId, i.fileId)),
   },
   advanceRtp: {
     service: "safety",

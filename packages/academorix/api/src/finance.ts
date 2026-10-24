@@ -82,6 +82,8 @@ export interface VendorView {
   archived: boolean;
   /** Approved-but-unpaid total (the payable balance on the ledger). */
   owed: Money;
+  /** Papers (`finance_document` files: contract, trade licence); open with `useFileDownloadUrl`. */
+  documentFileIds: readonly string[];
 }
 
 export interface ExpenseView {
@@ -135,6 +137,8 @@ export interface SaveVendorInput extends Idempotent {
   taxNumber: string | null;
   defaultCategoryId: ExpenseCategoryId | null;
   archived?: boolean;
+  /** Replaces the vendor's papers (omit to keep them); new ids are own `finance_document` uploads. */
+  documentFileIds?: readonly string[];
 }
 
 export interface SaveCategoryInput extends Idempotent {
@@ -159,6 +163,8 @@ export interface RecurringExpenseView {
   nextOn: IsoDate | null;
   generated: number;
   active: boolean;
+  /** The contract / lease (`finance_document` files). */
+  documentFileIds: readonly string[];
 }
 
 export interface SaveRecurringExpenseInput extends Idempotent {
@@ -173,6 +179,8 @@ export interface SaveRecurringExpenseInput extends Idempotent {
   startsOn: IsoDate;
   endsOn: IsoDate | null;
   active?: boolean;
+  /** Replaces the contract / lease files (omit to keep them); new ids are own `finance_document` uploads. */
+  documentFileIds?: readonly string[];
 }
 
 // --- payroll ---------------------------------------------------------------------------------------

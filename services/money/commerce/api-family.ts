@@ -19,6 +19,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { guard } from "../../lib/errors";
 import { applyPayment, invoiceWire, money, PAYABLE } from "./billing";
+import { attachNoteFiles, noteFiles } from "./case-files";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
 import {
@@ -329,7 +330,8 @@ export const myInvoices = api(
         const rows = await em.find(
           InvoiceRow,
           { payerUserId: a.userID as never },
-          { orderBy: { issuedOn: "desc" }, limit: 100 },
+          // Same-day invoices tie on issuedOn: newest created first, so a new one is never cut off.
+          { orderBy: { issuedOn: "desc", createdAt: "desc" }, limit: 100 },
         );
         return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
       });
@@ -812,10 +814,13 @@ export const replyToCase = api(
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
     body: string;
+    /** `commerce_attachment` uploads by the caller (a photo of the item, a receipt; up to 5). */
+    fileIds?: string[];
   }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
       if (!req.body.trim()) throw APIError.invalidArgument("Write a reply");
+      const fileIds = await noteFiles(a.userID, req.fileIds);
       const done = await writeOp(
         userActor(a),
         { op: "replyToCase", key: req.idempotencyKey, request: req },
@@ -833,8 +838,11 @@ export const replyToCase = api(
               byUserId: a.userID,
               body: req.body.trim().slice(0, 2000),
               internal: false,
+              ...(fileIds.length ? { fileIds } : {}),
             },
           ];
+          // The family reads its own uploads; case staff read them through cases.manage.
+          await attachNoteFiles(c.id, fileIds, []);
           if (c.status === "awaiting_family") c.status = "in_progress";
           return caseWire(c, false);
         },

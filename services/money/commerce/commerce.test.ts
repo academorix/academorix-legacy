@@ -935,6 +935,26 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
       { idempotencyKey: idem(), patch: { refundApprovalThreshold: was } },
       { authData: W.owner },
     );
+    // Spec 057 V.25: the autopay heads-up is the academy's (1–14 days, default 3).
+    const dunning = (await commerce.commerceSettings({ authData: W.owner })).dunning;
+    expect(dunning.autopayNoticeDays ?? 3).toBe(3);
+    expect(
+      await codeOf(
+        commerce.updateCommerceSettings(
+          { idempotencyKey: idem(), patch: { dunning: { ...dunning, autopayNoticeDays: 30 } } },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const five = await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { dunning: { ...dunning, autopayNoticeDays: 5 } } },
+      { authData: W.owner },
+    );
+    expect(five.dunning.autopayNoticeDays).toBe(5);
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { dunning } },
+      { authData: W.owner },
+    );
     // Document numbering (Settings → General): 2–6 capitals / digits, each kind.
     const numbering = (await commerce.commerceSettings({ authData: W.owner })).numbering;
     expect(

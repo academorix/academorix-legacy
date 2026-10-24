@@ -1,5 +1,10 @@
 import type { IncidentView } from "@academorix/api";
-import { useAthlete, useReportIncident, useSessionSafety } from "@academorix/api/react";
+import {
+  useAthlete,
+  useFileUpload,
+  useReportIncident,
+  useSessionSafety,
+} from "@academorix/api/react";
 import {
   INCIDENT_KIND_LABELS,
   validateIncidentDraft,
@@ -26,11 +31,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { errorText } from "@/components/safety/labels";
+import { PhotoField } from "@/components/shared/photo-field";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -66,6 +74,11 @@ export default function ReportIncidentSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const report = useReportIncident();
+  const upload = useFileUpload({ purpose: "incident_attachment" });
+  const [uploading, setUploading] = useState(false);
+  // One photo per report from the phone (the server takes up to 5): local until sent.
+  const [photo, setPhoto] = useState<string | null>(null);
+  const pending = report.isPending || uploading;
   const { toast } = useToast();
 
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(params.athleteId || null);
@@ -116,7 +129,22 @@ export default function ReportIncidentSheet() {
       return;
     }
     try {
-      const view = await report.mutateAsync(draft);
+      let fileId = photo;
+      if (isLocalUri(fileId)) {
+        setUploading(true);
+        try {
+          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "incident-photo"))).id;
+          // A retry after a failed send reuses the upload.
+          discardLocal(photo);
+          setPhoto(fileId);
+        } finally {
+          setUploading(false);
+        }
+      }
+      const view = await report.mutateAsync({
+        ...draft,
+        ...(fileId ? { attachmentFileIds: [fileId] } : {}),
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
@@ -266,6 +294,14 @@ export default function ReportIncidentSheet() {
           <Description>{t("mobile.safety.report.outcomeHint")}</Description>
         </TextField>
 
+        <PhotoField
+          purpose="document"
+          label={t("mobile.safety.report.photo")}
+          value={photo}
+          onChange={setPhoto}
+          hint={t("mobile.safety.report.photoHint")}
+        />
+
         {shown ? (
           <TextField isInvalid>
             <FieldError>{shown}</FieldError>
@@ -274,13 +310,13 @@ export default function ReportIncidentSheet() {
 
         <Button
           size="lg"
-          isDisabled={report.isPending}
+          isDisabled={pending}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.safety.report.sendA11y")}
         >
-          {report.isPending ? <ButtonSpinner /> : null}
+          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {report.isPending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")}
+            {pending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")}
           </Button.Label>
         </Button>
       </ScrollView>

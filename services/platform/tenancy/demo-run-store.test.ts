@@ -9,6 +9,7 @@ import {
   getRun,
   HEARTBEAT_STALE_MINUTES,
   INTERRUPTED,
+  latestRun,
   queueRun,
 } from "./demo-run-store";
 import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
@@ -36,6 +37,7 @@ const rec = (mode: DemoRunMode = "seed"): DemoSeedRunRecord => ({
   stepsDone: 0,
   stepsTotal: null,
   heartbeatAt: null,
+  steps: [],
 });
 
 const ids: string[] = [];
@@ -271,6 +273,71 @@ describe("the step chain", () => {
     const stored = await getRun(r.runId);
     expect(stored?.status).toBe("running");
     expect(stored?.stepsDone).toBe(1);
+  });
+
+  it("a run queued at a checkpoint resumes there: earlier steps are not run again", async () => {
+    const r = rec("seed");
+    ids.push(r.runId);
+    const q = await queueRun(r, { stepsDone: ["a"], state: state(["a"]) });
+    expect(q.queued).toBe(true);
+    expect((await getRun(r.runId))?.steps.map((s) => s.name)).toEqual(["a"]);
+    const { ran, runner } = fakeSteps();
+    const outbox: DemoSeedRequestedV1[] = [{ ...first(r.runId), step: 1 }];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["b", "c"]);
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("succeeded");
+    expect(stored?.stepsDone).toBe(3);
+    expect(stored?.steps.map((s) => s.name)).toEqual(["a", "b", "c"]);
+  });
+
+  it("latestRun hands back the checkpoint of the last run of a mode", async () => {
+    const { r } = await queue("review");
+    await claimRun(r.runId);
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `UPDATE ${DEMO_RUN_TABLE} SET steps_done = '["review.purge"]', state = ?::jsonb
+         WHERE run_id = ?::uuid`,
+        [JSON.stringify(state(["review.purge"])), r.runId],
+      ),
+    );
+    const last = await latestRun("review");
+    expect(last?.run.runId).toBe(r.runId);
+    expect(last?.checkpoint.stepsDone).toEqual(["review.purge"]);
+    expect(last?.checkpoint.state?.steps.map((s) => s.name)).toEqual(["review.purge"]);
+  });
+
+  it("a step whose instance went away is retried once, then fails the run", async () => {
+    const { r } = await queue();
+    let refused = 1;
+    const ran: string[] = [];
+    const runner: DemoStepRunner = {
+      names: () => ["a", "b", "c"],
+      async run(_mode, name, prior) {
+        ran.push(name);
+        if (name === "b" && refused-- > 0)
+          throw new Error("people.createAthlete: connect ECONNREFUSED 127.0.0.1:21521");
+        const next = state([...(prior?.steps.map((s) => s.name) ?? []), name]);
+        return { state: next, result: name === "c" ? result(next.steps) : null };
+      },
+    };
+    const outbox: DemoSeedRequestedV1[] = [first(r.runId)];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["a", "b", "b", "c"]);
+    expect((await getRun(r.runId))?.status).toBe("succeeded");
+
+    // Refused twice: the one retry is spent, the run fails naming the step.
+    const second = await queue();
+    refused = 2;
+    ran.length = 0;
+    outbox.push(first(second.r.runId));
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["a", "b", "b"]);
+    const failed = await getRun(second.r.runId);
+    expect(failed?.status).toBe("failed");
+    expect(failed?.error).toContain("step b:");
   });
 
   it("a failing step fails the run, naming the step, and the chain stops", async () => {

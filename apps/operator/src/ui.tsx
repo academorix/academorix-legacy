@@ -1,6 +1,15 @@
 import { CircleExclamation } from "@gravity-ui/icons";
-import { Button, Spinner } from "@heroui/react";
-import type { ReactNode } from "react";
+import {
+  AlertDialog,
+  Button,
+  Description,
+  FieldError,
+  Label,
+  Spinner,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { useState, type ReactNode } from "react";
 
 import { useT } from "./lib/i18n";
 
@@ -125,5 +134,125 @@ export function ActionError({ error }: { error: unknown }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Several choices, as toggle buttons (`aria-pressed`, a group label). */
+export function MultiChoice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: readonly T[];
+  options: readonly { id: T; label: string }[];
+  onChange: (v: T[]) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium">{label}</p>
+      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
+        {options.map((o) => {
+          const on = value.includes(o.id);
+          return (
+            <Button
+              key={o.id}
+              aria-pressed={on}
+              size="sm"
+              variant={on ? "primary" : "secondary"}
+              onPress={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}
+            >
+              {o.label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A confirm dialog for an operator write: optional fields, then the required reason (10–500
+ * characters; the server checks again and records it in the operator trail).
+ */
+export function ReasonDialog({
+  isOpen,
+  title,
+  body,
+  confirmLabel,
+  danger,
+  isPending,
+  error,
+  canConfirm = true,
+  onClose,
+  onConfirm,
+  children,
+}: {
+  isOpen: boolean;
+  title: string;
+  body?: string;
+  confirmLabel: string;
+  danger?: boolean;
+  isPending: boolean;
+  error: unknown;
+  canConfirm?: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const reasonOk = reason.trim().length >= 10;
+  const close = () => {
+    setReason("");
+    setTried(false);
+    onClose();
+  };
+  return (
+    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[520px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
+            <AlertDialog.Heading>{title}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            {body ? <p className="text-sm text-muted">{body}</p> : null}
+            {children}
+            <TextField
+              isInvalid={tried && !reasonOk}
+              isRequired
+              name="reason"
+              value={reason}
+              onChange={setReason}
+            >
+              <Label>{t("ops.tenants.reason")}</Label>
+              <TextArea maxLength={500} rows={3} />
+              <Description>{t("ops.tenants.reasonHint")}</Description>
+              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+            </TextField>
+            <ActionError error={error} />
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary">
+              {t("ops.tenants.cancel")}
+            </Button>
+            <Button
+              isDisabled={!canConfirm}
+              isPending={isPending}
+              variant={danger ? "danger" : "primary"}
+              onPress={() => {
+                setTried(true);
+                if (reasonOk) onConfirm(reason.trim());
+              }}
+            >
+              {confirmLabel}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
   );
 }

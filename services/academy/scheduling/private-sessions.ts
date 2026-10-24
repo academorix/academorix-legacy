@@ -1,11 +1,17 @@
+import { randomUUID } from "node:crypto";
+
 import {
   availabilityProblems,
+  exceptionProblems,
+  localDateOf,
   PRIVATE_SESSION_CANCEL_HOURS_DEFAULT,
   PRIVATE_SESSION_DURATIONS,
   PRIVATE_SESSION_MAX_ATHLETES,
   privateCancelWindow,
   privateSessionPrice,
   withinAvailability,
+  zonedWallToUtc,
+  type AvailabilityExceptionReason,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -478,7 +484,7 @@ async function checkSlot(
   if (sessions.some((e) => e.coachStaffIds.includes(coach.staffId)))
     throw APIError.failedPrecondition(`${coach.name} is coaching a session then`);
   const busy = await em.count(BusyRow, { staffId: coach.staffId, ...overlap });
-  if (busy > 0) throw APIError.failedPrecondition(`${coach.name}'s calendar is busy then`);
+  if (busy > 0) throw APIError.failedPrecondition(`${coach.name} is away or busy then`);
   return profile;
 }
 
@@ -1376,3 +1382,197 @@ export const savePrivateAvailability = api(
       );
     }),
 );
+
+// --- availability exceptions (spec 057 V.27 / C5) ------------------------------------------------
+
+export interface AvailabilityExceptionWire {
+  id: string;
+  /** First and last local day away (inclusive, the academy calendar's zone). */
+  from: string;
+  until: string;
+  reason: AvailabilityExceptionReason;
+}
+
+export interface AvailabilityExceptionsWire {
+  exceptions: AvailabilityExceptionWire[];
+  /** The academy calendar's IANA zone the days are read in. */
+  timeZone: string;
+}
+
+/** Busy blocks a coach entered himself; leave comes from approvals, calendars from sync. */
+const EXCEPTION = "exception";
+
+/**
+ * Inside `withTenant`: the coach record, when the caller is that coach (his person link) or books
+ * on his branch (`facilities.book`); anyone else gets `not_found` (no existence leak).
+ */
+async function ownCoach(em: EntityManager, a: Caller, staffId: string): Promise<CoachRef> {
+  const coach = coachesOf(await allTeams(em)).get(staffId);
+  const mine = (await callerLinks(em, a)).staffIds.includes(staffId);
+  if (!coach || !(mine || can(a, "facilities.book", coach.branchPath)))
+    throw APIError.notFound("coach not found");
+  return coach;
+}
+
+/** Inside `withTenant`: the coach's current and upcoming exceptions, earliest first. */
+async function exceptionsOf(
+  em: EntityManager,
+  tenantId: string,
+  staffId: string,
+): Promise<AvailabilityExceptionsWire> {
+  const { timeZone } = await loadCalendar(em, tenantId);
+  const rows = await em.find(
+    BusyRow,
+    { staffId: staffId as never, provider: EXCEPTION, endsAt: { $gt: new Date() } },
+    { orderBy: { startsAt: "asc" } },
+  );
+  return {
+    timeZone,
+    exceptions: rows.map((r) => ({
+      id: r.id,
+      from: localDateOf(r.startsAt, timeZone),
+      // endsAt is the local midnight after the last day.
+      until: localDateOf(new Date(r.endsAt.getTime() - 1), timeZone),
+      reason: (r.reason ?? "other") as AvailabilityExceptionReason,
+    })),
+  };
+}
+
+/** Live: the coach's availability changed (ids only). */
+function liveCoach(a: Caller, coach: CoachRef) {
+  return announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, coach.branchPath, "private_coach", coach.staffId, "update"),
+    ),
+  );
+}
+
+/**
+ * `GET /private-sessions/coaches/:staffId/exceptions` — the coach's days away (today on). The
+ * coach himself or staff who book on his branch; anyone else gets `not_found`.
+ */
+export const availabilityExceptions = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/private-sessions/coaches/:staffId/exceptions",
+  },
+  async (req: { staffId: string }): Promise<AvailabilityExceptionsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      return withTenant(await getOrm(), a, async (em) => {
+        await ownCoach(em, a, req.staffId);
+        return exceptionsOf(em, a.tenantID, req.staffId);
+      });
+    }),
+);
+
+interface AddExceptionRequest extends Idem {
+  staffId: string;
+  from: string;
+  until: string;
+  reason: string;
+}
+
+/**
+ * `POST /private-sessions/coaches/:staffId/exceptions` — whole local days away (leave, a
+ * tournament, other). Stored as a busy block, so the planner warns on a session that needs him
+ * then and private sessions can't be booked with him. Existing bookings are not cancelled.
+ */
+export const addAvailabilityException = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/private-sessions/coaches/:staffId/exceptions",
+  },
+  async (req: AddExceptionRequest): Promise<AvailabilityExceptionsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "addAvailabilityException", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const coach = await ownCoach(em, a, req.staffId);
+            const { timeZone } = await loadCalendar(em, a.tenantID);
+            const problems = exceptionProblems(req, localDateOf(new Date(), timeZone));
+            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            const startsAt = zonedWallToUtc(`${req.from}T00:00`, timeZone);
+            const next = new Date(Date.parse(`${req.until}T00:00:00Z`) + DAY)
+              .toISOString()
+              .slice(0, 10);
+            const endsAt = zonedWallToUtc(`${next}T00:00`, timeZone);
+            em.create(BusyRow, {
+              id: randomUUID(),
+              tenantId: a.tenantID as never,
+              staffId: req.staffId as never,
+              provider: EXCEPTION,
+              startsAt,
+              endsAt,
+              reason: req.reason,
+            });
+            await em.flush();
+            return { coach, list: await exceptionsOf(em, a.tenantID, req.staffId) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: out.coach.branchPath,
+            target: {
+              type: "settings",
+              id: req.staffId,
+              label: `Availability · ${out.coach.name}`,
+            },
+            changes: [{ field: "exceptions", after: out.list.exceptions.length, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await liveCoach(a, out.coach);
+          return out.list;
+        },
+      );
+    }),
+);
+
+/** `DELETE /private-sessions/coaches/:staffId/exceptions/:id` — he is available again. */
+export const removeAvailabilityException = api(
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/private-sessions/coaches/:staffId/exceptions/:id",
+  },
+  async (req: {
+    staffId: string;
+    id: string;
+    idempotencyKey: Header<"Idempotency-Key">;
+  }): Promise<AvailabilityExceptionsWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      if (!UUID.test(req.id)) throw APIError.notFound("exception not found");
+      const out = await withTenant(await getOrm(), a, async (em) => {
+        const coach = await ownCoach(em, a, req.staffId);
+        const gone = await em.nativeDelete(BusyRow, {
+          id: req.id,
+          staffId: req.staffId as never,
+          provider: EXCEPTION,
+        });
+        if (!gone) throw APIError.notFound("exception not found");
+        return { coach, list: await exceptionsOf(em, a.tenantID, req.staffId) };
+      });
+      await recordAudit(a, a.tenantID, {
+        action: "settings.updated",
+        scopePath: out.coach.branchPath,
+        target: { type: "settings", id: req.staffId, label: `Availability · ${out.coach.name}` },
+        changes: [{ field: "exceptions", after: out.list.exceptions.length, class: "public" }],
+        idempotencyKey: req.idempotencyKey,
+      });
+      await liveCoach(a, out.coach);
+      return out.list;
+    }),
+);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

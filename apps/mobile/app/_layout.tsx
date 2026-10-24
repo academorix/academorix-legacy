@@ -556,6 +556,10 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="private-sessions/availability"
+            options={{ title: t("mobile.header.myAvailability"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
             name="private-sessions/[id]"
             options={{ title: t("mobile.header.privateSession") }}
           />

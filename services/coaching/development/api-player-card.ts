@@ -7,8 +7,9 @@ import {
   validateSpecialCard,
   type SpecialCardKind,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -113,6 +114,30 @@ export async function access(em: Em, a: Caller, athleteId: string): Promise<Athl
   };
 }
 
+/** An uploaded card photo (`fil_…`) as a short-lived signed URL; a device ref as it is. */
+async function servedRef(
+  athleteId: string,
+  ref: string | null | undefined,
+): Promise<string | null> {
+  if (!ref || !tryFromPublicId("file", ref)) return ref ?? null;
+  try {
+    return (await files.ownedFileUrl({ fileId: ref, ownerId: athleteId, purpose: "card_photo" }))
+      .url;
+  } catch {
+    return null; // not scanned clean (yet): the card shows the silhouette meanwhile
+  }
+}
+
+/** Uploaded refs must be the caller's own `card_photo` files; they're attached to the athlete. */
+async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Promise<void> {
+  const fileIds = refs.filter((r): r is string => !!r && !!tryFromPublicId("file", r));
+  if (!fileIds.length) return;
+  const { files: found } = await files.fileInfo({ fileIds });
+  if (found.length !== fileIds.length || found.some((f) => f.purpose !== "card_photo"))
+    throw APIError.invalidArgument("A card photo must be uploaded as a card photo");
+  await files.attachFiles({ fileIds, ownerId: athleteId, readers: [] });
+}
+
 async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardExtrasWire> {
   const x = await access(em, a, athleteId);
   const settings = await devSettings(em);
@@ -132,10 +157,11 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     numbersHidden: hidden,
     hideNumbersUnderAge: hidden ? settings.hideNumbersUnderAge : null,
     specials: specials.map(specialView),
+    // Signed only while consent stands, so a withdrawn photo is never served.
     portrait: cardPortrait({
       photoConsent: consent,
-      photoUri: photo?.photoUri ?? null,
-      cutoutUri: photo?.cutoutUri ?? null,
+      photoUri: consent ? await servedRef(x.athlete.id, photo?.photoUri) : null,
+      cutoutUri: consent ? await servedRef(x.athlete.id, photo?.cutoutUri) : null,
     }),
     photoConsent: consent,
     avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,
@@ -336,6 +362,7 @@ export const setCardPhoto = api(
               );
             if (!x.athlete.photoConsent && req.photoUri !== null)
               throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+            await attachCardPhotos(x.athlete.id, [req.photoUri, req.cutoutUri]);
             const row = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
             const had = Boolean(row?.photoUri);
             if (row) {

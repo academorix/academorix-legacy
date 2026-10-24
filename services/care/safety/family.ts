@@ -11,7 +11,8 @@ import {
   type AccessLogEntry,
   type EmergencyBroadcast,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { files } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -26,6 +27,7 @@ import {
   childIdsOf,
   coachesAthlete,
   fullName,
+  guardiansOf,
   hashCode,
   isConsole,
   isGuardianOf,
@@ -197,6 +199,20 @@ interface SavePickupPersonRequest {
   days: number[] | null;
 }
 
+/**
+ * An uploaded photo (a `pickup_photo` file id) is attached to the pickup person, readable by the
+ * child's guardians; the gate reads it through `pickupPersonPhoto`. A device URI from an older
+ * app build stays a reference only (no file to attach).
+ */
+async function attachPhoto(em: Em, athleteId: string, ownerId: string, photoRef: string | null) {
+  if (!photoRef || !tryFromPublicId("file", photoRef)) return;
+  const { files: found } = await files.fileInfo({ fileIds: [photoRef] });
+  if (found[0]?.purpose !== "pickup_photo")
+    throw APIError.invalidArgument("A pickup photo must be uploaded as a pickup photo");
+  const readers = (await guardiansOf(em, [athleteId])).get(athleteId) ?? [];
+  await files.attachFiles({ fileIds: [photoRef], ownerId, readers });
+}
+
 export const savePickupPerson = api(
   { expose: true, auth: true, method: "POST", path: "/safety/pickup-people" },
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>
@@ -232,6 +248,7 @@ export const savePickupPerson = api(
             relationship: cur.relationship,
             validUntil: cur.validUntil,
           };
+          if (req.photoRef !== cur.photoRef) await attachPhoto(em, x.id, cur.id, req.photoRef);
           Object.assign(cur, { ...draft, days: req.days, photoRef: req.photoRef });
           await recordAudit(a, a.tenantID, {
             action: "pickup_person.saved",
@@ -262,8 +279,10 @@ export const savePickupPerson = api(
         });
         if (count >= MAX_PICKUP_PEOPLE)
           throw APIError.failedPrecondition("Up to 10 people can be on a pickup list");
+        const newId = newPublicId("pickupAuthorisation");
+        await attachPhoto(em, x.id, newId, req.photoRef);
         const row = em.create(AuthorisationRow, {
-          id: newPublicId("pickupAuthorisation") as never,
+          id: newId as never,
           tenantId: a.tenantID as never,
           athleteId: req.athleteId as never,
           ...draft,
@@ -636,6 +655,48 @@ export const incident = api(
           );
         return (await incidentViews(em, a, [i]))[0]!;
       });
+    }),
+);
+
+/**
+ * A photo / scan on an incident report as a signed URL (5 min): whoever may open the report
+ * (the child's guardians, the athlete, their coaches, console staff). A staff read is logged
+ * like opening the report.
+ */
+export const incidentAttachmentUrl = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/incidents/:incidentId/attachments/:fileId",
+  },
+  async ({
+    incidentId,
+    fileId,
+  }: {
+    incidentId: string;
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", fileId);
+      await read(a, async (em) => {
+        const { i, x, guardian } = await incidentOr404(em, a, incidentId);
+        if (!(i.attachmentFileIds ?? []).includes(fileId))
+          throw APIError.notFound("attachment not found");
+        if (!guardian)
+          await recordAccess(
+            em,
+            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            a.tenantID,
+            x,
+            "incident",
+            "Opened a photo on the incident report",
+            i.eventId ?? null,
+            a,
+          );
+      });
+      return files.ownedFileUrl({ fileId, ownerId: incidentId, purpose: "incident_attachment" });
     }),
 );
 

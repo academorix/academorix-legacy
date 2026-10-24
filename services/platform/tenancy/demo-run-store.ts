@@ -1,7 +1,13 @@
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
+import type {
+  DemoRunMode,
+  DemoRunResult,
+  DemoRunState,
+  DemoRunStep,
+  DemoSeedRunRecord,
+} from "./demo-run-types";
 import { getOrm } from "./orm";
 
 /*
@@ -36,7 +42,7 @@ export const HEARTBEAT_STALE_MINUTES = 10;
 
 export const INTERRUPTED =
   "interrupted: no step started or finished for 10 minutes (the step chain broke — check the " +
-  "demo-seed-worker traces in Encore Cloud); steps are idempotent, so run `seed` again to finish";
+  "demo-seed-worker traces in Encore Cloud); steps are idempotent, so run the same mode again to finish (`review` resumes at the step)";
 
 interface Row {
   run_id: string;
@@ -51,13 +57,14 @@ interface Row {
   steps_done: number;
   steps_total: number | null;
   heartbeat_at: string | null;
+  steps: DemoRunStep[] | null;
 }
 
 const COLS = `run_id::text, mode, status,
   to_json(requested_at)#>>'{}' AS requested_at, to_json(started_at)#>>'{}' AS started_at,
   to_json(finished_at)#>>'{}' AS finished_at, result, error, current_step,
   jsonb_array_length(steps_done) AS steps_done, steps_total,
-  to_json(heartbeat_at)#>>'{}' AS heartbeat_at`;
+  to_json(heartbeat_at)#>>'{}' AS heartbeat_at, state->'steps' AS steps`;
 
 // Postgres renders timestamptz as `…+00:00`; the wire keeps the ISO `…Z` the cache used to store.
 const iso = (t: string | null) => (t === null ? null : new Date(t).toISOString());
@@ -75,6 +82,7 @@ const toRecord = (r: Row): DemoSeedRunRecord => ({
   stepsDone: Number(r.steps_done),
   stepsTotal: r.steps_total,
   heartbeatAt: iso(r.heartbeat_at),
+  steps: r.steps ?? [],
 });
 
 async function expireStale(em: EntityManager): Promise<void> {
@@ -102,18 +110,52 @@ export function getRun(runId: string): Promise<DemoSeedRunRecord | undefined> {
   });
 }
 
+/** The checkpoint a new run starts from: the steps an interrupted run finished, and its state. */
+export interface RunCheckpoint {
+  stepsDone: string[];
+  state: DemoRunState | null;
+}
+
+/**
+ * The latest run of `mode` (any status) with its checkpoint — for resuming an interrupted
+ * review run (tenancy/demo-ops.ts). Stale runs read as failed first.
+ */
+export function latestRun(
+  mode: DemoRunMode,
+): Promise<{ run: DemoSeedRunRecord; checkpoint: RunCheckpoint } | undefined> {
+  return run(async (em) => {
+    const [r] = await em.execute<(Row & { step_names: string[]; state: DemoRunState | null })[]>(
+      `SELECT ${COLS}, steps_done AS step_names, state FROM ${DEMO_RUN_TABLE}
+       WHERE mode = ? ORDER BY requested_at DESC LIMIT 1`,
+      [mode],
+    );
+    return r
+      ? { run: toRecord(r), checkpoint: { stepsDone: r.step_names, state: r.state } }
+      : undefined;
+  });
+}
+
 /**
  * Queue `rec` unless a run is already in flight; returns the run that holds the lock (`rec`
  * itself when it was queued). The partial unique index decides a race between two instances.
+ * `from` starts the run at a checkpoint (its steps count as done, its state carries over).
  */
 export function queueRun(
   rec: DemoSeedRunRecord,
+  from?: RunCheckpoint,
 ): Promise<{ run: DemoSeedRunRecord; queued: boolean }> {
   return run(async (em) => {
     const inserted = await em.execute<{ run_id: string }[]>(
-      `INSERT INTO ${DEMO_RUN_TABLE} (run_id, mode, status, requested_at)
-       VALUES (?::uuid, ?, 'queued', ?::timestamptz) ON CONFLICT DO NOTHING RETURNING run_id`,
-      [rec.runId, rec.mode, rec.requestedAt],
+      `INSERT INTO ${DEMO_RUN_TABLE} (run_id, mode, status, requested_at, steps_done, state)
+       VALUES (?::uuid, ?, 'queued', ?::timestamptz, ?::jsonb, ?::jsonb)
+       ON CONFLICT DO NOTHING RETURNING run_id`,
+      [
+        rec.runId,
+        rec.mode,
+        rec.requestedAt,
+        JSON.stringify(from?.stepsDone ?? []),
+        from?.state ? JSON.stringify(from.state) : null,
+      ],
     );
     if (inserted.length > 0) return { run: rec, queued: true };
     const [active] = await em.execute<Row[]>(
@@ -164,6 +206,23 @@ export function beginStep(
       [name, runId, index, name],
     );
     return rows[0] ? { state: rows[0].state } : undefined;
+  });
+}
+
+/**
+ * Release step `index` (`name`) that failed because its instance went away, so the one retry
+ * delivery's `beginStep` admits it again; false when the run moved on or is no longer running.
+ */
+export function releaseStep(runId: string, index: number, name: string): Promise<boolean> {
+  return run(async (em) => {
+    const rows = await em.execute<{ run_id: string }[]>(
+      `UPDATE ${DEMO_RUN_TABLE} SET current_step = NULL, heartbeat_at = now()
+       WHERE run_id = ?::uuid AND status = 'running'
+         AND jsonb_array_length(steps_done) = ? AND current_step = ?
+       RETURNING run_id::text`,
+      [runId, index, name],
+    );
+    return rows.length > 0;
   });
 }
 

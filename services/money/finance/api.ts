@@ -31,6 +31,7 @@ import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { commerce, files, scheduling, tenancy } from "~encore/clients";
+import { attachDocuments, nextDocuments } from "./documents";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -338,6 +339,8 @@ export const saveVendor = api(
       taxNumber: string | null;
       defaultCategoryId?: string | null;
       archived?: boolean;
+      /** The vendor's papers; replaces the list (omit to keep it). New ids: own `finance_document` uploads. */
+      documentFileIds?: string[];
     },
   ): Promise<VendorViewWire> =>
     guard(async () => {
@@ -354,6 +357,7 @@ export const saveVendor = api(
         async (tx) => {
           let v = req.id ? await tx.em.findOne(VendorRow, { id: req.id as never }) : null;
           if (req.id && !v) throw APIError.notFound("vendor not found");
+          const docs = await nextDocuments(a.userID, req.documentFileIds, v?.documentFileIds ?? []);
           if (
             req.defaultCategoryId &&
             !(await tx.em.findOne(CategoryRow, { id: req.defaultCategoryId as never }))
@@ -364,6 +368,7 @@ export const saveVendor = api(
             taxNumber: trn,
             defaultCategoryId: (req.defaultCategoryId ?? null) as never,
             archived: req.archived ?? v?.archived ?? false,
+            documentFileIds: docs.ids,
           };
           if (v) Object.assign(v, fields);
           else
@@ -372,6 +377,7 @@ export const saveVendor = api(
               tenantId: a.tenantID as never,
               ...fields,
             });
+          await attachDocuments(v.id, docs.added);
           await tx.audit({
             action: "vendor.saved",
             scopePath: rootOf(a),

@@ -218,6 +218,28 @@ describe("session bookings isolation", () => {
     ).toBe("not_found");
   });
 
+  it("E.40: the system lists and cancels future bookings, in their own academy only", async () => {
+    await open(null);
+    const { bookings } = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
+    const live =
+      bookings.find((b) => b.status === "booked") ??
+      (await scheduling.bookSession(
+        { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]! },
+        { authData: w.owner },
+      ));
+    const ids = [live.id];
+    const future = (tenantId: string) =>
+      scheduling.futureBookingsInternal({ tenantId, bookingIds: ids });
+    const cancel = (tenantId: string) =>
+      scheduling.cancelBookingsInternal({ tenantId, bookingIds: ids, reason: "Suspended" });
+    expect((await future(B.tenantId)).bookingIds).toEqual([]);
+    expect((await future(w.tenantId)).bookingIds).toEqual(ids);
+    expect((await cancel(B.tenantId)).cancelled).toEqual([]);
+    expect((await cancel(w.tenantId)).cancelled).toEqual(ids);
+    expect((await cancel(w.tenantId)).cancelled).toEqual([]);
+    expect((await future(w.tenantId)).bookingIds).toEqual([]);
+  });
+
   it("RLS fail-closed: session_bookings without withTenant is zero rows; the ORM refuses", async () => {
     const orm = await getOrm();
     const conn = orm.em.fork().getConnection();

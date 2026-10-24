@@ -24,6 +24,7 @@ describe("identity migrations", () => {
     expect(global).toEqual(
       [
         "account",
+        "account_data_exports",
         "breach_rechecks",
         "console_handoff_tokens",
         "custom_host_codes",

@@ -44,6 +44,7 @@ export async function providerVendor(
     taxNumber: null,
     defaultCategoryId: null,
     archived: false,
+    documentFileIds: [],
   });
   await em.flush();
   return v.id;

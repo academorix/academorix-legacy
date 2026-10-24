@@ -187,3 +187,53 @@ describe("branding.email.replyTo", () => {
     expect(validate("help@academorix.com", ctx)).not.toBeNull();
   });
 });
+
+/* #65: footer contact + the dark-background logo. */
+
+describe("email footer contact (#65)", () => {
+  it("prefsFrom keeps only usable values", () => {
+    const c = prefsFrom([
+      { key: "branding.email.address", value: " 12 Marina Walk,\n Dubai <b> " },
+      { key: "branding.email.phone", value: "+971 4 123 4567" },
+      { key: "branding.email.contactEmail", value: "Hello@Kouta.example" },
+      { key: "branding.email.website", value: "http://kouta.example" },
+      { key: "branding.email.socials", value: "https://instagram.com/kouta https://x.com/kouta" },
+    ]).contact;
+    expect(c).toEqual({
+      address: "12 Marina Walk, Dubai b",
+      phone: "+971 4 123 4567",
+      email: "hello@kouta.example",
+      website: null, // https only
+      socials: ["https://instagram.com/kouta", "https://x.com/kouta"],
+    });
+  });
+
+  it("one bad social link drops the list; contact shows in either frame", () => {
+    const prefs = prefsFrom([
+      { key: "branding.email.socials", value: "https://instagram.com/k javascript:alert(1)" },
+      { key: "branding.email.phone", value: "+44 20 7946 0000" },
+    ]);
+    expect(prefs.contact.socials).toEqual([]);
+    expect(resolveBranding(row, false, prefs).contact?.phone).toBe("+44 20 7946 0000");
+  });
+
+  it("validators refuse what the footer would drop", () => {
+    const ctx = { parent: null };
+    const v = (k: keyof typeof tenancySettings, x: string) => tenancySettings[k].validate!(x, ctx);
+    expect(v("branding.email.website", "")).toBeNull();
+    expect(v("branding.email.website", "https://kouta.example")).toBeNull();
+    expect(v("branding.email.website", "javascript:alert(1)")).not.toBeNull();
+    expect(v("branding.email.phone", "call me")).not.toBeNull();
+    expect(v("branding.email.contactEmail", "help@academorix.com")).not.toBeNull();
+    expect(v("branding.email.socials", "https://a.example/1 https://b.example/2")).toBeNull();
+    expect(v("branding.email.socials", "instagram.com/kouta")).not.toBeNull();
+    expect(v("branding.email.address", "<script>")).not.toBeNull();
+  });
+
+  it("carries the dark-background logo only when it differs from the published one", () => {
+    const withDark = { ...row, logoDarkUrl: "https://assets.example/dark.png" };
+    expect(resolveBranding(withDark, true).logoDarkUrl).toBe("https://assets.example/dark.png");
+    expect(resolveBranding({ ...row, logoDarkUrl: row.logoUrl }, true).logoDarkUrl).toBeNull();
+    expect(resolveBranding(withDark, false).logoDarkUrl).toBeNull();
+  });
+});

@@ -8,7 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { buildTestWorld, letters, type TestWorld } from "../people/testing";
 import { PrivateBookingRow } from "./entities";
 import { getOrm } from "./orm";
-import { at } from "./test-world";
+import { at, dayFromNow } from "./test-world";
 
 /*
  * Private sessions (private-sessions.ts) against real people + commerce: availability and rate,
@@ -774,6 +774,66 @@ describe("a coach's own availability (spec 057 V.37)", () => {
       { idempotencyKey: idem(), staffId, availability: allWeek },
       { authData: P.owner },
     );
+  });
+});
+
+describe("availability exceptions (spec 057 V.27 / C5)", () => {
+  it("the coach marks days away; booking him then is refused; removing frees him", async () => {
+    const list = await scheduling.addAvailabilityException(
+      {
+        idempotencyKey: idem(),
+        staffId,
+        from: dayFromNow(40),
+        until: dayFromNow(41),
+        reason: "tournament",
+      },
+      { authData: coachAuth },
+    );
+    const ex = list.exceptions.find((e) => e.from === dayFromNow(40))!;
+    expect(ex).toMatchObject({ until: dayFromNow(41), reason: "tournament" });
+    await expect(
+      scheduling.createPrivateBooking(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          athleteIds: [a1],
+          startsAt: at(41, "16:00").toISOString(),
+          durationMinutes: 30,
+        },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("away"),
+    });
+    const read = await scheduling.availabilityExceptions({ staffId }, { authData: P.owner });
+    expect(read.exceptions.map((e) => e.id)).toContain(ex.id);
+    const after = await scheduling.removeAvailabilityException(
+      { idempotencyKey: idem(), staffId, id: ex.id },
+      { authData: coachAuth },
+    );
+    expect(after.exceptions.map((e) => e.id)).not.toContain(ex.id);
+  });
+
+  it("refuses bad days and hides another coach's or academy's exceptions", async () => {
+    await expect(
+      scheduling.addAvailabilityException(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          from: dayFromNow(5),
+          until: dayFromNow(4),
+          reason: "leave",
+        },
+        { authData: coachAuth },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      scheduling.availabilityExceptions({ staffId: otherStaff }, { authData: coachAuth }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      scheduling.availabilityExceptions({ staffId }, { authData: Q.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

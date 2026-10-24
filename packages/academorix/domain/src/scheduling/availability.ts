@@ -97,6 +97,47 @@ export function freeWindows(
   return out.filter((w) => (Date.parse(w.end) - Date.parse(w.start)) / 60_000 >= minMinutes);
 }
 
+/**
+ * Coach availability exceptions (spec 057 C5 / V.27): whole local days a coach is away. They are
+ * stored as busy blocks (provider `exception`), so the planner's conflict check and private-session
+ * booking route around them like a synced calendar or approved leave.
+ */
+// A literal union (not `typeof …[number]`): Encore's parser reads this type on the wire.
+export type AvailabilityExceptionReason = "leave" | "tournament" | "other";
+export const AVAILABILITY_EXCEPTION_REASONS: readonly AvailabilityExceptionReason[] = [
+  "leave",
+  "tournament",
+  "other",
+];
+/** The longest single exception, in days. */
+export const AVAILABILITY_EXCEPTION_MAX_DAYS = 120;
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (d: string) =>
+  DAY_RE.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+
+/** Problems with an exception (empty when valid). `today` is the academy's local date. */
+export function exceptionProblems(
+  e: { from: string; until: string; reason: string },
+  today: string,
+): string[] {
+  if (!isDay(e.from) || !isDay(e.until)) return ["Dates are YYYY-MM-DD"];
+  const out: string[] = [];
+  if (!(AVAILABILITY_EXCEPTION_REASONS as readonly string[]).includes(e.reason))
+    out.push("Reason is leave, tournament or other");
+  if (e.until < e.from) out.push("The last day is before the first");
+  if (e.until < today) out.push("The exception is already over");
+  const days =
+    (Date.parse(`${e.until}T00:00:00Z`) - Date.parse(`${e.from}T00:00:00Z`)) / 86_400_000 + 1;
+  if (days > AVAILABILITY_EXCEPTION_MAX_DAYS)
+    out.push(`An exception is at most ${AVAILABILITY_EXCEPTION_MAX_DAYS} days`);
+  return out;
+}
+
+/** Whether a busy block came from the coach's own calendar (vs. leave or an exception). */
+export const isCalendarBusy = (b: { provider: string }): boolean =>
+  (CALENDAR_PROVIDERS as readonly string[]).includes(b.provider);
+
 // --- connections -----------------------------------------------------------------------
 
 export type CalendarLinkStatus = "connected" | "needs_reauth" | "disconnected";

@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
     reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
     retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
     suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
+    autopayNoticeDays: 3,
   },
   prorateFirstPeriod: true,
   maxInstalments: 6,

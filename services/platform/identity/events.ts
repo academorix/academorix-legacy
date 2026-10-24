@@ -52,3 +52,21 @@ export interface EmailVerifiedV1 {
 export const emailVerified = new Topic<EmailVerifiedV1>("email-verified", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `identity.account-data-export-requested` v1 — a member asked for a copy of their data
+ * (spec 057 V.30). identity's own job builds the file and emails the signed link; ids only.
+ */
+export interface AccountDataExportRequestedV1 {
+  version: 1;
+  exportId: string;
+  userId: string;
+  /** How long the emailed link works (the platform's `privacy.dataExport.linkHours`). */
+  linkHours: number;
+  requestedAt: string;
+}
+
+export const accountDataExportRequested = new Topic<AccountDataExportRequestedV1>(
+  "account-data-export-requested",
+  { deliveryGuarantee: "at-least-once" },
+);

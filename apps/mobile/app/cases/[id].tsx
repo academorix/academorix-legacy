@@ -1,5 +1,5 @@
 import type { CaseView } from "@academorix/api";
-import { useReplyToCase, useResolutionCase } from "@academorix/api/react";
+import { useFileUpload, useReplyToCase, useResolutionCase } from "@academorix/api/react";
 import { formatMoney, type CaseId } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea } from "heroui-native";
@@ -12,6 +12,8 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { CASE_STATUS } from "@/components/commerce/labels";
 import { NavRow } from "@/components/commerce/rows";
 import { Callout } from "@/components/safety/callout";
+import { FileChips } from "@/components/shared/file-chips";
+import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -21,6 +23,8 @@ import { shortDate, time } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
+import { discardLocal, isLocalUri } from "@/lib/media";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 const OUTCOME: Record<NonNullable<CaseView["outcome"]>["kind"], AcademorixMessageKey> = {
@@ -52,8 +56,12 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
   const { t } = useI18n();
   const { me } = useSignedIn();
   const reply = useReplyToCase();
+  const upload = useFileUpload({ purpose: "commerce_attachment" });
   const { toast } = useToast();
   const [body, setBody] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const pending = reply.isPending || uploading;
   const st = CASE_STATUS[c.status];
   const finished = c.status === "resolved" || c.status === "closed";
   const canReply = c.status !== "closed";
@@ -62,8 +70,25 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
     const text = body.trim();
     if (!text) return;
     try {
-      await reply.mutateAsync({ caseId: c.id, body: text });
+      let fileId = photo;
+      if (isLocalUri(fileId)) {
+        setUploading(true);
+        try {
+          fileId = (await upload.upload(await uploadSourceFromUri(fileId, "request-photo"))).id;
+          // A retry after a failed send reuses the upload.
+          discardLocal(photo);
+          setPhoto(fileId);
+        } finally {
+          setUploading(false);
+        }
+      }
+      await reply.mutateAsync({
+        caseId: c.id,
+        body: text,
+        ...(fileId ? { fileIds: [fileId] } : {}),
+      });
       setBody("");
+      setPhoto(null);
       toastSuccess(toast, t("mobile.cases.detail.sent"));
     } catch (e) {
       toastFailure(toast, t("mobile.cases.detail.sendFailed"), e);
@@ -77,6 +102,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       byName: c.payer.name,
       at: c.openedAt,
       body: c.description,
+      fileIds: [] as readonly string[],
     },
     ...c.notes.map((n, i) => ({
       key: `${n.at}-${i}`,
@@ -84,6 +110,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
       byName: n.byName,
       at: n.at,
       body: n.body,
+      fileIds: n.fileIds,
     })),
   ];
 
@@ -179,6 +206,7 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
                   })}
                 </Text>
                 <Text className="font-body text-sm text-foreground">{m.body}</Text>
+                <FileChips fileIds={m.fileIds} />
               </View>
             ))}
           </View>
@@ -196,14 +224,21 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
               numberOfLines={3}
               maxLength={2000}
             />
+            <PhotoField
+              purpose="document"
+              label={t("mobile.cases.detail.photo")}
+              value={photo}
+              onChange={setPhoto}
+              hint={t("mobile.cases.detail.photoHint")}
+            />
             <Button
-              isDisabled={!body.trim() || reply.isPending}
+              isDisabled={!body.trim() || pending}
               onPress={() => void send()}
               accessibilityLabel={t("mobile.cases.detail.sendA11y")}
             >
-              {reply.isPending ? <ButtonSpinner /> : null}
+              {pending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {reply.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
+                {pending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
               </Button.Label>
             </Button>
           </View>

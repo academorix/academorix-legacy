@@ -11,6 +11,7 @@ import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
 import { writeOp, type Caller, type Tx } from "./op";
 import { getOrm } from "./orm";
+import { attachDocuments, nextDocuments } from "./documents";
 import { expenseLookups, loadDirectory, recurringView } from "./present";
 import { createExpense } from "./records";
 import type { PayeeInputWire, RecurringExpenseViewWire } from "./wire";
@@ -128,6 +129,8 @@ interface SaveRecurringRequest extends Idem {
   startsOn: string;
   endsOn: string | null;
   active?: boolean;
+  /** The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads. */
+  documentFileIds?: string[];
 }
 
 /** `POST /finance/recurring` — create / edit a template (expenses.manage); raises what is due. */
@@ -181,6 +184,11 @@ export const saveRecurringExpense = api(
             : null;
           if (req.id && (!existing || !can(a, "expenses.manage", existing.scopePath)))
             throw APIError.notFound("recurring expense not found");
+          const docs = await nextDocuments(
+            a.userID,
+            req.documentFileIds,
+            existing?.documentFileIds ?? [],
+          );
           const fields = {
             scopeId: scope.id as never,
             scopePath: scope.path,
@@ -194,6 +202,7 @@ export const saveRecurringExpense = api(
             endsOn: req.endsOn,
             active: req.active ?? existing?.active ?? true,
             updatedAt: tx.now,
+            documentFileIds: docs.ids,
           };
           const before = existing
             ? { totalMinor: existing.totalMinor, active: existing.active }
@@ -211,6 +220,7 @@ export const saveRecurringExpense = api(
               createdBy: a.userID as never,
               ...fields,
             });
+          await attachDocuments(r.id, docs.added);
           await tx.audit({
             action: "settings.updated",
             scopePath: r.scopePath,

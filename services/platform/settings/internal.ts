@@ -538,3 +538,33 @@ export const compareLegacyOverrides = api(
       return { mismatches };
     }),
 );
+
+/**
+ * The member's own stored user-scope values (spec 057 V.30, the account data export): every key
+ * they set, except `secret` keys (never exported). Called by identity's export job only, for the
+ * member's own request; the user comes from that job, never a client.
+ */
+export const userExportInternal = api(
+  { expose: false, method: "POST", path: "/internal/settings/user-export" },
+  async (req: {
+    userId: string;
+  }): Promise<{ entries: { key: string; value: unknown; updatedAt: string }[] }> =>
+    guard(async () => {
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ key: string; value: unknown; updated_at: Date }[]>(
+          `SELECT key, value, updated_at FROM user_values
+            WHERE user_id = ?::uuid AND NOT cleared ORDER BY key`,
+          [fromPublicId("user", req.userId)],
+        ),
+      );
+      return {
+        entries: rows
+          .filter((r) => REGISTRY[r.key] && REGISTRY[r.key]!.sensitivity !== "secret")
+          .map((r) => ({
+            key: r.key,
+            value: r.value,
+            updatedAt: new Date(r.updated_at).toISOString(),
+          })),
+      };
+    }),
+);

@@ -54,6 +54,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "rsvp.rsvp_summary",
+    category: "rsvp",
+    name: "RSVP summary",
+    description: "Coach: who is coming, before the session",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "schedule.coach_session_reminder",
+    category: "schedule",
+    name: "Session reminder",
+    description: "Coach: your session starts soon",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "attendance.marked_absent",
     category: "attendance",
     name: "Marked absent",

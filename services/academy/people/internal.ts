@@ -647,3 +647,18 @@ export const residencyProof = api(
       };
     }),
 );
+
+/**
+ * Every active guardian ↔ child link in one academy (ids only), for system jobs that address
+ * families — the weekly family digest (spec 057 V.42) reaches guardians with no invoice too.
+ */
+export const guardianChildrenInternal = api(
+  { expose: false, method: "POST", path: "/internal/people/guardian-children" },
+  async (req: { tenantId: string }): Promise<{ links: { userId: string; athleteId: string }[] }> =>
+    guard(async () => {
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.find(GuardianLinkRow, { status: "active" }),
+      );
+      return { links: rows.map((r) => ({ userId: r.userId, athleteId: r.athleteId })) };
+    }),
+);

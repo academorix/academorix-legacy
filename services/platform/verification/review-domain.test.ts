@@ -1,6 +1,28 @@
+import {
+  BUSINESS_PARTY_ROLES as CLIENT_PARTY_ROLES,
+  REVIEW_REASONS as CLIENT_REASONS,
+  REVIEWABLE_STATUSES as CLIENT_REVIEWABLE,
+} from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { APPEAL_WINDOW_DAYS, appealRefusal, isReviewAction, reviewOutcome } from "./domain";
+import {
+  APPEAL_WINDOW_DAYS,
+  appealRefusal,
+  isReviewAction,
+  PARTY_ROLES,
+  REVIEW_REASONS,
+  REVIEWABLE,
+  reviewOutcome,
+} from "./domain";
+
+// The ops console offers reason codes from the client copy; a drift would surface as invalid_argument.
+describe("client copy of the review rules (17.5 / 17.6)", () => {
+  it("matches REVIEW_REASONS and REVIEWABLE exactly", () => {
+    expect(CLIENT_REASONS).toEqual(REVIEW_REASONS);
+    expect(CLIENT_REVIEWABLE).toEqual(REVIEWABLE);
+    expect(CLIENT_PARTY_ROLES).toEqual(PARTY_ROLES);
+  });
+});
 
 describe("reviewer decisions (17.5)", () => {
   it("only a case awaiting review can be decided", () => {

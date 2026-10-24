@@ -43,9 +43,17 @@ export const useBusinessVerification = (enabled = true) =>
 export const useOpenBusinessVerification = () =>
   usePageWrite("openBusinessVerification", ["verification"]);
 
+/** Link a member to the open business check in a role (owner / admin; the server checks). */
+export const useAddBusinessVerificationParty = () =>
+  usePageWrite("addBusinessVerificationParty", ["verification"]);
+
 /** Consent to the notice shown, then get the provider's launch URL for a case the caller acts for. */
 export const useStartVerificationCheck = () =>
   usePageWrite("startVerificationCheck", ["verification"]);
+
+/** Ask a reviewer to look again at my rejected check (17.5 appeal; the server decides). */
+export const useAppealVerificationCase = () =>
+  usePageWrite("appealVerificationCase", ["verification"]);
 
 // --- Manual review console (row 17.5): platform operators with `verification_review` + MFA ---
 

@@ -61,6 +61,10 @@ function ctx() {
         recordConsent,
         createSession,
         myCases: async () => ({ items: [bizCase] }),
+        appealCase: async (id: string, p: { idempotencyKey: string }) => {
+          calls.push(`appeal:${id}:${p.idempotencyKey}`);
+          return { ...bizCase, id, status: "needs_review", reason: "manual_review_required" };
+        },
       },
     },
     now: () => 0,
@@ -113,6 +117,26 @@ describe("business verification routes (row 17.6)", () => {
       returnUrl: "https://app.academorix.test/settings/payments",
     });
     expect(r).toEqual({ launchUrl: "https://verify.example.test/s/1" });
+  });
+});
+
+describe("appeal route (row 17.5)", () => {
+  it("forwards the case id and idempotency key, returns the summary only", async () => {
+    const { c, calls } = ctx();
+    const r = await VERIFICATION_ROUTES.appealVerificationCase!.impl(c)({
+      idempotencyKey: "k9",
+      caseId: "vcs_rep",
+    });
+    expect(calls).toEqual(["appeal:vcs_rep:k9"]);
+    expect(r).toEqual({
+      id: "vcs_rep",
+      purpose: "business_payouts",
+      status: "needs_review",
+      reason: "manual_review_required",
+      attemptsLeft: 3,
+      consented: false,
+      verifiedAt: null,
+    });
   });
 });
 

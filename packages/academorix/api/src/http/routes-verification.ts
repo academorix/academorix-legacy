@@ -70,6 +70,18 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
     impl: (c) => async (i) =>
       business(await c.enc.verification.openBusinessCase({ idempotencyKey: i.idempotencyKey })),
   },
+  addBusinessVerificationParty: {
+    service: "verification",
+    endpoint: "POST /verification/business/parties",
+    impl: (c) => async (i) =>
+      business(
+        await c.enc.verification.addBusinessParty({
+          idempotencyKey: i.idempotencyKey,
+          subjectUserId: i.subjectUserId,
+          role: i.role,
+        }),
+      ),
+  },
   startVerificationCheck: {
     service: "verification",
     endpoint: "POST /verification/cases/:id/consent + POST /verification/cases/:id/sessions",
@@ -87,6 +99,14 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
       });
       return { launchUrl: s.launchUrl };
     },
+  },
+  appealVerificationCase: {
+    service: "verification",
+    endpoint: "POST /verification/cases/:id/appeal",
+    impl: (c) => async (i) =>
+      summary(
+        await c.enc.verification.appealCase(i.caseId, { idempotencyKey: i.idempotencyKey }),
+      ),
   },
   // Manual review console (row 17.5): the server gates every call (operator + MFA + capability).
   verificationReviewQueue: {

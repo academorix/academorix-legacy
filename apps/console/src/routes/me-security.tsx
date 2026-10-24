@@ -641,6 +641,20 @@ function UaePassCard() {
               <Chip.Label>{t("auth.uaePass.verified")}</Chip.Label>
             </Chip>
           ) : null}
+          {/* 16.6: the names UAE PASS confirmed (never the Emirates ID number). */}
+          {user?.verifiedIdentity?.verified &&
+          (user.verifiedIdentity.nameEn || user.verifiedIdentity.nameAr) ? (
+            <p className="type-small text-muted">
+              {t("auth.uaePass.verifiedNames")}{" "}
+              {[user.verifiedIdentity.nameEn, user.verifiedIdentity.nameAr]
+                .filter(Boolean)
+                .map((n) => (
+                  <bdi key={n} className="me-2 font-medium text-foreground">
+                    {n}
+                  </bdi>
+                ))}
+            </p>
+          ) : null}
           {canUnlink ? null : (
             <p className="type-small text-muted">{t("auth.uaePass.unlinkLast")}</p>
           )}

@@ -93,6 +93,11 @@ export default function Settings() {
               }
               href="/security/two-factor"
             />
+            {/* Row 17.6: identity checks the academy asked of me (consent + start, appeal). */}
+            <NavRow
+              label={t("console.verification.mine.title")}
+              href="/security/identity-checks"
+            />
             <ListGroup.Item accessible={false}>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle className="font-body-semibold">

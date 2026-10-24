@@ -330,7 +330,8 @@ export const myInvoices = api(
         const rows = await em.find(
           InvoiceRow,
           { payerUserId: a.userID as never },
-          { orderBy: { issuedOn: "desc" }, limit: 100 },
+          // Same-day invoices tie on issuedOn: newest created first, so a new one is never cut off.
+          { orderBy: { issuedOn: "desc", createdAt: "desc" }, limit: 100 },
         );
         return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
       });

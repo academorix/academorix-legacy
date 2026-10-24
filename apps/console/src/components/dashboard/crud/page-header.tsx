@@ -11,6 +11,7 @@ import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { useShellChrome } from "../layout/shell-layout";
 
+import { CoachMark, type CoachMarkId } from "../help/coach-mark";
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
@@ -60,7 +61,13 @@ export function ResourcePageHeader({
   module?: ModuleId;
   status?: NavStatus;
   /** The one volt action on the page. */
-  primary?: { label: string; onPress: () => void; module?: ModuleId }; // ignored; callers still pass it, removed by a later codemod
+  primary?: {
+    label: string;
+    onPress: () => void;
+    module?: ModuleId; // ignored; callers still pass it, removed by a later codemod
+    /** A first-visit hint on this action (#56). */
+    coachMark?: CoachMarkId;
+  };
   secondary?: ReactNode;
   children?: ReactNode;
 }) {
@@ -105,18 +112,30 @@ export function ResourcePageHeader({
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
-            {primary && !phone ? (
-              <Button
-                aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-                className="max-sm:flex-1"
-                variant="primary"
-                onPress={primary.onPress}
-              >
-                <Plus aria-hidden className="size-4" />
-                {primary.label}
-                <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
-              </Button>
-            ) : null}
+            {primary && !phone
+              ? (() => {
+                  const button = (done?: () => void) => (
+                    <Button
+                      aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+                      className="max-sm:flex-1"
+                      variant="primary"
+                      onPress={() => {
+                        done?.();
+                        primary.onPress();
+                      }}
+                    >
+                      <Plus aria-hidden className="size-4" />
+                      {primary.label}
+                      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+                    </Button>
+                  );
+                  return primary.coachMark ? (
+                    <CoachMark id={primary.coachMark}>{button}</CoachMark>
+                  ) : (
+                    button()
+                  );
+                })()
+              : null}
           </div>
         ) : null}
       </div>

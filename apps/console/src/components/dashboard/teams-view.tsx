@@ -332,6 +332,7 @@ export function TeamsView() {
             ? {
                 label: t("console.teams.new"),
                 module: "M3",
+                coachMark: "addTeam",
                 onPress: () => void navigate("/teams/new"),
               }
             : undefined

@@ -254,6 +254,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             ? t("console.staff.list.inviteCoach")
             : t("console.staff.list.inviteStaff"),
           module,
+          ...(coaches ? { coachMark: "inviteCoach" as const } : {}),
           onPress: () => void navigate(`${base}/invite`),
         }}
         secondary={

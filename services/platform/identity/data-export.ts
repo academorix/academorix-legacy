@@ -300,11 +300,12 @@ export const _dataExports = new Subscription(
 
 /** Daily: delete each export file once its link has expired. */
 export async function purgeExpiredExports(now = new Date()): Promise<{ purged: number }> {
-  const rows = db.query<{ id: string; object_key: string }>`
-    SELECT id, object_key FROM account_data_exports
-     WHERE object_key IS NOT NULL AND expires_at < ${now}`;
-  let purged = 0;
-  for await (const r of rows) {
+  const due: { id: string; object_key: string }[] = [];
+  for await (const r of db.query<{ id: string; object_key: string }>`
+    SELECT id::text AS id, object_key FROM account_data_exports
+     WHERE object_key IS NOT NULL AND expires_at < ${now}`)
+    due.push(r);
+  for (const r of due) {
     try {
       await accountExports.remove(r.object_key);
     } catch (e) {
@@ -312,9 +313,8 @@ export async function purgeExpiredExports(now = new Date()): Promise<{ purged: n
     }
     await db.exec`UPDATE account_data_exports SET object_key = NULL, status = 'expired'
                    WHERE id = ${r.id}::uuid`;
-    purged++;
   }
-  return { purged };
+  return { purged: due.length };
 }
 
 export const purgeExpiredExportsNow = api(

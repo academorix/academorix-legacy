@@ -97,7 +97,8 @@ describe("POST /identity/me/data-export", () => {
     expect(doc.academies).toHaveLength(1);
     expect(doc.academies[0].academy.name).toBe("Export academy");
 
-    await purgeExpiredExports(new Date(Date.now() + 2 * 3_600_000));
+    const { purged } = await purgeExpiredExports(new Date(Date.now() + 2 * 3_600_000));
+    expect(purged).toBeGreaterThanOrEqual(1);
     const after = await identity.dataExportStatus({ authData: m.auth });
     expect(after.last?.status).toBe("expired");
     expect(await accountExports.exists(stored!.object_key)).toBe(false);

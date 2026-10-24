@@ -5,5 +5,4 @@
 
 ALTER TABLE busy_blocks
   ADD COLUMN reason text NULL;                       -- leave | tournament | other (exceptions only)
-
-COMMENT ON COLUMN busy_blocks.provider IS 'google | microsoft | leave | exception';
+-- provider is now google | microsoft | leave | exception.

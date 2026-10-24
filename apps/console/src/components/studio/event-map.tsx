@@ -43,12 +43,14 @@ import { useT } from "@/lib/i18n";
 import { emptyHistory, nudge, pushTag, redoTag, sessionClock, undoTag } from "./event-map-model";
 import { downloadPng, downloadSvg, svgToPng } from "./export";
 import { EVENT_PAINT, GROUND_PAINT, RUNOFF } from "./palette";
+import { ReplayView } from "./replay-view";
 import { SelectInput, StudioNav, toastError } from "./studio-kit";
 
 /*
  * Shot & event maps (row 12.24): two-tap tagging on the console — tap where it happened,
  * then the result — with undo / redo (void / restore on the server, nothing deleted), the
- * team's map as dots or a heat map, % by zone and by session, and PNG / SVG export.
+ * team's map as dots or a heat map, % by zone and by session, PNG / SVG export, and the 2.5D
+ * Replay of the same events with a video export (replay-view.tsx).
  * Kinds, targets, zones and the surface come from `sport(key).studio.eventMap`.
  * Performance data of a minor: the server answers coaches and console staff only here.
  */
@@ -238,7 +240,7 @@ function TeamEventMap({
   const players = squad.data?.players ?? [];
 
   const [show, setShow] = useState("");
-  const [view, setView] = useState<"events" | "heat">("events");
+  const [view, setView] = useState<"events" | "heat" | "replay">("events");
   const svgRef = useRef<SVGSVGElement>(null);
 
   const live = useMemo(
@@ -308,12 +310,13 @@ function TeamEventMap({
           value={show}
           onChange={setShow}
         />
-        <SelectInput<"events" | "heat">
+        <SelectInput<"events" | "heat" | "replay">
           className="w-44"
           label={t("console.studio.eventMap.view")}
           options={[
             { id: "events", label: t("console.studio.eventMap.viewEvents") },
             { id: "heat", label: t("console.studio.eventMap.viewHeat") },
+            { id: "replay", label: t("console.studio.eventMap.viewReplay") },
           ]}
           value={view}
           onChange={setView}
@@ -325,22 +328,26 @@ function TeamEventMap({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel
           action={
-            <div className="flex gap-1">
-              <Button size="sm" variant="tertiary" onPress={exportPng}>
-                <ArrowDownToLine aria-hidden className="size-4" />
-                {t("console.studio.eventMap.exportPng")}
-              </Button>
-              <Button size="sm" variant="tertiary" onPress={exportSvg}>
-                <ArrowDownToLine aria-hidden className="size-4" />
-                {t("console.studio.eventMap.exportSvg")}
-              </Button>
-            </div>
+            view === "replay" ? null : (
+              <div className="flex gap-1">
+                <Button size="sm" variant="tertiary" onPress={exportPng}>
+                  <ArrowDownToLine aria-hidden className="size-4" />
+                  {t("console.studio.eventMap.exportPng")}
+                </Button>
+                <Button size="sm" variant="tertiary" onPress={exportSvg}>
+                  <ArrowDownToLine aria-hidden className="size-4" />
+                  {t("console.studio.eventMap.exportSvg")}
+                </Button>
+              </div>
+            )
           }
           description={t("console.studio.eventMap.privacy")}
           title={surfaceOf(config.surface).label}
         >
           {map.isLoading ? (
             <RowsSkeleton label={t("console.studio.eventMap.loading")} rows={6} />
+          ) : view === "replay" ? (
+            <ReplayView config={config} events={shown} title={title} />
           ) : (
             <Tagger
               config={config}

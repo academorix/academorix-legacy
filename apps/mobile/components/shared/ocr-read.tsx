@@ -68,8 +68,7 @@ export function OcrRead({
     try {
       const file = await upload.upload(await uploadSourceFromUri(uri, baseName));
       onUploaded(file);
-      const status =
-        file.status === "clean" ? "clean" : await upload.pollStatus(file.id);
+      const status = file.status === "clean" ? "clean" : await upload.pollStatus(file.id);
       if (status !== "clean") {
         toast.show({ variant: "warning", label: t("mobile.ocr.notClean") });
         return;

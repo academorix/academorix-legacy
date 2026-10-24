@@ -35,8 +35,8 @@
 | `/competition` | Competitions, Fixtures | competition | — |
 | `/consent` | — | — | — |
 | `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
-| `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | — |
-| `/documents/new` | Athlete, AttachDocumentFile, FileUpload, ReplaceDocument | documents | AddDocument |
+| `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | CreateShareLink |
+| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileUpload, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |

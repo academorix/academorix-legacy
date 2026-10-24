@@ -27,6 +27,7 @@ import {
 } from "../settings/kit";
 import { BusinessEntitiesCard } from "../settings/organization-page";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { FxRatesCard } from "./fx-rates-card";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
 /*
@@ -804,6 +805,7 @@ export function InvoicingSettingsPage() {
           ))}
         </dl>
       </SettingsCard>
+      <FxRatesCard />
       {saudi.length ? (
         <>
           {saudi.map((e) => (

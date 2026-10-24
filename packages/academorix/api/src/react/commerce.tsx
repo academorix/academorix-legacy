@@ -54,6 +54,7 @@ export const commerceKeys = {
   settings: ["commerce", "admin", "settings"] as const,
   recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
+  fxRates: ["commerce", "admin", "fx-rates"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
 };
@@ -326,6 +327,12 @@ export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive"
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
+/** Row 2.48 — entered exchange rates (finance.manage). */
+export const useFxRates = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.fxRates, queryFn: () => api.fxRates() });
+};
+export const useSetFxRate = () => useCommerceWrite("setFxRate");
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");

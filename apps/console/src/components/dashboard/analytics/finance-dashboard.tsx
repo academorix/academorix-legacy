@@ -1,4 +1,4 @@
-import { useFinanceStats } from "@academorix/api/react";
+import { useCreditForecast, useFinanceStats } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -33,6 +33,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.ageing", span: 1 },
   { id: "finance.otherCurrencies", span: 3 },
   { id: "finance.convertedCurrencies", span: 3 },
+  { id: "finance.creditForecast", span: 3 },
 ];
 
 export function FinanceDashboard() {
@@ -68,6 +69,11 @@ export function FinanceDashboard() {
         id: "finance.convertedCurrencies",
         label: t("console.analytics.finance.convertedCurrencies"),
         render: () => <ConvertedCurrencies />,
+      },
+      {
+        id: "finance.creditForecast",
+        label: t("console.analytics.finance.creditForecast"),
+        render: () => <CreditForecastPanel />,
       },
     ],
     [t],
@@ -357,6 +363,46 @@ function ConvertedCurrencies() {
         minWidth={600}
         rows={s.convertedCurrencies}
       />
+    </Panel>
+  );
+}
+
+/**
+ * Spec 058 E.43: session-credit burn — units left, the expected weekly use, weeks of cover and
+ * units expected to expire unused. Counts only; hidden without `entitlements.view` or history.
+ */
+function CreditForecastPanel() {
+  const { t } = useI18n();
+  const q = useCreditForecast();
+  const c = q.data;
+  if (!c || c.basedOn === 0) return null;
+  const rows: [string, string][] = [
+    [t("console.analytics.finance.forecast.available"), String(c.available)],
+    [t("console.analytics.finance.forecast.weeklyBurn"), String(Math.round(c.weeklyBurn))],
+    [
+      t("console.analytics.finance.forecast.cover"),
+      c.weeksOfCover === null
+        ? t("console.analytics.finance.forecast.noUse")
+        : t("console.analytics.finance.forecast.weeks", { count: Math.round(c.weeksOfCover) }),
+    ],
+    [
+      t("console.analytics.finance.forecast.expiring"),
+      String(Math.round(c.expectedExpiredUnits)),
+    ],
+  ];
+  return (
+    <Panel
+      description={t("console.analytics.finance.forecast.hint", { weeks: c.basedOn })}
+      title={t("console.analytics.finance.creditForecast")}
+    >
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="type-small text-muted">{k}</dt>
+            <dd className="type-data text-lg font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
     </Panel>
   );
 }

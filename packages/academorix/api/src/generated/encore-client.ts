@@ -32637,7 +32637,7 @@ export namespace verification {
         idempotencyKey: string
         locale: string
         /**
-         * Where the provider sends the person afterwards (https only).
+         * Where the provider sends the person afterwards (https; loopback http outside production).
          */
         returnUrl?: string
     }

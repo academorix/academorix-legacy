@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { notifications, settings } from "~encore/clients";
+import { notifications, scheduling, settings } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
 import { dslRota, loadSettings } from "./core";
@@ -17,8 +17,9 @@ import { getOrm } from "./orm";
  * not picked up alerts the coach who ended it and the pickup lead (the safety settings' alert
  * user, else the DSL rota) — once per session and person, with a count only, never a child's
  * name. Sessions ended more than 2 hours ago are left alone (the desk has long acted).
- * shortcut: the clock starts at the coach's "End session" mark; a session never ended in the
- * app raises no alert — add the scheduled end time from scheduling if desks ask for it.
+ * A session the coach never ended in the app starts the clock at its scheduled end instead: the
+ * children who arrived and weren't picked up count, and the alert goes to whoever started it
+ * (the "running" mark) and the pickup lead.
  */
 
 export const LATE_PICKUP_KEY = "frontDesk.pickup.lateAlertMinutes";
@@ -60,6 +61,55 @@ export function waitingBySession(
   return [...out.values()].filter((s) => s.endedAt >= from && s.endedAt <= to);
 }
 
+const ARRIVED = new Set(["arrived", "checked_in", "running"]);
+
+/**
+ * Pure: sessions with no "End session" mark whose scheduled end fell between `from` and `to`,
+ * with the children who arrived and weren't picked up, and who started the session.
+ */
+export function waitingAfterScheduledEnd(
+  marks: readonly { eventId: string; athleteId: string; stage: string; at: Date; byUser: string }[],
+  endsAt: ReadonlyMap<string, Date>,
+  from: Date,
+  to: Date,
+): { eventId: string; waiting: number; endedAt: Date; endedBy: string[] }[] {
+  const out: { eventId: string; waiting: number; endedAt: Date; endedBy: string[] }[] = [];
+  for (const [eventId, end] of endsAt) {
+    if (end < from || end > to) continue;
+    const mine = marks.filter((m) => m.eventId === eventId);
+    if (mine.some((m) => m.stage === "ended")) continue;
+    const picked = new Set(mine.filter((m) => m.stage === "picked_up").map((m) => m.athleteId));
+    const waiting = new Set(
+      mine.filter((m) => ARRIVED.has(m.stage) && !picked.has(m.athleteId)).map((m) => m.athleteId),
+    ).size;
+    if (!waiting) continue;
+    const endedBy = [...new Set(mine.filter((m) => m.stage === "running").map((m) => m.byUser))];
+    out.push({ eventId, waiting, endedAt: end, endedBy });
+  }
+  return out;
+}
+
+/** Sessions of the academy that were scheduled to end between `from` and `to` (id → end). */
+async function scheduledEnds(tenantId: string, from: Date, to: Date): Promise<Map<string, Date>> {
+  try {
+    const { sessions } = await scheduling.sessionsBetween(
+      { from: from.toISOString(), to: to.toISOString() },
+      { authData: authAs({ tenantID: tenantId, name: "Safety" }) },
+    );
+    return new Map(
+      sessions
+        .filter((x) => x.event.status !== "cancelled")
+        .map((x) => [x.event.id, new Date(x.event.endsAt)] as const)
+        .filter(([, end]) => end >= from && end <= to),
+    );
+  } catch (e) {
+    warn("safety: scheduled session ends unavailable", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return new Map();
+  }
+}
+
 async function minutesFor(tenantId: string): Promise<number> {
   try {
     const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "frontDesk." });
@@ -75,25 +125,33 @@ export async function latePickupsFor(tenantId: string, now: Date): Promise<numbe
   if (minutes <= 0) return 0;
   const to = new Date(now.getTime() - minutes * MINUTE);
   const from = new Date(now.getTime() - WINDOW_MS);
+  const ends = await scheduledEnds(tenantId, from, to);
   const { late, leads } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const ended = await em.find(MarkRow, { stage: "ended", at: { $gte: from, $lte: to } });
-    if (!ended.length) return { late: [], leads: [] as string[] };
     const eventIds = [...new Set(ended.map((m) => m.eventId as string))];
-    const picked = await em.find(MarkRow, {
-      stage: "picked_up",
-      eventId: { $in: eventIds as never[] },
-    });
-    const late = waitingBySession(
-      [...ended, ...picked].map((m) => ({
+    const picked = eventIds.length
+      ? await em.find(MarkRow, { stage: "picked_up", eventId: { $in: eventIds as never[] } })
+      : [];
+    const plain = (rows: typeof ended) =>
+      rows.map((m) => ({
         eventId: m.eventId as string,
         athleteId: m.athleteId as string,
         stage: m.stage,
         at: m.at,
         byUser: m.byUser as string,
-      })),
-      from,
-      to,
-    );
+      }));
+    const unended = ends.size
+      ? waitingAfterScheduledEnd(
+          plain(await em.find(MarkRow, { eventId: { $in: [...ends.keys()] as never[] } })),
+          ends,
+          from,
+          to,
+        )
+      : [];
+    const late = [
+      ...waitingBySession(plain([...ended, ...picked]), from, to),
+      ...unended.filter((u) => !eventIds.includes(u.eventId)),
+    ];
     if (!late.length) return { late, leads: [] as string[] };
     const policy = (await loadSettings(em, tenantId)).pickupPolicy;
     const leads = policy.alertUserId

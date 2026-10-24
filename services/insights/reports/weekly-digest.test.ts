@@ -101,6 +101,15 @@ describe("digestDue", () => {
     expect(digestDue(new Date("2026-10-25T15:00:00Z"), "Asia/Dubai").due).toBe(false);
     expect(digestDue(now, "Europe/London").due).toBe(false);
   });
+
+  it("follows the academy's day and hour, and never sends when off", () => {
+    const fri = new Date("2026-10-23T04:30:00Z"); // Friday 08:30 in Dubai
+    expect(digestDue(fri, "Asia/Dubai", { day: "fri", at: "08:00" }).due).toBe(true);
+    expect(digestDue(fri, "Asia/Dubai", { day: "fri", at: "09:00" }).due).toBe(false);
+    expect(digestDue(now, "Asia/Dubai", { day: "off", at: "18:00" }).due).toBe(false);
+    // A malformed time keeps 18:00.
+    expect(digestDue(now, "Asia/Dubai", { day: "sun", at: "6pm" }).due).toBe(true);
+  });
 });
 
 describe("staffDigest", () => {
@@ -132,5 +141,13 @@ describe("familyDigest", () => {
     quiet.sessions = [];
     quiet.invoices = quiet.invoices.map((i) => ({ ...i, status: "paid", amountDueMinor: 0 }));
     expect(familyDigest(quiet, "usr_sara", now)).toBeNull();
+  });
+
+  it("reaches a guardian with no invoice through their linked children", () => {
+    const d = familyDigest(store(), "usr_dad", now, ["ath_omar"])!;
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));
+    expect(h["Sessions next week"]!.value).toBe("1");
+    expect(h["Overdue"]).toBeUndefined();
+    expect(d.preview.rows[0]![2]).toBe("Omar");
   });
 });

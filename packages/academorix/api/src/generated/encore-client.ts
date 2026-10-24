@@ -17843,6 +17843,10 @@ export namespace commerce {
             reminderDays: number[]
             retryDays: number[]
             suspendAfterDays: number
+            /**
+             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
+             */
+            autopayNoticeDays?: number
         }
         prorateFirstPeriod: boolean
         maxInstalments: number
@@ -21342,6 +21346,10 @@ export namespace commerce {
             reminderDays: number[]
             retryDays: number[]
             suspendAfterDays: number
+            /**
+             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
+             */
+            autopayNoticeDays?: number
         }
         prorateFirstPeriod?: boolean
         maxInstalments?: number

@@ -6912,6 +6912,25 @@ export namespace scheduling {
         notes?: string | null
     }
 
+    export interface SessionFillWire {
+        eventId: string
+        title: string
+        startsAt: string
+        capacity: number | null
+        /**
+         * Live bookings now.
+         */
+        booked: number
+
+        expectedBooked: number
+        fillPercent: number | null
+        likelyFull: boolean
+        /**
+         * Past occurrences the forecast stands on.
+         */
+        basedOn: number
+    }
+
     export interface SessionMovePreviewWire {
         eventId: string
         start: string
@@ -7017,6 +7036,7 @@ export namespace scheduling {
             this.scheduleCalendar = this.scheduleCalendar.bind(this)
             this.searchSessions = this.searchSessions.bind(this)
             this.sessionBookings = this.sessionBookings.bind(this)
+            this.sessionFillForecast = this.sessionFillForecast.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
         }
@@ -7631,6 +7651,23 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/events/${encodeURIComponent(id)}/bookings`)
             return await resp.json() as SessionBookingsWire
+        }
+
+        public async sessionFillForecast(params: {
+    days?: string
+}): Promise<{
+    sessions: SessionFillWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/scheduling/admin/fill-forecast`, undefined, {query})
+            return await resp.json() as {
+    sessions: SessionFillWire[]
+}
         }
 
         /**
@@ -29388,6 +29425,11 @@ export namespace tenancy {
          */
         siteTarget: string
 
+        /**
+         * False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified".
+         */
+        certificatesConfigured: boolean
+
         canManage: boolean
     }
 
@@ -32647,6 +32689,24 @@ export namespace verification {
         launchUrl: string
     }
 
+    export interface UsageRow {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        provider: string
+        /**
+         * individual = KYC, organization = KYB.
+         */
+        kind: "individual" | "organization"
+
+        /**
+         * Provider sessions started (each one is a billable check on the provider's rate card).
+         */
+        sessions: number
+    }
+
     export interface VerificationBadgeWire {
         userId: string
         verified: boolean
@@ -32707,6 +32767,7 @@ export namespace verification {
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+            this.reviewUsage = this.reviewUsage.bind(this)
         }
 
         public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
@@ -32926,6 +32987,16 @@ export namespace verification {
             return await resp.json() as {
     items: ReviewQueueItem[]
     nextCursor: string | null
+}
+        }
+
+        public async reviewUsage(): Promise<{
+    items: UsageRow[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/usage`)
+            return await resp.json() as {
+    items: UsageRow[]
 }
         }
     }

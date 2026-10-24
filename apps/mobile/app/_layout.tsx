@@ -464,6 +464,10 @@ function RootStack() {
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
+          <Stack.Screen
+            name="security/identity-checks"
+            options={{ title: t("console.verification.mine.title") }}
+          />
           {/* The academy's factor rule is overdue: enrol before the app opens (spec 044, 7.4). */}
           <Stack.Screen
             name="security/required"

@@ -329,13 +329,16 @@ invoices), wearables `teamLoad` / `eventLoad` / `footbarIntegration`.
 `GET /reports/schedules/:scheduleId/digest`, cron `reports-digests` (15 min), internal
 `sync*` / `ingest*`. Known gaps: late/excused/RSVP need `syncRegister`; CRM leads have no event.
 
-**`http/routes.ts`:** no reports or analytics method is mapped — `reports` is not in
-`DEFAULT_HTTP_SERVICES` and has zero routes, and none of the `AnalyticsApi` methods has an
-endpoint. Every figure in this catalog is served from fixtures today.
+**`http/routes.ts`:** `reports` is in `DEFAULT_HTTP_SERVICES`. The `AnalyticsApi` methods are
+mapped in `http/routes-engage.ts`: `analyticsOverview`, `attendanceStats`, `financeStats` and
+`enrollmentStats` call `services/insights/reports/analytics.ts`, and `developmentStats` composes
+development's goals overview. `attendanceAnalytics` (routes-engage.ts) and `athleteAttendance`
+(routes-care.ts) are mapped too. The figures that still need Phase-2 data (payment attempts,
+message read times, goal achieved dates) are listed below.
 
 ## Phase 2 — endpoints needed
 
-Phase 1 serves every dashboard figure from the fixture adapter (`packages/academorix/api/src/fixtures/analytics.ts`, reusing the Reports derivations). None of the methods below has an Encore endpoint yet, and none of the existing `services/insights/reports` endpoints is mapped in `packages/academorix/api/src/http/routes.ts` either. Phase 2 needs these on `services/insights/reports`, which reads the owning services through `/internal/reports/*` (teams, athletes, sessions, registers and leads exist there today):
+Status (2026-10-24): these endpoints exist on `services/insights/reports` (`analytics.ts`) and are mapped in `packages/academorix/api/src/http/routes-engage.ts`; the fixture adapter (`packages/academorix/api/src/fixtures/analytics.ts`) now serves only fixture mode and tests. The service reads the owning services through `/internal/reports/*`. The table keeps the design notes; the data gaps named in its Notes column (payment attempts, message read times, goal achieved dates) are still open:
 
 | Contract method (`AnalyticsApi`) | Proposed endpoint                                          | Reads from                                                                                                | Notes                                                                                                                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

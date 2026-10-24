@@ -208,8 +208,16 @@ const CUSTOM_DOMAIN_TARGET = {
   production: "tenants.academorix.com",
 } as const;
 
-/** The academorix.com zone id per environment (owner fills it once Cloudflare for SaaS is on). */
-const CLOUDFLARE_ZONE_ID = { local: "", staging: "", production: "" } as const;
+/**
+ * The academorix.com zone id per environment (not a secret). Cloudflare for SaaS is on in
+ * production (fallback origin tenants.academorix.com); staging stays off — one fallback origin
+ * per zone, so staging hostnames would land on production — until staging has its own zone.
+ */
+const CLOUDFLARE_ZONE_ID = {
+  local: "",
+  staging: "",
+  production: "92ee59481d0f70511e94ad46d7a09332",
+} as const;
 
 /**
  * Academy website hosts (ADR-0021). The apex is the owner's host decision (row 3.14) — "" until

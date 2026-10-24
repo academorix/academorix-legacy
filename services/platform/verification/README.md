@@ -41,8 +41,12 @@ Payments → Business verification (owner / admin: start / continue, the require
 status, "Verify my identity" for the caller's own part) and Sign-in & security → Identity checks (the
 checks asked of me: consent to the notice shown, then the provider's page).
 
-Not built yet: registry / document party sources and non-member officers (invite), guardian-led
-cases for a minor, the mobile "Identity checks" screen, the subject's appeal button.
+Owners / admins add academy members to the business check in a role (Settings → Payments); someone
+outside the academy is invited as a member first, then verifies after signing in. The person's own
+checks (console Sign-in & security, mobile Settings → Identity checks) offer consent + start, "Try
+again" after a resubmission request, and "Ask for a review" on a rejection (`appealCase`). Minors are
+never verified: per the 17.1 policy (`minor_subject`) identity runs through the guardian
+(`guardian_step_up`). Not built yet: registry / document party sources (Didit KYB returns them; 17.2).
 The reviewer screen is the ops console's **Identity review** module (`apps/operator`, `/verification`).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
@@ -67,4 +71,6 @@ Turn it on in production only after every gate item is ticked:
       isolation (`isolation.test.ts` green), reviewer console (17.5) least privilege + MFA.
 - [ ] Deletion drill: a case's evidence reference reaches its deadline and the provider copy is deleted.
 - [ ] Incident drill: flip the kill switch off in staging, confirm new sessions stop and in-flight results still land, flip it back.
-- [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set (in-product cost dashboard not built yet).
+- [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set. The ops console's
+      Identity review page shows provider sessions per month × provider × KYC / KYB
+      (`GET /verification/review/usage`, reviewers only) to compare against the rate card.

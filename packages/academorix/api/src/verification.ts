@@ -52,6 +52,16 @@ export interface VerificationCaseSummary {
   verifiedAt: string | null;
 }
 
+/** Roles a person can hold in the business check (verification `PARTY_ROLES`). */
+export const BUSINESS_PARTY_ROLES = [
+  "director",
+  "officer",
+  "shareholder",
+  "ubo",
+  "authorized_representative",
+] as const;
+export type BusinessPartyRole = (typeof BUSINESS_PARTY_ROLES)[number];
+
 /** A person the academy's business check needs (director, UBO, representative …). */
 export interface BusinessVerificationParty {
   id: string;
@@ -111,7 +121,7 @@ export type ReviewReason =
 /**
  * The reason codes each action accepts — mirrors `REVIEW_REASONS` in
  * services/platform/verification/domain.ts, which re-validates every decision (a drift answers
- * `invalid_argument`, never a wrong decision).
+ * `invalid_argument`, never a wrong decision; review-domain.test.ts there fails on a drift).
  */
 export const REVIEW_REASONS: Readonly<Record<ReviewAction, readonly ReviewReason[]>> = {
   approve: ["documents_consistent", "appeal_upheld"],
@@ -194,6 +204,16 @@ export interface ReviewCase extends ReviewQueueItem {
   decisions: ReviewDecision[];
 }
 
+/** Provider sessions started in a month (17.7 cost view): counts only, no academy or person. */
+export interface VerificationUsageRow {
+  /** YYYY-MM (UTC). */
+  month: string;
+  provider: string;
+  /** individual = KYC, organization = KYB. */
+  kind: "individual" | "organization";
+  sessions: number;
+}
+
 export interface VerificationApi {
   /** `GET /verification/mine` — the caller's own checks in the active academy, newest first. */
   myVerificationChecks(): Promise<{ items: VerificationCaseSummary[] }>;
@@ -201,6 +221,13 @@ export interface VerificationApi {
   businessVerification(): Promise<BusinessVerification>;
   /** `POST /verification/business` — open (or reuse) the academy's business check. */
   openBusinessVerification(input: Idempotent): Promise<BusinessVerification>;
+  /**
+   * `POST /verification/business/parties` — owner / admin links a member (usr_…) to the open
+   * business check in a role. Someone outside the academy is invited as a member first.
+   */
+  addBusinessVerificationParty(
+    input: Idempotent & { subjectUserId: string; role: BusinessPartyRole },
+  ): Promise<BusinessVerification>;
   /**
    * Record the caller's consent to the notice they saw, then start a provider session for a
    * case they act for (their own, or the business case as owner / admin). Open `launchUrl`.
@@ -210,10 +237,15 @@ export interface VerificationApi {
       caseId: string;
       noticeVersion: string;
       locale: string;
-      /** https only; where the provider sends the person back. */
-      returnUrl: string;
+      /** https only; where the provider sends the person back (omitted: the provider's own page). */
+      returnUrl?: string;
     },
   ): Promise<{ launchUrl: string }>;
+  /**
+   * `POST /verification/cases/:id/appeal` — the person asks a reviewer to look again at a
+   * rejection (once per case, within 30 days; the server refuses otherwise). No free text.
+   */
+  appealVerificationCase(input: Idempotent & { caseId: string }): Promise<VerificationCaseSummary>;
   /** `GET /verification/badges` — at most 100 user ids (usr_…). */
   verificationBadges(userIds: readonly string[]): Promise<{ items: VerificationBadge[] }>;
   /** `POST /verification/requests` — owner / admin only; the server checks the member's grants. */
@@ -224,6 +256,8 @@ export interface VerificationApi {
   verificationReviewQueue(
     filter: ReviewQueueFilter,
   ): Promise<{ items: ReviewQueueItem[]; nextCursor: string | null }>;
+  /** `GET /verification/review/usage` — reviewer only; the last 6 months, newest first. */
+  verificationUsage(): Promise<{ items: VerificationUsageRow[] }>;
   /** `GET /verification/review/cases/:id` — reviewer only; every read is audited. */
   verificationReviewCase(id: string): Promise<ReviewCase>;
   /** `POST /verification/review/cases/:id/decision` — reviewer only; audited, append-only. */

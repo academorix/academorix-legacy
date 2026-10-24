@@ -2920,6 +2920,7 @@
   "console.commerce.settings.invoicing.fx.col.set": "أُدخل في",
   "console.commerce.settings.invoicing.fx.currency": "العملة",
   "console.commerce.settings.invoicing.fx.currencyInvalid": "استخدم رمز عملة من 3 أحرف، مثل KWD.",
+  "console.commerce.settings.invoicing.fx.currencyPlaceholder": "KWD",
   "console.commerce.settings.invoicing.fx.date": "ساري من",
   "console.commerce.settings.invoicing.fx.dateInvalid": "اختر تاريخ اليوم أو تاريخًا سابقًا.",
   "console.commerce.settings.invoicing.fx.empty": "لم تُدخَل أي أسعار بعد.",

@@ -2920,6 +2920,7 @@
   "console.commerce.settings.invoicing.fx.col.set": "Entered",
   "console.commerce.settings.invoicing.fx.currency": "Currency",
   "console.commerce.settings.invoicing.fx.currencyInvalid": "Use a 3-letter currency code, such as KWD.",
+  "console.commerce.settings.invoicing.fx.currencyPlaceholder": "KWD",
   "console.commerce.settings.invoicing.fx.date": "In effect from",
   "console.commerce.settings.invoicing.fx.dateInvalid": "Choose today or an earlier date.",
   "console.commerce.settings.invoicing.fx.empty": "No rates entered yet.",

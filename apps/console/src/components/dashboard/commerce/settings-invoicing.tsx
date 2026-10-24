@@ -797,7 +797,7 @@ function FxRatesCard() {
                 name: "from",
                 label: t("console.commerce.settings.invoicing.fx.currency"),
                 kind: "text",
-                placeholder: "KWD",
+                placeholder: t("console.commerce.settings.invoicing.fx.currencyPlaceholder"),
               }}
               value={from}
               onChange={(x) => {

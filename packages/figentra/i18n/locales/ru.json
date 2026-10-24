@@ -2920,6 +2920,7 @@
   "console.commerce.settings.invoicing.fx.col.set": "Введён",
   "console.commerce.settings.invoicing.fx.currency": "Валюта",
   "console.commerce.settings.invoicing.fx.currencyInvalid": "Укажите трёхбуквенный код валюты, например KWD.",
+  "console.commerce.settings.invoicing.fx.currencyPlaceholder": "KWD",
   "console.commerce.settings.invoicing.fx.date": "Действует с",
   "console.commerce.settings.invoicing.fx.dateInvalid": "Выберите сегодняшнюю или более раннюю дату.",
   "console.commerce.settings.invoicing.fx.empty": "Курсы ещё не введены.",

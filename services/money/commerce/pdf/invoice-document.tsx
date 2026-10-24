@@ -3,6 +3,7 @@ import {
   formatDate,
   formatMoney,
   G,
+  Image,
   Page,
   Path,
   PdfTable,
@@ -55,16 +56,48 @@ export interface InvoicePdfData {
   footerText?: string | null;
   refundPolicy?: string | null;
   /**
-   * Spec 057 V.19: the academy letterhead (an entitled academy's name and contrast-checked band
-   * colours, from tenancy `brandingFor`); absent = the Academorix night band and volt rule.
-   * shortcut: no logo yet — the PDF renderer would have to fetch an academy-set URL server-side;
-   * add it once logos are served from our own bucket.
+   * Spec 057 V.19: the academy letterhead (an entitled academy's name, contrast-checked band
+   * colours and uploaded logo, from tenancy `brandingFor`); absent = the Academorix night band
+   * and volt rule.
    */
   academy?: {
     name: string;
     /** Null = the Academorix night band, chalk text and volt rule under the academy's name. */
     palette: { band: string; bandForeground: string; keyline: string } | null;
+    /** The uploaded logo's bytes (PNG / JPEG) and the background it was made for; null = name only. */
+    logo?: { data: Buffer; format: "png" | "jpg"; on: "light" | "dark" } | null;
   } | null;
+}
+
+/** The PDF image format of a logo's content type; null when the renderer can't draw it. */
+export function logoFormat(contentType: string | null): "png" | "jpg" | null {
+  const t = contentType?.split(";")[0]?.trim().toLowerCase();
+  return t === "image/png" ? "png" : t === "image/jpeg" || t === "image/jpg" ? "jpg" : null;
+}
+
+const LOGO_MAX_BYTES = 512 * 1024;
+
+/**
+ * The letterhead logo's bytes: only our own brand-assets copy of an uploaded logo (never an
+ * address the academy typed), PNG or JPEG, at most 512 KB, within 2 s. Anything else, or any
+ * failure, prints the name only — a logo never stops the invoice.
+ */
+export async function letterheadLogo(
+  b: { source: string; logoUrl: string | null; logoHosted?: boolean; logoOn: string } | null,
+  get: (url: string, init: { signal: AbortSignal }) => Promise<Response> = fetch,
+): Promise<NonNullable<NonNullable<InvoicePdfData["academy"]>["logo"]> | null> {
+  if (!b || b.source !== "academy" || !b.logoHosted || !b.logoUrl?.startsWith("https://"))
+    return null;
+  try {
+    const res = await get(b.logoUrl, { signal: AbortSignal.timeout(2_000) });
+    const format = logoFormat(res.headers.get("content-type"));
+    if (!res.ok || !format) return null;
+    const data = Buffer.from(await res.arrayBuffer());
+    if (!data.length || data.length > LOGO_MAX_BYTES) return null;
+    return { data, format, on: b.logoOn === "dark" ? "dark" : "light" };
+  } catch {
+    return null;
+  }
 }
 
 /** Pure: the academy letterhead from a brandingFor answer; only an entitled academy gets one. */
@@ -274,6 +307,23 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
           }}
         >
           <View style={{ flex: 1 }}>
+            {data.academy?.logo ? (
+              // On a tile of the background the logo was made for, whatever the band colour.
+              <View
+                style={{
+                  backgroundColor: data.academy.logo.on === "dark" ? C.night : C.paper,
+                  borderRadius: 4,
+                  padding: 4,
+                  marginBottom: 6,
+                  alignSelf: rtl ? "flex-end" : "flex-start",
+                }}
+              >
+                <Image
+                  src={{ data: data.academy.logo.data, format: data.academy.logo.format }}
+                  style={{ height: 28, maxWidth: 120, objectFit: "contain" }}
+                />
+              </View>
+            ) : null}
             {data.academy && data.academy.name !== issuer?.legalName ? (
               <Text
                 style={{

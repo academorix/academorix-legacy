@@ -8,6 +8,7 @@ import {
   type FormSubmitTarget,
 } from "@academorix/api";
 import {
+  useAssignForm,
   useDiscardFormDraft,
   useFormDraft,
   useForms,
@@ -81,6 +82,10 @@ type Translate = ReturnType<typeof useI18n>["t"];
 const targetOptions = (t: Translate) =>
   FORM_SUBMIT_TARGETS.map((id) => ({ id, label: t(`console.settings.forms.target.${id}`) }));
 
+/** Targets whose flow asks an assigned form today (the family's registration / enrolment request). */
+const ASSIGNABLE: readonly FormSubmitTarget[] = ["people.registration"];
+const NO_FORM = "__none";
+
 export function FormsSettingsPage() {
   const { t, locale, formatLocale } = useI18n();
   const forms = useForms();
@@ -136,6 +141,26 @@ export function FormsSettingsPage() {
           )}
         </SettingsCard>
       )}
+      {forms.data ? (
+        <SettingsCard
+          helper={t("console.settings.forms.useHelper")}
+          title={t("console.settings.forms.use")}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {ASSIGNABLE.map((target) => (
+              <AssignField
+                key={target}
+                assigned={forms.data.assignments.find((a) => a.target === target)?.formKey ?? null}
+                choices={forms.data.items
+                  .filter((f) => f.submitTarget === target && f.publishedVersion !== null)
+                  .map((f) => ({ id: f.key, label: localize(f.title, locales) ?? f.key }))}
+                t={t}
+                target={target}
+              />
+            ))}
+          </div>
+        </SettingsCard>
+      ) : null}
       <OverlaySheet
         ariaLabel={t("console.settings.forms.new")}
         isOpen={creating}
@@ -154,6 +179,44 @@ export function FormsSettingsPage() {
         ) : null}
       </OverlaySheet>
     </SettingsPage>
+  );
+}
+
+/** Which published form a flow asks; "Standard questions only" removes the assignment. */
+function AssignField({
+  target,
+  assigned,
+  choices,
+  t,
+}: {
+  target: FormSubmitTarget;
+  assigned: string | null;
+  choices: { id: string; label: string }[];
+  t: Translate;
+}) {
+  const assign = useAssignForm();
+  return (
+    <Bound
+      field={{
+        name: `use-${target}`,
+        label: t(`console.settings.forms.target.${target}`),
+        description: choices.length ? undefined : t("console.settings.forms.useNoneYet"),
+        kind: "select",
+        options: [{ id: NO_FORM, label: t("console.settings.forms.useStandard") }, ...choices],
+      }}
+      value={assigned ?? NO_FORM}
+      onChange={(v) => {
+        const formKey = !v || v === NO_FORM ? null : String(v);
+        if (formKey === assigned) return;
+        assign.mutate(
+          { target, formKey },
+          {
+            onSuccess: () => notify.success(t("console.settings.forms.useSaved")),
+            onError: (e) => notify.apiError(e),
+          },
+        );
+      }}
+    />
   );
 }
 

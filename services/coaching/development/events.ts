@@ -139,6 +139,25 @@ export const goalDueSoon = new Topic<GoalDueSoonV1>("goal-due-soon", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `development.goal-nudged` v1 — the daily job's positive nudge on an active goal (spec 057 V.44):
+ * `check_in` every 2 weeks without a check-in, `nearly_there` once at 80 %. No numbers travel.
+ */
+export interface GoalNudgedV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  title: string;
+  kind: "check_in" | "nearly_there";
+  occurredAt: string;
+}
+
+export const goalNudged = new Topic<GoalNudgedV1>("goal-nudged", {
+  deliveryGuarantee: "at-least-once",
+});
+
 /** `development.goal-cheered` v1 — a guardian cheered a goal; the athlete hears about it. */
 export interface GoalCheeredV1 extends GoalAudienceV1 {
   version: 1;

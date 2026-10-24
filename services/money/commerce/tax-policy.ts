@@ -34,6 +34,15 @@ async function atBranch<T>(
 export const salesPolicyAt = (actor: Actor, scopeId: string): Promise<SalesPolicy> =>
   atBranch(actor, scopeId, salesPolicyFrom);
 
+/** The academy-level policy (no branch): what the Member Config tells every client. */
+export async function salesPolicyAtTenant(actor: Actor): Promise<SalesPolicy> {
+  const authData =
+    actor.auth ?? authAs({ tenantID: actor.tenantID, name: actor.system ?? "System" });
+  return salesPolicyFrom(
+    (await settings.effectiveInternal({ scope: "tenant" }, { authData })).entries,
+  );
+}
+
 export const pdfTextAt = (actor: Actor, scopeId: string, lang: "en" | "ar"): Promise<PdfText> =>
   atBranch(actor, scopeId, (e) => pdfTextFrom(e, lang));
 

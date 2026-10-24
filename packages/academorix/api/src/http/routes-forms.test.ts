@@ -34,8 +34,9 @@ function ctx() {
     getDraft: vi.fn(async () => row),
     saveDraft: vi.fn(async () => row),
     publishForm: vi.fn(async () => ({ ...row, status: "published" })),
-    discardDraft: vi.fn(async () => ({ ok: true })),
     getPublishedForm: vi.fn(async () => ({ ...row, status: "published" })),
+    discardDraft: vi.fn(async () => ({ key: "registration", version: 2 })),
+    assignForm: vi.fn(async () => ({ target: "people.registration", formKey: null })),
   };
   const c = {
     enc: { forms },
@@ -69,16 +70,6 @@ describe("forms routes (row 12.37)", () => {
     expect(r.status).toBe("published");
   });
 
-  it("discardFormDraft: DELETE with the key in the path and the idempotency key", async () => {
-    const { c, forms } = ctx();
-    const r = await FORMS_ROUTES.discardFormDraft!.impl(c)({
-      key: "registration",
-      idempotencyKey: "k3",
-    });
-    expect(forms.discardDraft).toHaveBeenCalledWith("registration", { idempotencyKey: "k3" });
-    expect(r).toEqual({ ok: true });
-  });
-
   it("publishedForm: sends a version only when one is asked for", async () => {
     const { c, forms } = ctx();
     await FORMS_ROUTES.publishedForm!.impl(c)({ key: "registration" });
@@ -93,5 +84,20 @@ describe("forms routes (row 12.37)", () => {
     await FORMS_ROUTES.forms!.impl(c)();
     expect(forms.getDraft).toHaveBeenCalledWith("registration");
     expect(forms.listForms).toHaveBeenCalled();
+  });
+
+  it("discardFormDraft and assignForm: key / target in the path, the rest in header and body", async () => {
+    const { c, forms } = ctx();
+    await FORMS_ROUTES.discardFormDraft!.impl(c)({ key: "registration", idempotencyKey: "k2" });
+    expect(forms.discardDraft).toHaveBeenCalledWith("registration", { idempotencyKey: "k2" });
+    await FORMS_ROUTES.assignForm!.impl(c)({
+      target: "people.registration",
+      formKey: null,
+      idempotencyKey: "k3",
+    });
+    expect(forms.assignForm).toHaveBeenCalledWith("people.registration", {
+      idempotencyKey: "k3",
+      formKey: null,
+    });
   });
 });

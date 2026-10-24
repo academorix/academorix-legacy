@@ -119,6 +119,7 @@ export interface PaymentAnswer {
   connect: "none" | "pending" | "active" | "restricted";
   currencies: string[];
   methods: ("card" | "desk" | "wallet")[];
+  prices: MemberConfig["payments"]["prices"];
 }
 
 /** The owners a Member Config is composed from (bound to ~encore/clients in api.ts). */
@@ -190,7 +191,14 @@ export async function composeMember(
         modules: [],
         capabilities: [],
       },
-      payments: { ...none, publishableKey: null, connect: "none", currencies: [], methods: [] },
+      payments: {
+        ...none,
+        publishableKey: null,
+        connect: "none",
+        currencies: [],
+        methods: [],
+        prices: null,
+      },
       locale: localeOf(null, ok()),
       flags: { ...ok(), ...flags },
       onboarding,
@@ -276,6 +284,7 @@ export async function composeMember(
           connect: "none",
           currencies: [],
           methods: [],
+          prices: null,
         },
     locale: profile.ok
       ? localeOf(profile.value?.defaultLocale, ok())

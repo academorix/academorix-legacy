@@ -120,6 +120,27 @@ export default defineSettings("frontdesk", {
     ui: { min: 0, max: 10_000_000, unit: "setting.unit.minorUnits" },
     surfaces: ["console"],
   },
+  // Late-pickup alert (spec 057 V.45): minutes after a session ended before the coach and the
+  // pickup lead hear that children are still waiting (care/safety late-pickup.ts). 0 = off.
+  "frontDesk.pickup.lateAlertMinutes": {
+    type: "integer",
+    default: 15,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 120 ? null : "Choose 0 to 120",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.pickup.lateAlertMinutes",
+      description: "setting.frontDesk.pickup.lateAlertMinutes.description",
+    },
+    keywords: ["pickup", "late", "collection", "safeguarding", "waiting"],
+    page: "frontDesk",
+    group: "pickup",
+    order: 1,
+    ui: { min: 0, max: 120, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   "reception.checkin.requireCode": {
     type: "boolean",
     default: false,

@@ -1,6 +1,6 @@
-import type { VerificationCaseSummary, VerificationStatus } from "@academorix/api";
+import { isApiError, type VerificationCaseSummary, type VerificationStatus } from "@academorix/api";
 import {
-  useAppealVerificationCheck,
+  useAppealVerificationCase,
   useMyVerificationChecks,
   useStartVerificationCheck,
 } from "@academorix/api/react";
@@ -9,21 +9,23 @@ import { Button, ListGroup } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Pill, type Tone } from "@/components/ui/pill";
+import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Eyebrow } from "@/components/ui/typography";
+import { consoleUrl } from "@/lib/console-url";
+import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 /*
- * Settings → Identity checks (ACA-262, the person's side on mobile; console has /me/security):
- * the checks my academy asked of me. "Verify" records consent to the notice shown, then opens
- * the provider's hosted page in the in-app browser; closing it refetches. A rejected check offers
- * one appeal — the server enforces once + the window and answers why not otherwise.
+ * Settings → Identity checks (row 17.6): the checks the academy asked of me (staff onboarding,
+ * guardian step-up) and my part in its business check. "Verify my identity" records consent to
+ * the notice shown (its version goes with it) and opens the provider's hosted page; a rejected
+ * check can be sent back to a reviewer once. A verified result never grants a role.
  */
 
-/** Bump with the notice wording (en / ar / ru) — same notice as the console's person check. */
+/** Same notice as the console's person check (verification-checks.tsx); bump both together. */
 const NOTICE = "kyc-notice-2026-10";
 
 const STARTABLE: readonly VerificationStatus[] = [
@@ -32,107 +34,138 @@ const STARTABLE: readonly VerificationStatus[] = [
   "provider_error",
 ];
 
-const TONE: Partial<Record<VerificationStatus, Tone>> = {
-  verified: "success",
-  rejected: "danger",
-  expired: "danger",
-  cancelled: "danger",
-  provider_error: "danger",
-  not_started: "neutral",
-};
+type Tone = "success" | "danger" | "warning" | "info";
+const tone = (s: VerificationStatus): Tone =>
+  s === "verified"
+    ? "success"
+    : s === "rejected" || s === "expired" || s === "cancelled" || s === "provider_error"
+      ? "danger"
+      : s === "not_started"
+        ? "info"
+        : "warning";
 
 export default function IdentityChecksScreen() {
-  const { t, locale } = useI18n();
-  const { toast } = useToast();
-  const list = useMyVerificationChecks();
-  const start = useStartVerificationCheck();
-  const appeal = useAppealVerificationCheck();
-  const [busy, setBusy] = useState<string | null>(null);
-
-  async function verify(c: VerificationCaseSummary) {
-    setBusy(c.id);
-    try {
-      const r = await start.mutateAsync({ caseId: c.id, noticeVersion: NOTICE, locale });
-      await WebBrowser.openBrowserAsync(r.launchUrl);
-      await list.refetch();
-    } catch (e) {
-      toastFailure(toast, t("mobile.verification.startFailed"), e);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function askReview(c: VerificationCaseSummary) {
-    setBusy(c.id);
-    try {
-      await appeal.mutateAsync({ caseId: c.id });
-      toastSuccess(toast, t("console.verification.appealed"));
-    } catch (e) {
-      toastFailure(toast, t("mobile.verification.appealFailed"), e);
-    } finally {
-      setBusy(null);
-    }
-  }
+  const { t } = useI18n();
+  const q = useMyVerificationChecks();
 
   return (
-    <Screen contentClassName="gap-6" onRefresh={() => list.refetch()}>
+    <Screen contentClassName="gap-6" onRefresh={() => q.refetch()}>
       <Text className="px-1 font-body text-base leading-6 text-muted">
         {t("console.verification.mine.notice")}
       </Text>
-      <QueryState query={list}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("mobile.verification.none")}
-            </Text>
-          ) : (
-            <ListGroup className="rounded-md">
-              {items.map((c) => {
-                const purpose = t.dynamic(`console.verification.purpose.${c.purpose}`, c.purpose);
-                const canStart = STARTABLE.includes(c.status) && c.attemptsLeft > 0;
-                const action = canStart
-                  ? t(
-                      c.consented
-                        ? "console.verification.continue"
-                        : "console.verification.verifyMe",
-                    )
-                  : c.status === "rejected"
-                    ? t("console.verification.appeal")
-                    : null;
-                return (
-                  <ListGroup.Item key={c.id} accessible={false}>
-                    <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle className="font-body-semibold">
-                        {purpose}
-                      </ListGroup.ItemTitle>
-                      <View className="flex-row pt-1">
-                        <Pill
-                          label={t.dynamic(`console.verification.status.${c.status}`, c.status)}
-                          tone={TONE[c.status] ?? "warning"}
-                        />
-                      </View>
-                    </ListGroup.ItemContent>
-                    {action ? (
-                      <ListGroup.ItemSuffix>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          isDisabled={busy !== null}
-                          accessibilityLabel={`${purpose}: ${action}`}
-                          onPress={() => void (canStart ? verify(c) : askReview(c))}
-                        >
-                          {busy === c.id ? <ButtonSpinner /> : null}
-                          <Button.Label className="font-body-semibold">{action}</Button.Label>
-                        </Button>
-                      </ListGroup.ItemSuffix>
-                    ) : null}
-                  </ListGroup.Item>
-                );
-              })}
-            </ListGroup>
-          )
-        }
-      </QueryState>
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("console.verification.mine.title")}</Eyebrow>
+        <QueryState query={q}>
+          {(d) =>
+            d.items.length === 0 ? (
+              <Text className="px-1 font-body text-sm text-muted">
+                {t("mobile.verification.empty")}
+              </Text>
+            ) : (
+              <ListGroup className="rounded-md">
+                {d.items.map((c) => (
+                  <CheckRow key={c.id} c={c} onDone={() => void q.refetch()} />
+                ))}
+              </ListGroup>
+            )
+          }
+        </QueryState>
+      </View>
+      <Text className="px-1 font-body text-sm text-muted">
+        {t("console.verification.business.noRoleBody")}
+      </Text>
     </Screen>
+  );
+}
+
+function CheckRow({ c, onDone }: { c: VerificationCaseSummary; onDone: () => void }) {
+  const { t, locale } = useI18n();
+  const { toast } = useToast();
+  const start = useStartVerificationCheck();
+  const appeal = useAppealVerificationCase();
+  const [busy, setBusy] = useState(false);
+  const purpose = t.dynamic(`console.verification.purpose.${c.purpose}`, c.purpose);
+  const status = t.dynamic(`console.verification.status.${c.status}`, c.status);
+  const canStart = STARTABLE.includes(c.status) && c.attemptsLeft > 0;
+
+  const fail = (e: unknown) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    toast.show({
+      variant: "danger",
+      label: isApiError(e) ? e.message : t("mobile.auth.error.generic"),
+    });
+  };
+
+  const run = async () => {
+    setBusy(true);
+    try {
+      // The provider sends the browser back to the console's security page (https only).
+      const back = consoleUrl("/me/security");
+      const r = await start.mutateAsync({
+        caseId: c.id,
+        noticeVersion: NOTICE,
+        locale,
+        returnUrl: back?.startsWith("https://") ? back : undefined,
+      });
+      await WebBrowser.openBrowserAsync(r.launchUrl);
+      onDone();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ask = async () => {
+    try {
+      await appeal.mutateAsync({ caseId: c.id });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("console.verification.appealed") });
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const label =
+    c.reason && c.status === "not_started"
+      ? t("console.verification.tryAgain")
+      : c.consented
+        ? t("console.verification.continue")
+        : t("console.verification.verifyMe");
+
+  return (
+    <ListGroup.Item accessible={false}>
+      <ListGroup.ItemContent className="gap-2">
+        <ListGroup.ItemTitle className="font-body-semibold">{purpose}</ListGroup.ItemTitle>
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Pill label={status} tone={tone(c.status)} />
+          {canStart ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={busy}
+              accessibilityLabel={`${label}: ${purpose}`}
+              onPress={() => void run()}
+            >
+              {busy ? <ButtonSpinner /> : null}
+              <Button.Label className="font-body-semibold">{label}</Button.Label>
+            </Button>
+          ) : null}
+          {c.status === "rejected" ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              isDisabled={appeal.isPending}
+              accessibilityLabel={`${t("console.verification.appeal")}: ${purpose}`}
+              onPress={() => void ask()}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("console.verification.appeal")}
+              </Button.Label>
+            </Button>
+          ) : null}
+        </View>
+      </ListGroup.ItemContent>
+    </ListGroup.Item>
   );
 }

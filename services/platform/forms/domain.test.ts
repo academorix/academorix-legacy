@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fieldCount, nextVersion, prepareDocument } from "./domain";
+import { checkAnswers, fieldCount, nextVersion, prepareDocument } from "./domain";
 
 const doc = (target = "people.registration") => ({
   format: 1,
@@ -58,5 +58,20 @@ describe("forms domain", () => {
   it("counts fields across sections", () => {
     const r = prepareDocument(doc(), "registration", 1);
     expect(r.ok && fieldCount(r.document)).toBe(3);
+  });
+
+  it("checks answers with the renderer's rules and drops hidden fields", () => {
+    const r = prepareDocument(doc(), "registration", 1);
+    if (!r.ok) throw new Error("fixture");
+    expect(checkAnswers(r.document, { name: "", kit: false })).toMatchObject({
+      ok: false,
+      errors: [{ field: "name" }],
+    });
+    expect(checkAnswers(r.document, { name: "Sam", kit: false, size: "s" })).toEqual({
+      ok: true,
+      answers: { name: "Sam", kit: false },
+    });
+    expect(checkAnswers(r.document, { name: "Sam", kit: true, size: "xl" }).ok).toBe(false);
+    expect(checkAnswers(r.document, "nope").ok).toBe(false);
   });
 });

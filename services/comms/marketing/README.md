@@ -115,5 +115,5 @@ paid invoice (`invoice-changed` kind `paid`) or at once under `registration`, an
 ## Not in Phase 1
 
 WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), A/B tests, CSV
-import with double opt-in (6.8), open / click tracking (provider events not wired yet).
+and units per send), A/B tests (row 2.74), CSV
+import with double opt-in (row 2.75), open / click tracking (provider events not wired yet).

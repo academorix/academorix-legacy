@@ -19,6 +19,7 @@ import { useMemo } from "react";
 
 import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+import { usePriceText } from "@/lib/price";
 
 import type { FieldValue } from "../crud/types";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";
@@ -117,6 +118,7 @@ function LineEditor({
 }) {
   const t = useT();
   const L = useCommerceLabels();
+  const priceText = usePriceText();
   const product = data.products.find((p) => p.id === line.productId);
   const err = (f: string) => errors[`lines.${index}.${f}`];
   const str = (v: FieldValue) => (typeof v === "string" && v ? v : null);
@@ -138,7 +140,7 @@ function LineEditor({
                 .filter((p) => p.active)
                 .map((p) => ({
                   id: p.id,
-                  label: `${p.name} · ${L.orderKind(p.kind)} · ${formatMoney(p.price)}`,
+                  label: `${p.name} · ${L.orderKind(p.kind)} · ${priceText(p.price)}`,
                 })),
             }}
             value={line.productId}

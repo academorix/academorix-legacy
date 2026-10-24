@@ -265,9 +265,10 @@ console / mobile ── stream ──► ai.generate (auth: true)
   to one tenant and one coach. It builds context _as that coach_ (an internal endpoint that
   mints a scoped, audited `AuthData` for the approving coach). The draft is therefore limited to
   what the approver can see.
-- **Endpoints needed.** Most reads exist as fixture-backed contract methods, and many are not
-  yet mapped in `packages/academorix/api/src/http/routes.ts` (see `ANALYTICS.md`, "Phase 2 — endpoints
-  needed"). Each builder lists the endpoints it needs; §8.2 has the list.
+- **Endpoints needed.** The `AnalyticsApi` and attendance reads are mapped to
+  `services/insights/reports` (`packages/academorix/api/src/http/routes-engage.ts`; see
+  `ANALYTICS.md`, "Phase 2 — endpoints needed"). Each builder lists any other endpoint it needs;
+  §8.2 has the list.
 
 ### 2.3 Consent and privacy filter
 
@@ -888,15 +889,17 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 
 ### 8.2 Backend endpoints still on fixtures (blocking)
 
-- **Attendance, per team and athlete** (`attendanceAnalytics`, `athleteAttendance`): exist in
-  `services/insights/reports` but are **not mapped** in `packages/academorix/api/src/http/routes.ts`, and `reports`
-  is switched off.
+- **Attendance, per team and athlete** (`attendanceAnalytics`, `athleteAttendance`): done —
+  served by `services/insights/reports` and mapped in `routes-engage.ts` / `routes-care.ts`;
+  `reports` is on.
 - **Coach today / RSVPs** (`coachToday`), rosters, and sessions: confirm HTTP mapping.
 - **Development:** goals, test results, personal bests, and the card read.
   `/internal/reports/goals` is proposed in `ANALYTICS.md`.
 - **Competition:** results, form, and minutes.
 - **Wearables:** `teamLoad` / `eventLoad`, filtered by consent.
-- **`AnalyticsApi`:** all six methods, for M5.
+- **`AnalyticsApi`:** done — all methods mapped (`services/insights/reports/analytics.ts`,
+  `developmentStats` via development). Still open: the Phase-2 data they lack (payment attempts,
+  message read times, goal achieved dates).
 - **Consent read per athlete:** needs a new `ai_processing` consent type.
 - **A family-visible flag on coach notes:** needs a new field.
 

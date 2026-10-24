@@ -1,5 +1,5 @@
 import type { MedicalProfileView } from "@academorix/api";
-import { useMedicalProfile } from "@academorix/api/react";
+import { useFileDownloadUrl, useMedicalProfile } from "@academorix/api/react";
 import type {
   ClearanceKind,
   ClearanceOutcome,
@@ -10,7 +10,7 @@ import type {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { Icon } from "@/components/ui/icon";
@@ -220,17 +220,44 @@ function InjuryRow({
           className="ms-2 gap-1 border-s border-border ps-3"
         >
           {entries.map((e) => (
-            // shortcut: a scan / photo shows its label only; opening the file is console-only
-            // (medical staff), add a signed-URL viewer here if medical staff use the app.
-            <Text key={e.id} className="font-body text-sm text-foreground">
-              <Text className="text-muted">
-                {shortDate(e.enteredOn)} · {t(ENTRY_LABEL[e.kind])}
+            <View key={e.id} className="gap-1">
+              <Text className="font-body text-sm text-foreground">
+                <Text className="text-muted">
+                  {shortDate(e.enteredOn)} · {t(ENTRY_LABEL[e.kind])}
+                </Text>
+                {e.body ? ` — ${e.body}` : ""}
               </Text>
-              {e.body ? ` — ${e.body}` : ""}
-            </Text>
+              {e.fileId ? <InjuryMediaButton fileId={e.fileId} /> : null}
+            </View>
           ))}
         </View>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * Opens a scan / photo through a short-lived signed URL. Only medical staff ever receive media
+ * entries (server-filtered), and the URL is signed only for `medical.profile.read`.
+ */
+function InjuryMediaButton({
+  fileId,
+}: {
+  fileId: MedicalProfileView["injuryEntries"][number]["fileId"];
+}) {
+  const { t } = useI18n();
+  const u = useFileDownloadUrl(fileId);
+  if (!u.data) return null;
+  const url = u.data.url;
+  return (
+    <Button
+      accessibilityLabel={t("mobile.medical.viewMedia")}
+      className="self-start"
+      size="sm"
+      variant="ghost"
+      onPress={() => void Linking.openURL(url)}
+    >
+      <Button.Label>{t("mobile.medical.viewMedia")}</Button.Label>
+    </Button>
   );
 }

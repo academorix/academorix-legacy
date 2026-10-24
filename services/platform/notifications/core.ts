@@ -359,6 +359,33 @@ export interface EmailRecipient {
   email: string;
   name: string;
   locale: EmailLocale;
+  /** Spec 057 V.16: the recipient's `appearance.digits` — dates and amounts follow it. */
+  digits?: Digits;
+}
+
+export type Digits = "latn" | "arab";
+
+const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
+
+/** Pure: `text` with its digits in the recipient's system (Latin ↔ Arabic-Indic). */
+export function applyDigits(text: string, digits: Digits): string {
+  return digits === "arab"
+    ? text.replace(/[0-9]/g, (c) => ARABIC_INDIC[Number(c)]!)
+    : text.replace(/[٠-٩]/g, (c) => String(ARABIC_INDIC.indexOf(c)));
+}
+
+/** The recipient's effective `appearance.digits` (theirs, else the academy's); Latin when unreadable. */
+async function recipientDigits(tenantId: string, userId: string): Promise<Digits> {
+  try {
+    const set = await settings.effectiveInternal(
+      { scope: "user" },
+      { authData: authAs({ tenantID: tenantId, userID: userId, name: "Notifications" }) },
+    );
+    const v = set.entries.find((e) => e.key === "appearance.digits")?.value;
+    return v === "arab" ? "arab" : "latn";
+  } catch {
+    return "latn";
+  }
 }
 
 /**
@@ -383,6 +410,7 @@ export async function emailRecipient(
     email: c.email,
     name: c.name,
     locale: emailLocale(guardian ?? c.locale ?? academy.defaultLocale),
+    digits: await recipientDigits(tenantId, userId),
   };
 }
 
@@ -418,25 +446,28 @@ export function campaignBlocks(raw: unknown): EmailBlock[] | null {
   }
 }
 
-function money(data: Record<string, unknown>) {
+function money(data: Record<string, unknown>, digits: Digits = "latn") {
   const amount = Number(data.amountMinor ?? 0);
   const currency = String(data.currency ?? "AED");
-  return formatMoney({ amountMinor: amount, currency });
+  return applyDigits(formatMoney({ amountMinor: amount, currency }), digits);
 }
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
 /** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
-function day(v: unknown, locale: EmailLocale): string {
+function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   const s = str(v);
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return s ?? "";
   const d = new Date(`${s.slice(0, 10)}T12:00:00Z`);
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
+  return applyDigits(
+    new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(d),
+    digits,
+  );
 }
 
 const FAMILY = { en: "your family", ar: "عائلتك", ru: "ваша семья" } as const;
@@ -555,13 +586,14 @@ export async function emailFor(
     logoOn?: "light" | "dark";
     palette?: EmailPalette | null;
   },
-  recipient: { name: string; locale: EmailLocale },
+  recipient: { name: string; locale: EmailLocale; digits?: Digits },
   /** A reminder's hosted pay link (reminderPayLink); wins over the app's pay screen. */
   hostedPayUrl: string | null = null,
 ): Promise<RenderedEmail> {
   const url = notificationLink(n.deepLink?.mobile ?? "/notifications");
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
   const locale = recipient.locale;
+  const digits = recipient.digits ?? "latn";
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
   const frame = {
@@ -582,8 +614,8 @@ export async function emailFor(
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
         athleteName: str(d.athleteName) ?? FAMILY[locale],
-        amount: money(d),
-        dueOn: day(d.dueOn, locale),
+        amount: money(d, digits),
+        dueOn: day(d.dueOn, locale, digits),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
         payUrl:
           hostedPayUrl ??
@@ -598,7 +630,7 @@ export async function emailFor(
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
         athleteName: str(d.athleteName) ?? FAMILY[locale],
-        amount: money(d),
+        amount: money(d, digits),
         reason:
           str(d.reason) ??
           (locale === "ar"
@@ -615,7 +647,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         kind: "payment",
-        amount: money(d),
+        amount: money(d, digits),
         reference: str(d.number) ?? str(d.invoiceId),
         url,
         preferencesUrl,
@@ -625,7 +657,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         kind: d.approved === true ? "refund_approved" : "refund_declined",
-        amount: money(d),
+        amount: money(d, digits),
         reference: str(d.refundId),
         url,
         preferencesUrl,
@@ -635,9 +667,9 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         kind: "wallet_credit",
-        amount: money(d),
+        amount: money(d, digits),
         note: str(d.reason),
-        on: d.expiresOn ? day(d.expiresOn, locale) : null,
+        on: d.expiresOn ? day(d.expiresOn, locale, digits) : null,
         url,
         preferencesUrl,
       });
@@ -671,9 +703,9 @@ export async function emailFor(
         documentLabel: str(d.documentLabel) ?? n.title,
         dateLabel:
           n.kind === "document_expiring"
-            ? day(d.expiresOn, locale)
+            ? day(d.expiresOn, locale, digits)
             : d.dueOn
-              ? day(d.dueOn, locale)
+              ? day(d.dueOn, locale, digits)
               : null,
         reason: n.kind === "document_rejected" ? n.body : null,
         url,
@@ -724,7 +756,7 @@ export async function emailFor(
         academyName: academy.name,
         recipientFirstName: first,
         daysLeft: Number(d.daysLeft ?? 0),
-        endsOn: day(d.trialEndsAt, locale),
+        endsOn: day(d.trialEndsAt, locale, digits),
         trialDays: TRIAL_DAYS,
         choosePlanUrl: `${APP_URL}/settings/billing`,
       });
@@ -1311,7 +1343,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             academy: { name: academy.name, logoUrl: academy.logoUrl, logoOn: academy.logoOn },
             locale: c.locale,
             recipientFirstName: c.name.split(/\s+/)[0] ?? c.name,
-            dateLabel: day(now.toISOString().slice(0, 10), c.locale),
+            dateLabel: day(now.toISOString().slice(0, 10), c.locale, c.digits),
             sections: batch.sections.map((s) => ({
               label: s.label,
               items: s.items.map((i) => ({

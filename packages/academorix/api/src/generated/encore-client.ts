@@ -3875,6 +3875,12 @@ export namespace people {
         }
     }
 
+    export interface RegistrationAnswersWire {
+        key: string
+        version: number
+        answers: { [key: string]: any }
+    }
+
     export interface RegistrationDetailWire {
         registration: RegistrationViewWire
         placements: PlacementOptionWire[]
@@ -3887,6 +3893,15 @@ export namespace people {
             id: string
             name: string
         } | null
+    }
+
+    /**
+     * A published form version (services/platform/forms StoredForm document; typed by the client).
+     */
+    export interface RegistrationFormWire {
+        key: string
+        version: number
+        document: any
     }
 
     export interface RegistrationOptionsWire {
@@ -3907,6 +3922,10 @@ export namespace people {
                 full: boolean
             }[]
         }[]
+        /**
+         * The academy's own registration questions (row 12.37); null = none. Answer them as `form`.
+         */
+        form: RegistrationFormWire | null
     }
 
     export interface RegistrationViewWire {
@@ -3953,6 +3972,10 @@ export namespace people {
             review: boolean
             withdraw: boolean
         }
+        /**
+         * The academy's own questions (row 12.37): the form version answered and the answers.
+         */
+        form: RegistrationAnswersWire | null
     }
 
     export interface RejectDocumentRequest {
@@ -5893,6 +5916,15 @@ export namespace people {
      * Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error.
      */
     referralCode?: string | null
+
+    /**
+     * Row 12.37: answers to the academy's own questions (`form` in the options), when it has some.
+     */
+    form?: {
+        key: string
+        version: number
+        answers: { [key: string]: any }
+    } | null
 }): Promise<{
     id: string
 }> {
@@ -5906,6 +5938,7 @@ export namespace people {
                 acceptTerms:      params.acceptTerms,
                 athleteId:        params.athleteId,
                 child:            params.child,
+                form:             params.form,
                 guardian:         params.guardian,
                 marketingConsent: params.marketingConsent,
                 message:          params.message,
@@ -5936,6 +5969,7 @@ export namespace people {
                 acceptTerms:      params.acceptTerms,
                 athleteId:        params.athleteId,
                 child:            params.child,
+                form:             params.form,
                 guardian:         params.guardian,
                 marketingConsent: params.marketingConsent,
                 message:          params.message,
@@ -6912,6 +6946,25 @@ export namespace scheduling {
         notes?: string | null
     }
 
+    export interface SessionFillWire {
+        eventId: string
+        title: string
+        startsAt: string
+        capacity: number | null
+        /**
+         * Live bookings now.
+         */
+        booked: number
+
+        expectedBooked: number
+        fillPercent: number | null
+        likelyFull: boolean
+        /**
+         * Past occurrences the forecast stands on.
+         */
+        basedOn: number
+    }
+
     export interface SessionMovePreviewWire {
         eventId: string
         start: string
@@ -7017,6 +7070,7 @@ export namespace scheduling {
             this.scheduleCalendar = this.scheduleCalendar.bind(this)
             this.searchSessions = this.searchSessions.bind(this)
             this.sessionBookings = this.sessionBookings.bind(this)
+            this.sessionFillForecast = this.sessionFillForecast.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
         }
@@ -7631,6 +7685,23 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/events/${encodeURIComponent(id)}/bookings`)
             return await resp.json() as SessionBookingsWire
+        }
+
+        public async sessionFillForecast(params: {
+    days?: string
+}): Promise<{
+    sessions: SessionFillWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/scheduling/admin/fill-forecast`, undefined, {query})
+            return await resp.json() as {
+    sessions: SessionFillWire[]
+}
         }
 
         /**
@@ -23725,6 +23796,23 @@ export namespace files {
  * published version. Submissions are stored by the target's owner (people, enrolment), never here.
  */
 export namespace forms {
+    export interface AssignRequest {
+        idempotencyKey: string
+        /**
+         * A form with a published version whose submit target is `target`; null = no form.
+         */
+        formKey: string | null
+    }
+
+    export interface FormAssignmentWire {
+        /**
+         * people.registration | enrollment.application
+         */
+        target: string
+
+        formKey: string
+    }
+
     /**
      * The `@academorix/forms` StoredForm document on the wire.
      */
@@ -23839,6 +23927,7 @@ export namespace forms {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.assignForm = this.assignForm.bind(this)
             this.discardDraft = this.discardDraft.bind(this)
             this.getDraft = this.getDraft.bind(this)
             this.getPublishedForm = this.getPublishedForm.bind(this)
@@ -23848,10 +23937,36 @@ export namespace forms {
         }
 
         /**
-         * Drop the open draft. Published versions are never touched, so submissions stay readable.
+         * Choose which published form a target (registration, enrolment) asks, or none.
+         */
+        public async assignForm(target: string, params: AssignRequest): Promise<{
+    target: string
+    formKey: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                formKey: params.formKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/targets/${encodeURIComponent(target)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    target: string
+    formKey: string | null
+}
+        }
+
+        /**
+         * Throw the open draft away; the published versions (and their submissions) stay untouched.
          */
         public async discardDraft(key: string, params: PublishRequest): Promise<{
-    ok: true
+    key: string
+    version: number
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -23861,7 +23976,8 @@ export namespace forms {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
             return await resp.json() as {
-    ok: true
+    key: string
+    version: number
 }
         }
 
@@ -23887,11 +24003,13 @@ export namespace forms {
 
         public async listForms(): Promise<{
     items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/forms`)
             return await resp.json() as {
     items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
 }
         }
 
@@ -29444,6 +29562,11 @@ export namespace tenancy {
          */
         siteTarget: string
 
+        /**
+         * False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified".
+         */
+        certificatesConfigured: boolean
+
         canManage: boolean
     }
 
@@ -30398,6 +30521,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
@@ -31379,6 +31503,26 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
+         * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
+         * the account lists its documents, but platform/files keeps each file under the academy that
+         * uploaded it. Owners / admins (`settings.tenant.view`) of any academy of the account: the entity
+         * must be visible to the caller and list the file; files answers as the uploading academy,
+         * matched by owner (the entity) and purpose.
+         */
+        public async entityDocumentUrl(entityId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/account/entities/${encodeURIComponent(entityId)}/documents/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         /**
@@ -32682,6 +32826,24 @@ export namespace verification {
         launchUrl: string
     }
 
+    export interface UsageRow {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        provider: string
+        /**
+         * individual = KYC, organization = KYB.
+         */
+        kind: "individual" | "organization"
+
+        /**
+         * Provider sessions started (each one is a billable check on the provider's rate card).
+         */
+        sessions: number
+    }
+
     export interface VerificationBadgeWire {
         userId: string
         verified: boolean
@@ -32742,6 +32904,7 @@ export namespace verification {
             this.requestCheck = this.requestCheck.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
+            this.reviewUsage = this.reviewUsage.bind(this)
         }
 
         public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
@@ -32961,6 +33124,16 @@ export namespace verification {
             return await resp.json() as {
     items: ReviewQueueItem[]
     nextCursor: string | null
+}
+        }
+
+        public async reviewUsage(): Promise<{
+    items: UsageRow[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/usage`)
+            return await resp.json() as {
+    items: UsageRow[]
 }
         }
     }
@@ -33810,6 +33983,15 @@ export namespace crm {
          * Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error.
          */
         referralCode?: string | null
+
+        /**
+         * Row 12.37: answers to the academy's own questions (`form` in the options), when it has some.
+         */
+        form?: {
+            key: string
+            version: number
+            answers: { [key: string]: any }
+        } | null
     }
 
     export interface UpdateLeadRequest {

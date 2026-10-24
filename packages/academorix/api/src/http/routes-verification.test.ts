@@ -120,16 +120,16 @@ describe("business verification routes (row 17.6)", () => {
   });
 });
 
-describe("appeal route (ACA-261)", () => {
-  it("forwards the case and idempotency key, returns the contract summary only", async () => {
+describe("appeal route (row 17.5)", () => {
+  it("forwards the case id and idempotency key, returns the summary only", async () => {
     const { c, calls } = ctx();
-    const r = await VERIFICATION_ROUTES.appealVerificationCheck!.impl(c)({
+    const r = await VERIFICATION_ROUTES.appealVerificationCase!.impl(c)({
       idempotencyKey: "k9",
-      caseId: "vcs_9",
+      caseId: "vcs_rep",
     });
-    expect(calls).toEqual(["appeal:vcs_9:k9"]);
+    expect(calls).toEqual(["appeal:vcs_rep:k9"]);
     expect(r).toEqual({
-      id: "vcs_9",
+      id: "vcs_rep",
       purpose: "business_payouts",
       status: "needs_review",
       reason: "manual_review_required",

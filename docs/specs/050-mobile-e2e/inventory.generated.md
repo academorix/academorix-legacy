@@ -35,8 +35,8 @@
 | `/competition` | Competitions, Fixtures | competition | — |
 | `/consent` | — | — | — |
 | `/contact-preferences/[athleteId]` | Athlete | — | SetGuardianPreferences |
-| `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | — |
-| `/documents/new` | Athlete, AttachDocumentFile, FileUpload, ReplaceDocument | documents | AddDocument |
+| `/development/[athleteId]` | Athlete, AthleteEventMap, AthletePerformance, Awards | performance | CreateShareLink |
+| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileUpload, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |
@@ -70,7 +70,7 @@
 | `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
-| `/medical/[athleteId]` | MedicalProfile | medicalRecords | — |
+| `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |
 | `/messages/[id]` | HideMessage, MessageThread, MuteThread, ReplyPrivately, ThreadTyping | messages | ReportMessage, SendMessage |
 | `/messages/new` | MessageContacts, MessageInbox, ThreadPreview | messages | SendBroadcast, StartThread |
@@ -115,7 +115,7 @@
 | `/safety/verify/[eventId]` | SessionSafety | pickup | VerifyPickup |
 | `/safety` | FamilySafety | pickup | — |
 | `/security/add-passkey` | MySecurity | — | — |
-| `/security/identity-checks` | MyVerificationChecks | — | AppealVerificationCheck, StartVerificationCheck |
+| `/security/identity-checks` | MyVerificationChecks | — | AppealVerificationCase, StartVerificationCheck |
 | `/security/passkeys` | MySecurity | — | — |
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |

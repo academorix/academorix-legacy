@@ -12,8 +12,8 @@ import { useI18n } from "@/lib/i18n";
 import { shareLocale, shareMessage, type ShareGate } from "@/lib/share";
 
 export interface ShareRequest {
-  /** What the public link points at (the server builds the snapshot from the record). */
-  subject: ShareSubject;
+  /** What the public link points at (the server builds the snapshot from the record); none = no link. */
+  subject?: ShareSubject | undefined;
   gate: Extract<ShareGate, { kind: "allowed" }>;
   /** The caption when the link can't be made — already safe (public name, no place). */
   text: string;
@@ -48,7 +48,7 @@ export function useShareSheet() {
     setBusy(true);
     try {
       let link: { url: string; text: string } | null = null;
-      if (gate.link) {
+      if (gate.link && subject) {
         try {
           link = await create.mutateAsync({ ...subject, locale });
         } catch (e) {

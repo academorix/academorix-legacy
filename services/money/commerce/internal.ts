@@ -109,17 +109,29 @@ export const postLedger = api(
     }),
 );
 
-/** Internal: ledger transactions (with entries) in [from, to) — finance's P&L reads this. */
+/**
+ * Internal: ledger transactions (with entries) in [from, to) — finance's P&L reads this. The
+ * journal export pages through a long period with `limit` + the last row's `at` / `id`.
+ */
 export const ledgerTransactions = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/transactions" },
   async (req: {
     from?: string | null;
     to?: string | null;
+    limit?: number | null;
+    afterAt?: string | null;
+    /** The last row's public id (ltx_…) from the previous page. */
+    afterId?: string | null;
   }): Promise<{ transactions: LedgerTxnRow[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      const after =
+        req.afterAt && req.afterId
+          ? { at: req.afterAt, id: fromPublicId("ledgerTxn", req.afterId) }
+          : null;
+      const limit = req.limit ? Math.min(Math.max(1, Math.trunc(req.limit)), 10_000) : undefined;
       return withTenant(await getOrm(), a, async (em) => ({
-        transactions: await transactions(em, req),
+        transactions: await transactions(em, { from: req.from, to: req.to, limit, after }),
       }));
     }),
 );

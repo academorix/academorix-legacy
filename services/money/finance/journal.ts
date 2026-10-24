@@ -16,8 +16,10 @@ import type { PayrollExportFileWire } from "./wire";
  */
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** commerce's `transactions()` default page; a period this large is refused, not truncated. */
-const MAX_TXNS = 10_000;
+/** One internal read; the period is paged through in (at, id) order. */
+const PAGE = 2_000;
+/** A period this large is refused, never truncated. */
+const MAX_TXNS = 50_000;
 
 const nextDay = (d: string) =>
   new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -36,16 +38,28 @@ export const exportLedgerJournal = api(
       if ((req.format ?? "csv") !== "csv") throw APIError.invalidArgument("format is csv");
       if (!DAY.test(req.from) || !DAY.test(req.to) || req.from > req.to)
         throw APIError.invalidArgument("Pick a valid period");
-      const [ctx, ledger] = await Promise.all([
-        tenancy.context(),
-        commerce.ledgerTransactions({
-          from: `${req.from}T00:00:00Z`,
-          to: `${nextDay(req.to)}T00:00:00Z`,
-        }),
-      ]);
-      // shortcut: refuse instead of queueing; row 20.14's export queue takes over large periods.
-      if (ledger.transactions.length >= MAX_TXNS)
+      const ctx = await tenancy.context();
+      const range = { from: `${req.from}T00:00:00Z`, to: `${nextDay(req.to)}T00:00:00Z` };
+      let page = (await commerce.ledgerTransactions({ ...range, limit: PAGE })).transactions;
+      const txns = [...page];
+      while (page.length === PAGE) {
+        // shortcut: refuse past 50k transactions (built in memory); a queued export (row 20.14) would lift it.
+        if (txns.length > MAX_TXNS)
+          throw APIError.failedPrecondition("Too many transactions — pick a shorter period");
+        const last = page[page.length - 1]!;
+        page = (
+          await commerce.ledgerTransactions({
+            ...range,
+            limit: PAGE,
+            afterAt: last.at,
+            afterId: last.id,
+          })
+        ).transactions;
+        txns.push(...page);
+      }
+      if (txns.length > MAX_TXNS)
         throw APIError.failedPrecondition("Too many transactions — pick a shorter period");
+      const ledger = { transactions: txns };
       const branches = ctx.scopes
         .filter((s) => s.type === "branch")
         .sort((x, y) => y.path.length - x.path.length);

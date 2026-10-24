@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { people } from "~encore/clients";
+import { forms, people } from "~encore/clients";
 
 import { authAs, grant } from "../../lib/testing";
 import { applyTrialSession } from "./internal";
@@ -401,6 +401,69 @@ describe("registrations", () => {
       { authData: f.auth },
     );
     expect(w.status).toBe("withdrawn");
+  });
+
+  it("the academy's own questions: required once assigned, stored with their version", async () => {
+    await forms.saveDraft(
+      {
+        key: "joining",
+        idempotencyKey: idem(),
+        document: {
+          format: 1,
+          key: "joining",
+          version: 1,
+          title: { en: "Joining" },
+          sections: [
+            {
+              id: "kit",
+              title: { en: "Kit" },
+              fields: [{ key: "shirt", kind: "text", label: { en: "Shirt size" }, required: true }],
+            },
+          ],
+          submit: { target: "people.registration" },
+        },
+      },
+      { authData: W.owner },
+    );
+    await forms.publishForm({ key: "joining", idempotencyKey: idem() }, { authData: W.owner });
+    await forms.assignForm(
+      { target: "people.registration", formKey: "joining", idempotencyKey: idem() },
+      { authData: W.owner },
+    );
+    try {
+      const opts = await people.publicRegistrationOptions({ tenantId: W.tenantId });
+      expect(opts.form).toMatchObject({ key: "joining", version: 1 });
+      const base = { ...request({ acceptTerms: true }), tenantId: W.tenantId };
+      // No answers, or a blank required one: refused.
+      expect(await code(people.submitPublicRegistration(base as never))).toBe(
+        "failed_precondition",
+      );
+      expect(
+        await code(
+          people.submitPublicRegistration({
+            ...base,
+            idempotencyKey: idem(),
+            form: { key: "joining", version: 1, answers: { shirt: "" } },
+          } as never),
+        ),
+      ).toBe("invalid_argument");
+      const { id } = await people.submitPublicRegistration({
+        ...base,
+        idempotencyKey: idem(),
+        form: { key: "joining", version: 1, answers: { shirt: "M" } },
+      } as never);
+      const d = await people.getRegistration({ id }, { authData: W.owner });
+      expect(d.registration.form).toEqual({
+        key: "joining",
+        version: 1,
+        answers: { shirt: "M" },
+      });
+    } finally {
+      await forms.assignForm(
+        { target: "people.registration", formKey: null, idempotencyKey: idem() },
+        { authData: W.owner },
+      );
+    }
   });
 });
 

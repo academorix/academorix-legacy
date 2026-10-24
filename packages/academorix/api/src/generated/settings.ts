@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1mqo4hq";
+export const SETTINGS_REGISTRY_FINGERPRINT = "11k8k3j";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -51,6 +51,7 @@ export type SettingKey =
   | "facilities.publicBooking.enabled"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
+  | "frontDesk.pickup.lateAlertMinutes"
   | "frontDesk.scanner.feedback"
   | "frontDesk.sharedDesk.allowedActions"
   | "frontDesk.sharedDesk.devices"
@@ -170,6 +171,7 @@ export type SettingKey =
   | "retention.financial.years"
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
+  | "rsvp.smartReminder.hoursBefore"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -239,6 +241,7 @@ export interface SettingValues {
   "facilities.publicBooking.enabled": boolean;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
+  "frontDesk.pickup.lateAlertMinutes": number;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
   "frontDesk.sharedDesk.allowedActions": ("checkIn" | "pickupRelease" | "payments" | "visitors" | "incidents")[];
   "frontDesk.sharedDesk.devices": unknown;
@@ -358,6 +361,7 @@ export interface SettingValues {
   "retention.financial.years": number;
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
+  "rsvp.smartReminder.hoursBefore": number;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -2031,6 +2035,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.pickup.lateAlertMinutes": {
+    "key": "frontDesk.pickup.lateAlertMinutes",
+    "module": "frontdesk",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.pickup.lateAlertMinutes",
+    "description": "setting.frontDesk.pickup.lateAlertMinutes.description",
+    "keywords": [
+      "pickup",
+      "late",
+      "collection",
+      "safeguarding",
+      "waiting"
+    ],
+    "page": "frontDesk",
+    "group": "pickup",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 120,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -6587,6 +6627,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "rsvp.smartReminder.hoursBefore": {
+    "key": "rsvp.smartReminder.hoursBefore",
+    "module": "scheduling",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.rsvp.smartReminder.hoursBefore",
+    "description": "setting.rsvp.smartReminder.hoursBefore.description",
+    "keywords": [
+      "rsvp",
+      "reminder",
+      "attendance",
+      "families",
+      "no answer"
+    ],
+    "page": "general",
+    "group": "rsvp",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 48,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
     "module": "identity",
@@ -7708,6 +7784,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "pickup",
+        "keys": [
+          "frontDesk.pickup.lateAlertMinutes"
+        ]
+      },
+      {
         "id": "sharedDesk",
         "keys": [
           "frontDesk.sharedDesk.devices",
@@ -7752,6 +7834,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "messaging",
         "keys": [
           "messaging.editWindowMinutes"
+        ]
+      },
+      {
+        "id": "rsvp",
+        "keys": [
+          "rsvp.smartReminder.hoursBefore"
         ]
       },
       {
@@ -8245,6 +8333,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",
   "setting.frontDesk.kiosk.autoSignOutMinutes.description",
+  "setting.frontDesk.pickup.lateAlertMinutes",
+  "setting.frontDesk.pickup.lateAlertMinutes.description",
   "setting.frontDesk.scanner.feedback",
   "setting.frontDesk.scanner.feedback.description",
   "setting.frontDesk.sharedDesk.allowedActions",
@@ -8511,6 +8601,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
+  "setting.rsvp.smartReminder.hoursBefore",
+  "setting.rsvp.smartReminder.hoursBefore.description",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",

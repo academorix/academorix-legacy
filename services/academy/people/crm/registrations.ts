@@ -15,7 +15,7 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { identity, tenancy } from "~encore/clients";
+import { forms, identity, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { guard } from "../../../lib/errors";
@@ -48,7 +48,9 @@ import { registrationDecided, type RegistrationDecidedV1 } from "../events";
 import { getOrm } from "../orm";
 import { limitPublic } from "../rate-limit";
 import type {
+  RegistrationAnswersWire,
   RegistrationDetailWire,
+  RegistrationFormWire,
   RegistrationOptionsWire,
   RegistrationViewWire,
 } from "../wire";
@@ -84,7 +86,42 @@ async function registrationOr404(em: EntityManager, id: string) {
 
 // --- options ----------------------------------------------------------------------------------
 
-async function options(em: EntityManager, academyName: string): Promise<RegistrationOptionsWire> {
+/** The academy's own registration questions (services/platform/forms, row 12.37), or null. */
+async function registrationForm(tenantId: string): Promise<RegistrationFormWire | null> {
+  const { form } = await forms.formForTarget({ tenantId, target: REGISTRATION_TARGET });
+  return form ? { key: form.key, version: form.version, document: form.document } : null;
+}
+
+const REGISTRATION_TARGET = "people.registration";
+
+/**
+ * A family's answers to the academy's questions, checked by forms against the version they
+ * answered. No form assigned = nothing stored (answers sent anyway are dropped); a form assigned
+ * = answers are required.
+ */
+async function checkedAnswers(
+  tenantId: string,
+  form: SubmitRequest["form"],
+): Promise<RegistrationAnswersWire | null> {
+  const assigned = await registrationForm(tenantId);
+  if (!assigned) return null;
+  if (!form)
+    throw APIError.failedPrecondition("The academy added questions. Reload and try again.");
+  const { answers } = await forms.checkSubmission({
+    tenantId,
+    target: REGISTRATION_TARGET,
+    key: form.key,
+    version: form.version,
+    answers: form.answers,
+  });
+  return { key: form.key, version: form.version, answers };
+}
+
+async function options(
+  em: EntityManager,
+  academyName: string,
+  form: RegistrationFormWire | null,
+): Promise<RegistrationOptionsWire> {
   const teams = await em.find(
     TeamRefRow,
     { status: "active", seasonStatus: "active" },
@@ -111,7 +148,7 @@ async function options(em: EntityManager, academyName: string): Promise<Registra
       teams: rows,
     });
   }
-  return { academyName, programmes };
+  return { academyName, programmes, form };
 }
 
 async function academyName(tenantId: string): Promise<string> {
@@ -128,8 +165,9 @@ export const registrationOptions = api(
     guard(async () => {
       const a = tenantCaller();
       const name = await academyName(a.tenantID);
+      const form = await registrationForm(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => options(em, name));
+      return withTenant(orm, a, (em) => options(em, name, form));
     }),
 );
 
@@ -146,8 +184,9 @@ export const publicRegistrationOptions = api(
       fromPublicId("tenant", tenantId);
       await limitPublic(tenantId, "options");
       const name = await academyName(tenantId);
+      const form = await registrationForm(tenantId);
       const orm = await getOrm();
-      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name));
+      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name, form));
     }),
 );
 
@@ -172,6 +211,8 @@ export interface SubmitRequest {
   message?: string | null;
   /** Row 15.25: a referral code (`?ref=` on the join link). An unusable one is dropped, never an error. */
   referralCode?: string | null;
+  /** Row 12.37: answers to the academy's own questions (`form` in the options), when it has some. */
+  form?: { key: string; version: number; answers: Record<string, unknown> } | null;
 }
 
 export async function submit(
@@ -181,6 +222,8 @@ export async function submit(
   channel: RegistrationChannel,
   a: Caller | null,
   scope: ScopeRef,
+  /** Answers already checked by forms (`checkedAnswers`); null = none asked. */
+  answered: RegistrationAnswersWire | null = null,
 ): Promise<RegistrationEntity> {
   const errors = validateRegistrationRequest(
     req as unknown as RegistrationRequestDraft,
@@ -276,6 +319,9 @@ export async function submit(
     message: req.message?.trim() || null,
     // A family the academy already knows isn't a referral.
     referralCode: own ? null : normalizeReferralCode(req.referralCode),
+    formKey: answered?.key ?? null,
+    formVersion: answered?.version ?? null,
+    formAnswers: answered?.answers ?? null,
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,
@@ -336,6 +382,10 @@ export const submittedAudit = (r: RegistrationEntity) => ({
     { field: "channel", after: r.channel, class: "public" },
     { field: "sportKey", after: r.sportKey, class: "public" },
     { field: "child", after: r.child, class: "pii" },
+    // The form answered (key + version only, never an answer).
+    ...(r.formKey
+      ? [{ field: "form", after: `${r.formKey} v${r.formVersion}`, class: "public" }]
+      : []),
   ],
 });
 
@@ -351,9 +401,10 @@ export const submitRegistration = api(
         { tenant: a.tenantID, op: "submitRegistration", key: req.idempotencyKey },
         async () => {
           const scope = await scopeForRequest(a.tenantID, req.preferredTeamId, a);
+          const answered = await checkedAnswers(a.tenantID, req.form);
           const orm = await getOrm();
           const { r, view } = await withTenant(orm, a, async (em) => {
-            const r = await submit(em, a.tenantID, req, "family_app", a, scope);
+            const r = await submit(em, a.tenantID, req, "family_app", a, scope, answered);
             return { r, view: (await registrationViews(em, [r], a))[0]! };
           });
           await recordAudit(a, a.tenantID, {
@@ -382,9 +433,18 @@ export const submitPublicRegistration = api(
         { tenant: req.tenantId, op: "submitPublicRegistration", key: req.idempotencyKey },
         async () => {
           const scope = await scopeForRequest(req.tenantId, req.preferredTeamId, null);
+          const answered = await checkedAnswers(req.tenantId, req.form);
           const orm = await getOrm();
           const r = await withTenant(orm, { tenantID: req.tenantId }, (em) =>
-            submit(em, req.tenantId, { ...req, athleteId: null }, "public_link", null, scope),
+            submit(
+              em,
+              req.tenantId,
+              { ...req, athleteId: null },
+              "public_link",
+              null,
+              scope,
+              answered,
+            ),
           );
           await recordSystemAudit(req.tenantId, "Public registration link", {
             ...submittedAudit(r),

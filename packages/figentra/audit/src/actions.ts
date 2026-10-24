@@ -1352,6 +1352,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "form_definition",
     "delete",
   ),
+  "form_definition.assigned": a("Form use changed", "settings", "form_definition", "update"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

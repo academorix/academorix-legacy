@@ -43,13 +43,17 @@ export const useBusinessVerification = (enabled = true) =>
 export const useOpenBusinessVerification = () =>
   usePageWrite("openBusinessVerification", ["verification"]);
 
+/** Link a member to the open business check in a role (owner / admin; the server checks). */
+export const useAddBusinessVerificationParty = () =>
+  usePageWrite("addBusinessVerificationParty", ["verification"]);
+
 /** Consent to the notice shown, then get the provider's launch URL for a case the caller acts for. */
 export const useStartVerificationCheck = () =>
   usePageWrite("startVerificationCheck", ["verification"]);
 
-/** The person asks for a human review of their rejected check (once, inside the window). */
-export const useAppealVerificationCheck = () =>
-  usePageWrite("appealVerificationCheck", ["verification"]);
+/** Ask a reviewer to look again at my rejected check (17.5 appeal; the server decides). */
+export const useAppealVerificationCase = () =>
+  usePageWrite("appealVerificationCase", ["verification"]);
 
 // --- Manual review console (row 17.5): platform operators with `verification_review` + MFA ---
 
@@ -72,6 +76,12 @@ const REVIEW_CASE: EndpointSpec = {
 /** Cases awaiting review across academies, oldest first. `not_found` = not a reviewer. */
 export const useVerificationReviewQueue = (filter: ReviewQueueFilter) =>
   useEndpointQuery(REVIEW_QUEUE, filter, (api, p) => api.verificationReviewQueue(p));
+
+const USAGE: EndpointSpec = { resource: "verification", op: "list", method: "GET", params: [] };
+
+/** Provider sessions per month × provider × KYC / KYB (17.7 cost view). Reviewer only. */
+export const useVerificationUsage = () =>
+  useEndpointQuery(USAGE, { usage: true }, (api) => api.verificationUsage());
 
 /** One case with attempts and decision history; the server audits the read. */
 export const useVerificationReviewCase = (id: string | null) =>

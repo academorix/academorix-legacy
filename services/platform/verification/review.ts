@@ -36,6 +36,8 @@ import { publishChanges, reaggregateParents } from "./webhook";
  *   GET  /verification/review/cases/:id           case, attempts, decision history (the read is audited)
  *   POST /verification/review/cases/:id/decision  approve | reject | request_resubmission | escalate |
  *                                                 provider_issue, with a reason code (audited)
+ *   GET  /verification/review/usage               provider sessions per month × provider × KYC / KYB
+ *                                                 (17.7 cost view; counts only, no academy or person)
  *
  * Least privilege: the Operator Flag, a second factor on this sign-in (TOTP / backup code /
  * passkey) AND the roster capability `verification_review` — `support` does not imply it.
@@ -146,6 +148,49 @@ export const reviewQueue = api(
         return {
           items: page.map((c) => queueItem(c, count(c.id as string))),
           nextCursor: rows.length > limit ? (page[page.length - 1]!.id as string) : null,
+        };
+      });
+    }),
+);
+
+export interface UsageRow {
+  /** YYYY-MM (UTC). */
+  month: string;
+  provider: string;
+  /** individual = KYC, organization = KYB. */
+  kind: "individual" | "organization";
+  /** Provider sessions started (each one is a billable check on the provider's rate card). */
+  sessions: number;
+}
+
+/** The last USAGE_MONTHS calendar months including this one. */
+export const USAGE_MONTHS = 6;
+
+export const reviewUsage = api(
+  { expose: true, auth: true, method: "GET", path: "/verification/review/usage" },
+  async (): Promise<{ items: UsageRow[] }> =>
+    guard(async () => {
+      await reviewer();
+      return withPrivileged(async (em) => {
+        const rows = await em.execute<
+          { month: string; provider: string; kind: string; sessions: number }[]
+        >(
+          `SELECT to_char(date_trunc('month', a.created_at, 'UTC') AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
+                  a.provider, c.subject_kind AS kind, count(*)::int AS sessions
+             FROM verification_attempts a
+             JOIN verification_cases c ON c.id = a.case_id
+            WHERE a.created_at >= date_trunc('month', now(), 'UTC') - make_interval(months => ?)
+            GROUP BY 1, 2, 3
+            ORDER BY 1 DESC, 2, 3`,
+          [USAGE_MONTHS - 1],
+        );
+        return {
+          items: rows.map((r) => ({
+            month: r.month,
+            provider: r.provider,
+            kind: r.kind === "organization" ? "organization" : "individual",
+            sessions: Number(r.sessions),
+          })),
         };
       });
     }),

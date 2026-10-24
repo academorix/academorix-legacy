@@ -201,5 +201,5 @@ sanity.io/manage → API → Webhooks → Create:
   `@sanity/language-filter` 5.0 (its required peer; pnpm otherwise resolves a v4-only 4.1), and
   `next-sanity` 13.3 in the landing (peers `sanity ^5.29 || ^6`).
 - `sanity build` with auto-updates builds only our code (the Studio runtime is served from
-  Sanity's CDN). No `appId` is set yet, so a deployed Studio follows the `latest` channel;
-  add `deployment.appId` after the first `sanity deploy` for version pinning.
+  Sanity's CDN). The Studio is deployed (academorix.sanity.studio) and `deployment.appId` is set in
+  `sanity.cli.ts`, so `sanity deploy` updates that same app.

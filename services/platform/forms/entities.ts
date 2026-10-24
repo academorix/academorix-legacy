@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 import type { StoredForm } from "@academorix/forms/stored";
 
-/* forms' entity (row 12.37, ADR 0027). Tenant-owned: tenant filter + RLS ENABLE + FORCE. */
+/* forms' entities (row 12.37, ADR 0027). Tenant-owned: tenant filter + RLS ENABLE + FORCE. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -26,5 +26,20 @@ export const FormDefinitionRow = defineEntity({
   },
 });
 
-export const ENTITIES = [FormDefinitionRow];
+/** Which form a submission target uses (one row per target; none = no extra questions). */
+export const FormAssignmentRow = defineEntity({
+  name: "FormAssignmentRow",
+  tableName: "form_assignments",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    target: p.text().primary(),
+    formKey: p.text(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [FormDefinitionRow, FormAssignmentRow];
 export type FormDefinitionEntity = InferEntity<typeof FormDefinitionRow>;
+export type FormAssignmentEntity = InferEntity<typeof FormAssignmentRow>;

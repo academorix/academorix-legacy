@@ -85,6 +85,14 @@ export interface SettingsApi {
     idempotencyKey: string;
     id: BusinessEntityId;
   }): Promise<BusinessEntity>;
+  /**
+   * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL (5 min) for one of the
+   * entity's legal documents, from any academy of the account (owners / admins).
+   */
+  entityDocumentUrl(input: {
+    entityId: BusinessEntityId;
+    fileId: Id<"file">;
+  }): Promise<{ url: string; expiresAt: string }>;
   /** `GET /account/academies` */
   accountAcademies(): Promise<readonly AccountAcademy[]>;
   /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */

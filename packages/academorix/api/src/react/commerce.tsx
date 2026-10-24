@@ -55,6 +55,7 @@ export const commerceKeys = {
   settings: ["commerce", "admin", "settings"] as const,
   recommendation: (membershipId: string) => ["commerce", "recommendation", membershipId] as const,
   invoicing: ["commerce", "admin", "invoicing"] as const,
+  sessionFill: ["commerce", "admin", "session-fill"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
 };
@@ -336,6 +337,11 @@ export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive"
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
+/** Spec 058 E.43 — upcoming sessions likely to fill (events.manage). */
+export const useSessionFillForecast = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.sessionFill, queryFn: () => api.sessionFillForecast() });
+};
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
 export const useSetFxRate = () => useCommerceWrite("setFxRate");
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */

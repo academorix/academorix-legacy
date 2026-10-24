@@ -65,6 +65,15 @@ const EXACT: Readonly<Record<string, AcademorixMessageKey>> = {
   "Confirm you've read the form and agree": "mobile.validation.sigAgree",
   "Type your full name": "mobile.validation.sigTyped",
   "Draw your signature in the box": "mobile.validation.sigDraw",
+  // An academy's own form (`formFromStored`, row 12.37).
+  "This field is required.": "mobile.validation.formRequired",
+  "This must be accepted.": "mobile.validation.formAccept",
+  "Too long.": "mobile.validation.formTooLong",
+  "Enter a valid email.": "mobile.validation.formEmail",
+  "Enter a valid phone number.": "mobile.validation.validPhone",
+  "Enter a number.": "mobile.validation.formNumber",
+  "Enter a date.": "mobile.validation.formDate",
+  "Choose an option.": "mobile.validation.formOption",
 };
 
 /** The special-card prompts double as the "title is required" message. */
@@ -121,6 +130,12 @@ const PATTERNS: readonly Pattern[] = [
     (t, m) => t("mobile.validation.medContactPhone", { name: m[1]! }),
   ],
   [/^Say what to do for (.*)$/, (t, m) => t("mobile.validation.medAllergyAction", { name: m[1]! })],
+  [
+    /^Enter at least (\d+) characters\.$/,
+    (t, m) => t("mobile.validation.formMinLength", { min: Number(m[1]) }),
+  ],
+  [/^Enter (-?[\d.]+) or more\.$/, (t, m) => t("mobile.validation.formMin", { min: m[1]! })],
+  [/^Enter (-?[\d.]+) or less\.$/, (t, m) => t("mobile.validation.formMax", { max: m[1]! })],
   [
     /^Type your name as it is on your account \((.*)\)$/,
     (t, m) => t("mobile.validation.sigName", { name: m[1]! }),

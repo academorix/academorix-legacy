@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_PREFS,
+  logoIsUpload,
   logoSlotOf,
   prefsFrom,
   resolveBranding,
@@ -26,6 +27,18 @@ describe("logoSlotOf (#16)", () => {
     expect(logoSlotOf(null)).toBe("light");
     expect(logoSlotOf({ logo: { light: "fil_a", dark: "fil_b" } })).toBe("light");
     expect(logoSlotOf({ logo: { light: null, dark: "fil_b" } })).toBe("dark");
+  });
+});
+
+describe("logoHosted (V.19)", () => {
+  it("is set only for an uploaded logo of an entitled academy", () => {
+    expect(logoIsUpload({ logo: { light: "fil_a", dark: null } })).toBe(true);
+    expect(logoIsUpload({ logo: { light: null, dark: "fil_b" } })).toBe(true);
+    expect(logoIsUpload({ logo: { light: "https://x.example/l.png", dark: null } })).toBe(false);
+    expect(logoIsUpload(null)).toBe(false);
+    // A typed https address (theme null here) is never fetched by a server.
+    expect(resolveBranding(row, true).logoHosted).toBe(false);
+    expect(resolveBranding(row, false).logoHosted).toBe(false);
   });
 });
 

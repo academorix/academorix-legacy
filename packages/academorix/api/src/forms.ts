@@ -78,17 +78,27 @@ export interface FormSummary {
   draftUpdatedAt: string | null;
 }
 
+/** Which form a submission target asks (Settings → Forms); a target with no row asks none. */
+export interface FormAssignment {
+  target: FormSubmitTarget;
+  formKey: string;
+}
+
 export interface FormsApi {
   /** `GET /forms` — every form key with its latest published version and open draft. */
-  forms(): Promise<{ items: FormSummary[] }>;
+  forms(): Promise<{ items: FormSummary[]; assignments: FormAssignment[] }>;
   /** `GET /forms/:key/draft` — the open draft; `not_found` when there is none. */
   formDraft(key: string): Promise<FormVersion>;
   /** `PUT /forms/:key/draft` — the whole document; the server sets `key` and `version`. */
   saveFormDraft(input: Idempotent & { key: string; document: FormDocument }): Promise<FormVersion>;
   /** `PUT /forms/:key/publish` — the open draft becomes the published version. */
   publishForm(input: Idempotent & { key: string }): Promise<FormVersion>;
-  /** `DELETE /forms/:key/draft` — drop the open draft; published versions stay. */
-  discardFormDraft(input: Idempotent & { key: string }): Promise<{ ok: true }>;
+  /** `DELETE /forms/:key/draft` — throw the open draft away; published versions stay. */
+  discardFormDraft(input: Idempotent & { key: string }): Promise<{ key: string; version: number }>;
+  /** `PUT /forms/targets/:target` — use a published form for a target, or none (`null`). */
+  assignForm(
+    input: Idempotent & { target: FormSubmitTarget; formKey: string | null },
+  ): Promise<{ target: FormSubmitTarget; formKey: string | null }>;
   /** `GET /forms/:key` — a published version for a renderer (latest when `version` is omitted). */
   publishedForm(query: { key: string; version?: number }): Promise<FormVersion>;
 }

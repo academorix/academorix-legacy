@@ -1,5 +1,6 @@
+import { shownPrice, type Money } from "@academorix/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
 
 import {
   CONFIG_RETRY_MS,
@@ -87,6 +88,17 @@ export function useLoadedMemberConfig(): MemberConfig | undefined {
     queryFn: () => api.myConfig(),
     enabled: false,
   }).data;
+}
+
+/**
+ * A catalogue price as the academy shows it to families (settings `tax.display.prices` and
+ * `tax.priceEntry`, decided by the server in `payments.prices`): `vat` marks an amount that
+ * includes (`incl`) or excludes (`excl`) VAT; null = no VAT applies, shown as stored.
+ */
+export function usePriceDisplay(): (price: Money) => ReturnType<typeof shownPrice> {
+  const prices = useLoadedMemberConfig()?.payments?.prices;
+  // Stable while the policy is unchanged (React Query keeps equal data by reference).
+  return useCallback((price: Money) => shownPrice(price, prices), [prices]);
 }
 
 /** One effective flag: the Member Config's value, else the catalogue default for the app's env. */

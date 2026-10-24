@@ -95,6 +95,12 @@ export const OPS2_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  sessionFillForecast: {
+    service: "scheduling",
+    endpoint: "GET /scheduling/admin/fill-forecast",
+    impl: (c) => (days) =>
+      wire(c.enc.scheduling.sessionFillForecast(days ? { days: String(days) } : {})),
+  },
   invoicingSettings: {
     service: "commerce",
     endpoint: "GET /commerce/admin/invoicing",

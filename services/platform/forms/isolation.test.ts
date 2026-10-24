@@ -168,6 +168,84 @@ describe("forms isolation", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
+  it("discarding a draft leaves the published versions", async () => {
+    await forms.saveDraft(
+      { key: "registration", idempotencyKey: idem(), document: document("Name v3") },
+      { authData: A },
+    );
+    await expect(
+      forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: B }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      forms.discardDraft({ key: "registration", idempotencyKey: idem() }, { authData: A }),
+    ).resolves.toEqual({ key: "registration", version: 3 });
+    await expect(forms.getDraft({ key: "registration" }, { authData: A })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const latest = await forms.getPublishedForm({ key: "registration" }, { authData: A });
+    expect(latest.version).toBe(2);
+  });
+
+  it("a target uses the assigned form; submissions are checked against their version", async () => {
+    const target = "people.registration";
+    expect((await forms.formForTarget({ tenantId: A.tenantID!, target })).form).toBeNull();
+    await expect(
+      forms.assignForm(
+        { target, formKey: "registration", idempotencyKey: idem() },
+        { authData: B },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      forms.assignForm(
+        { target: "enrollment.application", formKey: "registration", idempotencyKey: idem() },
+        { authData: A },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await forms.assignForm(
+      { target, formKey: "registration", idempotencyKey: idem() },
+      { authData: A },
+    );
+    expect((await forms.listForms({ authData: A })).assignments).toEqual([
+      { target, formKey: "registration" },
+    ]);
+    expect((await forms.listForms({ authData: B })).assignments).toEqual([]);
+    const { form } = await forms.formForTarget({ tenantId: A.tenantID!, target });
+    expect(form?.version).toBe(2);
+    expect((await forms.formForTarget({ tenantId: B.tenantID!, target })).form).toBeNull();
+
+    // v1 is still accepted (opened before v2 went out); a blank required answer is not.
+    await expect(
+      forms.checkSubmission({
+        tenantId: A.tenantID!,
+        target,
+        key: "registration",
+        version: 1,
+        answers: { name: "Sam", extra: "dropped" },
+      }),
+    ).resolves.toEqual({ answers: { name: "Sam" } });
+    await expect(
+      forms.checkSubmission({
+        tenantId: A.tenantID!,
+        target,
+        key: "registration",
+        version: 2,
+        answers: { name: "" },
+      }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      forms.checkSubmission({
+        tenantId: B.tenantID!,
+        target,
+        key: "registration",
+        version: 2,
+        answers: { name: "Sam" },
+      }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+
+    await forms.assignForm({ target, formKey: null, idempotencyKey: idem() }, { authData: A });
+    expect((await forms.formForTarget({ tenantId: A.tenantID!, target })).form).toBeNull();
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const n = await withGlobal(await getOrm(), (em) =>
       em.execute<{ n: string }[]>(`SELECT COUNT(*) AS n FROM form_definitions`),

@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
+import { academyLd, ldJson } from "@/lib/ld";
 import { currentSite, requestHost, type PublicSite } from "@/lib/site";
 import { httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
 
@@ -83,6 +84,16 @@ export default async function SitePageRoute({ params }: Props) {
   const languages = pageLocales(page, fallback);
   const first = page.sections[0];
   const firstHeading = !!first && "title" in first && !!siteText(first.title, locale, fallback);
+  const host = page.path === "/" ? await requestHost() : null;
+  const ld = host
+    ? academyLd({
+        name: found.academy.name,
+        logo,
+        url: `https://${host}${localizeHref("/", locale, fallback)}`,
+        site: found.site,
+        locale,
+      })
+    : null;
 
   return (
     <>
@@ -108,6 +119,8 @@ export default async function SitePageRoute({ params }: Props) {
       </header>
 
       <main className="frame" id="content">
+        {/* A string child: React writes it verbatim (only `</script` is neutralised), no HTML. */}
+        {ld ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
         {/* A page whose first section has no heading still gets an h1, for screen readers. */}
         {firstHeading ? null : (
           <h1 className="visually-hidden">{siteText(page.title, locale, fallback)}</h1>

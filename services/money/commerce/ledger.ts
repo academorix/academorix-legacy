@@ -269,7 +269,13 @@ export interface LedgerTxnRow {
 /** Transactions (with entries) in a time window — for P&L, exports and invariant checks. */
 export async function transactions(
   em: EntityManager,
-  opts: { from?: string | null; to?: string | null; limit?: number } = {},
+  opts: {
+    from?: string | null;
+    to?: string | null;
+    limit?: number;
+    /** Keyset page: rows strictly after this (at, raw uuid id); `at` is compared at ms precision, as returned. */
+    after?: { at: string; id: string } | null;
+  } = {},
 ): Promise<LedgerTxnRow[]> {
   const txns = await em.execute<
     {
@@ -296,8 +302,19 @@ export async function transactions(
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND (?::timestamptz IS NULL OR at >= ?::timestamptz)
         AND (?::timestamptz IS NULL OR at < ?::timestamptz)
-      ORDER BY at, id LIMIT ?`,
-    [opts.from ?? null, opts.from ?? null, opts.to ?? null, opts.to ?? null, opts.limit ?? 10_000],
+        AND (?::timestamptz IS NULL
+             OR (date_trunc('milliseconds', at), id) > (?::timestamptz, ?::uuid))
+      ORDER BY date_trunc('milliseconds', at), id LIMIT ?`,
+    [
+      opts.from ?? null,
+      opts.from ?? null,
+      opts.to ?? null,
+      opts.to ?? null,
+      opts.after?.at ?? null,
+      opts.after?.at ?? null,
+      opts.after?.id ?? null,
+      opts.limit ?? 10_000,
+    ],
   );
   if (txns.length === 0) return [];
   const ids = txns.map((t) => t.id);

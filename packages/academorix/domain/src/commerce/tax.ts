@@ -164,6 +164,36 @@ export function displayPriceMinor(
   return display === "inclusive" ? priceMinor + vatOnNet(priceMinor, rateBps) : priceMinor;
 }
 
+/** The Member Config's price display (`payments.prices`): settings plus the academy's VAT rate. */
+export interface PriceDisplayPolicy {
+  display: "inclusive" | "exclusive";
+  entry: TaxPolicy["entry"];
+  rateBps: number;
+}
+
+/**
+ * A catalogue price as a family is shown it, and whether that amount includes VAT (`null`: no
+ * VAT applies or the policy is unknown, so the stored price is shown unchanged).
+ */
+export function shownPrice(
+  price: Money,
+  policy: PriceDisplayPolicy | null | undefined,
+): { price: Money; vat: "incl" | "excl" | null } {
+  if (!policy || policy.rateBps <= 0) return { price, vat: null };
+  return {
+    price: {
+      amountMinor: displayPriceMinor(
+        price.amountMinor,
+        policy.rateBps,
+        policy.entry,
+        policy.display,
+      ),
+      currency: price.currency,
+    },
+    vat: policy.display === "inclusive" ? "incl" : "excl",
+  };
+}
+
 /**
  * Cash at the desk is settled in multiples of `stepMinor` (0 / 1 = exact, 25 = AED 0.25), half-up.
  * `adjustmentMinor` is what the drawer takes beyond (positive) or short of (negative) the amount due.

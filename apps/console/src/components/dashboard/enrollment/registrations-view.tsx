@@ -4,6 +4,7 @@ import {
   useAdminRegistration,
   useAdminRegistrations,
   useDecideRegistration,
+  usePublishedForm,
 } from "@academorix/api/react";
 import {
   formatMoney,
@@ -13,6 +14,7 @@ import {
   type RegistrationId,
   type RegistrationStatus,
 } from "@academorix/domain";
+import { describeSubmission, localize, type StoredForm } from "@academorix/forms/stored";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Checkbox,
@@ -355,6 +357,50 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
   );
 }
 
+/**
+ * The academy's own questions (row 12.37), read with the labels of the version the family
+ * answered — a newer published version never relabels an older request.
+ */
+function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["form"]> }) {
+  const { t, locale } = useI18n();
+  const version = usePublishedForm(form.key, form.version);
+  const locales = [locale, "en"];
+  // The service validated it with `storedFormSchema` on save and publish.
+  const doc = version.data?.document as unknown as StoredForm | undefined;
+  const show = (v: unknown): string =>
+    v === null || v === undefined || v === ""
+      ? "—"
+      : typeof v === "boolean"
+        ? v
+          ? t("console.enrollment.registrations.answerYes")
+          : t("console.enrollment.registrations.answerNo")
+        : Array.isArray(v)
+          ? v.map(show).join(", ")
+          : String(v);
+  return (
+    <DrawerSection
+      title={t("console.enrollment.registrations.answers", {
+        form: (doc && localize(doc.title, locales)) ?? form.key,
+        version: form.version,
+      })}
+    >
+      {version.isError ? (
+        <ErrorNote error={version.error} onRetry={() => void version.refetch()} />
+      ) : !doc ? (
+        <RowsSkeleton rows={2} />
+      ) : (
+        <DrawerFacts
+          items={describeSubmission(doc, form.answers, { locales }).map((a) => ({
+            label: a.label,
+            value: show(a.value),
+            wide: true,
+          }))}
+        />
+      )}
+    </DrawerSection>
+  );
+}
+
 function RegistrationReview({ id }: { id: RegistrationId }) {
   const { t } = useI18n();
   const labels = useEnrollmentLabels();
@@ -562,6 +608,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
             ]}
           />
         </DrawerSection>
+        {r.form ? <RegistrationAnswers form={r.form} /> : null}
         {r.status === "declined" && r.declineReason ? (
           <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
             <p className="text-sm">{r.declineReason}</p>

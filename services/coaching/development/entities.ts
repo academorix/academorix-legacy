@@ -443,6 +443,10 @@ export const GoalRow = defineEntity({
     reason: p.text().nullable(),
     milestoneDone: p.boolean(),
     dueSoonSent: p.boolean(),
+    /** Spec 057 V.44: the last fortnightly check-in prompt (YYYY-MM-DD); null = none yet. */
+    checkInPromptedOn: p.text().nullable(),
+    /** Spec 057 V.44: the one "nearly there" nudge went out. */
+    nearlySent: p.boolean().default(false),
     timeline: p.json<GoalTimelineRec[]>(),
     updatedAt: ts(),
   },

@@ -17,6 +17,7 @@ import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/regi
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
 import { useT } from "@/lib/i18n";
+import { usePriceText } from "@/lib/price";
 
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):
@@ -41,7 +42,8 @@ export function RegisterAthleteRoute() {
     sig: "",
     errors: [],
   });
-  const flow = useMemo(() => buildRegisterFlow(serverErrors, t), [t]);
+  const priceText = usePriceText();
+  const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
   const data = teams.data && plans.data ? { teams: teams.data, plans: plans.data } : undefined;
 
   return (

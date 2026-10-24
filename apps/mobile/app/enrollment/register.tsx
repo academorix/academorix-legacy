@@ -12,12 +12,13 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
+import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
@@ -52,6 +53,8 @@ export default function RequestPlace() {
   const submit = useSubmitRegistration();
   const { toast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  // Row 12.37: the academy's own questions, when it assigned a form to registration.
+  const questions = useRef<StoredFormHandle>(null);
   // Row 15.25: a friend's code kept from their join link rides on the first request.
   const [referralCode, setReferralCode] = useState<string | null>(null);
   useEffect(() => {
@@ -89,10 +92,20 @@ export default function RequestPlace() {
   if (options.isPending || family.isPending)
     return <QueryPending query={[options, family]} rows={4} />;
 
+  const academyForm = options.data?.form ?? null;
   const send = form.handleSubmit(async (draft) => {
     setServerError(null);
+    const answers = academyForm ? await questions.current?.answers() : null;
+    if (academyForm && !answers) return;
     try {
-      const r = await submit.mutateAsync({ ...draft, referralCode });
+      const r = await submit.mutateAsync({
+        ...draft,
+        referralCode,
+        form:
+          academyForm && answers
+            ? { key: academyForm.key, version: academyForm.version, answers }
+            : null,
+      });
       if (referralCode) void clearPendingReferral();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
@@ -109,7 +122,11 @@ export default function RequestPlace() {
       if (isApiError(e, "invalid_argument") && e.details.length) {
         for (const [path, message] of Object.entries(serverErrorToFieldErrors(e)))
           if (SERVER_PATHS[path]) form.setError(SERVER_PATHS[path], { message });
-      } else setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
+      } else {
+        // The academy changed its questions while this was open: load the current ones.
+        if (isApiError(e, "failed_precondition")) void options.refetch();
+        setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
+      }
     }
   });
 
@@ -140,6 +157,14 @@ export default function RequestPlace() {
             />
           ),
         )}
+        {academyForm ? (
+          <StoredFormFields
+            key={`${academyForm.key}:${academyForm.version}`}
+            ref={questions}
+            document={academyForm.document}
+            slots={SLOTS}
+          />
+        ) : null}
         {referralCode ? (
           <Text className="font-body text-sm text-muted">
             {t("mobile.enrollment.register.referral", { code: referralCode })}

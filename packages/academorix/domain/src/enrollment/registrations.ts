@@ -137,6 +137,18 @@ export interface RegistrationRequestDraft {
   message?: string | null;
   /** Row 15.25: a friend's referral code from the join link (`?ref=`); the server drops an unusable one. */
   referralCode?: string | null;
+  /**
+   * Row 12.37: answers to the academy's own questions — the form key + version the options
+   * offered. Required by the server when the academy assigned a form; dropped when it hasn't.
+   */
+  form?: RegistrationFormAnswers | null;
+}
+
+/** Answers to an academy-authored form (services/platform/forms), with the version answered. */
+export interface RegistrationFormAnswers {
+  key: string;
+  version: number;
+  answers: Record<string, unknown>;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

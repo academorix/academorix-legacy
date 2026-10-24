@@ -3,6 +3,7 @@ import { ACADEMORIX_ROLES } from "@academorix/iam";
 import type { AuthData } from "../../lib/auth-data";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { buildDemoWorld } from "../../lib/seed/demo-world";
+import { REVIEW_ACCOUNTS, REVIEW_MAIL_DOMAIN } from "../../lib/seed/review-world";
 import { authAs, grant } from "../../lib/synthetic-auth";
 
 /*
@@ -46,11 +47,14 @@ export function demoSeedContext(opts: {
   // Display names as the people are called in the demo world ("Sara Al Mansoori"), so what a
   // demo person writes is signed with their name (services remember the caller's name).
   const names = new Map<string, string>(
-    DEMO_ACCOUNTS.map((d) => [d.email.toLowerCase(), d.name] as const),
+    [...DEMO_ACCOUNTS, ...REVIEW_ACCOUNTS].map((d) => [d.email.toLowerCase(), d.name] as const),
   );
-  for (const u of buildDemoWorld(opts.now).users)
-    if (!names.has(u.email.toLowerCase()))
-      names.set(u.email.toLowerCase(), `${u.firstName} ${u.lastName}`);
+  for (const u of buildDemoWorld(opts.now).users) {
+    const name = `${u.firstName} ${u.lastName}`;
+    // The review academy (lib/seed/review-world.ts) keeps the local part under its own domain.
+    for (const email of [u.email, `${u.email.split("@")[0]}@${REVIEW_MAIL_DOMAIN}`])
+      if (!names.has(email.toLowerCase())) names.set(email.toLowerCase(), name);
+  }
   return {
     tenantId: opts.tenantId,
     slug: opts.slug,

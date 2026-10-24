@@ -341,6 +341,7 @@ function RootStack() {
             name="enrollment/index"
             options={{ title: t("mobile.header.enrollment") }}
           />
+          <Stack.Screen name="forms/[key]" options={{ title: t("mobile.header.form") }} />
           <Stack.Screen
             name="enrollment/register"
             options={{

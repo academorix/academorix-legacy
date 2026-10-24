@@ -1,0 +1,59 @@
+// The console's share of the shared i18n catalogues (row 12.35 / bundle budget, row 3.8).
+//
+// en / ar / ru hold every app's strings. The mobile app's (`mobile.*`) and the operator app's
+// (`ops.*`) are ~20% of each file and the console reads only a few of them, so the build keeps a
+// foreign key only when console code can reach it: a literal `mobile.x.y` anywhere in the
+// sources keeps that key and its children; a template `mobile.x.${…}` keeps every key under the
+// prefix. Everything else in the catalogue is untouched.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+export const FOREIGN_PREFIXES = ["mobile.", "ops."];
+
+const LITERAL = /\b(?:mobile|ops)\.[A-Za-z0-9_.-]*/g;
+
+/** What console sources can reach: exact keys / parents, and template prefixes. */
+export interface Reach {
+  keys: Set<string>;
+  prefixes: string[];
+}
+
+export function reachableForeign(sources: readonly string[]): Reach {
+  const keys = new Set<string>();
+  const prefixes = new Set<string>();
+  for (const src of sources)
+    for (const m of src.matchAll(LITERAL)) {
+      const raw = m[0];
+      if (src[m.index! + raw.length] === "$") prefixes.add(raw);
+      else keys.add(raw.replace(/\.+$/, ""));
+    }
+  return { keys, prefixes: [...prefixes] };
+}
+
+/** The catalogue without the foreign keys the console can't reach. */
+export function pruneCatalog(
+  catalog: Record<string, string>,
+  reach: Reach,
+): Record<string, string> {
+  const keep = (k: string) =>
+    !FOREIGN_PREFIXES.some((p) => k.startsWith(p)) ||
+    reach.prefixes.some((p) => k.startsWith(p)) ||
+    reach.keys.has(k) ||
+    [...k.matchAll(/\./g)].some((d) => reach.keys.has(k.slice(0, d.index!)));
+  return Object.fromEntries(Object.entries(catalog).filter(([k]) => keep(k)));
+}
+
+/** Every .ts / .tsx / .js / .mjs source under `dirs` (node_modules, locales and tests skipped). */
+export function readSources(dirs: readonly string[]): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name === "locales" || name === "dist") continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(tsx?|m?js)$/.test(name) && !/\.test\./.test(name)) out.push(readFileSync(p, "utf8"));
+    }
+  };
+  for (const d of dirs) walk(d);
+  return out;
+}

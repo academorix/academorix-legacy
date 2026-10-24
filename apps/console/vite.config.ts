@@ -2,13 +2,37 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defaultClientConditions, defineConfig, loadEnv } from "vite";
+import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-prune.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
  */
+/**
+ * The shared en / ar / ru catalogues without the mobile and operator strings console code can't
+ * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and en loads with the first page.
+ */
+function consoleCatalogs(): Plugin {
+  let reach: ReturnType<typeof reachableForeign> | null = null;
+  return {
+    name: "academorix:console-catalogs",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.test(id)) return null;
+      reach ??= reachableForeign(
+        readSources([
+          fileURLToPath(new URL("./src", import.meta.url)),
+          fileURLToPath(new URL("../../packages", import.meta.url)),
+        ]),
+      );
+      return { code: JSON.stringify(pruneCatalog(JSON.parse(code), reach)), map: null };
+    },
+  };
+}
+
 /**
  * HeroUI Pro components → chunk. Heavy, route-specific groups get a named chunk; anything
  * unlisted is left to Rollup (it lands with the routes that import it, or a shared chunk).
@@ -76,6 +100,7 @@ export default defineConfig(({ mode }) => {
   apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
   return {
     plugins: [
+      consoleCatalogs(),
       react(),
       tailwindcss(),
       VitePWA({

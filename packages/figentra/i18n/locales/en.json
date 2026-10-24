@@ -7628,6 +7628,7 @@
   "console.routeTitle.marketingTemplates": "Marketing templates",
   "console.routeTitle.resetPassword": "Reset password",
   "console.routeTitle.withApp": "{page} · Academorix Console",
+  "console.routeTitle.withAcademy": "{page} · {academy} · Academorix Console",
   "console.row.archive": "Archive",
   "console.row.archiveBody": "Archived records leave active lists but keep their history. You can restore them later.",
   "console.row.archiveTitle": "Archive {name}?",

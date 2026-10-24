@@ -7628,6 +7628,7 @@
   "console.routeTitle.marketingTemplates": "Маркетинговые шаблоны",
   "console.routeTitle.resetPassword": "Сброс пароля",
   "console.routeTitle.withApp": "{page} · Консоль Academorix",
+  "console.routeTitle.withAcademy": "{page} · {academy} · Консоль Academorix",
   "console.row.archive": "В архив",
   "console.row.archiveBody": "Архивные записи исчезают из активных списков, но сохраняют историю. Позже их можно восстановить.",
   "console.row.archiveTitle": "Архивировать: {name}?",

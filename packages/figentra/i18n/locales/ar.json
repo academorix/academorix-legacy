@@ -7628,6 +7628,7 @@
   "console.routeTitle.marketingTemplates": "قوالب التسويق",
   "console.routeTitle.resetPassword": "إعادة تعيين كلمة المرور",
   "console.routeTitle.withApp": "{page} · وحدة تحكم Academorix",
+  "console.routeTitle.withAcademy": "{page} · {academy} · وحدة تحكم Academorix",
   "console.row.archive": "أرشفة",
   "console.row.archiveBody": "تخرج السجلات المؤرشفة من القوائم النشطة وتحتفظ بسجلّها. يمكنك استعادتها لاحقًا.",
   "console.row.archiveTitle": "أرشفة {name}؟",

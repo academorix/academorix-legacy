@@ -101,6 +101,13 @@ export function ReportsHomeView() {
                   title={t("console.ops.reports.chart.attendanceLink")}
                 />
               </li>
+              <li>
+                <ReportCard
+                  description={t("console.ops.reports.home.eventMapsDescription")}
+                  href="/studio/event-map"
+                  title={t("console.studio.kit.eventMaps")}
+                />
+              </li>
               {catalog.data.reports
                 .filter((r) => r.key !== "attendance")
                 .map((r) => (

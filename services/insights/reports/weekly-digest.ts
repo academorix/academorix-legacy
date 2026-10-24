@@ -1,0 +1,248 @@
+import { formatMoney, utcToLocal } from "@academorix/domain";
+import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { error } from "encore.dev/log";
+
+import { coversPath } from "../../lib/relations";
+import { CONSOLE, recipientAccess } from "./api";
+import { loadStore, ownerSnapshot, type Store } from "./engine";
+import { RptPersonRow, RptSettingsRow } from "./entities";
+import { weeklyDigestRequested, type WeeklyDigestRequestedV1 } from "./events";
+import { getOrm } from "./orm";
+
+/*
+ * Weekly digests (spec 057 V.42: G2 family, C10 coach, O1 owner), Sunday 18:00 academy time,
+ * built from this service's read models over each member's own grants at send time:
+ *
+ *   staff  (reports.view)  attendance (30 days, change), athletes at risk, sessions next week,
+ *                          new sign-ups this week; collections and arrears with reports.finance.
+ *                          The preview lists next week's sessions they can see.
+ *   family (a payer)       due this week, overdue, and next week's sessions of the children
+ *                          on their invoices.
+ *
+ * Branded and delivered by notifications (`weekly-digest-requested`), which skips a member who
+ * turned announcement e-mails off — the per-member opt-out. One per member and week (dedupe key).
+ * shortcut: the send time is fixed (Sunday 18:00 local); documents to sign, coach notes,
+ * assessments due and unread messages live in other services and are not in the digest yet.
+ */
+
+const DAY = 86_400_000;
+const OPEN = new Set(["issued", "partially_paid", "overdue"]);
+
+type Highlight = WeeklyDigestRequestedV1["highlights"][number];
+
+const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
+
+/** Pure: the academy-local moment the weekly digest goes out (Sunday, 18:00–18:59). */
+export function digestDue(now: Date, timeZone: string): { due: boolean; localDate: string } {
+  const local = utcToLocal(now, timeZone);
+  const localDate = local.slice(0, 10);
+  const sunday = new Date(`${localDate}T12:00:00Z`).getUTCDay() === 0;
+  return { due: sunday && local.slice(11, 13) === "18", localDate };
+}
+
+const when = (d: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+
+const nextWeek = (s: Store, now: Date, teamIds?: ReadonlySet<string>) =>
+  s.sessions
+    .filter(
+      (x) =>
+        x.status === "scheduled" &&
+        x.startsAt >= now &&
+        x.startsAt.getTime() < now.getTime() + 7 * DAY &&
+        (!teamIds || teamIds.has(x.teamId)),
+    )
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+
+/** Pure: a staff member's digest over the store their grants cover. */
+export function staffDigest(
+  s: Store,
+  finance: boolean,
+  now: Date,
+): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> {
+  const snap = ownerSnapshot(s, finance, now);
+  const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString().slice(0, 10);
+  const signUps = s.enrollments.filter((e) => e.startedOn >= weekAgo).length;
+  const sessions = nextWeek(s, now);
+  const highlights: Highlight[] = [
+    {
+      label: "Attendance (30 days)",
+      value:
+        snap.attendance.delta === null
+          ? pct(snap.attendance.rate30d)
+          : `${pct(snap.attendance.rate30d)} (${snap.attendance.delta >= 0 ? "+" : ""}${snap.attendance.delta} pts)`,
+      tone: snap.attendance.delta !== null && snap.attendance.delta < 0 ? "warning" : null,
+    },
+    {
+      label: "Athletes at risk",
+      value: String(snap.attendance.atRisk),
+      tone: snap.attendance.atRisk ? "warning" : null,
+    },
+    { label: "Sessions next week", value: String(sessions.length), tone: null },
+    { label: "New sign-ups this week", value: String(signUps), tone: null },
+  ];
+  if (snap.collections)
+    highlights.push({
+      label: "Collected this month",
+      value: `${formatMoney(snap.collections.collectedThisMonth)} (${pct(snap.collections.rate)})`,
+      tone: null,
+    });
+  if (snap.arrears && snap.arrears.total.amountMinor > 0)
+    highlights.push({
+      label: "Overdue",
+      value: formatMoney(snap.arrears.total),
+      tone: snap.arrears.over60.amountMinor > 0 ? "danger" : "warning",
+    });
+  return {
+    highlights,
+    preview: {
+      columns: ["When", "Session", "Venue"],
+      rows: sessions.slice(0, 5).map((x) => [when(x.startsAt, s.timeZone), x.title, x.venue]),
+    },
+    totalRows: sessions.length,
+  };
+}
+
+/** Pure: a paying family's digest — their money and their children's next week. */
+export function familyDigest(
+  s: Store,
+  payerUserId: string,
+  now: Date,
+): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> | null {
+  const mine = s.invoices.filter((i) => i.payerUserId === payerUserId);
+  if (!mine.length) return null;
+  const today = now.toISOString().slice(0, 10);
+  const weekOut = new Date(now.getTime() + 7 * DAY).toISOString().slice(0, 10);
+  const open = mine.filter((i) => OPEN.has(i.status) && i.amountDueMinor > 0);
+  const sum = (xs: typeof open) => xs.reduce((n, i) => n + i.amountDueMinor, 0);
+  const dueSoon = sum(open.filter((i) => i.dueOn >= today && i.dueOn <= weekOut));
+  const overdue = sum(open.filter((i) => i.dueOn < today));
+  const kids = new Set(mine.flatMap((i) => (i.athleteId ? [i.athleteId] : [])));
+  const teamKids = new Map<string, string[]>();
+  for (const e of s.enrollments)
+    if (kids.has(e.athleteId) && e.endedOn === null)
+      teamKids.set(e.teamId, [...(teamKids.get(e.teamId) ?? []), e.athleteId]);
+  const sessions = nextWeek(s, now, new Set(teamKids.keys()));
+  const first = (id: string) => s.athletes.get(id)?.name.split(/\s+/)[0] ?? "";
+  const highlights: Highlight[] = [
+    { label: "Sessions next week", value: String(sessions.length), tone: null },
+    {
+      label: "Due this week",
+      value: formatMoney({ amountMinor: dueSoon, currency: s.currency }),
+      tone: dueSoon ? "warning" : null,
+    },
+  ];
+  if (overdue)
+    highlights.push({
+      label: "Overdue",
+      value: formatMoney({ amountMinor: overdue, currency: s.currency }),
+      tone: "danger",
+    });
+  if (!sessions.length && !dueSoon && !overdue) return null;
+  return {
+    highlights,
+    preview: {
+      columns: ["When", "Session", "Who"],
+      rows: sessions
+        .slice(0, 5)
+        .map((x) => [
+          when(x.startsAt, s.timeZone),
+          x.title,
+          (teamKids.get(x.teamId) ?? []).map(first).filter(Boolean).join(", "),
+        ]),
+    },
+    totalRows: sessions.length,
+  };
+}
+
+/** One academy: every member's digest when it is Sunday 18:00 there (or `force`). */
+export async function weeklyDigestsFor(tenantId: string, now: Date, force = false) {
+  const orm = await getOrm();
+  const ctx = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const settings = await em.findOne(RptSettingsRow, {});
+    const tz = settings?.timeZone ?? "Asia/Dubai";
+    const { due, localDate } = digestDue(now, tz);
+    if (!due && !force) return null;
+    const people = (await em.find(RptPersonRow, {})).filter((p) => p.email);
+    return { localDate, people, all: await loadStore(em, () => true) };
+  });
+  if (!ctx) return 0;
+  let sent = 0;
+  for (const p of ctx.people) {
+    const userId = p.userId as string;
+    const acc = await recipientAccess(userId, tenantId).catch(() => null);
+    let audience: WeeklyDigestRequestedV1["audience"];
+    let body: ReturnType<typeof familyDigest>;
+    if (acc?.view) {
+      audience = "staff";
+      const store = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path)),
+      );
+      body = staffDigest(store, acc.finance, now);
+    } else {
+      audience = "family";
+      body = familyDigest(ctx.all, userId, now);
+    }
+    if (!body) continue;
+    await weeklyDigestRequested.publish({
+      version: 1,
+      dedupeKey: `weekly:${userId}:${ctx.localDate}`,
+      tenantId,
+      audience,
+      recipient: { userId, name: p.name, email: p.email },
+      title: "Your week ahead",
+      scopeLabel: audience === "staff" ? "Your teams" : "Your family",
+      periodLabel: `Week of ${ctx.localDate}`,
+      ...body,
+      url: audience === "staff" ? `${CONSOLE}/reports` : `${CONSOLE}/notifications`,
+      occurredAt: now.toISOString(),
+    });
+    sent++;
+  }
+  return sent;
+}
+
+/** Academies with a reporting setup (ids only; the one cross-academy read here). */
+async function digestTenants(): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    return em.execute<{ tenant_id: string }[]>(
+      "SELECT tenant_id::text AS tenant_id FROM rpt_settings",
+    );
+  });
+  return rows.map((r) => toPublicId("tenant", r.tenant_id));
+}
+
+export async function runWeeklyDigests(now: Date, force = false): Promise<{ sent: number }> {
+  let sent = 0;
+  for (const t of await digestTenants())
+    try {
+      sent += await weeklyDigestsFor(t, now, force);
+    } catch (e) {
+      error("weekly digest failed for a tenant", {
+        tenant: t,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  return { sent };
+}
+
+export const runWeeklyDigestsNow = api(
+  { expose: false, method: "POST", path: "/internal/reports/weekly-digests/cron" },
+  async (): Promise<{ sent: number }> => runWeeklyDigests(new Date()),
+);
+
+export const _weeklyDigests = new CronJob("reports-weekly-digests", {
+  title: "Weekly digests (Sunday 18:00 academy time): staff and families",
+  every: "1h",
+  endpoint: runWeeklyDigestsNow,
+});

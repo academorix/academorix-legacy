@@ -48,6 +48,28 @@ export default defineSettings("scheduling", {
     },
     surfaces: ["console"],
   },
+  // Smart RSVP reminder (spec 057 V.41): how long before a one-off session the one automatic
+  // reminder goes to regular attendees who haven't answered (a series uses its own
+  // `rsvp.reminderHoursBefore`; smart-reminder.ts). 0 = off.
+  "rsvp.smartReminder.hoursBefore": {
+    type: "integer",
+    default: 24,
+    scopes: ["tenant"],
+    permission: EDIT,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 48 ? null : "Choose 0 to 48",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.rsvp.smartReminder.hoursBefore",
+      description: "setting.rsvp.smartReminder.hoursBefore.description",
+    },
+    keywords: ["rsvp", "reminder", "attendance", "families", "no answer"],
+    page: "general",
+    group: "rsvp",
+    order: 1,
+    ui: { min: 0, max: 48, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
   // Coach defaults (spec 057 V.27): the academy sets the default length (and may lock it); each
   // coach keeps their own reminder and RSVP-summary lead times.
   "coach.session.defaultMinutes": {

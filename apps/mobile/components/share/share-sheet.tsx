@@ -32,7 +32,8 @@ export function ShareSheet({
   reason,
   size = "sm",
 }: {
-  subject: ShareSubject;
+  /** What a public link points at; omit for a picture + caption share with no link. */
+  subject?: ShareSubject | undefined;
   gate: ShareGate;
   /** The button label ("Share card"). */
   label: string;
@@ -73,7 +74,7 @@ function ShareAllowed({
   picture,
   size,
 }: {
-  subject: ShareSubject;
+  subject: ShareSubject | undefined;
   gate: Extract<ShareGate, { kind: "allowed" }>;
   label: string;
   publicName: string | null;
@@ -86,7 +87,7 @@ function ShareAllowed({
   const { snapshot, share, busy } = useShareSheet();
   const hint = [
     gate.image ? t("mobile.share.a11y.image") : t("mobile.share.a11y.text"),
-    gate.link ? t("mobile.share.a11y.link") : null,
+    gate.link && subject ? t("mobile.share.a11y.link") : null,
     publicName ? t("mobile.share.a11y.name", { name: publicName }) : null,
   ]
     .filter(Boolean)

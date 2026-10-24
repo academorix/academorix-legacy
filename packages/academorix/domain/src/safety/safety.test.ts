@@ -31,6 +31,7 @@ import {
   issuePickupCode,
   medicalAccess,
   mediaBlurList,
+  latePickupIntents,
   pickupBlockedIntents,
   pickupCodeState,
   pickupCompletedIntents,
@@ -231,6 +232,39 @@ describe("pickup", () => {
     });
     expect(blocked.map((i) => i.recipientUserId)).toEqual(["usr_reem", "usr_sara"]);
     expect(blocked.every((i) => i.kind === "pickup_blocked")).toBe(true);
+  });
+});
+
+describe("latePickupIntents (spec 057 V.45)", () => {
+  it("tells each recipient once, with a count and never a child's name", () => {
+    const late = latePickupIntents({
+      eventId: "evt_1",
+      waiting: 2,
+      minutes: 15,
+      endedAt: iso(17),
+      recipientUserIds: ["usr_omar", "usr_reem", "usr_omar"],
+      at: iso(17, 15),
+    });
+    expect(late.map((i) => i.recipientUserId)).toEqual(["usr_omar", "usr_reem"]);
+    expect(late[0]).toMatchObject({
+      category: "safeguarding",
+      kind: "late_pickup",
+      athleteId: null,
+      dedupeKey: "late_pickup:evt_1:usr_omar",
+    });
+    expect(late[0]!.body).toBe(
+      "2 children are still waiting 15 minutes after the session ended. Check the pickup list.",
+    );
+    expect(
+      latePickupIntents({
+        eventId: "evt_1",
+        waiting: 0,
+        minutes: 15,
+        endedAt: iso(17),
+        recipientUserIds: ["usr_omar"],
+        at: iso(17, 15),
+      }),
+    ).toEqual([]);
   });
 });
 

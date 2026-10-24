@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { letterheadOf, zatcaQrPath } from "./invoice-document";
+import { letterheadLogo, letterheadOf, logoFormat, zatcaQrPath } from "./invoice-document";
 import { renderInvoicePdf, type InvoicePdfData } from "./invoice-pdf";
 
 const data: InvoicePdfData = {
@@ -71,6 +71,72 @@ describe("letterheadOf (plan gate, V.21)", () => {
     expect(letterheadOf(b("fallback"))).toBeNull();
     expect(letterheadOf(null)).toBeNull();
     expect(letterheadOf(b("academy"))).toEqual({ name: "Harbour Lions", palette: null });
+  });
+});
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+describe("letterheadLogo (V.19)", () => {
+  const branding = (over: Record<string, unknown> = {}) => ({
+    source: "academy",
+    logoUrl: "https://brand.example/t/logo.png",
+    logoHosted: true,
+    logoOn: "light",
+    ...over,
+  });
+  const serve = (type: string, body: Buffer = PNG, ok = true) =>
+    (async () =>
+      new Response(ok ? new Uint8Array(body) : null, {
+        status: ok ? 200 : 404,
+        headers: { "content-type": type },
+      })) as never;
+
+  it("reads only our own copy of an uploaded PNG / JPEG", async () => {
+    expect(logoFormat("image/png")).toBe("png");
+    expect(logoFormat("image/jpeg; charset=binary")).toBe("jpg");
+    expect(logoFormat("image/svg+xml")).toBeNull();
+    const logo = await letterheadLogo(branding(), serve("image/png"));
+    expect(logo).toMatchObject({ format: "png", on: "light" });
+    expect(logo!.data.equals(PNG)).toBe(true);
+  });
+
+  it("prints the name only for a typed address, a fallback academy, SVG, too big or a failure", async () => {
+    const get = serve("image/png");
+    expect(await letterheadLogo(branding({ logoHosted: false }), get)).toBeNull();
+    expect(await letterheadLogo(branding({ source: "fallback" }), get)).toBeNull();
+    expect(await letterheadLogo(branding({ logoUrl: "http://x/logo.png" }), get)).toBeNull();
+    expect(await letterheadLogo(branding(), serve("image/svg+xml"))).toBeNull();
+    expect(await letterheadLogo(branding(), serve("image/png", PNG, false))).toBeNull();
+    expect(
+      await letterheadLogo(branding(), serve("image/png", Buffer.alloc(600 * 1024))),
+    ).toBeNull();
+    const boom = (async () => {
+      throw new Error("timeout");
+    }) as never;
+    expect(await letterheadLogo(branding(), boom)).toBeNull();
+  });
+
+  it("draws the logo on the letterhead", async () => {
+    const plain = await renderInvoicePdf(
+      { ...data, academy: { name: "Harbour Lions", palette: null } },
+      "en",
+    );
+    const withLogo = await renderInvoicePdf(
+      {
+        ...data,
+        academy: {
+          name: "Harbour Lions",
+          palette: null,
+          logo: { data: PNG, format: "png", on: "dark" },
+        },
+      },
+      "en",
+    );
+    expect(withLogo.length).toBeGreaterThan(plain.length);
   });
 });
 

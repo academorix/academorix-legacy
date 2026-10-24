@@ -316,6 +316,11 @@ export interface NotificationPayloads {
     welfare_check: { athleteId: string };
     /** Safety: an unknown person tried to collect a child — lead + guardians. */
     pickup_blocked: { athleteId: string; eventId?: string; pickupEventId: string; at: Iso };
+    /**
+     * Spec 057 V.45: children still waiting for pickup a while after their session ended — the
+     * coach who ended it and the pickup lead. A count only, never a child's name.
+     */
+    late_pickup: { eventId: string; waiting: number; endedAt: Iso; minutes: number };
     /** Safety: a weather/lightning/facility alert that must be acknowledged. */
     emergency_alert: { broadcastId: string; requiresAck: true };
     /** Safety: a new concern routed to the Designated Safeguarding Lead (no detail in the push). */
@@ -972,6 +977,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/players/${s(d.athleteId)}`,
     console: `/safety`,
   }),
+  "safeguarding.late_pickup": () => ({ mobile: "/notifications", console: "/front-desk" }),
   "safeguarding.incident_reported": () => ({ mobile: "/notifications", console: "/safety" }),
   "safeguarding.concern_update": () => ({ mobile: "/notifications", console: "/safety" }),
   "safeguarding.welfare_check": (d) => ({

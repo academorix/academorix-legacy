@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { envConfig } from "../../lib/env-config";
 import {
+  applyDigits,
   APP_URL,
   campaignBlocks,
   emailFor,
@@ -329,5 +330,26 @@ describe("invoice PDF attachment (backlog 12.2)", () => {
   it("attaches nothing to other kinds or without an invoice id", () => {
     expect(invoicePdfRequest({ ...issued, kind: "payment_due" }, "en")).toBeNull();
     expect(invoicePdfRequest({ ...issued, data: {} }, "en")).toBeNull();
+  });
+});
+
+describe("recipient digits (spec 057 V.16)", () => {
+  it("dates and amounts follow the recipient's digits, whatever the language", async () => {
+    expect(applyDigits("1 Nov 2026 · AED 450", "arab")).toBe("١ Nov ٢٠٢٦ · AED ٤٥٠");
+    expect(applyDigits("١ نوفمبر ٢٠٢٦", "latn")).toBe("1 نوفمبر 2026");
+    const due = (digits: "latn" | "arab") =>
+      emailFor(
+        note("payments.payment_due", {
+          invoiceId: "inv_8",
+          number: "INV-8",
+          amountMinor: 45_000,
+          currency: "AED",
+          dueOn: "2026-11-01",
+        }),
+        academy,
+        { ...ar, digits },
+      );
+    expect((await due("latn")).html).not.toMatch(/[٠-٩]/);
+    expect((await due("arab")).html).toMatch(/٤٥٠/);
   });
 });

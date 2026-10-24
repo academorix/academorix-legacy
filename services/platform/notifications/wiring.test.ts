@@ -12,6 +12,7 @@ import {
   onFileQuarantined,
   onReportDigest,
   onWearableConnection,
+  onWeeklyDigest,
 } from "./wiring";
 
 let W: World;
@@ -142,6 +143,50 @@ describe("notifications ← wearables / development / reports", () => {
       ]),
     );
     expect(rows).toEqual([{ status: "skipped" }]);
+  });
+});
+
+describe("weekly digest (spec 057 V.42)", () => {
+  const weekly = (userId: string) => ({
+    version: 1 as const,
+    dedupeKey: newPublicId("event"),
+    tenantId: W.tenantId,
+    audience: "family" as const,
+    recipient: { userId, name: "Sara Family", email: "family@example.test" },
+    title: "Your week ahead",
+    scopeLabel: "Your family",
+    periodLabel: "Week of 2026-10-25",
+    highlights: [{ label: "Sessions next week", value: "2", tone: null }],
+    preview: { columns: ["When", "Session", "Who"], rows: [["Tue 27 Oct, 17:00", "U10", "Omar"]] },
+    totalRows: 1,
+    url: "https://academorix.app/notifications",
+    occurredAt: new Date().toISOString(),
+  });
+
+  it("goes out once, in the digest frame (skipped: no provider key in tests)", async () => {
+    const m = weekly(W.family.userID);
+    expect(await onWeeklyDigest(m)).toMatchObject({ status: "skipped" });
+    expect(await onWeeklyDigest(m)).toBeNull();
+  });
+
+  it("is not sent to a member who turned announcement e-mails off", async () => {
+    const userId = newPublicId("user");
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO preferences (tenant_id, user_id, preference, updated_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, now())`,
+        [
+          fromPublicId("user", userId),
+          JSON.stringify({ matrix: { announcements: { email: false } } }),
+        ],
+      ),
+    );
+    const m = weekly(userId);
+    expect(await onWeeklyDigest(m)).toBeNull();
+    const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(`SELECT 1 FROM digest_sends WHERE dedupe_key = ?`, [m.dedupeKey]),
+    );
+    expect(rows).toHaveLength(0);
   });
 });
 

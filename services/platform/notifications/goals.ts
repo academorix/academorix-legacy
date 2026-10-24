@@ -5,11 +5,13 @@ import {
   goalAchieved,
   goalCheered,
   goalDueSoon,
+  goalNudged,
   goalProposed,
   goalStatusChanged,
   type GoalAchievedV1,
   type GoalCheeredV1,
   type GoalDueSoonV1,
+  type GoalNudgedV1,
   type GoalProposedV1,
   type GoalStatusChangedV1,
 } from "../../coaching/development/events";
@@ -28,6 +30,8 @@ import { guardiansOf } from "./subscriptions";
  *   development.goal-achieved        → the athlete and guardians (the award itself is silent)
  *   development.goal-due-soon        → the athlete and guardians
  *   development.goal-cheered         → the athlete (a guardian's cheer; no replies)
+ *   development.goal-nudged          → the athlete and guardians (spec 057 V.44: a fortnightly
+ *                                    check-in prompt, one "nearly there"; positive, no numbers)
  */
 
 async function family(m: { tenantId: string; athleteId: string; athleteUserId: string | null }) {
@@ -107,6 +111,20 @@ export async function onGoalDueSoon(m: GoalDueSoonV1): Promise<void> {
   );
 }
 
+const NUDGE_COPY: Record<GoalNudgedV1["kind"], (t: string) => [string, string]> = {
+  check_in: (t) => [
+    "How's your goal going?",
+    `Add a quick check-in on "${t}" — your coach will see it.`,
+  ],
+  nearly_there: (t) => ["Nearly there!", `You're close to "${t}". Keep it up!`],
+};
+
+export async function onGoalNudged(m: GoalNudgedV1): Promise<void> {
+  if (m.version !== 1) return;
+  const [title, body] = NUDGE_COPY[m.kind](m.title);
+  await send(m.tenantId, await family(m), m, title, body);
+}
+
 export async function onGoalCheered(m: GoalCheeredV1): Promise<void> {
   if (m.version !== 1 || !m.athleteUserId) return;
   await send(
@@ -129,6 +147,9 @@ export const _goalAchieved = new Subscription(goalAchieved, "notifications-goal-
 });
 export const _goalDueSoon = new Subscription(goalDueSoon, "notifications-goal-due-soon", {
   handler: onGoalDueSoon,
+});
+export const _goalNudged = new Subscription(goalNudged, "notifications-goal-nudged", {
+  handler: onGoalNudged,
 });
 export const _goalCheered = new Subscription(goalCheered, "notifications-goal-cheered", {
   handler: onGoalCheered,

@@ -23813,6 +23813,10 @@ export namespace forms {
         idempotencyKey: string
     }
 
+    export interface PublishRequest {
+        idempotencyKey: string
+    }
+
     export interface SaveDraftRequest {
         idempotencyKey: string
         /**
@@ -23826,11 +23830,30 @@ export namespace forms {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.discardDraft = this.discardDraft.bind(this)
             this.getDraft = this.getDraft.bind(this)
             this.getPublishedForm = this.getPublishedForm.bind(this)
             this.listForms = this.listForms.bind(this)
             this.publishForm = this.publishForm.bind(this)
             this.saveDraft = this.saveDraft.bind(this)
+        }
+
+        /**
+         * Drop the open draft. Published versions are never touched, so submissions stay readable.
+         */
+        public async discardDraft(key: string, params: PublishRequest): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
+}
         }
 
         public async getDraft(key: string): Promise<FormVersionWire> {

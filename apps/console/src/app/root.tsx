@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -32,6 +32,7 @@ import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { useTenant } from "@academorix/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
@@ -159,27 +160,29 @@ export function ConsoleGate() {
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
       <ConsoleTenancy>
-        {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
-        <ThemeSync />
-        <PreferencesSync />
-        <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
-        <LocaleSync />
-        <AssistantProvider>
-          {/* A new account's journey opens before the home screen (spec 045). */}
-          <JourneyAutoOpen />
-          {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-          <PageHelpProvider>
-            <ConsoleShell>
-              <Suspense fallback={<PageSkeleton />}>
-                {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                <RouteGate>
-                  <GetStartedCard />
-                  <Outlet />
-                </RouteGate>
-              </Suspense>
-            </ConsoleShell>
-          </PageHelpProvider>
-        </AssistantProvider>
+        <AcademyTitle>
+          {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
+          <ThemeSync />
+          <PreferencesSync />
+          <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+          <LocaleSync />
+          <AssistantProvider>
+            {/* A new account's journey opens before the home screen (spec 045). */}
+            <JourneyAutoOpen />
+            {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+            <PageHelpProvider>
+              <ConsoleShell>
+                <Suspense fallback={<PageSkeleton />}>
+                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                  <RouteGate>
+                    <GetStartedCard />
+                    <Outlet />
+                  </RouteGate>
+                </Suspense>
+              </ConsoleShell>
+            </PageHelpProvider>
+          </AssistantProvider>
+        </AcademyTitle>
       </ConsoleTenancy>
     </ConsoleRefine>
   );
@@ -221,6 +224,18 @@ export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "for
   );
 }
 
+/** The signed-in academy's name for the document title (spec 057 V.20); null outside the shell. */
+const AcademyNameContext = createContext<string | null>(null);
+
+function AcademyTitle({ children }: { children: ReactNode }) {
+  const { tenant } = useTenant();
+  return (
+    <AcademyNameContext.Provider value={tenant?.name ?? null}>
+      {children}
+    </AcademyNameContext.Provider>
+  );
+}
+
 /**
  * A lazily loaded page: document title, its own suspense boundary, and the overlay outlet.
  * `fullScreen` pages (auth, onboarding) have no shell, so they load behind a centred spinner,
@@ -238,9 +253,18 @@ export function RoutePage({
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  // The session's academy; before sign-in, the workspace hint's academy (public bootstrap).
+  const hinted = useAuthAcademy()?.name ?? null;
+  const academy = useContext(AcademyNameContext) ?? hinted;
   return (
     <>
-      {title ? <title>{t("console.routeTitle.withApp", { page: t(title) })}</title> : null}
+      {title ? (
+        <title>
+          {academy
+            ? t("console.routeTitle.withAcademy", { page: t(title), academy })
+            : t("console.routeTitle.withApp", { page: t(title) })}
+        </title>
+      ) : null}
       <Suspense fallback={fullScreen ? <FullScreenSpinner /> : <PageSkeleton shape={shape} />}>
         {children}
       </Suspense>

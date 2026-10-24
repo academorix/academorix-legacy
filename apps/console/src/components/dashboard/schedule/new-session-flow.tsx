@@ -9,6 +9,7 @@ import {
   type RecurrenceFrequency,
   type WeekdayCode,
 } from "@academorix/domain";
+import { useEffectiveSettings } from "@academorix/api/react";
 import { Checkbox, CheckboxGroup, Description, Label } from "@heroui/react";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -225,7 +226,8 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
   );
 }
 
-export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
+/** `defaultMinutes`: the caller's `coach.session.defaultMinutes` (spec 057 V.27), 90 until it loads. */
+export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>, defaultMinutes = 90) {
   return defineCreateFlow<NewSessionValues, FlowData>({
     id: "m5.new-session",
     resource: "events",
@@ -249,7 +251,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>) {
                 (Date.parse(`${prefill.end}:00Z`) - Date.parse(`${prefill.start}:00Z`)) / 60_000,
               ),
             )
-          : 90;
+          : defaultMinutes;
       const res = prefill.resource
         ? board.resources.find((r) => r.id === prefill.resource)
         : undefined;
@@ -565,7 +567,12 @@ export function NewSessionRoute() {
   }));
   const board = useBoard(range);
   const command = useScheduleCommand<SessionCreateResult>();
-  const flow = useMemo(() => buildNewSessionFlow(t), [t]);
+  const settings = useEffectiveSettings("user");
+  const length = settings.data?.entries.find(
+    (e) => e.key === "coach.session.defaultMinutes",
+  )?.value;
+  const defaultMinutes = typeof length === "number" ? length : 90;
+  const flow = useMemo(() => buildNewSessionFlow(t, defaultMinutes), [t, defaultMinutes]);
   // Without the board the flow has no lists to offer; say why instead of loading forever.
   if (board.isError) return <ErrorNote error={board.error} onRetry={() => void board.refetch()} />;
   const data: FlowData | undefined = board.data

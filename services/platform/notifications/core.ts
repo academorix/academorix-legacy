@@ -311,21 +311,31 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
         setTimeout(() => reject(new Error("branding deadline")), BRANDING_DEADLINE_MS).unref(),
       ),
     ]);
-    if (!b) return FALLBACK_ACADEMY;
-    return {
-      name: b.academy.name,
-      logoUrl: b.logoUrl,
-      logoOn: b.logoOn,
-      defaultLocale: b.defaultLocale,
-      palette: b.palette,
-      fromName: b.email.fromName,
-      replyTo: b.email.replyTo,
-      shortName: b.academy.shortName ?? b.academy.name,
-      pushAcademyName: b.pushAcademyName,
-    };
+    return academyInfoOf(b);
   } catch {
     return FALLBACK_ACADEMY;
   }
+}
+
+type Branding = Awaited<ReturnType<typeof tenancy.brandingFor>>["branding"];
+
+/**
+ * Pure: what a send takes from `brandingFor`. The plan gate is tenancy's (`source: "fallback"`
+ * already carries no logo, palette or sender name), so nothing here re-checks the plan.
+ */
+export function academyInfoOf(b: Branding | null): AcademyInfo {
+  if (!b) return FALLBACK_ACADEMY;
+  return {
+    name: b.academy.name,
+    logoUrl: b.logoUrl,
+    logoOn: b.logoOn,
+    defaultLocale: b.defaultLocale,
+    palette: b.palette,
+    fromName: b.email.fromName,
+    replyTo: b.email.replyTo,
+    shortName: b.academy.shortName ?? b.academy.name,
+    pushAcademyName: b.pushAcademyName,
+  };
 }
 
 /** Pure (V.18): the push label, or null — only when the academy allows it and the member has 2+. */

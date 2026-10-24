@@ -53,7 +53,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 | Template | Frame | Sent by | For |
 | --- | --- | --- | --- |
-| `verify-email` | Academorix, or the academy when the address has exactly one active membership (spec 057 V.14) | `identity/mailer.ts` (`verify_email`) ← Better Auth `sendVerificationEmail` | confirm the address after sign-up |
+| `verify-email` | Academorix, or the academy the link names (an invite, or a workspace slug / custom domain the address is a member of), else the only active membership (spec 057 V.14) | `identity/mailer.ts` (`verify_email`) ← Better Auth `sendVerificationEmail` | confirm the address after sign-up |
 | `magic-link` | Academorix, or the academy (V.14, as verify-email) | mailer (`magic_link`) ← Better Auth magic link | one-time sign-in link |
 | `account-exists` | Academorix | mailer (`account_exists`) ← `signup.ts` | sign-up with a taken address (no enumeration) |
 | `reset-password` | Academorix, or the academy (V.14, as verify-email) | mailer (`reset_password`) ← Better Auth `sendResetPassword` | "Forgot password?" link → console `/reset-password?token=…` |

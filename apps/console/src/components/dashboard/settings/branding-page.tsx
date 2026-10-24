@@ -123,6 +123,8 @@ export function BrandingSettingsPage() {
       )}
       {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
       <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
+      {/* spec 057 V.7 / V.18: email sender, reply-to, the push short name and its switch. */}
+      <FrameworkCards page="branding" scope="tenant" />
     </SettingsPage>
   );
 }

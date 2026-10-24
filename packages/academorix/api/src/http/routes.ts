@@ -34,6 +34,7 @@ import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
+import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
@@ -171,6 +172,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "activity",
   // Verified badges (16.6 / 17.6) + an admin's verification request (routes-verification.ts).
   "verification",
+  // Document scans (row 12.13): submit, review, confirm / discard / retry (routes-ocr.ts).
+  "ocr",
   // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
   "wallet",
   // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
@@ -1462,6 +1465,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
   ...VERIFICATION_ROUTES,
+  ...OCR_ROUTES,
   ...WALLET_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,

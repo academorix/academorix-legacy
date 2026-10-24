@@ -1346,6 +1346,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Forms (services/platform/forms): key, version and counts only, never a submission value
   "form_definition.draft_saved": a("Form draft saved", "settings", "form_definition", "update"),
   "form_definition.published": a("Form published", "settings", "form_definition", "transition"),
+  "form_definition.draft_discarded": a(
+    "Form draft discarded",
+    "settings",
+    "form_definition",
+    "delete",
+  ),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

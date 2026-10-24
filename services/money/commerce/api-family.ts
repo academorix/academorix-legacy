@@ -55,6 +55,7 @@ import {
   presentCases,
   type CaseOutWire,
 } from "./present";
+import { autopayAllowed } from "./settings-read";
 import { caseWire, returnWire } from "./views";
 import type {
   InvoiceWire,
@@ -246,6 +247,8 @@ export const setAutopay = api(
   ): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
+      if (req.enabled && !(await autopayAllowed(a.tenantID)))
+        throw APIError.failedPrecondition("Your academy doesn't take automatic card payments");
       return writeOp(
         userActor(a),
         { op: "setAutopay", key: req.idempotencyKey, request: req },

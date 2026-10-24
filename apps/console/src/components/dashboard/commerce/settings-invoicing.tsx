@@ -1,10 +1,12 @@
-import { formatBps } from "@/components/dashboard/format";
-import type { InvoicingEntityView, ZatcaProfile } from "@academorix/api";
+import { formatBps, formatDate } from "@/components/dashboard/format";
+import { isApiError, type InvoicingEntityView, type ZatcaProfile } from "@academorix/api";
 import { notify, SummaryTable } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
+  useFxRates,
   useOnboardZatca,
+  useSetFxRate,
   useUpdateZatcaProfile,
   useZatcaPreview,
   useZatcaSandboxCheck,
@@ -685,6 +687,174 @@ function ZatcaPreviewCard() {
   );
 }
 
+// --- exchange rates (row 2.48) ------------------------------------------------------------------
+
+/**
+ * Rates finance staff enter for a currency the ECB does not publish (KWD), into the reporting
+ * currency from a day on. Shown only to finance.manage holders (the server answers the rest with
+ * permission_denied, and the same permission writes); append-only, so a correction is a newer entry.
+ */
+function FxRatesCard() {
+  const t = useT();
+  const { errorText } = useCommerceToasts();
+  const q = useFxRates();
+  const set = useSetFxRate();
+  const today = new Date().toISOString().slice(0, 10);
+  const [from, setFrom] = useState("");
+  const [rate, setRate] = useState<number | null>(null);
+  const [rateDate, setRateDate] = useState(today);
+  const [error, setError] = useState<{ from?: string; rate?: string; rateDate?: string }>({});
+
+  if (isApiError(q.error, "permission_denied")) return null;
+  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data)
+    return <RowsSkeleton label={t("console.commerce.settings.invoicing.fx.loading")} rows={2} />;
+  const v = q.data;
+
+  const submit = async () => {
+    const e: typeof error = {};
+    if (!/^[A-Z]{3}$/.test(from))
+      e.from = t("console.commerce.settings.invoicing.fx.currencyInvalid");
+    else if (from === v.reportingCurrency)
+      e.from = t("console.commerce.settings.invoicing.fx.sameCurrency");
+    if (!rate || rate <= 0) e.rate = t("console.commerce.settings.invoicing.fx.rateInvalid");
+    if (!rateDate || rateDate > today)
+      e.rateDate = t("console.commerce.settings.invoicing.fx.dateInvalid");
+    setError(e);
+    if (e.from || e.rate || e.rateDate) return;
+    try {
+      const r = await set.mutateAsync({ from, rate: rate!, rateDate });
+      setFrom("");
+      setRate(null);
+      notify.success(
+        t("console.commerce.settings.invoicing.fx.toast.saved", { count: r.converted }),
+      );
+    } catch (err) {
+      notify.danger(t("console.commerce.settings.invoicing.fx.toast.failed"), {
+        description: errorText(err),
+      });
+    }
+  };
+
+  return (
+    <SettingsCard
+      helper={t("console.commerce.settings.invoicing.fx.helper", {
+        currency: v.reportingCurrency,
+      })}
+      title={t("console.commerce.settings.invoicing.fx.title")}
+    >
+      <div className="space-y-4">
+        {v.unconverted.length ? (
+          <Warn
+            items={v.unconverted.map((u) =>
+              t("console.commerce.settings.invoicing.fx.unconvertedRow", {
+                currency: u.currency,
+                count: u.count,
+              }),
+            )}
+            label={t("console.commerce.settings.invoicing.fx.unconverted")}
+          />
+        ) : null}
+        {v.rates.length ? (
+          <SummaryTable
+            caption={t("console.commerce.settings.invoicing.fx.title")}
+            columns={[
+              {
+                id: "pair",
+                header: t("console.commerce.settings.invoicing.fx.col.pair"),
+                cell: (r) => `${r.from} → ${r.to}`,
+              },
+              {
+                id: "rate",
+                header: t("console.commerce.settings.invoicing.fx.col.rate"),
+                cell: (r) => String(r.rate),
+              },
+              {
+                id: "from",
+                header: t("console.commerce.settings.invoicing.fx.col.from"),
+                cell: (r) => formatDate(r.rateDate),
+              },
+              {
+                id: "set",
+                header: t("console.commerce.settings.invoicing.fx.col.set"),
+                cell: (r) => formatDate(r.setAt),
+              },
+            ]}
+            getRowId={(r, i) => `${r.from}-${r.rateDate}-${i}`}
+            minWidth={420}
+            rows={v.rates}
+          />
+        ) : (
+          <p className="type-small text-muted">
+            {t("console.commerce.settings.invoicing.fx.empty")}
+          </p>
+        )}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-32">
+            <Bound
+              error={error.from}
+              field={{
+                name: "from",
+                label: t("console.commerce.settings.invoicing.fx.currency"),
+                kind: "text",
+                placeholder: t("console.commerce.settings.invoicing.fx.currencyPlaceholder"),
+              }}
+              value={from}
+              onChange={(x) => {
+                setFrom(
+                  String(x ?? "")
+                    .toUpperCase()
+                    .replace(/[^A-Z]/g, "")
+                    .slice(0, 3),
+                );
+                setError((p) => ({ ...p, from: undefined }));
+              }}
+            />
+          </div>
+          <div className="w-44">
+            <Bound
+              error={error.rate}
+              field={{
+                name: "rate",
+                label: t("console.commerce.settings.invoicing.fx.rate", {
+                  currency: v.reportingCurrency,
+                }),
+                kind: "number",
+                min: 0,
+              }}
+              value={rate}
+              onChange={(x) => {
+                setRate(x === null || x === "" ? null : Number(x));
+                setError((p) => ({ ...p, rate: undefined }));
+              }}
+            />
+          </div>
+          <div className="w-44">
+            <Bound
+              error={error.rateDate}
+              field={{
+                name: "rateDate",
+                label: t("console.commerce.settings.invoicing.fx.date"),
+                kind: "date",
+              }}
+              value={rateDate}
+              onChange={(x) => {
+                setRateDate(String(x ?? ""));
+                setError((p) => ({ ...p, rateDate: undefined }));
+              }}
+            />
+          </div>
+          <Button isDisabled={set.isPending} onPress={() => void submit()}>
+            {set.isPending
+              ? t("console.commerce.settings.invoicing.fx.working")
+              : t("console.commerce.settings.invoicing.fx.submit")}
+          </Button>
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
+
 // --- page -------------------------------------------------------------------------------------
 
 export function InvoicingSettingsPage() {
@@ -804,6 +974,7 @@ export function InvoicingSettingsPage() {
           ))}
         </dl>
       </SettingsCard>
+      <FxRatesCard />
       {saudi.length ? (
         <>
           {saudi.map((e) => (

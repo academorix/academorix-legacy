@@ -16,7 +16,7 @@
   "facilities": 23,
   "files": 17,
   "finance": 40,
-  "forms": 5,
+  "forms": 6,
   "frontdesk": 30,
   "iam": 24,
   "identity": 53,
@@ -3994,7 +3994,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:696"
+   "source": "services/academy/attendance/api.ts:714"
   },
   {
    "service": "attendance",
@@ -4169,7 +4169,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:758"
+   "source": "services/academy/attendance/api.ts:776"
   },
   {
    "service": "attendance",
@@ -4353,7 +4353,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:565"
+   "source": "services/academy/attendance/api.ts:582"
   },
   {
    "service": "attendance",
@@ -4499,7 +4499,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:614"
+   "source": "services/academy/attendance/api.ts:632"
   },
   {
    "service": "attendance",
@@ -4627,7 +4627,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:451"
+   "source": "services/academy/attendance/api.ts:467"
   },
   {
    "service": "attendance",
@@ -4818,7 +4818,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:476"
+   "source": "services/academy/attendance/api.ts:492"
   },
   {
    "service": "attendance",
@@ -4896,7 +4896,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/attendance/api.ts:837"
+   "source": "services/academy/attendance/api.ts:855"
   },
   {
    "service": "attendance",
@@ -4976,7 +4976,7 @@
     ],
     "name": "CheckInResultWire"
    },
-   "source": "services/academy/attendance/credentials.ts:391"
+   "source": "services/academy/attendance/credentials.ts:393"
   },
   {
    "service": "attendance",
@@ -5059,7 +5059,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:285"
+   "source": "services/academy/attendance/credentials.ts:287"
   },
   {
    "service": "attendance",
@@ -5151,7 +5151,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:305"
+   "source": "services/academy/attendance/credentials.ts:307"
   },
   {
    "service": "attendance",
@@ -5234,7 +5234,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:292"
+   "source": "services/academy/attendance/credentials.ts:294"
   },
   {
    "service": "attendance",
@@ -5317,7 +5317,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:299"
+   "source": "services/academy/attendance/credentials.ts:301"
   },
   {
    "service": "attendance",
@@ -5400,7 +5400,7 @@
      "credentials"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:146"
+   "source": "services/academy/attendance/credentials.ts:148"
   },
   {
    "service": "attendance",
@@ -5508,7 +5508,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:165"
+   "source": "services/academy/attendance/credentials.ts:167"
   },
   {
    "service": "attendance",
@@ -5560,7 +5560,7 @@
      "gates"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:314"
+   "source": "services/academy/attendance/credentials.ts:316"
   },
   {
    "service": "attendance",
@@ -5629,7 +5629,7 @@
     ],
     "name": "GateWire"
    },
-   "source": "services/academy/attendance/credentials.ts:338"
+   "source": "services/academy/attendance/credentials.ts:340"
   },
   {
    "service": "attendance",
@@ -5714,7 +5714,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:909"
+   "source": "services/academy/attendance/api.ts:927"
   },
   {
    "service": "attendance",
@@ -12001,7 +12001,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:960"
+   "source": "services/money/commerce/api-billing.ts:967"
   },
   {
    "service": "commerce",
@@ -12074,7 +12074,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:879"
+   "source": "services/money/commerce/api-billing.ts:886"
   },
   {
    "service": "commerce",
@@ -12156,7 +12156,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:834"
+   "source": "services/money/commerce/api-billing.ts:841"
   },
   {
    "service": "commerce",
@@ -12435,7 +12435,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:725"
+   "source": "services/money/commerce/api-billing.ts:732"
   },
   {
    "service": "commerce",
@@ -12750,7 +12750,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:766"
+   "source": "services/money/commerce/api-billing.ts:773"
   },
   {
    "service": "commerce",
@@ -13534,7 +13534,7 @@
     ],
     "name": "MembershipBoardRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:271"
+   "source": "services/money/commerce/api-billing.ts:272"
   },
   {
    "service": "commerce",
@@ -13871,7 +13871,7 @@
     ],
     "name": "MembershipsBoardWire"
    },
-   "source": "services/money/commerce/api-billing.ts:229"
+   "source": "services/money/commerce/api-billing.ts:230"
   },
   {
    "service": "commerce",
@@ -19033,7 +19033,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1087"
+   "source": "services/money/commerce/api-billing.ts:1094"
   },
   {
    "service": "commerce",
@@ -25708,7 +25708,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1018"
+   "source": "services/money/commerce/api-billing.ts:1025"
   },
   {
    "service": "commerce",
@@ -25957,7 +25957,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:806"
+   "source": "services/money/commerce/api-family.ts:809"
   },
   {
    "service": "commerce",
@@ -26188,7 +26188,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:726"
+   "source": "services/money/commerce/api-family.ts:729"
   },
   {
    "service": "commerce",
@@ -26418,7 +26418,7 @@
      "cases"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:703"
+   "source": "services/money/commerce/api-family.ts:706"
   },
   {
    "service": "commerce",
@@ -26694,7 +26694,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:750"
+   "source": "services/money/commerce/api-family.ts:753"
   },
   {
    "service": "commerce",
@@ -27211,7 +27211,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-billing.ts:549"
+   "source": "services/money/commerce/api-billing.ts:550"
   },
   {
    "service": "commerce",
@@ -27453,7 +27453,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:526"
+   "source": "services/money/commerce/api-billing.ts:527"
   },
   {
    "service": "commerce",
@@ -27874,7 +27874,7 @@
     ],
     "name": "FamilyBillingWire"
    },
-   "source": "services/money/commerce/api-billing.ts:486"
+   "source": "services/money/commerce/api-billing.ts:487"
   },
   {
    "service": "commerce",
@@ -27937,7 +27937,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:606"
+   "source": "services/money/commerce/api-billing.ts:607"
   },
   {
    "service": "commerce",
@@ -28052,7 +28052,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:573"
+   "source": "services/money/commerce/api-billing.ts:574"
   },
   {
    "service": "commerce",
@@ -28285,7 +28285,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-family.ts:337"
+   "source": "services/money/commerce/api-family.ts:340"
   },
   {
    "service": "commerce",
@@ -28517,7 +28517,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:320"
+   "source": "services/money/commerce/api-family.ts:323"
   },
   {
    "service": "commerce",
@@ -28649,7 +28649,7 @@
     ],
     "name": "MembershipContractWire"
    },
-   "source": "services/money/commerce/api-billing.ts:391"
+   "source": "services/money/commerce/api-billing.ts:392"
   },
   {
    "service": "commerce",
@@ -28780,7 +28780,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/api-family.ts:886"
+   "source": "services/money/commerce/api-family.ts:889"
   },
   {
    "service": "commerce",
@@ -29039,7 +29039,7 @@
      "memberships"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:845"
+   "source": "services/money/commerce/api-family.ts:848"
   },
   {
    "service": "commerce",
@@ -30362,7 +30362,7 @@
     ],
     "name": "OrderViewOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:367"
+   "source": "services/money/commerce/api-family.ts:370"
   },
   {
    "service": "commerce",
@@ -30497,7 +30497,7 @@
      "orders"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:347"
+   "source": "services/money/commerce/api-family.ts:350"
   },
   {
    "service": "commerce",
@@ -30770,7 +30770,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:236"
+   "source": "services/money/commerce/api-family.ts:237"
   },
   {
    "service": "commerce",
@@ -30872,7 +30872,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:210"
+   "source": "services/money/commerce/api-family.ts:211"
   },
   {
    "service": "commerce",
@@ -30974,7 +30974,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:273"
+   "source": "services/money/commerce/api-family.ts:276"
   },
   {
    "service": "commerce",
@@ -31053,7 +31053,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:113"
+   "source": "services/money/commerce/api-family.ts:114"
   },
   {
    "service": "commerce",
@@ -31202,7 +31202,7 @@
     ],
     "name": "SavedPaymentMethodWire"
    },
-   "source": "services/money/commerce/api-family.ts:135"
+   "source": "services/money/commerce/api-family.ts:136"
   },
   {
    "service": "commerce",
@@ -31353,7 +31353,7 @@
      "defaultMethodId"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:395"
+   "source": "services/money/commerce/api-family.ts:398"
   },
   {
    "service": "commerce",
@@ -31812,7 +31812,7 @@
      "order"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:438"
+   "source": "services/money/commerce/api-family.ts:441"
   },
   {
    "service": "commerce",
@@ -32360,7 +32360,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:573"
+   "source": "services/money/commerce/api-family.ts:576"
   },
   {
    "service": "commerce",
@@ -32582,7 +32582,7 @@
     ],
     "name": "ReturnOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:624"
+   "source": "services/money/commerce/api-family.ts:627"
   },
   {
    "service": "commerce",
@@ -32861,7 +32861,7 @@
     ],
     "name": "WalletViewWire"
    },
-   "source": "services/money/commerce/api-family.ts:77"
+   "source": "services/money/commerce/api-family.ts:78"
   },
   {
    "service": "commerce",
@@ -32990,7 +32990,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:581"
+   "source": "services/money/commerce/internal.ts:590"
   },
   {
    "service": "commerce",
@@ -33028,7 +33028,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:559"
+   "source": "services/money/commerce/internal.ts:568"
   },
   {
    "service": "commerce",
@@ -33534,7 +33534,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:546"
+   "source": "services/money/commerce/internal.ts:555"
   },
   {
    "service": "commerce",
@@ -33580,7 +33580,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:530"
+   "source": "services/money/commerce/internal.ts:539"
   },
   {
    "service": "commerce",
@@ -34533,7 +34533,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:682"
+   "source": "services/money/commerce/internal.ts:691"
   },
   {
    "service": "commerce",
@@ -34571,7 +34571,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:668"
+   "source": "services/money/commerce/internal.ts:677"
   },
   {
    "service": "commerce",
@@ -34689,7 +34689,7 @@
      "created"
     ]
    },
-   "source": "services/money/commerce/internal.ts:84"
+   "source": "services/money/commerce/internal.ts:87"
   },
   {
    "service": "commerce",
@@ -34848,7 +34848,7 @@
      "transactions"
     ]
    },
-   "source": "services/money/commerce/internal.ts:110"
+   "source": "services/money/commerce/internal.ts:113"
   },
   {
    "service": "commerce",
@@ -35038,7 +35038,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/internal.ts:259"
+   "source": "services/money/commerce/internal.ts:262"
   },
   {
    "service": "commerce",
@@ -35176,7 +35176,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:656"
+   "source": "services/money/commerce/internal.ts:665"
   },
   {
    "service": "commerce",
@@ -35214,7 +35214,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:642"
+   "source": "services/money/commerce/internal.ts:651"
   },
   {
    "service": "commerce",
@@ -35391,7 +35391,7 @@
      "moved"
     ]
    },
-   "source": "services/money/commerce/internal.ts:699"
+   "source": "services/money/commerce/internal.ts:708"
   },
   {
    "service": "commerce",
@@ -35423,7 +35423,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:616"
+   "source": "services/money/commerce/internal.ts:625"
   },
   {
    "service": "commerce",
@@ -35465,7 +35465,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:593"
+   "source": "services/money/commerce/internal.ts:602"
   },
   {
    "service": "commerce",
@@ -35536,7 +35536,7 @@
      "submitted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:628"
+   "source": "services/money/commerce/internal.ts:637"
   },
   {
    "service": "commerce",
@@ -76399,6 +76399,58 @@
   },
   {
    "service": "forms",
+   "endpoint": "discardDraft",
+   "kind": "typed",
+   "methods": [
+    "DELETE"
+   ],
+   "path": "/forms/:key/draft",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "key"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "key",
+     "wireName": "key",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "enum": [
+       true
+      ]
+     }
+    },
+    "required": [
+     "ok"
+    ]
+   },
+   "source": "services/platform/forms/api.ts:296"
+  },
+  {
+   "service": "forms",
    "endpoint": "getDraft",
    "kind": "typed",
    "methods": [
@@ -76582,7 +76634,7 @@
     ],
     "name": "FormVersionWire"
    },
-   "source": "services/platform/forms/api.ts:167"
+   "source": "services/platform/forms/api.ts:168"
   },
   {
    "service": "forms",
@@ -76908,7 +76960,7 @@
     ],
     "name": "FormVersionWire"
    },
-   "source": "services/platform/forms/api.ts:184"
+   "source": "services/platform/forms/api.ts:185"
   },
   {
    "service": "forms",
@@ -77104,7 +77156,7 @@
     ],
     "name": "FormVersionWire"
    },
-   "source": "services/platform/forms/api.ts:252"
+   "source": "services/platform/forms/api.ts:253"
   },
   {
    "service": "forms",
@@ -77300,7 +77352,7 @@
     ],
     "name": "FormVersionWire"
    },
-   "source": "services/platform/forms/api.ts:301"
+   "source": "services/platform/forms/api.ts:338"
   },
   {
    "service": "forms",
@@ -77371,7 +77423,7 @@
      "items"
     ]
    },
-   "source": "services/platform/forms/api.ts:132"
+   "source": "services/platform/forms/api.ts:133"
   },
   {
    "service": "frontdesk",
@@ -159322,6 +159374,15 @@
      }
     },
     {
+     "name": "autopayOn",
+     "wireName": "autopayOn",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
      "name": "reporting",
      "wireName": "reporting",
      "in": "body",
@@ -200090,7 +200151,7 @@
      "branding"
     ]
    },
-   "source": "services/platform/tenancy/branding.ts:178"
+   "source": "services/platform/tenancy/branding.ts:183"
   },
   {
    "service": "tenancy",

@@ -34,6 +34,7 @@ function ctx() {
     getDraft: vi.fn(async () => row),
     saveDraft: vi.fn(async () => row),
     publishForm: vi.fn(async () => ({ ...row, status: "published" })),
+    discardDraft: vi.fn(async () => ({ ok: true })),
     getPublishedForm: vi.fn(async () => ({ ...row, status: "published" })),
   };
   const c = {
@@ -66,6 +67,16 @@ describe("forms routes (row 12.37)", () => {
     });
     expect(forms.publishForm).toHaveBeenCalledWith("registration", { idempotencyKey: "k2" });
     expect(r.status).toBe("published");
+  });
+
+  it("discardFormDraft: DELETE with the key in the path and the idempotency key", async () => {
+    const { c, forms } = ctx();
+    const r = await FORMS_ROUTES.discardFormDraft!.impl(c)({
+      key: "registration",
+      idempotencyKey: "k3",
+    });
+    expect(forms.discardDraft).toHaveBeenCalledWith("registration", { idempotencyKey: "k3" });
+    expect(r).toEqual({ ok: true });
   });
 
   it("publishedForm: sends a version only when one is asked for", async () => {

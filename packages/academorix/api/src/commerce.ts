@@ -597,6 +597,24 @@ export interface CreditForecast {
   basedOn: number;
 }
 
+/** Row 2.48 (decision D-2): an exchange rate finance staff entered for a currency the ECB lacks. */
+export interface FxManualRate {
+  from: string;
+  to: string;
+  /** Units of `to` per 1 unit of `from` (major units). */
+  rate: number;
+  rateDate: IsoDate;
+  setAt: string;
+}
+
+export interface FxRatesView {
+  reportingCurrency: string;
+  /** Newest first; append-only (a correction is a newer entry). */
+  rates: readonly FxManualRate[];
+  /** Movements still not converted into the reporting currency, per original currency. */
+  unconverted: readonly { currency: string; count: number }[];
+}
+
 export interface ZatcaProfile {
   entityId: string;
   enabled: boolean;
@@ -972,6 +990,12 @@ export interface CommerceApi {
   membershipRecommendation(membershipId: string): Promise<MembershipRecommendation>;
   /** Spec 058 E.43: credit burn and expected breakage (entitlements.view). */
   creditForecast(): Promise<CreditForecast>;
+  /** Row 2.48: entered exchange rates + what is still unconverted (finance.manage). */
+  fxRates(): Promise<FxRatesView>;
+  /** Enter a rate into the reporting currency from `rateDate` (today or earlier); converts what it now covers. */
+  setFxRate(
+    input: Idempotent & { from: string; rate: number; rateDate: IsoDate },
+  ): Promise<FxRatesView & { converted: number }>;
 
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;

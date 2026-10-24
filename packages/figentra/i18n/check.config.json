@@ -60,6 +60,7 @@
     "console.commerce.disputes.field.namePlaceholder",
     "console.commerce.discounts.field.codePlaceholder",
     "console.commerce.settings.invoicing.field.prefixPlaceholder",
+    "console.commerce.settings.invoicing.fx.currencyPlaceholder",
     "console.development.footbar.settings.webhook",
     "console.ops.notifications.settings.clockPlaceholder",
     "console.athletes.families.channel.sms",

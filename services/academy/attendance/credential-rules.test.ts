@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { inCheckinWindow, nextCredentialStatus, normaliseUid, uidHash } from "./credential-rules";
+import {
+  checkInMark,
+  inCheckinWindow,
+  nextCredentialStatus,
+  normaliseUid,
+  uidHash,
+} from "./credential-rules";
 
 describe("credential lifecycle", () => {
   it("issued → active → lost → revoked → replaced", () => {
@@ -51,5 +57,25 @@ describe("check-in window", () => {
     expect(inCheckinWindow({ ...s, status: "cancelled" }, Date.parse("2026-10-17T16:10:00Z"))).toBe(
       false,
     );
+  });
+});
+
+describe("check-in mark", () => {
+  const start = "2026-10-17T16:00:00Z";
+  it("is present until lateAfterMinutes have passed, then late with the minutes", () => {
+    expect(checkInMark(start, Date.parse("2026-10-17T15:45:00Z"), 10)).toEqual({
+      status: "present",
+    });
+    expect(checkInMark(start, Date.parse("2026-10-17T16:10:00Z"), 10)).toEqual({
+      status: "present",
+    });
+    expect(checkInMark(start, Date.parse("2026-10-17T16:11:00Z"), 10)).toEqual({
+      status: "late",
+      minutesLate: 11,
+    });
+    expect(checkInMark(start, Date.parse("2026-10-17T16:01:00Z"), 0)).toEqual({
+      status: "late",
+      minutesLate: 1,
+    });
   });
 });

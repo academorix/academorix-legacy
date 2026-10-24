@@ -13,6 +13,7 @@ import { applyMark, durable, ensureRegister } from "./api";
 import { recordAudit } from "./audit-publish";
 import { tapDebounce } from "./cache";
 import {
+  checkInMark,
   CREDENTIAL_KINDS,
   HOLDER_KINDS,
   inCheckinWindow,
@@ -30,6 +31,7 @@ import {
 } from "./entities";
 import { memberCheckedIn } from "./events";
 import { getOrm } from "./orm";
+import { lateAfterMinutes } from "./settings-read";
 
 /*
  * Gate check-in (blueprint §13.7). Desk staff (`reception.checkin`) issue credentials and
@@ -459,6 +461,7 @@ export const checkIn = api(
           .sort((x, y) => Date.parse(x.event.startsAt) - Date.parse(y.event.startsAt))[0];
       }
 
+      const lateAfter = session ? await lateAfterMinutes(a.tenantID) : 0;
       const { result, fresh } = await durable(a, "checkIn", req.idempotencyKey, async (em) => {
         let outcome: CheckInResultWire["outcome"];
         if (cred.status !== "active") outcome = "refused";
@@ -474,10 +477,9 @@ export const checkIn = api(
           if (reg.state === "confirmed" || mark?.status === "present" || mark?.status === "late")
             outcome = "already";
           else {
-            // shortcut: a tap after the start still marks present; minutes-late stays the coach's call.
             applyMark(em, a, reg, new Map(mark ? [[cred.holderId, mark]] : []), {
               athleteId: cred.holderId,
-              status: "present",
+              ...checkInMark(session.event.startsAt, Date.now(), lateAfter),
               method: cred.kind,
             });
             reg.version += 1;

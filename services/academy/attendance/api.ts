@@ -20,7 +20,7 @@ import {
 } from "./events";
 import { getOrm } from "./orm";
 import { chargeable, settle, type Outcome } from "./outcomes";
-import { absenceAlertAfter } from "./settings-read";
+import { absenceAlertAfter, attendanceDefaultStatus, closeAfterHours } from "./settings-read";
 import { recordChanged } from "../../platform/live/events";
 
 /*
@@ -84,16 +84,22 @@ async function session(eventId: string): Promise<Session> {
   return scheduling.sessionInfo({ eventId });
 }
 
-function prefill(s: Session): Omit<MarkWire, "firstName" | "lastName">[] {
+/** The register before the first save; `def` is `attendance.defaultStatus` (declined stays excused). */
+export function prefill(
+  s: Pick<Session, "roster" | "declined" | "confirmed">,
+  def: "rsvp" | "present" | "absent" = "rsvp",
+): Omit<MarkWire, "firstName" | "lastName">[] {
   const declined = new Set(s.declined);
   const confirmed = new Set(s.confirmed);
   return s.roster.map((r) => ({
     athleteId: r.athleteId,
     status: declined.has(r.athleteId)
       ? "excused"
-      : confirmed.has(r.athleteId)
-        ? "present"
-        : "absent",
+      : def !== "rsvp"
+        ? def
+        : confirmed.has(r.athleteId)
+          ? "present"
+          : "absent",
     method: "manual",
     note: null,
     minutesLate: null,
@@ -109,7 +115,7 @@ async function sheet(
   const marks = reg ? await em.find(MarkRow, { eventId: s.event.id as never }) : [];
   const names = new Map(s.roster.map((r) => [r.athleteId, r]));
   const byAthlete = new Map(marks.map((m) => [m.athleteId as string, m]));
-  const base = prefill(s);
+  const base = prefill(s, await attendanceDefaultStatus(tenantCaller().tenantID));
   // Roster first (in roster order), then anyone marked who has since left the roster.
   const rows = [
     ...base.map((b) => {
@@ -211,7 +217,7 @@ export async function ensureRegister(
     updatedAt: now,
   });
   // Pre-filled marks become real rows on the first save.
-  for (const m of prefill(s))
+  for (const m of prefill(s, await attendanceDefaultStatus(a.tenantID)))
     em.create(MarkRow, {
       eventId: s.event.id as never,
       athleteId: m.athleteId as never,
@@ -233,6 +239,16 @@ function checkOpen(s: Session) {
     throw APIError.failedPrecondition("this session was cancelled");
   if (Date.parse(s.event.startsAt) - OPENS_BEFORE_MS > Date.now())
     throw APIError.failedPrecondition("attendance opens 30 minutes before the start");
+}
+
+/** `attendance.closeAfterHours` after the start the register closes for coaches; managers may still correct it. */
+async function checkNotClosed(a: AuthData, s: Session) {
+  if (can(a, "events.manage", s.scopePath)) return;
+  const hours = await closeAfterHours(a.tenantID);
+  if (Date.now() > Date.parse(s.event.startsAt) + hours * 3_600_000)
+    throw APIError.failedPrecondition(
+      `attendance closed ${hours} hours after the start; ask a manager to correct it`,
+    );
 }
 
 export interface MarkInput {
@@ -485,6 +501,7 @@ export const saveAttendance = api(
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
       checkOpen(s);
+      await checkNotClosed(a, s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
       for (const m of req.marks) checkMark(m, roster);
       let outcomes: Outcome[] = [];
@@ -574,6 +591,7 @@ export const markAthlete = api(
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
       checkOpen(s);
+      await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {

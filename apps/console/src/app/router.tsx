@@ -908,7 +908,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: "reports",
-            element: page("nav.group.reports-hub", <ReportsHome />),
+            element: page("nav.item.reports", <ReportsHome />),
             children: [
               { path: "schedules/new", element: <ReportSchedule /> },
               { path: "schedules/:id", element: <ReportSchedule /> },

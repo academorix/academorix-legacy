@@ -4,6 +4,8 @@ import { useCan } from "@academorix/tenancy";
 import { Button, Chip } from "@heroui/react";
 import { Link } from "react-router";
 
+import { EmptyState } from "@/components/platform";
+
 import { useI18n } from "@/lib/i18n";
 
 import { actionLabel, targetLabel } from "../audit/kit";
@@ -145,7 +147,12 @@ function SecurityEvents() {
           <RowsSkeleton label={title} rows={3} />
         </div>
       ) : items.length === 0 ? (
-        <p className="type-small px-5 py-4 text-muted">{t("settings.security.events.empty")}</p>
+        <EmptyState
+          className="py-6"
+          pictogram="exam"
+          title={t("settings.security.events.empty")}
+          why={t("settings.security.events.emptyWhy")}
+        />
       ) : (
         <SettingsRows>
           {items.map((e) => (

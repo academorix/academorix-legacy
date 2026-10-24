@@ -15284,7 +15284,7 @@
   "nav.item.regions": "Regions",
   "nav.item.registers": "Registers",
   "nav.item.registrations": "Registrations",
-  "nav.item.reports": "Overview",
+  "nav.item.reports": "Reports & exports",
   "nav.item.returns": "Returns",
   "nav.item.rosters": "Rosters",
   "nav.item.safety-settings": "Ratios & pickup",
@@ -17496,11 +17496,9 @@
   "settings.security.events.helper": "Access given, changed or removed, invites, API keys, provider credentials and support access — newest first.",
   "settings.security.events.empty": "No security events yet.",
   "settings.security.events.viewAll": "Open the audit log",
-  "nav.group.reports-hub": "Reports & exports",
   "nav.item.reports-library": "All reports",
   "nav.item.reports-saved": "Saved views",
   "nav.item.reports-schedules": "Schedules",
-  "nav.desc.reports": "Key figures across attendance, money and growth.",
   "nav.desc.reports-library": "Every report, ready to run and export.",
   "nav.desc.reports-saved": "Reports with your filters, saved to reopen.",
   "nav.desc.reports-schedules": "Reports sent by email on a schedule.",
@@ -17522,5 +17520,9 @@
   "mobile.matchDay.home": "Home",
   "mobile.matchDay.away": "Away",
   "mobile.matchDay.vs": "{team} vs {opponent}",
-  "mobile.matchDay.cheer": "Good luck today, and enjoy it!"
+  "mobile.matchDay.cheer": "Good luck today, and enjoy it!",
+  "nav.group.reports": "Reports & exports",
+  "nav.item.reports-overview": "Overview",
+  "nav.desc.reports-overview": "Key figures across attendance, money and growth.",
+  "settings.security.events.emptyWhy": "Giving or changing access, inviting staff, API keys and support access will show here."
 }

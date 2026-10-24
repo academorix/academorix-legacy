@@ -993,12 +993,12 @@ export const NAV: readonly NavEntry[] = [
   },
   {
     kind: "group",
-    id: "reports-hub",
+    id: "reports",
     label: "Reports & exports", // i18n-ignore: English fallback, catalog key by id
     pictogram: "report",
     items: [
       {
-        id: "reports",
+        id: "reports-overview",
         label: "Overview", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/reports`,
         pictogram: "report",
@@ -1154,6 +1154,7 @@ export const PAGE_TYPES: Readonly<Record<string, Exclude<PageType, "crud">>> = {
   reception: "workspace",
   studio: "focused",
   reports: "control-plane",
+  "reports-overview": "control-plane",
   "reports-library": "control-plane",
   "reports-saved": "control-plane",
   "reports-schedules": "control-plane",

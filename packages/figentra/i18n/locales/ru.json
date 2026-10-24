@@ -15284,7 +15284,7 @@
   "nav.item.regions": "Регионы",
   "nav.item.registers": "Журналы посещаемости",
   "nav.item.registrations": "Регистрации",
-  "nav.item.reports": "Обзор",
+  "nav.item.reports": "Отчёты и экспорт",
   "nav.item.returns": "Возвраты товаров",
   "nav.item.rosters": "Составы",
   "nav.item.safety-settings": "Нормы и забор детей",
@@ -17496,11 +17496,9 @@
   "settings.security.events.helper": "Выдача, изменение и отзыв доступа, приглашения, API-ключи, учётные данные провайдеров и доступ поддержки — сначала новые.",
   "settings.security.events.empty": "Событий безопасности пока нет.",
   "settings.security.events.viewAll": "Открыть журнал аудита",
-  "nav.group.reports-hub": "Отчёты и экспорт",
   "nav.item.reports-library": "Все отчёты",
   "nav.item.reports-saved": "Сохранённые виды",
   "nav.item.reports-schedules": "Рассылки",
-  "nav.desc.reports": "Ключевые показатели посещаемости, финансов и роста.",
   "nav.desc.reports-library": "Все отчёты — запуск и экспорт.",
   "nav.desc.reports-saved": "Отчёты с вашими фильтрами, сохранённые для повторного открытия.",
   "nav.desc.reports-schedules": "Отчёты, отправляемые по почте по расписанию.",
@@ -17522,5 +17520,9 @@
   "mobile.matchDay.home": "Дома",
   "mobile.matchDay.away": "В гостях",
   "mobile.matchDay.vs": "{team} — {opponent}",
-  "mobile.matchDay.cheer": "Удачи сегодня, получайте удовольствие!"
+  "mobile.matchDay.cheer": "Удачи сегодня, получайте удовольствие!",
+  "nav.group.reports": "Отчёты и экспорт",
+  "nav.item.reports-overview": "Обзор",
+  "nav.desc.reports-overview": "Ключевые показатели посещаемости, финансов и роста.",
+  "settings.security.events.emptyWhy": "Здесь появятся выдача и изменение доступа, приглашения сотрудников, API-ключи и доступ поддержки."
 }

@@ -489,6 +489,10 @@ function RootStack() {
             options={{ title: t("auth.security.twoFactor") }}
           />
           <Stack.Screen
+            name="security/identity-checks"
+            options={{ title: t("console.verification.mine.title") }}
+          />
+          <Stack.Screen
             name="account-deletion"
             options={{
               title: t("accountDeletion.title"),

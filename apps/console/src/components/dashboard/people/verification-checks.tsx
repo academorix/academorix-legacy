@@ -1,5 +1,7 @@
 import { isApiError, type VerificationStatus } from "@academorix/api";
 import {
+  useAdminStaff,
+  useAppealVerificationCheck,
   useBusinessVerification,
   useMe,
   useMyVerificationChecks,
@@ -23,7 +25,9 @@ import { SettingsRow, SettingsRows } from "../settings/kit";
  *                              `pay.requireBusinessVerification` flag on, the server refuses the
  *                              first Stripe onboarding until it is verified. Owner / admin only.
  *   MyVerificationChecks       /me/security: the checks asked of me (staff onboarding, guardian
- *                              step-up) and my part in the business check — consent + start.
+ *                              step-up) and my part in the business check — consent + start;
+ *                              a resubmission request reopens "start"; a rejection offers one
+ *                              appeal (the server enforces once + the window).
  *
  * "Start" records consent to the notice shown (its version goes with it), then opens the
  * provider's hosted page. A verified result never grants a role; the server decides everything.
@@ -73,6 +77,9 @@ export function BusinessVerificationRows() {
   const { t } = useI18n();
   const me = useMe().data?.user.id;
   const q = useBusinessVerification();
+  // Display only: names for party rows from the staff directory; unknown users keep the role.
+  const staff = useAdminStaff().data;
+  const nameOf = (userId: string) => staff?.find((r) => r.staff.userId === userId)?.staff.displayName;
   const open = useOpenBusinessVerification();
   const business = useLaunch("business");
   const person = useLaunch("person");
@@ -144,6 +151,8 @@ export function BusinessVerificationRows() {
         .filter((p) => p.required)
         .map((p) => {
           const mine = p.userId === me;
+          const role = t.dynamic(`console.verification.role.${p.role}`, p.role);
+          const name = nameOf(p.userId);
           const canStart =
             mine && p.caseId !== null && STARTABLE.includes(p.status ?? "not_started");
           return (
@@ -154,7 +163,7 @@ export function BusinessVerificationRows() {
                   ? t("console.verification.business.partyYou")
                   : t("console.verification.business.partyOther")
               }
-              label={t.dynamic(`console.verification.role.${p.role}`, p.role)}
+              label={name ? t("console.verification.business.partyName", { name, role }) : role}
               trailing={
                 <span className="flex flex-wrap items-center justify-end gap-2">
                   {statusChip(t, p.status ?? "not_started")}
@@ -185,6 +194,12 @@ export function MyVerificationChecks() {
   const { t } = useI18n();
   const q = useMyVerificationChecks();
   const launch = useLaunch("person");
+  const appeal = useAppealVerificationCheck();
+  const askReview = (caseId: string) =>
+    appeal
+      .mutateAsync({ caseId })
+      .then(() => notify.success(t("console.verification.appealed")))
+      .catch((e: unknown) => notify.apiError(e));
   // No active academy (or the service is off): nothing to ask of this person here.
   if (q.isError || (q.data && q.data.items.length === 0)) return null;
   return (
@@ -219,6 +234,15 @@ export function MyVerificationChecks() {
                     {c.consented
                       ? t("console.verification.continue")
                       : t("console.verification.verifyMe")}
+                  </Button>
+                ) : c.status === "rejected" ? (
+                  <Button
+                    isPending={appeal.isPending}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => void askReview(c.id)}
+                  >
+                    {t("console.verification.appeal")}
                   </Button>
                 ) : null}
               </span>

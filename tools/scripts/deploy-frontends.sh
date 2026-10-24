@@ -6,6 +6,8 @@
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
+#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; not in `all`
+#                                                             #   until the sites apex + routes exist, row 3.14)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #
@@ -18,7 +20,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|operator|all] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|operator|sites|all] [--ensure-keys]}"
 target="${2:-all}"
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -118,13 +120,22 @@ deploy_operator() {
   (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
+deploy_sites() {
+  # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
+  echo "== sites: build"
+  vault pnpm --filter @academorix/sites build:cf
+  echo "== sites: deploy"
+  (cd apps/sites && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+}
+
 status=0
 case "$target" in
   console) deploy_console ;;
   web) deploy_web || status=1 ;;
   operator) deploy_operator ;;
+  sites) deploy_sites ;;
   all) deploy_console; deploy_operator; deploy_web || status=1 ;;
-  *) echo "target must be console, web, operator or all" >&2; exit 1 ;;
+  *) echo "target must be console, web, operator, sites or all" >&2; exit 1 ;;
 esac
 echo "done ($env_name, $sha)"
 exit "$status"

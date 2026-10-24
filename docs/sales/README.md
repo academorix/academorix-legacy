@@ -22,7 +22,9 @@ designer lays it out in the brand kit (`brand-kits/academorix`, outside this rep
 - **Figures** carry a source and a date, or stay `[METRIC]`. Case studies are illustrative until a
   real academy signs off (row 9.11) — never publish one as real.
 - **Only live features are sold as live.** Anything on the roadmap says "coming soon — not live".
-- **Contact details** (`[Contact]`: name, phone, email, WhatsApp) are the owner's to supply
-  (row 9.6). Never invent one. The brand-kit one-pager's `[Contact]` is filled from the same facts.
+- **Contact details:** the team inbox is `hello@academorix.com` (the address the landing publishes).
+  `[Contact]` stays where a rep signs with their own name, phone and WhatsApp (demo cheat sheet,
+  WhatsApp clips); those are the owner's to supply (row 9.6). Never invent one. The brand-kit
+  one-pager's `[Contact]` is filled from the same facts.
 - **Arabic and Russian** versions are drafts until native review (row 9.7); this folder holds the
   English source.

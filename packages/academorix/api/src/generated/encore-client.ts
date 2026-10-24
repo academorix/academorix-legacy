@@ -29425,6 +29425,11 @@ export namespace tenancy {
          */
         siteTarget: string
 
+        /**
+         * False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified".
+         */
+        certificatesConfigured: boolean
+
         canManage: boolean
     }
 

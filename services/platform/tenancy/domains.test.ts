@@ -151,6 +151,8 @@ describe("custom domains: endpoints", () => {
     const list = await tenancy.customDomains(A.owner);
     expect(list.canManage).toBe(true);
     expect(list.target).toBeTruthy();
+    // No CloudflareApiToken / zone id in tests: the list says certificates are off.
+    expect(list.certificatesConfigured).toBe(false);
     expect(list.domains.map((x) => x.id)).toContain(d.id);
 
     const checked = await tenancy.verifyCustomDomain(

@@ -91,6 +91,8 @@ export interface CustomDomainList {
   target: string;
   /** The CNAME target website domains point at ("" = website domains not offered here). */
   siteTarget: string;
+  /** False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified". */
+  certificatesConfigured: boolean;
   canManage: boolean;
 }
 
@@ -346,7 +348,9 @@ export const customDomains = api(
       const canManage = can(a, "settings.tenant.edit", rootOf(a));
       const target = envConfig().customDomainTarget;
       const siteTarget = envConfig().sites.domainTarget;
-      if (!canManage) return { domains: [], target, siteTarget, canManage };
+      const certificatesConfigured = customHostnames() !== null;
+      if (!canManage)
+        return { domains: [], target, siteTarget, certificatesConfigured, canManage };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
           fromPublicId("tenant", a.tenantID),
@@ -356,6 +360,7 @@ export const customDomains = api(
         domains: rows.map((r) => view(r, r.purpose === "website" ? siteTarget : target)),
         target,
         siteTarget,
+        certificatesConfigured,
         canManage,
       };
     }),

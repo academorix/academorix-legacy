@@ -95,7 +95,7 @@ import {
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
-import { rememberRoute } from "./settings/settings-shell";
+import { rememberRoute } from "./settings/last-route";
 import { RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";

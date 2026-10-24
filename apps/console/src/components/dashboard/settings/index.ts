@@ -15,7 +15,8 @@ export {
   OrganizationSettingsPage,
 } from "./organization-page";
 export { SETTINGS_ITEMS, settingsItem, type SettingsItem } from "./registry";
-export { rememberRoute, SettingsLayout } from "./settings-shell";
+export { rememberRoute } from "./last-route";
+export { SettingsLayout } from "./settings-shell";
 export { SpecRowDrawer, SpecSettingsPage } from "./spec-page";
 export { SportsInSettings } from "./sports-page";
 export { StructureSettingsPage, UsersSettingsPage } from "./tenant-pages";

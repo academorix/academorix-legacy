@@ -302,14 +302,15 @@ export const adminUpdateMembership = api(
       }
       // E.38: an upgrade is priced as renewal would price it (the branch's regional price).
       const upgrade =
-        pre.plan && (await refundCancelPolicyAt(userActor(a), pre.m.scopeId)).upgradeEffective === "immediate"
-        ? await (async () => {
-            const settings = await read(a, (em) => loadSettings(em));
-            const issuer = await resolveIssuer(userActor(a), pre.m!.scopeId, settings.currency);
-            const price = regionalPlanPrice(pre.plan!, issuer.regionId, issuer.currency);
-            return { settings, issuer, priceMinor: price.priceMinor };
-          })()
-        : null;
+        pre.plan &&
+        (await refundCancelPolicyAt(userActor(a), pre.m.scopeId)).upgradeEffective === "immediate"
+          ? await (async () => {
+              const settings = await read(a, (em) => loadSettings(em));
+              const issuer = await resolveIssuer(userActor(a), pre.m!.scopeId, settings.currency);
+              const price = regionalPlanPrice(pre.plan!, issuer.regionId, issuer.currency);
+              return { settings, issuer, priceMinor: price.priceMinor };
+            })()
+          : null;
       await writeOp(
         userActor(a),
         { op: "adminUpdateMembership", key: req.idempotencyKey, request: req },
@@ -353,7 +354,14 @@ export const adminUpdateMembership = api(
           const target = r.pendingPlanId ? plans.find((p) => p.id === r.pendingPlanId) : undefined;
           const upgraded =
             target && upgrade
-              ? await upgradeNow(tx, m, target, upgrade.priceMinor, upgrade.issuer, upgrade.settings)
+              ? await upgradeNow(
+                  tx,
+                  m,
+                  target,
+                  upgrade.priceMinor,
+                  upgrade.issuer,
+                  upgrade.settings,
+                )
               : null;
           m.updatedAt = tx.now;
           const next = upgraded ? undefined : target;

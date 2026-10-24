@@ -219,13 +219,41 @@ export function MerchantWalletRows() {
             "stripe-reconciliation",
             toCsv<B>(
               [
-                { id: "currency", header: t("console.settings.connect.csv.currency"), value: (b) => b.currency },
-                { id: "collected", header: t("console.settings.connect.csv.collected"), value: amt("collectedMinor") },
-                { id: "fees", header: t("console.settings.connect.csv.academorixFee"), value: amt("feesMinor") },
-                { id: "stripeFees", header: t("console.settings.connect.csv.stripeFees"), value: amt("stripeFeesMinor") },
-                { id: "refunded", header: t("console.settings.connect.csv.refunded"), value: amt("refundedMinor") },
-                { id: "paidOut", header: t("console.settings.connect.csv.paidOut"), value: amt("paidOutMinor") },
-                { id: "balance", header: t("console.settings.connect.csv.balance"), value: amt("balanceMinor") },
+                {
+                  id: "currency",
+                  header: t("console.settings.connect.csv.currency"),
+                  value: (b) => b.currency,
+                },
+                {
+                  id: "collected",
+                  header: t("console.settings.connect.csv.collected"),
+                  value: amt("collectedMinor"),
+                },
+                {
+                  id: "fees",
+                  header: t("console.settings.connect.csv.academorixFee"),
+                  value: amt("feesMinor"),
+                },
+                {
+                  id: "stripeFees",
+                  header: t("console.settings.connect.csv.stripeFees"),
+                  value: amt("stripeFeesMinor"),
+                },
+                {
+                  id: "refunded",
+                  header: t("console.settings.connect.csv.refunded"),
+                  value: amt("refundedMinor"),
+                },
+                {
+                  id: "paidOut",
+                  header: t("console.settings.connect.csv.paidOut"),
+                  value: amt("paidOutMinor"),
+                },
+                {
+                  id: "balance",
+                  header: t("console.settings.connect.csv.balance"),
+                  value: amt("balanceMinor"),
+                },
                 {
                   id: "reconciled",
                   header: t("console.settings.connect.csv.lastReconciled"),
@@ -328,15 +356,31 @@ export function PayoutRows() {
             toCsv<(typeof list)[number]>(
               [
                 { id: "id", header: t("console.settings.connect.csv.payout"), value: (p) => p.id },
-                { id: "status", header: t("console.settings.connect.csv.status"), value: (p) => p.status },
+                {
+                  id: "status",
+                  header: t("console.settings.connect.csv.status"),
+                  value: (p) => p.status,
+                },
                 {
                   id: "amount",
                   header: t("console.settings.connect.csv.amount"),
                   value: (p) => formatMinorPlain(p.amount.amountMinor, p.amount.currency),
                 },
-                { id: "currency", header: t("console.settings.connect.csv.currency"), value: (p) => p.amount.currency },
-                { id: "created", header: t("console.settings.connect.csv.created"), value: (p) => p.createdAt },
-                { id: "arrives", header: t("console.settings.connect.csv.arrives"), value: (p) => p.arrivalDate },
+                {
+                  id: "currency",
+                  header: t("console.settings.connect.csv.currency"),
+                  value: (p) => p.amount.currency,
+                },
+                {
+                  id: "created",
+                  header: t("console.settings.connect.csv.created"),
+                  value: (p) => p.createdAt,
+                },
+                {
+                  id: "arrives",
+                  header: t("console.settings.connect.csv.arrives"),
+                  value: (p) => p.arrivalDate,
+                },
               ],
               list,
             ),

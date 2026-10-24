@@ -65,7 +65,8 @@ async function scheduleFor(tenantId: string): Promise<DigestSchedule> {
       tenantId,
       prefix: "notifications.weeklyDigest.",
     });
-    const v = (k: string) => entries.find((x) => x.key === `notifications.weeklyDigest.${k}`)?.value;
+    const v = (k: string) =>
+      entries.find((x) => x.key === `notifications.weeklyDigest.${k}`)?.value;
     const day = v("day");
     const at = v("at");
     return {

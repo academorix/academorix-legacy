@@ -13,7 +13,12 @@
  * refused (`invalid_argument`): the assistant never receives those records, not even
  * their ids — the clients' context registries drop them first; the server is the backstop.
  */
-import { isDeniedAssistantKind, type Iso, type Money, type StructureDraft } from "@academorix/domain";
+import {
+  isDeniedAssistantKind,
+  type Iso,
+  type Money,
+  type StructureDraft,
+} from "@academorix/domain";
 
 import { isApiError } from "./errors";
 

@@ -49,7 +49,12 @@ export function billingActions(invoices: readonly BillingInvoice[]): AssistantAc
     .filter((i) => PAYABLE.has(i.status) && i.amountDue.amountMinor > 0)
     .sort((a, b) => (a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0))
     .slice(0, MAX_ACTIONS)
-    .map((i) => ({ kind: "pay_invoice", invoiceId: i.id, number: i.number, amountDue: i.amountDue }));
+    .map((i) => ({
+      kind: "pay_invoice",
+      invoiceId: i.id,
+      number: i.number,
+      amountDue: i.amountDue,
+    }));
 }
 
 const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? "";

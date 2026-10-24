@@ -135,7 +135,14 @@ describe("billingFacts", () => {
 
 describe("billingActions", () => {
   const inv = (id: string, status: string, due: number, dueOn: string) =>
-    ({ ...invoices[0]!, id, number: id.toUpperCase(), status, dueOn, amountDue: aed(due) }) as Invoices[number];
+    ({
+      ...invoices[0]!,
+      id,
+      number: id.toUpperCase(),
+      status,
+      dueOn,
+      amountDue: aed(due),
+    }) as Invoices[number];
 
   it("offers to pay open invoices with something due, oldest first, at most three", () => {
     const actions = billingActions([

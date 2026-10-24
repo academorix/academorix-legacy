@@ -414,8 +414,10 @@ describe("session units follow attendance and cancellations", () => {
     expect(found).toContain(ids[0]);
     expect(found).not.toContain(ids[1]);
     const release = () =>
-      writeOp(systemActor(A.tenantId, "Dunning"), { op: "t", key: randomUUID(), request: {} }, (tx) =>
-        applySuspensionRelease(tx, [ids[0]!]),
+      writeOp(
+        systemActor(A.tenantId, "Dunning"),
+        { op: "t", key: randomUUID(), request: {} },
+        (tx) => applySuspensionRelease(tx, [ids[0]!]),
       );
     expect(await release()).toBe(1);
     expect(await release()).toBe(0);

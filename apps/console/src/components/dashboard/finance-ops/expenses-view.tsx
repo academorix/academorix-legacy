@@ -1,11 +1,13 @@
 import { ResourceKpis } from "@/components/platform";
 import {
   newIdempotencyKey,
+  ocrValue,
   type ExpenseView,
   type FinanceSetup,
   type RecurringExpenseView,
   type VendorView,
   type FileRef as UploadedFile,
+  type OcrJob,
 } from "@academorix/api";
 import {
   useDecideExpenses,
@@ -44,6 +46,7 @@ import {
   type RowAction,
 } from "../crud";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
@@ -1019,10 +1022,13 @@ const rateOf = (s: FinanceSetup, id: string) => s.vatRates.find((r) => r.id === 
 function ReceiptSlot({
   value,
   onChange,
+  onRead,
   error,
 }: {
   value: FileRef | null;
   onChange: (f: FileRef | null) => void;
+  /** The reviewed scan of the receipt (row 12.13): the form takes its total, date and merchant. */
+  onRead?: (job: OcrJob) => void;
   error?: string;
 }) {
   const t = useT();
@@ -1066,9 +1072,29 @@ function ReceiptSlot({
           )
         }
       />
+      {value && status === "clean" && onRead ? (
+        <OcrReview fileId={value.fileId} key={value.fileId} kind="receipt" onApply={onRead} />
+      ) : null}
       {error ? <p className="type-small text-danger">{error}</p> : null}
     </div>
   );
+}
+
+/** The form values a reviewed receipt scan fills (only what it read, in the academy's currency). */
+function receiptToExpense(
+  job: Pick<OcrJob, "fields">,
+  currency: string,
+  todayIso: string,
+): Partial<Pick<ExpenseValues, "totalMinor" | "incurredOn" | "description">> {
+  const out: Partial<Pick<ExpenseValues, "totalMinor" | "incurredOn" | "description">> = {};
+  const total = ocrValue(job, "total");
+  const cur = ocrValue(job, "currency");
+  if (total && /^\d+$/.test(total) && (!cur || cur === currency)) out.totalMinor = Number(total);
+  const on = ocrValue(job, "issued_on");
+  if (on && /^\d{4}-\d{2}-\d{2}$/.test(on) && on <= todayIso) out.incurredOn = on;
+  const merchant = ocrValue(job, "merchant_name")?.trim();
+  if (merchant && merchant.length >= 3) out.description = merchant.slice(0, 200);
+  return out;
 }
 
 /** `payee` presets the payee (`staff:<staff id>` from a staff profile's "Record an expense"). */
@@ -1165,11 +1191,19 @@ const expenseFlow = (t: Translate, payee: string | null = null) =>
             options: s.vatRates.map((r) => ({ id: r.id, label: r.label })),
           },
         ],
-        render: ({ values, set, errors, showErrors }) => (
+        render: ({ values, set, errors, showErrors, data }) => (
           <ReceiptSlot
             error={showErrors ? errors.receipt : undefined}
             value={values.receipt}
             onChange={(f) => set("receipt", f)}
+            onRead={(job) => {
+              const read = receiptToExpense(job, data.currency, today());
+              if (read.totalMinor !== undefined) set("totalMinor", read.totalMinor);
+              if (read.incurredOn) set("incurredOn", read.incurredOn);
+              // Never overwrite what the person already typed.
+              if (read.description && !values.description.trim())
+                set("description", read.description);
+            }}
           />
         ),
         validate: (v, s) => {

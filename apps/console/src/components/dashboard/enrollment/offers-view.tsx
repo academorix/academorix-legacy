@@ -289,7 +289,6 @@ export function OffersView() {
         resource={offers}
         rowActions={rowActions}
         searchPlaceholder={t("console.enrollment.offers.searchPlaceholder")}
-        selectable={false}
       />
       <NotePrompt
         required

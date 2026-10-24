@@ -309,7 +309,6 @@ export function RostersView() {
         }
         search={(r) => `${r.name} ${r.team.name} ${r.position ?? ""} ${r.jerseyNumber ?? ""}`}
         searchPlaceholder={t("console.athletes.rosters.searchPlaceholder")}
-        selectable={false}
         onView={(r) => void navigate(`/people/athletes/${r.athleteId}`)}
       />
       <OverlaySheet

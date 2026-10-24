@@ -267,7 +267,6 @@ export function RegistrationsView() {
         initialSort={{ column: "submitted", direction: "descending" }}
         resource={rows}
         searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
-        selectable={false}
         onView={(r) => void navigate(r.id)}
       />
     </div>

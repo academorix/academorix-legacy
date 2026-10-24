@@ -3,7 +3,7 @@ import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
-import type { Viewer } from "./access";
+import type { Caller, Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { athleteExportOf, type AthleteDataExportWire } from "./data-export";
 import { AthleteRow, GuardianLinkRow, GuardianRow } from "./entities";
@@ -36,7 +36,10 @@ export const accountExportInternal = api(
       fromPublicId("tenant", req.tenantId);
       fromPublicId("user", req.userId);
       // The member themself, with no grants: documents read as the family sees them.
-      const a = authAs({ tenantID: req.tenantId, userID: req.userId, name: "Account data export" });
+      const a: Caller = {
+        ...authAs({ tenantID: req.tenantId, userID: req.userId, name: "Account data export" }),
+        tenantID: req.tenantId,
+      };
       const out = await withTenant(await getOrm(), a, async (em) => {
         const guardian = await em.findOne(GuardianRow, { userId: req.userId as never });
         const links = await em.find(GuardianLinkRow, {

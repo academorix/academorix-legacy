@@ -16,6 +16,7 @@ Set once in `apps/console/src/styles.css`, guarded by `apps/console/scripts/poli
 | Pending press feedback (spinner on `isPending` buttons) | `.button[data-pending]` | done |
 | Surface hover / selected hierarchy, light + dark | `--surface-hover`, `--surface-selected` | done |
 | Toast tone, start-edge bar, reachable close | `.toast--*` | done |
+| Type scale and radius ratchet: raw `text-*` sizes (588) and `rounded-[…]` radii (14) can only go down; each pass lowers the ceiling | `apps/console/scripts/typography-ratchet.test.mjs` | ratchet in place; conversion pass open |
 
 ## Per-domain checklist
 

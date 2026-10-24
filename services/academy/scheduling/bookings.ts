@@ -443,3 +443,76 @@ export const cancelSessionBooking = api(
       );
     }),
 );
+
+// --- system release (spec 058 E.40) -------------------------------------------------------------
+
+/**
+ * Internal (commerce's dunning): of these bookings, the ones still booked on a session that
+ * hasn't started. Read-only — commerce releases their funding first, then cancels them here.
+ */
+export const futureBookingsInternal = api(
+  { expose: false, method: "POST", path: "/internal/scheduling/bookings/future" },
+  async (req: { tenantId: string; bookingIds: string[] }): Promise<{ bookingIds: string[] }> =>
+    guard(async () => {
+      if (!req.bookingIds.length) return { bookingIds: [] };
+      const live = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(
+          SessionBookingRow,
+          { id: { $in: req.bookingIds as never[] }, status: "booked" },
+          { filters: { scope: false } },
+        );
+        const events = new Map(
+          (
+            await em.find(
+              EventRow,
+              { id: { $in: [...new Set(rows.map((b) => b.eventId))] as never[] } },
+              { filters: { scope: false } },
+            )
+          ).map((e) => [e.id as string, e]),
+        );
+        const now = Date.now();
+        return rows.filter((b) => (events.get(b.eventId)?.startsAt.getTime() ?? 0) > now);
+      });
+      return { bookingIds: live.map((b) => b.id) };
+    }),
+);
+
+/**
+ * Internal (commerce's dunning): cancel these bookings because the membership funding them was
+ * suspended. Started sessions are left alone; each cancel publishes `session-booking-changed`
+ * (commerce has already released the funding, so the late-cancel rule doesn't apply).
+ */
+export const cancelBookingsInternal = api(
+  { expose: false, method: "POST", path: "/internal/scheduling/bookings/cancel" },
+  async (req: {
+    tenantId: string;
+    bookingIds: string[];
+    reason: string;
+  }): Promise<{ cancelled: string[] }> =>
+    guard(async () => {
+      if (!req.bookingIds.length) return { cancelled: [] };
+      const done = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const out: { b: SessionBooking; e: Event }[] = [];
+        for (const b of await em.find(
+          SessionBookingRow,
+          { id: { $in: req.bookingIds as never[] }, status: "booked" },
+          { filters: { scope: false } },
+        )) {
+          const e = await em.findOne(
+            EventRow,
+            { id: b.eventId as never },
+            { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
+          );
+          if (!e || e.startsAt.getTime() <= Date.now()) continue;
+          b.status = "cancelled";
+          b.cancelReason = req.reason.slice(0, 500);
+          b.cancelledAt = new Date();
+          out.push({ b, e });
+        }
+        await em.flush();
+        return out;
+      });
+      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e);
+      return { cancelled: done.map((x) => x.b.id) };
+    }),
+);

@@ -121,3 +121,11 @@ export function arrowHead(points: readonly number[], size: number): number[] {
     y1 - size * Math.sin(a + 0.45),
   ];
 }
+
+/** Shot & event map marks (same hexes as the console's EVENT_PAINT). */
+export const EVENT_PAINT = {
+  success: "#c6f432",
+  fail: "#ffffff",
+  outline: "#141612",
+  marker: "#ffc53d",
+} as const;

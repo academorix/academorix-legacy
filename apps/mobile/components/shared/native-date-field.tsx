@@ -6,16 +6,17 @@ import { useState } from "react";
 import { Modal, Platform, Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 
+import { GoalDateField } from "@/components/goals/goal-date-field";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * The forms `date` slot: a native picker for `date` / `datetime` fields. Values stay what the
- * form definitions validate — "YYYY-MM-DD" for a date, an ISO string for a date-time — built
- * from the picked LOCAL calendar day (never `toISOString()` on a date, which can shift a day).
- * iOS opens the inline calendar under the field (in the app theme — the compact picker ignores
- * it); Android opens the system dialog. An optional field
- * starts empty with "Add date" and can be cleared.
+ * The forms `date` slot for `date` / `datetime` fields. Values stay what the form definitions
+ * validate — "YYYY-MM-DD" for a date, an ISO string for a date-time — built from the picked
+ * LOCAL calendar day (never `toISOString()` on a date, which can shift a day).
+ * A date uses the HeroUI Pro calendar (`GoalDateField`, row 4.34 D) on both platforms, in the app
+ * theme. A date-time keeps the native picker: iOS opens the inline calendar in a sheet, Android
+ * the system dialogs. An optional field starts empty with "Add date" and can be cleared.
  */
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -68,13 +69,16 @@ export function NativeDateField({
 
   return (
     <TextField isInvalid={Boolean(error)} isRequired={f.required}>
-      <Label>{f.label}</Label>
-      <View className="min-h-12 flex-row items-center gap-2">
+      {/* A picked date's Pro field carries its own label. */}
+      {withTime || date === null ? <Label>{f.label}</Label> : null}
+      <View className="min-h-12 flex-row items-end gap-2">
         {date === null ? (
           <Button
             variant="secondary"
             size="sm"
             onPress={() => {
+              // A date starts on today, then the Pro calendar trigger takes over.
+              if (!withTime) return emit(new Date());
               if (Platform.OS === "android") return openAndroid();
               emit(new Date());
               setOpen(true);
@@ -84,6 +88,17 @@ export function NativeDateField({
             <Icon as={CalendarPlus} size={16} />
             <Button.Label className="font-body-semibold">{t("mobile.dateField.add")}</Button.Label>
           </Button>
+        ) : !withTime ? (
+          <View className="flex-1">
+            <GoalDateField
+              label={f.label}
+              value={toIsoDay(date)}
+              onChange={(day) => {
+                onChange(day);
+                onBlur();
+              }}
+            />
+          </View>
         ) : (
           <Pressable
             onPress={() => (Platform.OS === "android" ? openAndroid() : setOpen((o) => !o))}
@@ -112,7 +127,7 @@ export function NativeDateField({
           </Button>
         ) : null}
       </View>
-      {Platform.OS === "ios" && date ? (
+      {Platform.OS === "ios" && withTime && date ? (
         // A sheet, so the calendar has full width even when two dates sit side by side.
         <Modal
           visible={open}

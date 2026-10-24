@@ -14,7 +14,7 @@ import {
   TeamRefRow,
   TrialSessionRow,
 } from "./entities";
-import { publishAthleteUpdated } from "./core";
+import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
 
 /*
@@ -561,17 +561,20 @@ export const linkAthleteLogin = api(
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
         if (!athlete) throw APIError.notFound("athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
-        if (athlete.userId === req.userId) return false;
+        if (athlete.userId === req.userId) return null;
         if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
         const other = await em.findOne(AthleteRow, { userId: req.userId });
         if (other) throw APIError.alreadyExists("that login belongs to another athlete");
         athlete.userId = req.userId;
         athlete.updatedAt = new Date();
         await em.flush();
-        return true;
+        return athlete.scopePath;
       });
-      if (changed) await publishAthleteUpdated(a.tenantID, req.athleteId);
-      return { linked: changed };
+      if (changed !== null) {
+        await publishAthleteUpdated(a.tenantID, req.athleteId);
+        await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed });
+      }
+      return { linked: changed !== null };
     }),
 );
 

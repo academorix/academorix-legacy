@@ -523,6 +523,18 @@ export async function publishEnrollment(
 }
 
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
+/** Live: the athlete's rows (guardians, documents, invites, clearance) refresh (ids only). */
+export function liveAthlete(
+  tenantId: string,
+  athlete: { id: string; scopePath: string },
+): Promise<void> {
+  return announce(
+    recordChanged.publish(
+      recordChange(tenantId, athlete.scopePath, "athlete", athlete.id, "update"),
+    ),
+  );
+}
+
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const x = await em.findOne(

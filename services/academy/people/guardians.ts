@@ -14,8 +14,6 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
 import { guardianOrStaff, loadViewer, visibleAthlete } from "./access";
 import { identityOf, type GuardianDraftWire } from "./athletes";
 import { recordAudit } from "./audit-publish";
@@ -25,6 +23,7 @@ import {
   afterGuardianLinked,
   consentsFrom,
   linkGuardian,
+  liveAthlete,
   publishAthleteUpdated,
   renumber,
   resolveGuardian,
@@ -200,15 +199,6 @@ export async function saveGuardianLinkAs(
   });
   await liveAthlete(a.tenantID, athlete);
   return viewOf(a.tenantID, athlete.id, g.userId);
-}
-
-/** Live: the athlete's guardian / household rows refresh (ids only). */
-function liveAthlete(tenantId: string, athlete: { id: string; scopePath: string }) {
-  return announce(
-    recordChanged.publish(
-      recordChange(tenantId, athlete.scopePath, "athlete", athlete.id, "update"),
-    ),
-  );
 }
 
 interface RemoveGuardianLinkRequest {

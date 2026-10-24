@@ -75,4 +75,19 @@ test.describe("pickers are select-style triggers", () => {
     await expect(list.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Escape");
   });
+
+  // Feedback #51 / #58: resizing across the 768 / 1280 px breakpoints (full screen) looped renders (React #185).
+  for (const path of ["/settings/sports", "/reports?tab=reports", "/"])
+    test(`${path} survives resizing across the breakpoints`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openConsole(page, path);
+      for (const width of [1279, 1281, 767, 769, 1920, 700, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(150);
+      }
+      await expect(page.getByText("Something went wrong")).toHaveCount(0);
+      expect(errors, "no render loop").toEqual([]);
+    });
 });

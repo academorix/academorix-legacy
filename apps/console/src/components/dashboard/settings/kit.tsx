@@ -13,10 +13,11 @@ import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { useDiscardSpec } from "../drawer";
-import { TitleWithHelp } from "../help/page-help";
+import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
+import { Pictogram } from "../pictogram";
 import { useT } from "@/lib/i18n";
 
-import { SETTINGS_DOMAIN } from "./registry-help";
+import { DOMAIN_PICTOGRAM, SETTINGS_DOMAIN } from "./registry-help";
 
 /*
  * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
@@ -41,13 +42,41 @@ export function SettingsPage({
 }) {
   const t = useT();
   const domain = itemId ? SETTINGS_DOMAIN[itemId] : undefined;
+  // #40: every settings page says what it controls and links to its help ("settings" when the
+  // page has none of its own).
+  const openHelp = useOpenPageHelp();
+  const help = useRouteHelp() ?? "settings";
   const header = (
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <TitleWithHelp>
-          <h1 className="type-h2">{title}</h1>
-        </TitleWithHelp>
-        {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
+      <div className="flex min-w-0 items-start gap-3">
+        {domain ? (
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-secondary"
+            style={{ color: `var(--settings-accent-${domain})` }}
+          >
+            <Pictogram name={DOMAIN_PICTOGRAM[domain]} size={24} />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <TitleWithHelp>
+            <h1 className="type-h2">{title}</h1>
+          </TitleWithHelp>
+          {description ? (
+            <p className="type-small mt-1 max-w-prose text-muted">
+              {description}{" "}
+              {openHelp ? (
+                <button
+                  className="rounded-sm text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  type="button"
+                  onClick={() => openHelp({ page: help })}
+                >
+                  {t("console.settings.kit.learnMore")}
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
       </div>
       {actions}
     </header>

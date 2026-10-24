@@ -126,6 +126,13 @@ describe("validateTableLayouts", () => {
     ).toBe('table "my-table" hidden has an invalid column id');
   });
 
+  it("accepts pinned columns and refuses a bad one (#55)", () => {
+    expect(validateTableLayouts({ v: 1, tables: { "my-table": { pinned: ["name"] } } })).toBeNull();
+    expect(validateTableLayouts({ v: 1, tables: { "my-table": { pinned: "name" } } })).toBe(
+      'table "my-table" pinned must be an array',
+    );
+  });
+
   it("refuses too many hidden columns", () => {
     const hidden = Array.from({ length: 61 }, (_, i) => `col-${i}`);
     expect(

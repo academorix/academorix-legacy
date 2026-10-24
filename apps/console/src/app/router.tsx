@@ -178,6 +178,10 @@ const Announcements = named(
   "AnnouncementsView",
 );
 const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
+const MyNotifications = named(
+  () => import("@/components/dashboard/my-notifications-view"),
+  "MyNotificationsView",
+);
 const NotFound = named(() => import("@/routes/planned"), "NotFoundRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
@@ -1088,6 +1092,10 @@ export const routes: RouteObject[] = [
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
           { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
           { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          {
+            path: "me/notifications",
+            element: page("console.me.notifications.title", <MyNotifications />),
+          },
           // The "support entered your account" notification links here (spec 046, 2.2).
           {
             path: "help/support-access",

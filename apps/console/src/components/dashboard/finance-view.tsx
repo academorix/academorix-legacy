@@ -25,6 +25,7 @@ import {
   useResource,
   type ResourceColumn,
   type RowAction,
+  ShortcutButton,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
 import { toastError } from "./commerce/kit";
@@ -394,14 +395,15 @@ export function FinanceView() {
         }
         secondary={
           can.manage ? (
-            <Button
+            <ShortcutButton
+              shortcut="pageImport"
               className="max-sm:flex-1"
               variant="secondary"
               onPress={() => void navigate("import")}
             >
               <ArrowUpFromLine aria-hidden className="size-4" />
               {t("console.finance.openingBalances.import")}
-            </Button>
+            </ShortcutButton>
           ) : undefined
         }
         status="live"

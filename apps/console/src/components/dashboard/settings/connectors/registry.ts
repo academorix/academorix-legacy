@@ -1,4 +1,10 @@
-import type { ConnectStatus, FootbarIntegrationOverview, SmsProviderView } from "@academorix/api";
+import type {
+  CalendarSyncState,
+  ConnectStatus,
+  FootbarIntegrationOverview,
+  SmsProviderView,
+  WebhookEndpointView,
+} from "@academorix/api";
 import type { AuditTargetType } from "@academorix/audit";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
@@ -44,6 +50,11 @@ export interface Connector {
   configHref?: string;
   /** Audit events about this connector (the activity log); absent when it writes none yet. */
   auditTarget?: AuditTargetType;
+  /**
+   * Danger zone copy (#45): `<prefix>.dangerStops` / `.dangerKeeps` — what stops and what data
+   * stays when it is disconnected. Absent while `soon`.
+   */
+  danger?: string;
   soon?: boolean;
 }
 
@@ -64,6 +75,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("stripe", 2),
     configHref: "/settings/payments",
     auditTarget: "connect_account",
+    danger: "console.settings.connectors.stripe",
   },
   {
     id: "footbar",
@@ -74,6 +86,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("footbar", 2),
     configHref: "/settings/integrations/footbar/settings",
     auditTarget: "wearable_connection",
+    danger: "console.settings.connectors.footbar",
   },
   {
     id: "calendar",
@@ -84,6 +97,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("calendar", 2),
     configHref: "/settings/calendar",
     auditTarget: "calendar_connection",
+    danger: "console.settings.connectors.calendar",
   },
   {
     id: "unifonic",
@@ -94,6 +108,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("sms", 2),
     configHref: "/marketing/settings",
     auditTarget: "provider_config",
+    danger: "console.settings.connectors.sms",
   },
   {
     id: "twilio",
@@ -104,6 +119,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("sms", 2),
     configHref: "/marketing/settings",
     auditTarget: "provider_config",
+    danger: "console.settings.connectors.sms",
   },
   {
     id: "whatsapp",
@@ -130,6 +146,7 @@ export const CONNECTORS: readonly Connector[] = [
     access: access("webhooks", 2),
     configHref: "/settings/integrations/webhooks/settings",
     auditTarget: "webhook_endpoint",
+    danger: "console.settings.connectors.webhooks",
   },
   {
     id: "accounting",
@@ -183,6 +200,128 @@ export function webhooksStatus(o: { items: readonly { enabled: boolean }[] }): C
   return o.items.some((e) => e.enabled) ? "connected" : "attention";
 }
 
-export function calendarStatus(s: { links: readonly unknown[] }): ConnectorStatus {
+export function calendarStatus(s: { links: readonly { status?: string }[] }): ConnectorStatus {
+  if (s.links.some((l) => l.status === "needs_reauth")) return "attention";
   return s.links.length > 0 ? "connected" : "off";
+}
+
+// ─── #45: why a connector needs attention, and its accounts ───
+
+/** A catalog key with its values, or the server's own words. */
+export type ConnectorReason =
+  | { key: AcademorixMessageKey; values?: Record<string, number> }
+  | { text: string };
+
+const reason = (part: string, values?: Record<string, number>): ConnectorReason => ({
+  key: `console.settings.connectors.reason.${part}` as AcademorixMessageKey,
+  ...(values ? { values } : {}),
+});
+
+/** The one-line reason behind "Needs attention" (null when nothing needs doing). */
+export function stripeReason(s: Pick<ConnectStatus, "state" | "currentlyDue" | "paused">) {
+  if (s.state === "active" && !s.paused) return null;
+  if (s.state === "not_started") return null;
+  if (s.currentlyDue.length) return reason("stripeDue", { count: s.currentlyDue.length });
+  return reason(s.paused ? "stripePaused" : "stripeReview");
+}
+
+export function smsReason(
+  v: Pick<SmsProviderView, "provider" | "status" | "pausedReason">,
+  provider: "unifonic" | "twilio",
+) {
+  if (smsStatus(v, provider) !== "attention") return null;
+  return v.pausedReason ? ({ text: v.pausedReason } as const) : reason("smsUnverified");
+}
+
+export function footbarReason(o: Pick<FootbarIntegrationOverview, "connections">) {
+  const n = o.connections.filter((c) => c.status === "needs_reconnect").length;
+  return n ? reason("footbarReconnect", { count: n }) : null;
+}
+
+export function calendarReason(s: { links: readonly { status?: string }[] }) {
+  const n = s.links.filter((l) => l.status === "needs_reauth").length;
+  return n ? reason("calendarReauth", { count: n }) : null;
+}
+
+export function webhooksReason(o: { items: readonly { enabled: boolean }[] }) {
+  return webhooksStatus(o) === "attention" ? reason("webhooksPaused") : null;
+}
+
+/** One connected account of a provider (a coach's calendar, an athlete's tracker, an endpoint). */
+export interface ConnectorAccount {
+  id: string;
+  name: string;
+  /** Masked or secondary detail, e.g. "o•••@gmail.com", a team, "acct_…1234". */
+  detail: string | null;
+  status: "connected" | "attention" | "off";
+  /** The server's words for a problem, if it gave any. */
+  problem: string | null;
+  lastSyncAt: string | null;
+}
+
+export function stripeAccounts(s: ConnectStatus): ConnectorAccount[] {
+  if (!s.connected) return [];
+  const st = stripeStatus(s);
+  return [
+    {
+      id: s.accountRef ?? "stripe",
+      name: "Stripe",
+      detail: [s.accountRef, s.country].filter(Boolean).join(" · ") || null,
+      status: st === "connected" ? "connected" : "attention",
+      problem: null,
+      lastSyncAt: s.updatedAt,
+    },
+  ];
+}
+
+export function footbarAccounts(o: FootbarIntegrationOverview): ConnectorAccount[] {
+  return o.connections.map((c) => ({
+    id: c.athleteId,
+    name: c.athleteName,
+    detail: c.teamName,
+    status: c.status === "connected" ? "connected" : c.status === "revoked" ? "off" : "attention",
+    problem: c.statusReason,
+    lastSyncAt: c.lastSyncAt,
+  }));
+}
+
+export function calendarAccounts(s: CalendarSyncState): ConnectorAccount[] {
+  return s.links.map((l) => ({
+    id: l.id,
+    name: l.staffName,
+    detail: l.accountHint,
+    status:
+      l.status === "connected" ? "connected" : l.status === "needs_reauth" ? "attention" : "off",
+    problem: l.error,
+    lastSyncAt: l.lastSyncedAt,
+  }));
+}
+
+export function webhookAccounts(o: { items: readonly WebhookEndpointView[] }): ConnectorAccount[] {
+  return o.items.map((e) => ({
+    id: e.id,
+    name: e.description || e.url,
+    detail: e.description ? e.url : null,
+    status: e.enabled ? "connected" : "attention",
+    problem: null,
+    lastSyncAt: e.updatedAt,
+  }));
+}
+
+export function smsAccounts(
+  v: SmsProviderView,
+  provider: "unifonic" | "twilio",
+): ConnectorAccount[] {
+  const st = smsStatus(v, provider);
+  if (st === "off") return [];
+  return [
+    {
+      id: provider,
+      name: v.sender ?? (provider === "twilio" ? "Twilio" : "Unifonic"),
+      detail: null,
+      status: st === "connected" ? "connected" : "attention",
+      problem: v.pausedReason,
+      lastSyncAt: v.verifiedAt,
+    },
+  ];
 }

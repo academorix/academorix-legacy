@@ -34,16 +34,28 @@ import { ErrorNote, RowsSkeleton } from "../../ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
+  calendarAccounts,
+  calendarReason,
   calendarStatus,
   CONNECTORS,
   connectorById,
   filterConnectors,
+  footbarAccounts,
+  footbarReason,
   footbarStatus,
+  smsAccounts,
+  smsReason,
   smsStatus,
+  stripeAccounts,
+  stripeReason,
   stripeStatus,
+  webhookAccounts,
+  webhooksReason,
   webhooksStatus,
   type Connector,
+  type ConnectorAccount,
   type ConnectorId,
+  type ConnectorReason,
   type ConnectorStatus,
 } from "./registry";
 
@@ -69,28 +81,82 @@ const ICONS: Record<ConnectorId, typeof Code> = {
 /** Shown connectors: `soon` ones always, the rest only while their module is on. */
 const visible = () => CONNECTORS.filter((c) => c.soon || pathEnabled(c.configHref ?? "/"));
 
-/** Every connector's status, from the hooks each config page already uses. */
-function useConnectorStatuses(): Record<ConnectorId, ConnectorStatus> {
+interface ConnectorState {
+  status: ConnectorStatus;
+  /** Why it needs attention (#45), shown on the card and the detail page. */
+  reason: ConnectorReason | null;
+  /** Its connected accounts; null while unknown or `soon`. */
+  accounts: ConnectorAccount[] | null;
+}
+
+const UNKNOWN: ConnectorState = { status: "unknown", reason: null, accounts: null };
+const SOON: ConnectorState = { status: "soon", reason: null, accounts: null };
+
+/** Every connector's status, reason and accounts, from the hooks each config page already uses. */
+function useConnectorStates(): Record<ConnectorId, ConnectorState> {
   const footbarOn = pathEnabled("/settings/integrations/footbar");
   const stripe = useConnectStatus();
   const sms = useSmsProvider({ enabled: pathEnabled("/marketing/settings") });
   const footbar = useFootbarIntegration();
   const calendar = useCalendarSync();
   const webhooks = useWebhookEndpoints();
+  const smsState = (p: "unifonic" | "twilio"): ConnectorState =>
+    sms.data
+      ? {
+          status: smsStatus(sms.data, p),
+          reason: smsReason(sms.data, p),
+          accounts: smsAccounts(sms.data, p),
+        }
+      : UNKNOWN;
   return {
-    stripe: stripe.data ? stripeStatus(stripe.data) : "unknown",
-    footbar: footbarOn && footbar.data ? footbarStatus(footbar.data) : "unknown",
-    calendar: calendar.data ? calendarStatus(calendar.data) : "unknown",
-    unifonic: sms.data ? smsStatus(sms.data, "unifonic") : "unknown",
-    twilio: sms.data ? smsStatus(sms.data, "twilio") : "unknown",
-    whatsapp: "soon",
-    resend: "soon",
-    webhooks: webhooks.data ? webhooksStatus(webhooks.data) : "unknown",
-    accounting: "soon",
+    stripe: stripe.data
+      ? {
+          status: stripeStatus(stripe.data),
+          reason: stripeReason(stripe.data),
+          accounts: stripeAccounts(stripe.data),
+        }
+      : UNKNOWN,
+    footbar:
+      footbarOn && footbar.data
+        ? {
+            status: footbarStatus(footbar.data),
+            reason: footbarReason(footbar.data),
+            accounts: footbarAccounts(footbar.data),
+          }
+        : UNKNOWN,
+    calendar: calendar.data
+      ? {
+          status: calendarStatus(calendar.data),
+          reason: calendarReason(calendar.data),
+          accounts: calendarAccounts(calendar.data),
+        }
+      : UNKNOWN,
+    unifonic: smsState("unifonic"),
+    twilio: smsState("twilio"),
+    whatsapp: SOON,
+    resend: SOON,
+    webhooks: webhooks.data
+      ? {
+          status: webhooksStatus(webhooks.data),
+          reason: webhooksReason(webhooks.data),
+          accounts: webhookAccounts(webhooks.data),
+        }
+      : UNKNOWN,
+    accounting: SOON,
   };
 }
 
-function StatusChip({ status }: { status: ConnectorStatus }) {
+function ReasonText({ reason, className }: { reason: ConnectorReason | null; className?: string }) {
+  const t = useT();
+  if (!reason) return null;
+  return (
+    <span className={className ?? "type-small text-warning"}>
+      {"text" in reason ? reason.text : t(reason.key, reason.values)}
+    </span>
+  );
+}
+
+function StatusChip({ status }: { status: ConnectorStatus | ConnectorAccount["status"] }) {
   const t = useT();
   if (status === "unknown") return null;
   const color = status === "connected" ? "success" : status === "attention" ? "warning" : "default";
@@ -105,7 +171,7 @@ export function ConnectorsPage() {
   const t = useT();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const statuses = useConnectorStatuses();
+  const states = useConnectorStates();
   const shown = filterConnectors(visible(), q, (c) => t(c.description));
 
   return (
@@ -142,7 +208,7 @@ export function ConnectorsPage() {
                           <Icon aria-hidden className="size-4 text-muted" />
                           {c.name}
                         </span>
-                        <StatusChip status={statuses[c.id]} />
+                        <StatusChip status={states[c.id].status} />
                       </span>
                       <span className="type-small line-clamp-2 text-muted">{t(c.description)}</span>
                     </div>
@@ -158,9 +224,10 @@ export function ConnectorsPage() {
                           <Icon aria-hidden className="size-4 text-muted" />
                           {c.name}
                         </span>
-                        <StatusChip status={statuses[c.id]} />
+                        <StatusChip status={states[c.id].status} />
                       </span>
                       <span className="type-small line-clamp-2 text-muted">{t(c.description)}</span>
+                      <ReasonText reason={states[c.id].reason} />
                     </button>
                   )}
                 </Card>
@@ -191,7 +258,7 @@ export function ConnectorDetailPage() {
   const t = useT();
   const navigate = useNavigate();
   const { connectorId } = useParams();
-  const statuses = useConnectorStatuses();
+  const states = useConnectorStates();
   const c = connectorById(connectorId);
   const back = (
     <p className="type-small -mt-3">
@@ -215,7 +282,7 @@ export function ConnectorDetailPage() {
       </SettingsPage>
     );
 
-  const status = statuses[c.id];
+  const { status, reason, accounts } = states[c.id];
   const Icon = ICONS[c.id];
   return (
     <SettingsPage
@@ -238,10 +305,11 @@ export function ConnectorDetailPage() {
       title={c.name}
     >
       {back}
+      {c.auditTarget ? <LastChange connector={c} /> : null}
       <Tabs defaultSelectedKey="overview">
         <Tabs.ListContainer>
           <Tabs.List aria-label={c.name}>
-            {(["overview", "settings", "activity", "danger"] as const).map((id) => (
+            {(["overview", "accounts", "settings", "activity", "danger"] as const).map((id) => (
               <Tabs.Tab key={id} id={id}>
                 {t(`console.settings.connectors.tab.${id}`)}
                 <Tabs.Indicator />
@@ -254,6 +322,11 @@ export function ConnectorDetailPage() {
             action={<StatusChip status={status} />}
             title={t("console.settings.connectors.whatItDoes")}
           >
+            {reason ? (
+              <p className="mb-3" role="status">
+                <ReasonText reason={reason} />
+              </p>
+            ) : null}
             <div className="flex gap-3">
               <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
               <ul className="type-small list-disc space-y-1 ps-4">
@@ -280,6 +353,9 @@ export function ConnectorDetailPage() {
               </ul>
             </SettingsCard>
           ) : null}
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-5 pt-4" id="accounts">
+          <ConnectorAccounts accounts={accounts} connector={c} />
         </Tabs.Panel>
         <Tabs.Panel className="space-y-5 pt-4" id="settings">
           <SettingsCard
@@ -311,6 +387,22 @@ export function ConnectorDetailPage() {
             helper={t("console.settings.connectors.dangerHelper", { name: c.name })}
             title={t("console.settings.connectors.tab.danger")}
           >
+            {c.danger ? (
+              <dl className="type-small mb-4 space-y-3">
+                <div>
+                  <dt className="font-semibold">
+                    {t("console.settings.connectors.dangerStopsTitle")}
+                  </dt>
+                  <dd className="text-muted">{t(`${c.danger}.dangerStops` as never)}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">
+                    {t("console.settings.connectors.dangerKeepsTitle")}
+                  </dt>
+                  <dd className="text-muted">{t(`${c.danger}.dangerKeeps` as never)}</dd>
+                </div>
+              </dl>
+            ) : null}
             {c.configHref && !c.soon ? (
               <Button size="sm" variant="danger-soft" onPress={() => void navigate(c.configHref!)}>
                 {t("console.settings.connectors.openSettings", { name: c.name })}
@@ -322,6 +414,94 @@ export function ConnectorDetailPage() {
         </Tabs.Panel>
       </Tabs>
     </SettingsPage>
+  );
+}
+
+/** "Last change by Sara · 23 Oct" under the title (needs `audit.view`; others see nothing). */
+function LastChange({ connector: c }: { connector: Connector }) {
+  const t = useT();
+  const q = useAuditLog({ targetType: c.auditTarget, limit: 1 });
+  const e = q.data?.items[0];
+  if (!e) return null;
+  return (
+    <p className="type-small -mt-2 text-muted">
+      {t("console.settings.connectors.lastChange", { name: e.actor.name })} ·{" "}
+      <time dateTime={e.occurredAt}>{formatWhen(e.occurredAt)}</time>
+    </p>
+  );
+}
+
+/** Accounts tab (#45): each connected account with its status and last sync. */
+function ConnectorAccounts({
+  connector: c,
+  accounts,
+}: {
+  connector: Connector;
+  accounts: ConnectorAccount[] | null;
+}) {
+  const t = useT();
+  const navigate = useNavigate();
+  const title = t("console.settings.connectors.tab.accounts");
+  if (c.soon || accounts === null)
+    return (
+      <EmptyState
+        className="py-6"
+        title={t("console.settings.connectors.accountsNone")}
+        why={t(
+          c.soon
+            ? "console.settings.connectors.soonNote"
+            : "console.settings.connectors.accountsUnknown",
+        )}
+      />
+    );
+  if (accounts.length === 0)
+    return (
+      <EmptyState
+        className="py-6"
+        title={t("console.settings.connectors.accountsNone")}
+        why={t("console.settings.connectors.accountsNoneWhy", { name: c.name })}
+      />
+    );
+  return (
+    <SettingsCard
+      action={
+        c.configHref ? (
+          <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
+            {t("console.settings.connectors.manage")}
+          </Button>
+        ) : null
+      }
+      flush
+      helper={t("console.settings.connectors.accountsHelper")}
+      title={title}
+    >
+      <ul aria-label={title} className="divide-y divide-separator">
+        {accounts.map((a) => (
+          <li key={a.id} className="flex items-start justify-between gap-3 px-4 py-3">
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{a.name}</span>
+              {a.detail ? (
+                <span className="type-small block truncate text-muted">{a.detail}</span>
+              ) : null}
+              {a.problem ? (
+                <span className="type-small block text-warning">{a.problem}</span>
+              ) : null}
+              <span className="type-caption block text-muted">
+                {a.lastSyncAt ? (
+                  <>
+                    {t("console.settings.connectors.lastSync")}{" "}
+                    <time dateTime={a.lastSyncAt}>{formatWhen(a.lastSyncAt)}</time>
+                  </>
+                ) : (
+                  t("console.settings.connectors.neverSynced")
+                )}
+              </span>
+            </span>
+            <StatusChip status={a.status} />
+          </li>
+        ))}
+      </ul>
+    </SettingsCard>
   );
 }
 

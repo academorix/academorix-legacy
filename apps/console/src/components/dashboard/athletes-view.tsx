@@ -70,6 +70,8 @@ import {
   withDisplayIdColumn,
   type BulkAction,
   type ResourceColumn,
+  FilterBar,
+  ShortcutButton,
 } from "./crud";
 import {
   deleteView,
@@ -368,6 +370,7 @@ export function AthletesView() {
   );
   const activeView = allViews.find((v) => sameFilters(v.filters, filters)) ?? null;
   const setFilter = (k: keyof AthleteFilters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const teams = useAdminTeams();
   const options = useMemo(() => {
@@ -550,6 +553,50 @@ export function AthletesView() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const open = (r: AdminAthleteRow) => void navigate(`${r.athlete.id}${profileTab}`);
 
+  // The desktop toolbar draws these as "+ Filter" and chips (#44); the phone sheet as selects.
+  const filterDefs: readonly {
+    id: keyof AthleteFilters;
+    label: string;
+    allLabel: string;
+    options: readonly { id: string; label: string }[];
+  }[] = [
+    {
+      id: "status",
+      label: t("console.athletes.field.status"),
+      allLabel: t("console.athletes.list.currentAthletes"),
+      options: STATUS_OPTIONS(t),
+    },
+    {
+      id: "sportKey",
+      label: t("console.athletes.list.sport"),
+      allLabel: t("console.athletes.list.allSports"),
+      options: options.sports,
+    },
+    {
+      id: "branchScopeId",
+      label: t("console.athletes.register.branch"),
+      allLabel: t("console.athletes.list.allBranches"),
+      options: options.branches,
+    },
+    {
+      id: "teamId",
+      label: t("console.athletes.register.team"),
+      allLabel: t("console.athletes.list.allTeams"),
+      options: options.teams,
+    },
+    {
+      id: "eligibility",
+      label: t("console.athletes.field.eligibility"),
+      allLabel: t("console.athletes.list.anyEligibility"),
+      options: ELIGIBILITY_OPTIONS(t),
+    },
+    {
+      id: "documentAlert",
+      label: t("console.athletes.profile.tab.documents"),
+      allLabel: t("console.athletes.list.anyDocuments"),
+      options: DOCUMENT_OPTIONS(t),
+    },
+  ];
   const filterControls = (
     <>
       <FilterSelect
@@ -770,14 +817,15 @@ export function AthletesView() {
                 </Button>
               ) : null}
               {canImport ? (
-                <Button
+                <ShortcutButton
+                  shortcut="pageImport"
                   className="max-sm:flex-1"
                   variant="secondary"
                   onPress={() => void navigate("import")}
                 >
                   <ArrowUpFromLine aria-hidden className="size-4" />
                   {t("console.athletes.list.importCsv")}
-                </Button>
+                </ShortcutButton>
               ) : null}
             </>
           ) : undefined
@@ -846,18 +894,28 @@ export function AthletesView() {
                 {activeCount ? ` · ${activeCount}` : ""}
               </Button>
             )}
-            <Button
+            <ShortcutButton
               isDisabled={total === 0}
+              shortcut="pageExport"
               size="sm"
               variant="ghost"
               onPress={() => void exportAll()}
             >
               <ArrowDownToLine aria-hidden className="size-4" />
               {t("console.athletes.list.exportCsv")}
-            </Button>
+            </ShortcutButton>
           </div>
           {desktop ? (
-            <div className="flex w-full flex-wrap items-end gap-3">{filterControls}</div>
+            <div className="w-full">
+              <FilterBar
+                filters={filterDefs}
+                isOpen={pickerOpen}
+                valueOf={(f) => filters[f.id as keyof AthleteFilters]}
+                onChange={(f, v) => setFilter(f.id as keyof AthleteFilters, v)}
+                onClearAll={() => setFilters(NO_FILTERS)}
+                onOpenChange={setPickerOpen}
+              />
+            </div>
           ) : null}
         </div>
         {page.isError && rows ? (

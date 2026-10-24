@@ -986,6 +986,7 @@ async function messageText(
       target: pay?.url ?? notificationLink(n.deepLink!.mobile),
       channel,
       expiresAt: pay?.expiresAt ?? new Date(Date.now() + MESSAGE_LINK_DAYS * 86_400_000),
+      secure: Boolean(pay),
     });
     return withShortLink(body, link);
   } catch (e) {

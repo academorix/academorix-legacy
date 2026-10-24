@@ -1,8 +1,10 @@
 /*
  * The settings domain of every registry item (spec 056): it picks the accent colour of the
  * page hero. One entry per id in registry.ts (scripts/settings-registry.test.mjs checks).
- * No "Learn more" link yet: there is no help centre route to point at.
+ * Its pictogram is the hero's line illustration (#40); "Learn more" opens the page help drawer.
  */
+
+import type { PictogramName } from "@academorix/brand/pictograms";
 
 export type SettingsDomain = "account" | "people" | "money" | "communication" | "safety" | "data";
 
@@ -27,3 +29,13 @@ export const SETTINGS_DOMAIN: Readonly<Record<string, SettingsDomain>> = Object.
     BY_DOMAIN[domain].map((id) => [id, domain] as const),
   ),
 );
+
+/** The hero's line illustration per settings domain (launch feedback #40). */
+export const DOMAIN_PICTOGRAM: Readonly<Record<SettingsDomain, PictogramName>> = {
+  account: "venue",
+  people: "athlete",
+  money: "payment",
+  communication: "message",
+  safety: "guardian",
+  data: "report",
+};

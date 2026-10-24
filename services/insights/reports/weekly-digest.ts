@@ -3,7 +3,7 @@ import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
-import { people, settings } from "~encore/clients";
+import { documents, people, settings } from "~encore/clients";
 
 import { coversPath } from "../../lib/relations";
 import { CONSOLE, recipientAccess } from "./api";
@@ -20,13 +20,14 @@ import { getOrm } from "./orm";
  *   staff  (reports.view)  attendance (30 days, change), athletes at risk, sessions next week,
  *                          new sign-ups this week; collections and arrears with reports.finance.
  *                          The preview lists next week's sessions they can see.
- *   family (a guardian     due this week, overdue, and next week's sessions of the children
- *          or a payer)     they guard (people's active links) or pay for.
+ *   family (a guardian     due this week, overdue, forms still to sign (documents, a count),
+ *          or a payer)     and next week's sessions of the children they guard (people's active
+ *                          links) or pay for.
  *
  * Branded and delivered by notifications (`weekly-digest-requested`), which skips a member who
  * turned announcement e-mails off — the per-member opt-out. One per member and week (dedupe key).
- * shortcut: documents to sign, coach notes, assessments due and unread messages live in other
- * services and are not in the digest yet; add them when those services expose per-user counts.
+ * shortcut: coach notes, assessments due and unread messages live in other services and are not
+ * in the digest yet; add them when those services expose per-user counts.
  */
 
 const DAY = 86_400_000;
@@ -152,9 +153,10 @@ export function familyDigest(
   payerUserId: string,
   now: Date,
   guardedIds: readonly string[] = [],
+  formsToSign = 0,
 ): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> | null {
   const mine = s.invoices.filter((i) => i.payerUserId === payerUserId);
-  if (!mine.length && !guardedIds.length) return null;
+  if (!mine.length && !guardedIds.length && !formsToSign) return null;
   const today = now.toISOString().slice(0, 10);
   const weekOut = new Date(now.getTime() + 7 * DAY).toISOString().slice(0, 10);
   const open = mine.filter((i) => OPEN.has(i.status) && i.amountDueMinor > 0);
@@ -182,7 +184,9 @@ export function familyDigest(
       value: formatMoney({ amountMinor: overdue, currency: s.currency }),
       tone: "danger",
     });
-  if (!sessions.length && !dueSoon && !overdue) return null;
+  if (formsToSign)
+    highlights.push({ label: "Forms to sign", value: String(formsToSign), tone: "warning" });
+  if (!sessions.length && !dueSoon && !overdue && !formsToSign) return null;
   return {
     highlights,
     preview: {
@@ -217,6 +221,10 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
     .guardianChildrenInternal({ tenantId })
     .catch(() => ({ links: [] as { userId: string; athleteId: string }[] }));
   for (const l of links) guarded.set(l.userId, [...(guarded.get(l.userId) ?? []), l.athleteId]);
+  const { counts } = await documents
+    .pendingSignatureCountsInternal({ tenantId })
+    .catch(() => ({ counts: [] as { userId: string; pending: number }[] }));
+  const toSign = new Map(counts.map((c) => [c.userId, c.pending]));
   let sent = 0;
   for (const p of ctx.people) {
     const userId = p.userId as string;
@@ -231,7 +239,7 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
       body = staffDigest(store, acc.finance, now);
     } else {
       audience = "family";
-      body = familyDigest(ctx.all, userId, now, guarded.get(userId));
+      body = familyDigest(ctx.all, userId, now, guarded.get(userId), toSign.get(userId));
     }
     if (!body) continue;
     await weeklyDigestRequested.publish({

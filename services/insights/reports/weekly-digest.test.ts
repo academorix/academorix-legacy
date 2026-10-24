@@ -143,6 +143,16 @@ describe("familyDigest", () => {
     expect(familyDigest(quiet, "usr_sara", now)).toBeNull();
   });
 
+  it("tells a family how many forms are waiting for their signature", () => {
+    const quiet = store();
+    quiet.sessions = [];
+    quiet.invoices = [];
+    const d = familyDigest(quiet, "usr_mum", now, [], 2)!;
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));
+    expect(h["Forms to sign"]).toEqual({ label: "Forms to sign", value: "2", tone: "warning" });
+    expect(familyDigest(quiet, "usr_mum", now, [], 0)).toBeNull();
+  });
+
   it("reaches a guardian with no invoice through their linked children", () => {
     const d = familyDigest(store(), "usr_dad", now, ["ath_omar"])!;
     const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));

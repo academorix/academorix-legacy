@@ -200166,7 +200166,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:575"
+   "source": "services/platform/tenancy/domains.ts:580"
   },
   {
    "service": "tenancy",
@@ -200205,7 +200205,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:565"
+   "source": "services/platform/tenancy/domains.ts:570"
   },
   {
    "service": "tenancy",
@@ -208655,7 +208655,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:449"
+   "source": "services/platform/tenancy/domains.ts:454"
   },
   {
    "service": "tenancy",
@@ -208704,7 +208704,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:484"
+   "source": "services/platform/tenancy/domains.ts:489"
   },
   {
    "service": "tenancy",
@@ -208866,6 +208866,9 @@
      "siteTarget": {
       "type": "string"
      },
+     "certificatesConfigured": {
+      "type": "boolean"
+     },
      "canManage": {
       "type": "boolean"
      }
@@ -208874,11 +208877,12 @@
      "domains",
      "target",
      "siteTarget",
+     "certificatesConfigured",
      "canManage"
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:341"
+   "source": "services/platform/tenancy/domains.ts:343"
   },
   {
    "service": "tenancy",
@@ -209060,7 +209064,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:365"
+   "source": "services/platform/tenancy/domains.ts:370"
   },
   {
    "service": "tenancy",

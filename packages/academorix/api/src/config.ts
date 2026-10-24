@@ -147,6 +147,8 @@ export interface MemberConfig {
     connect: "none" | "pending" | "active" | "restricted";
     currencies: string[];
     methods: ("card" | "desk" | "wallet")[];
+    /** How catalogue prices are shown (server-decided); null = show them as stored. */
+    prices: PriceDisplay | null;
   };
   locale: ConfigSection & { default: string; supported: string[]; digits: "latn" | "arab" };
   flags: ConfigSection & EffectiveFlags;
@@ -156,6 +158,13 @@ export interface MemberConfig {
   };
   /** The member's Appearance Preference (spec 043); null until they first save one. */
   appearance: UserAppearanceWire | null;
+}
+
+/** Settings `tax.display.prices` / `tax.priceEntry` and the academy's VAT rate (basis points). */
+export interface PriceDisplay {
+  display: "inclusive" | "exclusive";
+  entry: "net" | "gross";
+  rateBps: number;
 }
 
 export interface BootstrapInput {

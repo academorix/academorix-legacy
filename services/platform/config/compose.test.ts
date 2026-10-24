@@ -40,7 +40,12 @@ const plan: PlanAnswer = {
   limits: { athletes: 200, branches: 2 },
   usage: { branches: 1 },
 };
-const pay: PaymentAnswer = { connect: "pending", currencies: ["AED"], methods: ["desk", "wallet"] };
+const pay: PaymentAnswer = {
+  connect: "pending",
+  currencies: ["AED"],
+  methods: ["desk", "wallet"],
+  prices: { display: "inclusive", entry: "net", rateBps: 500 },
+};
 const appearance = {
   mode: "dark",
   preset: "academy",
@@ -199,6 +204,7 @@ describe("member payload shape", () => {
       connect: "pending",
       currencies: ["AED"],
       methods: ["desk", "wallet"],
+      prices: { display: "inclusive", entry: "net", rateBps: 500 },
     });
     expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar", "ru"] });
     expect(m.onboarding).toMatchObject({ status: "unavailable", reason: "not_provided" });

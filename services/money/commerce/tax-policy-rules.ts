@@ -9,6 +9,8 @@ interface Entry {
 
 export interface SalesPolicy extends TaxPolicy {
   cashRoundingMinor: number;
+  /** `tax.display.prices`: what families are shown for a catalogue price (default inclusive). */
+  display: "inclusive" | "exclusive";
 }
 
 /** Pure: the policy from Registry entries; a missing or odd value falls back to today's behaviour. */
@@ -19,5 +21,6 @@ export function salesPolicyFrom(entries: Entry[]): SalesPolicy {
     entry: v("tax.priceEntry") === "gross" ? "gross" : "net",
     rounding: v("tax.rounding") === "document" ? "document" : "line",
     cashRoundingMinor: typeof step === "number" && Number.isInteger(step) && step > 1 ? step : 0,
+    display: v("tax.display.prices") === "exclusive" ? "exclusive" : "inclusive",
   };
 }

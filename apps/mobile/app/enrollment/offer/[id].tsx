@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { useFamilyEnrollment, useRespondOffer } from "@academorix/api/react";
-import { formatMoney, type OfferId } from "@academorix/domain";
+import type { OfferId } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Label, TextArea, TextField } from "heroui-native";
@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { usePriceText } from "@/lib/price";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
@@ -24,6 +25,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  */
 export default function OfferSheet() {
   const { t } = useI18n();
+  const priceText = usePriceText();
   const { id } = useLocalSearchParams<{ id: OfferId }>();
   const q = useFamilyEnrollment();
   const respond = useRespondOffer();
@@ -124,7 +126,7 @@ export default function OfferSheet() {
           <Text className="font-body text-sm text-foreground">
             {t("mobile.enrollment.offer.membership", {
               plan: o.plan.name,
-              price: formatMoney(o.plan.price),
+              price: priceText(o.plan.price),
             })}
           </Text>
         ) : null}

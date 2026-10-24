@@ -372,6 +372,50 @@ export interface SupportTicketDetail {
   messages: readonly SupportTicketMessage[];
 }
 
+/** A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client. */
+export interface OperatorTicket extends SupportTicketSummary {
+  tenantId: string;
+  userId: string;
+  appVersion: string;
+  locale: string;
+}
+
+/** One platform's minimum / force-update versions (config's release policy). */
+export interface OperatorRelease {
+  platform: "ios" | "android" | "web";
+  minimumVersion: string;
+  forceUpdateBelow: string;
+  updateUrl: string | null;
+}
+
+/** Operator roster capabilities (least privilege; none implies another). */
+export const OPERATOR_CAPABILITIES = [
+  "support",
+  "roster",
+  "verification_review",
+  "releases",
+] as const;
+export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
+
+export interface OperatorRosterEntry {
+  userId: string;
+  name: string;
+  capabilities: readonly string[];
+  addedAt: Iso;
+  you: boolean;
+}
+
+export interface OperatorTrailEntry {
+  id: string;
+  source: "action" | "roster";
+  action: string;
+  tenantId: string | null;
+  tenantName: string | null;
+  operatorName: string;
+  body: string;
+  at: Iso;
+}
+
 /** The only attributes Intercom ever receives (criterion 6.9). */
 export const INTERCOM_ATTRIBUTE_KEYS = [
   "user_id",
@@ -464,6 +508,41 @@ export interface SupportApi {
     input: OperatorAnnouncement & { idempotencyKey: string },
   ): Promise<OperatorAnnouncement>;
   operatorHealth(): Promise<OperatorHealth>;
+  /** `GET /support/operator/tickets` — every academy's tickets (roster `support`). */
+  operatorTickets(q?: {
+    status?: SupportTicketStatus;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ items: readonly OperatorTicket[]; nextCursor: string | null }>;
+  operatorTicket(
+    id: string,
+  ): Promise<{ ticket: OperatorTicket; messages: readonly SupportTicketMessage[] }>;
+  operatorReplyTicket(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<SupportTicketMessage>;
+  operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
+  operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
+  /** Roster `releases`; a reason (10–500) is required and lands in the operator trail. */
+  setOperatorRelease(
+    input: OperatorRelease & { idempotencyKey: string; reason: string },
+  ): Promise<OperatorRelease>;
+  /** Roster `roster` only. */
+  operatorRoster(): Promise<readonly OperatorRosterEntry[]>;
+  setOperatorRoster(input: {
+    idempotencyKey: string;
+    userId: string;
+    capabilities: readonly string[];
+    reason: string;
+  }): Promise<{ userId: string; capabilities: readonly string[] }>;
+  removeOperatorRoster(input: {
+    idempotencyKey: string;
+    userId: string;
+    reason: string;
+  }): Promise<{ removed: boolean }>;
+  /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
+  operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
   /** `GET /support/tickets` — "My requests", newest activity first. */

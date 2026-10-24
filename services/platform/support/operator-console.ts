@@ -47,7 +47,7 @@ interface TenantAction extends Idem {
 }
 
 /** Operator Flag + second factor; `write` also needs the roster's `support` capability. */
-async function operatorFor(write: boolean): Promise<AuthData> {
+export async function operatorFor(write: boolean): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
   if (write) {
@@ -66,14 +66,12 @@ async function academyOf(id: string) {
   return t;
 }
 
-/** The trail row + the academy's audit entry for one operator action. */
-async function recordAction(
+/** One operator-trail row; `tenantId` null = a platform-wide action (ACA-505). */
+export async function logOperatorAction(
   a: AuthData,
-  tenantId: string,
+  tenantId: string | null,
   action: string,
-  reason: string,
-  idempotencyKey: string,
-  change: { field: string; before: unknown; after: unknown },
+  body: string,
 ): Promise<void> {
   await withGlobal(await getOrm(), async (em) => {
     em.create(OperatorTenantLogRow, {
@@ -83,11 +81,23 @@ async function recordAction(
       operatorName: a.displayName,
       kind: "action",
       action,
-      body: reason,
+      body,
       createdAt: new Date(),
     });
     await em.flush();
   });
+}
+
+/** The trail row + the academy's audit entry for one operator action. */
+async function recordAction(
+  a: AuthData,
+  tenantId: string,
+  action: string,
+  reason: string,
+  idempotencyKey: string,
+  change: { field: string; before: unknown; after: unknown },
+): Promise<void> {
+  await logOperatorAction(a, tenantId, action, reason);
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
@@ -538,21 +548,14 @@ async function writeFlag(
     value: req.value,
     reason,
   });
-  // config audits a tenant override in the academy's log; the trail keeps the operator's side.
-  if (tenantId)
-    await withGlobal(await getOrm(), async (em) => {
-      em.create(OperatorTenantLogRow, {
-        id: newPublicId("event") as never,
-        tenantId: tenantId as never,
-        operatorUserId: a.userID as never,
-        operatorName: a.displayName,
-        kind: "action",
-        action: "feature_flag.overridden",
-        body: `${req.key} = ${req.value === null ? "default" : String(req.value)} — ${reason}`,
-        createdAt: new Date(),
-      });
-      await em.flush();
-    });
+  // config audits a tenant override in the academy's log; the trail keeps the operator's side
+  // (a platform-wide override too, with no academy).
+  await logOperatorAction(
+    a,
+    tenantId ?? null,
+    "feature_flag.overridden",
+    `${req.key} = ${req.value === null ? "default" : String(req.value)} — ${reason}`,
+  );
   info("support: operator set a flag", { operator: a.userID, layer, key: req.key });
   return { key: r.key, value: r.after };
 }
@@ -611,6 +614,12 @@ export const setAnnouncement = api(
         message,
         until: req.until ?? null,
       });
+      await logOperatorAction(
+        a,
+        null,
+        "platform.status_changed",
+        `${r.state}${r.message ? ` — ${r.message}` : ""}`,
+      );
       info("support: operator set the platform banner", { operator: a.userID, state: r.state });
       return r;
     }),

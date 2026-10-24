@@ -442,6 +442,7 @@ export * from "./audit";
 
 // --- support access + help (spec 046) ------------------------------------------------
 export * from "./support";
+export * from "./ops-console";
 
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";

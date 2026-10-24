@@ -231,6 +231,8 @@ export interface IncidentWire {
   eventTitle: string | null;
   rtp: RtpWire | null;
   canSignOff: boolean;
+  /** Photos / scans on the report; each is read through `incidentAttachmentUrl`. */
+  attachmentFileIds: string[];
 }
 
 export interface EmergencyAlertWire {
@@ -355,6 +357,8 @@ export interface SafeguardingCaseDetailWire extends SafeguardingCaseRowWire {
   notes: SafeguardingNoteWire[];
   readers: { userId: string; name: string }[];
   allowedTransitions: string[];
+  /** Evidence files; each is read through `caseEvidenceUrl`. */
+  evidenceFileIds: string[];
 }
 
 export interface SafeguardingQueueWire {

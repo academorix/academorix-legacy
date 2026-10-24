@@ -341,6 +341,8 @@ export interface CaseNoteJson {
   byUserId: string;
   body: string;
   internal: boolean;
+  /** `commerce_attachment` file ids (platform/files), owned by the case. */
+  fileIds?: string[];
 }
 export interface CaseOutcomeJson {
   kind: string;

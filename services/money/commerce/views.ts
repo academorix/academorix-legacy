@@ -20,7 +20,9 @@ export function caseWire(c: CaseE, staff: boolean): CaseWire {
     slaDueAt: c.slaDueAt.toISOString(),
     assigneeUserId: c.assigneeUserId ?? null,
     // Internal notes never reach the family.
-    notes: c.notes.filter((n) => staff || !n.internal).map((n) => ({ ...n })),
+    notes: c.notes
+      .filter((n) => staff || !n.internal)
+      .map((n) => ({ ...n, fileIds: [...(n.fileIds ?? [])] })),
     outcome: c.outcome ? { ...c.outcome } : null,
     resolvedAt: c.resolvedAt?.toISOString() ?? null,
   };

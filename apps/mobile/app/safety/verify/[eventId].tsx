@@ -11,6 +11,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { PickupPhoto } from "@/components/safety/pickup-photo";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import {
   AUTH_STATE,
@@ -85,7 +86,7 @@ export default function VerifyPickupScreen() {
     );
   };
 
-  if (result) return <ResultView result={result} onDone={reset} />;
+  if (result) return <ResultView eventId={eventId} result={result} onDone={reset} />;
 
   const codeReady = code.length === PICKUP_CODE_LENGTH;
 
@@ -260,6 +261,16 @@ export default function VerifyPickupScreen() {
                       {t("mobile.safety.verify.noOneOnList")}
                     </Text>
                   )}
+                  {(() => {
+                    const chosen = athlete.pickupList.find((p) => p.authorisationId === personId);
+                    return chosen?.photoRef ? (
+                      <PickupPhoto
+                        eventId={eventId}
+                        authorisationId={chosen.authorisationId}
+                        name={chosen.name}
+                      />
+                    ) : null;
+                  })()}
                   <Text className="px-1 font-body text-xs text-muted">
                     {t("mobile.safety.verify.compareHint")}
                   </Text>
@@ -382,7 +393,15 @@ function AthletePicker({
   );
 }
 
-function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone: () => void }) {
+function ResultView({
+  eventId,
+  result: r,
+  onDone,
+}: {
+  eventId: Id<"event">;
+  result: VerifyPickupResult;
+  onDone: () => void;
+}) {
   const { t } = useI18n();
   const released = r.outcome === "released";
   const who = r.collector;
@@ -431,6 +450,13 @@ function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone:
             <Pill label={t("mobile.safety.verify.photoOnFile")} tone="neutral" icon={Camera} />
           ) : null}
         </View>
+      ) : null}
+      {who?.photoRef && r.pickupEvent?.authorisationId ? (
+        <PickupPhoto
+          eventId={eventId}
+          authorisationId={r.pickupEvent.authorisationId}
+          name={who.name}
+        />
       ) : null}
 
       {!released ? (

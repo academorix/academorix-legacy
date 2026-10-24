@@ -24,7 +24,7 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { files, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -41,6 +41,7 @@ import {
   holdsDsl,
   loadSettings,
   notify,
+  ownUploads,
   primaryRole,
   publishAlert,
   recordAccess,
@@ -219,6 +220,46 @@ export const safeguardingCase = api(
     }),
 );
 
+/** One evidence file on a case, signed (5 min) for the case's readers; each read is logged. */
+export const caseEvidenceUrl = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/safeguarding/cases/:caseId/evidence/:fileId",
+  },
+  async ({
+    caseId,
+    fileId,
+  }: {
+    caseId: string;
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", fileId);
+      await withTenant(await getOrm(), a, async (em) => {
+        await enrolInRota(em, a);
+        const c = await caseOr404(em, a, caseId);
+        if (!(c.evidenceFileIds ?? []).includes(fileId))
+          throw APIError.notFound("evidence not found");
+        const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+        if (x)
+          await recordAccess(
+            em,
+            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            a.tenantID,
+            x,
+            "safeguarding_case",
+            `Case ${c.reference} evidence`,
+            null,
+            a,
+          );
+      });
+      return files.ownedFileUrl({ fileId, ownerId: caseId, purpose: "safeguarding_evidence" });
+    }),
+);
+
 export const updateSafeguardingCase = api(
   { expose: true, auth: true, method: "PATCH", path: "/safety/safeguarding/cases/:caseId" },
   async (req: {
@@ -228,9 +269,12 @@ export const updateSafeguardingCase = api(
     note: string;
     assignTo?: string | null;
     addReader?: string;
+    /** More evidence the case's readers uploaded as `safeguarding_evidence` (up to 5 a time). */
+    addEvidence?: string[];
   }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
       return write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
         const c = await caseOr404(em, a, req.caseId);
         if (!can(a, "safeguarding.cases.manage", null) && !canRead(a, c))
@@ -245,7 +289,7 @@ export const updateSafeguardingCase = api(
         if (status) {
           const why = checkSafeguardingTransition(c.status as never, status as never, note);
           if (why) throw APIError.failedPrecondition(why);
-        } else if (!note && req.assignTo === undefined && !req.addReader)
+        } else if (!note && req.assignTo === undefined && !req.addReader && !evidence.length)
           throw APIError.invalidArgument("Add a note");
         // Assigning / adding readers widens the case: DSL rota only.
         if ((req.assignTo !== undefined || req.addReader) && !holdsDsl(a))
@@ -268,6 +312,10 @@ export const updateSafeguardingCase = api(
           const n = (await userNames(em, [req.addReader])).get(req.addReader) ?? "Reader";
           c.restrictedTo = [...c.restrictedTo, req.addReader];
           c.readerNames = { ...c.readerNames, [req.addReader]: n };
+        }
+        if (evidence.length) {
+          await files.attachFiles({ fileIds: evidence, ownerId: c.id, readers: [] });
+          c.evidenceFileIds = [...new Set([...(c.evidenceFileIds ?? []), ...evidence])];
         }
         if (status) {
           c.status = status;
@@ -308,6 +356,9 @@ export const updateSafeguardingCase = api(
               after: c.restrictedTo.length,
               class: "special",
             },
+            ...(evidence.length
+              ? [{ field: "evidence", after: c.evidenceFileIds.length, class: "special" as const }]
+              : []),
           ],
           reason: note || null,
           idempotencyKey: req.idempotencyKey,

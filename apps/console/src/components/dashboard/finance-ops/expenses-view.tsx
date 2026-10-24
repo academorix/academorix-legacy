@@ -46,6 +46,7 @@ import {
   type RowAction,
 } from "../crud";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { FileLinkList } from "@/components/platform/files/file-link-list";
 import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -524,6 +525,12 @@ const recurringColumns = (t: Translate): readonly ResourceColumn<RecurringExpens
     value: (r) => t(CADENCE_KEY[r.cadence]),
   },
   {
+    id: "documents",
+    header: t("console.finance.expenses.col.documents"),
+    value: (r) => r.documentFileIds.length,
+    cell: (r) => <FileLinkList fileIds={r.documentFileIds} />,
+  },
+  {
     id: "next",
     header: t("console.finance.expenses.recurring.col.next"),
     sortable: true,
@@ -645,6 +652,12 @@ const vendorColumns = (t: Translate): readonly ResourceColumn<VendorView>[] => [
     card: "field",
     value: (v) => v.owed.amountMinor,
     cell: (v) => <MoneyText dashZero value={v.owed} />,
+  },
+  {
+    id: "documents",
+    header: t("console.finance.expenses.col.documents"),
+    value: (v) => v.documentFileIds.length,
+    cell: (v) => <FileLinkList fileIds={v.documentFileIds} />,
   },
 ];
 
@@ -1294,7 +1307,31 @@ interface RecurringValues extends Record<string, unknown> {
   cadence: string;
   startsOn: string | null;
   endsOn: string | null;
+  documents: UploadedFile[];
   idempotencyKey: string;
+}
+
+/** A record's papers (contract, lease, trade licence): `finance_document` uploads, refs only. */
+function DocumentsSlot({
+  value,
+  onChange,
+}: {
+  value: UploadedFile[];
+  onChange: (v: UploadedFile[]) => void;
+}) {
+  const t = useT();
+  return (
+    <FileDropzone
+      multiple
+      maxFiles={10}
+      accept={["application/pdf", "image/*"]}
+      description={t("console.finance.expenses.documents.help")}
+      label={t("console.finance.expenses.documents.label")}
+      purpose="finance_document"
+      value={value}
+      onChange={onChange}
+    />
+  );
 }
 
 const recurringFlow = (t: Translate) =>
@@ -1317,6 +1354,7 @@ const recurringFlow = (t: Translate) =>
       cadence: "monthly",
       startsOn: today(),
       endsOn: null,
+      documents: [],
       idempotencyKey: newIdempotencyKey(),
     }),
     steps: [
@@ -1392,6 +1430,9 @@ const recurringFlow = (t: Translate) =>
             description: t("console.finance.expenses.field.endsOnHelp"),
           },
         ],
+        render: ({ values, set }) => (
+          <DocumentsSlot value={values.documents} onChange={(d) => set("documents", d)} />
+        ),
         validate: (v) => {
           const e: Record<string, string> = {};
           if (v.description.trim().length < 3)
@@ -1427,6 +1468,7 @@ export function RecurringCreateRoute() {
           cadence: v.cadence as RecurrenceCadence,
           startsOn: v.startsOn!,
           endsOn: v.endsOn || null,
+          documentFileIds: v.documents.map((f) => f.id),
         });
         notify.success(t("console.finance.expenses.toast.recurringCreated"), {
           description: r.nextOn
@@ -1445,6 +1487,7 @@ interface VendorValues extends Record<string, unknown> {
   name: string;
   taxNumber: string;
   defaultCategoryId: string | null;
+  documents: UploadedFile[];
   idempotencyKey: string;
 }
 
@@ -1462,6 +1505,7 @@ const vendorFlow = (t: Translate) =>
       name: "",
       taxNumber: "",
       defaultCategoryId: null,
+      documents: [],
       idempotencyKey: newIdempotencyKey(),
     }),
     steps: [
@@ -1489,6 +1533,9 @@ const vendorFlow = (t: Translate) =>
             options: s.categories.map((c) => ({ id: c.id, label: c.name })),
           },
         ],
+        render: ({ values, set }) => (
+          <DocumentsSlot value={values.documents} onChange={(d) => set("documents", d)} />
+        ),
         validate: (v) => {
           const e: Record<string, string> = {};
           if (v.name.trim().length < 2) e.name = t("console.finance.expenses.error.min2");
@@ -1515,6 +1562,7 @@ export function VendorCreateRoute() {
           name: v.name.trim(),
           taxNumber: v.taxNumber.replace(/\s+/g, "") || null,
           defaultCategoryId: (v.defaultCategoryId as ExpenseCategoryId | null) ?? null,
+          documentFileIds: v.documents.map((f) => f.id),
         });
         notify.success(t("console.finance.expenses.toast.vendorAdded"), { description: r.name });
         return { to: `${BASE}?tab=vendors` };

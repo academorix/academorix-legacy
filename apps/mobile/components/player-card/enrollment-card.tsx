@@ -328,9 +328,23 @@ function PhotoButton({
 }) {
   const t = useT();
   const set = useSetCardPhoto();
+  const upload = useFileUpload({ purpose: "card_photo" });
   const { toast } = useToast();
   const [lifting, setLifting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const has = x.portrait.kind !== "silhouette";
+
+  const fail = (label: string) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    toast.show({ variant: "danger", label });
+  };
+
+  /** Upload one picked image privately; null when it didn't pass the virus scan. */
+  const send = async (uri: string, name: string) => {
+    const file = await upload.upload(await uploadSourceFromUri(uri, name));
+    const status = file.status === "clean" ? "clean" : await upload.pollStatus(file.id);
+    return status === "clean" ? file.id : null;
+  };
 
   const onPick = async () => {
     const r = await pickCardPhoto("library", () => setLifting(true));
@@ -340,31 +354,43 @@ function PhotoButton({
         toast.show({ variant: "warning", label: t("mobile.playerCard.enrollment.photoDenied") });
       return;
     }
+    // The photo (and its cut-out) go to the academy's private storage, so every viewer of the
+    // card sees them, not only this phone.
+    setUploading(true);
+    let photoUri: string | null = null;
+    let cutoutUri: string | null = null;
+    try {
+      photoUri = await send(r.photoUri, "card-photo");
+      cutoutUri = photoUri && r.cutoutUri ? await send(r.cutoutUri, "card-cutout") : null;
+    } catch (e) {
+      return fail(
+        e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
+      );
+    } finally {
+      setUploading(false);
+      discardLocal(r.photoUri);
+      discardLocal(r.cutoutUri);
+    }
+    if (!photoUri) return fail(t("mobile.playerCard.avatar.notClean"));
     set.mutate(
-      { athleteId, photoUri: r.photoUri, cutoutUri: r.cutoutUri },
+      { athleteId, photoUri, cutoutUri },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
-            label: r.cutoutUri
+            label: cutoutUri
               ? t("mobile.playerCard.enrollment.photoAddedCutout")
               : t("mobile.playerCard.enrollment.photoAdded"),
           });
         },
-        onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label:
-              e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed"),
-          });
-        },
+        onError: (e) =>
+          fail(e instanceof Error ? e.message : t("mobile.playerCard.enrollment.photoSaveFailed")),
       },
     );
   };
 
-  const busy = lifting || set.isPending;
+  const busy = lifting || uploading || set.isPending;
   return (
     <Button
       variant="secondary"

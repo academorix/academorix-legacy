@@ -41,6 +41,8 @@ export interface VendorViewWire {
   archived: boolean;
   /** Approved-but-unpaid total (the payable balance on the ledger). */
   owed: MoneyWire;
+  /** Papers (`finance_document` files); open with `GET /files/:fileId/download`. */
+  documentFileIds: string[];
 }
 
 export interface ExpenseViewWire {
@@ -84,6 +86,8 @@ export interface RecurringExpenseViewWire {
   nextOn: string | null;
   generated: number;
   active: boolean;
+  /** The contract / lease (`finance_document` files). */
+  documentFileIds: string[];
 }
 
 export interface FinanceSetupWire {

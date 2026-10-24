@@ -1,3 +1,5 @@
+import { useFileDownloadUrl } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { Button } from "heroui-native";
@@ -14,8 +16,8 @@ import { discardLocal, isLocalUri, pickImage, type ImageSource } from "@/lib/med
 /**
  * Take or choose one photo (pickup person, document scan). Shows the picked image, lets the
  * person replace or remove it, and explains denied permissions with a way to Settings.
- * `value` is a local `file://` URI until saved, or an existing stored reference. A document
- * photo is uploaded by its screen on save; a pickup photo stays on the phone for now.
+ * `value` is a local `file://` URI until saved, or an existing stored reference (an uploaded
+ * `fil_…` is shown through a signed URL). The screen uploads a picked photo on save.
  */
 export function PhotoField({
   value,
@@ -74,7 +76,10 @@ export function PhotoField({
       p === "undetermined" || p === "denied" ? setPrimer(true) : pick("camera"),
     );
 
-  const shown = isLocalUri(value) ? value : null;
+  const stored = value?.startsWith("fil_") ? (value as Id<"file">) : null;
+  const signed = useFileDownloadUrl(stored, "256");
+  const local = isLocalUri(value);
+  const shown = local ? value : (signed.data?.url ?? null);
 
   return (
     <View className="gap-2">
@@ -94,11 +99,7 @@ export function PhotoField({
             accessibilityLabel={t("mobile.photoField.addedA11y", { label })}
           />
           <Text className="flex-1 font-body text-xs text-muted">
-            {t(
-              purpose === "document"
-                ? "mobile.photoField.uploadOnSave"
-                : "mobile.photoField.keptLocal",
-            )}
+            {t(local ? "mobile.photoField.uploadOnSave" : "mobile.photoField.onFile")}
           </Text>
           <Button
             variant="ghost"

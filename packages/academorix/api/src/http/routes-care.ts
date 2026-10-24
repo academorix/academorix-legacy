@@ -139,6 +139,7 @@ export const CARE_ROUTES: HttpRoutes = {
           category: i.category,
           severity: i.severity,
           summary: i.summary,
+          ...(i.evidenceFileIds?.length ? { evidenceFileIds: [...i.evidenceFileIds] } : {}),
         }),
       ),
   },
@@ -163,8 +164,14 @@ export const CARE_ROUTES: HttpRoutes = {
           ...(i.status ? { status: i.status } : {}),
           ...(i.assignTo !== undefined ? { assignTo: i.assignTo } : {}),
           ...(i.addReader ? { addReader: i.addReader } : {}),
+          ...(i.addEvidence?.length ? { addEvidence: [...i.addEvidence] } : {}),
         }),
       ),
+  },
+  caseEvidenceUrl: {
+    service: "safety",
+    endpoint: "GET /safety/safeguarding/cases/:caseId/evidence/:fileId",
+    impl: (c) => (i) => wire(c.enc.safety.caseEvidenceUrl(i.caseId, i.fileId)),
   },
 
   // --- staff credentials (services/care/safety — only the last 4 of a reference is kept) -------------

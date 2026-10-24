@@ -10,6 +10,7 @@ import { Alert, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { INCIDENT_KIND_KEYS } from "@/components/safety/domain-labels";
+import { IncidentPhotos } from "@/components/safety/incident-photos";
 import { INCIDENT_STATUS, errorText } from "@/components/safety/labels";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -65,6 +66,12 @@ export default function IncidentScreen() {
               ) : null}
               <Field label={t("mobile.safety.incident.firstAid")} value={i.firstAidGiven} />
               <Field label={t("mobile.safety.incident.outcome")} value={i.outcome} />
+              {i.attachmentFileIds.length ? (
+                <View className="gap-1">
+                  <Eyebrow>{t("mobile.safety.incident.photos")}</Eyebrow>
+                  <IncidentPhotos incidentId={i.id} fileIds={i.attachmentFileIds} />
+                </View>
+              ) : null}
               <Text className="font-body text-xs text-muted">
                 {t("mobile.safety.incident.reportedBy", {
                   name: i.reportedByName,

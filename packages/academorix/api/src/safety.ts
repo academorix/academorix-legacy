@@ -172,6 +172,8 @@ export interface IncidentView extends IncidentReport {
   rtp: RtpView | null;
   /** The signed-in user may sign off (a guardian, while awaiting). */
   canSignOff: boolean;
+  /** Photos / scans on the report; read each with `incidentAttachmentUrl`. */
+  attachmentFileIds: readonly string[];
 }
 
 export interface EmergencyAlertView {
@@ -279,6 +281,8 @@ export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
   notes: readonly SafeguardingNote[];
   readers: readonly { userId: Id<"user">; name: string }[];
   allowedTransitions: readonly SafeguardingStatus[];
+  /** Evidence files, sealed to the case's readers; read each with `caseEvidenceUrl`. */
+  evidenceFileIds: readonly string[];
 }
 
 export interface SafeguardingQueue {
@@ -417,6 +421,11 @@ export interface SafetyApi {
 
   // coach
   sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  /** A pickup person's photo for the gate: a 5-minute signed URL, inside the duty window only. */
+  pickupPersonPhoto(input: {
+    eventId: Id<"event">;
+    authorisationId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   advanceSession(
     input: Idempotent & {
       eventId: Id<"event">;
@@ -425,7 +434,15 @@ export interface SafetyApi {
     },
   ): Promise<SessionSafetyView>;
   verifyPickup(input: VerifyPickupInput): Promise<VerifyPickupResult>;
-  reportIncident(input: Idempotent & IncidentDraft): Promise<IncidentView>;
+  /** `attachmentFileIds`: `incident_attachment` uploads by the reporter (up to 5). */
+  reportIncident(
+    input: Idempotent & IncidentDraft & { attachmentFileIds?: readonly string[] },
+  ): Promise<IncidentView>;
+  /** A photo / scan on an incident report as a 5-minute signed URL (whoever may open the report). */
+  incidentAttachmentUrl(input: {
+    incidentId: string;
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   advanceRtp(input: Idempotent & { incidentId: string }): Promise<IncidentView>;
   raiseConcern(
     input: Idempotent & {
@@ -433,6 +450,8 @@ export interface SafetyApi {
       category: ConcernCategory;
       severity: ConcernSeverity;
       summary: string;
+      /** `safeguarding_evidence` uploads by the raiser (up to 5); sealed once sent. */
+      evidenceFileIds?: readonly string[];
     },
   ): Promise<ConcernReceipt>;
   /** Coaches: broadcasts covering their sessions; console: any. */
@@ -448,8 +467,15 @@ export interface SafetyApi {
       note: string;
       assignTo?: Id<"user"> | null;
       addReader?: Id<"user">;
+      /** More `safeguarding_evidence` uploads by the caller (up to 5 a time). */
+      addEvidence?: readonly string[];
     },
   ): Promise<SafeguardingCaseDetail>;
+  /** One evidence file as a 5-minute signed URL, for the case's readers (each read logged). */
+  caseEvidenceUrl(input: {
+    caseId: string;
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   credentialBoard(): Promise<CredentialBoard>;
   saveCredential(
     input: Idempotent & {

@@ -13,6 +13,7 @@ import {
   decidePickup,
   incidentReportedIntents,
   medicalAccess,
+  medicalWindow,
   pickupBlockedIntents,
   pickupCompletedIntents,
   sessionStageIntents,
@@ -21,7 +22,8 @@ import {
   type PickupPresentation,
   type SessionStage,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { files } from "~encore/clients";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -46,7 +48,10 @@ import {
   loadSettings,
   localTime,
   notify,
+  ownUploads,
+  primaryRole,
   publishAlert,
+  recordAccess,
   rememberCaller,
   rememberTenant,
   rolesOf,
@@ -216,6 +221,65 @@ export const sessionSafety = api(
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
       return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+    }),
+);
+
+/**
+ * The photo of a person on a child's pickup list, for the coach / desk comparing faces at the
+ * gate (special category): only for a child on this session's roster, only inside the session's
+ * duty window (30 min before → 30 min after), every read on the family's access log. A signed
+ * URL (5 min) from files, vouched for by this authorisation; nothing is cached by the client.
+ */
+export const pickupPersonPhoto = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
+  },
+  async ({
+    eventId,
+    authorisationId,
+  }: {
+    eventId: string;
+    authorisationId: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("pickupAuthorisation", authorisationId);
+      const { s } = await coachSession(a, eventId);
+      const w = medicalWindow(s.event);
+      const now = new Date().toISOString();
+      if (now < w.opensAt || now > w.closesAt)
+        throw APIError.failedPrecondition("A pickup photo is shown only around the session");
+      const p = await withTenant(await getOrm(), a, async (em) => {
+        const p = await em.findOne(AuthorisationRow, {
+          id: authorisationId as never,
+          revokedAt: null,
+        });
+        if (
+          !p?.photoRef ||
+          !tryFromPublicId("file", p.photoRef) ||
+          !s.roster.some((r) => r.athleteId === p.athleteId)
+        )
+          throw APIError.notFound("photo not found");
+        await recordAccess(
+          em,
+          { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+          a.tenantID,
+          await athleteOr404(em, p.athleteId),
+          "photos",
+          `Pickup at ${s.event.title}`,
+          s.event.id,
+          a,
+        );
+        return p;
+      });
+      return files.ownedFileUrl({
+        fileId: p.photoRef!,
+        ownerId: p.id,
+        purpose: "pickup_photo",
+      });
     }),
 );
 
@@ -560,6 +624,8 @@ interface ReportIncidentRequest {
   firstAidGiven: string;
   suspectedConcussion: boolean;
   outcome: string;
+  /** Photos / scans uploaded as `incident_attachment` files by the reporter (up to 5). */
+  attachmentFileIds?: string[];
 }
 
 export const reportIncident = api(
@@ -567,6 +633,7 @@ export const reportIncident = api(
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const attachments = await ownUploads(a, req.attachmentFileIds, "incident_attachment");
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
@@ -619,10 +686,14 @@ export const reportIncident = api(
                 medicalClearance: null,
               }
             : null,
+          attachmentFileIds: attachments,
           version: 1,
         });
         if (i.rtp) i.rtp = { ...i.rtp, incidentId: i.id };
         const guardians = (await guardiansOf(em, [x.id])).get(x.id) ?? [];
+        // Owned by the incident; every reader goes through `incidentAttachmentUrl`.
+        if (attachments.length)
+          await files.attachFiles({ fileIds: attachments, ownerId: i.id, readers: [] });
         intents.push(
           ...incidentReportedIntents({
             incidentId: i.id,
@@ -716,11 +787,14 @@ export const raiseConcern = api(
     category: string;
     severity: string;
     summary: string;
+    /** Photos / files uploaded as `safeguarding_evidence` by the raiser (up to 5). */
+    evidenceFileIds?: string[];
   }): Promise<ConcernReceiptWire> =>
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "safeguarding.concern.raise", null))
         throw APIError.permissionDenied("missing permission safeguarding.concern.raise");
+      const evidence = await ownUploads(a, req.evidenceFileIds, "safeguarding_evidence");
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
       const out = await write(a, "raiseConcern", req.idempotencyKey, async (em) => {
@@ -764,10 +838,15 @@ export const raiseConcern = api(
           restrictedTo: [],
           readerNames: {},
           notes: [],
+          evidenceFileIds: evidence,
           closedAt: null,
           version: 1,
         });
         await em.flush();
+        // Sealed once attached: no reader in files, so the raiser can't read it back; the case's
+        // readers open it through `caseEvidenceUrl`.
+        if (evidence.length)
+          await files.attachFiles({ fileIds: evidence, ownerId: c.id, readers: [] });
         const rota = await dslRota(em);
         intents.push(
           ...concernRaisedIntents({

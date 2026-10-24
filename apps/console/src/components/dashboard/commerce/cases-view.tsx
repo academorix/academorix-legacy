@@ -1,6 +1,6 @@
 import { ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { newIdempotencyKey, type CaseView } from "@academorix/api";
+import { newIdempotencyKey, type CaseView, type FileRef } from "@academorix/api";
 import {
   useAdminAssignees,
   useAdminCases,
@@ -28,6 +28,8 @@ import { Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { FileLinkList } from "@/components/platform/files/file-link-list";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -628,6 +630,8 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
   const [body, setBody] = useState("");
   const [internal, setInternal] = useState(true);
   const [noteError, setNoteError] = useState<string | undefined>();
+  const [noteFiles, setNoteFiles] = useState<FileRef[]>([]);
+  const [filesBusy, setFilesBusy] = useState(false);
 
   if (q.isError)
     return (
@@ -665,15 +669,22 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
 
   const addNote = async () => {
     if (body.trim().length < 2) return setNoteError(t("console.commerce.cases.writeFirst"));
+    // Files still uploading / scanning aren't attachable yet.
+    if (filesBusy) return setNoteError(t("console.commerce.cases.filesBusy"));
     if (
       await patch(
-        { caseId: c.id, note: { body: body.trim(), internal } },
+        {
+          caseId: c.id,
+          note: { body: body.trim(), internal, fileIds: noteFiles.map((f) => f.id) },
+        },
         internal
           ? t("console.commerce.cases.toast.internalAdded")
           : t("console.commerce.cases.toast.replySent"),
       )
-    )
+    ) {
       setBody("");
+      setNoteFiles([]);
+    }
   };
 
   return (
@@ -834,6 +845,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                       <span className="type-small ms-auto text-muted">{formatDateTime(n.at)}</span>
                     </div>
                     <p className="mt-1 text-sm whitespace-pre-wrap">{n.body}</p>
+                    <FileLinkList fileIds={n.fileIds} />
                   </li>
                 ))}
               </ol>
@@ -874,6 +886,15 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                   }}
                   value={internal}
                   onChange={(v) => setInternal(v === true)}
+                />
+                <FileDropzone
+                  multiple
+                  maxFiles={5}
+                  purpose="commerce_attachment"
+                  label={t("console.commerce.cases.attachFiles")}
+                  value={noteFiles}
+                  onChange={setNoteFiles}
+                  onBusyChange={setFilesBusy}
                 />
                 <PermButton
                   allowed={manage}

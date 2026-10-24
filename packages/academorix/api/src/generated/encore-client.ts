@@ -9232,6 +9232,10 @@ export namespace safety {
         eventTitle: string | null
         rtp: RtpWire | null
         canSignOff: boolean
+        /**
+         * Photos / scans on the report; each is read through `incidentAttachmentUrl`.
+         */
+        attachmentFileIds: string[]
     }
 
     export interface MedicalAccessWire {
@@ -9347,6 +9351,10 @@ export namespace safety {
         firstAidGiven: string
         suspectedConcussion: boolean
         outcome: string
+        /**
+         * Photos / scans uploaded as `incident_attachment` files by the reporter (up to 5).
+         */
+        attachmentFileIds?: string[]
     }
 
     export interface RollCallWire {
@@ -9391,6 +9399,11 @@ export namespace safety {
             name: string
         }[]
         allowedTransitions: string[]
+        /**
+         * Evidence files; each is read through `caseEvidenceUrl`.
+         */
+        evidenceFileIds: string[]
+
         id: string
         reference: string
         athleteId: string
@@ -9577,6 +9590,7 @@ export namespace safety {
             this.advanceRtp = this.advanceRtp.bind(this)
             this.advanceSession = this.advanceSession.bind(this)
             this.cancelPickupCode = this.cancelPickupCode.bind(this)
+            this.caseEvidenceUrl = this.caseEvidenceUrl.bind(this)
             this.closeEmergencyBroadcast = this.closeEmergencyBroadcast.bind(this)
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
@@ -9586,10 +9600,12 @@ export namespace safety {
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
             this.familySafety = this.familySafety.bind(this)
             this.incident = this.incident.bind(this)
+            this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
             this.issuePickupCode = this.issuePickupCode.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
             this.pickupOverview = this.pickupOverview.bind(this)
+            this.pickupPersonPhoto = this.pickupPersonPhoto.bind(this)
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
@@ -9768,6 +9784,21 @@ export namespace safety {
             return await resp.json() as PickupCodeWire
         }
 
+        /**
+         * One evidence file on a case, signed (5 min) for the case's readers; each read is logged.
+         */
+        public async caseEvidenceUrl(caseId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async closeEmergencyBroadcast(id: string, params: {
     idempotencyKey: string
 }): Promise<EmergencyBroadcastWire> {
@@ -9837,6 +9868,23 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * A photo / scan on an incident report as a signed URL (5 min): whoever may open the report
+         * (the child's guardians, the athlete, their coaches, console staff). A staff read is logged
+         * like opening the report.
+         */
+        public async incidentAttachmentUrl(incidentId: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents/${encodeURIComponent(incidentId)}/attachments/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async incidents(params: {
     athleteId?: string
 }): Promise<{
@@ -9896,6 +9944,24 @@ export namespace safety {
         }
 
         /**
+         * The photo of a person on a child's pickup list, for the coach / desk comparing faces at the
+         * gate (special category): only for a child on this session's roster, only inside the session's
+         * duty window (30 min before → 30 min after), every read on the family's access log. A signed
+         * URL (5 min) from files, vouched for by this authorisation; nothing is cached by the client.
+         */
+        public async pickupPersonPhoto(eventId: string, authorisationId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/sessions/${encodeURIComponent(eventId)}/pickup-photo/${encodeURIComponent(authorisationId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        /**
          * Raise a safeguarding concern. Routed to the DSL rota; the raiser gets a receipt only and can
          * never read the case back (unless they are on the rota). Coaches of the athlete, console staff,
          * the athlete's guardians and the athlete themself may raise one.
@@ -9906,6 +9972,10 @@ export namespace safety {
     category: string
     severity: string
     summary: string
+    /**
+     * Photos / files uploaded as `safeguarding_evidence` by the raiser (up to 5).
+     */
+    evidenceFileIds?: string[]
 }): Promise<ConcernReceiptWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -9914,10 +9984,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                category:  params.category,
-                severity:  params.severity,
-                summary:   params.summary,
+                athleteId:       params.athleteId,
+                category:        params.category,
+                evidenceFileIds: params.evidenceFileIds,
+                severity:        params.severity,
+                summary:         params.summary,
             }
 
             // Now make the actual call to the API
@@ -9955,6 +10026,7 @@ export namespace safety {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId:           params.athleteId,
+                attachmentFileIds:   params.attachmentFileIds,
                 bodyPart:            params.bodyPart,
                 description:         params.description,
                 eventId:             params.eventId,
@@ -10204,6 +10276,10 @@ export namespace safety {
     note: string
     assignTo?: string | null
     addReader?: string
+    /**
+     * More evidence the case's readers uploaded as `safeguarding_evidence` (up to 5 a time).
+     */
+    addEvidence?: string[]
 }): Promise<SafeguardingCaseDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10212,10 +10288,11 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                addReader: params.addReader,
-                assignTo:  params.assignTo,
-                note:      params.note,
-                status:    params.status,
+                addEvidence: params.addEvidence,
+                addReader:   params.addReader,
+                assignTo:    params.assignTo,
+                note:        params.note,
+                status:      params.status,
             }
 
             // Now make the actual call to the API
@@ -17780,6 +17857,11 @@ export namespace commerce {
             byUserId: string
             body: string
             internal: boolean
+            /**
+             * Files on the note; open each through `GET /files/:fileId/download`.
+             */
+            fileIds: string[]
+
             byName: string
         }[]
         sla: {
@@ -18950,10 +19032,15 @@ export namespace commerce {
         status?: string
         priority?: string
         assigneeUserId?: string | null
+        /**
+         * `fileIds`: the caller's `commerce_attachment` uploads (up to 5).
+         */
         note?: {
             body: string
             internal: boolean
+            fileIds?: string[]
         }
+
         /**
          * Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund.
          */
@@ -20959,6 +21046,10 @@ export namespace commerce {
         public async replyToCase(id: string, params: {
     idempotencyKey: string
     body: string
+    /**
+     * `commerce_attachment` uploads by the caller (a photo of the item, a receipt; up to 5).
+     */
+    fileIds?: string[]
 }): Promise<CaseOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -20967,7 +21058,8 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body: params.body,
+                body:    params.body,
+                fileIds: params.fileIds,
             }
 
             // Now make the actual call to the API
@@ -21967,6 +22059,10 @@ export namespace finance {
         nextOn: string | null
         generated: number
         active: boolean
+        /**
+         * The contract / lease (`finance_document` files).
+         */
+        documentFileIds: string[]
     }
 
     export interface SaveBudgetRequest {
@@ -22039,6 +22135,11 @@ export namespace finance {
         startsOn: string
         endsOn: string | null
         active?: boolean
+        /**
+         * The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+         */
+        documentFileIds?: string[]
+
         idempotencyKey: string
     }
 
@@ -22274,6 +22375,11 @@ export namespace finance {
          * Approved-but-unpaid total (the payable balance on the ledger).
          */
         owed: MoneyWire
+
+        /**
+         * Papers (`finance_document` files); open with `GET /files/:fileId/download`.
+         */
+        documentFileIds: string[]
     }
 
     export class ServiceClient {
@@ -22859,17 +22965,18 @@ export namespace finance {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                active:        params.active,
-                branchScopeId: params.branchScopeId,
-                cadence:       params.cadence,
-                categoryId:    params.categoryId,
-                description:   params.description,
-                endsOn:        params.endsOn,
-                id:            params.id,
-                payee:         params.payee,
-                startsOn:      params.startsOn,
-                totalMinor:    params.totalMinor,
-                vatRateBps:    params.vatRateBps,
+                active:          params.active,
+                branchScopeId:   params.branchScopeId,
+                cadence:         params.cadence,
+                categoryId:      params.categoryId,
+                description:     params.description,
+                documentFileIds: params.documentFileIds,
+                endsOn:          params.endsOn,
+                id:              params.id,
+                payee:           params.payee,
+                startsOn:        params.startsOn,
+                totalMinor:      params.totalMinor,
+                vatRateBps:      params.vatRateBps,
             }
 
             // Now make the actual call to the API
@@ -22986,6 +23093,10 @@ export namespace finance {
     taxNumber: string | null
     defaultCategoryId?: string | null
     archived?: boolean
+    /**
+     * The vendor's papers; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+     */
+    documentFileIds?: string[]
 }): Promise<VendorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -22996,6 +23107,7 @@ export namespace finance {
             const body: Record<string, any> = {
                 archived:          params.archived,
                 defaultCategoryId: params.defaultCategoryId,
+                documentFileIds:   params.documentFileIds,
                 id:                params.id,
                 name:              params.name,
                 taxNumber:         params.taxNumber,

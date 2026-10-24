@@ -20,6 +20,8 @@ import { useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { CaseEvidence } from "./case-evidence";
+
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { Field } from "../crud/resource-form";
@@ -582,6 +584,8 @@ function CaseDetail({ id }: { id: string | null }) {
             />
           </RouteOverlayForm>
         </DrawerSection>
+
+        <CaseEvidence caseId={c.id} fileIds={c.evidenceFileIds} />
 
         <DrawerSection
           title={`${t("console.care.safety.safeguarding.readers")} (${c.readers.length})`}

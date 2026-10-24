@@ -8,6 +8,7 @@ import {
   canTransition,
   evaluatePolicy,
   POLICY_VERSION,
+  returnUrlAllowed,
 } from "./domain";
 import { diditKyb, diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
 
@@ -223,5 +224,18 @@ describe("verified badge", () => {
         now,
       ),
     ).toBeNull();
+  });
+});
+
+describe("returnUrlAllowed (ACA-262)", () => {
+  it("takes https anywhere and loopback http only outside production", () => {
+    expect(returnUrlAllowed("https://app.academorix.test/me", true)).toBe(true);
+    expect(returnUrlAllowed("http://localhost:3000/me", false)).toBe(true);
+    expect(returnUrlAllowed("http://127.0.0.1:3000/me", false)).toBe(true);
+    expect(returnUrlAllowed("http://localhost:3000/me", true)).toBe(false);
+    expect(returnUrlAllowed("http://evil.test/me", false)).toBe(false);
+    expect(returnUrlAllowed("http://localhost.evil.test/me", false)).toBe(false);
+    expect(returnUrlAllowed("javascript:alert(1)", false)).toBe(false);
+    expect(returnUrlAllowed("not a url", false)).toBe(false);
   });
 });

@@ -154,4 +154,15 @@ describe("live-publish: private sessions (row 15.26)", () => {
     ).rejects.toThrow();
     expect(sent("private_booking")).toEqual([]);
   });
+
+  it("syncRoster publishes team update at the team path with no names", async () => {
+    const teamId = toPublicId("team", fromPublicId("scope", W.teams.u10.scopeId));
+    await scheduling.syncRoster(
+      { teamId, members: [{ athleteId, firstName: "Tariq", lastName: "Nasser" }] },
+      { authData: W.owner },
+    );
+    expect(sent("team")).toEqual([expect.objectContaining({ id: teamId, op: "update" })]);
+    expect(sent("team")[0]!.scopePath.startsWith(W.rootPath)).toBe(true);
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("Tariq");
+  });
 });

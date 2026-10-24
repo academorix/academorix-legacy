@@ -14,6 +14,16 @@ const ROWS = [
   ["sidebar", "console.shortcuts.sidebar"],
   ["preferences", "console.shortcuts.preferences"],
   ["primary", "console.shortcuts.primary"],
+  ["pageCreate", "console.shortcuts.pageCreate"],
+  ["pageImport", "console.shortcuts.pageImport"],
+  ["pageExport", "console.shortcuts.pageExport"],
+  ["addFilter", "console.shortcuts.addFilter"],
+  ["nextView", "console.shortcuts.nextView"],
+  ["rowNext", "console.shortcuts.rowNext"],
+  ["rowPrev", "console.shortcuts.rowPrev"],
+  ["rowSelect", "console.shortcuts.rowSelect"],
+  ["sidebarAlt", "console.shortcuts.sidebar"],
+  ["assistantAlt", "console.shortcuts.assistant"],
   ["shortcuts", "console.shortcuts.help"],
 ] as const satisfies readonly (readonly [ShortcutId, string])[];
 
@@ -56,6 +66,20 @@ export function ShortcutsSheet({
                   <Kbd>
                     <Kbd.Content>O T A S F R</Kbd.Content>
                   </Kbd>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-sm">{t("console.shortcuts.rowOpen")}</dt>
+                <dd className="bidi-ltr shrink-0">
+                  <Kbd>
+                    <Kbd.Abbr keyValue="enter" />
+                  </Kbd>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-sm">{t("console.shortcuts.selectAll")}</dt>
+                <dd className="bidi-ltr shrink-0">
+                  <ShortcutKbd shortcut={{ mod: true, key: "A" }} />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">

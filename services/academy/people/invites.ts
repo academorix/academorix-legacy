@@ -14,12 +14,15 @@ import { can, caller, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
+import { recordChanged } from "../../platform/live/events";
 import { loadViewer, visibleAthlete, type Caller } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   afterGuardianLinked,
+  liveAthlete,
   newLinkStatus,
   renumber,
   resolveGuardian,
@@ -376,10 +379,18 @@ export async function inviteGuardians(
     };
     if (a) await recordAudit(a, tenantId, audit);
     else await recordSystemAudit(tenantId, by.name || "Family invites", audit);
+    await liveInvite(tenantId, m.athlete.scopePath, m.invite.id);
   }
 }
 
 const newInviteId = () => newPublicId("familyInvite") as string;
+
+/** Live: invite chips and the families-to-chase list refresh (ids only). */
+function liveInvite(tenantId: string, scopePath: string, inviteId: string): Promise<void> {
+  return announce(
+    recordChanged.publish(recordChange(tenantId, scopePath, "family_invite", inviteId, "update")),
+  );
+}
 
 /** A child left a guardian (link removed): drop it from their open invite; empty → revoked. */
 export async function dropFromInvites(
@@ -572,6 +583,7 @@ export const acceptFamilyInvite = api(
               changes: [{ field: "children", after: inv.athleteIds.length, class: "internal" }],
               idempotencyKey: req.idempotencyKey,
             });
+            await liveInvite(tenantId, scopePath, inv.id);
           }
           const links = await withTenant(orm, bound, (em) =>
             em.find(GuardianLinkRow, {
@@ -706,6 +718,7 @@ export const declineFamilyInvite = api(
             reason: "This isn't me",
             idempotencyKey: req.idempotencyKey,
           });
+          await liveInvite(tenantId, r.scopePath, r.inv.id);
           const staff = r.inv.createdBy as string | null;
           if (staff) {
             const locale = (await localesOf([staff])).get(staff) ?? "en";
@@ -880,6 +893,7 @@ export const resendFamilyInvite = api(
             changes: [{ field: "resend", after: inv.resendCount, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
+          await liveInvite(a.tenantID, scopePath, inv.id);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -916,6 +930,7 @@ export const revokeFamilyInvite = api(
             target: { type: "family_invite", id: inv.id, label: null },
             idempotencyKey: req.idempotencyKey,
           });
+          await liveInvite(a.tenantID, scopePath, inv.id);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -1014,6 +1029,7 @@ export const changeFamilyInviteEmail = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await liveInvite(a.tenantID, before.scopePath, before.inv.id);
           return withTenant(orm, a, async (em) => {
             const fresh = await em.findOne(
               FamilyInviteRow,
@@ -1075,6 +1091,7 @@ export const confirmFamilyInviteOnPaper = api(
             reason,
             idempotencyKey: req.idempotencyKey,
           });
+          await liveInvite(a.tenantID, scopePath, inv.id);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
@@ -1140,6 +1157,7 @@ async function setLinkStatus(
         reason: req.reason?.trim() || null,
         idempotencyKey: req.idempotencyKey,
       });
+      await liveAthlete(a.tenantID, athlete);
       return { linkStatus: to };
     },
   );

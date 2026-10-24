@@ -18,6 +18,7 @@ import { SportIcon } from "@/components/coach/sport-icon";
 import { EventCard } from "@/components/event-card";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { Avatar } from "@/components/ui/avatar";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryState } from "@/components/ui/screen";
@@ -65,7 +66,7 @@ export function TeamDetailList({
       }
       empty={
         d.canManage ? (
-          <Text className="px-1 font-body text-muted">{t("mobile.coach.team.noAthletes")}</Text>
+          <Empty compact pictogram="athlete" title={t("mobile.coach.team.noAthletes")} />
         ) : null
       }
       footer={
@@ -80,9 +81,7 @@ export function TeamDetailList({
                 ))}
               </View>
             ) : (
-              <Text className="px-1 font-body text-muted">
-                {t("mobile.coach.team.nothingScheduled")}
-              </Text>
+              <Empty compact pictogram="session" title={t("mobile.coach.team.nothingScheduled")} />
             )}
           </Section>
         </>

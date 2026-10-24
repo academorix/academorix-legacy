@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 
 import { BAND_LABEL, BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
 import { SharePicture } from "@/components/share/share-picture";
+import { AthleteEventMaps } from "@/components/studio/athlete-event-maps";
 import { ShareSheet } from "@/components/share/share-sheet";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -122,6 +123,8 @@ export default function DevelopmentScreen() {
               </Card>
             </Section>
           ) : null}
+
+          <AthleteEventMaps athleteId={athleteId} name={p.athleteName} />
 
           <Section title={t("mobile.development.awards")} pictogram="report">
             {awards.data && awards.data.length > 0 ? (

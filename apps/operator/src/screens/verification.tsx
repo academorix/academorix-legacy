@@ -47,10 +47,12 @@ export function VerificationScreen() {
   const [escalated, setEscalated] = useState(false);
   const [purpose, setPurpose] = useState<string>(ALL);
   const [open, setOpen] = useState<string | null>(null);
-  // shortcut: first 100 only (no "load more"); add cursor paging when the queue outgrows it.
+  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
+  const [cursors, setCursors] = useState<string[]>([]);
   const q = useVerificationReviewQueue({
     escalated: escalated || undefined,
     purpose: purpose === ALL ? undefined : purpose,
+    cursor: cursors.at(-1),
     limit: 100,
   });
 
@@ -121,7 +123,10 @@ export function VerificationScreen() {
                 aria-pressed={escalated === v}
                 size="sm"
                 variant={escalated === v ? "secondary" : "ghost"}
-                onPress={() => setEscalated(v)}
+                onPress={() => {
+                  setEscalated(v);
+                  setCursors([]);
+                }}
               >
                 {t(v ? "ops.verify.escalatedOnly" : "ops.verify.allCases")}
               </Button>
@@ -131,7 +136,10 @@ export function VerificationScreen() {
             className="w-56"
             selectionMode="single"
             value={purpose}
-            onChange={(k: Key | Key[] | null) => setPurpose(typeof k === "string" ? k : ALL)}
+            onChange={(k: Key | Key[] | null) => {
+              setPurpose(typeof k === "string" ? k : ALL);
+              setCursors([]);
+            }}
           >
             <Label>{t("ops.verify.col.purpose")}</Label>
             <Select.Trigger>
@@ -169,7 +177,32 @@ export function VerificationScreen() {
             scrollContainerClassName="overflow-auto"
             variant="secondary"
           />
-          {q.data.nextCursor ? <p className="text-xs text-muted">{t("ops.verify.more")}</p> : null}
+          {cursors.length > 0 || q.data.nextCursor ? (
+            <nav aria-label={t("ops.verify.paging")} className="flex items-center gap-3">
+              <Button
+                isDisabled={cursors.length === 0}
+                size="sm"
+                variant="secondary"
+                onPress={() => setCursors((c) => c.slice(0, -1))}
+              >
+                {t("ops.verify.prevPage")}
+              </Button>
+              <span className="text-xs text-muted tabular-nums">
+                {t("ops.verify.page", { n: format.number(cursors.length + 1) })}
+              </span>
+              <Button
+                isDisabled={!q.data.nextCursor}
+                size="sm"
+                variant="secondary"
+                onPress={() => {
+                  const next = q.data.nextCursor;
+                  if (next) setCursors((c) => [...c, next]);
+                }}
+              >
+                {t("ops.verify.nextPage")}
+              </Button>
+            </nav>
+          ) : null}
         </>
       )}
       {open ? <CasePanel key={open} id={open} onClose={() => setOpen(null)} /> : null}

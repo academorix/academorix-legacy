@@ -33,6 +33,7 @@ import { type PictogramName } from "../pictogram";
 import { type SpotName } from "../spot-illustration";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
+import { PageAction } from "../layout/shell-layout";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
 import { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";
@@ -772,15 +773,18 @@ export function ResourceTable<T extends object>({
               )}
             </Button>
           ) : null}
-          <Button
-            isDisabled={view.length === 0}
-            size="sm"
-            variant="ghost"
-            onPress={() => void exportRows(view)}
-          >
-            <ArrowDownToLine aria-hidden className="size-4" />
-            {t("console.table.exportCsv")}
-          </Button>
+          {/* Export is a page action: in the page header when it has a slot (kit adoption, row 12.35). */}
+          <PageAction>
+            <Button
+              isDisabled={view.length === 0}
+              size="sm"
+              variant="secondary"
+              onPress={() => void exportRows(view)}
+            >
+              <ArrowDownToLine aria-hidden className="size-4" />
+              {t("console.table.exportCsv")}
+            </Button>
+          </PageAction>
         </div>
       </div>
       {query.isError && rows ? (

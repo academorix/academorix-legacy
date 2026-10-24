@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import {
   createContext,
   useContext,
+  useId,
   useLayoutEffect,
   useMemo,
   useState,
@@ -32,6 +33,12 @@ interface ShellLayoutValue {
   /** The element the open sidebar renders into (null while closed). */
   asideEl: HTMLElement | null;
   setAsideEl(el: HTMLElement | null): void;
+  /** The page header's slot for page actions a table contributes (Export CSV); null without one. */
+  pageActionsEl: HTMLElement | null;
+  setPageActionsEl(el: HTMLElement | null): void;
+  /** The table that owns the header's Export (the first mounted one; the rest export inline). */
+  exportOwner: string | null;
+  setExportOwner(update: (owner: string | null) => string | null): void;
 }
 
 const ShellLayoutContext = createContext<ShellLayoutValue | null>(null);
@@ -42,6 +49,8 @@ export function useShellLayoutState() {
   const [focus, setFocus] = useState(false);
   const [asideTitle, setAsideTitle] = useState<string | null>(null);
   const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
+  const [pageActionsEl, setPageActionsEl] = useState<HTMLElement | null>(null);
+  const [exportOwner, setExportOwner] = useState<string | null>(null);
   const value = useMemo<ShellLayoutValue>(
     () => ({
       chrome,
@@ -52,8 +61,12 @@ export function useShellLayoutState() {
       setAsideTitle,
       asideEl,
       setAsideEl,
+      pageActionsEl,
+      setPageActionsEl,
+      exportOwner,
+      setExportOwner,
     }),
-    [chrome, focus, asideTitle, asideEl],
+    [chrome, focus, asideTitle, asideEl, pageActionsEl, exportOwner],
   );
   return value;
 }
@@ -104,4 +117,27 @@ export function ContextSidebar({ title, children }: { title: string; children: R
     return () => setTitle?.(null);
   }, [title, setTitle]);
   return shell?.asideEl ? createPortal(children, shell.asideEl) : null;
+}
+
+/** Where a page header offers its table-contributed actions: render once inside the header's actions. */
+export function PageActionsSlot() {
+  const setEl = useShellLayout()?.setPageActionsEl;
+  return <span ref={setEl} className="contents" data-slot="page-actions" />;
+}
+
+/**
+ * Render `node` (a table's Export) in the page header's actions when the page has a header slot
+ * and this is the page's first table; otherwise where it stands.
+ */
+export function PageAction({ children }: { children: ReactNode }) {
+  const shell = useShellLayout();
+  const id = useId();
+  const setOwner = shell?.setExportOwner;
+  useLayoutEffect(() => {
+    setOwner?.((o) => o ?? id);
+    return () => setOwner?.((o) => (o === id ? null : o));
+  }, [id, setOwner]);
+  return shell?.pageActionsEl && shell.exportOwner === id
+    ? createPortal(children, shell.pageActionsEl)
+    : children;
 }

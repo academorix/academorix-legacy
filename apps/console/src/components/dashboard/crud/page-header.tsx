@@ -9,7 +9,7 @@ import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
-import { useShellChrome } from "../layout/shell-layout";
+import { PageActionsSlot, useShellChrome } from "../layout/shell-layout";
 
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
@@ -105,6 +105,7 @@ export function ResourcePageHeader({
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {secondary}
+            <PageActionsSlot />
             {primary && !phone ? (
               <Button
                 aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
@@ -118,7 +119,9 @@ export function ResourcePageHeader({
               </Button>
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <PageActionsSlot />
+        )}
       </div>
       {children}
       {/* Reserve space for the sticky primary bar on phone so content isn't hidden. */}

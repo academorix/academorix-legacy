@@ -1317,6 +1317,45 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // phase 2: actions services record that the catalogue lacked
   "billing.country_mismatch": a("Billing country mismatch", "settings", "settings", "update"),
   "access_credential.issued": a("Access band issued", "front_desk", "access_credential", "create"),
+  // Built as `access_credential.${action}d` / `reported_lost` in attendance/credentials.ts.
+  "access_credential.activated": a(
+    "Access band activated",
+    "front_desk",
+    "access_credential",
+    "transition",
+  ),
+  "access_credential.reported_lost": a(
+    "Access band reported lost",
+    "front_desk",
+    "access_credential",
+    "transition",
+  ),
+  "access_credential.revoked": a(
+    "Access band revoked",
+    "front_desk",
+    "access_credential",
+    "transition",
+  ),
+  "access_credential.replaced": a(
+    "Access band replaced",
+    "front_desk",
+    "access_credential",
+    "transition",
+  ),
+  // Built as `billing.country_review.${action}` in support/operator.ts.
+  "billing.country_review.clear": a(
+    "Billing country review cleared",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "billing.country_review.requote": a(
+    "Billing country re-quoted",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "billing.country_review.set_country": a("Billing country set", "settings", "settings", "update"),
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
   "region.updated": a("Region updated", "structure", "region", "update"),
@@ -1345,6 +1384,37 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safety",
     "verification_case",
     "update",
+  ),
+  // Built as `verification_case.review_${action}` in verification/review.ts.
+  "verification_case.review_approve": a(
+    "Identity check approved",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.review_reject": a(
+    "Identity check rejected",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.review_request_resubmission": a(
+    "Identity check resubmission requested",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.review_escalate": a(
+    "Identity check escalated",
+    "safety",
+    "verification_case",
+    "transition",
+  ),
+  "verification_case.review_provider_issue": a(
+    "Identity check provider issue",
+    "safety",
+    "verification_case",
+    "transition",
   ),
   "verification_case.review_viewed": a(
     "Identity check review viewed",

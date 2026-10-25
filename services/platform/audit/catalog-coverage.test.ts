@@ -39,4 +39,45 @@ describe("audit catalogue coverage", () => {
     }
     expect([...missing].sort()).toEqual([]);
   });
+
+  // Template-built actions (`action: \`x.${y}\``) can't be read off the source; each writer's
+  // expansions are listed here, and a new template writer fails until it is listed.
+  const TEMPLATED: Record<string, string[]> = {
+    "academy/attendance/credentials.ts": ["activated", "reported_lost", "revoked", "replaced"].map(
+      (s) => `access_credential.${s}`,
+    ),
+    "platform/tenancy/staff-assignments.ts": ["approved", "rejected", "cancelled", "completed"].map(
+      (s) => `staff_transfer.${s}`,
+    ),
+    "platform/verification/review.ts": [
+      "approve",
+      "reject",
+      "request_resubmission",
+      "escalate",
+      "provider_issue",
+    ].map((s) => `verification_case.review_${s}`),
+    "platform/support/operator.ts": ["clear", "requote", "set_country"].map(
+      (s) => `billing.country_review.${s}`,
+    ),
+    "academy/front-desk/till.ts": ["cash_in", "cash_out"].map((s) => `till.${s}`),
+    "coaching/studio/sessions.ts": ["studio_board", "drill", "session_plan", "lineup"].map(
+      (s) => `${s}.archived`,
+    ),
+  };
+
+  it("knows every template-built action", () => {
+    const known = new Set(Object.keys(AUDIT_ACTIONS));
+    const unlisted: string[] = [];
+    for (const file of sources(SERVICES)) {
+      const src = readFileSync(file, "utf8");
+      if (!/recordAudit|recordSystemAudit|auditRecorded|systemAuditMessage/.test(src)) continue;
+      const rel = file.slice(SERVICES.length + 1);
+      if (/action:\s*`/.test(src) && !TEMPLATED[rel]) unlisted.push(rel);
+    }
+    expect(unlisted).toEqual([]);
+    const missing = Object.values(TEMPLATED)
+      .flat()
+      .filter((x) => !known.has(x));
+    expect(missing).toEqual([]);
+  });
 });

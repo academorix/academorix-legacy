@@ -147,6 +147,8 @@ export interface AcademyProfile {
    * `tenantId` request (the member payload) only; a slug request answers null.
    */
   timezone: string | null;
+  /** ISO 3166 country — the region in the academy's date / number formats (CON-045). */
+  country?: string | null;
 }
 
 /**
@@ -197,6 +199,7 @@ export const academyProfile = api(
           businessType: t.businessType,
           theme: themeWire(t.theme),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+          country: t.country ?? null,
         },
       };
     }),

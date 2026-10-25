@@ -105,6 +105,7 @@ export interface AcademyProfileFull extends AcademyProfileLike {
   businessType: string;
   theme: TenantThemeInputWire | null;
   timezone: string | null;
+  country?: string | null;
 }
 
 export interface PlanAnswer {
@@ -236,6 +237,7 @@ export async function composeMember(
           branding: profile.value ? toBranding(profile.value) : null,
           theme: profile.value?.theme ?? null,
           timezone: profile.value?.timezone ?? null,
+          country: profile.value?.country ?? null,
           currency: profile.value?.reportingCurrency ?? null,
         }
       : {
@@ -244,6 +246,7 @@ export async function composeMember(
           branding: null,
           theme: null,
           timezone: null,
+          country: null,
           currency: null,
         },
     modules: plan.ok

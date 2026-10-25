@@ -81,7 +81,12 @@ interface LocalePersistContextValue {
   /** Register a callback to persist locale/digits changes to the server. */
   setPersist: (cb: PersistCallback | null) => void;
   /** Hydrate from server values without triggering persist. */
-  hydrate: (values: { locale?: AcademorixLocale; digits?: "latn" | "arab" }) => void;
+  hydrate: (values: {
+    locale?: AcademorixLocale;
+    digits?: "latn" | "arab";
+    /** The academy's country: dates and numbers follow it (en-AE → dd/mm/yyyy). */
+    region?: string | null;
+  }) => void;
 }
 
 const LocalePersistContext = createContext<LocalePersistContextValue | null>(null);
@@ -104,6 +109,7 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   const [digits, setDigitsState] = useState<Digits>(() =>
     read(DIGITS_KEY) === "arab" ? "arab" : "latn",
   );
+  const [region, setRegion] = useState<string | undefined>(undefined);
   const persist = useRef<PersistCallback | null>(null);
   const setLocale = useCallback((next: AcademorixLocale) => {
     write(LOCALE_KEY, next);
@@ -115,7 +121,7 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
     setDigitsState(d);
     persist.current?.("appearance.digits", d);
   }, []);
-  const hydrate = useCallback((values: { locale?: AcademorixLocale; digits?: "latn" | "arab" }) => {
+  const hydrate = useCallback<LocalePersistContextValue["hydrate"]>((values) => {
     if (values.locale) {
       write(LOCALE_KEY, values.locale);
       setLocaleState(values.locale);
@@ -124,6 +130,7 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
       write(DIGITS_KEY, values.digits);
       setDigitsState(values.digits);
     }
+    if (values.region !== undefined) setRegion(values.region ?? undefined);
   }, []);
   const setPersist = useCallback((cb: PersistCallback | null) => {
     persist.current = cb;
@@ -165,6 +172,7 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
           digits={digits}
           locale={activeLocale}
           locales={ACADEMORIX_LOCALES}
+          region={region}
           onLocaleChange={setLocale}
           onMissing={warnMissing}
         >

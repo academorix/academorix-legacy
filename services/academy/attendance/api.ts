@@ -48,6 +48,8 @@ export interface MarkWire {
   minutesLate: number | null;
   firstName: string;
   lastName: string;
+  /** Not saved yet: the prefill suggestion (RSVP / `attendance.defaultStatus`), not a coach's mark. */
+  prefilled?: boolean;
 }
 
 export interface AttendanceSheetWire {
@@ -129,7 +131,7 @@ async function sheet(
             note: m.note ?? null,
             minutesLate: m.minutesLate ?? null,
           }
-        : b;
+        : { ...b, prefilled: true };
     }),
     ...marks
       .filter((m) => !names.has(m.athleteId))
@@ -217,21 +219,6 @@ export async function ensureRegister(
     createdAt: now,
     updatedAt: now,
   });
-  // Pre-filled marks become real rows on the first save.
-  for (const m of prefill(s, await attendanceDefaultStatus(a.tenantID, s.team.id)))
-    em.create(MarkRow, {
-      eventId: s.event.id as never,
-      athleteId: m.athleteId as never,
-      tenantId: a.tenantID as never,
-      scopeId: created.scopeId,
-      scopePath: s.scopePath,
-      status: m.status,
-      method: m.method,
-      note: null,
-      minutesLate: null,
-      updatedBy: a.userID as never,
-      updatedAt: now,
-    });
   return created;
 }
 
@@ -530,6 +517,11 @@ export const saveAttendance = api(
           for (const m of req.marks) applyMark(em, a, reg, existing, m);
           const now = new Date();
           if (req.submit) {
+            // Prefilled marks become real rows only on submit; a draft keeps unmarked athletes unmarked.
+            const sent = new Set(req.marks.map((m) => m.athleteId));
+            for (const m of prefill(s, dflt))
+              if (!existing.has(m.athleteId) && !sent.has(m.athleteId))
+                applyMark(em, a, reg, existing, m);
             reg.state = acc.confirm ? "confirmed" : "submitted";
             reg.submittedBy = a.userID as never;
             reg.submittedAt = now;

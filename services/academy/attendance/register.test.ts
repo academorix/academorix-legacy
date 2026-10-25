@@ -36,6 +36,8 @@ describe("register submit", () => {
       { authData: w.headCoach },
     );
     expect(saved.version).toBe(sheet.version + 1);
+    // CON-043: a draft save keeps unmarked athletes as suggestions, not saved marks.
+    expect(saved.marks.every((m) => m.prefilled)).toBe(true);
     await expect(
       attendance.saveAttendance(
         {
@@ -53,6 +55,8 @@ describe("register submit", () => {
       { authData: w.headCoach },
     );
     expect(done.state).toBe("confirmed");
+    // …and submit saves the suggestions for everyone left unmarked.
+    expect(done.marks.some((m) => m.prefilled)).toBe(false);
   });
 
   it("an assistant coach's submit only submits", async () => {

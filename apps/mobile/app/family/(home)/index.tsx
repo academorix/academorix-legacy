@@ -12,6 +12,7 @@ import { ChildCard } from "@/components/family/child-card";
 import { InvoiceBanner } from "@/components/family/invoice-banner";
 import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
+import { PendingInvites } from "@/components/family/pending-invites";
 import { rsvpOpen } from "@/components/family/rsvp-actions";
 import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
 import { TwoColumn } from "@/components/ui/adaptive";
@@ -50,6 +51,7 @@ export default function FamilyHome() {
           >
             <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
             <FirstRunChecklist />
+            <PendingInvites />
 
             {d.children.length === 0 ? (
               <Empty

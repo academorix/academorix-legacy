@@ -135,7 +135,7 @@ export function ResourcePageHeader({
                     >
                       <Plus aria-hidden className="size-4" />
                       {primary.label}
-                      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.pageCreate} />
+                      <ShortcutKbd decorative className="ms-1" shortcut={SHORTCUTS.pageCreate} />
                     </Button>
                   );
                   return primary.coachMark ? (

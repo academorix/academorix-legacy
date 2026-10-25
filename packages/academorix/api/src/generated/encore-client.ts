@@ -271,6 +271,10 @@ export namespace attendance {
         minutesLate: number | null
         firstName: string
         lastName: string
+        /**
+         * Not saved yet: the prefill suggestion (RSVP / `attendance.defaultStatus`), not a coach's mark.
+         */
+        prefilled?: boolean
     }
 
     export interface RegisterSummaryWire {

@@ -68,6 +68,7 @@ export const households = api(
             guardians: guardianViews(b, x.id).map((g) => ({
               userId: g.userId as HouseholdMember["guardians"][number]["userId"],
               name: `${g.user.firstName} ${g.user.lastName}`.trim(),
+              lastName: g.user.lastName,
               email: g.user.email,
               phone: g.user.phone,
               relationship: g.relationship as Relationship,

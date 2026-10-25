@@ -68,6 +68,8 @@ export interface AttendanceMark {
   status: AttendanceStatus;
   method: AttendanceMethod;
   note: string | null;
+  /** Server suggestion (RSVP / academy default) not saved yet — not a coach's mark. */
+  prefilled?: boolean;
 }
 
 export type SubmissionState = "draft" | "submitted" | "confirmed" | "rejected";

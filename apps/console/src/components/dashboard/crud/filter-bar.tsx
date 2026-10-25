@@ -45,7 +45,7 @@ export function FilterBar<T>({
         >
           <Plus aria-hidden className="size-4" />
           {t("console.table.addFilter")}
-          <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={SHORTCUTS.addFilter} />
+          <ShortcutKbd decorative className="ms-1 max-sm:hidden" shortcut={SHORTCUTS.addFilter} />
         </Button>
         <Dropdown.Popover className="min-w-[220px]" placement="bottom start">
           <Dropdown.Menu aria-label={t("console.table.addFilter")}>

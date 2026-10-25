@@ -600,6 +600,16 @@ export function ResourceTable<T extends object>({
   // --- keyboard (#61): J / K move between rows, X selects, ⌘A selects all, V next view ------
   // ↵ opens the focused row (the grid's own row action); Space also selects.
   const bodyRef = useRef<HTMLDivElement>(null);
+  // The grid's column resizer (a hidden "Resizer" input) leaks into each header's accessible
+  // name ("Team Resizer"); name the header by its own text. DataGrid has no column aria-label.
+  // shortcut: DOM attribute after render, drop when @heroui-pro DataGrid passes one through.
+  useEffect(() => {
+    for (const th of bodyRef.current?.querySelectorAll<HTMLElement>('[role="columnheader"]') ??
+      []) {
+      const text = th.textContent?.trim();
+      if (text) th.setAttribute("aria-label", text);
+    }
+  });
   const rowEls = () => [
     ...(bodyRef.current?.querySelectorAll<HTMLElement>('tbody [role="row"], li[data-row-id]') ??
       []),

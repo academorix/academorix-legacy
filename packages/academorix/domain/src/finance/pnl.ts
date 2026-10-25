@@ -5,7 +5,9 @@ import type { LedgerTransaction } from "../commerce/ledger";
  * A P&L-style view straight off the double-entry ledger — nothing stored, nothing
  * re-derived from business records:
  *
- *   revenue   − credits to `revenue` (net of VAT and discounts, recognised on issue)
+ *   revenue   − credits to `revenue` + `breakage` (net of VAT and discounts; recognised on issue,
+ *               or — for session lots under `revenue.recognition = consumption` — as units are
+ *               used, with expired lots and wallet credit as breakage; spec 058 §6)
  *   refunds     debits to `refunds` (contra-revenue)
  *   expenses    debits to `expense:*` (net of reclaimable input VAT)
  *   payroll     debits to `payroll_expense` (gross pay)
@@ -43,7 +45,7 @@ const zero = (): PnlFigures => ({
 });
 
 function add(f: PnlFigures, account: string, amount: number): boolean {
-  if (account === "revenue") f.revenueMinor -= amount;
+  if (account === "revenue" || account === "breakage") f.revenueMinor -= amount;
   else if (account === "refunds") f.refundsMinor += amount;
   else if (account.startsWith("expense:")) f.expensesMinor += amount;
   else if (account === "payroll_expense") f.payrollMinor += amount;

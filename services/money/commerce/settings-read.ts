@@ -1,7 +1,9 @@
 import {
   BOOKING_POLICY_SETTINGS,
   bookingPolicyFromSettings,
+  revenueRecognitionOf,
   type BookingPolicy,
+  type RevenueRecognition,
 } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
@@ -78,5 +80,19 @@ export async function familyInvoicesOn(tenantId: string): Promise<boolean> {
     return entries.find((e) => e.key === "invoicing.family.consolidate")?.value === true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * `revenue.recognition` (spec 058 §6) without a caller (webhooks, the billing cron): session lots
+ * defer their value on `consumption` (the default), or stay in revenue at issue on `invoice`.
+ * Unreadable = the default.
+ */
+export async function revenueRecognitionFor(tenantId: string): Promise<RevenueRecognition> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "revenue." });
+    return revenueRecognitionOf(entries.find((e) => e.key === "revenue.recognition")?.value);
+  } catch {
+    return "consumption";
   }
 }

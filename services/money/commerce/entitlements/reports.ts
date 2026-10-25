@@ -15,7 +15,10 @@ import { me, read, staff } from "../shared";
  *   revenue       earned per group and currency: pay-as-you-go amounts, plus units used valued at
  *                 their lot's list price (price version ÷ units in the lot)
  *   roll-forward  the unused-units liability per currency: opening, granted, used, forfeited,
- *                 expired, other (corrections / adjustments), closing — units and value
+ *                 expired, other (corrections / adjustments), closing — units and value. A lot
+ *                 with a deferral on the money ledger (spec 058 §6, `deferred.ts`) is valued
+ *                 from its `deferred_revenue` entries, so the money columns ARE the ledger and
+ *                 reconcile with live units × unit value; older / unpriced lots keep list price
  *   sessions      one row per funding (the reconciliation export by session; no names)
  *
  * Values are list prices: a sibling discount or promotion on a pack or plan is not spread back
@@ -173,10 +176,15 @@ export const sessionReport = api(
         );
         const roll = await em.execute<Record<string, string | null>[]>(
           `WITH v AS (
-             SELECT g.id, pv.currency,
-                    CASE WHEN pv.id IS NULL THEN 0 ELSE pv.price_minor::numeric / g.units END AS uv
+             SELECT g.id, COALESCE(dl.currency, pv.currency) AS currency,
+                    CASE WHEN pv.id IS NULL OR dl.currency IS NOT NULL THEN 0
+                         ELSE pv.price_minor::numeric / g.units END AS uv
                FROM entitlement_grants g
                LEFT JOIN price_versions pv ON pv.tenant_id = g.tenant_id AND pv.id = g.price_version_id
+               LEFT JOIN LATERAL (
+                 SELECT MIN(le.currency) AS currency FROM ledger_entries le
+                  WHERE le.tenant_id = g.tenant_id AND le.lot_id = g.id
+                    AND le.account = 'deferred_revenue') dl ON true
               WHERE g.tenant_id = ${T}),
            m AS (
              SELECT e.grant_id, e.bucket, e.units, t.kind, t.at >= ?::date AS inside
@@ -198,6 +206,27 @@ export const sessionReport = api(
              round(SUM(m.units * v.uv) FILTER (WHERE m.bucket IN ('available', 'reserved')))::text AS closing_v
              FROM m JOIN v ON v.id = m.grant_id
             GROUP BY v.currency ORDER BY v.currency NULLS LAST`,
+          [from, to],
+        );
+        // Deferred lots' money from the ledger: credit-normal (+ = liability), classed by the
+        // posting key `rev:<class>:…` (deferred.ts); a carry-over credits the new lot (granted)
+        // and debits the old (expired), as the units roll-forward counts them.
+        const ledgerRoll = await em.execute<Record<string, string | null>[]>(
+          `WITH d AS (
+             SELECT e.currency, -e.amount_minor AS v, split_part(t.idempotency_key, ':', 2) AS cls,
+                    t.at >= ?::date AS inside
+               FROM ledger_entries e
+               JOIN ledger_transactions t ON t.tenant_id = e.tenant_id AND t.id = e.txn_id
+              WHERE e.tenant_id = ${T} AND e.account = 'deferred_revenue' AND e.lot_id IS NOT NULL
+                AND t.at < (?::date + 1))
+           SELECT currency,
+             SUM(v) FILTER (WHERE NOT inside)::text AS opening_v,
+             SUM(v) FILTER (WHERE inside AND (cls = 'issued' OR (cls = 'carryover' AND v > 0)))::text AS granted_v,
+             (-SUM(v) FILTER (WHERE inside AND cls = 'consumed'))::text AS used_v,
+             (-SUM(v) FILTER (WHERE inside AND cls = 'forfeited'))::text AS forfeited_v,
+             (-SUM(v) FILTER (WHERE inside AND (cls = 'expired' OR (cls = 'carryover' AND v < 0))))::text AS expired_v,
+             SUM(v)::text AS closing_v
+             FROM d GROUP BY currency`,
           [from, to],
         );
         const sessions = await em.execute<
@@ -227,6 +256,14 @@ export const sessionReport = api(
             LIMIT ${MAX_SESSION_ROWS + 1}`,
           [from, to],
         );
+        // Fold the ledger's money into the units rows (same currency key; a deferred lot's
+        // currency is its deferral's).
+        for (const l of ledgerRoll) {
+          let row = roll.find((r) => r.currency === l.currency);
+          if (!row) roll.push((row = { currency: l.currency }));
+          for (const k of ["opening", "granted", "used", "forfeited", "expired", "closing"])
+            row[`${k}_v`] = String(num(row[`${k}_v`]) + num(l[`${k}_v`]));
+        }
         return { util, earned, roll, sessions };
       });
 

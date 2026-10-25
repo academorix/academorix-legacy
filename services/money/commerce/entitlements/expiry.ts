@@ -9,6 +9,7 @@ import { toPublicId } from "@academorix/db";
 
 import { tenantRoot, type Tx } from "../op";
 import { lockAthleteUnits, postUnits } from "./consumption";
+import { carryDeferred } from "./deferred";
 import { grantUnits } from "./units";
 
 /*
@@ -32,8 +33,8 @@ import { grantUnits } from "./units";
  *       next cycle's end (`carryover:<membership>:<nextStart>`, granted once). The carried units
  *       leave the old lot as the `expire` txn `carryover:<grant>`; the rest expire as usual.
  *
- * INTEGRATION(spec 058 E.17): a paid pack's expired units become deferred_breakage on the money
- * ledger once deferred revenue lands; this slice moves units only.
+ * Spec 058 §6: a deferred lot's expired units post `deferred_breakage` on the money ledger
+ * (`syncDeferred`, inside `postUnits`); carried units move their value with `carryDeferred`.
  */
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -95,12 +96,14 @@ async function carryOver(tx: Tx, grantId: string, units: number): Promise<number
     eligibility: row.eligibility,
   });
   // Already carried (a unit released after the first run): what is left now simply expires.
-  if (!granted.created) return 0;
+  if (!granted.created || !granted.id) return 0;
   await postUnits(
     tx,
-    { kind: "expire", key: `carryover:${grantId}`, athleteId: row.athlete_id },
+    { kind: "expire", key: `carryover:${grantId}`, athleteId: row.athlete_id, skipDeferred: true },
     unitMoves.expire(grantId, c.units),
   );
+  // Spec 058 §6: the carried units keep their value, deferred on the carry-over lot.
+  await carryDeferred(tx, grantId, granted.id);
   return c.units;
 }
 

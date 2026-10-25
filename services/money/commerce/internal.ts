@@ -58,6 +58,7 @@ import { familyInvoicesOn } from "./settings-read";
 import { expireCredit } from "./wallet";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
 import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
+import { deferAllowance } from "./entitlements/deferred";
 import { grantAllowanceForCycle } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
@@ -242,7 +243,7 @@ export async function startMembershipCore(
         planId: req.planId ?? null,
         priceMinor: req.priceMinor,
       });
-      await issueInvoice(tx, {
+      const firstInvoice = await issueInvoice(tx, {
         issuer,
         scopeId: req.scopeId,
         payerUserId: req.payerUserId,
@@ -259,6 +260,8 @@ export async function startMembershipCore(
           },
         ],
       });
+      // Spec 058 §6: the cycle's net waits in deferred revenue until its sessions are used.
+      await deferAllowance(tx, firstInvoice, 0, m.id, req.startsOn);
       if (applied)
         await recordMembershipRedemption(tx.em, {
           discountId: applied.discountId,
@@ -429,7 +432,7 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
         async (tx) => {
           const r = await renewRow(tx, tenantId, first.id, day, issuer);
           if (!r) return;
-          await issueInvoice(tx, {
+          const inv = await issueInvoice(tx, {
             issuer,
             scopeId: r.row.scopeId,
             payerUserId: r.row.payerUserId,
@@ -439,6 +442,7 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
             settings: s,
             lines: [r.line],
           });
+          await deferAllowance(tx, inv, 0, r.row.id, r.row.currentPeriodStart);
           n++;
         },
       );
@@ -480,6 +484,8 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
               : r.line.description,
           })),
         });
+        for (const [i, r] of renewed.entries())
+          await deferAllowance(tx, inv, i, r.row.id, r.row.currentPeriodStart);
         if (family)
           await linkFamilyInvoice(
             tx,

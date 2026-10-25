@@ -322,6 +322,10 @@ export function FinanceOverviewView() {
                     <dt className="text-muted">{t("console.finance.overview.vatInput")}</dt>
                     <dd className="type-data">{m(o.vatInput.amountMinor)}</dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted">{t("console.finance.overview.deferredRevenue")}</dt>
+                    <dd className="type-data">{m(o.deferredRevenue.amountMinor)}</dd>
+                  </div>
                 </dl>
               </Panel>
             </div>

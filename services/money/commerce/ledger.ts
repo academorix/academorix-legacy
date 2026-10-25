@@ -91,9 +91,9 @@ export async function post(
   const txnUuid = inserted[0]!.id;
   for (const e of entries)
     await em.execute(
-      `INSERT INTO ledger_entries (tenant_id, txn_id, account, amount_minor, currency)
-       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?)`,
-      [txnUuid, e.account, e.amountMinor, e.currency],
+      `INSERT INTO ledger_entries (tenant_id, txn_id, account, amount_minor, currency, lot_id)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?)`,
+      [txnUuid, e.account, e.amountMinor, e.currency, e.lotId ?? null],
     );
   for (const a of input.allocations ?? [])
     await em.execute(

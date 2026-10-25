@@ -22,6 +22,7 @@ import { warn } from "encore.dev/log";
 import { actorUserId, type Tx } from "../op";
 import { OrderRow, ProductRow, type Invoice } from "../entities";
 import { bookingPolicySettings } from "../settings-read";
+import { deferLot, syncDeferred } from "./deferred";
 
 /*
  * The session-unit ledger on rows (spec 058 §4, §5.2; migration 16): grants, balanced unit txns
@@ -66,6 +67,7 @@ export async function postUnits(tx: Tx, input: UnitTxnInput): Promise<{ created:
       `INSERT INTO entitlement_entries (tenant_id, txn_id, grant_id, bucket, units) VALUES (${T}, ?, ?, ?, ?)`,
       [id, e.grantId, e.bucket, e.units],
     );
+  await syncDeferred(tx, input.key, input.entries);
   return { created: true };
 }
 
@@ -85,7 +87,10 @@ export interface GrantInput {
 }
 
 /** Issue a lot (row + `grant` txn issued → available). The same key grants once. */
-export async function grantUnits(tx: Tx, g: GrantInput): Promise<{ created: boolean }> {
+export async function grantUnits(
+  tx: Tx,
+  g: GrantInput,
+): Promise<{ created: boolean; id: string | null }> {
   const id = fromPublicId("entitlementGrant", newPublicId("entitlementGrant"));
   const rows = await tx.em.execute<{ id: string }[]>(
     `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
@@ -111,14 +116,14 @@ export async function grantUnits(tx: Tx, g: GrantInput): Promise<{ created: bool
       tx.now.toISOString(),
     ],
   );
-  if (!rows.length) return { created: false };
+  if (!rows.length) return { created: false, id: null };
   await postUnits(tx, {
     kind: "grant",
     key: `grant:${g.key}`,
     athleteUuid: g.athleteUuid,
     entries: unitMoves.grant(id, g.units),
   });
-  return { created: true };
+  return { created: true, id };
 }
 
 /** A stored eligibility snapshot as the domain type; a missing or odd field means "any". */
@@ -299,6 +304,9 @@ export async function grantPacksForInvoice(tx: Tx, inv: Invoice): Promise<number
   if (!lines.length) return 0;
   let policy: BookingPolicy | null = null;
   let n = 0;
+  // Invoice lines follow the order's lines one to one (orders.ts issues them in order).
+  const invoiceLine = (l: (typeof lines)[number]) =>
+    inv.lines.length === order!.lines.length ? inv.lines[order!.lines.indexOf(l)] : undefined;
   for (const l of lines) {
     const product = await tx.em.findOne(ProductRow, { id: l.productId as never });
     if (!product) continue;
@@ -330,6 +338,15 @@ export async function grantPacksForInvoice(tx: Tx, inv: Invoice): Promise<number
       eligibility: version?.eligibility ?? {},
     });
     if (r.created) n++;
+    // Spec 058 §6: the line's net (after discounts, before VAT) waits in deferred revenue.
+    if (r.id)
+      await deferLot(tx, {
+        uuid: r.id,
+        valueMinor: invoiceLine(l)?.netMinor ?? 0,
+        currency: inv.currency,
+        invoiceId: inv.id,
+        costCentre: inv.scopePath,
+      });
   }
   return n;
 }

@@ -6,6 +6,7 @@ import type { Membership, Plan } from "./entities";
 import type { resolveIssuer } from "./issuer";
 import type { Tx } from "./op";
 import type { loadSettings } from "./settings";
+import { deferLot } from "./entitlements/deferred";
 import { grantUnits, priceInEffect } from "./entitlements/units";
 
 /*
@@ -49,24 +50,26 @@ export async function upgradeNow(
   const start = m.currentPeriodStart;
   const end = m.currentPeriodEnd;
   const chargedMinor = prorate(Math.max(0, newPriceMinor - m.priceMinor), start, end, tx.today);
-  if (chargedMinor > 0)
-    await issueInvoice(tx, {
-      issuer,
-      scopeId: m.scopeId,
-      payerUserId: m.payerUserId,
-      athleteId: m.athleteId,
-      membershipId: m.id,
-      orderId: null,
-      settings,
-      lines: [
-        {
-          description: `Upgrade to ${plan.name} · ${tx.today} → ${end}`,
-          quantity: 1,
-          unitMinor: chargedMinor,
-          discountMinor: Math.round((chargedMinor * m.siblingDiscountBps) / 10_000),
-        },
-      ],
-    });
+  const inv =
+    chargedMinor > 0
+      ? await issueInvoice(tx, {
+          issuer,
+          scopeId: m.scopeId,
+          payerUserId: m.payerUserId,
+          athleteId: m.athleteId,
+          membershipId: m.id,
+          orderId: null,
+          settings,
+          lines: [
+            {
+              description: `Upgrade to ${plan.name} · ${tx.today} → ${end}`,
+              quantity: 1,
+              unitMinor: chargedMinor,
+              discountMinor: Math.round((chargedMinor * m.siblingDiscountBps) / 10_000),
+            },
+          ],
+        })
+      : null;
   const extraUnits = upgradeAllowanceUnits({
     fromUnits: from.units,
     toUnits: to.units,
@@ -76,7 +79,7 @@ export async function upgradeNow(
   });
   if (extraUnits > 0 && to.version) {
     const membershipUuid = fromPublicId("membership", m.id);
-    await grantUnits(tx, {
+    const lot = await grantUnits(tx, {
       key: `upgrade:${membershipUuid}:${fromPublicId("plan", plan.id)}:${start}`,
       source: "allowance",
       athleteUuid: fromPublicId("athlete", m.athleteId),
@@ -89,6 +92,15 @@ export async function upgradeNow(
       cycle: { start, end },
       eligibility: to.version.eligibility,
     });
+    // Spec 058 §6: the prorated charge pays for the extra sessions — deferred until they're used.
+    if (lot.id && inv)
+      await deferLot(tx, {
+        uuid: lot.id,
+        valueMinor: inv.lines[0]?.netMinor ?? 0,
+        currency: inv.currency,
+        invoiceId: inv.id,
+        costCentre: inv.scopePath,
+      });
   }
   m.planId = plan.id as never;
   m.planName = plan.name;

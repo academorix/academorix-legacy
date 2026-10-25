@@ -19,7 +19,11 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   vat                  liability — output VAT payable
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
- *   breakage             income    — credit that expired unused
+ *   breakage             income    — credit that expired unused (wallet credit, session lots)
+ *   deferred_revenue     liability — paid-for session units not yet used (spec 058 §6): a lot's
+ *                                    net value moves here when it is granted and back to revenue
+ *                                    (or breakage) as its units are used, forfeited or expire;
+ *                                    entries carry the lot (`lotId`). = the unused-credit liability
  *   opening_balances     equity    — balances migrated from another system (2.29): the other
  *                                    side of an opening invoice or opening wallet credit
  *
@@ -52,6 +56,7 @@ export type SystemAccount =
   | "promotions"
   | "adjustments"
   | "breakage"
+  | "deferred_revenue"
   | "opening_balances"
   | "vat_input"
   | "payroll_expense"
@@ -90,13 +95,20 @@ export type LedgerTxnKind =
   | "platform_fee"
   | "processing_fee"
   | "payout"
-  | "payout_reversed";
+  | "payout_reversed"
+  | "revenue_deferred"
+  | "revenue_recognised"
+  | "revenue_reversed"
+  | "deferred_breakage"
+  | "deferred_carryover";
 
 export interface LedgerEntry {
   account: LedgerAccount;
   /** Signed minor units: debit > 0, credit < 0. Never zero. */
   amountMinor: number;
   currency: string;
+  /** `deferred_revenue` entries only: the session lot (entitlement grant uuid) they belong to. */
+  lotId?: string | null;
 }
 
 /** How a wallet debit consumed credit grants (FIFO by expiry) — needed to expire the rest. */
@@ -510,6 +522,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "promotions",
   "adjustments",
   "breakage",
+  "deferred_revenue",
   "opening_balances",
   "vat_input",
   "payroll_expense",
@@ -539,6 +552,11 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "processing_fee",
   "payout",
   "payout_reversed",
+  "revenue_deferred",
+  "revenue_recognised",
+  "revenue_reversed",
+  "deferred_breakage",
+  "deferred_carryover",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

@@ -21,7 +21,8 @@ import type { PnlFiguresWire } from "./api";
  * `GET /finance/overview` — Finance › Overview (`financeOverview`): the P&L for a period from the
  * ONE ledger (commerce, read through its internal API — never its database), per branch, with
  * the ledger's health (trial balance nets to zero), what the academy owes (vendor / staff
- * payables, net wages) and the input VAT it can reclaim, plus finance's own queue counts.
+ * payables, net wages), the input VAT it can reclaim and the deferred revenue it still owes in
+ * sessions (spec 058 §6), plus finance's own queue counts.
  * Branch names come from tenancy's context (the caller's visible tree). `finance.manage`.
  *
  * A posting's cost centre is a scope path (an invoice's scope, an expense's branch); the report
@@ -49,6 +50,8 @@ export interface FinanceOverviewWire {
   payables: MoneyWire;
   wagesPayable: MoneyWire;
   vatInput: MoneyWire;
+  /** Paid-for sessions not yet used — the unused-credit liability (spec 058 §6). */
+  deferredRevenue: MoneyWire;
   pendingApproval: number;
   awaitingPayment: number;
   /** Budget vs actual per budgeted expense category for the period (row 2.60b). */
@@ -123,6 +126,10 @@ export const financeOverview = api(
           currency,
         },
         vatInput: { amountMinor: sumWhere((acc) => acc === "vat_input"), currency },
+        deferredRevenue: {
+          amountMinor: -sumWhere((acc) => acc === "deferred_revenue"),
+          currency,
+        },
         ...queue,
         budgets: budgetVsActual(
           budgetRows

@@ -571,6 +571,10 @@
         "awaitingPayment": 0,
         "ledgerBalanced": true,
         "pendingApproval": 0,
+        "deferredRevenue": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
         "vatInput": {
           "amountMinor": 0,
           "currency": "AED"

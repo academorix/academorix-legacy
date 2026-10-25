@@ -345,6 +345,8 @@ export interface FinanceOverview {
   payables: Money;
   wagesPayable: Money;
   vatInput: Money;
+  /** Paid-for sessions not yet used — the unused-credit liability (spec 058 §6). */
+  deferredRevenue: Money;
   /** Expenses waiting for approval / payment. */
   pendingApproval: number;
   awaitingPayment: number;

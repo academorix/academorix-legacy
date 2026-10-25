@@ -22090,6 +22090,10 @@ export namespace finance {
         payables: MoneyWire
         wagesPayable: MoneyWire
         vatInput: MoneyWire
+        /**
+         * Paid-for sessions not yet used — the unused-credit liability (spec 058 §6).
+         */
+        deferredRevenue: MoneyWire
         pendingApproval: number
         awaitingPayment: number
         /**

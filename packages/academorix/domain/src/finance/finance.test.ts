@@ -829,4 +829,24 @@ describe("P&L from the ledger", () => {
     ).toBe(-200_00);
     expect(sumsToZero(txns)).toBe(0);
   });
+
+  it("earns a deferred session lot as it is used, and its expired rest as breakage", () => {
+    const lot = (kind: LedgerTransaction["kind"], account: "revenue" | "breakage", v: number) =>
+      txn(kind, [
+        { account: "deferred_revenue", amountMinor: v, currency: "AED", lotId: "g" },
+        { account, amountMinor: -v, currency: "AED" },
+      ]);
+    const txns = [
+      txn("invoice_issued", [
+        { account: "receivable:usr_p", amountMinor: 300_00, currency: "AED" },
+        { account: "revenue", amountMinor: -300_00, currency: "AED" },
+      ]),
+      lot("revenue_deferred", "revenue", -300_00),
+      lot("revenue_recognised", "revenue", 200_00),
+      lot("deferred_breakage", "breakage", 100_00),
+    ];
+    const r = profitAndLoss(txns, { from: "2026-09-01", to: "2026-09-30", currency: "AED" });
+    expect(r.total.revenueMinor).toBe(300_00);
+    expect(sumsToZero(txns)).toBe(0);
+  });
 });

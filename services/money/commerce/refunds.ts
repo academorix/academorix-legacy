@@ -44,6 +44,7 @@ import { refundWindowBlocker } from "./refund-cancel-rules";
 import { paymentProvider } from "./stripe";
 import { refundCancelPolicyAt } from "./tax-policy";
 import { grantCredit } from "./wallet";
+import { undeferInvoice } from "./entitlements/deferred";
 import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
 
 /*
@@ -290,6 +291,8 @@ export async function voidInvoice(tx: Tx, inv: Invoice, reason: string) {
       key: `invoice_voided:${inv.id}`,
       at: tx.now,
     });
+  // Spec 058 §6: lots this invoice paid for stop deferring — the void took the revenue back.
+  await undeferInvoice(tx, inv);
   const before = inv.status;
   inv.status = "void";
   inv.voidedAt = tx.now;

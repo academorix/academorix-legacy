@@ -18,6 +18,7 @@ export * from "./plan-recommendations";
 export * from "./forecast";
 export * from "./price-book";
 export * from "./entitlements";
+export * from "./deferred-revenue";
 export * from "./booking-policy";
 export * from "./entitlement-lifecycle";
 export * from "./family-pricing";

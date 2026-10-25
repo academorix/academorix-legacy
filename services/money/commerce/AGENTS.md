@@ -27,6 +27,11 @@
   reader's language). A KSA issuer's invoice carries its ZATCA QR (`invoices.zatca.qr`, the
   base64 TLV — the cleared one once ZATCA returns it) as a vector block beside the totals.
 - Names are never stored here: `names.ts` asks people / identity per request, outside writeOp.
+- Deferred revenue (spec 058 §6, `entitlements/deferred.ts`): a paid-for session lot's net goes
+  to `deferred_revenue` when granted (`revenue.recognition = consumption`, the default) and back
+  to `revenue` / `breakage` as its units move — every unit txn trues the lot up inside `postUnits`.
+  Never post to `deferred_revenue` by hand: tag the entry with `lotId` via these helpers, or the
+  roll-forward (`entitlements/reports.ts`) stops reconciling.
 
 ## PII
 

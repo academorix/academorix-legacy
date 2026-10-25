@@ -30,6 +30,7 @@ import {
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
 import { systemActor, writeOp, type Tx } from "../op";
+import { syncDeferred } from "./deferred";
 
 /*
  * Spec 058 E.14 + E.15 — what attendance and cancellations do to a booking's units, by the policy
@@ -95,6 +96,8 @@ export async function postUnits(
     bookingId?: string | null;
     attendanceEventId?: string | null;
     reversesTxnId?: string | null;
+    /** E.38 carry-over moves the value itself (`carryDeferred`); everything else trues up. */
+    skipDeferred?: boolean;
   },
   entries: readonly UnitEntry[],
 ): Promise<{ id: string; fresh: boolean }> {
@@ -126,6 +129,7 @@ export async function postUnits(
        VALUES (${TENANT}, ?, ?, ?, ?)`,
       [id, e.grantId, e.bucket, e.units],
     );
+  if (!t.skipDeferred) await syncDeferred(tx, t.key, entries);
   return { id, fresh: true };
 }
 

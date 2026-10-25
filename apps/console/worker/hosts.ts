@@ -36,6 +36,24 @@ export interface Redirect {
 const isFile = (path: string) => path.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(path);
 
 /**
+ * Cache policy for what the console serves. Hashed `/assets/*` never change, so browsers keep
+ * them for a year; a missing one (an old tab after a deploy) is a plain 404, never the SPA's
+ * index.html, which would be cached as "JavaScript" and fail later. Everything else (index.html,
+ * sw.js, registerSW.js, the manifest) is revalidated on every load so a deploy shows at once.
+ */
+export function assetCachePolicy(
+  pathname: string,
+  contentType: string | null,
+): { cacheControl: string; notFound: boolean } {
+  if (pathname.startsWith("/assets/")) {
+    if (!contentType || contentType.includes("text/html"))
+      return { cacheControl: "no-store", notFound: true };
+    return { cacheControl: "public, max-age=31536000, immutable", notFound: false };
+  }
+  return { cacheControl: "public, max-age=0, must-revalidate", notFound: false };
+}
+
+/**
  * Stripe Connect OAuth returns to one fixed URL per environment (`<console>/stripe/connect/return`;
  * Stripe takes no wildcards). Hand it to the API, which 302s to the academy's own page.
  */

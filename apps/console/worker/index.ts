@@ -7,6 +7,7 @@
 import { customHostRoute } from "./custom-host.ts";
 import {
   APEX,
+  assetCachePolicy,
   hostRedirect,
   SECURITY_HEADERS,
   slugMoveRedirect,
@@ -111,9 +112,22 @@ async function slugMovedTo(label: string, apex: string): Promise<string | null> 
   }
 }
 
+function withCachePolicy(pathname: string, res: Response): Response {
+  if (!res.ok) return res;
+  const policy = assetCachePolicy(pathname, res.headers.get("content-type"));
+  if (policy.notFound)
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": policy.cacheControl, "Content-Type": "text/plain" },
+    });
+  const out = new Response(res.body, res);
+  out.headers.set("Cache-Control", policy.cacheControl);
+  return out;
+}
+
 /** The asset, with the public routes' head meta rewritten. */
 async function page(req: Request, env: Env, url: URL): Promise<Response> {
-  const res = await env.ASSETS.fetch(req);
+  const res = withCachePolicy(url.pathname, await env.ASSETS.fetch(req));
   const meta = metaFor(url.pathname);
   if (!meta || !res.headers.get("content-type")?.includes("text/html")) return res;
   const content = (v: string) => ({ element: (e: Element) => void e.setAttribute("content", v) });

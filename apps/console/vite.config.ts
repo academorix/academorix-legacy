@@ -131,18 +131,27 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          // App shell only — network first, so a deploy is picked up on the next load.
+          // App shell only — network first, so a deploy is picked up on the next load. index.html
+          // is NOT precached (a precached shell outlived deploys and pointed at deleted chunks);
+          // navigations go to the network and fall back to the last copy only when offline.
           // API responses are never cached (the console always reads live data).
-          navigateFallback: "/index.html",
+          navigateFallback: null,
+          // sw-guard.js first: a worker installed on an ops / API host removes itself.
           // Web push: show and open notifications (row 11.17, public/push-sw.js).
-          importScripts: ["/push-sw.js"],
-          globPatterns: ["**/*.{js,css,html,svg,woff2,png,ico}"],
+          importScripts: ["/sw-guard.js", "/push-sw.js"],
+          globPatterns: ["**/*.{js,css,svg,woff2,png,ico}"],
+          globIgnores: ["**/sw-guard.js", "**/push-sw.js"],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [
             {
               urlPattern: ({ request }) => request.mode === "navigate",
               handler: "NetworkFirst",
-              options: { cacheName: "console-shell", networkTimeoutSeconds: 3 },
+              // No network timeout: a slow network must not get the last (possibly stale) shell;
+              // the cached copy is used only when the request fails (offline).
+              options: { cacheName: "console-shell" },
             },
           ],
         },

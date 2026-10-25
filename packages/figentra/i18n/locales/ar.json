@@ -6153,6 +6153,8 @@
   "console.ocr.field.issuer": "جهة الإصدار",
   "console.ocr.field.expires_on": "تاريخ الانتهاء",
   "console.ocr.field.reference": "الرقم المرجعي",
+  "console.ops.schedule.attendance.skipped": "لم تُحفظ العلامات لـ {names}: لم يعد ضمن قائمة هذا الفريق.",
+  "mobile.attendance.skipped": "لم تُحفظ العلامات لـ {names}: لم يعد ضمن قائمة هذا الفريق.",
   "mobile.ocr.read": "اقرأ البيانات من هذه الصورة",
   "mobile.ocr.uploading": "جارٍ رفع الصورة…",
   "mobile.ocr.notClean": "لم تجتز هذه الصورة فحص الأمان. اختر صورة أخرى أو أدخل البيانات بنفسك.",

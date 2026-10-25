@@ -6153,6 +6153,8 @@
   "console.ocr.field.issuer": "Issued by",
   "console.ocr.field.expires_on": "Expiry date",
   "console.ocr.field.reference": "Reference",
+  "console.ops.schedule.attendance.skipped": "Not saved for {names}: no longer on this team's roster.",
+  "mobile.attendance.skipped": "Not saved for {names}: no longer on this team's roster.",
   "mobile.ocr.read": "Read the details from this photo",
   "mobile.ocr.uploading": "Uploading the photo…",
   "mobile.ocr.notClean": "This photo didn't pass the safety check. Choose another photo or enter the details yourself.",

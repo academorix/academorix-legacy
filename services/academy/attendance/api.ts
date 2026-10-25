@@ -67,6 +67,8 @@ export interface AttendanceSheetWire {
   canTake: boolean;
   /** The caller's submit confirms (head coach / manager), and they may lock a submitted one. */
   canConfirm: boolean;
+  /** Save only: athletes whose marks were not saved because they left the roster (CXF-010). */
+  skipped?: string[];
 }
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
@@ -508,7 +510,11 @@ export const saveAttendance = api(
       checkOpen(s);
       await checkNotClosed(a, s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
-      for (const m of req.marks) checkMark(m, roster);
+      // An athlete moved off the team since the register was opened: save everyone else and
+      // report who was skipped, instead of refusing the whole register (CXF-010).
+      const skipped = [...new Set(req.marks.filter((m) => !roster.has(m.athleteId)).map((m) => m.athleteId))];
+      const marks = req.marks.filter((m) => roster.has(m.athleteId));
+      for (const m of marks) checkMark(m, roster);
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(
         a,
@@ -527,7 +533,7 @@ export const saveAttendance = api(
               m,
             ]),
           );
-          for (const m of req.marks) applyMark(em, a, reg, existing, m);
+          for (const m of marks) applyMark(em, a, reg, existing, m);
           const now = new Date();
           if (req.submit) {
             reg.state = acc.confirm ? "confirmed" : "submitted";
@@ -545,7 +551,8 @@ export const saveAttendance = api(
           reg.updatedAt = now;
           await em.flush();
           outcomes = await settleRegister(em, reg);
-          return sheet(em, s, acc, dflt);
+          const out = await sheet(em, s, acc, dflt);
+          return skipped.length ? { ...out, skipped } : out;
         },
       );
       if (fresh) {
@@ -561,7 +568,7 @@ export const saveAttendance = api(
               label: s.event.title,
               eventId: s.event.id,
             },
-            changes: [{ field: "marks", after: req.marks.length, class: "public" }],
+            changes: [{ field: "marks", after: marks.length, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
         await announce(

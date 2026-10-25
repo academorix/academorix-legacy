@@ -199,6 +199,11 @@ export namespace attendance {
          * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
          */
         canConfirm: boolean
+
+        /**
+         * Save only: athletes whose marks were not saved because they left the roster (CXF-010).
+         */
+        skipped?: string[]
     }
 
     export interface CheckInResultWire {

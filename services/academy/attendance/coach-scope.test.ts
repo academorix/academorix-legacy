@@ -32,6 +32,23 @@ describe("attendance · coach scoping", () => {
     expect(saved.version).toBe(sheet.version + 1);
   });
 
+  it("a mark for an athlete who left the roster is skipped, not the whole save (CXF-010)", async () => {
+    const sheet = await attendance.attendance({ eventId: u10Now }, { authData: w.coach });
+    const gone = newPublicId("athlete");
+    const saved = await attendance.saveAttendance(
+      {
+        idempotencyKey: idem(),
+        eventId: u10Now,
+        marks: [{ athleteId: gone, status: "present" }],
+        version: sheet.version,
+        submit: false,
+      },
+      { authData: w.coach },
+    );
+    expect(saved.version).toBe(sheet.version + 1);
+    expect(saved.skipped).toEqual([gone]);
+  });
+
   it("another team's register is not_found — reads and writes", async () => {
     const coachParent = authAs({
       tenantID: w.tenantId,

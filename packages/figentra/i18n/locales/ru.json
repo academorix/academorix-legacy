@@ -6153,6 +6153,8 @@
   "console.ocr.field.issuer": "Кем выдан",
   "console.ocr.field.expires_on": "Действителен до",
   "console.ocr.field.reference": "Номер",
+  "console.ops.schedule.attendance.skipped": "Не сохранено для {names}: больше нет в составе этой команды.",
+  "mobile.attendance.skipped": "Не сохранено для {names}: больше нет в составе этой команды.",
   "mobile.ocr.read": "Считать данные с фото",
   "mobile.ocr.uploading": "Загружаем фото…",
   "mobile.ocr.notClean": "Фото не прошло проверку безопасности. Выберите другое фото или введите данные вручную.",

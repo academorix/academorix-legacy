@@ -3206,6 +3206,13 @@ export namespace people {
         membership: {
             planId: string
             payer: number
+            /**
+             * The price Review showed; refused (`aborted`) when the plan price or VAT display moved.
+             */
+            reviewedPrice?: {
+                amountMinor: number
+                currency: string
+            }
         } | null
 
         /**
@@ -4309,6 +4316,16 @@ export namespace people {
     export interface UpdateAthleteRequest {
         idempotencyKey: string
         patch: {
+            firstName?: string
+            lastName?: string
+            dateOfBirth?: string
+            gender?: string
+            medicalNotes?: string | null
+        }
+        /**
+         * The values the editor opened with, per patched field (CXF-015); omitted = no check.
+         */
+        expected?: {
             firstName?: string
             lastName?: string
             dateOfBirth?: string
@@ -6088,7 +6105,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                patch: params.patch,
+                expected: params.expected,
+                patch:    params.patch,
             }
 
             // Now make the actual call to the API

@@ -761,6 +761,39 @@ describe("transfers", () => {
   });
 });
 
+describe("profile edits (CXF-015)", () => {
+  it("a stale editor can't revert a field someone else changed; other fields still save", async () => {
+    const r = await create();
+    const id = r.athlete.id;
+    const opened = r.athlete.medicalNotes ?? null;
+    // The nurse adds a medical note.
+    await people.updateAthlete(
+      { idempotencyKey: idem(), id, patch: { medicalNotes: "Asthma — inhaler in bag" } },
+      { authData: W.owner },
+    );
+    // The desk, from a screen opened earlier, fixes the surname only: the note survives.
+    const fixed = await people.updateAthlete(
+      {
+        idempotencyKey: idem(),
+        id,
+        patch: { lastName: "Haddad" },
+        expected: { lastName: r.athlete.lastName },
+      },
+      { authData: W.owner },
+    );
+    expect(fixed).toMatchObject({ lastName: "Haddad", medicalNotes: "Asthma — inhaler in bag" });
+    // Saving the note field from the stale screen is refused.
+    expect(
+      await code(
+        people.updateAthlete(
+          { idempotencyKey: idem(), id, patch: { medicalNotes: null }, expected: { medicalNotes: opened } },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("aborted");
+  });
+});
+
 describe("membership price at review (CXF-016)", () => {
   it("refuses when the reviewed price no longer matches the plan", async () => {
     expect(

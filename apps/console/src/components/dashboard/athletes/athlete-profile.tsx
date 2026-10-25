@@ -145,6 +145,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
   const update = useUpdateAthlete();
   const [editSession, setEditSession] = useState(0);
+  // The profile as the editor opened it: only changed fields are sent, checked against it (CXF-015).
+  const [opened, setOpened] = useState<AdminAthleteDetail["athlete"] | null>(null);
   // The assistant may summarise this athlete (never their medical or safeguarding records).
   useAssistantContext(
     q.data
@@ -273,6 +275,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const alerts = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
   const active = d.enrollments.filter((e) => e.endedOn === null);
   const openEdit = () => {
+    setOpened(d.athlete);
     setEditSession((s) => s + 1);
     stack.setIsOpen("profile-edit", true);
   };
@@ -437,16 +440,25 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           mode={{ kind: "stacked", id: "profile-edit" }}
           subtitle={name}
           onSubmit={async (v) => {
-            await update.mutateAsync({
-              athleteId: d.athlete.id,
-              patch: {
-                firstName: v.firstName.trim(),
-                lastName: v.lastName.trim(),
-                dateOfBirth: v.dateOfBirth as IsoDate,
-                gender: v.gender as Gender,
-                medicalNotes: v.medicalNotes.trim() || null,
-              },
-            });
+            const base = opened ?? d.athlete;
+            const next = {
+              firstName: v.firstName.trim(),
+              lastName: v.lastName.trim(),
+              dateOfBirth: v.dateOfBirth as IsoDate,
+              gender: v.gender as Gender,
+              medicalNotes: v.medicalNotes.trim() || null,
+            };
+            const changed = (Object.keys(next) as (keyof typeof next)[]).filter(
+              (f) => next[f] !== (base[f] ?? null),
+            );
+            if (changed.length)
+              await update.mutateAsync({
+                athleteId: d.athlete.id,
+                patch: Object.fromEntries(changed.map((f) => [f, next[f]])) as Partial<typeof next>,
+                expected: Object.fromEntries(
+                  changed.map((f) => [f, base[f] ?? null]),
+                ) as Partial<typeof next>,
+              });
             notify.success(tr("console.athletes.profile.edit.saved"));
           }}
         />

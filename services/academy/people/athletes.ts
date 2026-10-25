@@ -775,6 +775,14 @@ interface UpdateAthleteRequest {
     gender?: string;
     medicalNotes?: string | null;
   };
+  /** The values the editor opened with, per patched field (CXF-015); omitted = no check. */
+  expected?: {
+    firstName?: string;
+    lastName?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    medicalNotes?: string | null;
+  };
 }
 
 /** Edit the profile. `athletes.edit` on the athlete. */
@@ -794,6 +802,12 @@ export const updateAthlete = api(
             if (!can(a, "athletes.edit", athlete.scopePath))
               throw APIError.permissionDenied("your role can't edit athletes");
             const before = athleteWire(athlete);
+            // Someone else saved one of these fields since this editor opened: don't revert it.
+            for (const [f, was] of Object.entries(req.expected ?? {}) as [keyof typeof before, unknown][])
+              if (f in req.patch && (before[f] ?? null) !== (was ?? null))
+                throw APIError.aborted(
+                  "This athlete was changed by someone else since you opened it — reopen to see the latest",
+                );
             const next = { ...before, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",

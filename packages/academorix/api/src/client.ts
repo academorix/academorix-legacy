@@ -672,6 +672,10 @@ export interface AcademorixClient
       patch: Partial<
         Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
       >;
+      /** The values the editor opened with, per patched field: `aborted` if one moved since. */
+      expected?: Partial<
+        Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
+      >;
     },
   ): Promise<Athlete>;
   /** suspend / reactivate / archive; suspend + archive need a reason. Archive ends active enrollments. */

@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   afterSignInOrigin,
+  assetCachePolicy,
   hostRedirect,
   slugMoveRedirect,
   slugMoveUrl,
@@ -135,4 +136,17 @@ test("Stripe Connect's fixed return goes to the API with Stripe's query; other p
     stripeConnectReturn(new URL("https://app.academorix.com/stripe/connect/return"), undefined),
     null,
   );
+});
+
+test("hashed assets are immutable; a missing one is a 404, never the SPA shell; pages revalidate", () => {
+  assert.deepEqual(assetCachePolicy("/assets/index-abc.js", "application/javascript"), {
+    cacheControl: "public, max-age=31536000, immutable",
+    notFound: false,
+  });
+  assert.equal(assetCachePolicy("/assets/gone-123.js", "text/html; charset=utf-8").notFound, true);
+  for (const p of ["/", "/index.html", "/sw.js", "/registerSW.js", "/manifest.webmanifest"])
+    assert.equal(
+      assetCachePolicy(p, "text/html").cacheControl,
+      "public, max-age=0, must-revalidate",
+    );
 });

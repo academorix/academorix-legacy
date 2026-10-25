@@ -83,7 +83,7 @@ type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][nu
 const today = () => new Date().toISOString().slice(0, 10);
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
-async function athleteOr404(athleteId: string): Promise<CareAthlete> {
+export async function athleteOr404(athleteId: string): Promise<CareAthlete> {
   fromPublicId("athlete", athleteId);
   const ctx = await safety.careContext({ athleteIds: [athleteId] });
   const x = ctx.athletes[0];
@@ -108,7 +108,7 @@ function canStatus(a: AuthData, x: CareAthlete): boolean {
 }
 
 /** What this caller may see of this athlete's medical record, right now. */
-async function decide(
+export async function decide(
   a: Caller,
   x: CareAthlete,
   q: { eventId?: string | null },
@@ -281,7 +281,7 @@ export async function publishStatus(
 }
 
 /** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
-async function auditRead(
+export async function auditRead(
   a: Caller,
   x: CareAthlete,
   access: MedicalProfileAccess,
@@ -460,7 +460,7 @@ export const updateMedicalCard = api(
 
 // --- the profile --------------------------------------------------------------------------------
 
-async function profileView(
+export async function profileView(
   a: Caller,
   x: CareAthlete,
   access: MedicalProfileAccess,

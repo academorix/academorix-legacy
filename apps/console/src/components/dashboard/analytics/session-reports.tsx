@@ -4,6 +4,7 @@ import { formatMinorPlain, formatMoney, money } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
@@ -36,7 +37,7 @@ export function SessionReportsPanel() {
   if (q.isError) {
     // No entitlements.view: the widget stays out of the way.
     if ((q.error as { code?: string } | null)?.code === "permission_denied") return null;
-    return <ErrorNote error={q.error} />;
+    return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   }
   const r = q.data;
   const label = (k: string, fallback: string) => t.dynamic(k, fallback);
@@ -122,7 +123,10 @@ export function SessionReportsPanel() {
               rows={r.rows}
             />
           ) : (
-            <p className="type-small text-muted">{t("console.analytics.finance.sessions.empty")}</p>
+            <EmptyState
+              title={t("console.analytics.finance.sessions.empty")}
+              why={t("console.analytics.finance.sessions.emptyWhy")}
+            />
           )}
           {r.rollForward.length ? (
             <SummaryTable

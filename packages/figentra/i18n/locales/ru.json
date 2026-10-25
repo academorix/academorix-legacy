@@ -17984,6 +17984,7 @@
   "console.analytics.finance.sessions.released": "Отменено вовремя",
   "console.analytics.finance.sessions.earned": "Заработано",
   "console.analytics.finance.sessions.empty": "За этот период нет оплаченных бронирований.",
+  "console.analytics.finance.sessions.emptyWhy": "Бронирования появятся здесь, когда занятия будут оплачены из абонементов, кредитов или по факту.",
   "console.analytics.finance.sessions.rollForward": "Неиспользованные занятия (движение)",
   "console.analytics.finance.sessions.unpriced": "Без цены (отработки, сотрудники)",
   "console.analytics.finance.sessions.roll.opening": "На начало",

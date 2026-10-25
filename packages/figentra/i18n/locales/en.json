@@ -17984,6 +17984,7 @@
   "console.analytics.finance.sessions.released": "Cancelled in time",
   "console.analytics.finance.sessions.earned": "Earned",
   "console.analytics.finance.sessions.empty": "No funded bookings in this period.",
+  "console.analytics.finance.sessions.emptyWhy": "Bookings appear here once sessions are paid from plans, credits or pay as you go.",
   "console.analytics.finance.sessions.rollForward": "Unused sessions (roll-forward)",
   "console.analytics.finance.sessions.unpriced": "No price (make-up, staff)",
   "console.analytics.finance.sessions.roll.opening": "Opening",

@@ -17984,6 +17984,7 @@
   "console.analytics.finance.sessions.released": "أُلغي في الوقت",
   "console.analytics.finance.sessions.earned": "المكتسب",
   "console.analytics.finance.sessions.empty": "لا توجد حجوزات مدفوعة في هذه الفترة.",
+  "console.analytics.finance.sessions.emptyWhy": "تظهر الحجوزات هنا عندما تُدفع الجلسات من الخطط أو الأرصدة أو الدفع لكل جلسة.",
   "console.analytics.finance.sessions.rollForward": "الجلسات غير المستخدمة (الترحيل)",
   "console.analytics.finance.sessions.unpriced": "بلا سعر (تعويض، موظفون)",
   "console.analytics.finance.sessions.roll.opening": "الافتتاحي",

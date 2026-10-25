@@ -14,12 +14,11 @@ beforeAll(async () => {
   w = await opsWorld("attbr");
 });
 
-const statuses = async (eventId: string) =>
-  [
-    ...new Set(
-      (await attendance.attendance({ eventId }, { authData: w.owner })).marks.map((m) => m.status),
-    ),
-  ];
+const statuses = async (eventId: string) => [
+  ...new Set(
+    (await attendance.attendance({ eventId }, { authData: w.owner })).marks.map((m) => m.status),
+  ),
+];
 
 describe("attendance settings per branch", () => {
   it("a branch's default status prefills its registers", async () => {

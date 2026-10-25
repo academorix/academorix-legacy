@@ -24,7 +24,12 @@ beforeAll(async () => {
 
 const tap = () =>
   frontdesk.deskCheckIn(
-    { idempotencyKey: idem(), eventId: session, athleteIds: [w.u10.athletes[0]!], stage: "arrived" },
+    {
+      idempotencyKey: idem(),
+      eventId: session,
+      athleteIds: [w.u10.athletes[0]!],
+      stage: "arrived",
+    },
     { authData: w.frontDesk },
   );
 

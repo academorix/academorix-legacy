@@ -509,7 +509,9 @@ function CaseDetail({ id }: { id: string | null }) {
                       </>
                     ) : null}
                   </p>
-                  {n.text ? <p className="mt-0.5 type-small whitespace-pre-line">{n.text}</p> : null}
+                  {n.text ? (
+                    <p className="mt-0.5 type-small whitespace-pre-line">{n.text}</p>
+                  ) : null}
                 </li>
               ))}
             </ol>

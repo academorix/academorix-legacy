@@ -86,12 +86,7 @@ export async function attendanceDefaultStatus(
 
 /** A check-in this many minutes after the start marks late (0–120, default 10). */
 export async function lateAfterMinutes(tenantId: string, teamId?: string): Promise<number> {
-  return intIn(
-    await valueAt(tenantId, teamId, "attendance.lateAfterMinutes"),
-    0,
-    120,
-    10,
-  );
+  return intIn(await valueAt(tenantId, teamId, "attendance.lateAfterMinutes"), 0, 120, 10);
 }
 
 /** Hours after the start a coach may still change the register (1–720, default 24). */

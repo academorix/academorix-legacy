@@ -421,6 +421,10 @@ export const STRINGS: Record<string, string> = {
     "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его. Обработка в ЕС.",
   "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.":
     "Anthropic — Academorix AI, только когда академия выбирает его в качестве поставщика ИИ.",
+  "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
+    "Amazon Web Services (Amazon Textract) — чтение отсканированных документов, которые импортирует академия. Обработка в ЕС (Ирландия).",
+  "Intercom — in-app support chat for academy staff. Hosted in the EU.":
+    "Intercom — чат поддержки в приложении для сотрудников академии. Размещается в ЕС.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "Этот список будет подтверждён до общего запуска. Актуальный список, включая место обработки данных каждым поставщиком, опубликован в нашем Центре доверия.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":

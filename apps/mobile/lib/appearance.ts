@@ -5,6 +5,7 @@ import {
 } from "@academorix/theming";
 import { applyNativeTheme } from "@academorix/theming/native";
 import * as SecureStore from "expo-secure-store";
+import { Appearance } from "react-native";
 import { Uniwind } from "uniwind";
 
 import { reportError } from "./error-reporting";
@@ -58,6 +59,9 @@ export function applyAppTheme(output: ThemeOutput): boolean {
         setTheme: (mode) => {
           const now = Uniwind.hasAdaptiveThemes ? "system" : Uniwind.currentTheme;
           if (now !== mode) Uniwind.setTheme(mode as "light" | "dark" | "system");
+          // Uniwind Pro's native setTheme leaves React Native's Appearance alone, so the status
+          // bar, keyboard, sheets and native headers followed the device, not the app's mode.
+          Appearance.setColorScheme(mode === "system" ? "unspecified" : (mode as "light" | "dark"));
         },
       },
       output,

@@ -25,27 +25,46 @@ export interface IdempotencyRecord {
 const KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 
 /*
- * A small in-process copy of recent results, per keyspace: the cache is allkeys-lru (and the
- * local dev / CI cache evicts early), so a replay a few seconds later could miss and run the write
- * twice. Production runs one instance, so this catches the common retry. Bounded: 500 entries per
- * keyspace, bodies up to 16 KiB, 24 h (the cache's own expiry).
+ * A small in-process copy of recent results: the cache is allkeys-lru (and the local dev / CI
+ * cache evicts early), so a replay a few seconds later could miss and run the write twice.
+ * Production runs one instance, so this catches the common retry. One LRU for the whole process,
+ * bounded by bytes (2 MiB in all, bodies up to 8 KiB) and by the cache's own 24 h expiry — the
+ * instance has 512 MiB.
  */
-const LOCAL_MAX = 500;
-const LOCAL_BODY_MAX = 16 * 1024;
+const LOCAL_BYTES_MAX = 2 * 1024 * 1024;
+const LOCAL_BODY_MAX = 8 * 1024;
 const LOCAL_TTL_MS = 24 * 3_600_000;
-const local = new WeakMap<object, Map<string, { body: string; at: number }>>();
+const local = new Map<string, { body: string; at: number }>();
+let localBytes = 0;
+const storeIds = new WeakMap<object, number>();
+let nextStoreId = 0;
 
-function localOf(store: object): Map<string, { body: string; at: number }> {
-  let m = local.get(store);
-  if (!m) local.set(store, (m = new Map()));
-  return m;
+function localKey(store: object, k: IdempotencyKey): string {
+  let id = storeIds.get(store);
+  if (id === undefined) storeIds.set(store, (id = nextStoreId++));
+  return `${id}\u0000${k.tenant}\u0000${k.op}\u0000${k.key}`;
 }
 
-const localKey = (k: IdempotencyKey) => `${k.tenant}\u0000${k.op}\u0000${k.key}`;
+function forget(lk: string) {
+  const v = local.get(lk);
+  if (!v) return;
+  local.delete(lk);
+  localBytes -= v.body.length;
+}
+
+function remember(lk: string, body: string) {
+  if (body.length > LOCAL_BODY_MAX) return;
+  forget(lk);
+  local.set(lk, { body, at: Date.now() });
+  localBytes += body.length;
+  while (localBytes > LOCAL_BYTES_MAX) forget(local.keys().next().value!);
+}
 
 /** Test hook: forget the in-process copies (a test that simulates a lost cache entry). */
 export function forgetLocalIdempotency(store: object): void {
-  local.delete(store);
+  const id = storeIds.get(store);
+  if (id === undefined) return;
+  for (const lk of local.keys()) if (lk.startsWith(`${id}\u0000`)) forget(lk);
 }
 
 export async function idempotent<T>(
@@ -64,9 +83,8 @@ export async function idempotent<T>(
     hit = undefined; // cache unavailable: run the write (best effort)
   }
   if (hit) return JSON.parse(hit.body) as T;
-  const mem = localOf(store);
-  const lk = localKey(k);
-  const near = mem.get(lk);
+  const lk = localKey(store, k);
+  const near = local.get(lk);
   if (near && Date.now() - near.at < LOCAL_TTL_MS) return JSON.parse(near.body) as T;
   const result = await run();
   const body = JSON.stringify(result ?? null);
@@ -75,10 +93,6 @@ export async function idempotent<T>(
   } catch {
     // best effort
   }
-  if (body.length <= LOCAL_BODY_MAX) {
-    mem.delete(lk);
-    mem.set(lk, { body, at: Date.now() });
-    if (mem.size > LOCAL_MAX) mem.delete(mem.keys().next().value!);
-  }
+  remember(lk, body);
   return result;
 }

@@ -48,7 +48,7 @@ export function SessionPanel({
         />
         <div className="min-w-0 flex-1">
           <h2 className="type-h3 truncate">{session.teamName}</h2>
-          <p className="text-sm text-muted">{session.title}</p>
+          <p className="type-small text-muted">{session.title}</p>
           <DisplayId className="mt-1" publicId={session.eventId} />
           <RecordPresence className="mt-2" id={session.eventId} type="session" />
         </div>

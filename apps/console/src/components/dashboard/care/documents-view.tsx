@@ -637,7 +637,7 @@ function SignatureDetail({ id }: { id: Id<"signatureRequest"> }) {
             <p className="type-label mb-1 text-muted">
               {t("console.care.care.documents.textSigned")}
             </p>
-            <p className="whitespace-pre-wrap text-sm">{d.text}</p>
+            <p className="whitespace-pre-wrap type-small">{d.text}</p>
           </div>
         </div>
       ) : null}

@@ -57,6 +57,11 @@ import {
   type CaseOutWire,
 } from "./present";
 import { autopayAllowed } from "./settings-read";
+import {
+  extendLotsForFreeze,
+  releaseFrozenBookings,
+  type FreezeWindow,
+} from "./entitlements/freeze";
 import { caseWire, returnWire } from "./views";
 import type {
   InvoiceWire,
@@ -901,7 +906,7 @@ export const freezeMembership = api(
       const a = me();
       parseIsoDate(req.from, "from");
       parseIsoDate(req.until, "until");
-      return writeOp(
+      const out = await writeOp(
         userActor(a),
         { op: "freezeMembership", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -925,6 +930,8 @@ export const freezeMembership = api(
           m.currentPeriodEnd = next.periodEnd;
           m.nextBillOn = next.nextBillOn;
           m.updatedAt = tx.now;
+          // Spec 058 E.37: the athlete's session lots move out by the freeze days too.
+          await extendLotsForFreeze(tx, freezeWindow(m, req, "freeze"));
           await tx.audit({
             action: "membership.frozen",
             scopePath: m.scopePath,
@@ -938,5 +945,26 @@ export const freezeMembership = api(
           return membershipWire(m);
         },
       );
+      // After the commit, so a retry (same key) still finishes it: bookings inside the window go.
+      await releaseFrozenBookings(a.tenantID, {
+        membershipId: out.id,
+        athleteId: out.athleteId,
+        from: req.from,
+        until: req.until,
+        reason: "freeze",
+      });
+      return out;
     }),
 );
+
+const freezeWindow = (
+  m: Pick<Membership, "id" | "athleteId">,
+  req: { from: string; until: string },
+  reason: FreezeWindow["reason"],
+): FreezeWindow => ({
+  membershipId: m.id,
+  athleteId: m.athleteId,
+  from: req.from,
+  until: req.until,
+  reason,
+});

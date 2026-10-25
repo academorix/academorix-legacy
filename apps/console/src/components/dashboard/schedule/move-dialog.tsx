@@ -201,7 +201,7 @@ function ChangeBody({
         <AlertDialog.Heading>{title}</AlertDialog.Heading>
       </AlertDialog.Header>
       <AlertDialog.Body className="space-y-4">
-        <div className="text-sm">
+        <div className="type-small">
           <p className="font-medium">
             {s.teamName} · {s.title}
           </p>
@@ -235,7 +235,7 @@ function ChangeBody({
           ) : p.conflicts.length ? (
             <ConflictList conflicts={p.conflicts} />
           ) : (
-            <p className="text-sm text-success">{t("console.ops.schedule.move.noConflicts")}</p>
+            <p className="type-small text-success">{t("console.ops.schedule.move.noConflicts")}</p>
           )
         ) : (
           <TextField isRequired value={reason} onChange={setReason}>

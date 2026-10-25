@@ -1,0 +1,174 @@
+import { randomBytes } from "node:crypto";
+
+import { addDaysIso } from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce } from "~encore/clients";
+
+import { idem } from "../../../lib/testing";
+import { systemActor, writeOp } from "../op";
+import { getOrm } from "../orm";
+import { makeWorld, type World } from "../test-world";
+import { grantUnits } from "./units";
+
+/*
+ * Spec 058 E.37: a staff freeze / injury pause moves the membership's period and the athlete's
+ * live session lots out by the pause days (recorded once per lot and pause), never edits a grant
+ * any other way, and the injury suggestion reads only the medical status word.
+ */
+
+const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+const today = () => new Date().toISOString().slice(0, 10);
+
+let W: World;
+let planId = "";
+
+const sql = async <R = Record<string, unknown>>(q: string, params: unknown[] = []) =>
+  withTenant(await getOrm(), W.owner, (em) => em.execute<R[]>(q, params));
+
+async function membership(athleteId: string) {
+  return commerce.startMembership(
+    {
+      athleteId,
+      payerUserId: W.family.userID,
+      scopeId: W.dubai.id,
+      planId,
+      planName: "Monthly squad",
+      priceMinor: 45_000,
+      cadence: "monthly",
+      startsOn: today(),
+      sourceKey: `frz-${randomBytes(6).toString("hex")}`,
+    },
+    { authData: W.owner },
+  );
+}
+
+async function lot(athleteId: string, key: string, expiresOn: string) {
+  await writeOp(
+    systemActor(W.tenantId, "Test grant"),
+    { op: "testGrant", key: `test-grant:${key}`, request: { key } },
+    (tx) =>
+      grantUnits(tx, {
+        key,
+        source: "pack",
+        athleteUuid: fromPublicId("athlete", athleteId),
+        payerUuid: fromPublicId("user", W.family.userID!),
+        units: 3,
+        validFrom: today(),
+        expiresOn,
+      }),
+  );
+  return (
+    await sql<{ expires_on: string }>(
+      `SELECT expires_on::text AS expires_on FROM entitlement_grants
+        WHERE tenant_id = ${T} AND grant_key = ?`,
+      [key],
+    )
+  )[0]!;
+}
+
+const expiryOf = async (key: string) =>
+  (
+    await sql<{ expires_on: string }>(
+      `SELECT expires_on::text AS expires_on FROM entitlement_grants
+        WHERE tenant_id = ${T} AND grant_key = ?`,
+      [key],
+    )
+  )[0]!.expires_on;
+
+beforeAll(async () => {
+  W = await makeWorld("frz");
+  planId = (
+    await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "Monthly squad",
+        cadence: "monthly",
+        priceMinor: 45_000,
+        currency: "AED",
+        teamId: null,
+        description: "Monthly squad",
+        active: true,
+      },
+      { authData: W.owner },
+    )
+  ).id;
+});
+
+describe("E.37 freeze / injury pause on units", () => {
+  it("an injury pause moves the period and live lots out once; replays change nothing", async () => {
+    const m = await membership(W.athleteId);
+    const key = `frz-lot-${randomBytes(4).toString("hex")}`;
+    const before = await lot(W.athleteId, key, addDaysIso(today(), 30));
+    // A lot already expired before the pause stays expired.
+    const oldKey = `frz-old-${randomBytes(4).toString("hex")}`;
+    const old = await lot(W.athleteId, oldKey, today());
+    const req = {
+      idempotencyKey: idem(),
+      id: m.id,
+      from: addDaysIso(today(), 1),
+      until: addDaysIso(today(), 10),
+      kind: "injury" as const,
+      reason: "Injured at the weekend match",
+    };
+    const res = await commerce.adminPauseMembership(req, { authData: W.admin });
+    expect(res).toMatchObject({ days: 10, lotsExtended: 1, bookingsReleased: 0 });
+    expect(res.currentPeriodEnd).toBe(addDaysIso(m.currentPeriodEnd, 10));
+    expect(await expiryOf(key)).toBe(addDaysIso(before.expires_on, 10));
+    expect(await expiryOf(oldKey)).toBe(old.expires_on);
+    // Same key: the stored answer, no second extension.
+    expect(await commerce.adminPauseMembership(req, { authData: W.admin })).toEqual(res);
+    expect(await expiryOf(key)).toBe(addDaysIso(before.expires_on, 10));
+    const ext = await sql<{ reason: string; days: number }>(
+      `SELECT x.reason, x.days FROM entitlement_extensions x
+         JOIN entitlement_grants g ON g.id = x.grant_id
+        WHERE x.tenant_id = ${T} AND g.grant_key = ?`,
+      [key],
+    );
+    expect(ext).toEqual([{ reason: "injury", days: 10 }]);
+  });
+
+  it("a grant's expiry can't be edited without a recorded extension", async () => {
+    const key = `frz-raw-${randomBytes(4).toString("hex")}`;
+    await lot(W.athlete2Id, key, addDaysIso(today(), 20));
+    await expect(
+      sql(
+        `UPDATE entitlement_grants SET expires_on = expires_on + 5
+          WHERE tenant_id = ${T} AND grant_key = ?`,
+        [key],
+      ),
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      sql(`UPDATE entitlement_grants SET units = 9 WHERE tenant_id = ${T} AND grant_key = ?`, [
+        key,
+      ]),
+    ).rejects.toThrow(/append-only/);
+  });
+
+  it("validates the request and who may pause", async () => {
+    const m = await membership(W.athlete2Id);
+    const base = {
+      id: m.id,
+      from: addDaysIso(today(), 5),
+      until: addDaysIso(today(), 2),
+      kind: "freeze" as const,
+      reason: "Travel",
+    };
+    await expect(
+      commerce.adminPauseMembership({ ...base, idempotencyKey: idem() }, { authData: W.admin }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      commerce.adminPauseMembership(
+        { ...base, until: addDaysIso(today(), 9), idempotencyKey: idem() },
+        { authData: W.family },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
+  it("suggests an injury pause only from the status word (none recorded → no)", async () => {
+    const m = await membership(W.athleteId);
+    expect(await commerce.membershipPauseSuggestion({ id: m.id }, { authData: W.admin })).toEqual({
+      suggestInjuryPause: false,
+    });
+  });
+});

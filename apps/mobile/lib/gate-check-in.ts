@@ -30,3 +30,10 @@ export const OUTCOME: Record<
   no_session: { label: "mobile.gate.outcome.noSession", tone: "warning" },
   refused: { label: "mobile.gate.outcome.refused", tone: "danger" },
 };
+
+/**
+ * `frontDesk.scanner.feedback` (spec 057 V.28): whether a read buzzes. `soundHaptic` and
+ * `haptic` vibrate; `sound` and `off` don't. shortcut: no sound is played yet (the app has no
+ * audio module) — add expo-audio with the next native build to honour the sound half.
+ */
+export const scannerVibrates = (v: unknown): boolean => v !== "off" && v !== "sound";

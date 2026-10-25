@@ -37,6 +37,9 @@ export default defineSettings("messaging", {
     default: false,
     scopes: ["tenant"],
     permission: { tenant: "settings.tenant.edit" },
+    // Families and athletes message staff only (planDirectThread); athlete ↔ athlete threads
+    // don't exist, so "on" is refused rather than shown as working. Lift with that feature.
+    validate: (v) => (v === false ? null : "Messages between athletes aren't available yet"),
     sensitivity: "public",
     i18n: {
       label: "setting.minor.messaging.peers",

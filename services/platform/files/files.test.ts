@@ -5,6 +5,7 @@ import { files } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { brandAssets, careFiles } from "./bucket";
+import { forgetLocalIdempotency } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { FileRow } from "./entities";
 import { onFileUploaded } from "./scan";
@@ -56,6 +57,7 @@ describe("files", () => {
     };
     const first = await files.requestUpload(req, { authData: w.guardian });
     await idempotencyStore.delete({ tenant: w.guardian.tenantID!, op: "requestUpload", key });
+    forgetLocalIdempotency(idempotencyStore);
     const again = await files.requestUpload(req, { authData: w.guardian });
     expect(again.file.id).toBe(first.file.id);
     expect(again.uploadUrl).toBeTruthy();

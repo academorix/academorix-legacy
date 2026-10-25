@@ -478,7 +478,7 @@ function RollCall({ id }: { id: string | null }) {
         title={b.title}
       >
         <div className="space-y-6">
-          <p className="max-w-prose text-sm whitespace-pre-line">{b.message}</p>
+          <p className="max-w-prose type-small whitespace-pre-line">{b.message}</p>
           <RollCallSummary b={b} />
           <DrawerSection
             title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}

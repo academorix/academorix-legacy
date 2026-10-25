@@ -31,7 +31,7 @@ export function ConfirmDialog({
             <AlertDialog.Heading>{spec?.title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body>
-            <div className="text-sm text-muted">{spec?.body}</div>
+            <div className="type-small text-muted">{spec?.body}</div>
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">

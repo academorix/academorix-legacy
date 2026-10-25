@@ -3,7 +3,7 @@ import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
-import { documents, people, settings } from "~encore/clients";
+import { development, documents, messaging, people, settings } from "~encore/clients";
 
 import { coversPath } from "../../lib/relations";
 import { CONSOLE, recipientAccess } from "./api";
@@ -18,16 +18,17 @@ import { getOrm } from "./orm";
  * built from this service's read models over each member's own grants at send time:
  *
  *   staff  (reports.view)  attendance (30 days, change), athletes at risk, sessions next week,
- *                          new sign-ups this week; collections and arrears with reports.finance.
- *                          The preview lists next week's sessions they can see.
- *   family (a guardian     due this week, overdue, forms still to sign (documents, a count),
- *          or a payer)     and next week's sessions of the children they guard (people's active
- *                          links) or pay for.
+ *                          new sign-ups this week; collections and arrears with reports.finance;
+ *                          assessments due on their teams (development, `assessEveryDays`) and
+ *                          unread messages (messaging). The preview lists next week's sessions.
+ *   family (a guardian     due this week, overdue, forms still to sign (documents), new coach
+ *          or a payer)     notes shared this week (development), unread messages (messaging) —
+ *                          counts only — and next week's sessions of the children they guard
+ *                          (people's active links) or pay for.
  *
  * Branded and delivered by notifications (`weekly-digest-requested`), which skips a member who
  * turned announcement e-mails off — the per-member opt-out. One per member and week (dedupe key).
- * shortcut: coach notes, assessments due and unread messages live in other services and are not
- * in the digest yet; add them when those services expose per-user counts.
+ * Each other service's counts are optional: if one is down, its lines are left out, not the digest.
  */
 
 const DAY = 86_400_000;
@@ -43,8 +44,14 @@ export interface DigestSchedule {
   day: string;
   /** HH:MM (`notifications.weeklyDigest.at`); only the hour counts. */
   at: string;
+  /** `notifications.weeklyDigest.assessEveryDays`: assessments due after N days (0 = off). */
+  assessEveryDays?: number;
 }
-export const DEFAULT_DIGEST_SCHEDULE: DigestSchedule = { day: "sun", at: "18:00" };
+export const DEFAULT_DIGEST_SCHEDULE: DigestSchedule = {
+  day: "sun",
+  at: "18:00",
+  assessEveryDays: 42,
+};
 
 /** Pure: the academy-local moment the weekly digest goes out (its day, that whole hour). */
 export function digestDue(
@@ -69,9 +76,11 @@ async function scheduleFor(tenantId: string): Promise<DigestSchedule> {
       entries.find((x) => x.key === `notifications.weeklyDigest.${k}`)?.value;
     const day = v("day");
     const at = v("at");
+    const every = v("assessEveryDays");
     return {
       day: typeof day === "string" ? day : DEFAULT_DIGEST_SCHEDULE.day,
       at: typeof at === "string" ? at : DEFAULT_DIGEST_SCHEDULE.at,
+      assessEveryDays: typeof every === "number" ? every : DEFAULT_DIGEST_SCHEDULE.assessEveryDays,
     };
   } catch {
     return DEFAULT_DIGEST_SCHEDULE;
@@ -99,11 +108,25 @@ const nextWeek = (s: Store, now: Date, teamIds?: ReadonlySet<string>) =>
     )
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 
+export interface StaffExtras {
+  /** Per team: active placements with no recent assessment (counted for the store's teams). */
+  assessmentsDue?: ReadonlyMap<string, number>;
+  unread?: number;
+}
+
+export interface FamilyExtras {
+  formsToSign?: number;
+  /** Family-visible coach notes shared on their children this week. */
+  coachNotes?: number;
+  unread?: number;
+}
+
 /** Pure: a staff member's digest over the store their grants cover. */
 export function staffDigest(
   s: Store,
   finance: boolean,
   now: Date,
+  extras: StaffExtras = {},
 ): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> {
   const snap = ownerSnapshot(s, finance, now);
   const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString().slice(0, 10);
@@ -138,6 +161,13 @@ export function staffDigest(
       value: formatMoney(snap.arrears.total),
       tone: snap.arrears.over60.amountMinor > 0 ? "danger" : "warning",
     });
+  if (extras.assessmentsDue) {
+    let due = 0;
+    for (const [teamId, n] of extras.assessmentsDue) if (s.teams.has(teamId)) due += n;
+    if (due) highlights.push({ label: "Assessments due", value: String(due), tone: "warning" });
+  }
+  if (extras.unread)
+    highlights.push({ label: "Unread messages", value: String(extras.unread), tone: "warning" });
   return {
     highlights,
     preview: {
@@ -154,10 +184,11 @@ export function familyDigest(
   payerUserId: string,
   now: Date,
   guardedIds: readonly string[] = [],
-  formsToSign = 0,
+  extras: FamilyExtras = {},
 ): Pick<WeeklyDigestRequestedV1, "highlights" | "preview" | "totalRows"> | null {
+  const { formsToSign = 0, coachNotes = 0, unread = 0 } = extras;
   const mine = s.invoices.filter((i) => i.payerUserId === payerUserId);
-  if (!mine.length && !guardedIds.length && !formsToSign) return null;
+  if (!mine.length && !guardedIds.length && !formsToSign && !coachNotes && !unread) return null;
   const today = now.toISOString().slice(0, 10);
   const weekOut = new Date(now.getTime() + 7 * DAY).toISOString().slice(0, 10);
   const open = mine.filter((i) => OPEN.has(i.status) && i.amountDueMinor > 0);
@@ -187,7 +218,11 @@ export function familyDigest(
     });
   if (formsToSign)
     highlights.push({ label: "Forms to sign", value: String(formsToSign), tone: "warning" });
-  if (!sessions.length && !dueSoon && !overdue && !formsToSign) return null;
+  if (coachNotes)
+    highlights.push({ label: "New notes from coaches", value: String(coachNotes), tone: null });
+  if (unread) highlights.push({ label: "Unread messages", value: String(unread), tone: "warning" });
+  if (!sessions.length && !dueSoon && !overdue && !formsToSign && !coachNotes && !unread)
+    return null;
   return {
     highlights,
     preview: {
@@ -226,6 +261,22 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
     .pendingSignatureCountsInternal({ tenantId })
     .catch(() => ({ counts: [] as { userId: string; pending: number }[] }));
   const toSign = new Map(counts.map((c) => [c.userId, c.pending]));
+  const unread = new Map(
+    (
+      await messaging
+        .unreadCountsInternal({ tenantId })
+        .catch(() => ({ counts: [] as { userId: string; unread: number }[] }))
+    ).counts.map((c) => [c.userId, c.unread]),
+  );
+  const dev = await development
+    .digestCountsInternal({
+      tenantId,
+      since: new Date(now.getTime() - 7 * DAY).toISOString(),
+      assessEveryDays: schedule.assessEveryDays ?? 0,
+    })
+    .catch(() => ({ notes: [], assessmentsDue: [] }));
+  const notes = new Map(dev.notes.map((n) => [n.userId, n.count]));
+  const assessmentsDue = new Map(dev.assessmentsDue.map((a) => [a.teamId, a.due]));
   let sent = 0;
   for (const p of ctx.people) {
     const userId = p.userId as string;
@@ -237,10 +288,17 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
       const store = await withTenant(orm, { tenantID: tenantId }, (em) =>
         loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path)),
       );
-      body = staffDigest(store, acc.finance, now);
+      body = staffDigest(store, acc.finance, now, {
+        assessmentsDue,
+        unread: unread.get(userId),
+      });
     } else {
       audience = "family";
-      body = familyDigest(ctx.all, userId, now, guarded.get(userId), toSign.get(userId));
+      body = familyDigest(ctx.all, userId, now, guarded.get(userId), {
+        formsToSign: toSign.get(userId),
+        coachNotes: notes.get(userId),
+        unread: unread.get(userId),
+      });
     }
     if (!body) continue;
     await weeklyDigestRequested.publish({

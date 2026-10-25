@@ -217,7 +217,7 @@ export function AssessmentEntry({
               {t("console.player-card.assessmentEntry.saveAssessment")}
             </Button>
           ) : (
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {t("console.player-card.assessmentEntry.onlyThisTeamSCoaches")}
             </p>
           )}
@@ -228,7 +228,7 @@ export function AssessmentEntry({
             </p>
           ) : null}
           {badTimes.length ? (
-            <p className="text-sm text-danger" role="alert">
+            <p className="type-small text-danger" role="alert">
               Times look like 31.42 or 1:04.10 — check {badTimes.map((f) => f.label).join(", ")}.
             </p>
           ) : null}

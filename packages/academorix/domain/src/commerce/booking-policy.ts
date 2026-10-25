@@ -16,6 +16,8 @@ export interface BookingPolicy {
   lateCancel: UnitOutcome;
   noShow: UnitOutcome;
   excused: UnitOutcome;
+  /** Spec 058 E.36: a released excused absence also earns a make-up lot (off by default). */
+  excusedMakeUp: boolean;
   /** On an academy cancellation units always come back; `make_up` also grants a make-up lot. */
   academyCancel: "release" | "make_up" | "refund";
   /** `booking.holdMinutes`: a reserve not confirmed by then is released by the sweeper. */
@@ -35,6 +37,7 @@ export const DEFAULT_BOOKING_POLICY: BookingPolicy = {
   lateCancel: "forfeit",
   noShow: "forfeit",
   excused: "release",
+  excusedMakeUp: false,
   academyCancel: "make_up",
   holdMinutes: 10,
   creditExpiryDays: 90,
@@ -98,6 +101,7 @@ export const BOOKING_POLICY_SETTINGS = {
   cancelWindowHours: "booking.cancelWindowHours",
   holdMinutes: "booking.holdMinutes",
   creditExpiryDays: "credits.expiryDays",
+  excusedMakeUp: "credits.excusedMakeUp",
   parentOverride: "funding.parentOverride",
   extrasMode: "extras.mode",
   paygUnpaid: "payg.unpaid",
@@ -136,6 +140,7 @@ export function bookingPolicy(
     lateCancel: pick("lateCancel", oneOf(UNIT_OUTCOMES)),
     noShow: pick("noShow", oneOf(UNIT_OUTCOMES)),
     excused: pick("excused", oneOf(UNIT_OUTCOMES)),
+    excusedMakeUp: pick("excusedMakeUp", (v) => typeof v === "boolean"),
     academyCancel: pick("academyCancel", oneOf(ACADEMY_CANCEL)),
     holdMinutes: pick("holdMinutes", (v) => intIn(v, "holdMinutes")),
     creditExpiryDays: pick("creditExpiryDays", (v) => intIn(v, "creditExpiryDays")),

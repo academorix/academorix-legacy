@@ -257,7 +257,7 @@ function AutomationEditor({
             className="flex flex-wrap items-center gap-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-danger-soft-foreground"
             role="alertdialog"
           >
-            <p className="min-w-0 flex-1 text-sm">{t("marketing.automation.archiveConfirm")}</p>
+            <p className="min-w-0 flex-1 type-small">{t("marketing.automation.archiveConfirm")}</p>
             {/* Focus moves here when the footer button that opened it goes away. */}
             <Button
               autoFocus

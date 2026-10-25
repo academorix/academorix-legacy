@@ -75,7 +75,7 @@ export function PolicyChecklist({
         value={strength}
         valueLabel={t(`auth.password.strength.${strength}`)}
       >
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-small">
           <Label>{t("auth.password.strength")}</Label>
           <ProgressBar.Output />
         </div>

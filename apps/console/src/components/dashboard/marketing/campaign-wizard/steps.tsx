@@ -421,7 +421,7 @@ export function ConfirmSummary({
       </dl>
       {preview?.approvalRequired ? (
         <p
-          className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground"
+          className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 type-small text-warning-soft-foreground"
           role="note"
         >
           <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />

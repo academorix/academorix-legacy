@@ -8,7 +8,9 @@ import type { ShareSnapshotWire } from "./wire";
  * fetched through the landing Worker's shared egress are not counted.
  */
 
-const ip = () => `203.0.113.${Math.floor(Math.random() * 250)}`;
+// Distinct per test: a random pick could hand the second test the address the first one spent.
+let next = Math.floor(Math.random() * 250);
+const ip = () => `203.0.113.${next++ % 250}`;
 const SNAPSHOT = { kind: "test" } as unknown as ShareSnapshotWire;
 const miss = async () => null;
 const found = async () => SNAPSHOT;

@@ -4,7 +4,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Ops console hooks (ACA-505) on the generator's runtime half: the operator ticket inbox,
- * release policy, the operator roster and the operator trail. Keys `[resource, op, params]`;
+ * release policy, the operator roster, the operator trail and technical ops (jobs / dead letters). Keys `[resource, op, params]`;
  * writes carry an idempotency key and refresh what they change (a roster change also refreshes
  * `support`, where the session's capabilities live). Ticket threads are member free text:
  * `sensitive`, so never kept once unused.
@@ -45,6 +45,13 @@ const opsRosterWrite: EndpointSpec = {
   invalidates: ["opsRoster", "opsTrail", "support"],
 };
 const opsTrail: EndpointSpec = { resource: "opsTrail", op: "list", method: "GET" };
+const opsJobs: EndpointSpec = { resource: "opsJobs", op: "list", method: "GET" };
+const opsJobRetry: EndpointSpec = {
+  resource: "opsJobs",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsJobs", "opsTrail"],
+};
 
 export const useOperatorTickets = (status?: SupportTicketStatus) =>
   useEndpointQuery(opsTickets, { status: status ?? null }, (api, p) =>
@@ -88,3 +95,11 @@ export const useRemoveOperatorRoster = () =>
   );
 
 export const useOperatorTrail = () => useEndpointQuery(opsTrail, {}, (api) => api.operatorTrail());
+
+/** Technical ops (ACA-505): background jobs, dead letters, crons. */
+export const useOperatorJobs = () => useEndpointQuery(opsJobs, {}, (api) => api.operatorJobs());
+
+export const useOperatorRetryDeadLetter = () =>
+  useEndpointMutation(opsJobRetry, (api, i: Parameters<typeof api.operatorRetryDeadLetter>[0]) =>
+    api.operatorRetryDeadLetter(i),
+  );

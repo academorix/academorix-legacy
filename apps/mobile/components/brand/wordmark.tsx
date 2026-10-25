@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import Svg, { G, Path, Polygon } from "react-native-svg";
-import { SEMANTIC_TOKENS_BY_MODE } from "@academorix/theming";
+import { SEMANTIC_TOKENS_BY_MODE, toHex, toOklch } from "@academorix/theming";
 import { useUniwind } from "uniwind";
 
 /**
@@ -15,7 +15,8 @@ import { useUniwind } from "uniwind";
 export function Wordmark({ height = 32 }: { height?: number }) {
   const { theme } = useUniwind();
   const unit = height / 64;
-  const fill = SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark;
+  // Hex: the token is oklch, which react-native-svg on Android can't parse.
+  const fill = toHex(toOklch(SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark));
 
   return (
     <View

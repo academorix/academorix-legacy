@@ -23,6 +23,7 @@ import {
   RobotoCondensed_900Black_Italic,
 } from "@expo-google-fonts/roboto-condensed";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold } from "@expo-google-fonts/tajawal";
+import { Platform } from "react-native";
 import { Uniwind } from "uniwind";
 
 /*
@@ -110,7 +111,7 @@ const ROLES: Record<Script, Record<string, FontName>> = {
   },
 };
 
-/** Tailwind's letter-spacing scale (declared in global.css's `@theme static`). */
+/** Tailwind's letter-spacing scale (declared in global.css's `@theme static`) — web only, see below. */
 const TRACKING: Record<string, string> = {
   tighter: "-0.05em",
   tight: "-0.025em",
@@ -163,11 +164,17 @@ export const scriptFonts = (script: Script = current): ScriptFonts => NATIVE_FON
  */
 export function applyScriptTypography(script: Script): void {
   current = script;
-  const vars: Record<string, string> = {};
+  const vars: Record<string, string | number> = {};
   for (const [role, font] of Object.entries(ROLES[script])) vars[`--font-${role}`] = font;
   // Letter-spacing pulls Arabic letters apart (it is inserted between joined glyphs).
-  for (const [step, value] of Object.entries(TRACKING))
-    vars[`--tracking-${step}`] = script === "arabic" ? "0em" : value;
+  // Native: a runtime variable is not unit-processed, so "0.025em" would reach `letterSpacing`
+  // as a string and Android's Fabric throws (blank screen). Latin / Cyrillic keep the
+  // stylesheet's compiled em values; Arabic takes the number 0; an LTR <-> RTL switch reloads
+  // the bundle on native, so nothing needs restoring. Web has no reload, so it restores strings.
+  for (const [step, value] of Object.entries(TRACKING)) {
+    if (script === "arabic") vars[`--tracking-${step}`] = 0;
+    else if (Platform.OS === "web") vars[`--tracking-${step}`] = value;
+  }
   try {
     Uniwind.updateCSSVariables("light", vars);
     Uniwind.updateCSSVariables("dark", vars);

@@ -297,6 +297,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/trail",
     impl: (c) => async () => wire((await c.enc.support.operatorTrail({})).entries),
   },
+  operatorJobs: {
+    service: "support",
+    endpoint: "GET /support/operator/jobs",
+    impl: (c) => () => wire(c.enc.support.operatorJobs()),
+  },
+  operatorRetryDeadLetter: {
+    service: "support",
+    endpoint: "POST /support/operator/jobs/dead-letters/:id/retry",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorRetryDeadLetter(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   exitSupportSession: {
     service: "support",
     endpoint: "PUT /support/sessions/:id/exit",

@@ -290,7 +290,7 @@ function Sessions({
                   <ToneChip label={t("console.enrollment.trials.open")} tone="success" />
                 )}
               </div>
-              <p className="text-sm tabular-nums">{when(s)}</p>
+              <p className="type-small tabular-nums">{when(s)}</p>
               <p className="type-small text-muted [overflow-wrap:anywhere]">{s.venue}</p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="type-small tabular-nums">

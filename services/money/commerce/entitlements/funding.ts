@@ -6,12 +6,18 @@ import {
   creditCost,
   entitlementKeys,
   holdExpiresAt,
+  normalizePromoCode,
+  priceFundedOffer,
+  promotionBlocker,
   resolveRate,
+  siblingOrder,
   unitMoves,
   versionInEffect,
   type BookingPolicy,
   type FundingChoice,
   type FundingGrant,
+  type LockedPrice,
+  type Promotion,
   type RateSelector,
   type SessionFacts,
 } from "@academorix/domain";
@@ -19,15 +25,19 @@ import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } fr
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { error } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
+import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
 import { guard } from "../../../lib/errors";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
+import { DiscountRow } from "../entities";
+import { discountDomain, redemptionCount } from "../orders";
 import { knownTenants } from "../outbox";
-import { bookingPolicySettings } from "../settings-read";
-import { athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
+import { loadSettings } from "../settings";
+import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
+import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
 
 /*
  * The funding engine (spec 058 E.10, §5.1 / §5.3). Scheduling calls these synchronously while the
@@ -72,7 +82,11 @@ export interface FundingSessionInput {
 
 export interface FundingQuoteRequest {
   athleteId: string;
-  payerUserId: string;
+  /**
+   * Who pays a PAYG booking (usr_…): the booking guardian. Omitted for a desk booking — the
+   * funding then belongs to the payer of the lot it draws on, and PAYG is refused.
+   */
+  payerUserId?: string | null;
   session: FundingSessionInput;
   /** For age-banded offers; null when unknown (age-banded offers then don't apply). */
   athleteDob?: string | null;
@@ -80,6 +94,8 @@ export interface FundingQuoteRequest {
   paygAuthorized?: boolean;
   /** The parent's pick (egr_… or "payg"); honoured only with the academy's parent override. */
   prefer?: string | null;
+  /** A promotion code for a pay-as-you-go booking (spec 058 E.35). */
+  promoCode?: string | null;
 }
 
 export interface FundingDrawWire {
@@ -99,6 +115,12 @@ export interface FundingQuote {
   remainingAfter: number;
   cancelDeadline: string;
   override: boolean;
+  /** PAYG: the rate's price before the sibling discount and the promotion (minor units). */
+  listMinor: number | null;
+  siblingMinor: number;
+  promotionMinor: number;
+  /** Why a typed promotion code doesn't apply to this booking; null when it does (or none). */
+  promotionMessage: string | null;
 }
 
 export interface FundingWire {
@@ -121,7 +143,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 function facts(req: FundingQuoteRequest): SessionFacts {
   const s = req.session;
   fromPublicId("event", s.sessionId);
-  fromPublicId("user", req.payerUserId);
+  if (req.payerUserId != null) fromPublicId("user", req.payerUserId);
   if (!DATE.test(s.date) || Number.isNaN(Date.parse(s.date)))
     throw APIError.invalidArgument("session.date must be YYYY-MM-DD");
   if (Number.isNaN(Date.parse(s.startsAt)))
@@ -221,10 +243,94 @@ interface Quoted {
   units: number;
   grants: FundingGrant[];
   facts: SessionFacts;
+  /** PAYG only: the price to lock (sibling rule + promotion applied). */
+  price: LockedPrice | null;
+  promotionMessage: string | null;
+}
+
+/** The payer's live children in sibling order (enrolment date, then id), from people. */
+async function childIndex(tenantId: string, payerUserId: string, athleteId: string) {
+  try {
+    const { links } = await people.guardianChildrenInternal({ tenantId, userId: payerUserId });
+    const order = siblingOrder(
+      links
+        .filter((l) => l.active && l.enrolledOn)
+        .map((l) => ({ athleteId: l.athleteId, enrolledOn: l.enrolledOn! })),
+    );
+    return order.get(athleteId) ?? 0;
+  } catch (e) {
+    // Unknown order = first child (full price): never a discount the family didn't earn.
+    warn("sibling order unavailable", { error: e instanceof Error ? e.message : "unknown" });
+    return 0;
+  }
+}
+
+/**
+ * Spec 058 E.35: a PAYG session's price for this child — the academy's sibling rule (when
+ * `pricing.sibling.payg` covers pay as you go), then a promotion code that targets PAYG and this
+ * session. Locked on the funding at reserve.
+ */
+async function paygPrice(
+  em: EntityManager,
+  tenantId: string,
+  req: FundingQuoteRequest,
+  f: SessionFacts,
+  rate: { amountMinor: number; currency: string },
+): Promise<{ price: LockedPrice; message: string | null }> {
+  const payer = req.payerUserId ?? null;
+  const sibling =
+    payer && (await siblingOnPayg(tenantId))
+      ? { rule: (await loadSettings(em)).sibling, appliesTo: ["payg" as const] }
+      : null;
+  const childIdx = sibling && payer ? await childIndex(tenantId, payer, req.athleteId) : 0;
+  let promotion: Promotion | null = null;
+  let message: string | null = null;
+  let payerRedemptions = 0;
+  const code = req.promoCode?.trim() ? normalizePromoCode(req.promoCode) : null;
+  if (code) {
+    const d = await em.findOne(DiscountRow, { code });
+    if (!d) message = "Unknown code";
+    else {
+      payerRedemptions = payer ? await redemptionCount(em, d.id, payer) : 0;
+      const { appliesTo, ...base } = discountDomain(d, await redemptionCount(em, d.id));
+      promotion = {
+        ...base,
+        targets: appliesTo.includes("payg") ? ["payg"] : [],
+        eligibility: asEligibility(d.sessionEligibility),
+        stacksWithSibling: d.stacksWithSibling,
+      };
+      message = promotionBlocker(promotion, {
+        offer: "payg",
+        today: new Date().toISOString().slice(0, 10),
+        subtotalMinor: rate.amountMinor,
+        currency: rate.currency,
+        payerRedemptions,
+        session: f,
+      });
+    }
+  }
+  const price = priceFundedOffer({
+    offer: "payg",
+    listMinor: rate.amountMinor,
+    currency: rate.currency,
+    childIndex: childIdx,
+    sibling,
+    promotion: message ? null : promotion,
+    promotionCtx: {
+      today: new Date().toISOString().slice(0, 10),
+      payerRedemptions,
+      session: f,
+    },
+  });
+  // A usable code that loses to a larger sibling discount (non-stacking) is still "applied: no".
+  if (code && !message && !price.promotionId)
+    message = "The sibling discount is larger, so the code isn't used";
+  return { price, message };
 }
 
 async function quoteWith(
   em: EntityManager,
+  tenantId: string,
   req: FundingQuoteRequest,
   policy: BookingPolicy,
   lock: boolean,
@@ -251,7 +357,15 @@ async function quoteWith(
     choice.source === "allowance" || choice.source === "credits"
       ? choice.draws.reduce((s, d) => s + d.units, 0)
       : 0;
-  return { choice, units, grants, facts: f };
+  const priced = choice.source === "payg" ? await paygPrice(em, tenantId, req, f, choice) : null;
+  return {
+    choice,
+    units,
+    grants,
+    facts: f,
+    price: priced?.price ?? null,
+    promotionMessage: priced?.message ?? null,
+  };
 }
 
 function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQuote {
@@ -268,12 +382,16 @@ function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQ
       units: d.units,
     })),
     units: q.units,
-    amountMinor: c.source === "payg" ? c.amountMinor : null,
+    amountMinor: c.source === "payg" ? (q.price?.amountMinor ?? c.amountMinor) : null,
     currency: c.source === "payg" ? c.currency : null,
     paygRateId: c.source === "payg" ? toPublicId("paygRate", c.rateId) : null,
     remainingAfter: live.reduce((s, g) => s + g.available, 0) - q.units,
     cancelDeadline: cancellationDeadline(new Date(startsAt).toISOString(), policy),
     override: c.source === "none" ? false : c.override,
+    listMinor: q.price?.listMinor ?? null,
+    siblingMinor: q.price?.siblingMinor ?? 0,
+    promotionMinor: q.price?.promotionMinor ?? 0,
+    promotionMessage: q.promotionMessage,
   };
 }
 
@@ -400,7 +518,11 @@ export const quoteFunding = api(
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const policy = await currentPolicy(em, a.tenantID);
-        return quoteWire(await quoteWith(em, req, policy, false), req.session.startsAt, policy);
+        return quoteWire(
+          await quoteWith(em, a.tenantID, req, policy, false),
+          req.session.startsAt,
+          policy,
+        );
       });
     }),
 );
@@ -408,7 +530,14 @@ export const quoteFunding = api(
 export interface ReserveFundingRequest extends FundingQuoteRequest {
   /** Scheduling's booking (sbk_…); the reserve is idempotent on it. */
   bookingId: string;
+  /**
+   * Spec 058 E.39: a waitlist offer holds the funding until the offer expires (at most 48 h out)
+   * instead of the policy's hold minutes.
+   */
+  holdUntil?: string | null;
 }
+
+const MAX_OFFER_HOLD_MS = 48 * 3_600_000;
 
 /**
  * Internal: hold the funding for a booking. Two bookings spending the athlete's last unit
@@ -421,17 +550,38 @@ export const reserveFunding = api(
       const a = tenantCaller();
       const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
       const athleteUuid = fromPublicId("athlete", req.athleteId);
+      const holdUntil = req.holdUntil ? Date.parse(req.holdUntil) : null;
+      if (
+        holdUntil !== null &&
+        (Number.isNaN(holdUntil) ||
+          holdUntil <= Date.now() ||
+          holdUntil > Date.now() + MAX_OFFER_HOLD_MS)
+      )
+        throw APIError.invalidArgument("holdUntil must be within the next 48 hours");
       return writeOp(
         userActor(a),
-        { op: "reserveFunding", key: entitlementKeys.fund(bookingUuid), request: req },
+        {
+          op: "reserveFunding",
+          // A waitlist offer's hold and the booking that later accepts it are two requests for
+          // one funding: the second finds the held row and answers it.
+          key: `${entitlementKeys.fund(bookingUuid)}${holdUntil !== null ? ":offer" : ""}`,
+          request: req,
+        },
         async (tx) => {
           const existing = await fundingOf(tx.em, bookingUuid);
+          if (existing && existing.status !== "held" && existing.status !== "reserved")
+            throw APIError.failedPrecondition("This offer has expired; join the waitlist again");
           if (existing) return fundingWire(existing);
           await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
             `${tx.tenantID}|athlete-units|${athleteUuid}`,
           ]);
+          // A code's total limit spans families: serialise its redemptions per code too.
+          if (req.promoCode?.trim())
+            await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+              `${tx.tenantID}|promo|${normalizePromoCode(req.promoCode)}`,
+            ]);
           const { id: policyId, policy } = await lockedPolicy(tx);
-          const q = await quoteWith(tx.em, req, policy, true);
+          const q = await quoteWith(tx.em, tx.tenantID, req, policy, true);
           const c = q.choice;
           if (c.source === "none")
             throw APIError.failedPrecondition(
@@ -446,34 +596,69 @@ export const reserveFunding = api(
               : c.source === "allowance"
                 ? "allowance"
                 : (q.grants.find((g) => g.id === draws[0]!.grantId)?.source ?? "pack");
+          // A desk booking names no payer: the lot's payer owns it; PAYG needs a named payer.
+          const payerUuid = req.payerUserId
+            ? fromPublicId("user", req.payerUserId)
+            : draws.length
+              ? (
+                  await tx.em.execute<{ p: string }[]>(
+                    `SELECT payer_user_id::text AS p FROM entitlement_grants
+                      WHERE tenant_id = ${T} AND id = ?`,
+                    [draws[0]!.grantId],
+                  )
+                )[0]?.p
+              : undefined;
+          if (!payerUuid)
+            throw APIError.failedPrecondition(
+              "Pay-as-you-go needs the family to book, so they can agree to pay",
+            );
           const id = fromPublicId("bookingFunding", newPublicId("bookingFunding"));
           const now = tx.now.toISOString();
           await tx.em.execute(
             `INSERT INTO booking_fundings (id, tenant_id, booking_id, session_id, athlete_id,
                payer_user_id, status, source, draws, units, amount_minor, currency, payg_rate_id,
                policy_version_id, cancel_deadline, hold_expires_at, parent_override, created_at,
-               updated_at)
-             VALUES (?, ${T}, ?, ?, ?, ?, 'held', ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               updated_at, list_minor, sibling_minor, promotion_id, promotion_minor, session_kind,
+               session_scope_path, session_coach_ids, session_resource_ids, session_starts_at)
+             VALUES (?, ${T}, ?, ?, ?, ?, 'held', ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+               ?, ?, ?, ?, ?, ?::ltree, ?::text[], ?::text[], ?)`,
             [
               id,
               bookingUuid,
               fromPublicId("event", req.session.sessionId),
               athleteUuid,
-              fromPublicId("user", req.payerUserId),
+              payerUuid,
               source,
               JSON.stringify(draws),
               q.units,
-              c.source === "payg" ? c.amountMinor : null,
+              c.source === "payg" ? (q.price?.amountMinor ?? c.amountMinor) : null,
               c.source === "payg" ? c.currency : null,
               c.source === "payg" ? c.rateId : null,
               policyId,
               cancellationDeadline(new Date(req.session.startsAt).toISOString(), policy),
-              holdExpiresAt(now, policy),
+              holdUntil !== null ? new Date(holdUntil).toISOString() : holdExpiresAt(now, policy),
               c.override,
               now,
               now,
+              q.price?.listMinor ?? null,
+              q.price?.siblingMinor ?? 0,
+              q.price?.promotionId ? fromPublicId("discount", q.price.promotionId) : null,
+              q.price?.promotionMinor ?? 0,
+              // E.41: the session's facts, for utilisation and revenue reports.
+              q.facts.kind,
+              q.facts.scopePath,
+              `{${q.facts.coachIds.join(",")}}`,
+              `{${q.facts.resourceIds.join(",")}}`,
+              new Date(req.session.startsAt).toISOString(),
             ],
           );
+          // The code is spent on this booking (one redemption per booking, whatever the retries).
+          if (q.price?.promotionId)
+            await tx.em.execute(
+              `INSERT INTO discount_redemptions (id, tenant_id, discount_id, payer_user_id, booking_id, at)
+               VALUES (gen_random_uuid(), ${T}, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+              [fromPublicId("discount", q.price.promotionId), payerUuid, bookingUuid, now],
+            );
           if (draws.length)
             await postUnits(tx, {
               kind: "reserve",

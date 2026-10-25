@@ -394,6 +394,10 @@ export const DiscountRow = defineEntity({
     perPayerLimit: p.integer().nullable(),
     minSubtotalMinor: minor(),
     active: p.boolean(),
+    /** Spec 058 E.35: the sessions a PAYG / session promotion funds ({} = any). */
+    sessionEligibility: p.json<Record<string, unknown>>().defaultRaw("'{}'::jsonb"),
+    /** Spec 058 E.35: stacks on the sibling discount, else the family gets the larger one. */
+    stacksWithSibling: p.boolean().defaultRaw("true"),
     createdAt: ts(),
   },
 });

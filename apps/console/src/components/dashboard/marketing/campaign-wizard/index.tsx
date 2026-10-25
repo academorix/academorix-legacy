@@ -474,7 +474,7 @@ function CampaignWizard({
             </div>
           ) : saved ? (
             <div className="space-y-4">
-              <p className="text-sm">
+              <p className="type-small">
                 {saved.state === "awaiting_approval"
                   ? t("marketing.wizard.awaitingApprovalNote", {
                       requester: saved.requestedByName ?? "—",

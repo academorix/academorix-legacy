@@ -92,7 +92,7 @@ export function CertificatePreview({ c }: { c: CertificateView }) {
       <p className="type-label mt-2 tracking-widest text-muted uppercase">{c.academyName}</p>
       <p className="mt-3 text-2xl font-semibold">{c.title}</p>
       <p className="mt-1 text-lg">{c.recipientName}</p>
-      <p className="mx-auto mt-3 max-w-md text-sm">{c.body}</p>
+      <p className="mx-auto mt-3 max-w-md type-small">{c.body}</p>
       <figcaption className="type-small mt-4 text-muted">
         {c.issuedOn} · <span className="font-mono">#{c.code}</span>
       </figcaption>
@@ -482,7 +482,7 @@ export function AwardDetailRoute() {
             />
             {a.reason ? (
               <DrawerSection title={t("console.development.awards.why")}>
-                <p className="text-sm">{a.reason}</p>
+                <p className="type-small">{a.reason}</p>
               </DrawerSection>
             ) : null}
             {revoking ? (

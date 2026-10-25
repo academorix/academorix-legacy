@@ -267,6 +267,39 @@ describe("session units follow attendance and cancellations", () => {
     expect(await state(A, b)).toEqual({ status: "released", available: 2 });
   });
 
+  it("E.36: an excused absence earns one make-up lot when the policy says so; a correction takes it back", async () => {
+    const lots = async (athlete: string) =>
+      sql<{ units: number; available: number }>(
+        A,
+        `SELECT g.units, COALESCE((SELECT SUM(e.units) FROM entitlement_entries e
+                 WHERE e.grant_id = g.id AND e.bucket = 'available'), 0)::int AS available
+           FROM entitlement_grants g WHERE g.athlete_id = ? AND g.source = 'make_up'
+          ORDER BY g.granted_at`,
+        [fromPublicId("athlete", athlete)],
+      );
+    const off = await booked(A, { policyId: await policy(A) });
+    await onAttendanceRecorded(recorded(A, off, "excused"));
+    expect(await lots(off.athlete)).toEqual([]);
+
+    const b = await booked(A, { policyId: await policy(A, { excusedMakeUp: true }) });
+    const r1 = recorded(A, b, "excused");
+    await onAttendanceRecorded(r1);
+    await onAttendanceRecorded(r1);
+    expect(await state(A, b)).toEqual({ status: "released", available: 2 });
+    expect(await lots(b.athlete)).toEqual([{ units: 1, available: 1 }]);
+    // Corrected to present: the unit is consumed and the unused make-up lot goes back.
+    const r2 = corrected(A, b, r1, "present", 2);
+    await onAttendanceCorrected(r2);
+    expect((await state(A, b)).status).toBe("consumed");
+    expect(await lots(b.athlete)).toEqual([{ units: 1, available: 0 }]);
+    // And back to excused: a fresh lot for the new revision.
+    await onAttendanceCorrected(corrected(A, b, r2, "excused", 3));
+    expect(await lots(b.athlete)).toEqual([
+      { units: 1, available: 0 },
+      { units: 1, available: 1 },
+    ]);
+  });
+
   it("a session with no booking funded here is left alone", async () => {
     const athlete = newPublicId("athlete");
     const session = newPublicId("event");

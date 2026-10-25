@@ -92,7 +92,7 @@ export function PlayerCardPreview({
                         {card.athleteName}
                       </div>
                       {card.group ? (
-                        <div className="truncate text-sm opacity-70">{card.group}</div>
+                        <div className="truncate type-small opacity-70">{card.group}</div>
                       ) : null}
                     </div>
                   </div>
@@ -190,7 +190,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-end gap-3">
             <Big>{card.overall ?? DASH}</Big>
-            <div className="pb-2 text-sm">
+            <div className="pb-2 type-small">
               {card.ladder ? (
                 <div className="font-bold">
                   Ladder #{card.ladder.rank} of {card.ladder.of}
@@ -232,7 +232,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
               </div>
             </div>
           ) : (
-            <div className="text-sm opacity-75">{t("mobile.playerCard.card.noTimes")}</div>
+            <div className="type-small opacity-75">{t("mobile.playerCard.card.noTimes")}</div>
           )}
           <Rows
             rows={card.events.map((e) => ({

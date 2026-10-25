@@ -121,7 +121,7 @@ export function RequestThread({ id }: { id: string }) {
                 {" · "}
                 {format.dateTime(m.createdAt)}
               </p>
-              <p className="text-sm break-words whitespace-pre-wrap" dir="auto">
+              <p className="type-small break-words whitespace-pre-wrap" dir="auto">
                 {m.body}
               </p>
             </Card>

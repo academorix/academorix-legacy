@@ -122,6 +122,21 @@ describe("staffDigest", () => {
     expect(d.preview.columns).toEqual(["When", "Session", "Venue"]);
     expect(d.preview.rows).toHaveLength(1);
     expect(d.preview.rows[0]![1]).toBe("U10 Training");
+    expect(h["Assessments due"]).toBeUndefined();
+    expect(h["Unread messages"]).toBeUndefined();
+  });
+
+  it("adds assessments due on the member's own teams and their unread messages", () => {
+    const due = new Map([
+      ["tea_u10", 3],
+      ["tea_not_mine", 7],
+    ]);
+    const d = staffDigest(store(), false, now, { assessmentsDue: due, unread: 4 });
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));
+    expect(h["Assessments due"]).toEqual({ label: "Assessments due", value: "3", tone: "warning" });
+    expect(h["Unread messages"]!.value).toBe("4");
+    const none = staffDigest(store(), false, now, { assessmentsDue: new Map([["tea_x", 2]]) });
+    expect(none.highlights.some((x) => x.label === "Assessments due")).toBe(false);
   });
 });
 
@@ -147,10 +162,22 @@ describe("familyDigest", () => {
     const quiet = store();
     quiet.sessions = [];
     quiet.invoices = [];
-    const d = familyDigest(quiet, "usr_mum", now, [], 2)!;
+    const d = familyDigest(quiet, "usr_mum", now, [], { formsToSign: 2 })!;
     const h = Object.fromEntries(d.highlights.map((x) => [x.label, x]));
     expect(h["Forms to sign"]).toEqual({ label: "Forms to sign", value: "2", tone: "warning" });
-    expect(familyDigest(quiet, "usr_mum", now, [], 0)).toBeNull();
+    expect(familyDigest(quiet, "usr_mum", now, [], { formsToSign: 0 })).toBeNull();
+  });
+
+  it("counts new coach notes and unread messages; either alone is worth a digest", () => {
+    const quiet = store();
+    quiet.sessions = [];
+    quiet.invoices = [];
+    const d = familyDigest(quiet, "usr_mum", now, [], { coachNotes: 2, unread: 1 })!;
+    const h = Object.fromEntries(d.highlights.map((x) => [x.label, x.value]));
+    expect(h["New notes from coaches"]).toBe("2");
+    expect(h["Unread messages"]).toBe("1");
+    expect(familyDigest(quiet, "usr_mum", now, [], { unread: 1 })).not.toBeNull();
+    expect(familyDigest(quiet, "usr_mum", now, [], { coachNotes: 0, unread: 0 })).toBeNull();
   });
 
   it("reaches a guardian with no invoice through their linked children", () => {

@@ -1,3 +1,4 @@
+import { fromPublicId, toPublicId } from "@academorix/db";
 import { TILL_REVIEW_THRESHOLD_MINOR } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
@@ -54,4 +55,21 @@ export async function receiptPrefix(): Promise<string> {
   if (typeof v !== "string" || !v)
     throw APIError.unavailable("Receipt numbering settings are unavailable; try again");
   return v;
+}
+
+/**
+ * `reception.checkin.requireCode` (spec 057 V.28) at the session's team node, so a branch
+ * override applies; an unreadable node (an archived team) answers the academy's value.
+ * shortcut: one settings read per desk check-in, uncached; cache per node if the desk gets busy.
+ */
+export async function checkInNeedsCode(tenantId: string, teamId: string): Promise<boolean> {
+  try {
+    const scope = `node:${toPublicId("scope", fromPublicId("team", teamId))}`;
+    const { entries } = await settings.effectiveInternal({ scope });
+    const e = entries.find((x) => x.key === "reception.checkin.requireCode");
+    if (e) return e.value === true;
+  } catch {
+    // fall through to the academy's value
+  }
+  return (await (await getClient()).value(tenantId, "reception.checkin.requireCode")) === true;
 }

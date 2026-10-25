@@ -5,6 +5,7 @@ import { development } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { notePreview, validateNote } from "./api-notes";
 import { CoachNoteRow } from "./entities";
+import { assessmentsDueByTeam, noteCountsByUser } from "./internal";
 import { getOrm } from "./orm";
 import { code, devWorld, type DevWorld } from "./test-world";
 
@@ -149,5 +150,62 @@ describe("coach notes: pure helpers", () => {
     const p = notePreview("word ".repeat(40));
     expect(p.length).toBeLessThanOrEqual(90);
     expect(p.endsWith("…")).toBe(true);
+  });
+});
+
+describe("weekly digest counts (spec 057 V.42)", () => {
+  it("pure: notes reach each child's guardians and the athlete; due = never or long ago", () => {
+    const counts = noteCountsByUser(
+      [{ athleteId: "a1" }, { athleteId: "a1" }, { athleteId: "a2" }],
+      [
+        { userId: "mum", athleteId: "a1" },
+        { userId: "mum", athleteId: "a2" },
+        { userId: "dad", athleteId: "a3" },
+      ],
+      new Map([["a2", "teen"]]),
+    );
+    expect(Object.fromEntries(counts)).toEqual({ mum: 3, teen: 1 });
+    const cutoff = new Date("2026-09-01T00:00:00Z");
+    const due = assessmentsDueByTeam(
+      [
+        { id: "e1", teamId: "t1" },
+        { id: "e2", teamId: "t1" },
+        { id: "e3", teamId: "t2" },
+      ],
+      new Map([
+        ["e1", new Date("2026-10-01T00:00:00Z")],
+        ["e3", new Date("2026-08-01T00:00:00Z")],
+      ]),
+      cutoff,
+    );
+    expect(Object.fromEntries(due)).toEqual({ t1: 1, t2: 1 });
+  });
+
+  it("counts this week's family notes for the guardian, never coach-only ones", async () => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const before = await development.digestCountsInternal({
+      tenantId: w.tenantId,
+      since,
+      assessEveryDays: 0,
+    });
+    const mine = () => before.notes.find((n) => n.userId === w.guardian.userID)?.count ?? 0;
+    const start = mine();
+    await add(w.coach, "Coach-only: not in the digest.", "coach_only");
+    await add(w.coach, "Great first touch today!", "family");
+    const after = await development.digestCountsInternal({
+      tenantId: w.tenantId,
+      since,
+      assessEveryDays: 0,
+    });
+    expect(after.notes.find((n) => n.userId === w.guardian.userID)?.count).toBe(start + 1);
+    expect(after.notes.some((n) => n.userId === w.otherGuardian.userID)).toBe(false);
+    expect(after.assessmentsDue).toEqual([]);
+    const later = await development.digestCountsInternal({
+      tenantId: w.tenantId,
+      since: new Date(Date.now() + 86_400_000).toISOString(),
+      assessEveryDays: 42,
+    });
+    expect(later.notes).toEqual([]);
+    expect(later.assessmentsDue.find((a) => a.teamId === w.u10.id)?.due).toBeGreaterThan(0);
   });
 });

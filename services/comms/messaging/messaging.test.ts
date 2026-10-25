@@ -314,3 +314,32 @@ describe("messaging isolation", () => {
     );
   });
 });
+
+describe("weekly digest unread counts (spec 057 V.42)", () => {
+  it("counts others' messages after the read mark, per member, in one academy only", async () => {
+    const count = async (userId: string) =>
+      (await messaging.unreadCountsInternal({ tenantId: w.tenantId })).counts.find(
+        (c) => c.userId === userId,
+      )?.unread ?? 0;
+    const t = await messaging.startThread(
+      {
+        idempotencyKey: idem(),
+        subject: "Digest check",
+        userIds: [w.headCoach.userID],
+        body: "Two questions about Saturday.",
+      },
+      { authData: w.guardian },
+    );
+    const coachBefore = await count(w.headCoach.userID);
+    expect(coachBefore).toBeGreaterThan(0);
+    const guardianBefore = await count(w.guardian.userID);
+    await messaging.sendMessage(
+      { idempotencyKey: idem(), threadId: t.id, body: "And kit?" },
+      { authData: w.guardian },
+    );
+    expect(await count(w.headCoach.userID)).toBe(coachBefore + 1);
+    expect(await count(w.guardian.userID)).toBe(guardianBefore); // their own don't count
+    await messaging.markThreadRead({ threadId: t.id }, { authData: w.headCoach });
+    expect(await count(w.headCoach.userID)).toBe(coachBefore - 1);
+  });
+});

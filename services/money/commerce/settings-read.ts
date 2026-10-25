@@ -42,6 +42,11 @@ export async function bookingPolicySettings(tenantId: string): Promise<BookingPo
   return bookingPolicyFromSettings((k) => values.get(k as (typeof keys)[number]));
 }
 
+/** `pricing.sibling.payg` (spec 058 E.35): the sibling discount also prices pay-as-you-go sessions. */
+export async function siblingOnPayg(tenantId: string): Promise<boolean> {
+  return (await (await getClient()).value(tenantId, "pricing.sibling.payg")) === true;
+}
+
 /** `payments.autopay.allowed` (spec 057 V.25): false = the academy takes no automatic card payments. */
 export async function autopayAllowed(tenantId: string): Promise<boolean> {
   return (await (await getClient()).value(tenantId, "payments.autopay.allowed")) !== false;
@@ -52,10 +57,26 @@ export async function autopayAllowedFor(tenantId: string): Promise<boolean> {
   try {
     const { entries } = await settings.tenantValuesInternal({
       tenantId,
-      prefix: "payments.autopay.",
+      prefix: "payments.",
     });
     return entries.find((e) => e.key === "payments.autopay.allowed")?.value !== false;
   } catch {
     return true;
+  }
+}
+
+/**
+ * `invoicing.family.consolidate` (spec 058 E.34) without a caller (the billing cron): one invoice
+ * per payer and branch for children renewing together. Unreadable = the default (off).
+ */
+export async function familyInvoicesOn(tenantId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId,
+      prefix: "invoicing.",
+    });
+    return entries.find((e) => e.key === "invoicing.family.consolidate")?.value === true;
+  } catch {
+    return false;
   }
 }

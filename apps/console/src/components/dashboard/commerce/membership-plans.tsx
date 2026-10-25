@@ -1,4 +1,3 @@
-import { newIdempotencyKey } from "@academorix/api";
 import { useAdminPlans, useUpsertPlan } from "@academorix/api/react";
 import type { Cadence, MembershipPlan } from "@academorix/domain";
 import { Button } from "@heroui/react";
@@ -80,7 +79,6 @@ interface PlanValues {
   priceMinor: number | null;
   description: string;
   active: boolean;
-  idempotencyKey: string;
 }
 
 interface PlanData {
@@ -113,7 +111,6 @@ function usePlanFlow(edit: boolean) {
           priceMinor: p?.price.amountMinor ?? null,
           description: p?.description ?? "",
           active: p?.active ?? true,
-          idempotencyKey: newIdempotencyKey(),
         }),
         steps: [
           {
@@ -179,7 +176,7 @@ function PlanFlowRoute({ existing }: { existing: Plan | null | undefined }) {
       data={existing === undefined ? undefined : { existing, currency }}
       flow={flow}
       subtitle={existing?.name}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { idempotencyKey }) => {
         const p = await upsert.mutateAsync({
           ...(existing ? { id: existing.id, teamId: existing.teamId } : {}),
           name: v.name.trim(),
@@ -188,7 +185,7 @@ function PlanFlowRoute({ existing }: { existing: Plan | null | undefined }) {
           currency: existing?.price.currency ?? currency,
           description: v.description.trim(),
           active: v.active,
-          idempotencyKey: v.idempotencyKey,
+          idempotencyKey,
         });
         notify.success(
           t(

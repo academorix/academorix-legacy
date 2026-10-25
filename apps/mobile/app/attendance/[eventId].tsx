@@ -180,6 +180,8 @@ function Register({
             status: m.status,
             method: "manual",
             note: m.note ?? null,
+            // The replay hours later keeps when it was taken (CXF-017).
+            observedAt: new Date().toISOString(),
           });
         }
       }

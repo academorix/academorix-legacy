@@ -37,6 +37,8 @@ export type QueuePayload =
       status: AttendanceStatus;
       method: AttendanceMethod;
       note: string | null;
+      /** When the coach took the mark (ISO); absent on entries queued before CXF-017. */
+      observedAt?: string;
     }
   | {
       kind: "rsvp.respond";
@@ -169,8 +171,14 @@ function validatePayload(payload: unknown): QueuePayload | null {
     const note = p.note;
     if (note !== null && typeof note !== "string") return null;
     if (typeof note === "string" && note.length > MAX_NOTE_LENGTH) return null;
+    const observedAt = p.observedAt;
+    if (
+      observedAt !== undefined &&
+      (typeof observedAt !== "string" || Number.isNaN(Date.parse(observedAt)))
+    )
+      return null;
     // Reject extra fields (e.g., names)
-    const allowed = ["kind", "eventId", "athleteId", "status", "method", "note"];
+    const allowed = ["kind", "eventId", "athleteId", "status", "method", "note", "observedAt"];
     const keys = Object.keys(p);
     if (keys.some((k) => !allowed.includes(k))) return null;
     return {
@@ -180,6 +188,7 @@ function validatePayload(payload: unknown): QueuePayload | null {
       status: p.status,
       method: p.method,
       note: note as string | null,
+      ...(observedAt !== undefined ? { observedAt: observedAt as string } : {}),
     };
   }
 

@@ -266,6 +266,10 @@ export namespace attendance {
         method?: string
         note?: string | null
         minutesLate?: number | null
+        /**
+         * When the coach took the mark (offline queue, ISO; ≤ 12 h old). Absent = now (CXF-017).
+         */
+        observedAt?: string
     }
 
     export interface MarkWire {
@@ -569,6 +573,7 @@ export namespace attendance {
                 method:      params.method,
                 minutesLate: params.minutesLate,
                 note:        params.note,
+                observedAt:  params.observedAt,
                 status:      params.status,
             }
 

@@ -76,6 +76,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
           method: payload.method,
           note: payload.note,
         },
+        observedAt: payload.observedAt,
       });
     } else if (payload.kind === "rsvp.respond") {
       await api.respondRsvp({

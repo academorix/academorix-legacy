@@ -90,6 +90,16 @@ describe("mutation queue (brief 03)", () => {
     expect(q2.conflicts()).toHaveLength(0);
   });
 
+  it("keeps an attendance mark's observedAt across reloads and replay (CXF-017)", async () => {
+    const q1 = createQueue();
+    await q1.load();
+    await q1.enqueue({ ...validAttendanceMark(), observedAt: "2026-10-25T08:00:00.000Z" } as QueuePayload);
+    const q2 = createQueue();
+    await q2.load();
+    await q2.flush();
+    expect(sent[0]!.payload).toMatchObject({ observedAt: "2026-10-25T08:00:00.000Z" });
+  });
+
   it("tolerates malformed storage (not an array, wrong shape)", async () => {
     storage.data.set("academorix.mutation-queue.v1", "{not-json");
     const q = createQueue();

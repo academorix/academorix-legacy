@@ -17,6 +17,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
+import { observedAtOrNow } from "../../lib/observed-at";
 import { idempotent } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
 import { checkInNeedsCode } from "./settings-read";
@@ -210,17 +211,7 @@ async function visibleSession(a: AuthData, eventId: string): Promise<SessionInfo
   return s;
 }
 
-const OBSERVED_PAST_MS = 12 * 3_600_000;
-const OBSERVED_FUTURE_MS = 5 * 60_000;
-
-/** `observedAt` of an offline-queued check-in: bounded so a stale or skewed device can't backdate the log. */
-export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date {
-  if (iso === undefined) return new Date(now);
-  const t = Date.parse(iso);
-  if (Number.isNaN(t) || t < now - OBSERVED_PAST_MS || t > now + OBSERVED_FUTURE_MS)
-    throw APIError.invalidArgument("observedAt must be within the last 12 hours");
-  return new Date(t);
-}
+export { observedAtOrNow };
 
 /** Arrived / Checked in at the door. Never starts or ends a session (the coach's call). */
 export const deskCheckIn = api(

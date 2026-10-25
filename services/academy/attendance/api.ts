@@ -6,6 +6,7 @@ import { people, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { observedAtOrNow } from "../../lib/observed-at";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -245,10 +246,15 @@ function checkOpen(s: Session) {
 }
 
 /** `attendance.closeAfterHours` after the start the register closes for coaches; managers may still correct it. */
-async function checkNotClosed(a: AuthData & { tenantID: string }, s: Session) {
+async function checkNotClosed(
+  a: AuthData & { tenantID: string },
+  s: Session,
+  /** When the mark was taken (an offline mark replayed later: its observed time). */
+  at = Date.now(),
+) {
   if (can(a, "events.manage", s.scopePath)) return;
   const hours = await closeAfterHours(a.tenantID);
-  if (Date.now() > Date.parse(s.event.startsAt) + hours * 3_600_000)
+  if (at > Date.parse(s.event.startsAt) + hours * 3_600_000)
     throw APIError.failedPrecondition(
       `attendance closed ${hours} hours after the start; ask a manager to correct it`,
     );
@@ -285,9 +291,9 @@ export function applyMark(
   reg: Register,
   existing: Map<string, Mark>,
   m: MarkInput,
+  now = new Date(),
 ) {
   const row = existing.get(m.athleteId);
-  const now = new Date();
   const values = {
     status: m.status,
     method: m.method ?? "manual",
@@ -584,6 +590,8 @@ export const saveAttendance = api(
 interface MarkRequest extends MarkInput {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
+  /** When the coach took the mark (offline queue, ISO; ≤ 12 h old). Absent = now (CXF-017). */
+  observedAt?: string;
 }
 
 /**
@@ -605,7 +613,8 @@ export const markAthlete = api(
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
       checkOpen(s);
-      await checkNotClosed(a, s);
+      const observed = observedAtOrNow(req.observedAt);
+      await checkNotClosed(a, s, observed.getTime());
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
@@ -621,7 +630,11 @@ export const markAthlete = api(
             })
           ).map((m) => [m.athleteId as string, m]),
         );
-        applyMark(em, a, reg, existing, req);
+        // A replayed offline mark older than the stored one (a manager's later correction)
+        // doesn't overwrite it: the newer of the two wins.
+        const stored = existing.get(req.athleteId);
+        if (stored && stored.updatedAt > observed) return sheet(em, s, acc, dflt);
+        applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();

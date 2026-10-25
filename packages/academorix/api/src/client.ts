@@ -456,7 +456,12 @@ export interface AcademorixClient
   ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & {
+      eventId: Id<"event">;
+      mark: AttendanceMark;
+      /** When it was taken (offline queue, ISO, ≤ 12 h old); the newer mark wins. */
+      observedAt?: string;
+    },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },

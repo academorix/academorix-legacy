@@ -229,11 +229,20 @@ function FlowBody<V extends FlowValues, D>({
       writeDraft(
         storage,
         draftKey,
-        keep ? { values, stepIndex: index, completed, key: intentKey } : null,
+        keep
+          ? {
+              values: Object.fromEntries(
+                Object.entries(values).filter(([k]) => !(flow.draftOmit as readonly string[] | undefined)?.includes(k)),
+              ),
+              stepIndex: index,
+              completed,
+              key: intentKey,
+            }
+          : null,
       );
     const timer = setTimeout(flush, 250);
     return () => clearTimeout(timer);
-  }, [draftKey, storage, values, dirty, index, status, flush, intentKey]);
+  }, [draftKey, storage, values, dirty, index, status, flush, intentKey, flow.draftOmit]);
   useEffect(() => {
     if (!draftKey) return;
     const onHidden = () => {

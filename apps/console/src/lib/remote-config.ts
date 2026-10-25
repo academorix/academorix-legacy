@@ -128,12 +128,20 @@ export function useLiveModulesVersion(): number {
 }
 
 let hostAcademy: string | null = null;
+let tabAcademy: string | null = null;
 
 /**
- * This tab's academy (`ten_…`) when the page's host names one (`<slug>.` or a custom domain,
- * resolved by the Bootstrap Config), else null — sent as `X-Tenant-Hint` (ADR 0014 §5).
+ * This tab's academy (`ten_…`) for `X-Tenant-Hint` (ADR 0014 §5): the one the page's host names
+ * (`<slug>.` or a custom domain, resolved by the Bootstrap Config), else the one this tab
+ * entered (CXF-001). The session row's active academy is shared by every tab, so without the hint a
+ * switch in one tab would move another tab's writes to the new academy.
  */
-export const hostTenantHint = (): string | null => hostAcademy;
+export const hostTenantHint = (): string | null => hostAcademy ?? tabAcademy;
+
+/** The academy this tab shows (from its tenancy snapshot); null when signed out. */
+export function setTabAcademy(id: string | null): void {
+  tabAcademy = id;
+}
 
 export function setHostAcademy(id: string | null): void {
   hostAcademy = id;

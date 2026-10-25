@@ -1088,6 +1088,8 @@ export function buildRegisterFlow(
   return defineCreateFlow<RegisterValues, RegisterData>({
     id: "m2.register-athlete",
     resource: "athletes",
+    // A child's medical notes and ID documents never sit in browser storage (CXF-004).
+    draftOmit: ["medicalNotes", "documents"],
     tier: "focus",
     module: "M2",
     title: t("console.athletes.register.title"),

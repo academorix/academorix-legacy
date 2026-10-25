@@ -770,6 +770,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // ⌘K "Recent": the nav area the person is in (ids only).
   const userId = useConsoleSession().me?.user.id ?? null;
+  // The assistant thread belongs to this person in this academy (CXF-003).
+  const assistantOwner = `${useTenant().tenant?.id ?? "none"}.${userId ?? "none"}`;
   const navId = navItem?.id;
   useEffect(() => {
     if (navId) rememberRecent(userId, navId);
@@ -1074,7 +1076,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
             />
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-            <AssistantPanel />
+            <AssistantPanel key={assistantOwner} owner={assistantOwner} />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
             <WhatsNewHost />
             <InstallNudge />

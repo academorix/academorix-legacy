@@ -77,6 +77,14 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("private_booking", queryKeys.adminStaff)).toBe(false);
   });
 
+  it("a grant change re-reads me, the tenancy snapshot and the grant lists (CXF-005)", () => {
+    expect(hits("grant", queryKeys.me)).toBe(true);
+    expect(hits("grant", tenancyKeys.snapshot)).toBe(true);
+    expect(hits("grant", ["access", "grants", {}])).toBe(true);
+    expect(hits("grant", queryKeys.adminAthletes())).toBe(false);
+    expect(hits("setting", ["config", "member", "ten_1"])).toBe(true);
+  });
+
   it("never names the whole 'admin' or 'audit' roots (too broad for a notice)", () => {
     for (const keys of Object.values(LIVE_RESOURCE_KEYS))
       for (const k of keys) {

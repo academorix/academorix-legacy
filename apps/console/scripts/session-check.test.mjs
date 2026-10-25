@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { startupSession } from "../src/lib/session-check.ts";
+import { announceSignedOut, onPeerSignedOut, startupSession } from "../src/lib/session-check.ts";
 
 const deps = (over = {}) => {
   const calls = { check: 0, announced: 0, slept: [] };
@@ -59,4 +59,13 @@ test("every attempt failing assumes signed in so `me` decides", async () => {
     },
   });
   assert.equal(await startupSession(d), true);
+});
+
+test("a sign-out in one tab makes the other tabs re-check (CXF-002)", async () => {
+  let rechecks = 0;
+  const off = onPeerSignedOut(() => void rechecks++);
+  announceSignedOut();
+  await new Promise((r) => setTimeout(r, 50));
+  off();
+  assert.equal(rechecks, 1);
 });

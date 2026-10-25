@@ -1,8 +1,9 @@
 import { newPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { recordChanged, type RecordChangedV1 } from "../live/events";
 
 /* Ported from packages/academorix/api/src/fixtures/access.test.ts, against the real iam handlers. */
 
@@ -62,6 +63,33 @@ describe("access grants", () => {
     expect(live.items.every((g) => g.status !== "revoked")).toBe(true);
     const all = await iam.listGrants({ includeRevoked: true }, { authData: A.owner });
     expect(all.items.some((g) => g.id === given.id)).toBe(true);
+  });
+
+  it("give, change and revoke each tell open consoles (record-changed `grant`, CXF-005)", async () => {
+    const spy = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
+    try {
+      const given = await iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: await member(A.tenantId),
+          role: "front_desk",
+          scopeId: A.rootScopeId,
+        },
+        { authData: A.owner },
+      );
+      await iam.updateGrant(
+        { idempotencyKey: idem(), id: given.id, note: "Desk" },
+        { authData: A.owner },
+      );
+      await iam.revokeGrant({ id: given.id }, { authData: A.owner });
+      const sent = spy.mock.calls
+        .map((c) => c[0] as RecordChangedV1)
+        .filter((m) => m.resource === "grant" && m.id === given.id);
+      expect(sent.map((m) => m.op)).toEqual(["create", "update", "delete"]);
+      expect(sent.every((m) => m.tenantId === A.tenantId && m.scopePath === A.rootPath)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("is idempotent and refuses a grant with both or neither of role / permission", async () => {

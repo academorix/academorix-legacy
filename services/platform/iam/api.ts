@@ -37,7 +37,7 @@ import {
   type GrantWire,
   type Resolved,
 } from "./grants";
-import { publishGrant } from "./events";
+import { announceGrant, publishGrant } from "./events";
 import { assertStaffLoginRoom } from "./founder";
 import { getOrm } from "./orm";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
@@ -285,6 +285,7 @@ export const updateGrant = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await announceGrant(a.tenantID, g, "update");
           return grantWire(g);
         },
       );

@@ -1,5 +1,8 @@
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { focusManager, MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isApiError, isNotAvailable } from "@academorix/api";
+import { AppState } from "react-native";
+
+import { probeNow } from "./connectivity";
 
 import { reportRequestError } from "./support-session";
 import { RequestTimeoutError } from "./timed-fetch";
@@ -24,4 +27,14 @@ export const queryClient = new QueryClient({
         !(error instanceof RequestTimeoutError),
     },
   },
+});
+
+// Back in the foreground = focused (CXF-008): stale reads on screen refetch (pickup codes,
+// schedule, a child's access) and, when offline, the API is re-checked at once.
+focusManager.setEventListener((handleFocus) => {
+  const sub = AppState.addEventListener("change", (state) => {
+    handleFocus(state === "active");
+    if (state === "active") probeNow();
+  });
+  return () => sub.remove();
 });

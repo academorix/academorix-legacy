@@ -17,20 +17,31 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
-import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
+import {
+  blockDraftWrites,
+  browserDraftStorage,
+  clearUserDrafts,
+} from "@/components/dashboard/flows/flow-draft";
+import { clearAssistantThreads } from "@/components/dashboard/assistant/thread-storage";
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
-import { browserPeers, startupSession } from "./session-check";
+import {
+  announceSignedOut,
+  browserPeers,
+  onPeerSignedOut,
+  startupSession,
+} from "./session-check";
 import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
-import { clearMemberCaches, setLiveMember } from "./remote-config";
+import { clearMemberCaches, setLiveMember, setTabAcademy } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
@@ -82,6 +93,8 @@ export type ConsoleSignIn =
 export type SessionEnd = "expired" | "signed_out" | null;
 
 const EXPIRED_EMAIL_KEY = "academorix.console.expiredEmail";
+/** A tab shown again after this long re-reads `me` (role, grants, a revoked session). */
+const ME_RECHECK_MS = 30_000;
 
 function rememberExpiredEmail(email: string | null) {
   try {
@@ -148,6 +161,29 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // Onboarding too: the owner's session has no console role until the academy is finished.
   const onSignup = roleless(path);
   const meQuery = useMe(signedIn === true && path !== "/sign-up" && path !== "/invite/accept");
+  // Whose drafts to drop when the session ends here (`me` is gone by then).
+  const userIdRef = useRef<string | null>(null);
+  const meUserId = meQuery.data?.user.id;
+  useEffect(() => {
+    if (meUserId) userIdRef.current = meUserId;
+  }, [meUserId]);
+
+  // Another tab's session ended (CXF-002), or this tab comes back after a while (a session
+  // revoked elsewhere): re-read `me` — a 401 there ends this tab's session too.
+  useEffect(() => {
+    const recheck = () => void qc.invalidateQueries({ queryKey: queryKeys.me });
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const at = qc.getQueryState(queryKeys.me)?.dataUpdatedAt ?? 0;
+      if (Date.now() - at > ME_RECHECK_MS) recheck();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const off = onPeerSignedOut(recheck);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      off();
+    };
+  }, [qc]);
 
   /**
    * Forgets the session on this tab. Every cached read goes with it — not only `me`: a list,
@@ -156,12 +192,22 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    */
   const clear = useCallback(() => {
     dropSupportToken();
-    void identity.signOut().catch(() => undefined);
+    // The other tabs re-check once the server session is really gone.
+    void identity
+      .signOut()
+      .catch(() => undefined)
+      .finally(announceSignedOut);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     void qc.cancelQueries().catch(() => undefined);
     qc.clear();
     clearSignedInHint();
+    setTabAcademy(null);
+    // Nothing this person typed or asked stays on the tab (CXF-003 / CXF-004), and an open
+    // flow can't write its draft back while it unmounts.
+    blockDraftWrites(true);
+    clearUserDrafts(browserDraftStorage(), userIdRef.current);
+    clearAssistantThreads();
   }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
@@ -207,6 +253,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
       setEnded(null);
+      blockDraftWrites(false);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);

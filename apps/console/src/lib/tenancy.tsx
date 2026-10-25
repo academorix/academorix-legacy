@@ -10,6 +10,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, type ReactNode } from "react";
 
+import { hostTenantHint, setTabAcademy } from "./remote-config";
+
 /*
  * The console's TenantProvider: the tenancy snapshot from `useTenancy()`, the tenant switch
  * through `identity.switchTenant`, the active scope remembered per tenant in localStorage,
@@ -83,6 +85,26 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
   useEffect(() => {
     activeScope.set(null);
   }, [tenantId]);
+  // Every request of this tab names this tab's academy (CXF-001): another tab's switch moves
+  // the shared session, not this tab's reads and writes.
+  useEffect(() => {
+    if (tenantId) setTabAcademy(tenantId);
+  }, [tenantId]);
+
+  // The hint moves first, so the switch's own refetches already read the new academy.
+  const switchTenant = useCallback(
+    async (id: string) => {
+      const before = hostTenantHint();
+      setTabAcademy(id);
+      try {
+        return await switcher.mutateAsync({ tenantId: id });
+      } catch (e) {
+        setTabAcademy(before);
+        throw e;
+      }
+    },
+    [switcher],
+  );
 
   return (
     <TenantProvider
@@ -93,7 +115,7 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
       storage={storage}
       onActiveScopeChange={onActiveScopeChange}
       onRetry={() => void tenancy.refetch()}
-      onSwitchTenant={(id) => switcher.mutateAsync({ tenantId: id })}
+      onSwitchTenant={switchTenant}
     >
       <ScopeSync onChange={onActiveScopeChange} />
       <LiveTables tenantId={tenantId ?? null} />

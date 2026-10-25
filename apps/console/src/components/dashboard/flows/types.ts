@@ -77,6 +77,8 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   action?: "create" | "edit";
   /** Keep a local draft (default: true for creates, false for edits). */
   draft?: boolean;
+  /** Fields never written to the local draft (special-category data: medical notes, IDs). */
+  draftOmit?: readonly (keyof V & string)[];
 }
 
 /** Declare a flow with its value and data types inferred. */

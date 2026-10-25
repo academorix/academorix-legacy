@@ -9,11 +9,24 @@
  * object, written under `academorix.draft.<flowId>` with no owner) still parses, but unscoped
  * legacy keys are dropped rather than adopted — nothing says whose they were.
  *
+ * At rest only for a while and only while signed in (CXF-004): a draft older than
+ * `DRAFT_MAX_AGE_MS` is dropped on read, writes stop the moment the session ends on this tab
+ * (`blockDraftWrites`), and a flow can keep special-category fields out of storage entirely
+ * (`CreateFlowDefinition.draftOmit`).
+ *
  * Pure and dependency-free (Node runs it directly in `scripts/flow-draft.test.mjs`).
  */
 
 export const DRAFT_PREFIX = "academorix.draft.";
 export const DRAFT_VERSION = 2;
+/** shortcut: a fixed 7 days, not an academy setting yet; make it one if academies ask. */
+export const DRAFT_MAX_AGE_MS = 7 * 24 * 3_600_000;
+
+let writesBlocked = false;
+/** The session ended on this tab: an open flow's pending / unmount write must not re-save. */
+export function blockDraftWrites(blocked: boolean): void {
+  writesBlocked = blocked;
+}
 
 /** The part of `Storage` the draft needs (window.localStorage, or a fake in tests). */
 export interface DraftStorage {
@@ -111,14 +124,24 @@ export function parseDraft<V extends Record<string, unknown>>(
   return { version: DRAFT_VERSION, values: parsed as V, stepIndex: 0, completed: [], savedAt: "" };
 }
 
+/** The draft, or null when missing, unreadable or older than `DRAFT_MAX_AGE_MS` (then removed). */
 export function readDraft<V extends Record<string, unknown>>(
   storage: DraftStorage | null,
   key: string | null,
   stepCount: number,
+  now: () => number = Date.now,
 ): FlowDraft<V> | null {
   if (!storage || !key) return null;
   try {
-    return parseDraft<V>(storage.getItem(key), stepCount);
+    const draft = parseDraft<V>(storage.getItem(key), stepCount);
+    if (!draft) return null;
+    const saved = Date.parse(draft.savedAt);
+    // No save time (a v1 draft) is as good as expired: its age is unknown.
+    if (Number.isNaN(saved) || now() - saved > DRAFT_MAX_AGE_MS) {
+      storage.removeItem(key);
+      return null;
+    }
+    return draft;
   } catch {
     return null;
   }
@@ -134,6 +157,7 @@ export function writeDraft(
   if (!storage || !key) return;
   try {
     if (draft === null) storage.removeItem(key);
+    else if (writesBlocked) return;
     else
       storage.setItem(
         key,

@@ -8,8 +8,12 @@
  *  - when every attempt fails the answer is "assume signed in": `me` decides (a real 401 there
  *    signs out). A failed check never signs anyone out — and never calls signOut(), which would
  *    end the session for every tab;
- *  - a positive answer is announced to the other tabs. "Signed out" is never shared: it must
- *    not outlive a sign-in made in another tab.
+ *  - a positive answer is announced to the other tabs. "Signed out" is never shared as an
+ *    answer: it must not outlive a sign-in made in another tab.
+ *
+ * A session that ends in one tab is *announced* (`announceSignedOut`, CXF-002): the other tabs
+ * don't take it as an answer — they re-read `me`, and only a real 401 there signs them out, so a
+ * fresh sign-in in another tab survives the notice.
  */
 
 export const FRESH_MS = 15_000;
@@ -80,4 +84,22 @@ export function browserPeers(now: () => number = Date.now): SessionPeers {
       ch.postMessage({ type: "valid" });
     },
   };
+}
+
+/** Tells the other tabs this tab's session ended (they re-check it, `onPeerSignedOut`). */
+export function announceSignedOut(): void {
+  if (typeof BroadcastChannel === "undefined") return;
+  const ch = new BroadcastChannel(CHANNEL);
+  ch.postMessage({ type: "signed-out" });
+  ch.close();
+}
+
+/** Runs `recheck` when another tab announces a sign-out; returns the unsubscribe. */
+export function onPeerSignedOut(recheck: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => undefined;
+  const ch = new BroadcastChannel(CHANNEL);
+  ch.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
+    if (e.data?.type === "signed-out") recheck();
+  });
+  return () => ch.close();
 }

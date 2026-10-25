@@ -8,10 +8,10 @@ import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager as Em } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { iam, notifications, safety } from "~encore/clients";
+import { iam, notifications, safety, scheduling } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
-import { academyToday } from "../../lib/academy-time";
+import { academyClock } from "../../lib/academy-time";
 import { load, publishStatus } from "./api";
 import { ClearanceReminderRow, ClearanceRow } from "./entities";
 import { getOrm } from "./orm";
@@ -27,6 +27,7 @@ import { getOrm } from "./orm";
  */
 
 // The academy-local day (CXF-014), not the UTC one.
+const { academyToday } = academyClock(() => scheduling.scheduleCalendar());
 const today = (): string => academyToday();
 
 interface Due {

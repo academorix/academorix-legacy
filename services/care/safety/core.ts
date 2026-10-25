@@ -22,7 +22,7 @@ import { files, notifications, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
-import { academyToday, academyZone } from "../../lib/academy-time";
+import { academyClock } from "../../lib/academy-time";
 import { recordAudit } from "./audit-publish";
 import {
   AccessRow,
@@ -49,6 +49,7 @@ export type Caller = AuthData & { tenantID: string };
 
 export const nowIso = () => new Date().toISOString();
 // The academy-local day (CXF-014), not the UTC one.
+const { academyToday, academyZone } = academyClock(() => scheduling.scheduleCalendar());
 export const today = (): string => academyToday();
 export const MIN = 60_000;
 export const DAY = 86_400_000;

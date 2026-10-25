@@ -21,7 +21,7 @@ import { CronJob } from "encore.dev/cron";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
-import { files, notifications, people, safety } from "~encore/clients";
+import { files, notifications, people, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -29,7 +29,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
-import { academyToday } from "../../lib/academy-time";
+import { academyClock } from "../../lib/academy-time";
 import { documentChanged, type DocumentChangedV1 } from "../../academy/people/events";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
@@ -65,6 +65,7 @@ import { getOrm } from "./orm";
 type Em = EntityManager;
 type Caller = AuthData & { tenantID: string };
 // The academy-local day (CXF-014), not the UTC one.
+const { academyToday } = academyClock(() => scheduling.scheduleCalendar());
 const today = (): string => academyToday();
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

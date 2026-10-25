@@ -210,8 +210,8 @@ export function useScopeWord() {
 }
 
 /** `StructureTerminology` (or any record of words) with each value translated. */
-export function words<T extends Record<string, string>>(terms: T): T {
-  return Object.fromEntries(Object.entries(terms).map(([k, v]) => [k, word(v)])) as T;
+export function words<T extends { [K in keyof T]: string }>(terms: T): T {
+  return Object.fromEntries(Object.entries<string>(terms).map(([k, v]) => [k, word(v)])) as T;
 }
 
 /**

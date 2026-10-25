@@ -6,7 +6,15 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { Bucket } from "encore.dev/storage/objects";
-import { notifications, people, settings, tenancy } from "~encore/clients";
+import {
+  commerce,
+  medical,
+  messaging,
+  notifications,
+  people,
+  settings,
+  tenancy,
+} from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -25,9 +33,10 @@ import { activeMembershipsOf } from "./membership-store";
  * `privacy.dataExport.cooldownHours` (default 24 h). The user always comes from AuthData; the
  * file and the link are never logged; a daily job deletes each file when its link expires.
  *
- * shortcut: the file covers identity, settings and people (the records an academy keeps); messages,
- * notifications, payments and medical records stay with each academy's own exports — add their
- * sections here when those services grow an account-export internal read.
+ * Per academy the file holds people's records, the member's own messages (messaging), what they
+ * owe and paid as payer (commerce) and their children's / own medical profile as the family sees
+ * it (medical, special category, every read audited and in the family's access log). Each
+ * service bounds its part; notifications (an inbox of copies) are not exported.
  */
 
 export const accountExports = new Bucket("account-exports", { public: false, versioned: false });
@@ -195,11 +204,22 @@ export async function buildAccountExport(userId: string, exportId: string) {
     : new Map<string, string>();
   const academies = [];
   for (const m of memberships) {
-    const records = await people.accountExportInternal({ tenantId: m.tenantId, userId, exportId });
+    const at = { tenantId: m.tenantId, userId, exportId };
+    const records = await people.accountExportInternal(at);
+    // One service at a time: the prod instance is small (512 MiB).
+    const msgs = await messaging.accountExportInternal(at);
+    const payments = await commerce.accountExportInternal(at);
+    const med = await medical.accountExportInternal({
+      ...at,
+      athleteIds: records.athletes.map((x) => x.athlete.id),
+    });
     academies.push({
       academy: { id: m.tenantId, name: names.get(m.tenantId) ?? null },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
       ...records,
+      messages: msgs,
+      payments,
+      medical: med.athletes,
     });
   }
   const { entries } = await settings.userExportInternal({ userId });

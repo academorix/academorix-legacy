@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "initialGzip": 1373184,
-  "totalGzip": 3686400,
+  "totalGzip": 3993600,
   "largestChunkGzip": 524288,
   "history": [
     {
@@ -58,6 +58,12 @@
       "initialGzip": 1373184,
       "totalGzip": 3686400,
       "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-25",
+      "totalGzip": 3993600,
+      "note": "Total (lazy chunks) raised 3600 -> 3900 KiB: Russian day-one (#770) adds the ru catalogue as an on-demand chunk (289 KiB gzip, loads only for Russian users); QA landing build measured 3740.1 KiB. Initial (1296.3 of 1341 KiB) and largest chunk unchanged."
     }
   ]
 }

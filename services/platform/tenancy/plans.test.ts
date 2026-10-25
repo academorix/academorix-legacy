@@ -73,7 +73,7 @@ describe("branch limit on the console's Add branch (CON-041)", () => {
       await add(name).catch((e: unknown) => {
         refused ??= e;
       });
-    expect(refused).toMatchObject({ code: "resource_exhausted" });
+    expect(refused).toMatchObject({ code: "failed_precondition" });
     const branches = await withTenant(await getOrm(), { tenantID: T.tenantId }, (em) =>
       em.count(ScopeRow, { type: "branch", status: { $ne: "archived" } }),
     );

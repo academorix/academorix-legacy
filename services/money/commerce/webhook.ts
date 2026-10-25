@@ -3,12 +3,24 @@ import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academorix/domain";
+import {
+  payoutEntries,
+  platformFeeEntries,
+  processingFeeEntries,
+  walletAccount,
+} from "@academorix/domain";
 
-import { applyPayment, invoiceEvent } from "./billing";
-import { post } from "./ledger";
-import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
-import { systemActor, tenantRoot, writeOp } from "./op";
+import { applyPayment, invoiceEvent, PAYABLE } from "./billing";
+import { invoicePayments, post } from "./ledger";
+import { grantCredit } from "./wallet";
+import {
+  DisputeRow,
+  InvoiceRow,
+  PaymentIntentRow,
+  PaymentMethodRow,
+  type Invoice,
+} from "./entities";
+import { systemActor, tenantRoot, writeOp, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
@@ -139,6 +151,53 @@ async function mark(eventId: string, outcome: string) {
   );
 }
 
+/**
+ * Card money captured beyond what the invoice still owed (paid by cash / wallet meanwhile, or
+ * voided): Dr cash, Cr the payer's wallet as a non-expiring lot, audited and alerted to finance,
+ * who may refund it to the card from the wallet.
+ */
+async function creditCardOverpayment(tx: Tx, inv: Invoice, amountMinor: number, ref: string) {
+  // shortcut: no FX freeze on the overpayment; refunds out of the wallet use the invoice currency.
+  const r = await post(tx.em, {
+    kind: "card_payment",
+    memo: `Card payment after invoice settled · ${inv.number} · to wallet`,
+    entries: [
+      { account: "cash", amountMinor, currency: inv.currency },
+      { account: walletAccount(inv.payerUserId), amountMinor: -amountMinor, currency: inv.currency },
+    ],
+    ref: { invoiceId: inv.id, orderId: inv.orderId },
+    costCentre: inv.scopePath,
+    key: `card_overpayment:${ref}`,
+    at: tx.now,
+  });
+  if (!r.created) return;
+  await grantCredit(tx, {
+    payerUserId: inv.payerUserId,
+    amountMinor,
+    currency: inv.currency,
+    source: "refund",
+    reason: `Card payment received after ${inv.number} was settled`,
+    expiresOn: null,
+    ledger: false,
+  });
+  await tx.audit({
+    action: "invoice.card_overpaid",
+    scopePath: inv.scopePath,
+    target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
+    changes: [
+      { field: "amountMinor", after: amountMinor, class: "public" },
+      { field: "creditedTo", after: "wallet", class: "public" },
+    ],
+    dedupeKey: `invoice.card_overpaid:${ref}`,
+  });
+  error("card payment exceeded the amount due; credited to wallet", {
+    code: "commerce.card_overpayment",
+    tenant: tx.tenantID,
+    invoice: inv.id,
+    amountMinor,
+  });
+}
+
 async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "ignored"> {
   const obj = event.data.object;
   const actor = systemActor(tenant, "Stripe webhook");
@@ -161,8 +220,23 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
           if (!inv) return "ignored";
           // Another delivery of an intent already settled (a new event id, same intent): no-op.
-          if (pi?.status === "succeeded" || inv.status === "paid") return "ignored";
+          if (pi?.status === "succeeded") return "ignored";
+          const booked = await em.execute<{ n: number }[]>(
+            `SELECT 1 AS n FROM ledger_transactions
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND idempotency_key IN (?, ?)`,
+            [`card_payment:${obj.id}`, `card_overpayment:${obj.id}`],
+          );
+          if (booked.length) return "ignored";
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
+          // CXF-013: the invoice may have been paid (in part or whole) another way while the card
+          // was in flight. The card money is captured either way: settle what is still due and
+          // put the rest on the payer's wallet — never drop it, never fail every retry.
+          const due = PAYABLE.has(inv.status)
+            ? Math.max(0, inv.totalMinor - (await invoicePayments(em, inv.id)).total)
+            : 0;
+          const toInvoice = Math.min(amount, due);
+          const excess = amount - toInvoice;
           // Stripe's processing fee and settlement rate (the academy pays the fee), from the
           // charge's balance transaction; read before the payment so its FX freezes Stripe's rate.
           const fee = pi?.accountRef
@@ -177,14 +251,16 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             pi.status = "succeeded";
             pi.updatedAt = tx.now;
           }
-          await applyPayment(
-            tx,
-            inv,
-            amount,
-            { kind: "card", providerRef: obj.id },
-            `card_payment:${obj.id}`,
-            fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
-          );
+          if (toInvoice > 0)
+            await applyPayment(
+              tx,
+              inv,
+              toInvoice,
+              { kind: "card", providerRef: obj.id },
+              `card_payment:${obj.id}`,
+              fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
+            );
+          if (excess > 0) await creditCardOverpayment(tx, inv, excess, obj.id);
           // Academorix Pay: the application fee we set on the intent, from the academy's balance.
           if (pi?.accountRef && pi.applicationFeeMinor > 0)
             await post(em, {

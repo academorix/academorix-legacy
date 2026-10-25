@@ -491,6 +491,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
+  "invoice.card_overpaid": a(
+    "Card payment credited to wallet",
+    "billing",
+    "invoice",
+    "update",
+    "financial",
+  ),
   "invoice.payment_link_created": a(
     "Payment link sent",
     "billing",

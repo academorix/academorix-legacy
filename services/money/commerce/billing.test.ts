@@ -453,6 +453,41 @@ describe("the family home (billing half)", () => {
     const i = await commerce.familyInvoice({ id: firstInvoiceId }, { authData: W.family });
     expect(i.status).toBe("paid");
   });
+
+  it("a card payment landing after the invoice was paid goes to the wallet, once (CXF-013)", async () => {
+    const before = (await commerce.wallet({}, { authData: W.family })).balance.amountMinor;
+    const pi = `pi_late_${randomBytes(6).toString("hex")}`;
+    const event = () =>
+      JSON.stringify({
+        id: `evt_${randomBytes(8).toString("hex")}`,
+        type: "payment_intent.succeeded",
+        data: {
+          object: {
+            id: pi,
+            object: "payment_intent",
+            amount: 1_234,
+            currency: "aed",
+            status: "succeeded",
+            metadata: { tenant_id: W.tenantId, invoice_id: firstInvoiceId },
+          },
+        },
+      });
+    const e1 = event();
+    expect(await handleStripeWebhook(e1, signStripePayload(e1, SECRET), SECRET)).toMatchObject({
+      status: 200,
+      outcome: "applied",
+    });
+    const w = await commerce.wallet({}, { authData: W.family });
+    expect(w.balance.amountMinor).toBe(before + 1_234);
+    // Stripe sends the same intent again under a new event id: nothing more is credited.
+    const e2 = event();
+    expect(await handleStripeWebhook(e2, signStripePayload(e2, SECRET), SECRET)).toMatchObject({
+      outcome: "ignored",
+    });
+    expect((await commerce.wallet({}, { authData: W.family })).balance.amountMinor).toBe(
+      before + 1_234,
+    );
+  });
 });
 
 describe("saving a card (SetupIntent → webhook)", () => {

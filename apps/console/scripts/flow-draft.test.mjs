@@ -202,7 +202,7 @@ test("sign-out clears this user's drafts in every academy, and only theirs", () 
   ]);
 });
 
-test("a draft older than the max age is dropped on read (CXF-004); one without a save time too", () => {
+test("a draft past the max age, or without a save time, is dropped on read (CXF-004)", () => {
   const s = memoryStorage();
   const key = draftStorageKey("ten_a.usr_1", "m1.season");
   writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] }, () => new Date(0));

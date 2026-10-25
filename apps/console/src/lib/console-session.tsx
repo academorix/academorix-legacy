@@ -193,10 +193,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     dropSupportToken();
     // The other tabs re-check once the server session is really gone.
-    void identity
-      .signOut()
-      .catch(() => undefined)
-      .finally(announceSignedOut);
+    void identity.signOut().catch(() => undefined).finally(announceSignedOut);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     void qc.cancelQueries().catch(() => undefined);

@@ -67,7 +67,6 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
 
 const REQUESTS_KEY = ["assistant", "requests"] as const;
 
-
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 const KIND_ICON: Readonly<Record<string, Icon>> = {

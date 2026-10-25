@@ -215,6 +215,8 @@ function FlowBody<V extends FlowValues, D>({
   // when the page is hidden or unloads and when the flow closes, so a refresh straight
   // after typing keeps the last edit.
   const pending = useRef<(() => void) | null>(null);
+  // Special-category fields never reach the draft (CXF-004).
+  const omit = flow.draftOmit as readonly string[] | undefined;
   const flush = useCallback(() => {
     const write = pending.current;
     pending.current = null;
@@ -225,24 +227,16 @@ function FlowBody<V extends FlowValues, D>({
     const completed = status.flatMap((s, i) => (s === "completed" ? [i] : []));
     // Worth keeping once something was typed or a step was passed.
     const keep = dirty || index > 0;
+    const kept = Object.fromEntries(Object.entries(values).filter(([k]) => !omit?.includes(k)));
     pending.current = () =>
       writeDraft(
         storage,
         draftKey,
-        keep
-          ? {
-              values: Object.fromEntries(
-                Object.entries(values).filter(([k]) => !(flow.draftOmit as readonly string[] | undefined)?.includes(k)),
-              ),
-              stepIndex: index,
-              completed,
-              key: intentKey,
-            }
-          : null,
+        keep ? { values: kept, stepIndex: index, completed, key: intentKey } : null,
       );
     const timer = setTimeout(flush, 250);
     return () => clearTimeout(timer);
-  }, [draftKey, storage, values, dirty, index, status, flush, intentKey, flow.draftOmit]);
+  }, [draftKey, storage, values, dirty, index, status, flush, intentKey, omit]);
   useEffect(() => {
     if (!draftKey) return;
     const onHidden = () => {

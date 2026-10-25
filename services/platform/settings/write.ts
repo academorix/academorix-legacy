@@ -407,9 +407,7 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
         const root = chain.scopePath ?? a.grantedPaths[0]?.split(".")[0];
         if (chain.tenantId && root && (sel.scope === "tenant" || sel.scope === "node"))
           await announce(
-            recordChanged.publish(
-              recordChange(chain.tenantId, root, "setting", def.key, "update"),
-            ),
+            recordChanged.publish(recordChange(chain.tenantId, root, "setting", def.key, "update")),
           );
       }
       const set = await effectiveSet(a, sel);

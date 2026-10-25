@@ -70,30 +70,30 @@ function recheckAccess(qc: QueryClient, error: unknown, key?: readonly unknown[]
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => {
     const qc: QueryClient = new QueryClient({
-        // Server faults and bugs reach the error tracker; answers the member can act on don't.
-        queryCache: new QueryCache({
-          onError: (error, query) => {
-            reportRequestError(error);
-            recheckAccess(qc, error, query.queryKey);
-          },
-        }),
-        mutationCache: new MutationCache({
-          onError: (error) => {
-            reportRequestError(error);
-            recheckAccess(qc, error);
-          },
-        }),
-        defaultOptions: {
-          queries: {
-            staleTime: 30_000,
-            refetchOnWindowFocus: false,
-            // An answer (no access, not found, "not available yet") is final: show it now, with
-            // its retry button, instead of a skeleton for the length of three backoffs. Only a
-            // network failure or a server hiccup is retried (twice).
-            retry: (count: number, error: unknown) => count < 2 && !isFinalAnswer(error),
-          },
+      // Server faults and bugs reach the error tracker; answers the member can act on don't.
+      queryCache: new QueryCache({
+        onError: (error, query) => {
+          reportRequestError(error);
+          recheckAccess(qc, error, query.queryKey);
         },
-      });
+      }),
+      mutationCache: new MutationCache({
+        onError: (error) => {
+          reportRequestError(error);
+          recheckAccess(qc, error);
+        },
+      }),
+      defaultOptions: {
+        queries: {
+          staleTime: 30_000,
+          refetchOnWindowFocus: false,
+          // An answer (no access, not found, "not available yet") is final: show it now, with
+          // its retry button, instead of a skeleton for the length of three backoffs. Only a
+          // network failure or a server hiccup is retried (twice).
+          retry: (count: number, error: unknown) => count < 2 && !isFinalAnswer(error),
+        },
+      },
+    });
     return qc;
   });
 

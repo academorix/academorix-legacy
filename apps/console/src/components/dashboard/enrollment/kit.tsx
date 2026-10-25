@@ -7,7 +7,6 @@ import {
   OFFER_STATUS_LABELS,
   REGISTRATION_CHANNEL_LABELS,
   REGISTRATION_STATUS_LABELS,
-  sport,
   TRIAL_OUTCOME_LABELS,
   TRIAL_STATUS_LABELS,
   WAITLIST_PRIORITY_LABELS,
@@ -33,7 +32,7 @@ import {
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
-import { useI18n } from "@/lib/i18n";
+import { sportName, useI18n } from "@/lib/i18n";
 
 /*
  * Shared bits for the M4 Enrollment & CRM pages: status chips (icon + word — teal for
@@ -177,7 +176,7 @@ export function useEnrollmentLabels() {
 }
 export const channelLabel = (r: Pick<RegistrationView, "channel">) =>
   REGISTRATION_CHANNEL_LABELS[r.channel];
-export const programmeName = (key: string) => sport(key).name;
+export const programmeName = (key: string) => sportName(key);
 
 /** `datetime-local` value ↔ ISO. */
 export const toLocalInput = (iso: string) => {

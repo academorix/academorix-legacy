@@ -1,6 +1,6 @@
-import { useT } from "@/lib/i18n";
+import { useScopeWord, useT, word } from "@/lib/i18n";
 import { ancestors, type ScopeNode } from "@academorix/domain";
-import { useActiveScope, useScopeLabel, useScopeLevels } from "@academorix/tenancy";
+import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
 import { MapPin } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
@@ -76,7 +76,7 @@ export function ScopeCombobox(props: ScopeComboboxProps | ScopeMultiComboboxProp
   const t = useT();
   const { allow, showSingle, placeholder, ...rest } = props;
   const { scopes } = useScopeLevels();
-  const levelLabel = useScopeLabel();
+  const levelLabel = useScopeWord();
   const options = useMemo(
     () => byLevelDepth(scopeOptions(scopes, (k, plural) => levelLabel(k, { plural }), allow)),
     [scopes, levelLabel, allow],
@@ -117,17 +117,21 @@ export function HeaderScopeCombobox({
   /** Tablet header: an icon + a short label. */
   compact?: boolean;
 }) {
+  const t = useT();
   const { scope, setScope, options } = useActiveScope();
   const rows = useMemo<PickerOption[]>(
     () =>
       options.map((o) => ({
         id: o.id ?? "all",
-        label: o.label,
-        group: o.levelLabel ?? undefined,
+        // The "All …" option is built in English by @academorix/tenancy: rebuild it from the catalog.
+        label: o.id
+          ? o.label
+          : t("scope.all", { levelPlural: word(o.label.replace(/^All /, "")) }),
+        group: o.levelLabel ? word(o.levelLabel) : undefined,
         description: o.context ?? undefined,
         textValue: `${o.label} ${o.levelLabel ?? ""} ${o.context ?? ""}`,
       })),
-    [options],
+    [options, t],
   );
   if (options.length < 2) return null;
   return (

@@ -33,7 +33,7 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
 import { BoardPlayer } from "./board-player";
@@ -341,7 +341,7 @@ export function DrillLibraryRoute() {
         <FilterSelect
           allLabel={t("console.studio.drills.allSports")}
           label={t("console.studio.drills.sport")}
-          options={sports.map((s) => ({ id: s, label: sport(s).name }))}
+          options={sports.map((s) => ({ id: s, label: sportName(s) }))}
           value={sportKey}
           onChange={setSportKey}
         />
@@ -414,7 +414,7 @@ export function DrillLibraryRoute() {
                     <span className="font-semibold">{d.title}</span>
                     <span className="type-small line-clamp-2 text-muted">{d.objective || "—"}</span>
                     <span className="type-small mt-auto text-muted tabular-nums">
-                      {sport(d.sportKey).name} · {d.durationMin} min ·{" "}
+                      {sportName(d.sportKey)} · {d.durationMin} min ·{" "}
                       {INTENSITY_LABEL[d.intensity as IntensityLevel]} ·{" "}
                       {d.maxPlayers
                         ? t("console.studio.drills.playersRange", {
@@ -442,7 +442,7 @@ export function DrillLibraryRoute() {
                   label={t("console.studio.drills.sport")}
                   options={(sports.length ? sports : (["football"] as SportKey[])).map((s) => ({
                     id: s,
-                    label: sport(s).name,
+                    label: sportName(s),
                   }))}
                   value={editing.sportKey}
                   onChange={(v) => leave.guard(() => setEditing({ ...editing, sportKey: v }))}

@@ -13,7 +13,6 @@ import {
   ATHLETE_STATUS_ACTIONS,
   formatMoney,
   fullName,
-  sport,
   type AthleteStatusAction,
   type Id,
 } from "@academorix/domain";
@@ -57,7 +56,7 @@ import {
 } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
 import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
 import {
@@ -206,7 +205,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "sport",
     header: t("console.athletes.list.sport"),
-    value: (r) => r.sports.map((k) => sport(k).name).join("; "),
+    value: (r) => r.sports.map((k) => sportName(k)).join("; "),
     cell: (r) =>
       r.sports.length ? (
         <span className="flex flex-wrap gap-1.5">
@@ -385,7 +384,7 @@ export function AthletesView() {
     return {
       teams: list.map((row) => ({ id: row.team.id as string, label: row.team.name })).sort(byLabel),
       branches: [...branches].map(([id, label]) => ({ id, label })).sort(byLabel),
-      sports: [...sports].map((k) => ({ id: k, label: sport(k).name })).sort(byLabel),
+      sports: [...sports].map((k) => ({ id: k, label: sportName(k) })).sort(byLabel),
     };
   }, [teams.data]);
 

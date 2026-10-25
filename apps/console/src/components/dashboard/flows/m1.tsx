@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 type Translate = ReturnType<typeof useT>;
 import { formatBps } from "@/components/dashboard/format";
@@ -6,7 +6,6 @@ import type { AdminSeasonRow, AdminStructure } from "@academorix/api";
 import {
   defaultAgeRule,
   REGISTRY_SPORTS,
-  sport,
   type ScopeNode,
   type SportKey,
 } from "@academorix/domain";
@@ -172,7 +171,7 @@ function WindowsStep({
                     name: `windows.${i}.sportKey`,
                     label: t("console.athletes.list.sport"),
                     kind: "select",
-                    options: sports.map((k) => ({ id: k, label: sport(k).name })),
+                    options: sports.map((k) => ({ id: k, label: sportName(k) })),
                   }}
                   value={w.sportKey}
                   onChange={(v) => update(i, { sportKey: (v ?? sports[0]) as SportKey })}

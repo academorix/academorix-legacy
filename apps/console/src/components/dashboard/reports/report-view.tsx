@@ -12,7 +12,7 @@ import { Button, Checkbox, Input, Label, Popover, TextField } from "@heroui/reac
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT, scopeText } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -143,7 +143,7 @@ export function ReportView() {
         {r ? (
           <PrintHeader
             generatedAt={r.generatedAt}
-            scope={r.scopeLabel}
+            scope={scopeText(r.scopeLabel)}
             title={savedReport?.name ?? r.title}
           />
         ) : null}
@@ -156,7 +156,7 @@ export function ReportView() {
           ) : (
             <p className="type-small text-muted">{t("console.ops.reports.view.arrearsToday")}</p>
           )}
-          {r ? <p className="type-small text-muted">{r.scopeLabel}</p> : null}
+          {r ? <p className="type-small text-muted">{scopeText(r.scopeLabel)}</p> : null}
         </div>
 
         {q.isError ? (

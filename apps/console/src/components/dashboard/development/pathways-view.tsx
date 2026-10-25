@@ -21,7 +21,6 @@ import {
 import {
   PERFORMANCE_TESTS,
   promotionConfidence,
-  sport,
   REGISTRY_SPORTS,
   type Id,
   type PromotionCriteria,
@@ -49,7 +48,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -518,7 +517,7 @@ function useProspectColumns(): readonly ResourceColumn<ProspectView>[] {
               {r.firstName} {r.lastName}
             </Link>
             <span className="type-small block text-muted">
-              {sport(r.sportKey).name}
+              {sportName(r.sportKey)}
               {r.position ? ` · ${r.position}` : ""}
               {r.age !== null ? ` · ${r.age}` : ""} ·{" "}
               {t("console.development.pathways.noteCount", { count: r.notes })}
@@ -777,7 +776,7 @@ function WatchListCard({
       </p>
       <p className="type-small text-muted">
         {w.ownerName}
-        {w.sportKey ? ` · ${sport(w.sportKey).name}` : ""}
+        {w.sportKey ? ` · ${sportName(w.sportKey)}` : ""}
       </p>
       <ul className="divide-y divide-separator">
         {w.entries.map((e) => (
@@ -1071,7 +1070,7 @@ function useProspectFlow() {
                 name: "sportKey",
                 label: t("console.development.pathways.sport"),
                 required: true,
-                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sportName(k) })),
               },
               {
                 kind: "text",

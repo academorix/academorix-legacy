@@ -10,7 +10,6 @@ import {
   SIGNUP_COUNTRIES,
   SIGNUP_LANGUAGES,
   SIGNUP_SPORTS,
-  sport,
   verificationBlockers,
   workspaceSlugProblem,
   type Account,
@@ -54,7 +53,7 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, Settings
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useI18n, useT } from "@/lib/i18n";
+import { sportName, useI18n, useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
 /*
@@ -987,7 +986,7 @@ const academyFlow = (t: Translate, countryName: (c: string) => string) =>
             kind: "multiselect",
             required: true,
             wide: true,
-            options: SIGNUP_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+            options: SIGNUP_SPORTS.map((k) => ({ id: k, label: sportName(k) })),
           },
         ],
         validate: (v): Record<string, string> => {

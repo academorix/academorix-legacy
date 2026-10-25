@@ -13,7 +13,7 @@ import { Button } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -203,7 +203,7 @@ export function AthleteProgressRoute() {
           <DrawerSection
             key={key}
             title={t("console.development.skills.sportSection", {
-              sport: sport(key).name,
+              sport: sportName(key),
               date: formatDate(rows.at(-1)!.assessedAt.slice(0, 10)),
             })}
           >
@@ -231,7 +231,7 @@ export function AthleteAssessmentsRoute() {
             .map(({ a, prev }) => (
               <DrawerSection
                 key={a.id}
-                title={`${formatDate(a.assessedAt.slice(0, 10))} · ${sport(key).name}`}
+                title={`${formatDate(a.assessedAt.slice(0, 10))} · ${sportName(key)}`}
               >
                 <p className="type-small text-muted">
                   {t("console.development.skills.assessedBy", { name: a.assessedByName })}

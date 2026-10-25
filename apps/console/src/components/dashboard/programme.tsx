@@ -1,5 +1,5 @@
+import { sportName } from "@/lib/i18n";
 import type { SportKey } from "@academorix/domain";
-import { sport } from "@academorix/domain";
 import { clsx } from "clsx";
 
 /**
@@ -83,7 +83,7 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
       )}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {sport(sportKey).name}
+      {sportName(sportKey)}
     </span>
   );
 }

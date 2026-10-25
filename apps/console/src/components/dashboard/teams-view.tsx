@@ -6,14 +6,13 @@ import {
   useSendBroadcast,
   useTenantContext,
 } from "@academorix/api/react";
-import { sport } from "@academorix/domain";
 import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { notify } from "@/components/platform/notify";
 
@@ -248,7 +247,7 @@ export function TeamsView() {
         header: t("console.athletes.list.sport"),
         card: "subtitle",
         sortable: true,
-        value: (r) => sport(r.team.sportKey).name,
+        value: (r) => sportName(r.team.sportKey),
         cell: (r) => <SportTag sportKey={r.team.sportKey} />,
       },
       {
@@ -398,7 +397,7 @@ export function TeamsView() {
             id: "sport",
             label: t("console.athletes.list.sport"),
             allLabel: t("console.staff.allSports"),
-            options: sports.map((k) => ({ id: k, label: sport(k).name })),
+            options: sports.map((k) => ({ id: k, label: sportName(k) })),
             match: (r, v) => r.team.sportKey === v,
           },
           {

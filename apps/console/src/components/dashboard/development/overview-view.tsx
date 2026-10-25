@@ -1,10 +1,10 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useDevelopmentOverview } from "@academorix/api/react";
-import { sport, type DashboardWidgetInstance, type SkillCategory } from "@academorix/domain";
+import { type DashboardWidgetInstance, type SkillCategory } from "@academorix/domain";
 import { useMemo } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
@@ -196,7 +196,7 @@ function Recent() {
                 {r.athleteName}
               </Link>
               <p className="type-small text-muted">
-                {`${formatDate(r.assessedAt.slice(0, 10))} · ${sport(r.sportKey).name} · `}
+                {`${formatDate(r.assessedAt.slice(0, 10))} · ${sportName(r.sportKey)} · `}
                 {t("console.development.skills.assessedBy", { name: r.assessedByName })}
               </p>
             </li>

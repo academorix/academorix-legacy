@@ -13,7 +13,6 @@ import {
   awardPeriodOf,
   CERTIFICATE_PLACEHOLDERS,
   REGISTRY_SPORTS,
-  sport,
   type AwardKind,
   type CertificateAccent,
   type CertificateView,
@@ -27,7 +26,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
@@ -233,7 +232,7 @@ export function AwardsView() {
                     <p className="type-small text-muted">{t.description}</p>
                     <p className="type-small">
                       {t.sportKey
-                        ? sport(t.sportKey).name
+                        ? sportName(t.sportKey)
                         : tr("console.development.awards.anySport")}
                       {t.levels.length
                         ? tr("console.development.awards.levelsRange", {
@@ -684,7 +683,7 @@ function useTemplateFlow() {
                 label: tr("console.development.awards.sport"),
                 options: [
                   { id: "any", label: tr("console.development.awards.anySport") },
-                  ...REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+                  ...REGISTRY_SPORTS.map((k) => ({ id: k, label: sportName(k) })),
                 ],
               },
               {

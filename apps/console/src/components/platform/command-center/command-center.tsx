@@ -2,7 +2,7 @@ import type { SearchHit } from "@academorix/api";
 import { useEntitySearch, useResolveRecord, MIN_SEARCH_LENGTH } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
-import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
+import { useActiveScope } from "@academorix/tenancy";
 import {
   Calendar,
   Cube,
@@ -24,7 +24,7 @@ import { formatDateTime } from "@/components/dashboard/format";
 import { useStaffLabels } from "@/components/dashboard/staff/staff-labels";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useScopeWord, useT } from "@/lib/i18n";
 
 import { notify } from "../notify";
 import { recordHref } from "../records/record-links";
@@ -109,7 +109,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const track = useTrack();
   const t = useT();
   const canOpen = useCanOpen();
-  const scopeLabel = useScopeLabel();
+  const scopeLabel = useScopeWord();
   const staffLabels = useStaffLabels();
   const { me } = useConsoleSession();
   const { options: scopeOptions, setScope } = useActiveScope();

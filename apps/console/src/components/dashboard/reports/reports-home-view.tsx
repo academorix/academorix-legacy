@@ -17,7 +17,7 @@ import { Button, Card, Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, scopeText } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
@@ -699,7 +699,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
                   <Envelope aria-hidden className="size-4" />
                   {preview.data.reportTitle}
                 </p>
-                <p className="type-small text-muted">{preview.data.scopeLabel}</p>
+                <p className="type-small text-muted">{scopeText(preview.data.scopeLabel)}</p>
                 <ul className="type-small grid grid-cols-2 gap-1">
                   {preview.data.highlights.map((h) => (
                     <li key={h.label}>

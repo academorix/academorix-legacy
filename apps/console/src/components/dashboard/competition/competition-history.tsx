@@ -1,10 +1,10 @@
 import type { CompetitionRow } from "@academorix/api";
 import { useCompetitions, useFixtures } from "@academorix/api/react";
-import { COMPETITION_FORMAT_LABEL, competitionRecords, sport } from "@academorix/domain";
+import { COMPETITION_FORMAT_LABEL, competitionRecords } from "@academorix/domain";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -52,7 +52,7 @@ export function CompetitionHistoryView() {
         <span>
           <span className="font-semibold">{c.name}</span>
           <span className="type-small block text-muted">
-            {sport(c.sportKey).name} · {c.ageGroup} · {COMPETITION_FORMAT_LABEL[c.format]}
+            {sportName(c.sportKey)} · {c.ageGroup} · {COMPETITION_FORMAT_LABEL[c.format]}
           </span>
         </span>
       ),

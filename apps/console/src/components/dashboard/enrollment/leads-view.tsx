@@ -11,7 +11,6 @@ import {
   LEAD_STAGES,
   LOST_REASONS,
   marketingAudience,
-  sport,
   type ContactPurpose,
   type LeadId,
   type LeadStage,
@@ -23,7 +22,7 @@ import { Button, Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
@@ -428,10 +427,10 @@ function LeadCard({ lead: l }: { lead: LeadView }) {
           <Persons aria-hidden className="me-1 inline size-3" />
           {l.child.firstName}
           {childAge !== null ? `, ${childAge}` : ""}
-          {l.sportKey ? ` · ${sport(l.sportKey).name}` : ""}
+          {l.sportKey ? ` · ${sportName(l.sportKey)}` : ""}
         </span>
       ) : l.sportKey ? (
-        <span className="type-small text-muted">{sport(l.sportKey).name}</span>
+        <span className="type-small text-muted">{sportName(l.sportKey)}</span>
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
         <Chip size="sm" variant="soft">

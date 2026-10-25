@@ -15,7 +15,6 @@ import {
   PLAN_PHASE_LABEL,
   PLAN_PHASES,
   planTotals,
-  sport,
   type Id,
   type IntensityLevel,
   type PlanBlock,
@@ -60,7 +59,7 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import {
   fieldClass,
@@ -394,7 +393,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         onChange={setTitle}
       />
       <Chip size="sm" variant="soft">
-        <Chip.Label>{sport(plan.sportKey).name}</Chip.Label>
+        <Chip.Label>{sportName(plan.sportKey)}</Chip.Label>
       </Chip>
       <h1 className="sr-only">{title}</h1>
     </div>

@@ -1,8 +1,8 @@
 # Staging environment
 
-Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
-(Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
-this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
+Operational guide for the Academorix staging environment. **Staging is deployed and in use**: Encore Cloud staging
+(`academorix-xt52`), the staging Cloudflare Workers (landing, console) and the EAS preview build serve QA and demos
+(first manual deploy 2026-10-14). The sections below are the order to rebuild or extend it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
 items in `REMAINING-TASKS.md`.
 
 ## Domains

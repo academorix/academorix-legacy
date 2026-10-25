@@ -16,7 +16,7 @@ import {
   useProposePrivateSession,
   useSavePrivateCoach,
 } from "@academorix/api/react";
-import { formatMoney, sport, type Id } from "@academorix/domain";
+import { formatMoney, type Id } from "@academorix/domain";
 import {
   CircleCheck,
   CircleExclamation,
@@ -31,7 +31,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
-import { useI18n, useT } from "@/lib/i18n";
+import { sportName, useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
@@ -527,7 +527,7 @@ function Availability({
                 ) : null}
               </span>
             }
-            description={`${c.sports.map((s) => sport(s).name).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
+            description={`${c.sports.map((s) => sportName(s)).join(", ") || t("console.enrollment.privateSessions.allSports")} · ${t("console.enrollment.privateSessions.perHour", { price: formatMoney(c.hourlyRate) })}`}
             title={c.name}
           >
             <ul className="divide-y divide-separator">

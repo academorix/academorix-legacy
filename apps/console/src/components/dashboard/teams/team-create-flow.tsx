@@ -6,11 +6,11 @@ import {
   useSaveTeam,
   useTenantContext,
 } from "@academorix/api/react";
-import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domain";
+import { type Id, type SportKey, type TeamLevel } from "@academorix/domain";
 import { useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -100,7 +100,7 @@ const makeTeamFlow = (t: T, edit: boolean) =>
             label: t("console.athletes.list.sport"),
             kind: "select",
             required: true,
-            options: d.sports.map((k) => ({ id: k, label: sport(k).name })),
+            options: d.sports.map((k) => ({ id: k, label: sportName(k) })),
           },
           {
             name: "ageGroup",

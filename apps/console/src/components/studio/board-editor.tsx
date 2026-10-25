@@ -113,7 +113,7 @@ import {
 } from "@/components/dashboard/presence/softlock-banner";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
 import { BoardComments } from "./board-comments";
@@ -1459,7 +1459,7 @@ function BoardEditor({
         }}
       />
       <Chip size="sm" variant="soft">
-        <Chip.Label>{sport(board.sportKey).name}</Chip.Label>
+        <Chip.Label>{sportName(board.sportKey)}</Chip.Label>
       </Chip>
       {board.drillId ? (
         <Chip color="accent" size="sm" variant="soft">

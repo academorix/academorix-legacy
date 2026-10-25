@@ -31,7 +31,7 @@ import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useT, word } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
@@ -89,7 +89,7 @@ type Drawer =
   | { kind: "member"; person: AccessPerson };
 
 const roleLabel = (r: string) =>
-  academorixIam.isRole(r) ? ACADEMORIX_ROLES[r].label : r.replace(/_/g, " ");
+  academorixIam.isRole(r) ? word(ACADEMORIX_ROLES[r].label) : r.replace(/_/g, " ");
 
 function useScopes() {
   const { model } = useTenancyContext();
@@ -384,7 +384,7 @@ function MembersPanel() {
     },
   ];
 
-  const roleOptions = STAFF_ROLE_KEYS.map((r) => ({ id: r, label: ACADEMORIX_ROLES[r].label }));
+  const roleOptions = STAFF_ROLE_KEYS.map((r) => ({ id: r, label: word(ACADEMORIX_ROLES[r].label) }));
   const statusOptions = (Object.keys(MEMBER_STATUS) as MemberRow["status"][]).map((s) => ({
     id: s,
     label: t(MEMBER_STATUS[s].key),
@@ -569,7 +569,7 @@ function RolesPanel() {
                   </span>
                 </span>
               }
-              label={ACADEMORIX_ROLES[r].label}
+              label={word(ACADEMORIX_ROLES[r].label)}
             />
           );
         })}
@@ -635,7 +635,7 @@ function GrantDrawer({
       required: true,
       options: STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
         id: r,
-        label: ACADEMORIX_ROLES[r].label,
+        label: word(ACADEMORIX_ROLES[r].label),
       })),
     },
     { name: "scope", label: t("console.settings.users.where"), kind: "scope", required: true },

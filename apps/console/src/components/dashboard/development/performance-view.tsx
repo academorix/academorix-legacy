@@ -27,7 +27,7 @@ import { Button, Card, Chip, Input, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
@@ -468,7 +468,7 @@ export function AthletePerformanceRoute() {
       ) : (
         <ResourceDrawer
           cancelLabel={tr("console.development.performance.close")}
-          subtitle={`${q.data.age} · ${q.data.gender === "female" ? tr("console.development.performance.female") : tr("console.development.performance.male")} · ${q.data.sports.map((k) => sport(k).name).join(", ")}`}
+          subtitle={`${q.data.age} · ${q.data.gender === "female" ? tr("console.development.performance.female") : tr("console.development.performance.male")} · ${q.data.sports.map((k) => sportName(k)).join(", ")}`}
           title={q.data.athleteName}
         >
           <div className="space-y-6">
@@ -1013,7 +1013,7 @@ function ResultsGrid({
       <p className="type-small text-muted">
         {tr("console.development.performance.gridIntro", {
           team: board.data.team.name,
-          sport: sport(board.data.team.sportKey).name.toLowerCase(),
+          sport: sportName(board.data.team.sportKey).toLowerCase(),
           ageGroup: board.data.team.ageGroup,
         })}{" "}
         {tr("console.development.performance.swimTimesAs")}{" "}

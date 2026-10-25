@@ -28511,6 +28511,48 @@ export namespace support {
         region: "us" | "eu" | "au"
     }
 
+    /**
+     * A background job (import, export…) running or finished in the last 24 h. No label.
+     */
+    export interface OperatorBackgroundJobWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        kind: string
+        status: string
+        done: number
+        total: number | null
+        step: string | null
+        error: string | null
+        startedAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
+     */
+    export interface OperatorCronWire {
+        name: string
+        title: string
+        schedule: string
+        service: string
+    }
+
+    /**
+     * A dead-lettered delivery: retries exhausted. No recipient, title or body.
+     */
+    export interface OperatorDeadLetterWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        channel: string
+        kind: string
+        category: string
+        attempts: number
+        error: string | null
+        failedAt: string
+    }
+
     export interface OperatorFeeTotalWire {
         currency: string
         charges: number
@@ -28599,6 +28641,20 @@ export namespace support {
                 detail: string
             }[]
         } | null
+    }
+
+    export interface OperatorJobsWire {
+        /**
+         * null when notifications could not be read (the crons still show).
+         */
+        deadLetters: OperatorDeadLetterWire[] | null
+
+        jobs: OperatorBackgroundJobWire[] | null
+        crons: OperatorCronWire[]
+        /**
+         * Roster `support`: may retry a dead letter.
+         */
+        canRetry: boolean
     }
 
     /**
@@ -29173,11 +29229,13 @@ export namespace support {
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
+            this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
@@ -29529,6 +29587,12 @@ export namespace support {
             return await resp.json() as OperatorHealthWire
         }
 
+        public async operatorJobs(): Promise<OperatorJobsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/jobs`)
+            return await resp.json() as OperatorJobsWire
+        }
+
         public async operatorLeads(): Promise<{
     leads: OperatorLeadWire[]
 }> {
@@ -29596,6 +29660,34 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tickets/${encodeURIComponent(id)}/resolve`, undefined, {headers})
             return await resp.json() as OperatorTicketWire
+        }
+
+        /**
+         * Send one dead-lettered delivery again now. Roster `support`, a reason; trail + audit.
+         */
+        public async operatorRetryDeadLetter(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    id: string
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/jobs/dead-letters/${encodeURIComponent(id)}/retry`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    status: string
+}
         }
 
         public async operatorRoster(): Promise<{

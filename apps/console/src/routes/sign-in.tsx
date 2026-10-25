@@ -837,7 +837,7 @@ function PasskeyOffer({ onDone }: { onDone: () => void }) {
         <p className="type-small text-muted">{t("auth.passkeyOffer.body")}</p>
       </div>
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="type-small text-danger" role="alert">
           {error}
         </p>
       ) : null}

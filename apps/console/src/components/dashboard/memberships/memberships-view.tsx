@@ -795,7 +795,7 @@ export function MembershipRoute() {
             />
             <PlanSuggestionSection membershipId={row.membership.id} />
             <DrawerSection title={t("console.finance.memberships.drawer.payer")}>
-              <p className="text-sm">
+              <p className="type-small">
                 <span className="font-semibold">{row.payer.name}</span>
                 <span className="type-small block text-muted [overflow-wrap:anywhere]">
                   {row.payer.email}

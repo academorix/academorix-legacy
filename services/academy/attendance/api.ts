@@ -218,7 +218,7 @@ export async function ensureRegister(
     updatedAt: now,
   });
   // Pre-filled marks become real rows on the first save.
-  for (const m of prefill(s, await attendanceDefaultStatus(a.tenantID)))
+  for (const m of prefill(s, await attendanceDefaultStatus(a.tenantID, s.team.id)))
     em.create(MarkRow, {
       eventId: s.event.id as never,
       athleteId: m.athleteId as never,
@@ -470,11 +470,11 @@ export const attendance = api(
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       const orm = await getOrm();
@@ -497,11 +497,11 @@ export const saveAttendance = api(
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
@@ -589,11 +589,11 @@ export const markAthlete = api(
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
@@ -645,11 +645,11 @@ export const rejectAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.confirm)
@@ -728,11 +728,11 @@ export const lockAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       if (!acc.confirm)
@@ -794,11 +794,11 @@ export const correctMark = api(
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // Read before the transaction: no settings call while a connection is held.
-      const dflt = await attendanceDefaultStatus(a.tenantID);
       const s = await session(req.eventId).catch(() => {
         throw APIError.notFound("session not found");
       });
+      // Read before the transaction: no settings call while a connection is held.
+      const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw APIError.notFound("session not found");
       const obj = { type: "event", id: s.event.id, scopePath: s.scopePath, ownerIds: [s.team.id] };

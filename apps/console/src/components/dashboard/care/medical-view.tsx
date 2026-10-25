@@ -406,7 +406,7 @@ function ProfileBody({
   const prof = p.profile;
   return (
     <div className="space-y-5">
-      {p.status.note ? <p className="text-sm">{p.status.note}</p> : null}
+      {p.status.note ? <p className="type-small">{p.status.note}</p> : null}
       {!prof ? (
         <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
           <Lock aria-hidden className="size-3.5" />
@@ -480,7 +480,7 @@ function ProfileBody({
               <p className="type-label mb-1 text-muted">
                 {t("console.care.care.medical.clinicalNotes")}
               </p>
-              <p className="whitespace-pre-wrap text-sm">{prof.clinicalNotes || "—"}</p>
+              <p className="whitespace-pre-wrap type-small">{prof.clinicalNotes || "—"}</p>
             </div>
           ) : null}
         </>

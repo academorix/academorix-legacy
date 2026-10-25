@@ -91,7 +91,7 @@ export function StudioAiBar({
           </Chip>
           {proposal.ops.length ? (
             <>
-              <p className="text-sm">{proposal.summary || tr("console.studio.ai.noSummary")}</p>
+              <p className="type-small">{proposal.summary || tr("console.studio.ai.noSummary")}</p>
               <p className="text-xs text-muted">
                 {tr("console.studio.ai.changes", { n: proposal.ops.length })}
                 {proposal.skipped
@@ -108,7 +108,7 @@ export function StudioAiBar({
               </div>
             </>
           ) : (
-            <p className="text-sm text-muted">{tr("console.studio.ai.empty")}</p>
+            <p className="type-small text-muted">{tr("console.studio.ai.empty")}</p>
           )}
         </div>
       ) : null}

@@ -244,7 +244,7 @@ function FamilySnippet() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold">{t("auth.snippet.family.match")}</p>
-          <p className="text-sm text-muted">{t("auth.snippet.family.where")}</p>
+          <p className="type-small text-muted">{t("auth.snippet.family.where")}</p>
         </div>
         <Chip color="success" size="md" variant="soft">
           <Check className="size-3.5" />
@@ -265,7 +265,7 @@ function FamilySnippet() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-base font-semibold">{t("auth.snippet.family.fee")}</p>
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {paid ? t("auth.snippet.family.receipt") : t("auth.snippet.family.due")}
             </p>
           </div>

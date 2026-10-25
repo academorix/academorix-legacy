@@ -80,7 +80,7 @@ export function SampleBanner() {
                   <AlertDialog.Heading>{t("console.onb.banner.confirmTitle")}</AlertDialog.Heading>
                 </AlertDialog.Header>
                 <AlertDialog.Body>
-                  <p className="text-sm text-muted">{t("console.onb.banner.confirmBody")}</p>
+                  <p className="type-small text-muted">{t("console.onb.banner.confirmBody")}</p>
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
                   <Button slot="close" variant="tertiary">

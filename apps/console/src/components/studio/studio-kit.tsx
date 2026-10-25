@@ -350,7 +350,7 @@ export function SessionAttach({
   return (
     <div className="space-y-2">
       {session ? (
-        <p className="text-sm">
+        <p className="type-small">
           <span className="font-semibold">{session.title}</span>
           <span className="block type-small text-muted">
             {formatShortDate(session.startsAt)} ·{" "}

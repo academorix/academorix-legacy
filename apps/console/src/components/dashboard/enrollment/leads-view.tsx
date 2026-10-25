@@ -317,7 +317,7 @@ function Attribution({
       {shown.map((s) => (
         <div key={s.source} className="min-w-36 rounded-md border border-separator px-3 py-2">
           <p className="type-label text-muted">{labels.leadSource(s.source)}</p>
-          <p className="mt-0.5 text-sm">
+          <p className="mt-0.5 type-small">
             <span className="type-data font-semibold">{s.total}</span>{" "}
             {t("console.enrollment.board.leadsWord", { count: s.total })} ·{" "}
             <span className="type-data font-semibold">{s.won}</span>{" "}
@@ -653,7 +653,7 @@ function MessageLeads({
               value={body}
               onChange={(v) => setBody(typeof v === "string" ? v : "")}
             />
-            <div className="rounded-md bg-surface-secondary p-3 text-sm" role="status">
+            <div className="rounded-md bg-surface-secondary p-3 type-small" role="status">
               <p>
                 <span className="type-data font-semibold">{audience.eligible.length}</span>{" "}
                 {t("console.enrollment.board.willReceive", { count: audience.eligible.length })}

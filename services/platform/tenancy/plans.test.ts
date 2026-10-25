@@ -19,7 +19,7 @@ import { dueReminder } from "./plans";
 
 const DAY = 86_400_000;
 
-async function academy(label: string) {
+async function academy(label: string, sports: { sportKey: string; enabled: boolean }[] = []) {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `Trial ${label}`,
@@ -28,7 +28,7 @@ async function academy(label: string) {
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",
-    sports: [],
+    sports,
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
@@ -47,6 +47,39 @@ async function setTrial(tenantId: string, endsInMs: number, status = "trialing")
     await em.flush();
   });
 }
+
+describe("branch limit on the console's Add branch (CON-041)", () => {
+  it("refuses a branch past the plan's two, like the onboarding step does", async () => {
+    const T = await academy("brl", [{ sportKey: "football", enabled: true }]);
+    const as = { authData: T.owner };
+    const structure = await tenancy.adminStructure(as);
+    const add = (name: string) =>
+      tenancy.upsertBranch(
+        {
+          idempotencyKey: idem(),
+          organizationScopeId: structure.organizations[0]!.organization.scopeId,
+          regionId: structure.regions[0]!.id,
+          name,
+          address: "",
+          city: "Dubai",
+          sports: ["football"],
+          capacity: null,
+          facilities: [],
+        },
+        as,
+      );
+    let refused: unknown = null;
+    for (const name of ["North", "South", "East"])
+      await add(name).catch((e: unknown) => {
+        refused ??= e;
+      });
+    expect(refused).toMatchObject({ code: "resource_exhausted" });
+    const branches = await withTenant(await getOrm(), { tenantID: T.tenantId }, (em) =>
+      em.count(ScopeRow, { type: "branch", status: { $ne: "archived" } }),
+    );
+    expect(branches).toBeLessThanOrEqual(2);
+  }, 60_000);
+});
 
 const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];

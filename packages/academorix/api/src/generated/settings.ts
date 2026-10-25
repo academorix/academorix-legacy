@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vzr3w5";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1xc1qye";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -92,6 +92,7 @@ export type SettingKey =
   | "marketing.emailFromName"
   | "marketing.emailReplyTo"
   | "marketing.frequencyCap"
+  | "marketing.importConfirmDays"
   | "marketing.quietHours"
   | "marketing.referralQualify"
   | "marketing.referralRewardMonths"
@@ -299,6 +300,7 @@ export interface SettingValues {
   "marketing.emailFromName": string;
   "marketing.emailReplyTo": string;
   "marketing.frequencyCap": number;
+  "marketing.importConfirmDays": number;
   "marketing.quietHours": unknown;
   "marketing.referralQualify": "first_payment" | "registration";
   "marketing.referralRewardMonths": number;
@@ -3657,6 +3659,36 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.importConfirmDays": {
+    "key": "marketing.importConfirmDays",
+    "module": "marketing",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "marketing.settings.importConfirmDays",
+    "description": null,
+    "keywords": [],
+    "page": "marketing",
+    "group": "consent",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "marketing.quietHours": {
     "key": "marketing.quietHours",
@@ -8591,7 +8623,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "consent",
         "keys": [
           "marketing.consentText",
-          "marketing.consentTextVersion"
+          "marketing.consentTextVersion",
+          "marketing.importConfirmDays"
         ]
       },
       {
@@ -8980,6 +9013,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.emailFromName",
   "marketing.settings.emailReplyTo",
   "marketing.settings.frequencyCap",
+  "marketing.settings.importConfirmDays",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
   "setting.appearance.appIcon",

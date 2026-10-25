@@ -1064,17 +1064,23 @@ export namespace competition {
     }
 
     export interface FixtureDetailWire {
+        /**
+         * `hidden`: the child's privacy hides their name from this viewer (name is a placeholder).
+         */
         scorers: {
             athleteId: string
             count: number
             name: string
+            hidden?: boolean
         }[]
+
         swims: {
             eventKey: string
             entryId: string
             athleteId: string | null
             swimmerName: string
             timeS: number | null
+            hidden?: boolean
             place: number | null
             points: number
             formatted: string

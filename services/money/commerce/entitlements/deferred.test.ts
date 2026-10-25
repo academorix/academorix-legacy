@@ -43,8 +43,8 @@ const lotMoney = async (w: World, lot: string) => {
     w,
     `SELECT (SELECT -COALESCE(SUM(amount_minor), 0) FROM ledger_entries
               WHERE tenant_id = ${T} AND lot_id = ?)::text AS deferred,
-            -COALESCE(SUM(o.amount_minor) FILTER (WHERE o.account = 'revenue'), 0)::text AS revenue,
-            -COALESCE(SUM(o.amount_minor) FILTER (WHERE o.account = 'breakage'), 0)::text AS breakage
+            (-COALESCE(SUM(o.amount_minor) FILTER (WHERE o.account = 'revenue'), 0))::text AS revenue,
+            (-COALESCE(SUM(o.amount_minor) FILTER (WHERE o.account = 'breakage'), 0))::text AS breakage
        FROM ledger_entries o
       WHERE o.tenant_id = ${T} AND o.lot_id IS NULL
         AND o.txn_id IN (SELECT txn_id FROM ledger_entries WHERE tenant_id = ${T} AND lot_id = ?)`,
@@ -221,7 +221,7 @@ describe("ACA-517 deferred revenue for session lots", () => {
     const aed = r.rollForward.find((x) => x.currency === "AED")!;
     const [ledger] = await sql<{ s: string }>(
       W,
-      `SELECT -COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries
+      `SELECT (-COALESCE(SUM(amount_minor), 0))::text AS s FROM ledger_entries
         WHERE tenant_id = ${T} AND account = 'deferred_revenue'`,
     );
     expect(aed.closingMinor).toBe(Number(ledger!.s));

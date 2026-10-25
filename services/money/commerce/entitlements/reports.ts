@@ -259,8 +259,10 @@ export const sessionReport = api(
         // Fold the ledger's money into the units rows (same currency key; a deferred lot's
         // currency is its deferral's).
         for (const l of ledgerRoll) {
-          let row = roll.find((r) => r.currency === l.currency);
-          if (!row) roll.push((row = { currency: l.currency }));
+          const currency = l.currency ?? null;
+          const row =
+            roll.find((r) => r.currency === currency) ??
+            (roll[roll.push({ currency }) - 1] as Record<string, string | null>);
           for (const k of ["opening", "granted", "used", "forfeited", "expired", "closing"])
             row[`${k}_v`] = String(num(row[`${k}_v`]) + num(l[`${k}_v`]));
         }

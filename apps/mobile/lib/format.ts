@@ -95,6 +95,11 @@ export function longDate(iso: string): string {
   });
 }
 
+/** Server-written copy holds raw `2026-10-28` dates; show them in the reader's format. */
+export function localizeIsoDates(text: string): string {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => shortDate(d));
+}
+
 export function shortDate(isoDate: string): string {
   return new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate).toLocaleDateString(
     env.intl,

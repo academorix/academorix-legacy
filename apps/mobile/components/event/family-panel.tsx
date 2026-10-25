@@ -67,8 +67,8 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
         {!open ? (
           <Text className="font-body text-xs text-muted">
             {detail.event.status === "cancelled"
-              ? "This was cancelled — replies are closed."
-              : "Replies are closed."}
+              ? t("mobile.event.family.cancelledClosed")
+              : t("mobile.event.family.repliesClosed")}
           </Text>
         ) : null}
       </Card>

@@ -1,3 +1,4 @@
+import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 import IntlMessageFormat from "intl-messageformat";
 
 import { pseudoLocalizeAst, type PseudoMode } from "./pseudo";
@@ -30,12 +31,93 @@ export interface TranslatorOptions {
   onMissing?: (key: string) => void;
 }
 
-/** `{name}` substitution only — the fallback when Intl is incomplete (older Hermes builds). */
+/** `{name}` substitution only — the last resort when the message cannot even be parsed. */
 function naiveFormat(message: string, values?: MessageValues): string {
   return message.replace(/\{\s*([A-Za-z0-9_]+)\s*\}/g, (m, name: string) => {
     const v = values?.[name];
     return v === undefined || v === null ? m : String(v);
   });
+}
+
+/**
+ * CLDR plural category without `Intl.PluralRules` (Hermes on iOS/Android lacks it).
+ * shortcut: cardinal rules for the app's languages (en/ar/ru) plus common one/other ones; add a
+ * language here when a catalog for it ships.
+ */
+export function pluralCategory(locale: string, n: number): string {
+  const lang = locale.toLowerCase().split(/[-_]/)[0];
+  const i = Math.abs(Math.trunc(n));
+  const int = Number.isInteger(n);
+  if (lang === "ar") {
+    const m100 = i % 100;
+    if (n === 0) return "zero";
+    if (n === 1) return "one";
+    if (n === 2) return "two";
+    if (int && m100 >= 3 && m100 <= 10) return "few";
+    if (int && m100 >= 11) return "many";
+    return "other";
+  }
+  if (lang === "ru" || lang === "uk") {
+    if (!int) return "other";
+    const m10 = i % 10;
+    const m100 = i % 100;
+    if (m10 === 1 && m100 !== 11) return "one";
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "few";
+    return "many";
+  }
+  return n === 1 ? "one" : "other";
+}
+
+function renderAst(
+  els: MessageFormatElement[],
+  locale: string,
+  values: MessageValues | undefined,
+  pound?: number,
+): string {
+  let out = "";
+  for (const el of els) {
+    switch (el.type) {
+      case TYPE.literal:
+        out += el.value;
+        break;
+      case TYPE.pound:
+        out += pound === undefined ? "#" : String(pound);
+        break;
+      case TYPE.plural: {
+        const raw = values?.[el.value];
+        if (raw === undefined || raw === null) {
+          out += `{${el.value}}`;
+          break;
+        }
+        const n = Number(raw) - (el.offset || 0);
+        const opt = el.options[`=${Number(raw)}`] ?? el.options[pluralCategory(locale, n)] ?? el.options.other;
+        out += opt ? renderAst(opt.value, locale, values, n) : "";
+        break;
+      }
+      case TYPE.select: {
+        const opt = el.options[String(values?.[el.value])] ?? el.options.other;
+        out += opt ? renderAst(opt.value, locale, values, pound) : "";
+        break;
+      }
+      case TYPE.tag:
+        out += renderAst(el.children, locale, values, pound);
+        break;
+      default: {
+        const v = values?.[(el as { value: string }).value];
+        out += v === undefined || v === null ? `{${(el as { value: string }).value}}` : String(v);
+      }
+    }
+  }
+  return out;
+}
+
+/** Plural/select-aware fallback when `Intl.PluralRules` is missing; never throws. */
+function fallbackFormat(message: string, locale: string, values?: MessageValues): string {
+  try {
+    return renderAst(parse(message, { ignoreTag: true }), locale, values);
+  } catch {
+    return naiveFormat(message, values);
+  }
 }
 
 export function createTranslator<K extends string = string>(
@@ -62,7 +144,7 @@ export function createTranslator<K extends string = string>(
       }
       return String(mf.format(values as Record<string, MessageValue>));
     } catch {
-      return naiveFormat(message, values);
+      return fallbackFormat(message, locale, values);
     }
   };
 

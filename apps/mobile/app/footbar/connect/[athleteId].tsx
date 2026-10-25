@@ -20,6 +20,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { blockedReasonText } from "@/components/wearables/blocked-reason";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
@@ -147,7 +148,7 @@ export default function FootbarConnectSheet() {
           </ListGroup.Item>
         </ListGroup>
       ) : (
-        <Text className="font-body text-sm text-muted">{v.blockedReason}</Text>
+        <Text className="font-body text-sm text-muted">{v.blockedReason ? blockedReasonText(t, v.blockedReason) : null}</Text>
       )}
 
       {error ? (

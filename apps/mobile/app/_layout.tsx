@@ -193,6 +193,8 @@ function RootStack() {
         screenOptions={{
           headerShadowVisible: false,
           headerBackButtonDisplayMode: "minimal",
+          // MOB-010: VoiceOver reads this; without it, the persona group name ("family").
+          headerBackTitle: t("mobile.header.back"),
           headerTitleStyle: { fontFamily: FONT.title },
           headerTintColor: foreground,
           headerStyle: { backgroundColor: background },
@@ -601,7 +603,7 @@ function RootStack() {
           />
           <Stack.Screen
             name="private-sessions/index"
-            options={{ title: t("mobile.header.privateSessions"), headerLargeTitle: true }}
+            options={{ title: t("mobile.header.privateSessions") }}
           />
           <Stack.Screen
             name="private-sessions/new"
@@ -635,10 +637,7 @@ function RootStack() {
             }}
           />
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
-          <Stack.Screen
-            name="wallet"
-            options={{ title: t("mobile.header.wallet"), headerLargeTitle: true }}
-          />
+          <Stack.Screen name="wallet" options={{ title: t("mobile.header.wallet") }} />
           <Stack.Screen
             name="payment-methods/index"
             options={{ title: t("mobile.header.paymentMethods"), headerLargeTitle: true }}
@@ -653,10 +652,7 @@ function RootStack() {
               headerShown: false,
             }}
           />
-          <Stack.Screen
-            name="orders/index"
-            options={{ title: t("mobile.header.orders"), headerLargeTitle: true }}
-          />
+          <Stack.Screen name="orders/index" options={{ title: t("mobile.header.orders") }} />
           <Stack.Screen name="orders/[id]" options={{ title: t("mobile.header.order") }} />
           <Stack.Screen
             name="pay-split"
@@ -688,10 +684,7 @@ function RootStack() {
               headerShown: false,
             }}
           />
-          <Stack.Screen
-            name="cases/index"
-            options={{ title: t("mobile.header.getHelp"), headerLargeTitle: true }}
-          />
+          <Stack.Screen name="cases/index" options={{ title: t("mobile.header.getHelp") }} />
           <Stack.Screen
             name="cases/new"
             options={{
@@ -704,10 +697,7 @@ function RootStack() {
           />
           <Stack.Screen name="cases/[id]" options={{ title: t("mobile.header.request") }} />
           {/* Help & support (spec 046): help for the screen, contact, support access. */}
-          <Stack.Screen
-            name="help/index"
-            options={{ title: t("support.help.title"), headerLargeTitle: true }}
-          />
+          <Stack.Screen name="help/index" options={{ title: t("support.help.title") }} />
           <Stack.Screen
             name="help/access"
             options={{ title: t("support.grants.title"), headerLargeTitle: true }}

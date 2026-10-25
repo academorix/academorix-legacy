@@ -24,7 +24,10 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
     <PressableFeedback
       testID={`payments.invoice.${invoice.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`Invoice ${invoice.number}${childName ? ` for ${childName}` : ""}, ${amount}, ${t(s.labelKey)}`}
+      accessibilityLabel={t(
+        childName ? "mobile.family.invoice.a11yFor" : "mobile.family.invoice.a11y",
+        { number: invoice.number, child: childName ?? "", amount, status: t(s.labelKey) },
+      )}
       onPress={() => router.push({ pathname: "/invoices/[id]", params: { id: invoice.id } })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
@@ -39,7 +42,9 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
           {invoice.number}
         </Text>
         <Text className={`font-body text-xs ${overdue ? "text-danger" : "text-muted"}`}>
-          {open ? `Due ${shortDate(invoice.dueOn)}` : `Issued ${shortDate(invoice.issuedOn)}`}
+          {open
+            ? t("mobile.family.invoice.due", { date: shortDate(invoice.dueOn) })
+            : t("mobile.family.invoice.issued", { date: shortDate(invoice.issuedOn) })}
         </Text>
       </View>
       <View className="items-end gap-1">

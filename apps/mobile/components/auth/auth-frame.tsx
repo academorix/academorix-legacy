@@ -1,11 +1,5 @@
-import type { ReactNode } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Keyboard, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { SafeAreaView } from "@/components/ui/styled";
 import { AUTH_FORM_MAX_WIDTH, authLayoutFor } from "@/lib/layout";
@@ -39,14 +33,23 @@ export function AuthFrame({
   children: ReactNode;
 }) {
   const layout = useAuthLayout();
+  const scroll = useRef<ScrollView>(null);
+
+  // MOB-003: the form ends in its primary button; when the keyboard opens, bring it into view.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () =>
+      scroll.current?.scrollToEnd({ animated: true }),
+    );
+    return () => sub.remove();
+  }, []);
 
   const form = (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
+    <View className="flex-1">
       <ScrollView
+        ref={scroll}
         {...verticalScrollProps()}
+        // iOS pads the scroll area by the keyboard height (Android resizes the window itself).
+        automaticallyAdjustKeyboardInsets
         contentContainerClassName={
           layout.split ? "grow justify-center px-10 py-12" : "px-5 pb-12 pt-4"
         }
@@ -59,7 +62,7 @@ export function AuthFrame({
           {children}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 
   if (!layout.split) return <SafeAreaView className="flex-1 bg-background">{form}</SafeAreaView>;

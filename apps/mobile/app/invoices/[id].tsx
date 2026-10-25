@@ -17,7 +17,7 @@ import { Pill } from "@/components/ui/pill";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { shortDate } from "@/lib/format";
+import { localizeIsoDates, shortDate } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useCardPayments } from "@/lib/stripe-provider";
@@ -90,7 +90,7 @@ export default function InvoiceDetail() {
                       <View className="flex-row gap-3">
                         <View className="flex-1">
                           <Text className="font-body-medium text-sm text-foreground">
-                            {l.description}
+                            {localizeIsoDates(l.description)}
                           </Text>
                           {l.quantity !== 1 ? (
                             <Text className="font-body text-xs text-muted">

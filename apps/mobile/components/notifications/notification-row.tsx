@@ -11,7 +11,7 @@ import { Pressable, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { relativeFromNow } from "@/lib/format";
+import { localizeIsoDates, relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -72,7 +72,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
     unread ? t("mobile.notifications.row.unread") : null,
     t(CATEGORY_SHORT[n.category]),
     n.title,
-    n.body,
+    localizeIsoDates(n.body),
     childName ? t("mobile.notifications.row.about", { name: childName }) : null,
     relativeFromNow(n.createdAt),
   ]
@@ -155,7 +155,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
                 ) : null}
               </View>
               <Text numberOfLines={3} className="font-body text-sm text-muted">
-                {n.body}
+                {localizeIsoDates(n.body)}
               </Text>
               <View className="mt-1 flex-row flex-wrap items-center gap-2">
                 <Text className="font-body-medium text-xs text-muted">

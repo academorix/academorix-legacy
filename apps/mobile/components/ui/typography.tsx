@@ -85,10 +85,13 @@ export function DataNum({ className = "", style, ...props }: Props) {
 
 /** Display numerals: Barlow Condensed 900 italic, tabular — energy 3 (family, athlete) only. */
 export function DisplayNum({ className = "", style, ...props }: Props) {
+  const script = useScript();
+  const arabic = script === "arabic";
+  // Arabic ascenders and dots need the line room the tight Latin leading takes away (clipped hero amounts).
   return (
     <Text
-      className={`font-display text-foreground ${className}`}
-      style={[TABULAR, { includeFontPadding: false }, style]}
+      className={`font-display text-foreground ${className} ${arabic ? "leading-normal" : ""}`}
+      style={[TABULAR, { includeFontPadding: arabic }, arabicTextStyle(script), style]}
       maxFontSizeMultiplier={DATA_MAX_FONT_SCALE}
       {...props}
     />

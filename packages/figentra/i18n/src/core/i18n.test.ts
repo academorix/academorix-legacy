@@ -210,6 +210,31 @@ describe("translator", () => {
     ).toBe("٥ رياضيين");
   });
 
+  it("resolves plurals without Intl.PluralRules (Hermes)", () => {
+    const intl = Intl as { PluralRules?: typeof Intl.PluralRules };
+    const real = intl.PluralRules;
+    intl.PluralRules = undefined; // an engine without PluralRules
+    try {
+      const m = {
+        inv: "{count, plural, =0 {none} one {# invoice open} other {# invoices open}}, {name}",
+        ru: "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      };
+      const en = createTranslator({ locale: "en", messages: m });
+      expect(en("inv", { count: 1, name: "A" })).toBe("1 invoice open, A");
+      expect(en("inv", { count: 2, name: "A" })).toBe("2 invoices open, A");
+      expect(en("inv", { count: 0, name: "A" })).toBe("none, A");
+      const ru = createTranslator({ locale: "ru", messages: m });
+      expect([1, 3, 5, 11, 21].map((n) => ru("ru", { n }))).toEqual([
+        "1 день", "3 дня", "5 дней", "11 дней", "21 день",
+      ]);
+      const tAr = createTranslator({ locale: "ar-u-nu-latn", messages: ar });
+      expect(tAr("a.count", { count: 2 })).toBe("رياضيان");
+      expect(tAr("a.count", { count: 5 })).toBe("5 رياضيين");
+    } finally {
+      intl.PluralRules = real;
+    }
+  });
+
   it("falls back to the source catalog, then reports and returns the key", () => {
     const onMissing = vi.fn();
     const t = createTranslator({ locale: "ar", messages: ar, fallback: en, onMissing });

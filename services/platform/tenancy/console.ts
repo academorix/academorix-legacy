@@ -733,11 +733,15 @@ interface SeasonCreateInput {
   ageCutoff: string;
 }
 
-/** Creates one UPCOMING season (shared by `createSeason` and the onboarding batch). */
+/**
+ * Creates one UPCOMING season (shared by `createSeason` and the onboarding batch). Onboarding
+ * passes `activateIfStarted`: a season already under way starts ACTIVE (CON-047).
+ */
 async function createSeasonAs(
   a: AuthData & { tenantID: string },
   req: SeasonCreateInput,
   idempotencyKey: string,
+  activateIfStarted = false,
 ): Promise<SeasonWire> {
   const x = await read(a, (_em, x) => x);
   const org = req.organizationScopeId ?? x.organizations.find((o) => o.isDefault)!.scopeId;
@@ -752,16 +756,24 @@ async function createSeasonAs(
   };
   const why = validateSeason(draft as never, x.seasons as never);
   if (why) throw APIError.invalidArgument(why);
+  const today = new Date().toISOString().slice(0, 10);
+  const status =
+    activateIfStarted &&
+    draft.startsOn <= today &&
+    draft.endsOn >= today &&
+    !x.seasons.some((z) => z.organizationScopeId === org && z.status === "active")
+      ? "active"
+      : "upcoming";
   const saved = await tenancy.saveSeason({
     name: draft.name,
-    status: "upcoming",
+    status,
     startsOn: draft.startsOn,
     endsOn: draft.endsOn,
   });
   const s: SeasonWire = {
     ...draft,
     id: saved.id,
-    status: "upcoming",
+    status,
     registrationOpensAt: null,
     registrationClosesAt: null,
   };
@@ -2000,7 +2012,7 @@ export const applyOnboardingStructure = api(
             );
             branchScopeIds.push(saved.scopeId);
           }
-          const seasonId = live?.id ?? (await createSeasonAs(a, draftSeason, `${key}:season`)).id;
+          const seasonId = live?.id ?? (await createSeasonAs(a, draftSeason, `${key}:season`, true)).id;
           let created = 0;
           for (const [i, t] of teams.entries()) {
             await saveTeamAs(

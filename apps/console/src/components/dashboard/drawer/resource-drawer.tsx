@@ -128,7 +128,7 @@ function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: b
     },
     enabled,
   );
-  return <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />;
+  return <ShortcutKbd decorative className="ms-1" shortcut={SHORTCUTS.primary} />;
 }
 
 /** A denied primary: holds ⌘↵ (does nothing) and draws no hint. */

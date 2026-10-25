@@ -36,6 +36,8 @@ export interface HouseholdMember {
   guardians: readonly {
     userId: Id<"user">;
     name: string;
+    /** Names the household ("Haddad household"); falls back to the words after the first name. */
+    lastName?: string;
     email: string;
     phone: string | null;
     relationship: Relationship;
@@ -115,7 +117,10 @@ export function buildHouseholds(members: readonly HouseholdMember[]): AdminHouse
     let granted = 0;
     for (const c of children) for (const k of CONSENTS) if (c.consents[k]) granted += 1;
     const total = children.length * CONSENTS.length;
-    const surname = (gl[0]?.name ?? children[0]?.name ?? "").split(" ").slice(1).join(" ");
+    const lead = gl[0] && kids.flatMap((k) => k.guardians).find((g) => g.userId === gl[0]!.userId);
+    const surname =
+      (lead ? lead.lastName?.trim() : kids[0]?.lastName.trim()) ||
+      (gl[0]?.name ?? children[0]?.name ?? "").split(" ").slice(1).join(" ");
     out.push({
       id: root.startsWith("ath:") ? root.slice(4) : root,
       name: surname ? `${surname} household` : "Household",

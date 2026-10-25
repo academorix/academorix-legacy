@@ -81,7 +81,7 @@ function ConfirmButton({
       onPress={confirm}
     >
       {label}
-      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+      <ShortcutKbd decorative className="ms-1" shortcut={SHORTCUTS.primary} />
     </Button>
   );
 }

@@ -151,7 +151,12 @@ const invalidate = (qc: QueryClient, ...roots: string[]) =>
   // Every write also records an audit event, so open History tabs refresh too.
   Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
-function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Arg<K>) => string[]) {
+/** `background`: resolve without waiting for the invalidated queries to refetch (the caller navigates away). */
+function useWrite<K extends keyof AcademorixClient>(
+  method: K,
+  roots: (input: Arg<K>) => string[],
+  background = false,
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
@@ -166,7 +171,10 @@ function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Ar
         ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
       )(full);
     },
-    onSettled: (_d, _e, input) => invalidate(qc, ...roots(input as Arg<K>)),
+    onSettled: (_d, _e, input) => {
+      const done = invalidate(qc, ...roots(input as Arg<K>));
+      return background ? undefined : done;
+    },
   });
 }
 
@@ -370,7 +378,7 @@ const PLACEMENT_ROOTS = () => [
   "events",
 ];
 export const useCreateAthlete = () =>
-  useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
+  useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"], true);
 /** Quick-add: name + DOB + one guardian email; the family invite goes out (spec 052). */
 export const useQuickAddAthlete = () =>
   useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);

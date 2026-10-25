@@ -38,7 +38,7 @@ export function ShortcutButton({
   return (
     <Button aria-keyshortcuts={ariaKeyShortcuts(s)} {...props}>
       {children}
-      {hideKbd ? null : <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={s} />}
+      {hideKbd ? null : <ShortcutKbd decorative className="ms-1 max-sm:hidden" shortcut={s} />}
     </Button>
   );
 }

@@ -31,7 +31,7 @@ import {
   storeMember,
 } from "@/lib/remote-config";
 import { formatDateTime } from "@/components/dashboard/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useLocaleSync } from "@/lib/i18n";
 import {
   CONSOLE_APEX,
   currentCustomDomainHint,
@@ -227,13 +227,16 @@ export function ConfigGate({ children }: { children: ReactNode }) {
 export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
   const [cached] = useState(() => cachedMember(tenantId));
   const q = useMyConfig(true, cached);
+  const { hydrate } = useLocaleSync();
   useEffect(() => {
     if (!q.data) return;
     setLiveMember(q.data);
+    // Dates / numbers in the academy's own region (a UAE academy writes dd/mm/yyyy).
+    hydrate({ region: q.data.academy?.country ?? null });
     // "Academy time" in every formatter is the academy's own zone (S.32).
     setAcademyZone(q.data.academy?.timezone ?? null);
     if (q.isFetchedAfterMount && q.status === "success") storeMember(q.data);
-  }, [q.data, q.isFetchedAfterMount, q.status]);
+  }, [q.data, q.isFetchedAfterMount, q.status, hydrate]);
   return null;
 }
 

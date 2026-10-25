@@ -6,7 +6,7 @@ import {
   useTeam,
 } from "@academorix/api/react";
 import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
-import { Button } from "@heroui/react";
+import { Button, Input, TextField } from "@heroui/react";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
@@ -18,7 +18,7 @@ import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { ReasonDialog } from "../reason-dialog";
-import { formatShortDate, formatTimeRange } from "../format";
+import { formatShortDate, formatTime, formatTimeRange } from "../format";
 import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
@@ -51,6 +51,10 @@ const STATUSES = [
   },
 ] as const satisfies readonly { id: AttendanceStatus; label: string; short: string }[];
 
+/** The server opens a register 30 minutes before the start (`OPENS_BEFORE_MS`, attendance/api.ts). */
+const OPENS_BEFORE_MS = 30 * 60_000;
+const needsReason = (s: AttendanceStatus | undefined) => s === "absent" || s === "excused";
+
 export function AttendanceRegisterDrawer({
   session,
   onClose,
@@ -71,10 +75,7 @@ export function AttendanceRegisterDrawer({
   );
 }
 
-function sameMarks(
-  a: Record<string, AttendanceStatus>,
-  b: Record<string, AttendanceStatus>,
-): boolean {
+function sameMarks<V>(a: Record<string, V>, b: Record<string, V>): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) if (a[k] !== b[k]) return false;
   return true;
@@ -93,6 +94,8 @@ function Register({ session }: { session: EventSummary }) {
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
   /** The marks as last loaded or saved — unsaved edits are a difference from these. */
   const [baseline, setBaseline] = useState<Record<string, AttendanceStatus>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [baseNotes, setBaseNotes] = useState<Record<string, string>>({});
   useAssistantContext({
     kind: "register",
     recordId: session.event.id,
@@ -101,13 +104,23 @@ function Register({ session }: { session: EventSummary }) {
 
   useEffect(() => {
     if (!sheet.data) return;
-    const loaded = Object.fromEntries(sheet.data.marks.map((m) => [m.athleteId, m.status]));
+    // A suggested "absent" (no RSVP reply) is not a mark: the coach marks it, or "Mark the rest present".
+    const loaded = Object.fromEntries(
+      sheet.data.marks
+        .filter((m) => !(m.prefilled && m.status === "absent"))
+        .map((m) => [m.athleteId, m.status]),
+    );
+    const loadedNotes = Object.fromEntries(
+      sheet.data.marks.filter((m) => m.note).map((m) => [m.athleteId, m.note!]),
+    );
     setMarks(loaded);
     setBaseline(loaded);
+    setNotes(loadedNotes);
+    setBaseNotes(loadedNotes);
   }, [sheet.data]);
 
   // Closing (×, Esc, backdrop) with unsaved marks asks "Discard unsaved changes?" first.
-  const isDirty = !sameMarks(marks, baseline);
+  const isDirty = !sameMarks(marks, baseline) || !sameMarks(notes, baseNotes);
   const { setDirty } = layer;
   useEffect(() => setDirty(isDirty), [isDirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
@@ -118,6 +131,10 @@ function Register({ session }: { session: EventSummary }) {
   // The server decides who may send a register back (head coach / manager), only from submitted.
   const canSendBack = sheet.data?.state === "submitted" && sheet.data.canConfirm === true;
   const sentBackNote = sheet.data?.state === "draft" ? (sheet.data.rejectReason ?? null) : null;
+  // Before the window the register is read-only (the server refuses saves until then).
+  const opensAt = Date.parse(session.event.startsAt) - OPENS_BEFORE_MS;
+  const notOpen = opensAt > Date.now();
+  const readOnly = submitted || !canTake || notOpen;
 
   const write = (submit: boolean) => {
     if (!sheet.data) return;
@@ -127,9 +144,10 @@ function Register({ session }: { session: EventSummary }) {
         athleteId: r.athlete.id,
         status: marks[r.athlete.id]!,
         method: "manual",
-        note: null,
+        note: needsReason(marks[r.athlete.id]) ? notes[r.athlete.id]?.trim() || null : null,
       }));
     const sent = { ...marks };
+    const sentNotes = { ...notes };
     save.mutate(
       {
         idempotencyKey: crypto.randomUUID(),
@@ -146,6 +164,7 @@ function Register({ session }: { session: EventSummary }) {
               : t("console.ops.schedule.attendance.draftSaved"),
           );
           setBaseline(sent);
+          setBaseNotes(sentNotes);
           if (submit) layer.forceClose();
         },
         onError: (e) => notify.danger(errorText(e)),
@@ -163,7 +182,7 @@ function Register({ session }: { session: EventSummary }) {
               label: t("console.ops.schedule.attendance.submit"),
               onPress: () => write(true),
               isPending: save.isPending,
-              isDisabled: submitted || !roster.length || done < roster.length,
+              isDisabled: readOnly || !roster.length || done < roster.length,
             }
           : undefined
       }
@@ -173,7 +192,7 @@ function Register({ session }: { session: EventSummary }) {
               {
                 label: t("console.ops.schedule.attendance.saveDraft"),
                 onPress: () => write(false),
-                isDisabled: submitted || save.isPending,
+                isDisabled: readOnly || save.isPending,
               },
             ]
           : []),
@@ -214,6 +233,12 @@ function Register({ session }: { session: EventSummary }) {
             <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
               {t("console.ops.schedule.attendance.locked")}
             </p>
+          ) : notOpen && canTake ? (
+            <p className="type-small rounded-md bg-surface-secondary px-3 py-2" role="status">
+              {t("console.ops.schedule.attendance.opensAt", {
+                time: formatTime(new Date(opensAt).toISOString()),
+              })}
+            </p>
           ) : canTake ? (
             <Button
               className="min-h-11 sm:min-h-9"
@@ -225,6 +250,7 @@ function Register({ session }: { session: EventSummary }) {
                   ...m,
                 }))
               }
+              isDisabled={done === roster.length}
             >
               {t("console.ops.schedule.attendance.markRest")}
             </Button>
@@ -243,6 +269,7 @@ function Register({ session }: { session: EventSummary }) {
             >
               {roster.map((r) => {
                 const name = fullName(r.athlete);
+                const status = marks[r.athlete.id];
                 return (
                   <li
                     key={r.athlete.id}
@@ -255,7 +282,7 @@ function Register({ session }: { session: EventSummary }) {
                       role="group"
                     >
                       {STATUSES.map((s) => {
-                        const on = marks[r.athlete.id] === s.id;
+                        const on = status === s.id;
                         return (
                           <button
                             key={s.id}
@@ -266,9 +293,9 @@ function Register({ session }: { session: EventSummary }) {
                               on
                                 ? "border-(--mark) bg-surface-secondary"
                                 : "border-separator text-muted hover:bg-surface-secondary",
-                              (submitted || !canTake) && "opacity-60",
+                              readOnly && "opacity-60",
                             )}
-                            disabled={submitted || !canTake}
+                            disabled={readOnly}
                             title={t(s.label)}
                             type="button"
                             onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}
@@ -278,6 +305,18 @@ function Register({ session }: { session: EventSummary }) {
                         );
                       })}
                     </div>
+                    {needsReason(status) ? (
+                      <TextField
+                        aria-label={t("console.ops.schedule.attendance.reasonFor", { name })}
+                        className="w-full"
+                        isDisabled={readOnly}
+                        maxLength={280}
+                        value={notes[r.athlete.id] ?? ""}
+                        onChange={(v) => setNotes((n) => ({ ...n, [r.athlete.id]: v }))}
+                      >
+                        <Input placeholder={t("console.ops.schedule.attendance.reason")} />
+                      </TextField>
+                    ) : null}
                   </li>
                 );
               })}

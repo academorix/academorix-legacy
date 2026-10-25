@@ -11,6 +11,17 @@ import { useApi } from "./api-context";
 
 export const familyInviteKeys = {
   preview: (token: string) => ["family-invites", "preview", token] as const,
+  mine: ["family-invites", "mine"] as const,
+};
+
+/** The signed-in account's open invites across academies — accepted without the emailed link (F-9). */
+export const useMyFamilyInvites = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: familyInviteKeys.mine,
+    queryFn: () => api.myFamilyInvites(),
+    enabled,
+  });
 };
 
 export const useFamilyInvitePreview = (token: string | null | undefined) => {

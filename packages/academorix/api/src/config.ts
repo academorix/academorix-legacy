@@ -118,6 +118,8 @@ export interface MemberConfig {
         theme: TenantThemeInputWire | null;
         /** The academy's IANA zone (its first region's, else its country's); null = unknown. */
         timezone: string | null;
+        /** The academy's country (ISO 3166) — the region of its date / number formats; null = unknown. */
+        country?: string | null;
         /** The academy's reporting currency (ISO 4217); null = unknown. */
         currency: string | null;
       })

@@ -155,7 +155,7 @@ function SuggestionRow({
             </Link>
             <span className="type-small ms-2 font-normal text-muted">{s.teamName}</span>
           </p>
-          <p className="flex items-center gap-2 text-sm tabular-nums">
+          <p className="flex items-center gap-2 type-small tabular-nums">
             <span aria-hidden className="font-semibold">
               {s.attributeLabel}
             </span>

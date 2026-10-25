@@ -294,7 +294,7 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
 
       {serverError ? (
         <p
-          className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
+          className="rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
           role="alert"
         >
           {serverError}

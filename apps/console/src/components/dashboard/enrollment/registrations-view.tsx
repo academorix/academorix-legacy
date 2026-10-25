@@ -525,7 +525,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
     >
       <div className="space-y-6">
         {duplicateOf ? (
-          <p className="flex items-start gap-2 rounded-md bg-warning/10 p-3 text-sm" role="note">
+          <p className="flex items-start gap-2 rounded-md bg-warning/10 p-3 type-small" role="note">
             <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>
               <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
@@ -611,7 +611,7 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
         {r.form ? <RegistrationAnswers form={r.form} /> : null}
         {r.status === "declined" && r.declineReason ? (
           <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
-            <p className="text-sm">{r.declineReason}</p>
+            <p className="type-small">{r.declineReason}</p>
           </DrawerSection>
         ) : null}
         {reviewable ? (

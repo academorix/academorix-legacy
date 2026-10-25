@@ -115,6 +115,14 @@ export default defineSettings("commerce", {
     keywords: ["due", "payment terms", "invoice"],
     ui: { min: 0, max: 365, unit: "setting.unit.days" },
   },
+  // Spec 058 E.34: brothers and sisters renewing together in one branch share one invoice.
+  "invoicing.family.consolidate": {
+    ...sales("invoices", "family", 1, false),
+    type: "boolean",
+    default: false,
+    i18n: label("invoicing.family.consolidate"),
+    keywords: ["family", "siblings", "one invoice", "consolidated", "household"],
+  },
   "invoicing.lateFee.mode": {
     ...sales("invoices", "lateFee", 1),
     type: "enum",
@@ -257,6 +265,27 @@ export default defineSettings("commerce", {
     keywords: ["refund", "policy", "checkout", "invoice"],
     ui: { control: "textarea" },
   },
+  // Spec 058 E.10 / §5.3: whether a session booking draws on the family's session entitlements
+  // (allowance → credits → pay as you go) or only takes a seat. Off by default: an academy turns
+  // it on once its plans and packs carry sessions.
+  "booking.funding": {
+    ...policyKey,
+    type: "enum",
+    default: "off",
+    i18n: {
+      label: "setting.booking.funding",
+      description: "setting.booking.funding.description",
+    },
+    keywords: ["booking", "credits", "allowance", "sessions", "pay as you go"],
+    group: "booking",
+    order: 0,
+    ui: {
+      options: [
+        { id: "off", i18n: "setting.option.bookingFunding.off" },
+        { id: "entitlements", i18n: "setting.option.bookingFunding.entitlements" },
+      ],
+    },
+  },
   "booking.cancelWindowHours": {
     ...policyKey,
     type: "integer",
@@ -295,6 +324,32 @@ export default defineSettings("commerce", {
     group: "credits",
     order: 1,
     ui: { ...LIMITS.creditExpiryDays, unit: "setting.unit.days" },
+  },
+  // Spec 058 E.36: an excused absence (released by default) can also earn a make-up lot.
+  // Spec 058 E.35: brothers and sisters also get the sibling discount on pay-as-you-go sessions.
+  "pricing.sibling.payg": {
+    ...policyKey,
+    type: "boolean",
+    default: false,
+    i18n: {
+      label: "setting.pricing.sibling.payg",
+      description: "setting.pricing.sibling.payg.description",
+    },
+    keywords: ["sibling", "brother", "sister", "family", "pay as you go", "discount"],
+    group: "credits",
+    order: 4,
+  },
+  "credits.excusedMakeUp": {
+    ...policyKey,
+    type: "boolean",
+    default: POLICY.excusedMakeUp,
+    i18n: {
+      label: "setting.credits.excusedMakeUp",
+      description: "setting.credits.excusedMakeUp.description",
+    },
+    keywords: ["make-up", "excused", "absence", "credits"],
+    group: "credits",
+    order: 3,
   },
   "funding.parentOverride": {
     ...policyKey,

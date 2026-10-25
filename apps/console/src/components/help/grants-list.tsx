@@ -140,7 +140,7 @@ function GrantCard({ grant: g, onActivity }: { grant: SupportGrant; onActivity: 
               />
             ) : null}
           </div>
-          <p className="text-sm break-words" dir="auto">
+          <p className="type-small break-words" dir="auto">
             {g.reason}
           </p>
           <p className="type-small text-muted">

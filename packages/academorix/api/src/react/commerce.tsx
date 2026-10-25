@@ -28,6 +28,13 @@ export const commerceKeys = {
   /** Under `entitlements`, so a unit write refreshes the forecast too. */
   creditForecast: ["commerce", "entitlements", "forecast"] as const,
   fxRates: ["commerce", "admin", "fxRates"] as const,
+  // Spec 058: session bookings / waitlists (under "commerce": a money write refreshes them).
+  sessionBookings: (eventId: string) => ["commerce", "sessionBookings", eventId] as const,
+  sessionBookingQuote: (q: object) => ["commerce", "sessionBookings", "quote", q] as const,
+  sessionWaitlist: (eventId: string) => ["commerce", "sessionWaitlist", eventId] as const,
+  pauseSuggestion: (membershipId: string) =>
+    ["commerce", "admin", "pauseSuggestion", membershipId] as const,
+  sessionReport: (q: object) => ["commerce", "admin", "sessionReport", q] as const,
   methods: ["commerce", "methods"] as const,
   orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
   order: (id: string) => ["commerce", "order", id] as const,
@@ -268,6 +275,56 @@ export const useCreditForecast = () => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.creditForecast, queryFn: () => api.creditForecast() });
 };
+/** Spec 058 — seats + the bookings the caller may see on a bookable session. */
+export const useSessionBookings = (eventId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.sessionBookings(eventId ?? ""),
+    queryFn: () => api.sessionBookings(eventId!),
+    enabled: !!eventId,
+  });
+};
+/** Spec 058 AC-10 — what would pay for the booking (null input = nothing to quote yet). */
+export const useSessionBookingQuote = (
+  q: Parameters<AcademorixClient["sessionBookingQuote"]>[0] | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.sessionBookingQuote(q ?? {}),
+    queryFn: () => api.sessionBookingQuote(q!),
+    enabled: !!q,
+  });
+};
+/** Spec 058 E.39 — a full session's waitlist (families: their own places). */
+export const useSessionWaitlist = (eventId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.sessionWaitlist(eventId ?? ""),
+    queryFn: () => api.sessionWaitlist(eventId!),
+    enabled: !!eventId,
+  });
+};
+/** Spec 058 E.37 — suggest an injury pause from the medical status word (staff). */
+export const useMembershipPauseSuggestion = (membershipId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.pauseSuggestion(membershipId ?? ""),
+    queryFn: () => api.membershipPauseSuggestion(membershipId!),
+    enabled: !!membershipId,
+  });
+};
+/** Spec 058 E.41 — utilisation, earned revenue, unit roll-forward and per-session rows. */
+export const useSessionReport = (
+  q: Parameters<AcademorixClient["sessionReport"]>[0],
+  opts?: { enabled?: boolean },
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.sessionReport(q),
+    queryFn: () => api.sessionReport(q),
+    enabled: opts?.enabled ?? true,
+  });
+};
 /** Row 2.48 — entered exchange rates (finance.manage). */
 export const useFxRates = (opts?: { enabled?: boolean }) => {
   const api = useApi();
@@ -344,6 +401,12 @@ export const useSessionFillForecast = () => {
 };
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
 export const useSetFxRate = () => useCommerceWrite("setFxRate");
+// Spec 058: bookings and waitlists move units and seats — money roots refresh.
+export const useBookSession = () => useCommerceWrite("bookSession");
+export const useCancelSessionBooking = () => useCommerceWrite("cancelSessionBooking");
+export const useJoinSessionWaitlist = () => useCommerceWrite("joinSessionWaitlist");
+export const useLeaveSessionWaitlist = () => useCommerceWrite("leaveSessionWaitlist");
+
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");
 export const useZatcaSubmissions = (status?: string) => {

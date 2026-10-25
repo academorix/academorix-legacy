@@ -166,7 +166,7 @@ export function GuidePanel({
                         <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
                         <ChatMessage.Body className="space-y-3">
                           {turn.status === "pending" ? (
-                            <div className="flex items-center gap-2 text-sm" role="status">
+                            <div className="flex items-center gap-2 type-small" role="status">
                               <TextShimmer className="text-muted">
                                 {t("console.assistant.thinking")}
                               </TextShimmer>

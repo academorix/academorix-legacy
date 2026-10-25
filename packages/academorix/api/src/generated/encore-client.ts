@@ -6344,6 +6344,58 @@ export namespace scheduling {
         coachStaffIds: string[]
     }
 
+    export interface BookSessionRequest {
+        athleteId: string
+        /**
+         * The family agreed to pay as they go if no allowance or credits cover the session.
+         */
+        paygAuthorized?: boolean
+
+        /**
+         * The family's pick (egr_… or "payg"), honoured only when the academy allows the override.
+         */
+        prefer?: string | null
+
+        /**
+         * A promotion code for a pay-as-you-go booking (spec 058 E.35).
+         */
+        promoCode?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface BookingFundingDrawWire {
+        grantId: string
+        units: number
+    }
+
+    /**
+     * What would fund the booking: the same answer commerce's reserve will act on.
+     */
+    export interface BookingFundingQuoteWire {
+        source: "allowance" | "credits" | "payg" | "none"
+        reason: "no_eligible_source" | "payg_not_allowed" | null
+        draws: BookingFundingDrawWire[]
+        units: number
+        amountMinor: number | null
+        currency: string | null
+        paygRateId: string | null
+        remainingAfter: number
+        cancelDeadline: string
+        override: boolean
+        /**
+         * PAYG: the price before the sibling discount and the promotion.
+         */
+        listMinor: number | null
+
+        siblingMinor: number
+        promotionMinor: number
+        /**
+         * Why a typed promotion code doesn't apply; null when it does (or none was typed).
+         */
+        promotionMessage: string | null
+    }
+
     export interface BookingSettingsRequest {
         bookable: boolean
         /**
@@ -6631,6 +6683,16 @@ export namespace scheduling {
         lng: number
     }
 
+    export interface JoinRequest {
+        athleteId: string
+        /**
+         * The family agrees to pay as they go if the offer can't be funded from their sessions.
+         */
+        paygAuthorized?: boolean
+
+        idempotencyKey: string
+    }
+
     export interface MoneyWire {
         amountMinor: number
         currency: string
@@ -6768,6 +6830,13 @@ export namespace scheduling {
             id: string
             name: string
         }[]
+    }
+
+    export interface QuoteRequest {
+        athleteId: string
+        paygAuthorized?: boolean
+        prefer?: string
+        promoCode?: string
     }
 
     export interface RecurrenceDraftWire {
@@ -6928,6 +6997,16 @@ export namespace scheduling {
         breaks: CalendarBreakWire[]
     }
 
+    export interface SessionBookingQuoteWire {
+        /**
+         * false: the academy doesn't fund bookings from session entitlements (a seat only).
+         */
+        funded: boolean
+
+        seats: SessionSeatsWire
+        quote: BookingFundingQuoteWire | null
+    }
+
     export interface SessionBookingWire {
         id: string
         eventId: string
@@ -7057,6 +7136,27 @@ export namespace scheduling {
         left: number | null
     }
 
+    export interface SessionWaitlistEntryWire {
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "waiting" | "offered" | "accepted" | "declined" | "expired" | "left"
+        /**
+         * 1-based place among those still waiting; null once offered or done.
+         */
+        position: number | null
+
+        joinedAt: string
+        offerExpiresAt: string | null
+    }
+
+    export interface SessionWaitlistWire {
+        eventId: string
+        waiting: number
+        entries: SessionWaitlistEntryWire[]
+    }
+
     export interface TeamRefWire {
         id: string
         name: string
@@ -7086,6 +7186,8 @@ export namespace scheduling {
             this.event = this.event.bind(this)
             this.events = this.events.bind(this)
             this.freeBusy = this.freeBusy.bind(this)
+            this.joinSessionWaitlist = this.joinSessionWaitlist.bind(this)
+            this.leaveSessionWaitlist = this.leaveSessionWaitlist.bind(this)
             this.markPrivateNoShow = this.markPrivateNoShow.bind(this)
             this.moveSession = this.moveSession.bind(this)
             this.previewSessionDraft = this.previewSessionDraft.bind(this)
@@ -7103,8 +7205,10 @@ export namespace scheduling {
             this.scheduleBoard = this.scheduleBoard.bind(this)
             this.scheduleCalendar = this.scheduleCalendar.bind(this)
             this.searchSessions = this.searchSessions.bind(this)
+            this.sessionBookingQuote = this.sessionBookingQuote.bind(this)
             this.sessionBookings = this.sessionBookings.bind(this)
             this.sessionFillForecast = this.sessionFillForecast.bind(this)
+            this.sessionWaitlist = this.sessionWaitlist.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
         }
@@ -7165,10 +7269,7 @@ export namespace scheduling {
          * session row, checks bookable / scheduled / not started / not already booked / a seat left,
          * then inserts. Refusals are `failed_precondition` with a stable message.
          */
-        public async bookSession(id: string, params: {
-    idempotencyKey: string
-    athleteId: string
-}): Promise<SessionBookingWire> {
+        public async bookSession(id: string, params: BookSessionRequest): Promise<SessionBookingWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -7176,7 +7277,10 @@ export namespace scheduling {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
+                athleteId:      params.athleteId,
+                paygAuthorized: params.paygAuthorized,
+                prefer:         params.prefer,
+                promoCode:      params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -7439,6 +7543,42 @@ export namespace scheduling {
         end: string
     }[]
 }
+        }
+
+        /**
+         * `POST /events/:id/waitlist` — join the line for a full session.
+         */
+        public async joinSessionWaitlist(id: string, params: JoinRequest): Promise<SessionWaitlistEntryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:      params.athleteId,
+                paygAuthorized: params.paygAuthorized,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/events/${encodeURIComponent(id)}/waitlist`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionWaitlistEntryWire
+        }
+
+        /**
+         * `PUT /session-waitlist/:id/leave` — leave the line or decline an offer; the next family moves up.
+         */
+        public async leaveSessionWaitlist(id: string, params: {
+    idempotencyKey: string
+}): Promise<SessionWaitlistEntryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/session-waitlist/${encodeURIComponent(id)}/leave`, undefined, {headers})
+            return await resp.json() as SessionWaitlistEntryWire
         }
 
         /**
@@ -7762,6 +7902,24 @@ export namespace scheduling {
         }
 
         /**
+         * `GET /events/:id/bookings/quote?athleteId=` — the funding source, units or price, units left
+         * after and the cancellation deadline, before the family confirms. The same people who may book.
+         */
+        public async sessionBookingQuote(id: string, params: QuoteRequest): Promise<SessionBookingQuoteWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId:      params.athleteId,
+                paygAuthorized: params.paygAuthorized === undefined ? undefined : String(params.paygAuthorized),
+                prefer:         params.prefer,
+                promoCode:      params.promoCode,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/events/${encodeURIComponent(id)}/bookings/quote`, undefined, {query})
+            return await resp.json() as SessionBookingQuoteWire
+        }
+
+        /**
          * `GET /events/:id/bookings` — managers see every live booking; families their own children's.
          */
         public async sessionBookings(id: string): Promise<SessionBookingsWire> {
@@ -7785,6 +7943,15 @@ export namespace scheduling {
             return await resp.json() as {
     sessions: SessionFillWire[]
 }
+        }
+
+        /**
+         * `GET /events/:id/waitlist` — the line: managers see everyone, families their own children.
+         */
+        public async sessionWaitlist(id: string): Promise<SessionWaitlistWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/events/${encodeURIComponent(id)}/waitlist`)
+            return await resp.json() as SessionWaitlistWire
         }
 
         /**
@@ -16694,6 +16861,7 @@ export namespace assistant {
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
+            this.mcp = this.mcp.bind(this)
         }
 
         public async assistantChat(): Promise<StreamInOut<ChatInFrame, ChatOutFrame>> {
@@ -16801,6 +16969,13 @@ export namespace assistant {
             return await resp.json() as {
     notifying: boolean
 }
+        }
+
+        /**
+         * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
+         */
+        public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
         }
     }
 }
@@ -17795,6 +17970,11 @@ export namespace commerce {
         noShow: UnitOutcome
         excused: UnitOutcome
         /**
+         * Spec 058 E.36: a released excused absence also earns a make-up lot (off by default).
+         */
+        excusedMakeUp: boolean
+
+        /**
          * On an academy cancellation units always come back; `make_up` also grants a make-up lot.
          */
         academyCancel: "release" | "make_up" | "refund"
@@ -18048,6 +18228,19 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    /**
+     * A promotion's session scope: lists empty / ages null = any session.
+     */
+    export interface DiscountEligibilityWire {
+        kinds: string[]
+        scopePaths: string[]
+        minAge: number | null
+        maxAge: number | null
+        resourceIds: string[]
+        coachIds: string[]
+        weekdays: number[]
+    }
+
     export interface DiscountWire {
         id: string
         name: string
@@ -18064,6 +18257,15 @@ export namespace commerce {
         minSubtotalMinor: number
         active: boolean
         createdAt: string
+        /**
+         * Spec 058 E.35: stacks on the sibling discount, else the larger one applies.
+         */
+        stacksWithSibling?: boolean
+
+        /**
+         * Spec 058 E.35: the PAYG sessions it funds (empty lists / nulls = any).
+         */
+        sessionEligibility?: DiscountEligibilityWire
     }
 
     export interface DisputeOutWire {
@@ -18417,6 +18619,10 @@ export namespace commerce {
             resume: boolean
             cancel: boolean
             changePlan: boolean
+            /**
+             * Spec 058 E.37: freeze dates or pause for an injury (the desk).
+             */
+            freeze: boolean
         }
     }
 
@@ -19063,6 +19269,24 @@ export namespace commerce {
         perPayerLimit: number | null
         minSubtotalMinor: number
         active: boolean
+        /**
+         * Spec 058 E.35: the sessions a PAYG promotion funds (omitted = any session).
+         */
+        sessionEligibility?: {
+            kinds?: string[]
+            scopePaths?: string[]
+            minAge?: number | null
+            maxAge?: number | null
+            resourceIds?: string[]
+            coachIds?: string[]
+            weekdays?: number[]
+        }
+
+        /**
+         * Spec 058 E.35: stacks on the sibling discount (default), else the larger one applies.
+         */
+        stacksWithSibling?: boolean
+
         idempotencyKey: string
     }
 
@@ -19306,6 +19530,7 @@ export namespace commerce {
             this.adminMemberships = this.adminMemberships.bind(this)
             this.adminOrder = this.adminOrder.bind(this)
             this.adminOrders = this.adminOrders.bind(this)
+            this.adminPauseMembership = this.adminPauseMembership.bind(this)
             this.adminPayers = this.adminPayers.bind(this)
             this.adminPaymentPlans = this.adminPaymentPlans.bind(this)
             this.adminProducts = this.adminProducts.bind(this)
@@ -19351,6 +19576,7 @@ export namespace commerce {
             this.listPolicyVersions = this.listPolicyVersions.bind(this)
             this.listPriceVersions = this.listPriceVersions.bind(this)
             this.listPricingOffers = this.listPricingOffers.bind(this)
+            this.membershipPauseSuggestion = this.membershipPauseSuggestion.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
             this.myCases = this.myCases.bind(this)
@@ -19380,6 +19606,7 @@ export namespace commerce {
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
+            this.sessionReport = this.sessionReport.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
@@ -19665,6 +19892,31 @@ export namespace commerce {
     orders: AdminOrderRowOutWire[]
     nextCursor: string | null
 }
+        }
+
+        /**
+         * `PUT /commerce/admin/memberships/:id/pause` — the desk freezes a membership or pauses it for an
+         * injury: the billing period and next bill date move out by the days, so do the athlete's session
+         * lots, and bookings inside the window are released and cancelled. Staff decide, so the family's
+         * freeze policy (notice, yearly cap) doesn't apply; a reason is required and audited.
+         */
+        public async adminPauseMembership(id: string, params: entitlements.AdminPauseRequest): Promise<entitlements.AdminPauseResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:   params.from,
+                kind:   params.kind,
+                reason: params.reason,
+                until:  params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.AdminPauseResult
         }
 
         /**
@@ -20491,6 +20743,21 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/memberships/:id/pause-suggestion` — whether to suggest an injury pause:
+         * only the medical status word ("injured") is read, never a diagnosis or note, and only for a
+         * running membership. The desk decides.
+         */
+        public async membershipPauseSuggestion(id: string): Promise<{
+    suggestInjuryPause: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause-suggestion`)
+            return await resp.json() as {
+    suggestInjuryPause: boolean
+}
+        }
+
+        /**
          * `GET /commerce/plans` — the membership price list (any member of the academy may read it).
          * Families see the plans on sale; staff who sell or price plans also see retired ones.
          */
@@ -21167,6 +21434,22 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/reports/sessions?from=&to=&by=` — entitlements.view.
+         */
+        public async sessionReport(params: entitlements.ReportRequest): Promise<entitlements.SessionReportWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                by:   params.by,
+                from: params.from,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions`, undefined, {query})
+            return await resp.json() as entitlements.SessionReportWire
+        }
+
+        /**
          * `PUT /commerce/payment-methods/:id/autopay` — charge this card automatically when invoices are issued / retried.
          */
         public async setAutopay(id: string, params: {
@@ -21515,19 +21798,21 @@ export namespace commerce {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                active:           params.active,
-                appliesTo:        params.appliesTo,
-                code:             params.code,
-                currency:         params.currency,
-                id:               params.id,
-                kind:             params.kind,
-                maxRedemptions:   params.maxRedemptions,
-                minSubtotalMinor: params.minSubtotalMinor,
-                name:             params.name,
-                perPayerLimit:    params.perPayerLimit,
-                validFrom:        params.validFrom,
-                validUntil:       params.validUntil,
-                value:            params.value,
+                active:             params.active,
+                appliesTo:          params.appliesTo,
+                code:               params.code,
+                currency:           params.currency,
+                id:                 params.id,
+                kind:               params.kind,
+                maxRedemptions:     params.maxRedemptions,
+                minSubtotalMinor:   params.minSubtotalMinor,
+                name:               params.name,
+                perPayerLimit:      params.perPayerLimit,
+                sessionEligibility: params.sessionEligibility,
+                stacksWithSibling:  params.stacksWithSibling,
+                validFrom:          params.validFrom,
+                validUntil:         params.validUntil,
+                value:              params.value,
             }
 
             // Now make the actual call to the API
@@ -28294,6 +28579,48 @@ export namespace support {
         region: "us" | "eu" | "au"
     }
 
+    /**
+     * A background job (import, export…) running or finished in the last 24 h. No label.
+     */
+    export interface OperatorBackgroundJobWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        kind: string
+        status: string
+        done: number
+        total: number | null
+        step: string | null
+        error: string | null
+        startedAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
+     */
+    export interface OperatorCronWire {
+        name: string
+        title: string
+        schedule: string
+        service: string
+    }
+
+    /**
+     * A dead-lettered delivery: retries exhausted. No recipient, title or body.
+     */
+    export interface OperatorDeadLetterWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        channel: string
+        kind: string
+        category: string
+        attempts: number
+        error: string | null
+        failedAt: string
+    }
+
     export interface OperatorFeeTotalWire {
         currency: string
         charges: number
@@ -28382,6 +28709,20 @@ export namespace support {
                 detail: string
             }[]
         } | null
+    }
+
+    export interface OperatorJobsWire {
+        /**
+         * null when notifications could not be read (the crons still show).
+         */
+        deadLetters: OperatorDeadLetterWire[] | null
+
+        jobs: OperatorBackgroundJobWire[] | null
+        crons: OperatorCronWire[]
+        /**
+         * Roster `support`: may retry a dead letter.
+         */
+        canRetry: boolean
     }
 
     /**
@@ -28956,11 +29297,13 @@ export namespace support {
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
+            this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
@@ -29312,6 +29655,12 @@ export namespace support {
             return await resp.json() as OperatorHealthWire
         }
 
+        public async operatorJobs(): Promise<OperatorJobsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/jobs`)
+            return await resp.json() as OperatorJobsWire
+        }
+
         public async operatorLeads(): Promise<{
     leads: OperatorLeadWire[]
 }> {
@@ -29379,6 +29728,34 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tickets/${encodeURIComponent(id)}/resolve`, undefined, {headers})
             return await resp.json() as OperatorTicketWire
+        }
+
+        /**
+         * Send one dead-lettered delivery again now. Roster `support`, a reason; trail + audit.
+         */
+        public async operatorRetryDeadLetter(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    id: string
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/jobs/dead-letters/${encodeURIComponent(id)}/retry`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    status: string
+}
         }
 
         public async operatorRoster(): Promise<{
@@ -34608,6 +34985,27 @@ export namespace crm {
 }
 
 export namespace entitlements {
+    export interface AdminPauseRequest {
+        idempotencyKey: string
+        from: string
+        until: string
+        /**
+         * `injury` when staff pause for an injury (a code only: never a diagnosis).
+         */
+        kind: "freeze" | "injury"
+
+        reason: string
+    }
+
+    export interface AdminPauseResult {
+        membershipId: string
+        currentPeriodEnd: string
+        nextBillOn: string | null
+        days: number
+        lotsExtended: number
+        bookingsReleased: number
+    }
+
     export interface ChildEntitlementsWire {
         athleteId: string
         athleteName: string
@@ -34727,6 +35125,86 @@ export namespace entitlements {
          * Cancel before this to get the units back; after it the late-cancel rule applies.
          */
         cancelDeadline: string
+    }
+
+    export interface ReportRequest {
+        from: string
+        to: string
+        by?: string
+    }
+
+    export interface SessionFundingRowWire {
+        bookingId: string
+        sessionId: string
+        startsAt: string | null
+        programme: string
+        kind: string
+        source: string
+        status: string
+        units: number
+        amountMinor: number | null
+        currency: string | null
+        listMinor: number | null
+        siblingMinor: number
+        promotionMinor: number
+    }
+
+    export interface SessionMoneyWire {
+        currency: string
+        amountMinor: number
+    }
+
+    export type SessionReportGroup = "programme" | "coach" | "venue" | "kind"
+
+    export interface SessionReportWire {
+        from: string
+        to: string
+        by: SessionReportGroup
+        rows: SessionUtilisationRowWire[]
+        rollForward: UnitRollForwardWire[]
+        sessions: SessionFundingRowWire[]
+        /**
+         * More sessions than the export carries: narrow the window.
+         */
+        truncated: boolean
+    }
+
+    export interface SessionUtilisationRowWire {
+        /**
+         * Scope path, stf_…, res_… or the session kind; "" when not recorded.
+         */
+        key: string
+
+        label: string
+        bookings: number
+        attended: number
+        forfeited: number
+        released: number
+        open: number
+        unitsUsed: number
+        earned: SessionMoneyWire[]
+    }
+
+    export interface UnitRollForwardWire {
+        /**
+         * null: lots with no price (make-up, trial, staff adjustments).
+         */
+        currency: string | null
+
+        openingUnits: number
+        grantedUnits: number
+        usedUnits: number
+        forfeitedUnits: number
+        expiredUnits: number
+        otherUnits: number
+        closingUnits: number
+        openingMinor: number
+        grantedMinor: number
+        usedMinor: number
+        forfeitedMinor: number
+        expiredMinor: number
+        otherMinor: number
+        closingMinor: number
     }
 }
 
@@ -35212,6 +35690,7 @@ export namespace pricing {
         lateCancel?: commerce.UnitOutcome
         noShow?: commerce.UnitOutcome
         excused?: commerce.UnitOutcome
+        excusedMakeUp?: boolean
         academyCancel?: "release" | "make_up" | "refund"
         holdMinutes?: number
         creditExpiryDays?: number

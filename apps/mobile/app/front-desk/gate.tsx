@@ -1,5 +1,5 @@
 import type { GateCheckInResult } from "@academorix/api";
-import { useCheckInGates, useGateCheckIn } from "@academorix/api/react";
+import { useCheckInGates, useEffectiveSettings, useGateCheckIn } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
 import { Button, PressableFeedback } from "heroui-native";
@@ -13,7 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { QrScanner } from "@/components/safety/qr-scanner";
-import { credentialUid, OUTCOME } from "@/lib/gate-check-in";
+import { credentialUid, OUTCOME, scannerVibrates } from "@/lib/gate-check-in";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { cancelNfcRead, canReadNfc, readTagUid } from "@/modules/nfc-reader";
@@ -37,6 +37,12 @@ export default function GateCheckInScreen() {
   const [reading, setReading] = useState(false);
   const [last, setLast] = useState<GateCheckInResult | null>(null);
   const nfc = canReadNfc();
+  const vibrates = scannerVibrates(
+    useEffectiveSettings("user").data?.entries.find((e) => e.key === "frontDesk.scanner.feedback")
+      ?.value,
+  );
+  const buzz = (type: Haptics.NotificationFeedbackType) =>
+    vibrates ? void Haptics.notificationAsync(type) : undefined;
 
   // Leaving the screen stops a pending Android reader-mode wait.
   useEffect(() => () => void cancelNfcRead(), []);
@@ -55,7 +61,7 @@ export default function GateCheckInScreen() {
   const submit = (gateId: string, raw: string) => {
     const uid = credentialUid(raw);
     if (!uid) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      buzz(Haptics.NotificationFeedbackType.Error);
       toast.show({ variant: "danger", label: t("mobile.gate.unreadable") });
       return;
     }
@@ -64,14 +70,14 @@ export default function GateCheckInScreen() {
       {
         onSuccess: (r) => {
           setLast(r);
-          void Haptics.notificationAsync(
+          buzz(
             r.outcome === "checked_in" || r.outcome === "already"
               ? Haptics.NotificationFeedbackType.Success
               : Haptics.NotificationFeedbackType.Warning,
           );
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          buzz(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.frontDesk.checkInFailed"),
@@ -88,7 +94,7 @@ export default function GateCheckInScreen() {
       const uid = await readTagUid(t("mobile.gate.nfcPrompt"));
       if (uid) submit(gateId, uid);
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      buzz(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
         label: t("mobile.gate.nfcFailed"),

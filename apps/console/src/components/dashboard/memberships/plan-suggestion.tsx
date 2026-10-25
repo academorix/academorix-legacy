@@ -23,7 +23,7 @@ export function PlanSuggestionSection({ membershipId }: { membershipId: string }
   const k = "console.finance.memberships.drawer.suggestion";
   return (
     <DrawerSection title={t(`${k}.title`)}>
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-col gap-1 type-small">
         <p className="font-semibold">
           {t(`${k}.offer`, { offer: rec.offerName, price: money(rec.monthlyMinor) })}
         </p>

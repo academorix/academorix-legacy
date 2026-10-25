@@ -227,6 +227,8 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Schedule (spec 058): one athlete's seat on a bookable session. */
   sessionBooking: "sbk",
+  /** Schedule (spec 058 E.39): one athlete's place in a full session's waitlist. */
+  sessionWaitlist: "swl",
   /** Commerce (spec 058 E.9): one lot of session units for one athlete (allowance, pack, …). */
   entitlementGrant: "egr",
   /** Commerce (spec 058 E.10): how one session booking is funded (quoted terms locked). */

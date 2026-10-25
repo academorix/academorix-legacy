@@ -42,6 +42,7 @@
 | Private-session late cancel + no-show marker | `private_bookings` | internal | `late_cancel` flag and `no_show_by` (user id of the coach / desk who marked it) |
 | Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
 | Session bookings (athlete, booker, cancel reason) | `session_bookings` | internal | athlete / user ids only; families see their own children's bookings, `events.manage` sees all |
+| Session waitlist places (athlete, joiner, offer expiry) | `session_waitlist` | internal | athlete / user ids only (spec 058 E.39); families see their own children's places, `events.manage` the whole line; offer notifications carry the session title, never a child's name |
 
 ## Tests
 

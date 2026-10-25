@@ -455,7 +455,7 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
         <MetricKpi label={t("console.staff.overview.teams")} value={row.teams.length} />
       </KpiStrip>
       <DrawerSection title={t("console.staff.overview.contact")}>
-        <div className="space-y-1.5 text-sm">
+        <div className="space-y-1.5 type-small">
           <p className="flex items-center gap-1.5">
             <Envelope aria-hidden className="size-3.5 text-muted" />
             <a className="underline-offset-4 hover:underline" href={`mailto:${row.email}`}>

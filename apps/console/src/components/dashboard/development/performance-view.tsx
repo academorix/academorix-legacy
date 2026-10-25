@@ -618,7 +618,7 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
               {s.athleteName}
               <span className="type-small ms-2 font-normal text-muted">{s.team.name}</span>
             </p>
-            <p className="text-sm">
+            <p className="type-small">
               {s.attributeLabel}:{" "}
               <FromTo
                 from={<span className="tabular-nums">{fmt(s.from)}</span>}

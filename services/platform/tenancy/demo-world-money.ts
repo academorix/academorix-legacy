@@ -1,4 +1,12 @@
-import { commerce, finance, frontdesk, scheduling, settings, tenancy } from "~encore/clients";
+import {
+  commerce,
+  finance,
+  frontdesk,
+  people,
+  scheduling,
+  settings,
+  tenancy,
+} from "~encore/clients";
 
 import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 
@@ -27,7 +35,10 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *               private writer until the pricing endpoints exist), Hessa's till (float + change
  *               from the safe), Sara's 5-pack for Adam paid at the till (→ entitlement lot),
  *               a bookable U10 session Sara books for Adam, funded from the pack (→ policy
- *               version, reservation)
+ *               version, reservation); a second U10 session full with Adam and a team-mate on
+ *               its waitlist (E.39); a one-day desk freeze of Adam's membership (→ lot expiry
+ *               extension, E.37); Sara's holiday club for Adam and Layla renewed on one family
+ *               invoice (E.34, invoicing.family.consolidate on)
  *   finance     branch budgets for this month; Omar's staff file (documents, experience,
  *               benefits, an achievement)
  *
@@ -108,6 +119,8 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
     await block("session pack + booking", () =>
       seedSessionPack(ctx, owner, karim, hessa, payers[0]!),
     );
+    await block("waitlist + freeze", () => seedWaitlistAndFreeze(ctx, owner, hessa, payers[0]!));
+    await block("family invoice", () => seedFamilyInvoice(ctx, owner, karim, payers[0]!));
   }
   await block("finance", () => seedFinance(ctx, karim));
   await block("budgets", () => seedBudgets(ctx, owner, karim));
@@ -730,6 +743,146 @@ async function seedSessionPack(
     out.push("1 session booked from the pack");
   }
   return out.length ? out.join(", ") : null;
+}
+
+/**
+ * Spec 058 E.39 + E.37: a second U10 session, bookable for one, is full with Adam, so the coach
+ * puts a team-mate on its waitlist; Hessa freezes Adam's membership for tomorrow (a day with no
+ * booking of his), which moves his 5-pack's expiry out a day (entitlement_extensions).
+ */
+async function seedWaitlistAndFreeze(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  hessa: Caller,
+  sara: Payer,
+): Promise<string | null> {
+  const out: string[] = [];
+  const com = await rowsOf(commerce.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const sch = await rowsOf(scheduling.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const adam = sara.children.find((c) => c.name.startsWith("Adam")) ?? sara.children[0];
+  if (!adam) throw new Error("Sara has no child on record");
+
+  if (!sch("session_waitlist")) {
+    const { teams } = await tenancy.structureTeams(owner);
+    const u10 = teams.find((t) => t.name === "U10 Boys" && t.status === "active");
+    if (!u10) throw new Error('no active team "U10 Boys"');
+    const now = ctx.now.getTime();
+    const { items } = await scheduling.events(
+      {
+        from: new Date(now + 2 * 86_400_000).toISOString(),
+        to: new Date(now + 21 * 86_400_000).toISOString(),
+      },
+      owner,
+    );
+    // The second upcoming U10 training (the first is the funded booking's session).
+    const session = items
+      .map((i) => i.event)
+      .filter((e) => e.teamId === u10.teamId && e.kind === "training" && e.status === "scheduled")
+      .sort((x, y) => Date.parse(x.startsAt) - Date.parse(y.startsAt))[1];
+    if (!session) throw new Error("no second upcoming U10 training session");
+    const { roster } = await people.teamRoster({ teamId: u10.teamId }, owner);
+    const mate = roster.find((r) => r.athleteId !== adam.id);
+    if (!mate) throw new Error("no U10 team-mate for the waitlist");
+    await scheduling.setSessionBooking(
+      {
+        idempotencyKey: ctx.key("booking-open", session.id),
+        id: session.id,
+        bookable: true,
+        capacity: 1,
+      },
+      owner,
+    );
+    await scheduling.bookSession(
+      {
+        idempotencyKey: ctx.key("booking", session.id, adam.id),
+        id: session.id,
+        athleteId: adam.id,
+      },
+      owner,
+    );
+    await scheduling.joinSessionWaitlist(
+      {
+        idempotencyKey: ctx.key("waitlist", session.id, mate.athleteId),
+        id: session.id,
+        athleteId: mate.athleteId,
+      },
+      owner,
+    );
+    out.push("a full session with a waitlist");
+  }
+
+  if (!com("entitlement_extensions") && com("entitlement_grants")) {
+    const { rows } = await commerce.adminMemberships({}, hessa);
+    const m = rows.find(
+      (r) => r.athlete.id === adam.id && r.can.freeze && r.membership.payerUserId === sara.userId,
+    );
+    if (!m) throw new Error("no running membership of Adam's to freeze");
+    const day = isoDay(ctx.now, 1);
+    await commerce.adminPauseMembership(
+      {
+        idempotencyKey: ctx.key("freeze", m.membership.id, day),
+        id: m.membership.id,
+        from: day,
+        until: day,
+        kind: "freeze",
+        reason: "Family trip — away for the day",
+      },
+      hessa,
+    );
+    out.push("a one-day freeze");
+  }
+  return out.length ? out.join(", ") : null;
+}
+
+/**
+ * Spec 058 E.34: with `invoicing.family.consolidate` on, Sara's holiday swim club for Adam and
+ * Layla (started a month ago, same branch) renews today on ONE invoice, a line per child —
+ * the real billing sweep issues it (invoice_memberships).
+ */
+async function seedFamilyInvoice(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  karim: Caller,
+  sara: Payer,
+): Promise<string | null> {
+  const com = await rowsOf(commerce.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  if (com("invoice_memberships")) return null;
+  const khalid = ctx.userId(CO_GUARDIAN);
+  const all = (await commerce.adminPayers({}, karim)).payers;
+  const kids = [...sara.children, ...(all.find((p) => p.userId === khalid)?.children ?? [])];
+  const adam = kids.find((c) => c.name.startsWith("Adam"));
+  const layla = kids.find((c) => c.name.startsWith("Layla"));
+  if (!adam || !layla) throw new Error("Adam and Layla are not both on record");
+  const s = await tenancy.adminStructure(owner);
+  const branch = s.organizations.flatMap((o) => o.branches)[0]?.branch;
+  if (!branch) throw new Error("no branch");
+  await settings.putValue(
+    {
+      idempotencyKey: ctx.key("family-invoice-setting"),
+      scope: "tenant",
+      key: "invoicing.family.consolidate",
+      value: true,
+    },
+    owner,
+  );
+  // 31 days back: the first renewal falls on or before today whatever the month's length.
+  const startsOn = isoDay(ctx.now, -31);
+  for (const child of [adam, layla])
+    await commerce.startMembership(
+      {
+        athleteId: child.id,
+        payerUserId: sara.userId,
+        scopeId: branch.scopeId,
+        planName: "Holiday swim club",
+        priceMinor: 30_000,
+        cadence: "monthly",
+        startsOn,
+        sourceKey: ctx.key("holiday-club", child.id),
+      },
+      karim,
+    );
+  const r = await commerce.runDunning({});
+  return `family invoice (${r.invoicesBilled} renewals billed)`;
 }
 
 // --- finance: budgets, a staff file --------------------------------------------------------------

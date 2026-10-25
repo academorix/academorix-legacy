@@ -8,6 +8,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
+import { forgetLocalIdempotency } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
@@ -354,6 +355,7 @@ describe("templates + e-signature", () => {
       op: "signDocument",
       key: signReq.idempotencyKey,
     });
+    forgetLocalIdempotency(idempotencyStore);
     const replay = await documents.signDocument(signReq, g);
     expect(replay.signature?.signedAt).toBe(signed.signature?.signedAt);
     expect(signed.signature?.documentHash).toBe(doc.documentHash);

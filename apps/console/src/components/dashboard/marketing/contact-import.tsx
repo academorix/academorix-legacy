@@ -176,7 +176,10 @@ function ContactImportForm() {
 function ImportSummary({ r }: { r: ContactImport }) {
   const t = useT();
   const n = useFormatNumber();
-  const tiles: [string, number][] = [
+  const tiles: [
+    "invited" | "already" | "optedOut" | "notEligible" | "unmatched" | "invalid",
+    number,
+  ][] = [
     ["invited", r.invited],
     ["already", r.already],
     ["optedOut", r.optedOut],

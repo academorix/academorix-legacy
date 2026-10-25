@@ -1,6 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
-import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
+import { CloudOff, LockKeyhole, SearchX, WifiOff } from "lucide-react-native";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
@@ -182,8 +182,17 @@ export function QueryState<T>({
         description={t("mobile.queryState.notFound.description")}
       />
     );
-  const message =
-    query.error instanceof Error ? query.error.message : t("mobile.labels.rsvp.toast.genericError");
+  if (view === "forbidden")
+    return (
+      <Empty
+        testID="state.forbidden"
+        icon={LockKeyhole}
+        title={t("mobile.queryState.forbidden.title")}
+        description={t("mobile.queryState.forbidden.description")}
+      />
+    );
+  // The thrown message is developer text: members get plain words and a retry (MOB-019).
+  const message = t("mobile.queryState.error.description");
   return (
     <View className="flex-1" accessibilityRole="alert">
       <Announce text={`${t("mobile.queryState.error.title")}. ${message}`} />

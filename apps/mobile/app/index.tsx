@@ -1,5 +1,6 @@
 import { useMySecurity, useOnboardingSummary } from "@academorix/api/react";
 import { Redirect } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 
 import { HomeRedirect } from "@/lib/deep-link-runtime";
@@ -27,16 +28,26 @@ export default function Index() {
   useEffect(() => {
     void hasSeenWelcome().then(setSeen);
   }, []);
+  const multi = (me?.memberships.length ?? 0) >= 2;
+  // Reading the device flag, or (signed in) the summary, security state and academy pick.
+  const waiting =
+    !signedIn || !persona
+      ? seen === null
+      : !me?.academySuspended &&
+        (summary.isLoading || security.isLoading || (multi && academyPicked === undefined));
+  // The root layout leaves the splash up on this route until it knows where to go (MOB-026).
+  useEffect(() => {
+    if (!waiting) void SplashScreen.hideAsync();
+  }, [waiting]);
 
   if (!signedIn || !persona) {
-    if (seen === null) return null; // reading the device flag
+    if (seen === null) return null;
     return <Redirect href={seen ? "/sign-in" : "/welcome"} />;
   }
   // A platform operator suspended the academy (row 2.41): explain before anything else loads.
   if (me?.academySuspended) return <Redirect href="/suspended" />;
   // First run (spec 057 §6.3): academy pick → personal journey → arrival → home. Wait for the
   // summary and the device flag so nothing flashes before home.
-  const multi = (me?.memberships.length ?? 0) >= 2;
   if (summary.isLoading || security.isLoading || (multi && academyPicked === undefined))
     return null;
   if (multi && academyPicked === null)

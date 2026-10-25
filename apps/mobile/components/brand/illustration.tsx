@@ -15,14 +15,17 @@ export type SpotName = Exclude<IllustrationName, "app-icon">;
 export function Illustration({ name, width = 240 }: { name: SpotName; width?: number }) {
   const [foreground, border] = useThemeColor(["foreground", "border"]);
   const mark = useCSSVariable("--color-mark");
+  const svg: string | undefined = ILLUSTRATIONS[name];
   const xml = useMemo(
     () =>
-      ILLUSTRATIONS[name]
-        .replaceAll("var(--border)", border)
+      svg
+        ?.replaceAll("var(--border)", border)
         .replaceAll("var(--mark)", typeof mark === "string" ? mark : foreground)
         .replaceAll("currentColor", foreground),
-    [name, border, mark, foreground],
+    [svg, border, mark, foreground],
   );
+  // An unknown name (a stale caller) draws nothing rather than crashing the screen (MOB-012).
+  if (!xml) return null;
   return (
     <SvgXml
       xml={xml}

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react-native";
 import { Button } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";
@@ -25,7 +25,7 @@ export function Empty({
   /** A brand pictogram at 32px (preferred over `icon`). */
   pictogram?: PictoName;
   /** A brand spot illustration (`empty-week`, `team-pennant`) or custom node. */
-  illustration?: SpotName | ReactNode;
+  illustration?: SpotName | ReactElement;
   title: string;
   description?: string;
   actionLabel?: string;
@@ -55,7 +55,7 @@ export function Empty({
             {illustration ? (
               <View className="mb-2 items-center justify-center">
                 {typeof illustration === "string" ? (
-                  <Illustration name={illustration as SpotName} width={compact ? 140 : 220} />
+                  <Illustration name={illustration} width={compact ? 140 : 220} />
                 ) : (
                   illustration
                 )}

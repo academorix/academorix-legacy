@@ -34,6 +34,7 @@ export const NOT_TOURED = new Set([
   "/support/enter",
   "/security/required",
   "/account-deletion",
+  "/no-access",
 ]);
 
 export const PERSONAS = [

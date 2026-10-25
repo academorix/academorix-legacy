@@ -803,7 +803,10 @@ export const updateAthlete = api(
               throw APIError.permissionDenied("your role can't edit athletes");
             const before = athleteWire(athlete);
             // Someone else saved one of these fields since this editor opened: don't revert it.
-            for (const [f, was] of Object.entries(req.expected ?? {}) as [keyof typeof before, unknown][])
+            for (const [f, was] of Object.entries(req.expected ?? {}) as [
+              keyof typeof before,
+              unknown,
+            ][])
               if (f in req.patch && (before[f] ?? null) !== (was ?? null))
                 throw APIError.aborted(
                   "This athlete was changed by someone else since you opened it — reopen to see the latest",

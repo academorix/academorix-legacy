@@ -132,14 +132,17 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
     [structure, canReadStructure, model],
   );
   const scope = scopes.find((s) => s.id === id) ?? scopes[0] ?? null;
-  const setScope = useCallback((next: string) => {
-    setId(next);
-    try {
-      window.sessionStorage.setItem(keyFor(tenantId), next);
-    } catch {
-      /* storage blocked */
-    }
-  }, [tenantId]);
+  const setScope = useCallback(
+    (next: string) => {
+      setId(next);
+      try {
+        window.sessionStorage.setItem(keyFor(tenantId), next);
+      } catch {
+        /* storage blocked */
+      }
+    },
+    [tenantId],
+  );
   const value = useMemo(
     () => ({ structure, ready, scopes, scope, setScope }),
     [structure, ready, scopes, scope, setScope],

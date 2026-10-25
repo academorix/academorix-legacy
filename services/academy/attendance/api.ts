@@ -518,7 +518,9 @@ export const saveAttendance = api(
       const roster = new Set(s.roster.map((r) => r.athleteId));
       // An athlete moved off the team since the register was opened: save everyone else and
       // report who was skipped, instead of refusing the whole register (CXF-010).
-      const skipped = [...new Set(req.marks.filter((m) => !roster.has(m.athleteId)).map((m) => m.athleteId))];
+      const skipped = [
+        ...new Set(req.marks.filter((m) => !roster.has(m.athleteId)).map((m) => m.athleteId)),
+      ];
       const marks = req.marks.filter((m) => roster.has(m.athleteId));
       for (const m of marks) checkMark(m, roster);
       let outcomes: Outcome[] = [];
@@ -618,6 +620,8 @@ export const markAthlete = api(
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
+        // A register created by this call pre-fills marks; those are not corrections.
+        const existed = !!(await em.findOne(RegisterRow, { eventId: s.event.id as never }));
         const reg = await ensureRegister(em, a, s);
         await em.flush();
         if (reg.state === "confirmed")
@@ -633,7 +637,8 @@ export const markAthlete = api(
         // A replayed offline mark older than the stored one (a manager's later correction)
         // doesn't overwrite it: the newer of the two wins.
         const stored = existing.get(req.athleteId);
-        if (stored && stored.updatedAt > observed) return sheet(em, s, acc, dflt);
+        if (req.observedAt && existed && stored && stored.updatedAt > observed)
+          return sheet(em, s, acc, dflt);
         applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();

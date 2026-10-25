@@ -455,9 +455,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
               await update.mutateAsync({
                 athleteId: d.athlete.id,
                 patch: Object.fromEntries(changed.map((f) => [f, next[f]])) as Partial<typeof next>,
-                expected: Object.fromEntries(
-                  changed.map((f) => [f, base[f] ?? null]),
-                ) as Partial<typeof next>,
+                expected: Object.fromEntries(changed.map((f) => [f, base[f] ?? null])) as Partial<
+                  typeof next
+                >,
               });
             notify.success(tr("console.athletes.profile.edit.saved"));
           }}

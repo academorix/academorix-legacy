@@ -207,19 +207,6 @@ function Register({
       {
         onSuccess: (next) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          // Athletes who left the roster since it was loaded: their marks were not saved (CXF-010).
-          if (next.skipped?.length)
-            toast.show({
-              variant: "warning",
-              label: t("mobile.attendance.skipped", {
-                names: next.skipped
-                  .map((id) => {
-                    const a = athletes.get(id);
-                    return a ? `${a.firstName} ${a.lastName}` : id;
-                  })
-                  .join(", "),
-              }),
-            });
           if (submit) {
             toast.show({
               variant: "success",
@@ -233,6 +220,19 @@ function Register({
           } else {
             toast.show({ variant: "default", label: t("mobile.attendance.draftSaved") });
           }
+          // Athletes who left the roster since it was loaded: their marks were not saved (CXF-010).
+          if (next.skipped?.length)
+            toast.show({
+              variant: "warning",
+              label: t("mobile.attendance.skipped", {
+                names: next.skipped
+                  .map((id) => {
+                    const a = athletes.get(id);
+                    return a ? `${a.firstName} ${a.lastName}` : id;
+                  })
+                  .join(", "),
+              }),
+            });
         },
         onError: (e) => {
           if (isApiError(e, "aborted")) {

@@ -26,7 +26,9 @@ const scopeKey = (tenantId: string | undefined) => `${SCOPE_KEY}.${tenantId ?? "
 
 function readScope(tenantId: string | undefined): SettingsScopeSelector | null {
   try {
-    return (window.sessionStorage.getItem(scopeKey(tenantId)) as SettingsScopeSelector | null) ?? null;
+    return (
+      (window.sessionStorage.getItem(scopeKey(tenantId)) as SettingsScopeSelector | null) ?? null
+    );
   } catch {
     return null;
   }

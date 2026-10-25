@@ -786,7 +786,12 @@ describe("profile edits (CXF-015)", () => {
     expect(
       await code(
         people.updateAthlete(
-          { idempotencyKey: idem(), id, patch: { medicalNotes: null }, expected: { medicalNotes: opened } },
+          {
+            idempotencyKey: idem(),
+            id,
+            patch: { medicalNotes: null },
+            expected: { medicalNotes: opened },
+          },
           { authData: W.owner },
         ),
       ),

@@ -93,7 +93,10 @@ describe("mutation queue (brief 03)", () => {
   it("keeps an attendance mark's observedAt across reloads and replay (CXF-017)", async () => {
     const q1 = createQueue();
     await q1.load();
-    await q1.enqueue({ ...validAttendanceMark(), observedAt: "2026-10-25T08:00:00.000Z" } as QueuePayload);
+    await q1.enqueue({
+      ...validAttendanceMark(),
+      observedAt: "2026-10-25T08:00:00.000Z",
+    } as QueuePayload);
     const q2 = createQueue();
     await q2.load();
     await q2.flush();

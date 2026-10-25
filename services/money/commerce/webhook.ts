@@ -163,7 +163,11 @@ async function creditCardOverpayment(tx: Tx, inv: Invoice, amountMinor: number, 
     memo: `Card payment after invoice settled · ${inv.number} · to wallet`,
     entries: [
       { account: "cash", amountMinor, currency: inv.currency },
-      { account: walletAccount(inv.payerUserId), amountMinor: -amountMinor, currency: inv.currency },
+      {
+        account: walletAccount(inv.payerUserId),
+        amountMinor: -amountMinor,
+        currency: inv.currency,
+      },
     ],
     ref: { invoiceId: inv.id, orderId: inv.orderId },
     costCentre: inv.scopePath,

@@ -421,7 +421,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
                   </span>
                 ) : null}
                 {m.canReport && !m.reportedByMe ? (
-                  <button className="text-link" type="button" onClick={() => setReporting(m)}>
+                  <button
+                    className="text-link hover:underline"
+                    type="button"
+                    onClick={() => setReporting(m)}
+                  >
                     <Flag aria-hidden className="me-1 inline size-3" />
                     {tr("console.care.care.messages.report")}
                   </button>
@@ -678,7 +682,7 @@ function ComposeBody({
                       <Chip.Label>{p.name}</Chip.Label>
                       <button
                         aria-label={tr("console.care.care.messages.remove", { name: p.name })}
-                        className="ms-1"
+                        className="ms-1 rounded-full hover:text-danger"
                         type="button"
                         onClick={() => setPicked((xs) => xs.filter((x) => x.userId !== p.userId))}
                       >

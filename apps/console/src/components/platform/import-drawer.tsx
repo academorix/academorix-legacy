@@ -359,7 +359,7 @@ function Body(props: ImportDrawerProps) {
 
       {step === 4 && done ? (
         <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 text-base font-semibold text-success">
+          <p className="flex items-center gap-2 type-body font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
             {copy.imported(done.created)}
           </p>

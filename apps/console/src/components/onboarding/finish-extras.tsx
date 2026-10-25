@@ -18,7 +18,7 @@ export function SampleSummary({ sample }: { sample: SampleDataState | undefined 
   const rows = SAMPLE_KINDS.filter((k) => (sample.counts[k] ?? 0) > 0);
   return (
     <section aria-labelledby="onb-sample" className="space-y-2 rounded-lg bg-warning-soft p-3">
-      <h2 className="flex items-center gap-1.5 text-sm font-semibold" id="onb-sample">
+      <h2 className="flex items-center gap-1.5 type-small font-semibold" id="onb-sample">
         <Flask aria-hidden className="size-4" />
         {t("console.onb.finish.sample.title")}
       </h2>
@@ -114,7 +114,7 @@ export function AppQrCodes(): ReactNode {
   }, []);
   return (
     <li className="space-y-2 rounded-md border border-separator px-3 py-2">
-      <span className="block text-sm font-medium">{t("console.onb.finish.app")}</span>
+      <span className="block type-small font-medium">{t("console.onb.finish.app")}</span>
       <ul className="flex flex-wrap gap-4">
         {PLATFORMS.map((p) => {
           const name = t(`console.onb.finish.platform.${p}`);

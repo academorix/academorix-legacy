@@ -16,7 +16,8 @@ Set once in `apps/console/src/styles.css`, guarded by `apps/console/scripts/poli
 | Pending press feedback (spinner on `isPending` buttons) | `.button[data-pending]` | done |
 | Surface hover / selected hierarchy, light + dark | `--surface-hover`, `--surface-selected` | done |
 | Toast tone, start-edge bar, reachable close | `.toast--*` | done |
-| Type scale and radius ratchet: raw `text-*` sizes (588) and `rounded-[…]` radii (14) can only go down; each pass lowers the ceiling | `apps/console/scripts/typography-ratchet.test.mjs` | ratchet in place; conversion pass open |
+| Type scale and radius ratchet: raw `text-*` sizes (588 → 480 → 251) and `rounded-[…]` radii (14 → 5) can only go down; each pass lowers the ceiling | `apps/console/scripts/typography-ratchet.test.mjs` | ratchet in place; see "Type scale pass (ACA-513)" |
+| `type-*` utilities sort before font-size / weight / leading / tracking utilities, so `type-small font-semibold`, `type-title italic`, `type-data text-sm` render as written (the bare `font` shorthand used to sort last and reset them) | `@utility type-*` in `src/styles.css` opens with `font-family`; guarded by the same ratchet test | done |
 
 ## Per-domain checklist
 
@@ -45,3 +46,30 @@ For every page and drawer in the domain:
 | Settings and appearance | connectors (search, not found, activity), webhook deliveries, framework pages, sales and billing, organization entities, users and access: the bare "nothing to set at this level" lines are now EmptyState; every empty state carries a why line — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
 | Studio | home, board editor (canvas, toolbar, inspector, roster, timeline, comments, live), plan / set / lineup builders, drill library, event map, Studio AI, share menu: every load error offers a retry and every empty list is an EmptyState with a why line; the plan builder's drop zone and Studio AI's "nothing to change" answer stay inline hints — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
 | Auth and onboarding | sign-in, sign-up (account, academy, verify steps), forgot / reset password, auth status, /me/security, the academy and personal journeys, wizard frame, onboarding checklist: same checks, no violations found — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
+
+## Type scale pass (ACA-513, 2026-10-25)
+
+- Converted 229 raw sizes to the scale: `text-sm` → `type-small`, `text-base` → `type-body`,
+  `text-lg` → `type-body-lg`, where the swap is safe without a side-by-side check — the class list
+  sets its own weight (`font-medium` / `font-semibold` …, which now wins over the `type-*`
+  shorthand), or the element is a block (`p`, `div`, `li`, `ul`, `dl`, `dd`, `table` …) that does
+  not inherit a bold weight.
+- Left on purpose (251): `text-xs` (88 — the scale has no 12px regular role; `type-caption` is
+  Geist 500, a visible change), `text-xl` and larger (headline numbers / hero copy, no 1:1 role),
+  inline `span` / `a` / `label` / components without their own weight (they may sit in a bold
+  parent; `type-*` resets the weight), and sizes inside `clsx()` / template strings or behind a
+  breakpoint (`xl:text-xl`).
+- Radii: `rounded-[var(--radius)]` → `rounded-lg`; field inputs → `rounded-field`; focus wrappers
+  around a `Button` / `Card` → `rounded-3xl` so the ring is concentric with the control;
+  `calc(var(--radius)*2)` → `rounded-2xl`; 2px swatches → `rounded-xs`. Kept: three
+  `rounded-[inherit]` (inner layers follow their card), the 1px slash and the 1.75rem auth stage.
+- States: hover added to bare buttons that had only a focus ring (drag handles, row buttons,
+  connector cards, text links, chip remove); the goals board name link keeps the global focus ring.
+
+## Screenshots (ACA-514)
+
+`tests/e2e/screens/console-polish.spec.ts` (`E2E_ONLY=screens pnpm --filter @academorix/e2e
+screens:console`) writes `console-ui-polish/<domain>/<page>-<light|dark>-<en|ar>.png` at
+1440×900. The auth pages need no backend; the signed-in domains need the local API up and seeded
+plus `ACADEMORIX_DEMO_PASSWORD` (they skip otherwise). "Before" shots are no longer possible —
+the polish passes landed before capture — so every domain records "after" only.

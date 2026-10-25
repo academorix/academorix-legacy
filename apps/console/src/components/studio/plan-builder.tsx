@@ -117,7 +117,7 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
       {...attributes}
       {...listeners}
     >
-      <p className="text-sm font-semibold">{drill.title}</p>
+      <p className="type-small font-semibold">{drill.title}</p>
       <p className="type-small text-muted">
         {DRILL_CATEGORY_LABEL[drill.category]} · {drill.durationMin} min ·{" "}
         {INTENSITY_LABEL[drill.intensity as IntensityLevel]}
@@ -169,7 +169,7 @@ function BlockRow({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.plan.reorder", { title: block.title })}
-          className="cursor-grab self-start p-1 text-muted"
+          className="cursor-grab self-start rounded-sm p-1 text-muted hover:bg-surface-hover hover:text-foreground"
           type="button"
           {...attributes}
           {...listeners}
@@ -670,7 +670,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging?.type === "drill" ? (
-            <span className="inline-flex rounded-lg bg-surface px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border">
+            <span className="inline-flex rounded-lg bg-surface px-3 py-2 type-small font-semibold shadow-lg ring-1 ring-border">
               {dragging.drill.title}
             </span>
           ) : null}

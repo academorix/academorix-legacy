@@ -234,7 +234,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
       return top ? (
         <ol className="space-y-2">
           {data.funnel.steps.map((s) => (
-            <li key={s.id} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm">
+            <li key={s.id} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 type-small">
               <span>{s.label}</span>
               <span className="h-5 rounded-e-[4px] bg-surface-secondary">
                 <span

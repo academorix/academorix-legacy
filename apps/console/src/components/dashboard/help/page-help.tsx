@@ -232,7 +232,7 @@ function PageHelpDrawer({
 
                 <Tabs.Panel className="space-y-3 pt-4" id="overview">
                   {Array.from({ length: spec.overview }, (_, i) => (
-                    <p key={i} className="text-sm leading-relaxed">
+                    <p key={i} className="type-small leading-relaxed">
                       {t.dynamic(overviewKey(target.page, i + 1), "")}
                     </p>
                   ))}
@@ -300,7 +300,7 @@ function PageHelpDrawer({
                           to={RELATED_ROUTES[id]}
                           onClick={close}
                         >
-                          <span className="block text-sm font-medium text-link">
+                          <span className="block type-small font-medium text-link">
                             {t.dynamic(relatedKey(id, "label"), id)}
                           </span>
                           <span className="type-small block text-muted">

@@ -166,12 +166,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
 function Granted({ on }: { on: boolean }) {
   const t = useT();
   return on ? (
-    <span className="inline-flex items-center gap-1 text-sm font-medium text-success">
+    <span className="inline-flex items-center gap-1 type-small font-medium text-success">
       <CircleCheck aria-hidden className="size-4" />
       {t("console.athletes.consents.given")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-sm font-medium text-muted">
+    <span className="inline-flex items-center gap-1 type-small font-medium text-muted">
       <CircleXmark aria-hidden className="size-4" />
       {t("console.athletes.consents.notGiven")}
     </span>

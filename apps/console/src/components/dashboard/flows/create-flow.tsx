@@ -555,7 +555,7 @@ function Review<V extends FlowValues, D>({
                 {rows.map((r, j) => (
                   <div key={`${r.label}-${j}`} className="min-w-0">
                     <dt className="type-label text-muted">{r.label}</dt>
-                    <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{r.value}</dd>
+                    <dd className="mt-0.5 type-small [overflow-wrap:anywhere]">{r.value}</dd>
                   </div>
                 ))}
               </dl>

@@ -144,7 +144,7 @@ export function BrandingPreview({
           </aside>
           <div className="flex-1 space-y-2 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-sm font-black uppercase italic">
+              <span className="font-display type-small font-black uppercase italic">
                 {t("theming.branding.preview.sessions")}
               </span>
               <span
@@ -200,7 +200,7 @@ export function BrandingPreview({
             <span className="truncate text-[10px] font-semibold">{academyName}</span>
           </div>
           <div className="flex-1 space-y-2 px-3">
-            <span className="font-display text-base font-black uppercase italic">
+            <span className="font-display type-body font-black uppercase italic">
               {t("theming.branding.preview.sessions")}
             </span>
             <div
@@ -251,10 +251,10 @@ export function BrandingPreview({
                 }}
               >
                 {crest(22)}
-                <span className="text-sm font-bold">{academyName}</span>
+                <span className="type-small font-bold">{academyName}</span>
               </div>
               <div className="space-y-1.5 px-4 py-3 text-foreground">
-                <p className="m-0 text-sm font-bold">
+                <p className="m-0 type-small font-bold">
                   {t("theming.branding.preview.emailHeading")}
                 </p>
                 <p className="m-0 text-xs">{t("theming.branding.preview.emailBody")}</p>

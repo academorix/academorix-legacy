@@ -153,7 +153,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         />
       </svg>
       <button
-        className="type-small text-link"
+        className="type-small text-link hover:underline"
         type="button"
         onClick={() => {
           setPath("");

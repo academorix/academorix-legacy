@@ -306,7 +306,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
             {preview.map(({ session: s, check }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
+                  <span className="block type-small font-medium">
                     {s.title} · {s.teamName}
                   </span>
                   <span className="type-small block text-muted">

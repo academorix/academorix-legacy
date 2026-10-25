@@ -236,7 +236,7 @@ export function ChartWithTable({
   return (
     <div>
       {chart}
-      <details className="mt-3 text-sm print:hidden">
+      <details className="mt-3 type-small print:hidden">
         <summary className="type-small cursor-pointer text-muted select-none">
           {t("console.ops.reports.showAsTable")}
         </summary>

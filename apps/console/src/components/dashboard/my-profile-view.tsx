@@ -126,9 +126,9 @@ export function MyProfileView() {
               name={fullName(me.user)}
               role={avatarRoleFor(me.consoleRole ?? "viewer")}
             />
-            <dl className="grid min-w-0 gap-1 text-sm">
+            <dl className="grid min-w-0 gap-1 type-small">
               <dt className="sr-only">{t("console.onb.staff.name")}</dt>
-              <dd className="truncate text-base font-semibold">{fullName(me.user)}</dd>
+              <dd className="truncate type-body font-semibold">{fullName(me.user)}</dd>
               <dt className="sr-only">{t("console.onb.channel.email")}</dt>
               <dd className="truncate text-muted">{me.user.email}</dd>
               <dt className="sr-only">{t("console.onb.staff.role")}</dt>

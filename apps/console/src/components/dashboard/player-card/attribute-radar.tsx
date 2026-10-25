@@ -60,7 +60,7 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
         />
         <RadarChart.Tooltip content={<RadarChart.TooltipContent />} />
       </RadarChart>
-      <table className="w-full text-sm">
+      <table className="w-full type-small">
         <caption className="sr-only">
           {t("console.playerCard.attributesOf", { sport: card.sportName })}
         </caption>

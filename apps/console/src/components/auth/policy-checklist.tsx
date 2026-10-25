@@ -108,7 +108,7 @@ export function PolicyChecklist({
             </span>
           </li>
         ))}
-        <li className="flex items-center gap-2 text-sm text-muted">
+        <li className="flex items-center gap-2 type-small text-muted">
           <ShieldCheck aria-hidden className="size-4 shrink-0" />
           <span>{t("auth.password.rule.breach")}</span>
         </li>

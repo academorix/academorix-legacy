@@ -218,7 +218,7 @@ export function ActivityPanel({
                       variant="ghost"
                       onPress={() => setOpenEvent(e.event)}
                     >
-                      <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
+                      <span className="block type-small font-medium">{actionLabel(e.event)}</span>
                       <span className="type-small block text-muted">
                         <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
                         <When iso={e.event.occurredAt} />
@@ -318,7 +318,7 @@ function CommentView({
       id={`activity-comment-${c.id}`}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-sm font-semibold">
+        <span className="type-small font-semibold">
           <bdi>{c.author.name}</bdi>
         </span>
         <span className="type-small text-muted">

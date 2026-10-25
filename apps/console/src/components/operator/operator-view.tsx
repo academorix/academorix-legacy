@@ -62,7 +62,7 @@ export function OperatorView() {
         >
           <ShieldKeyhole aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
           <div className="space-y-2">
-            <p className="text-sm font-semibold">{t("support.operator.factorRequired")}</p>
+            <p className="type-small font-semibold">{t("support.operator.factorRequired")}</p>
             <p className="type-small text-muted">{t("support.operator.factorRequiredBody")}</p>
             <Link
               className="type-small inline-block font-semibold underline-offset-4 hover:underline"
@@ -183,7 +183,7 @@ function GrantsPanel() {
         header: t("support.grant.scope"),
         cell: (g: OperatorGrant) => (
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm font-medium">{t(`support.grant.scope.${g.scope}`)}</span>
+            <span className="type-small font-medium">{t(`support.grant.scope.${g.scope}`)}</span>
             {g.special ? (
               <ToneChip
                 icon={ShieldExclamation}

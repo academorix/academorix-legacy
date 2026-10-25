@@ -357,7 +357,7 @@ function Row({
       <button
         ref={s.setActivatorNodeRef}
         aria-label={t("console.studio.drag", { widget: label })}
-        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
         type="button"
         {...s.attributes}
         {...s.listeners}

@@ -612,7 +612,7 @@ export function TrialCandidateRoute() {
                   </p>
                 ) : (
                   <Link
-                    className="text-sm font-medium text-link"
+                    className="type-small font-medium text-link"
                     to={`/enrollment/registrations/${c.registrationId}`}
                   >
                     {t("console.enrollment.trials.openRequest")}

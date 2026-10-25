@@ -132,7 +132,7 @@ export function ShareMenu({
         <Modal.Container size="sm">
           <Modal.Dialog aria-label={t("console.studio.share.sendConfirm.title")}>
             <Modal.Header>
-              <h3 className="text-lg font-semibold">
+              <h3 className="type-body-lg font-semibold">
                 {t("console.studio.share.sendConfirm.title")}
               </h3>
             </Modal.Header>

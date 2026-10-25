@@ -1056,7 +1056,7 @@ function TemplatePreview({ title, body }: { title: string; body: string }) {
           ) : null}
           <span className="type-small text-muted">{academy}</span>
         </div>
-        <p className="font-heading text-lg">{title}</p>
+        <p className="font-heading type-body-lg">{title}</p>
         <TemplateText text={text} />
       </Card>
     </section>
@@ -1073,7 +1073,7 @@ function TemplateText({ text }: { text: string }) {
     <div className="type-small space-y-2">
       {templateBlocks(text).map((b, i) =>
         b.kind === "heading" ? (
-          <p key={i} className="font-heading text-base">
+          <p key={i} className="font-heading type-body">
             {inline(b.inline)}
           </p>
         ) : b.kind === "list" ? (

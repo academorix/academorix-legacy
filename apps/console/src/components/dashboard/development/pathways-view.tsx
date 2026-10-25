@@ -783,7 +783,7 @@ function WatchListCard({
         {w.entries.map((e) => (
           <li
             key={JSON.stringify(e.subject.subject)}
-            className="flex items-center gap-2 py-1.5 text-sm"
+            className="flex items-center gap-2 py-1.5 type-small"
           >
             <Link
               className="min-w-0 flex-1 truncate hover:underline"

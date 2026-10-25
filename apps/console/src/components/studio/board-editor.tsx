@@ -1985,7 +1985,7 @@ function BoardEditor({
           ) : null}
           {showKeys ? (
             <Card className="p-3">
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid gap-x-6 gap-y-1 type-small sm:grid-cols-2 lg:grid-cols-3">
                 {SHORTCUTS.map(([k, v]) => (
                   <div key={k} className="flex gap-2">
                     <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
@@ -2110,7 +2110,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

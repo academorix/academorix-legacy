@@ -317,7 +317,7 @@ function SportChips({
   const errorId = useId();
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium" id={labelId}>
+      <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.sports")}
         <span aria-hidden className="ms-0.5 text-danger">
           *
@@ -376,7 +376,7 @@ function LanguageChoice({
   const name = useId();
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium" id={labelId}>
+      <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.language")}
         <span aria-hidden className="ms-0.5 text-danger">
           *

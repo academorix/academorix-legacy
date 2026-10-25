@@ -120,13 +120,18 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow. */
+/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow.
+   Each opens with a font-family declaration (overridden by the `font` shorthand right after) so
+   Tailwind sorts these before font-size / weight / leading / tracking utilities: `type-small
+   font-semibold` is semibold. Without it the shorthand sorted last and reset the weight. */
 @utility type-display-xl {
+  font-family: inherit;
   font: var(--display-xl);
   letter-spacing: var(--display-xl-letter-spacing);
   text-transform: uppercase;
 }
 @utility type-display {
+  font-family: inherit;
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
@@ -139,6 +144,7 @@ body {
   }
 }
 @utility type-title {
+  font-family: inherit;
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
@@ -163,24 +169,30 @@ body {
   letter-spacing: var(--h3-letter-spacing);
 }
 @utility type-body-lg {
+  font-family: inherit;
   font: var(--body-lg);
 }
 @utility type-body {
+  font-family: inherit;
   font: var(--body);
 }
 @utility type-small {
+  font-family: inherit;
   font: var(--small);
 }
 @utility type-data {
+  font-family: inherit;
   font: var(--data);
   font-variant-numeric: tabular-nums;
 }
 @utility type-label {
+  font-family: inherit;
   font: var(--label);
   letter-spacing: var(--label-letter-spacing);
   text-transform: uppercase;
 }
 @utility type-caption {
+  font-family: inherit;
   font: var(--caption);
 }
 

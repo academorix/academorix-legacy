@@ -169,7 +169,7 @@ function BrandPanel({
             <AcademyPanel academy={academy} />
           ) : (
             <>
-              <p className="mb-8 flex items-center gap-2.5 text-sm font-semibold text-muted">
+              <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
                 <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-[1px] bg-accent" />
                 {t("auth.panel.kicker")}
               </p>
@@ -209,7 +209,7 @@ function AcademyHeading({ academy }: { academy: AuthAcademy }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <AcademyLogo academy={academy} size={36} />
-      <span className="truncate text-lg font-semibold">{academy.name}</span>
+      <span className="truncate type-body-lg font-semibold">{academy.name}</span>
     </div>
   );
 }
@@ -229,7 +229,7 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
         {academy.brandColor ? (
           <span
             aria-hidden
-            className="block h-10 w-2.5 -skew-x-12 rounded-[2px]"
+            className="block h-10 w-2.5 -skew-x-12 rounded-xs"
             style={{ background: academy.brandColor }}
           />
         ) : null}
@@ -238,7 +238,7 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
         <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
           {t("auth.frame.academyWelcome", { name: academy.name })}
         </h2>
-        <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+        <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:text-xl">
           {t("auth.frame.academyBody")}
         </p>
       </div>

@@ -100,7 +100,7 @@ function Overview({ data: d }: { data: FootbarIntegrationOverview }) {
         helper={t("console.development.footbar.settings.howHelper")}
         title={t("console.development.footbar.settings.how")}
       >
-        <ul className="list-disc space-y-1.5 ps-5 text-sm">
+        <ul className="list-disc space-y-1.5 ps-5 type-small">
           <li>{t("console.development.footbar.settings.how1")}</li>
           <li>{t("console.development.footbar.settings.how2")}</li>
           <li>{t("console.development.footbar.settings.how3")}</li>

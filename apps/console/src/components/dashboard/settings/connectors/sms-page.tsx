@@ -327,7 +327,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
               </Button>
             </div>
             {verifyResult ? (
-              <p aria-live="polite" className="flex items-center gap-2 text-sm">
+              <p aria-live="polite" className="flex items-center gap-2 type-small">
                 <ProviderStatusChip status={verifyResult.status} />
                 {verifyResult.message}
               </p>

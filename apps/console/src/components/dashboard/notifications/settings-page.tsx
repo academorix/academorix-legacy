@@ -146,7 +146,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         title={t("console.ops.notifications.settings.categoryDefaults")}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[560px] type-small">
             <caption className="sr-only">
               {t("console.ops.notifications.settings.tableCaption")}
             </caption>

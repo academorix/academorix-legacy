@@ -370,7 +370,7 @@ function fromFormValues(
     custodyNote: v.custodyNote,
     consents: { photo: v.consentPhoto, medical: v.consentMedical, transport: v.consentTransport },
     channels: [...v.channels] as CommunicationChannel[],
-    language: v.language === "ar" || v.language === "ru" ? v.language : "en",
+    language: (["ar", "ru"] as const).find((l) => l === v.language) ?? "en",
   };
 }
 

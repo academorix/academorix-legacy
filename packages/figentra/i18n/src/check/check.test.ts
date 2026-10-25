@@ -76,7 +76,8 @@ describe("compareCatalogs", () => {
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);
     expect(r.untranslated).toEqual([]);
-  });
+    // The first full parse of the ~18k-key catalogs is slow on a loaded CI box.
+  }, 60_000);
 
   it("keeps the shipped Russian catalog complete and argument-compatible", () => {
     const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });

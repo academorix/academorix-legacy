@@ -406,6 +406,10 @@ export const STRINGS: Record<string, string> = {
   "Staff user id, role, academy name and plan, conversation":
     "معرّف المستخدم للموظف ودوره واسم الأكاديمية وخطتها والمحادثة",
   Intercom: "Intercom",
+  "Document reading (when an academy imports scanned documents)":
+    "قراءة المستندات (عندما تستورد الأكاديمية مستندات ممسوحة ضوئياً)",
+  "The uploaded document": "المستند المرفوع",
+  "Amazon Web Services (Amazon Textract)": "Amazon Web Services (Amazon Textract)",
   "Encore Cloud": "Encore Cloud",
   Stripe: "Stripe",
   Resend: "Resend",

@@ -128,6 +128,8 @@ const SUB_PROCESSORS = [
   "Better Stack — our status page (status.academorix.com).",
   "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.",
   "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.",
+  "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
+  "Intercom — in-app support chat for academy staff. Hosted in the EU.",
 ];
 
 const SUB_PROCESSORS_NOTE =

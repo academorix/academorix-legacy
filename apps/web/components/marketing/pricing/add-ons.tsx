@@ -1,7 +1,7 @@
 "use client";
 
-import { formatMoney } from "@academorix/domain";
 import { cn } from "@heroui/styles";
+import { formatPrice } from "@/lib/marketing/money";
 
 import type { PricingAddOnsSection, PricingRegion } from "@/lib/marketing/content";
 
@@ -20,7 +20,8 @@ export function PricingAddOns({
   regions: readonly PricingRegion[];
 }) {
   const s = usePricingState(regions);
-  const t = useSiteCopy().settings.labels.pricing;
+  const { settings, locale } = useSiteCopy();
+  const t = settings.labels.pricing;
   const { region } = s;
   return (
     <>
@@ -39,7 +40,7 @@ export function PricingAddOns({
               {a.price ? (
                 <>
                   <span className="type-data text-lg font-semibold">
-                    {formatMoney(priceIn(a.price, s.currency))}
+                    {formatPrice(priceIn(a.price, s.currency), locale)}
                   </span>{" "}
                   <span className="text-muted">{a.unit}</span>
                 </>

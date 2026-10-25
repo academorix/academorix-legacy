@@ -2,6 +2,7 @@
 
 import { cn } from "@heroui/styles";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useTx } from "@/components/site/use-tx";
 
 export interface PhoneSlide {
   key: string;
@@ -16,6 +17,7 @@ export interface PhoneSlide {
  * No carousel library; smooth scrolling respects reduced motion.
  */
 export function PhoneCarousel({ slides, label }: { slides: PhoneSlide[]; label: string }) {
+  const tx = useTx();
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
 
@@ -68,7 +70,7 @@ export function PhoneCarousel({ slides, label }: { slides: PhoneSlide[]; label: 
     >
       <ul
         ref={track}
-        aria-label={`${label}: use arrow keys to move between screens`}
+        aria-label={tx("{label}: use arrow keys to move between screens", { label })}
         className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
         tabIndex={0}
         onKeyDown={onKey}
@@ -76,7 +78,11 @@ export function PhoneCarousel({ slides, label }: { slides: PhoneSlide[]; label: 
         {slides.map((s, i) => (
           <li
             key={s.key}
-            aria-label={`${i + 1} of ${slides.length}: ${s.title}`}
+            aria-label={tx("{n} of {total}: {title}", {
+              n: i + 1,
+              total: slides.length,
+              title: s.title,
+            })}
             aria-roledescription="slide"
             className="flex w-[78%] shrink-0 snap-center flex-col items-center gap-4 md:w-auto"
           >
@@ -93,7 +99,7 @@ export function PhoneCarousel({ slides, label }: { slides: PhoneSlide[]; label: 
           <button
             key={s.key}
             aria-current={i === active ? "true" : undefined}
-            aria-label={`Show ${s.title}`}
+            aria-label={tx("Show {title}", { title: s.title })}
             className="flex size-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             type="button"
             onClick={() => go(i)}

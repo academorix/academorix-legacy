@@ -33,7 +33,10 @@ export function scrubEvent<T extends ErrorEvent>(event: T): T {
 
 let started = false;
 
-/** Call once on the client (the root `Providers`). Server renders are a no-op. */
+/**
+ * Starts Sentry on the client — only once the visitor has said yes to analytics (WEB-024): the
+ * landing's `LandingAnalytics` calls it from the consent store. Server renders are a no-op.
+ */
 export function initErrorReporting(): void {
   if (started || !errorReportingConfigured || typeof window === "undefined") return;
   started = true;
@@ -50,9 +53,16 @@ export function initErrorReporting(): void {
   });
 }
 
+/** Consent withdrawn: stop sending (a later yes in the same page view starts it again). */
+export function stopErrorReporting(): void {
+  if (!started) return;
+  started = false;
+  void Sentry.close();
+}
+
 /** Report a handled error with a short, value-free context (`area`, codes). */
 export function reportError(error: unknown, context: Record<string, string> = {}): void {
-  if (!errorReportingConfigured) {
+  if (!errorReportingConfigured || !started) {
     if (process.env.NODE_ENV === "development") console.warn("[error]", error, context);
     return;
   }

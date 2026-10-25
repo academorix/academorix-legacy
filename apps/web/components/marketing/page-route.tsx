@@ -14,7 +14,7 @@ import {
   type SiteSettingsDoc,
 } from "@/lib/marketing/content";
 import { breadcrumbLd } from "@/lib/marketing/ld";
-import { docMetadata } from "@/lib/marketing/seo";
+import { docMetadata, notFoundMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
 import { DocPage } from "./doc-page";
@@ -82,7 +82,9 @@ export function pageRoute(
       const { locale } = await params;
       if (!isLocale(locale)) notFound();
       const doc = await getPage("page", slug, locale);
-      return doc ? docMetadata(doc, { locale, absoluteTitle: opts.absoluteTitle }) : {};
+      return doc
+        ? docMetadata(doc, { locale, absoluteTitle: opts.absoluteTitle })
+        : notFoundMetadata(locale);
     },
     async Page({ params }: Params) {
       const { locale } = await params;
@@ -114,7 +116,7 @@ export function collectionRoute(type: Exclude<DocType, "page">) {
       const { locale, slug } = await params;
       if (!isLocale(locale)) notFound();
       const doc = await getPage(type, slug, locale);
-      return doc ? docMetadata(doc, { locale }) : {};
+      return doc ? docMetadata(doc, { locale }) : notFoundMetadata(locale);
     },
     async Page({ params }: Params) {
       const { locale, slug } = await params;

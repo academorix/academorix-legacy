@@ -112,7 +112,8 @@ export const STRINGS: Record<string, string> = {
   "Guides & playbooks": "الأدلة وكتيّبات العمل",
   "Step-by-step for owners and coaches": "خطوة بخطوة للمالكين والمدرّبين",
   Templates: "القوالب",
-  "Session plans, waivers, consent forms": "خطط الحصص، ونماذج الإعفاء، ونماذج الموافقة",
+  "Term plans, safeguarding policy, registration and fee forms":
+    "خطط الفصل، وسياسة الحماية، ونماذج التسجيل والرسوم",
   "Case studies": "دراسات الحالة",
   "Published with the academy's permission": "تُنشر بإذن الأكاديمية",
   Webinars: "الندوات عبر الإنترنت",

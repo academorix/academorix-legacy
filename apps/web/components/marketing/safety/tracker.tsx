@@ -9,6 +9,7 @@ import type { TrackerStep } from "@/lib/marketing/content";
 
 import { Phone } from "../phone";
 import { Pictogram } from "../pictogram";
+import { useTx } from "@/components/site/use-tx";
 
 const STEP_MS = 1500;
 const FIRST_MS = 700;
@@ -32,6 +33,7 @@ export function TrackerDemo({
   toast: { app: string; title: string; body: string };
   label: string;
 }) {
+  const tx = useTx();
   const reduce = useReducedMotion() ?? false;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
@@ -75,7 +77,7 @@ export function TrackerDemo({
                   <span className="text-[10px] font-semibold tracking-wide text-muted uppercase">
                     {toast.app}
                   </span>
-                  <span className="ms-auto text-[10px] text-muted">now</span>
+                  <span className="ms-auto text-[10px] text-muted">{tx("now")}</span>
                 </div>
                 <p className="mt-1.5 text-[12px] font-semibold">{toast.title}</p>
                 <p className="text-[12px] leading-snug text-muted">{toast.body}</p>
@@ -83,7 +85,7 @@ export function TrackerDemo({
             ) : null}
           </AnimatePresence>
 
-          <p className="type-label text-muted">Live · today</p>
+          <p className="type-label text-muted">{tx("Live · today")}</p>
           <div className="flex items-center gap-3">
             <span className="flex size-11 items-center justify-center rounded-(--radius) bg-(--programme-team-soft) text-(--programme-team-soft-foreground)">
               <Pictogram name="athlete" size={22} />
@@ -96,7 +98,7 @@ export function TrackerDemo({
 
           {/* Current status */}
           <div className="rounded-[6px] bg-night p-3 text-chalk ring-1 ring-chalk/10">
-            <p className="type-label text-volt">{reached < 0 ? "Waiting" : "Now"}</p>
+            <p className="type-label text-volt">{reached < 0 ? tx("Waiting") : tx("Now")}</p>
             <AnimatePresence initial={false} mode="wait">
               <motion.p
                 key={reached}
@@ -106,7 +108,7 @@ export function TrackerDemo({
                 initial={reduce ? false : { opacity: 0, y: 6 }}
                 transition={{ duration: reduce ? 0 : 0.2 }}
               >
-                {reached < 0 ? "Session starts 15:30" : current?.label}
+                {reached < 0 ? tx("Session starts 15:30") : current?.label}
               </motion.p>
             </AnimatePresence>
             <div className="mt-2 flex gap-1">
@@ -194,16 +196,16 @@ export function TrackerDemo({
         >
           {complete ? (
             <>
-              <ArrowRotateLeft aria-hidden className="size-3.5 rtl:-scale-x-100" /> Replay the
-              tracker
+              <ArrowRotateLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />{" "}
+              {tx("Replay the tracker")}
             </>
           ) : playing ? (
             <>
-              <Pause aria-hidden className="size-3.5" /> Pause the tracker
+              <Pause aria-hidden className="size-3.5" /> {tx("Pause the tracker")}
             </>
           ) : (
             <>
-              <Play aria-hidden className="size-3.5" /> Resume the tracker
+              <Play aria-hidden className="size-3.5" /> {tx("Resume the tracker")}
             </>
           )}
         </button>

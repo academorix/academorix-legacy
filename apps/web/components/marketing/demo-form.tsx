@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
+import { useSiteCopy } from "@/components/site/site-copy";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { FormsCopy, LabeledOption } from "@/lib/marketing/content";
 
@@ -105,6 +106,7 @@ export function DemoForm({
   sports?: LabeledOption[];
 }) {
   const { common, demo } = copy;
+  const { locale } = useSiteCopy();
   const m = messages(copy);
   const sportOptions = [...sports, { id: "other", label: demo.otherSport }];
   const [values, setValues] = useState<Values>(EMPTY);
@@ -168,7 +170,7 @@ export function DemoForm({
       <div
         ref={successRef}
         aria-live="polite"
-        className="flex flex-col gap-5 rounded-[6px] bg-surface p-8 shadow-(--surface-shadow) focus:outline-none"
+        className="scroll-mt-24 flex flex-col gap-5 rounded-[6px] bg-surface p-8 shadow-(--surface-shadow) focus:outline-none"
         role="status"
         tabIndex={-1}
       >
@@ -224,7 +226,7 @@ export function DemoForm({
         {submitted && errorCount > 0
           ? errorCount === 1
             ? common.attentionOne
-            : fill(common.attentionMany, { count: errorCount })
+            : fill(common.attentionMany, { count: errorCount }, locale)
           : ""}
       </p>
 

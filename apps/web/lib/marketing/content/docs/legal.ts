@@ -123,6 +123,8 @@ const SUB_PROCESSORS = [
   "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
+  "Sentry \u2014 error monitoring for our website and apps, with no personal data; on the website only with consent. Hosted in the EU.",
+  "Cloudflare Web Analytics \u2014 website page statistics on academorix.com, only with consent, without cookies.",
   "Expo — delivery of push notifications to the mobile apps.",
   "Footbar — optional wearables integration, only when a guardian consents.",
   "Better Stack — our status page (status.academorix.com).",
@@ -538,7 +540,7 @@ const PRIVACY = legal({
       anchor: "cookies",
       heading: "Cookies and analytics",
       body: [
-        "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.",
+        "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console), error reports on the website (Sentry) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.",
       ],
     },
     {
@@ -848,7 +850,7 @@ const COOKIES = legal({
     "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.",
   shortVersion: [
     "We use a few strictly necessary cookies and similar storage to run the website and the console and to remember your choices.",
-    "Analytics (Google Analytics 4 on the website, PostHog on the website and console) load only after you say yes.",
+    "Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console) and error reports (Sentry, on the website) load only after you say yes.",
     "The website never records session replay. The console records masked replay only with a separate yes, and never on medical or safeguarding screens.",
     "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.",
   ],
@@ -907,6 +909,8 @@ const COOKIES = legal({
         [
           "Google Analytics 4, on the website only: the _ga and _ga_<container-id> cookies, which Google sets to expire after up to two years. Advertising storage, ad personalisation and Google signals are switched off.",
           "PostHog, on the website and console: a ph_<project>_posthog cookie and local storage entry, which expires after one year. Automatic capture is off; only a catalogue of named events is sent, with opaque ids and no children's personal data. PostHog hosts this data in the EU.",
+          "Cloudflare Web Analytics, on the website only: a page-view measurement script that sets no cookies and stores nothing on your device.",
+          "Sentry, on the website: error reports with no personal data (no user, IP address, cookies or session replay), hosted in the EU. It sets no cookies.",
         ],
       ],
     },

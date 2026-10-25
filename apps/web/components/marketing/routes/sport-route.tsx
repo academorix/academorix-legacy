@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 
 import { isLocale, type Locale } from "@/lib/i18n/locale";
 import { getAll, getPage } from "@/lib/marketing/content";
-import { docMetadata } from "@/lib/marketing/seo";
+import { docMetadata, notFoundMetadata } from "@/lib/marketing/seo";
 
 import { LocalizedDocPage } from "../page-route";
 
@@ -25,7 +25,7 @@ export function sportRoute() {
       const { locale, slug } = await params;
       if (!isLocale(locale)) notFound();
       const doc = await getPage("sport", slug, locale);
-      return doc ? docMetadata(doc, { locale }) : {};
+      return doc ? docMetadata(doc, { locale }) : notFoundMetadata(locale);
     },
     async Page({ params }: Params) {
       const { locale, slug } = await params;

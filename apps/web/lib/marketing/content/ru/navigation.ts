@@ -110,7 +110,8 @@ export const STRINGS: Record<string, string> = {
   "Guides & playbooks": "Руководства и сценарии",
   "Step-by-step for owners and coaches": "Пошагово для владельцев и тренеров",
   Templates: "Шаблоны",
-  "Session plans, waivers, consent forms": "Планы занятий, отказы от претензий, формы согласия",
+  "Term plans, safeguarding policy, registration and fee forms":
+    "Планы на семестр, политика защиты детей, формы регистрации и оплаты",
   "Case studies": "Кейсы",
   "Published with the academy's permission": "Публикуются с разрешения академии",
   Webinars: "Вебинары",
@@ -149,7 +150,7 @@ export const STRINGS: Record<string, string> = {
   "Trust center": "Центр доверия",
   Privacy: "Конфиденциальность",
   Terms: "Условия",
-  Cookies: "Cookie",
+  Cookies: "Файлы cookie",
   "Live uptime and incident history": "Доступность в реальном времени и история инцидентов",
   "The Academorix Engine waitlist is open": "Открыт лист ожидания Academorix Engine",
   "AI built for the people who coach kids. Join to hear first.":

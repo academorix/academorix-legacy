@@ -16,16 +16,24 @@ const WORK_EMAIL = "Enter a work email, like name@academy.com.";
 
 const workEmail = z.string().trim().regex(EMAIL, WORK_EMAIL);
 
-/** Countries the landing forms offer (GCC first, then "Somewhere else"). */
+/**
+ * Countries the landing forms offer (GCC first, then "Somewhere else"). The submitted value is
+ * the ISO 3166-1 alpha-2 code (`other` for the rest), whatever the page language.
+ */
 export const LANDING_COUNTRIES = [
-  "United Arab Emirates",
-  "Saudi Arabia",
-  "Bahrain",
-  "Qatar",
-  "Kuwait",
-  "Oman",
-  "Somewhere else",
+  { id: "AE", label: "United Arab Emirates" },
+  { id: "SA", label: "Saudi Arabia" },
+  { id: "BH", label: "Bahrain" },
+  { id: "QA", label: "Qatar" },
+  { id: "KW", label: "Kuwait" },
+  { id: "OM", label: "Oman" },
+  { id: "other", label: "Somewhere else" },
 ] as const;
+
+/** English names the forms sent before codes (pages cached from before still post them). */
+const LEGACY_COUNTRY: Record<string, string> = Object.fromEntries(
+  LANDING_COUNTRIES.map((c) => [c.label, c.id]),
+);
 
 export const DEMO_ROLES = [
   { id: "owner", label: "Owner or director" },
@@ -44,7 +52,10 @@ export const DEMO_SIZES = [
 const ids = <T extends readonly { id: string }[]>(xs: T) =>
   xs.map((x) => x.id) as unknown as [T[number]["id"], ...T[number]["id"][]];
 
-const country = z.enum(LANDING_COUNTRIES, { error: "Choose a country." });
+const country = z.preprocess(
+  (v) => (typeof v === "string" ? (LEGACY_COUNTRY[v] ?? v) : v),
+  z.enum(ids(LANDING_COUNTRIES), { error: "Choose a country." }),
+);
 
 // --- waitlist (/ai) ----------------------------------------------------------------------
 
@@ -200,7 +211,7 @@ export const demoForm = defineForm<
       kind: "select",
       required: true,
       wide: true,
-      options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
+      options: LANDING_COUNTRIES,
     },
     {
       name: "sports",
@@ -257,7 +268,7 @@ export const dpaForm = defineForm({
       label: "Country",
       kind: "select",
       required: true,
-      options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
+      options: LANDING_COUNTRIES,
     },
     { name: "consent", label: "Academorix may email me the DPA.", kind: "switch", required: true },
   ],

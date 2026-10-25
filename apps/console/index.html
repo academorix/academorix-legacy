@@ -42,9 +42,12 @@
     <script>
       /* Apply the saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
       try {
+        /* The landing links in with ?lang=ar|ru|en (its page language): adopt it as the choice. */
+        var q = new URLSearchParams(location.search).get("lang");
+        if (q === "en" || q === "ar" || q === "ru") localStorage.setItem("academorix.console.locale", q);
         var l = localStorage.getItem("academorix.console.locale");
         if (l === "ar" || l === "ar-XB") document.documentElement.dir = "rtl";
-        if (l === "ar") document.documentElement.lang = "ar";
+        if (l === "ar" || l === "ru") document.documentElement.lang = l;
         /* Spec 051 D14: density before first paint, so rows don't jump. */
         var p = JSON.parse(localStorage.getItem("academorix.console.prefs") || "{}");
         if (p.density === "compact" || p.density === "dense")

@@ -132,17 +132,19 @@ export async function getPage<T extends DocType>(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<DocTypeMap[T] | null> {
+  const hidden = await getHiddenPaths(locale);
   if (locale === DEFAULT_LOCALE) {
     const doc = await getPageEn(type, slug);
-    return doc ? localizeHrefs(doc, locale) : null;
+    return doc ? withoutLinksTo(localizeHrefs(doc, locale), hidden) : null;
   }
   const [res, en] = await Promise.all([
     sanityDisabled ? undefined : fetchDoc(type, slug, locale),
     getPageEn(type, slug),
   ]);
-  if (res?.doc) return localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale);
+  if (res?.doc)
+    return withoutLinksTo(localizeHrefs(toDoc(res.doc) as DocTypeMap[T], locale), hidden);
   if (!en) return null;
-  return localizeHrefs(untranslated(en, locale), locale);
+  return withoutLinksTo(localizeHrefs(untranslated(en, locale), locale), hidden);
 }
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
@@ -160,8 +162,8 @@ async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
 }
 
 export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
-  const [nav, settings] = await Promise.all([fetchNavigation(locale), getSiteSettings(locale)]);
-  return withoutPaths(localizeHrefs(nav, locale), hiddenPaths(settings));
+  const [nav, hidden] = await Promise.all([fetchNavigation(locale), getHiddenPaths(locale)]);
+  return withoutPaths(localizeHrefs(nav, locale), hidden);
 }
 
 /**
@@ -170,6 +172,42 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
  */
 export function hiddenPaths(settings: Pick<SiteSettingsDoc, "careersVisible">): string[] {
   return settings.careersVisible ? [] : ["/careers"];
+}
+
+/**
+ * Every path whose links are hidden in `locale`: `hiddenPaths`, plus the Case studies hub while
+ * no case study is published (a hub that only says "none yet" isn't linked from the menus, the
+ * footer, the Resources page or the sitemap; its URL still answers).
+ */
+export const getHiddenPaths = cache(async (locale: Locale = DEFAULT_LOCALE): Promise<string[]> => {
+  const [settings, caseStudies] = await Promise.all([
+    getSiteSettings(locale),
+    getLibrary("caseStudy", DEFAULT_LOCALE),
+  ]);
+  return [...hiddenPaths(settings), ...(caseStudies.length ? [] : ["/resources/case-studies"])];
+});
+
+/** `value` without the array items (link-grid cards, CTAs, menu links) that point at `paths`. */
+export function withoutLinksTo<T>(value: T, paths: readonly string[]): T {
+  if (!paths.length) return value;
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v))
+      return v
+        .filter(
+          (item) =>
+            !(
+              item &&
+              typeof item === "object" &&
+              typeof (item as { href?: unknown }).href === "string" &&
+              isHiddenPath((item as { href: string }).href, paths)
+            ),
+        )
+        .map(walk);
+    if (v && typeof v === "object")
+      return Object.fromEntries(Object.entries(v).map(([k, c]) => [k, walk(c)]));
+    return v;
+  };
+  return walk(value) as T;
 }
 
 /** True when `href` (in any locale) is one of `paths`. */

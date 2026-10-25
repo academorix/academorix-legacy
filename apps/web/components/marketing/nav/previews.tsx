@@ -15,6 +15,7 @@ import { AthleteScreen, CoachScreen, FamilyScreen } from "../phone";
 import { PlayerCard } from "../player-card";
 import { linkFocus } from "../nav-utils";
 import { PRODUCT_SCREENS } from "./product-screens";
+import { useTx } from "@/components/site/use-tx";
 
 /** A phone screen, cropped to its top half — enough to recognise the persona's home. */
 function MiniPhone({ children }: { children: React.ReactNode }) {
@@ -29,16 +30,17 @@ function MiniPhone({ children }: { children: React.ReactNode }) {
 
 /** Owner: a console widget rather than a phone. */
 function OwnerWidget() {
+  const tx = useTx();
   const bars = [62, 71, 68, 80, 77, 84, 88, 91];
   return (
     <div className="light mx-auto flex w-[240px] flex-col gap-2.5 rounded-[8px] bg-background p-3 text-foreground shadow-(--overlay-shadow)">
-      <p className="text-[11px] font-semibold">Overview · All branches</p>
+      <p className="text-[11px] font-semibold">{tx("Overview · All branches")}</p>
       <div className="grid grid-cols-2 gap-1.5">
         {[
-          ["Athletes", "642"],
-          ["Attendance", "87%"],
-          ["Collected", "AED 118k"],
-          ["Overdue", "AED 4.9k"],
+          [tx("Athletes"), "642"],
+          [tx("Attendance"), "87%"],
+          [tx("Collected"), tx("AED 118k")],
+          [tx("Overdue"), tx("AED 4.9k")],
         ].map(([k, v]) => (
           <div key={k} className="rounded-[4px] bg-surface-secondary p-1.5">
             <p className="text-[9px] text-muted">{k}</p>
@@ -61,7 +63,7 @@ function OwnerWidget() {
         ))}
       </div>
       <Status className="self-start" kind="warning">
-        1 session below ratio
+        {tx("1 session below ratio")}
       </Status>
     </div>
   );
@@ -107,6 +109,7 @@ export function RailPreview({ preview }: { preview: Exclude<NavPreview, { kind: 
  * JS animation, and Motion's keyframe loop on these circles parked them on the last frame.
  */
 export function MiniEngine() {
+  const tx = useTx();
   const nodes = [
     { x: 24, label: "Records" },
     { x: 120, label: "Analysis" },
@@ -136,7 +139,7 @@ export function MiniEngine() {
             y={12}
           />
           <text className="fill-muted text-[9px]" textAnchor="middle" x={n.x} y={58}>
-            {n.label}
+            {tx(n.label)}
           </text>
         </g>
       ))}

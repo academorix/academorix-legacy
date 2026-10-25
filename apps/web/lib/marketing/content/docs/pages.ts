@@ -323,7 +323,8 @@ const SPORTS_INDEX: PageDoc = {
       body: "A football coach runs a Match on a Pitch; a karate sensei runs a Grading in a Dojo. Each sport brings its own words, its own assessments and its own card — from one registry, with no forks.",
       pattern: "grid",
       pictogram: "sport-other",
-      visual: "pictogram",
+      // The athlete's phone with a live player card (a bare pictogram read as a placeholder).
+      visual: "phoneAthlete",
       ctas: [
         { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         { label: "See the cards", href: "#cards", variant: "tertiary" },

@@ -43,7 +43,7 @@ export const STRINGS: Record<string, string> = {
     "شاهد كل فاتورة غير مدفوعة مجمّعة حسب مدة تأخيرها. أرسل تذكيرات لطيفة للعائلات التي تحتاج إليها، ولا أحد غيرها.",
   "Due, late and overdue columns that update as families pay":
     "أعمدة المستحق والمتأخر والمتأخر كثيراً تتحدّث مع دفع العائلات",
-  "Card, Apple Pay and Google Pay through Stripe": "البطاقة وApple Pay وGoogle Pay عبر Stripe",
+  "Card, Apple Pay and Google Pay through Stripe": "البطاقة و Apple Pay و Google Pay عبر Stripe",
   "Reminders capped so no family is nagged daily": "تذكيرات محدودة كي لا تُلاحَق أي عائلة يومياً",
   "Console arrears board with due, late and overdue columns and a send reminders button":
     "لوحة المتأخرات في لوحة التحكم بأعمدة المستحق والمتأخر والمتأخر كثيراً وزر إرسال التذكيرات",
@@ -151,7 +151,7 @@ export const STRINGS: Record<string, string> = {
     "إذا سمحت أكاديميتك بذلك لدورك، ترى ملاحظات الرياضيين في فرقك، وهؤلاء فقط. وكل اطلاع يُسجَّل.",
   "Do I have to use my own phone?": "هل عليّ استخدام هاتفي الشخصي؟",
   "The app runs on iOS and Android. Academies can also use a shared tablet at the venue with each coach signing in.":
-    "التطبيق يعمل على iOS وAndroid. ويمكن للأكاديميات أيضاً استخدام جهاز لوحي مشترك في المكان يسجّل فيه كل مدرّب دخوله.",
+    "التطبيق يعمل على iOS و Android. ويمكن للأكاديميات أيضاً استخدام جهاز لوحي مشترك في المكان يسجّل فيه كل مدرّب دخوله.",
   "I coach at two academies. Do I need two accounts?": "أدرّب في أكاديميتين. هل أحتاج إلى حسابين؟",
   "No. One sign-in shows both, and each academy only sees its own squads and records.":
     "لا. تسجيل دخول واحد يُظهر الاثنتين، وكل أكاديمية لا ترى إلا فرقها وسجلاتها.",
@@ -172,7 +172,7 @@ export const STRINGS: Record<string, string> = {
   "For families": "للعائلات",
   "Every child, every sport, one account": "كل طفل، وكل رياضة، في حساب واحد",
   "A pickup code that changes every session": "رمز استلام يتغيّر في كل حصة",
-  "Invoices, wallet credit and Apple Pay": "الفواتير ورصيد المحفظة وApple Pay",
+  "Invoices, wallet credit and Apple Pay": "الفواتير ورصيد المحفظة و Apple Pay",
   "Medical notes shared only with coaches": "الملاحظات الطبية لا تُشارك إلا مع المدرّبين",
   "Free for families. Your academy sends the invite.": "مجاني للعائلات. وأكاديميتك ترسل الدعوة.",
   "Less chasing, more cheering": "ملاحقة أقل، وتشجيع أكثر",
@@ -407,7 +407,7 @@ export const STRINGS: Record<string, string> = {
   "Stripe card payments": "الدفع بالبطاقة عبر Stripe",
   "Invoices, memberships and one-off fees paid by card.":
     "الفواتير والعضويات والرسوم لمرة واحدة تُدفع بالبطاقة.",
-  "Apple Pay and Google Pay": "Apple Pay وGoogle Pay",
+  "Apple Pay and Google Pay": "Apple Pay و Google Pay",
   "Through Stripe, in the family app.": "عبر Stripe، في تطبيق العائلة.",
   "Fast check-in at busy branches.": "تسجيل وصول سريع في الفروع المزدحمة.",
   "English and Arabic": "العربية والإنجليزية",

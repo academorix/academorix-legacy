@@ -39,7 +39,7 @@ export function metaLine(doc: LibraryDoc, labels: Labels, locale: Locale): strin
       return [
         labels.kinds[doc.kind],
         formatDate(doc.publishedAt, locale),
-        fill(labels.readingTime, { minutes: doc.readingMinutes }),
+        fill(labels.readingTime, { minutes: doc.readingMinutes }, locale),
       ];
     case "caseStudy":
       return [doc.academy, doc.location ?? ""].filter(Boolean);
@@ -49,7 +49,7 @@ export function metaLine(doc: LibraryDoc, labels: Labels, locale: Locale): strin
       return [
         doc.status === "upcoming" ? labels.upcoming : labels.recorded,
         doc.date ? formatDate(doc.date, locale) : labels.dateTbc,
-        doc.durationMinutes ? fill(labels.duration, { minutes: doc.durationMinutes }) : "",
+        doc.durationMinutes ? fill(labels.duration, { minutes: doc.durationMinutes }, locale) : "",
       ].filter(Boolean);
     case "helpArticle":
       return [labels.helpCategories[doc.category]];

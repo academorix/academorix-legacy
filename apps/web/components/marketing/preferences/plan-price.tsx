@@ -1,9 +1,8 @@
 "use client";
 
-import { formatMoney } from "@academorix/domain";
-
 import type { PriceTable } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { formatPrice } from "@/lib/marketing/money";
 
 import { useSiteCopy } from "../../site/site-copy";
 import { priceIn } from "../pricing/pricing-math";
@@ -25,5 +24,5 @@ export function PlanFromPrice({
   const currency = useCurrency(locale);
   const price = monthly ?? fromPrice;
   if (!price) return t.pricedWithYou;
-  return fill(t.fromPerMonth, { price: formatMoney(priceIn(price, currency)) });
+  return fill(t.fromPerMonth, { price: formatPrice(priceIn(price, currency), locale) });
 }

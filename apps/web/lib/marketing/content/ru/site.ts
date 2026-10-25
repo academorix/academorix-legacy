@@ -38,8 +38,8 @@ export const STRINGS: Record<string, string> = {
     "Приоритет имеет английская версия этого документа.",
   "Cookie and analytics categories": "Категории файлов cookie и аналитики",
   "Your privacy, your call": "Ваша конфиденциальность — ваш выбор",
-  "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.":
-    "Мы используем необходимое хранилище для работы сайта. С вашего разрешения мы также измеряем, как используются страницы, чтобы их улучшать, — никогда не собирая данные детей.",
+  "We use essential storage to run the site. With your permission, we also measure how pages are used and collect error reports so we can improve them — never children's details.":
+    "Мы используем необходимое хранилище для работы сайта. С вашего разрешения мы также измеряем, как используются страницы, и собираем отчёты об ошибках, чтобы их улучшать, — никогда не собирая данные детей.",
   "Privacy notice": "Уведомление о конфиденциальности",
   "Privacy choices": "Настройки конфиденциальности",
   "Privacy preferences": "Параметры конфиденциальности",
@@ -51,8 +51,8 @@ export const STRINGS: Record<string, string> = {
   "Always on": "Всегда включены",
   Analytics: "Аналитика",
   "Product analytics": "Продуктовая аналитика",
-  "Anonymous page measurement (Google Analytics, PostHog) that shows us what to improve.":
-    "Анонимная статистика страниц (Google Analytics, PostHog), которая подсказывает нам, что улучшить.",
+  "Anonymous page measurement (Google Analytics, PostHog, Cloudflare Web Analytics) and error reports (Sentry) that show us what to improve and what broke.":
+    "Анонимная статистика страниц (Google Analytics, PostHog, Cloudflare Web Analytics) и отчёты об ошибках (Sentry), которые подсказывают нам, что улучшить и что сломалось.",
   "Session replay": "Запись сессий",
   "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.":
     "Обезличенные записи экранов, чтобы исправлять неудобные сценарии. Никогда на экранах с медицинскими данными или защитой детей.",
@@ -403,8 +403,8 @@ export const STRINGS: Record<string, string> = {
   Read: "Читать",
   Guide: "Руководство",
   "Download the template": "Скачать шаблон",
-  "The downloadable file is on its way. The full template is below: copy it into your own document and adapt it.":
-    "Файл для скачивания скоро появится. Полный шаблон ниже: скопируйте его в свой документ и адаптируйте.",
+  "The full template is below: copy it into your own document and adapt it.":
+    "Полный шаблон ниже: скопируйте его в свой документ и адаптируйте.",
   Format: "Формат",
   Upcoming: "Предстоящие",
   Recorded: "Запись",
@@ -412,7 +412,7 @@ export const STRINGS: Record<string, string> = {
   Register: "Зарегистрироваться",
   "Watch the recording": "Смотреть запись",
   "Ask us to tell you when it's scheduled": "Сообщите мне, когда назначат дату",
-  "{minutes} minutes": "{minutes} минут",
+  "{minutes} minutes": "{minutes} мин",
   Hosts: "Ведущие",
   Improved: "Улучшено",
   Fixed: "Исправлено",

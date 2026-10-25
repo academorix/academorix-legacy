@@ -18,6 +18,8 @@ import type {
 import { localePath } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
+import { sportTerms } from "@/lib/marketing/sport-terms";
+import { uiT, type Tx } from "@/lib/marketing/ui-copy";
 
 import { Pictogram } from "../pictogram";
 import { PlayerCard } from "../player-card";
@@ -132,7 +134,7 @@ function PlayerCardBlock({ section, site }: SectionProps<PlayerCardSection>) {
 function SportTerminologyBlock({ section, doc, site }: SectionProps<SportTerminologySection>) {
   const t = site.settings.labels.sports;
   const roadmap = doc._type === "sport" && doc.status === "roadmap";
-  const words = sport(roadmap ? null : section.sport).terminology;
+  const words = sportTerms(roadmap ? null : section.sport, site.locale);
   return (
     <SectionShell section={section}>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -174,16 +176,16 @@ function SportTerminologyBlock({ section, doc, site }: SectionProps<SportTermino
   );
 }
 
-function describe(a: AttributeDef, t: UiLabels["sports"]): string {
+function describe(a: AttributeDef, t: UiLabels["sports"], tx: Tx): string {
   switch (a.type) {
     case "rating":
       return fill(t.rated, { min: a.min ?? 1, max: a.max ?? 99 });
     case "duration":
-      return `${fill(t.timeIn, { unit: a.unit === "s" ? t.seconds : (a.unit ?? t.units) })}${a.lowerIsBetter ? t.lowerIsBetter : ""}`;
+      return `${fill(t.timeIn, { unit: a.unit === "s" ? t.seconds : a.unit ? tx(a.unit) : t.units })}${a.lowerIsBetter ? t.lowerIsBetter : ""}`;
     case "select":
-      return fill(t.oneOf, { options: a.options?.join(", ") ?? t.aList });
+      return fill(t.oneOf, { options: a.options?.map((o) => tx(o)).join(", ") ?? t.aList });
     case "number":
-      return a.unit ? fill(t.numberUnit, { unit: a.unit }) : t.number;
+      return a.unit ? fill(t.numberUnit, { unit: tx(a.unit) }) : t.number;
     case "boolean":
       return t.yesNo;
   }
@@ -191,6 +193,7 @@ function describe(a: AttributeDef, t: UiLabels["sports"]): string {
 
 function SportAttributesBlock({ section, doc, site }: SectionProps<SportAttributesSection>) {
   const t = site.settings.labels.sports;
+  const tx = uiT(site.locale);
   const roadmap = doc._type === "sport" && doc.status === "roadmap";
   const set = sport(roadmap ? null : section.sport).attributeSet;
   const groups = Array.from(new Set(set.attributes.map((a) => a.group)));
@@ -200,14 +203,14 @@ function SportAttributesBlock({ section, doc, site }: SectionProps<SportAttribut
         <div className="grid gap-4 sm:grid-cols-2">
           {groups.map((g) => (
             <div key={g} className={cn(cardCls, "flex flex-col gap-3 p-5")}>
-              <p className="type-label text-muted">{g}</p>
+              <p className="type-label text-muted">{tx(g)}</p>
               <ul className="flex flex-col gap-3">
                 {set.attributes
                   .filter((a) => a.group === g)
                   .map((a) => (
                     <li key={a.key} className="flex flex-col">
-                      <span className="font-semibold">{a.label}</span>
-                      <span className="text-sm text-muted">{describe(a, t)}</span>
+                      <span className="font-semibold">{tx(a.label)}</span>
+                      <span className="text-sm text-muted">{describe(a, t, tx)}</span>
                     </li>
                   ))}
               </ul>

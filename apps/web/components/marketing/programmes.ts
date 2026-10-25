@@ -10,7 +10,9 @@ export type Programme = "team" | "aquatic" | "individual" | "combat" | "communit
 export function programmeOf(s: SportConfig): Programme {
   if (s.teamSize !== null && s.teamSize > 1) return "team";
   if (s.capabilities.includes("BELT_PROGRESSION")) return "combat";
-  if (s.capabilities.includes("TIME_TRIALS")) return "aquatic";
+  // Timed sports are aquatic unless they run on a track (athletics is an individual sport).
+  if (s.capabilities.includes("TIME_TRIALS") && !s.capabilities.includes("ATHLETICS_TRACK"))
+    return "aquatic";
   if (s.capabilities.length === 0) return "community";
   return "individual";
 }

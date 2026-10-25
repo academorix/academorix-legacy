@@ -15,6 +15,7 @@ import {
 import { useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
+import { useSiteCopy } from "@/components/site/site-copy";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import type { FormsCopy } from "@/lib/marketing/content";
@@ -106,6 +107,7 @@ export function BetaForm({ copy }: { copy: FormsCopy }) {
  */
 function ChoiceForm({ spec, copy }: { spec: ChoiceFormSpec; copy: FormsCopy }) {
   const { common } = copy;
+  const { locale } = useSiteCopy();
   const m = messages(copy, spec);
   const section = { roles: spec.roles, assistants: spec.choices };
   const [values, setValues] = useState<Values>(EMPTY);
@@ -173,7 +175,7 @@ function ChoiceForm({ spec, copy }: { spec: ChoiceFormSpec; copy: FormsCopy }) {
       <div
         ref={successRef}
         aria-live="polite"
-        className="flex flex-col gap-5 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) focus:outline-none md:p-8"
+        className="scroll-mt-24 flex flex-col gap-5 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) focus:outline-none md:p-8"
         role="status"
         tabIndex={-1}
       >
@@ -219,7 +221,7 @@ function ChoiceForm({ spec, copy }: { spec: ChoiceFormSpec; copy: FormsCopy }) {
         {submitted && errorCount > 0
           ? errorCount === 1
             ? common.attentionOne
-            : fill(common.attentionMany, { count: errorCount })
+            : fill(common.attentionMany, { count: errorCount }, locale)
           : ""}
       </p>
 

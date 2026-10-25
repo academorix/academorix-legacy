@@ -42,7 +42,7 @@ export const STRINGS: Record<string, string> = {
     "مسوّدة، مُرسلة، مؤكّدة. يمكن للمدرّبين المساعدين تسجيلها؛ والمدرّب الرئيسي يؤكّدها. ويُبلَّغ أولياء الأمور بالغياب المتكرّر.",
   "Progress people can see": "تقدّم يراه الجميع",
   "Every sport measures progress differently. Academorix lets each one do it its own way.":
-    "كل رياضة تقيس التقدّم بطريقتها. وAcademorix يتيح لكل منها أن تفعل ذلك على طريقتها.",
+    "كل رياضة تقيس التقدّم بطريقتها. و Academorix يتيح لكل منها أن تفعل ذلك على طريقتها.",
   "Rating cards, time trials and belt gradings, built from each sport's attribute set and shared with the athlete and family.":
     "بطاقات تقييم وتجارب زمنية واختبارات أحزمة، مبنية من مجموعة سمات كل رياضة، ومشتركة مع الرياضي وعائلته.",
   "Timed and tested": "مُوقَّت ومُختبَر",

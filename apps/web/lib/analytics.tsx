@@ -2,6 +2,7 @@
 
 import {
   ACADEMORIX_EVENTS,
+  allows,
   createAnalytics,
   createConsentStore,
   debugAdapter,
@@ -24,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useSiteCopy } from "@/components/site/site-copy";
+import { initErrorReporting, stopErrorReporting } from "@/lib/error-reporting";
 import { localePath } from "@/lib/i18n/locale";
 
 /*
@@ -72,6 +74,45 @@ function buildAnalytics() {
     context: { surface: "landing" },
     replayBlockedRoutes: [/.*/], // the landing never records replay
   });
+}
+
+/**
+ * Cloudflare Web Analytics (RUM) site token for this build (`NEXT_PUBLIC_CF_BEACON_TOKEN`,
+ * production only). The zone's automatic injection is switched off for the landing hosts, so the
+ * beacon only exists when this loads it — after an analytics yes.
+ */
+const cfBeaconToken = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
+
+function loadWebAnalyticsBeacon() {
+  if (!cfBeaconToken || document.querySelector("script[data-cf-beacon]")) return;
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.dataset.cfBeacon = JSON.stringify({ token: cfBeaconToken });
+  document.head.append(s);
+}
+
+/**
+ * Error monitoring (Sentry) and Cloudflare Web Analytics run only with the visitor's analytics
+ * yes (WEB-024): nothing loads or sends before the banner is answered or after "Necessary only".
+ */
+function ConsentGatedMonitoring() {
+  const analytics = useAnalytics();
+  useEffect(() => {
+    if (!analytics) return;
+    const sync = () => {
+      if (allows(analytics.consent.get(), "analytics")) {
+        initErrorReporting();
+        loadWebAnalyticsBeacon();
+      } else {
+        // shortcut: an already-loaded RUM beacon stays until the next page load.
+        stopErrorReporting();
+      }
+    };
+    sync();
+    return analytics.consent.subscribe(sync);
+  }, [analytics]);
+  return null;
 }
 
 function PageViews() {
@@ -123,6 +164,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       <CtaClicks />
+      <ConsentGatedMonitoring />
       {children}
       <ConsentBanner
         copy={copy}

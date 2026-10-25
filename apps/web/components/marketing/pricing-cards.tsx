@@ -1,8 +1,8 @@
 "use client";
 
-import { formatMoney } from "@academorix/domain";
 import { Check, CircleCheck } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
+import { formatPrice } from "@/lib/marketing/money";
 
 import type { PricingPlan, PricingPlansSection } from "@/lib/marketing/content";
 
@@ -28,7 +28,8 @@ export function PricingSwitches({
   annualMonthsCharged,
 }: Pick<PricingPlansSection, "regions" | "annualMonthsCharged">) {
   const s = usePricingState(regions);
-  const t = useSiteCopy().settings.labels.pricing;
+  const { settings, locale } = useSiteCopy();
+  const t = settings.labels.pricing;
   const saved = monthsSaved(annualMonthsCharged);
   return (
     // `scroll-mt-24` keeps the switches clear of the sticky site header when scrolled to.
@@ -36,7 +37,11 @@ export function PricingSwitches({
       <BillingSwitch
         billing={s.billing}
         savingLabel={
-          saved > 0 ? (saved === 1 ? t.saveOneMonth : fill(t.saveMonths, { count: saved })) : null
+          saved > 0
+            ? saved === 1
+              ? t.saveOneMonth
+              : fill(t.saveMonths, { count: saved }, locale)
+            : null
         }
         onChange={s.setBilling}
       />
@@ -56,7 +61,8 @@ function PlanCard({
 }) {
   const p = billed(plan, billing, currency);
   const headingId = `plan-${plan.id}`;
-  const t = useSiteCopy().settings.labels.pricing;
+  const { settings, locale } = useSiteCopy();
+  const t = settings.labels.pricing;
   const priceCls =
     "font-display text-[44px] leading-[0.9] font-black tabular-nums xl:text-[38px] 2xl:text-[42px]";
   return (
@@ -81,14 +87,14 @@ function PlanCard({
         {p ? (
           <>
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className={priceCls}>{formatMoney(p.perMonth)}</span>
+              <span className={priceCls}>{formatPrice(p.perMonth, locale)}</span>
               <span className="text-sm text-muted">{t.perMonth}</span>
             </p>
             <p className="mt-2 text-sm text-muted tabular-nums">
               {p.year && p.saving
                 ? fill(t.billedAnnually, {
-                    year: formatMoney(p.year),
-                    saving: formatMoney(p.saving),
+                    year: formatPrice(p.year, locale),
+                    saving: formatPrice(p.saving, locale),
                   })
                 : t.billedMonthly}
             </p>
@@ -98,7 +104,7 @@ function PlanCard({
             <p className={priceCls}>{t.custom}</p>
             <p className="mt-2 text-sm text-muted tabular-nums">
               {plan.fromPrice
-                ? `${fill(t.fromPerMonth, { price: formatMoney(priceIn(plan.fromPrice, currency)) })} · ${t.annualContract}`
+                ? `${fill(t.fromPerMonth, { price: formatPrice(priceIn(plan.fromPrice, currency), locale) })} · ${t.annualContract}`
                 : t.pricedWithAcademy}
             </p>
           </>
@@ -109,7 +115,7 @@ function PlanCard({
         aria-label={plan.limits}
       >
         {LIMIT_KEYS.map((k) => (
-          <li key={k}>{limitLine(plan, k, currency, t)}</li>
+          <li key={k}>{limitLine(plan, k, currency, t, locale)}</li>
         ))}
       </ul>
       <ul

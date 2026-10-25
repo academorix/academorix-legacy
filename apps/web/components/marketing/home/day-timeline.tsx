@@ -6,65 +6,71 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { DayTimelineSection } from "@/lib/marketing/content";
+import type { Tx } from "@/lib/marketing/ui-copy";
 
 import { Status } from "../badge";
 import { Pictogram } from "../pictogram";
 import { useSiteCopy } from "../../site/site-copy";
+import { useTx } from "@/components/site/use-tx";
 
 const STEP_MS = 3600;
 
 /** Small illustrative vignettes, one per step key. Unknown keys render nothing. */
-const VIGNETTES: Record<string, () => ReactNode> = {
-  registration: () => (
+const VIGNETTES: Record<string, (tx: Tx) => ReactNode> = {
+  registration: (tx) => (
     <div className="flex flex-col gap-2 text-[12px]">
-      <p className="font-semibold">New registration · U10 Swim</p>
+      <p className="font-semibold">{tx("New registration · U10 Swim")}</p>
       <div className="grid grid-cols-2 gap-2">
-        <span className="rounded-(--radius) bg-surface-secondary px-2 py-1.5">Lina, 9</span>
-        <span className="rounded-(--radius) bg-surface-secondary px-2 py-1.5">Tue & Thu 16:00</span>
+        <span className="rounded-(--radius) bg-surface-secondary px-2 py-1.5">{tx("Lina, 9")}</span>
+        <span className="rounded-(--radius) bg-surface-secondary px-2 py-1.5">
+          {tx("Tue & Thu 16:00")}
+        </span>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Status kind="ok">Consent recorded</Status>
-        <Status kind="ok">Medical card added</Status>
+        <Status kind="ok">{tx("Consent recorded")}</Status>
+        <Status kind="ok">{tx("Medical card added")}</Status>
       </div>
     </div>
   ),
-  session: () => (
+  session: (tx) => (
     <div className="flex flex-col gap-2 text-[12px]">
-      <p className="font-semibold">U12 Squad · Training · Pitch 2</p>
+      <p className="font-semibold">{tx("U12 Squad · Training · Pitch 2")}</p>
       <div className="flex gap-1.5 whitespace-nowrap">
         <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-soft-foreground">
-          14 going
+          {tx("14 going")}
         </span>
-        <span className="rounded-full bg-default px-2 py-0.5">2 not going</span>
-        <span className="rounded-full bg-default px-2 py-0.5">1 no reply</span>
+        <span className="rounded-full bg-default px-2 py-0.5">{tx("2 not going")}</span>
+        <span className="rounded-full bg-default px-2 py-0.5">{tx("1 no reply")}</span>
       </div>
-      <p className="text-muted">Reminder sent at 15:00. One gentle chase, no more.</p>
+      <p className="text-muted">{tx("Reminder sent at 15:00. One gentle chase, no more.")}</p>
     </div>
   ),
-  attendance: () => (
+  attendance: (tx) => (
     <div className="flex flex-col gap-1.5 text-[12px]">
-      {[
-        ["Omar", "Present"],
-        ["Yousef", "Late"],
-        ["Hana", "Excused"],
-      ].map(([n, s]) => (
+      {(
+        [
+          [tx("Omar"), tx("Present"), "ok"],
+          [tx("Yousef"), tx("Late"), "warning"],
+          [tx("Hana"), tx("Excused"), "info"],
+        ] as const
+      ).map(([n, s, kind]) => (
         <div
           key={n}
           className="flex items-center justify-between rounded-(--radius) bg-surface-secondary px-2 py-1.5"
         >
           <span>{n}</span>
-          <Status kind={s === "Present" ? "ok" : s === "Late" ? "warning" : "info"}>{s}</Status>
+          <Status kind={kind}>{s}</Status>
         </div>
       ))}
-      <p className="text-muted">Taken offline, synced at 17:52.</p>
+      <p className="text-muted">{tx("Taken offline, synced at 17:52.")}</p>
     </div>
   ),
-  progress: () => (
+  progress: (tx) => (
     <div className="flex flex-col gap-2 text-[12px]">
-      <p className="font-semibold">Omar · assessment</p>
+      <p className="font-semibold">{tx("Omar · assessment")}</p>
       {[
-        ["Passing", 80, "+3"],
-        ["Dribbling", 83, "+2"],
+        [tx("Passing"), 80, "+3"],
+        [tx("Dribbling"), 83, "+2"],
       ].map(([k, v, d]) => (
         <div key={String(k)} className="grid grid-cols-[64px_1fr_40px] items-center gap-2">
           <span className="text-muted">{k}</span>
@@ -72,24 +78,29 @@ const VIGNETTES: Record<string, () => ReactNode> = {
             <span className="block h-full bg-mark" style={{ width: `${v}%` }} />
           </span>
           <span className="text-end font-semibold tabular-nums">
-            {v} <span className="text-muted">{d}</span>
+            {v}{" "}
+            <span className="text-muted" dir="ltr">
+              {d}
+            </span>
           </span>
         </div>
       ))}
-      <p className="text-muted">Card updated for the family after the head coach's review.</p>
+      <p className="text-muted">
+        {tx("Card updated for the family after the head coach's review.")}
+      </p>
     </div>
   ),
-  payment: () => (
+  payment: (tx) => (
     <div className="flex flex-col gap-2 text-[12px]">
       <div className="flex items-center justify-between">
-        <span className="font-semibold">Term 2 · Omar</span>
-        <span className="type-data">AED 546</span>
+        <span className="font-semibold">{tx("Term 2 · Omar")}</span>
+        <span className="type-data">{tx("AED 546")}</span>
       </div>
       <Status className="self-start" kind="ok">
-        Paid with Apple Pay · 21:14
+        {tx("Paid with Apple Pay · 21:14")}
       </Status>
       <p className="text-muted">
-        Receipt to both guardians; the payer is charged, the other sees it.
+        {tx("Receipt to both guardians; the payer is charged, the other sees it.")}
       </p>
     </div>
   ),
@@ -102,6 +113,7 @@ const VIGNETTES: Record<string, () => ReactNode> = {
  */
 export function DayTimeline({ section }: { section: DayTimelineSection }) {
   const labels = useSiteCopy().settings.labels.timeline;
+  const tx = useTx();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
@@ -123,7 +135,11 @@ export function DayTimeline({ section }: { section: DayTimelineSection }) {
     <div ref={ref} className="flex flex-col gap-8">
       <div className="flex items-center justify-between gap-4">
         <p className="type-small text-muted" aria-live="polite">
-          Step {active + 1} of {steps.length}: {step.title}
+          {tx("Step {n} of {total}: {title}", {
+            n: active + 1,
+            total: steps.length,
+            title: step.title,
+          })}
         </p>
         {!reduce ? (
           <button
@@ -219,7 +235,7 @@ export function DayTimeline({ section }: { section: DayTimelineSection }) {
           </motion.div>
         </AnimatePresence>
         <div aria-hidden className="rounded-[6px] bg-background p-4 shadow-(--surface-shadow)">
-          {Vignette ? <Vignette /> : null}
+          {Vignette ? Vignette(tx) : null}
         </div>
       </div>
     </div>

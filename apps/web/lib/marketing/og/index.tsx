@@ -1,5 +1,6 @@
-import { formatMoney, money } from "@academorix/domain";
+import { money } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
+import { formatPrice } from "@/lib/marketing/money";
 
 import { LOCALES, isLocale, type Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
@@ -78,7 +79,7 @@ async function pricingSubtitle(doc: AnyDoc | null, locale: Locale): Promise<stri
   if (!section || !prices.length) return undefined;
   const { labels } = await getSiteSettings(locale);
   const from = fill(labels.pricing.fromPerMonth, {
-    price: formatMoney(money(Math.min(...prices), "AED")),
+    price: formatPrice(money(Math.min(...prices), "AED"), locale),
   });
   return [from, section.assurances?.[0]].filter(Boolean).map(stegaClean).join(" · ");
 }

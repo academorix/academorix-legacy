@@ -1,9 +1,9 @@
 "use client";
 
-import { formatMoney } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { Accordion } from "@heroui/react";
 import { cn } from "@heroui/styles";
+import { formatPrice } from "@/lib/marketing/money";
 
 import type {
   PricingCell,
@@ -51,20 +51,22 @@ function PlanPrice({
   currency: PricingRegion["currency"];
   billing: "monthly" | "annual";
 }) {
-  const t = useSiteCopy().settings.labels.pricing;
+  const { settings, locale } = useSiteCopy();
+  const t = settings.labels.pricing;
   const p = billed(plan, billing, currency);
   if (!p) {
     return (
       <span className="text-sm text-muted tabular-nums">
         {plan.fromPrice
-          ? fill(t.fromPerMonth, { price: formatMoney(priceIn(plan.fromPrice, currency)) })
+          ? fill(t.fromPerMonth, { price: formatPrice(priceIn(plan.fromPrice, currency), locale) })
           : t.pricedWithYou}
       </span>
     );
   }
   return (
     <span className="text-sm text-muted tabular-nums">
-      <span className="font-semibold text-foreground">{formatMoney(p.perMonth)}</span> {t.perMonth}
+      <span className="font-semibold text-foreground">{formatPrice(p.perMonth, locale)}</span>{" "}
+      {t.perMonth}
     </span>
   );
 }
@@ -79,7 +81,8 @@ export function PricingComparison({
   regions: readonly PricingRegion[];
 }) {
   const s = usePricingState(regions);
-  const t = useSiteCopy().settings.labels.pricing;
+  const { settings, locale } = useSiteCopy();
+  const t = settings.labels.pricing;
   const cols = section.planIds
     .map((id) => plans.find((p) => p.id === id))
     .filter((p): p is PricingPlan => Boolean(p));
@@ -93,7 +96,9 @@ export function PricingComparison({
             pictogram: section.limitsPictogram,
             rows: LIMIT_KEYS.map((k) => ({
               feature: limitRowLabel(k, t),
-              values: cols.map((p): PricingCell => ({ text: limitCell(p, k, s.currency, t) })),
+              values: cols.map((p): PricingCell => ({
+                text: limitCell(p, k, s.currency, t, locale),
+              })),
             })),
           },
         ]

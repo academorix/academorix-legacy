@@ -24,6 +24,7 @@ import {
   ConsoleSchedule,
   OwnerScreen,
 } from "./mockups";
+import { useTx } from "@/components/site/use-tx";
 
 const PHONES = {
   coach: CoachScreen,
@@ -43,6 +44,7 @@ const CONSOLES = {
  * Coach, Family or Athlete swaps the headline points and the phone + console mockups.
  */
 export function PersonaHero({ section }: { section: PersonaHeroSection }) {
+  const tx = useTx();
   const labels = useSiteCopy().settings.labels.common;
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
@@ -105,7 +107,7 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
 
           <div className="flex flex-col gap-4 rounded-[6px] bg-surface p-4 sm:p-5">
             <p className="type-label text-muted" id={`${base}-label`}>
-              See it as
+              {tx("See it as")}
             </p>
             <div
               aria-labelledby={`${base}-label`}
@@ -161,7 +163,7 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
                     className="mt-1 inline-flex items-center gap-1.5 self-start rounded-(--radius) text-sm font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     href={persona.href}
                   >
-                    Academorix for {persona.label.toLowerCase()}s
+                    {tx("Academorix for {role}s", { role: persona.label.toLowerCase() })}
                     <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
                   </Link>
                 </motion.div>

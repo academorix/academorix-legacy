@@ -430,8 +430,8 @@ export const STRINGS: Record<string, string> = {
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
     "Если Academorix в будущем позволит семье связать запись ребёнка в двух академиях, будут переданы только поля, одобренные родителем, и никогда — медицинские записи или записи о защите детей.",
   "9. Cookies and analytics": "9. Файлы cookie и аналитика",
-  "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
-    "Мы используем строго необходимые файлы cookie и аналогичные хранилища для работы нашего сайта и приложений. Аналитика (Google Analytics 4 на сайте, PostHog на сайте и в панели управления) и запись сеансов запускаются только после вашего согласия, и вы можете изменить свой выбор в любой момент через «Настройки конфиденциальности» в нижней части страницы. В нашей политике в отношении файлов cookie перечислены все файлы cookie и ключи хранилища.",
+  "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console), error reports on the website (Sentry) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
+    "Мы используем строго необходимые файлы cookie и аналогичные хранилища для работы нашего сайта и приложений. Аналитика (Google Analytics 4 и Cloudflare Web Analytics на сайте, PostHog на сайте и в панели управления), отчёты об ошибках на сайте (Sentry) и запись сеансов запускаются только после вашего согласия, и вы можете изменить свой выбор в любой момент через «Настройки конфиденциальности» в нижней части страницы. В нашей политике в отношении файлов cookie перечислены все файлы cookie и ключи хранилища.",
   "10. International transfers": "10. Международная передача данных",
   "Academy data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center.":
     "Данные академий размещаются в Европейском союзе (Encore Cloud, регион Ирландия), как указано в нашем Центре доверия.",
@@ -656,8 +656,8 @@ export const STRINGS: Record<string, string> = {
     "По юридическим вопросам и вопросам защиты данных: legal@academorix.com. Мы не назначали ответственного за защиту данных (DPO).",
   "We use a few strictly necessary cookies and similar storage to run the website and the console and to remember your choices.":
     "Мы используем несколько строго необходимых файлов cookie и аналогичных хранилищ, чтобы обеспечивать работу сайта и панели управления и запоминать ваш выбор.",
-  "Analytics (Google Analytics 4 on the website, PostHog on the website and console) load only after you say yes.":
-    "Аналитика (Google Analytics 4 на сайте, PostHog на сайте и в панели управления) загружается только после вашего согласия.",
+  "Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console) and error reports (Sentry, on the website) load only after you say yes.":
+    "Аналитика (Google Analytics 4 и Cloudflare Web Analytics на сайте, PostHog на сайте и в консоли) и отчёты об ошибках (Sentry, на сайте) загружаются только после вашего согласия.",
   "The website never records session replay. The console records masked replay only with a separate yes, and never on medical or safeguarding screens.":
     "Сайт никогда не записывает сеансы. Панель управления записывает сеансы с маскированием только при отдельном согласии и никогда — на медицинских экранах и экранах защиты детей.",
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
@@ -779,6 +779,14 @@ export const STRINGS: Record<string, string> = {
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "Аккаунт, который академия ведёт для ребёнка, удаляет его законный представитель или академия. Сначала обратитесь в академию. Если вы напишете нам, мы передадим запрос академии и поможем ей ответить.",
   "6. Contact": "6. Контакты",
+  "Cloudflare Web Analytics, on the website only: a page-view measurement script that sets no cookies and stores nothing on your device.":
+    "Cloudflare Web Analytics, только на сайте: скрипт подсчёта просмотров страниц, который не устанавливает файлы cookie и ничего не сохраняет на вашем устройстве.",
+  "Sentry, on the website: error reports with no personal data (no user, IP address, cookies or session replay), hosted in the EU. It sets no cookies.":
+    "Sentry, на сайте: отчёты об ошибках без персональных данных (без пользователя, IP-адреса, файлов cookie и записи сессий), размещены в ЕС. Не устанавливает файлы cookie.",
+  "Sentry — error monitoring for our website and apps, with no personal data; on the website only with consent. Hosted in the EU.":
+    "Sentry — мониторинг ошибок нашего сайта и приложений без персональных данных; на сайте — только с согласия. Размещён в ЕС.",
+  "Cloudflare Web Analytics — website page statistics on academorix.com, only with consent, without cookies.":
+    "Cloudflare Web Analytics — статистика страниц сайта academorix.com, только с согласия, без файлов cookie.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

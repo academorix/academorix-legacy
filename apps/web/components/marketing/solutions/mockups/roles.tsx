@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Coded mockups for the four role pages (owners, coaches, families, athletes). Illustrative
  * data only: first names, no schools or locations, no photos.
@@ -7,6 +9,7 @@ import { cn } from "@heroui/styles";
 import { Status } from "../../badge";
 import { Phone } from "../../phone";
 import { Avatar, ConsoleFrame, Lean, Meter, tile } from "./frames";
+import { useTx } from "@/components/site/use-tx";
 
 interface MockProps {
   label: string;
@@ -15,45 +18,46 @@ interface MockProps {
 /* ─── Academy owners ─────────────────────────────────────────────────────── */
 
 export function ArrearsBoard({ label }: MockProps) {
+  const tx = useTx();
   const cols = [
     {
-      head: "Due this week",
-      total: "AED 4,280",
+      head: tx("Due this week"),
+      total: tx("AED 4,280"),
       rows: [
-        ["Omar's family", "AED 546"],
-        ["Lina's family", "AED 390"],
+        [tx("Omar's family"), tx("AED 546")],
+        [tx("Lina's family"), tx("AED 390")],
       ],
       kind: "info" as const,
     },
     {
-      head: "1–14 days late",
-      total: "AED 2,145",
+      head: tx("1–14 days late"),
+      total: tx("AED 2,145"),
       rows: [
-        ["Yusuf's family", "AED 715"],
-        ["Sara's family", "AED 430"],
+        [tx("Yusuf's family"), tx("AED 715")],
+        [tx("Sara's family"), tx("AED 430")],
       ],
       kind: "warning" as const,
     },
     {
-      head: "Over 14 days",
-      total: "AED 1,320",
-      rows: [["Adam's family", "AED 880"]],
+      head: tx("Over 14 days"),
+      total: tx("AED 1,320"),
+      rows: [[tx("Adam's family"), tx("AED 880")]],
       kind: "danger" as const,
     },
   ];
   return (
     <ConsoleFrame label={label} path="Finance / Arrears">
       <div className="flex items-center justify-between">
-        <p className="type-h3">Arrears</p>
+        <p className="type-h3">{tx("Arrears")}</p>
         <span className="rounded-(--radius) bg-accent px-2 py-1 text-[11px] font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)]">
-          Send reminders (6)
+          {tx("Send reminders (6)")}
         </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {cols.map((c) => (
           <div key={c.head} className={cn(tile, "flex flex-col gap-2")}>
             <Status kind={c.kind}>
-              {c.kind === "info" ? "Due" : c.kind === "warning" ? "Late" : "Overdue"}
+              {c.kind === "info" ? tx("Due") : c.kind === "warning" ? tx("Late") : tx("Overdue")}
             </Status>
             <p className="text-[11px] text-muted">{c.head}</p>
             <p className="type-data text-[15px] font-semibold tabular-nums whitespace-nowrap">
@@ -76,34 +80,35 @@ export function ArrearsBoard({ label }: MockProps) {
 }
 
 export function BranchCapacity({ label }: MockProps) {
+  const tx = useTx();
   const rows = [
     {
-      branch: "North branch",
+      branch: tx("North branch"),
       fill: 92,
-      groups: "18 groups",
+      groups: tx("{n} groups", { n: 18 }),
       kind: "warning" as const,
-      word: "Nearly full",
+      word: tx("Nearly full"),
     },
     {
-      branch: "Marina branch",
+      branch: tx("Marina branch"),
       fill: 74,
-      groups: "12 groups",
+      groups: tx("{n} groups", { n: 12 }),
       kind: "ok" as const,
-      word: "Healthy",
+      word: tx("Healthy"),
     },
     {
-      branch: "East branch",
+      branch: tx("East branch"),
       fill: 41,
-      groups: "9 groups",
+      groups: tx("{n} groups", { n: 9 }),
       kind: "info" as const,
-      word: "Room to grow",
+      word: tx("Room to grow"),
     },
   ];
   return (
     <ConsoleFrame label={label} path="Branches / Capacity">
       <div className="flex items-center justify-between">
-        <p className="type-h3">Capacity this term</p>
-        <span className="text-[11px] text-muted">Places filled</span>
+        <p className="type-h3">{tx("Capacity this term")}</p>
+        <span className="text-[11px] text-muted">{tx("Places filled")}</span>
       </div>
       {rows.map((r) => (
         <div key={r.branch} className={cn(tile, "flex flex-col gap-2")}>
@@ -123,21 +128,27 @@ export function BranchCapacity({ label }: MockProps) {
 }
 
 export function StaffAccess({ label }: MockProps) {
+  const tx = useTx();
   const staff = [
     {
-      name: "Sami",
+      name: tx("Sami"),
       role: "Head coach",
-      scope: "North · all squads",
-      perms: ["Attendance", "Assessments", "Messages"],
+      scope: tx("North · all squads"),
+      perms: [tx("Attendance"), tx("Assessments"), tx("Messages")],
     },
-    { name: "Noor", role: "Front desk", scope: "Marina", perms: ["Check-in", "Invoices"] },
-    { name: "Karim", role: "Coach", scope: "U10 Swim only", perms: ["Attendance"] },
+    {
+      name: tx("Noor"),
+      role: "Front desk",
+      scope: tx("Marina"),
+      perms: [tx("Check-in"), tx("Invoices")],
+    },
+    { name: tx("Karim"), role: "Coach", scope: tx("U10 Swim only"), perms: [tx("Attendance")] },
   ];
   return (
     <ConsoleFrame label={label} path="Staff / Access">
       <div className="flex items-center justify-between">
-        <p className="type-h3">Who can see what</p>
-        <span className="text-[11px] font-semibold text-link">Invite staff</span>
+        <p className="type-h3">{tx("Who can see what")}</p>
+        <span className="text-[11px] font-semibold text-link">{tx("Invite staff")}</span>
       </div>
       {staff.map((s) => (
         <div key={s.name} className={cn(tile, "flex items-start gap-3")}>
@@ -145,7 +156,7 @@ export function StaffAccess({ label }: MockProps) {
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="font-semibold">
-                {s.name} · {s.role}
+                {s.name} · {tx(s.role)}
               </span>
               <span className="text-[11px] text-muted">{s.scope}</span>
             </div>
@@ -163,7 +174,7 @@ export function StaffAccess({ label }: MockProps) {
         </div>
       ))}
       <p className="text-[11px] text-muted">
-        Medical notes: head coaches only · every change is logged
+        {tx("Medical notes: head coaches only · every change is logged")}
       </p>
     </ConsoleFrame>
   );
@@ -172,23 +183,24 @@ export function StaffAccess({ label }: MockProps) {
 /* ─── Coaches ────────────────────────────────────────────────────────────── */
 
 export function OfflineRegister({ label }: MockProps) {
+  const tx = useTx();
   const kids = [
-    ["Omar", "here"],
-    ["Yusuf", "here"],
-    ["Adam", "late"],
-    ["Zaid", "here"],
-    ["Rami", "absent"],
-    ["Ali", "here"],
+    [tx("Omar"), "here"],
+    [tx("Yusuf"), "here"],
+    [tx("Adam"), "late"],
+    [tx("Zaid"), "here"],
+    [tx("Rami"), "absent"],
+    [tx("Ali"), "here"],
   ] as const;
   return (
     <Phone className="light" label={label}>
       <div className="flex items-center justify-between">
-        <p className="type-label text-muted">Register · U12</p>
+        <p className="type-label text-muted">{tx("Register · U12")}</p>
         <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold text-warning-soft-foreground">
-          Offline · saved
+          {tx("Offline · saved")}
         </span>
       </div>
-      <p className="type-title text-[22px] italic">Tue 17:00</p>
+      <p className="type-title text-[22px] italic">{tx("Tue 17:00")}</p>
       <div className="flex flex-col gap-1.5">
         {kids.map(([n, s]) => (
           <div
@@ -207,33 +219,36 @@ export function OfflineRegister({ label }: MockProps) {
                 s === "absent" && "bg-default text-muted",
               )}
             >
-              {s === "here" ? "Here" : s === "late" ? "Late" : "Absent"}
+              {s === "here" ? tx("Here") : s === "late" ? tx("Late") : tx("Absent")}
             </span>
           </div>
         ))}
       </div>
-      <p className="mt-auto text-center text-[11px] text-muted">Syncs when you’re back online</p>
+      <p className="mt-auto text-center text-[11px] text-muted">
+        {tx("Syncs when you’re back online")}
+      </p>
     </Phone>
   );
 }
 
 export function AssessmentEntry({ label }: MockProps) {
+  const tx = useTx();
   const attrs = [
-    ["First touch", 4],
-    ["Passing", 3],
-    ["Positioning", 4],
-    ["Work rate", 5],
+    [tx("First touch"), 4],
+    [tx("Passing"), 3],
+    [tx("Positioning"), 4],
+    [tx("Work rate"), 5],
   ] as const;
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">Assessment · Football</p>
+      <p className="type-label text-muted">{tx("Assessment · Football")}</p>
       <div className="flex items-center gap-3 rounded-[6px] bg-night p-3 text-chalk">
         <span className="font-display text-[44px] leading-[0.85] font-black italic tabular-nums whitespace-nowrap">
           68
         </span>
         <span className="flex flex-col">
-          <span className="text-[14px] font-semibold">Yusuf</span>
-          <span className="type-label text-volt">Card updates on save</span>
+          <span className="text-[14px] font-semibold">{tx("Yusuf")}</span>
+          <span className="type-label text-volt">{tx("Card updates on save")}</span>
         </span>
       </div>
       {attrs.map(([a, v]) => (
@@ -258,24 +273,25 @@ export function AssessmentEntry({ label }: MockProps) {
         </div>
       ))}
       <div className="mt-auto flex h-9 items-center justify-center rounded-(--radius) bg-accent text-[13px] font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)]">
-        Save to card
+        {tx("Save to card")}
       </div>
     </Phone>
   );
 }
 
 export function SessionPlan({ label }: MockProps) {
+  const tx = useTx();
   const blocks = [
-    { t: "Warm-up · rondos", m: 10, w: 17 },
-    { t: "Passing gates", m: 15, w: 25 },
-    { t: "3v2 to goal", m: 20, w: 33 },
-    { t: "Small-sided game", m: 15, w: 25 },
+    { t: tx("Warm-up · rondos"), m: 10, w: 17 },
+    { t: tx("Passing gates"), m: 15, w: 25 },
+    { t: tx("3v2 to goal"), m: 20, w: 33 },
+    { t: tx("Small-sided game"), m: 15, w: 25 },
   ];
   return (
     <ConsoleFrame label={label} path="Sessions / U12 Tue / Plan">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="type-h3">Session plan · 60 min</p>
-        <span className="text-[11px] text-muted">Focus: passing under pressure</span>
+        <p className="type-h3">{tx("Session plan · 60 min")}</p>
+        <span className="text-[11px] text-muted">{tx("Focus: passing under pressure")}</span>
       </div>
       <div className="flex h-3 overflow-hidden rounded-full">
         {blocks.map((b, i) => (
@@ -303,12 +319,14 @@ export function SessionPlan({ label }: MockProps) {
               </span>
               <span className="font-semibold">{b.t}</span>
             </span>
-            <span className="tabular-nums whitespace-nowrap text-muted">{b.m} min</span>
+            <span className="tabular-nums whitespace-nowrap text-muted">
+              {tx("{n} min", { n: b.m })}
+            </span>
           </li>
         ))}
       </ol>
       <p className="text-[11px] text-muted">
-        From the U12 curriculum · shared with assistant coaches
+        {tx("From the U12 curriculum · shared with assistant coaches")}
       </p>
     </ConsoleFrame>
   );
@@ -317,31 +335,34 @@ export function SessionPlan({ label }: MockProps) {
 /* ─── Families ────────────────────────────────────────────────────────────── */
 
 export function FamilyWeek({ label }: MockProps) {
+  const tx = useTx();
   const days = [
-    { d: "Mon", items: [] as { who: string; what: string; tab: string; rsvp?: boolean }[] },
+    { d: tx("Mon"), items: [] as { who: string; what: string; tab: string; rsvp?: boolean }[] },
     {
-      d: "Tue",
-      items: [{ who: "Lina", what: "Swim 16:00", tab: "bg-programme-aquatic", rsvp: true }],
+      d: tx("Tue"),
+      items: [{ who: tx("Lina"), what: tx("Swim 16:00"), tab: "bg-programme-aquatic", rsvp: true }],
     },
     {
-      d: "Wed",
-      items: [{ who: "Omar", what: "Football 17:00", tab: "bg-programme-team", rsvp: true }],
-    },
-    {
-      d: "Thu",
-      items: [{ who: "Hana", what: "Gymnastics 16:30", tab: "bg-programme-individual" }],
-    },
-    {
-      d: "Sat",
+      d: tx("Wed"),
       items: [
-        { who: "Omar", what: "Match 09:00", tab: "bg-programme-team" },
-        { who: "Lina", what: "Gala 11:00", tab: "bg-programme-aquatic" },
+        { who: tx("Omar"), what: tx("Football 17:00"), tab: "bg-programme-team", rsvp: true },
+      ],
+    },
+    {
+      d: tx("Thu"),
+      items: [{ who: tx("Hana"), what: tx("Gymnastics 16:30"), tab: "bg-programme-individual" }],
+    },
+    {
+      d: tx("Sat"),
+      items: [
+        { who: tx("Omar"), what: tx("Match 09:00"), tab: "bg-programme-team" },
+        { who: tx("Lina"), what: tx("Gala 11:00"), tab: "bg-programme-aquatic" },
       ],
     },
   ];
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">This week · 3 children</p>
+      <p className="type-label text-muted">{tx("This week · 3 children")}</p>
       <div className="flex flex-col gap-2">
         {days.map((day) => (
           <div key={day.d} className="flex gap-2">
@@ -349,7 +370,7 @@ export function FamilyWeek({ label }: MockProps) {
             <div className="flex flex-1 flex-col gap-1.5">
               {day.items.length === 0 ? (
                 <span className="rounded-[6px] border border-dashed border-separator px-3 py-2 text-[11px] text-muted">
-                  Free
+                  {tx("Free")}
                 </span>
               ) : (
                 day.items.map((it) => (
@@ -366,10 +387,10 @@ export function FamilyWeek({ label }: MockProps) {
                       </span>
                       {it.rsvp ? (
                         <span className="rounded-(--radius) bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">
-                          Going
+                          {tx("Going")}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-semibold text-link">Reply</span>
+                        <span className="text-[10px] font-semibold text-link">{tx("Reply")}</span>
                       )}
                     </div>
                   </div>
@@ -384,56 +405,60 @@ export function FamilyWeek({ label }: MockProps) {
 }
 
 export function PickupCode({ label }: MockProps) {
+  const tx = useTx();
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">Pickup · Omar</p>
-      <p className="type-title text-[22px] italic">Today 18:30</p>
+      <p className="type-label text-muted">{tx("Pickup · Omar")}</p>
+      <p className="type-title text-[22px] italic">{tx("Today 18:30")}</p>
       <div className="flex flex-col items-center gap-3 rounded-[6px] bg-night p-4 text-chalk">
-        <span className="type-label text-volt">Show this at the gate</span>
+        <span className="type-label text-volt">{tx("Show this at the gate")}</span>
         <span className="font-display text-[56px] leading-[0.85] font-black tracking-[0.12em] tabular-nums whitespace-nowrap italic">
           4 7 2 9
         </span>
-        <span className="text-[11px] text-chalk/70">Changes every session · expires 19:00</span>
+        <span className="text-[11px] text-chalk/70">
+          {tx("Changes every session · expires 19:00")}
+        </span>
       </div>
       <div className="rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
-        <p className="text-[12px] font-semibold">Who can collect today</p>
+        <p className="text-[12px] font-semibold">{tx("Who can collect today")}</p>
         <ul className="mt-2 flex flex-col gap-1.5 text-[12px]">
           <li className="flex items-center justify-between">
-            <span>Mariam (you)</span>
-            <Status kind="ok">Approved</Status>
+            <span>{tx("Mariam (you)")}</span>
+            <Status kind="ok">{tx("Approved")}</Status>
           </li>
           <li className="flex items-center justify-between">
-            <span>Khalid</span>
-            <Status kind="ok">Approved</Status>
+            <span>{tx("Khalid")}</span>
+            <Status kind="ok">{tx("Approved")}</Status>
           </li>
           <li className="flex items-center justify-between">
-            <span>Aunt Rana</span>
-            <span className="text-[11px] font-semibold text-link">Add for today</span>
+            <span>{tx("Aunt Rana")}</span>
+            <span className="text-[11px] font-semibold text-link">{tx("Add for today")}</span>
           </li>
         </ul>
       </div>
       <p className="mt-auto text-center text-[11px] text-muted">
-        You’re notified the moment Omar is handed over
+        {tx("You’re notified the moment Omar is handed over")}
       </p>
     </Phone>
   );
 }
 
 export function FamilyWallet({ label }: MockProps) {
+  const tx = useTx();
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">Payments</p>
+      <p className="type-label text-muted">{tx("Payments")}</p>
       <div className="rounded-[6px] bg-night p-3 text-chalk">
-        <p className="type-label text-volt">Family wallet</p>
+        <p className="type-label text-volt">{tx("Family wallet")}</p>
         <p className="type-data mt-1 text-[24px] font-semibold tabular-nums whitespace-nowrap">
-          AED 120.00
+          {tx("AED 120.00")}
         </p>
-        <p className="text-[11px] text-chalk/70">Credit from a cancelled session</p>
+        <p className="text-[11px] text-chalk/70">{tx("Credit from a cancelled session")}</p>
       </div>
       {[
-        { t: "Omar · Football term 2", a: "AED 546", s: "due" },
-        { t: "Lina · Swim level 3", a: "AED 390", s: "paid" },
-        { t: "Hana · Gymnastics", a: "AED 310", s: "paid" },
+        { t: tx("Omar · Football term 2"), a: tx("AED 546"), s: "due" },
+        { t: tx("Lina · Swim level 3"), a: tx("AED 390"), s: "paid" },
+        { t: tx("Hana · Gymnastics"), a: tx("AED 310"), s: "paid" },
       ].map((i) => (
         <div
           key={i.t}
@@ -444,18 +469,18 @@ export function FamilyWallet({ label }: MockProps) {
             <p className="type-data text-[12px] text-muted tabular-nums whitespace-nowrap">{i.a}</p>
           </div>
           {i.s === "due" ? (
-            <Status kind="warning">Due Fri</Status>
+            <Status kind="warning">{tx("Due Fri")}</Status>
           ) : (
-            <Status kind="ok">Paid</Status>
+            <Status kind="ok">{tx("Paid")}</Status>
           )}
         </div>
       ))}
       <div className="mt-auto flex flex-col gap-2">
         <div className="flex h-9 items-center justify-center rounded-(--radius) bg-foreground text-[13px] font-semibold text-background">
-          Pay with Apple Pay
+          {tx("Pay with Apple Pay")}
         </div>
         <p className="text-center text-[11px] text-muted">
-          Wallet credit applied first · AED 426 to pay
+          {tx("Wallet credit applied first · AED 426 to pay")}
         </p>
       </div>
     </Phone>
@@ -465,15 +490,16 @@ export function FamilyWallet({ label }: MockProps) {
 /* ─── Athletes ───────────────────────────────────────────────────────────── */
 
 export function ProgressCard({ label }: MockProps) {
+  const tx = useTx();
   const stats = [
-    ["Pace", 81, "+3"],
-    ["Passing", 74, "+5"],
-    ["Shooting", 66, "+1"],
-    ["Defending", 60, "0"],
+    [tx("Pace"), 81, "+3"],
+    [tx("Passing"), 74, "+5"],
+    [tx("Shooting"), 66, "+1"],
+    [tx("Defending"), 60, "0"],
   ] as const;
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">My card · Term 2</p>
+      <p className="type-label text-muted">{tx("My card · Term 2")}</p>
       <div className="relative overflow-hidden rounded-[6px] bg-night p-4 text-chalk">
         <span
           aria-hidden
@@ -484,8 +510,8 @@ export function ProgressCard({ label }: MockProps) {
             74
           </span>
           <span className="mb-1 flex flex-col">
-            <span className="type-label text-volt">Gold</span>
-            <span className="text-[13px] font-semibold">Zaid · Winger</span>
+            <span className="type-label text-volt">{tx("Gold")}</span>
+            <span className="text-[13px] font-semibold">{tx("Zaid · Winger")}</span>
           </span>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
@@ -501,9 +527,9 @@ export function ProgressCard({ label }: MockProps) {
         </div>
       </div>
       <div className="rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
-        <p className="text-[12px] font-semibold">Coach’s note</p>
+        <p className="text-[12px] font-semibold">{tx("Coach’s note")}</p>
         <p className="text-[12px] text-muted">
-          Great scanning before you receive. Next: use your left foot more.
+          {tx("Great scanning before you receive. Next: use your left foot more.")}
         </p>
       </div>
     </Phone>
@@ -511,15 +537,16 @@ export function ProgressCard({ label }: MockProps) {
 }
 
 export function Goals({ label }: MockProps) {
+  const tx = useTx();
   const goals = [
-    { g: "Hit 10 juggles in a row", p: 70, by: "Set by you" },
-    { g: "Attend 8 of 10 sessions", p: 80, by: "Set with Coach Sami" },
-    { g: "Weak-foot passing: 3 → 4", p: 40, by: "From your assessment" },
+    { g: tx("Hit 10 juggles in a row"), p: 70, by: tx("Set by you") },
+    { g: tx("Attend 8 of 10 sessions"), p: 80, by: tx("Set with Coach Sami") },
+    { g: tx("Weak-foot passing: 3 → 4"), p: 40, by: tx("From your assessment") },
   ];
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">Goals</p>
-      <p className="type-title text-[22px] italic">This term</p>
+      <p className="type-label text-muted">{tx("Goals")}</p>
+      <p className="type-title text-[22px] italic">{tx("This term")}</p>
       {goals.map((x) => (
         <div
           key={x.g}
@@ -534,13 +561,14 @@ export function Goals({ label }: MockProps) {
         </div>
       ))}
       <div className="mt-auto rounded-[6px] border border-dashed border-separator p-3 text-center text-[12px] font-semibold text-link">
-        + Add a goal
+        {tx("+ Add a goal")}
       </div>
     </Phone>
   );
 }
 
 export function Streaks({ label }: MockProps) {
+  const tx = useTx();
   const weeks = [
     [1, 1, 0, 1],
     [1, 1, 1, 1],
@@ -550,18 +578,18 @@ export function Streaks({ label }: MockProps) {
   ];
   return (
     <Phone className="light" label={label}>
-      <p className="type-label text-muted">Streak</p>
+      <p className="type-label text-muted">{tx("Streak")}</p>
       <div className="flex items-end gap-3 rounded-[6px] bg-night p-4 text-chalk">
         <span className="font-display text-[64px] leading-[0.85] font-black italic tabular-nums whitespace-nowrap">
           9
         </span>
         <span className="mb-1 flex flex-col">
-          <span className="type-label text-volt">Sessions in a row</span>
-          <span className="text-[12px] text-chalk/70">Best this year: 12</span>
+          <span className="type-label text-volt">{tx("Sessions in a row")}</span>
+          <span className="text-[12px] text-chalk/70">{tx("Best this year: 12")}</span>
         </span>
       </div>
       <div className="rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
-        <p className="mb-2 text-[12px] font-semibold">Last 5 weeks</p>
+        <p className="mb-2 text-[12px] font-semibold">{tx("Last 5 weeks")}</p>
         <div className="flex flex-col gap-1.5">
           {weeks.map((w, i) => (
             <div key={i} className="flex gap-1.5">
@@ -576,7 +604,7 @@ export function Streaks({ label }: MockProps) {
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {["First 5", "Early bird", "Full month"].map((b) => (
+        {[tx("First 5"), tx("Early bird"), tx("Full month")].map((b) => (
           <span
             key={b}
             className="flex items-center gap-1.5 rounded-full bg-accent-soft px-2 py-1 text-[11px] font-semibold text-accent-soft-foreground"

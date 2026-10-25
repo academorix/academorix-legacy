@@ -1,5 +1,9 @@
+"use client";
+
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
+
+import { useTx } from "@/components/site/use-tx";
 
 /**
  * A console window drawn in CSS: a title bar with the page path, then the page. Pure
@@ -16,6 +20,7 @@ export function ConsoleFrame({
   children: ReactNode;
   className?: string;
 }) {
+  const tx = useTx();
   return (
     <figure aria-label={label} className={cn("w-full max-w-[560px] min-w-0", className)} role="img">
       <div
@@ -29,7 +34,7 @@ export function ConsoleFrame({
             <span className="size-2.5 rounded-full bg-default" />
           </span>
           <span className="truncate rounded-(--radius) bg-surface px-2 py-0.5 text-[11px] text-muted">
-            console · {path}
+            {tx("console · {path}", { path: tx(path) })}
           </span>
         </div>
         <div className="flex flex-col gap-3 p-4 text-[12px] sm:p-5">{children}</div>

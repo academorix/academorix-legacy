@@ -14,8 +14,10 @@ import type {
   SportSwitcherSection,
   TrustLogosSection,
 } from "@/lib/marketing/content";
+import { localePath } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
+import { sportTerms } from "@/lib/marketing/sport-terms";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
@@ -43,33 +45,40 @@ function DayTimelineBlock({ section }: SectionProps<DayTimelineSection>) {
 /** Resolves each slug to plain switcher data on the server (registry words, card config, tint). */
 function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection>) {
   const labels = site.settings.labels;
-  const items: SwitcherItem[] = section.sports.map((slug) => {
-    const card = sportCard(slug);
-    const s = sport(card.inRegistry ? slug : null);
-    const t = s.terminology;
-    const name =
-      slug === "generic" ? labels.sportsGrid.yourSport : (site.sportNames[slug] ?? card.name);
-    const terms = {
-      event: t.event.toLowerCase(),
-      venue: t.venue.toLowerCase(),
-      squad: t.squad.toLowerCase(),
-      score: t.score.toLowerCase(),
-    };
-    return {
-      slug,
-      name,
-      pictogram: card.pictogram,
-      pattern: card.pattern,
-      tint: `var(--programme-${programmeOf(s)})`,
-      card,
-      words:
-        slug === "generic"
-          ? fill(labels.switcher.genericSentence, terms)
-          : fill(labels.switcher.sentence, { ...terms, sport: name.toLowerCase() }),
-      href: slug === "generic" ? "/sports" : `/sports/${slug}`,
-      roadmap: !card.inRegistry,
-    };
-  });
+  const items: SwitcherItem[] = section.sports
+    // Only sports with a page (a `sport` document) and the universal profile: a registry key
+    // without a page would show as "Your sport" and link to a 404.
+    .filter((slug) => slug === "generic" || slug in site.sportNames)
+    .map((slug) => {
+      const card = sportCard(slug);
+      const s = sport(card.inRegistry ? slug : null);
+      const t = sportTerms(card.inRegistry ? slug : null, site.locale);
+      const name =
+        slug === "generic" ? labels.sportsGrid.yourSport : (site.sportNames[slug] ?? card.name);
+      const terms = {
+        event: t.event.toLocaleLowerCase(site.locale),
+        venue: t.venue.toLocaleLowerCase(site.locale),
+        squad: t.squad.toLocaleLowerCase(site.locale),
+        score: t.score.toLocaleLowerCase(site.locale),
+      };
+      return {
+        slug,
+        name,
+        pictogram: card.pictogram,
+        pattern: card.pattern,
+        tint: `var(--programme-${programmeOf(s)})`,
+        card,
+        words:
+          slug === "generic"
+            ? fill(labels.switcher.genericSentence, terms)
+            : fill(labels.switcher.sentence, {
+                ...terms,
+                sport: name.toLocaleLowerCase(site.locale),
+              }),
+        href: localePath(slug === "generic" ? "/sports" : `/sports/${slug}`, site.locale),
+        roadmap: !card.inRegistry,
+      };
+    });
   return (
     <SectionShell section={section}>
       <SportSwitcher items={items} labels={labels.switcher} />
@@ -87,7 +96,12 @@ function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection
 function SportGridBlock({ section, site }: SectionProps<SportGridSection>) {
   return (
     <SectionShell section={section}>
-      <SportGrid labels={site.settings.labels.sportsGrid} sportNames={site.sportNames} />
+      <SportGrid
+        cardKinds={site.settings.labels.switcher.cardKinds}
+        labels={site.settings.labels.sportsGrid}
+        locale={site.locale}
+        sportNames={site.sportNames}
+      />
     </SectionShell>
   );
 }

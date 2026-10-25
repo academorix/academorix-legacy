@@ -41,6 +41,7 @@ import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
+import { setLinkPersonas } from "@/lib/deep-link";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
@@ -59,11 +60,14 @@ import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
+import { ScreenError } from "@/components/ui/route-fallback";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 
 void SplashScreen.preventAutoHideAsync();
+/** The longest the splash waits for the entry route (reads time out at 20 s, lib/timed-fetch). */
+const SPLASH_BACKSTOP_MS = 25_000;
 
 // Night is the brand default; the stored academy theme and the member's appearance (mode,
 // colour preset, text size — spec 043) are applied before the first render, so the first
@@ -124,9 +128,24 @@ function RootStack() {
   const gate = useConfigGate();
   useSettlePendingLink(status === "signedIn");
 
+  // The entry route ("/") hides the splash itself once it knows where to go, so a cold start
+  // never shows a blank frame while it waits (MOB-026); any other first screen, or a gate that
+  // replaces the stack, hides it as soon as the shell is ready. The timer is a backstop.
+  const shellOnly = !!CONFIG_ERROR || gate.decision === "force" || !!gate.maintenance;
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
+    if (!ready) return;
+    if (pathname !== "/" || shellOnly) {
+      void SplashScreen.hideAsync();
+      return;
+    }
+    const backstop = setTimeout(() => void SplashScreen.hideAsync(), SPLASH_BACKSTOP_MS);
+    return () => clearTimeout(backstop);
+  }, [ready, pathname, shellOnly]);
+
+  // Links opened outside React (system URLs, push taps) check the member's role areas.
+  useEffect(() => {
+    setLinkPersonas(status === "signedIn" ? (me?.personas ?? null) : null);
+  }, [status, me]);
 
   useEffect(() => {
     if (ready && status === "signedIn" && hidden)
@@ -169,6 +188,8 @@ function RootStack() {
       {signedIn ? <FactorGraceBanner /> : null}
       {signedIn ? <SandboxBanner /> : null}
       <Stack
+        // A screen that throws while rendering shows an error screen, never closes the app (MOB-018).
+        unstable_screenErrorBoundary={ScreenError}
         screenOptions={{
           headerShadowVisible: false,
           headerBackButtonDisplayMode: "minimal",
@@ -190,6 +211,8 @@ function RootStack() {
         {/* The emailed sign-in link (universal link); signed in, it just goes home. */}
         <Stack.Screen name="magic-link" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="phone-sign-in" options={{ headerShown: false }} />
+        {/* Another role's area opened by a link (MOB-033); unknown links get +not-found. */}
+        <Stack.Screen name="no-access" options={{ title: "" }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
           <Stack.Screen

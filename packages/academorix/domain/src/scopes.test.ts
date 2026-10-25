@@ -76,6 +76,11 @@ describe("ids", () => {
     expect(parseId("entity", "ent_1")).toBe("ent_1");
     expect(() => parseId("account", "ent_1")).toThrow();
   });
+
+  it("answers false for a missing route param instead of throwing", () => {
+    expect(isId("athlete", undefined)).toBe(false);
+    expect(isId("athlete", 42)).toBe(false);
+  });
 });
 
 describe("defineScopeTypes", () => {

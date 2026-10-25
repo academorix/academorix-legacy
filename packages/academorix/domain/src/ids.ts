@@ -360,8 +360,13 @@ export type IdKind = keyof typeof ID_PREFIX;
 // Use a simple branded string type for Encore compatibility
 export type Id<K extends IdKind> = string & { readonly __kind?: K; readonly __brand?: K };
 
-export function isId<K extends IdKind>(kind: K, value: string): value is Id<K> {
-  return value.startsWith(`${ID_PREFIX[kind]}_`) && value.length > ID_PREFIX[kind].length + 1;
+export function isId<K extends IdKind>(kind: K, value: unknown): value is Id<K> {
+  // Route params and payloads can be missing: never throw on a non-string (MOB-018).
+  return (
+    typeof value === "string" &&
+    value.startsWith(`${ID_PREFIX[kind]}_`) &&
+    value.length > ID_PREFIX[kind].length + 1
+  );
 }
 
 /** Bad client input at a service boundary; `services/lib/errors.ts` maps it to `invalid_argument`. */

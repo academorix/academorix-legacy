@@ -31,7 +31,7 @@ export default function SyncConflictsScreen() {
       <Screen>
         {conflicts.length === 0 ? (
           <Empty
-            illustration="empty-inbox"
+            illustration="empty-week"
             title={t("mobile.sync.conflicts.empty")}
             description=""
           />

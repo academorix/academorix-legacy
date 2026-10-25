@@ -1,3 +1,5 @@
+import { ApiError } from "@academorix/api";
+import { InvalidInputError } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { firstPending, queryView } from "./query-view";
@@ -25,6 +27,23 @@ describe("queryView", () => {
     const failed = { ...base, isError: true, error: new Error("Network request failed") };
     expect(queryView(failed, false)).toBe("offline");
     expect(queryView(failed, true)).toBe("error");
+  });
+});
+
+describe("queryView errors a retry can't fix", () => {
+  const failed = (error: unknown) => ({ ...base, isError: true, error });
+
+  it("shows not found for a bad id or key, from the client or the server", () => {
+    expect(queryView(failed(new InvalidInputError("Expected a event id")), true)).toBe("notFound");
+    expect(queryView(failed(new ApiError("invalid_argument", "not a form key")), true)).toBe(
+      "notFound",
+    );
+  });
+
+  it("shows the role state for a permission denial", () => {
+    expect(queryView(failed(new ApiError("permission_denied", "staff only")), true)).toBe(
+      "forbidden",
+    );
   });
 });
 

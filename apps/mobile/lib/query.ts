@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isApiError, isNotAvailable } from "@academorix/api";
 
 import { reportRequestError } from "./support-session";
+import { RequestTimeoutError } from "./timed-fetch";
 
 export const queryClient = new QueryClient({
   // An ended support session answers "support access ended": the session drops its token (2.5).
@@ -18,7 +19,9 @@ export const queryClient = new QueryClient({
         !isApiError(error, "failed_precondition") &&
         !isApiError(error, "not_found") &&
         !isApiError(error, "permission_denied") &&
-        !isApiError(error, "unauthenticated"),
+        !isApiError(error, "unauthenticated") &&
+        // A read that already waited the full deadline: show Try again instead of waiting again.
+        !(error instanceof RequestTimeoutError),
     },
   },
 });

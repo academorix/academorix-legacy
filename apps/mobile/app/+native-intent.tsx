@@ -1,4 +1,4 @@
-import { rememberLink } from "@/lib/deep-link";
+import { rememberLink, roleBlocked } from "@/lib/deep-link";
 import { joinPathOf } from "@/lib/join-link";
 import { magicLinkPathOf } from "@/lib/magic-link";
 import { sharePathOf } from "@/lib/share";
@@ -15,5 +15,6 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   const next = sharePathOf(path) ?? joinPathOf(path) ?? magicLinkPathOf(path) ?? path;
   // Signed out, a protected route falls back to sign-in; remember it so sign-in resumes it.
   rememberLink(next);
-  return next;
+  // Signed in, another role's area says "No access" instead of doing nothing (MOB-033).
+  return roleBlocked(next) ? "/no-access" : next;
 }

@@ -1786,3 +1786,33 @@ export const _retention = new CronJob("messaging-retention", {
   schedule: "30 3 * * *",
   endpoint: purgeDaily,
 });
+
+/**
+ * Internal (the weekly digests, spec 057 V.42 G2 / C10): how many unread messages each member
+ * has in one academy — counts only, never a subject, body or sender. Same rule as `unreadIn`:
+ * not their own, not hidden for them, after their read mark; archived threads don't count.
+ */
+export const unreadCountsInternal = api(
+  { expose: false, method: "POST", path: "/internal/messaging/unread-counts" },
+  async (req: { tenantId: string }): Promise<{ counts: { userId: string; unread: number }[] }> =>
+    guard(async () => {
+      const tenant = fromPublicId("tenant", req.tenantId);
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.execute<{ user_id: string; n: number }[]>(
+          `SELECT tm.user_id::text AS user_id, count(*)::int AS n
+             FROM thread_members tm
+             JOIN messages m ON m.thread_id = tm.thread_id AND m.tenant_id = tm.tenant_id
+            WHERE tm.tenant_id = ? AND tm.archived_at IS NULL
+              AND m.sender_user_id <> tm.user_id
+              AND (tm.last_read_at IS NULL OR m.sent_at > tm.last_read_at)
+              AND NOT EXISTS (SELECT 1 FROM message_hidden h
+                               WHERE h.message_id = m.id AND h.user_id = tm.user_id)
+            GROUP BY tm.user_id`,
+          [tenant],
+        ),
+      );
+      return {
+        counts: rows.map((r) => ({ userId: toPublicId("user", r.user_id), unread: r.n })),
+      };
+    }),
+);

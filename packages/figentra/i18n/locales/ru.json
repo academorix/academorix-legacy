@@ -15652,6 +15652,8 @@
   "setting.notifications.weeklyDigest.day.description": "День, когда сотрудники и семьи получают письмо со сводкой на неделю вперёд, по времени академии. Каждый участник может отключить письма-объявления для себя.",
   "setting.notifications.weeklyDigest.at": "Время еженедельной сводки",
   "setting.notifications.weeklyDigest.at.description": "Час отправки еженедельной сводки по времени академии.",
+  "setting.notifications.weeklyDigest.assessEveryDays": "Оценка нужна через",
+  "setting.notifications.weeklyDigest.assessEveryDays.description": "Еженедельная сводка тренера считает спортсменов без оценки за это число дней. 0 — не показывать эту строку.",
   "setting.option.weeklyDigest.off": "Не отправлять",
   "setting.option.weekday.sat": "Суббота",
   "setting.option.weekday.sun": "Воскресенье",

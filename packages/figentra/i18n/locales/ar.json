@@ -15652,6 +15652,8 @@
   "setting.notifications.weeklyDigest.day.description": "اليوم الذي يتلقى فيه الطاقم والعائلات بريد ملخص الأسبوع القادم، بتوقيت الأكاديمية. يمكن لكل عضو إيقاف رسائل الإعلانات لنفسه.",
   "setting.notifications.weeklyDigest.at": "وقت الملخص الأسبوعي",
   "setting.notifications.weeklyDigest.at.description": "الساعة التي يُرسل فيها الملخص الأسبوعي، بتوقيت الأكاديمية.",
+  "setting.notifications.weeklyDigest.assessEveryDays": "التقييمات المستحقة بعد",
+  "setting.notifications.weeklyDigest.assessEveryDays.description": "يحسب الملخص الأسبوعي للمدربين الرياضيين الذين لم يُقيَّموا خلال هذا العدد من الأيام. 0 يُخفي هذا السطر.",
   "setting.option.weeklyDigest.off": "عدم الإرسال",
   "setting.option.weekday.sat": "السبت",
   "setting.option.weekday.sun": "الأحد",

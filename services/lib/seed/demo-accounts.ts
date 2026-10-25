@@ -118,13 +118,47 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
       "Parent, no children yet · the deletable account: the account-deletion journey deletes it (re-seed to restore)",
     personas: ["family"],
   },
+  // Staging test accounts (owner decision 2026-10-25, QA): same password as every account here.
+  {
+    email: "vera@elite.academy",
+    name: "Vera Lindqvist",
+    description: "Viewer · read-only console role (no edits anywhere)",
+    personas: [],
+    consoleRole: "viewer",
+  },
+  {
+    email: "dana@elite.academy",
+    name: "Dana Farouk",
+    description: "DSL only · the safeguarding cases inbox, no other console role",
+    personas: [],
+  },
+  {
+    email: "tariq@student.elite.academy",
+    name: "Tariq Rahman",
+    description:
+      "Athlete, 16 · own login, guardian Nadia copied on staff threads, no photo consent, no peer messaging",
+    personas: ["athlete"],
+  },
 ];
+
+/**
+ * The staging QA operator (owner decision 2026-10-25): a platform operator, not an academy member.
+ * Not in the demo world's people: identity's SeedKey-guarded `POST /ops/qa-operator` creates it
+ * (same `DemoAccountPassword`), enrols its TOTP from the Infisical secret `QaOperatorTotpSecret`
+ * and puts it on the operator roster (`tools/scripts/qa-operator.sh`). Never in production.
+ */
+export const QA_OPERATOR_ACCOUNT = {
+  email: "qa.operator@elite.academy",
+  name: "QA Operator",
+  givenName: "QA",
+  familyName: "Operator",
+} as const;
 
 /** The demo account a journey may delete (spec 050, account deletion); nothing else uses it. */
 export const DEMO_DELETABLE_EMAIL = "rami@elite.academy";
 
 /** The demo academy's designated safeguarding leads (a restricted `dsl` grant each). */
-export const DEMO_DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem", "usr_huda"];
+export const DEMO_DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem", "usr_huda", "usr_dana"];
 
 /** The demo world's mail domains (sign-in accounts) and the reserved example domains it uses. */
 const DEMO_MAIL_DOMAINS = ["elite.academy", "example.com", "example.test"];

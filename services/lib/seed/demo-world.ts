@@ -495,7 +495,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     id,
     firstName,
     lastName,
-    email: `${firstName.toLowerCase()}@${id === "usr_zain" ? "student." : ""}elite.academy`,
+    email: `${firstName.toLowerCase()}@${id === "usr_zain" || id === "usr_tariq" ? "student." : ""}elite.academy`,
     phone,
     avatarUrl: null,
     locale: "en",
@@ -524,6 +524,11 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     // The account-deletion journey's account (spec 050): a parent with no children yet, so
     // deleting it touches nobody else. Re-seed to bring it back.
     user("usr_rami", "Rami", "Saab", "+971 50 900 8000"),
+    // Staging test accounts (owner decision 2026-10-25): a read-only viewer, a DSL with no
+    // other role, and a 16-year-old athlete with their own login (guardian Nadia, no photo consent).
+    user("usr_vera", "Vera", "Lindqvist", "+971 50 900 8100"),
+    user("usr_dana", "Dana", "Farouk", "+971 50 900 8200"),
+    user("usr_tariq", "Tariq", "Rahman"),
   ];
 
   const staff: Staff[] = [
@@ -924,6 +929,29 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
   fill("tea_swim", 7, rand() > 0.5 ? "female" : "male", 14, 70);
   fill("tea_tennis", 5, "male", 11, 58);
 
+  // A 16-year-old with their own login: a minor with an account (QA: guardian copy, no peer
+  // messaging, photo consent withheld). After the fills so the generated squads stay the same.
+  addAthlete(
+    {
+      id: "ath_tariq",
+      firstName: "Tariq",
+      lastName: "Rahman",
+      dateOfBirth: `${year - 16}-09-14`,
+      gender: "male",
+    },
+    "tea_swim",
+    74,
+  );
+  guardians.push(
+    link({
+      athleteId: "ath_tariq",
+      userId: "usr_nadia",
+      relationship: "mother",
+      isPrimary: true,
+      consents: { photo: false, medical: true, transport: true },
+    }),
+  );
+
   // --- schedule: eight weeks back, four ahead -------------------------------------------------
   const events: ScheduledEvent[] = [];
   type Slot = { weekday: number; h: number; dur: number; kind: ScheduledEvent["kind"] };
@@ -1079,6 +1107,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       nextBillOn: dateOnly(11),
     }),
     membership("ath_zain", "usr_nadia", "pln_swim_t", "active"),
+    membership("ath_tariq", "usr_nadia", "pln_swim_t", "active"),
   ];
 
   // Every rostered athlete has a guardian account and a membership, so the console has
@@ -1273,6 +1302,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     ["usr_nadia", ["family"]],
     ["usr_maya", ["athlete"]],
     ["usr_rami", ["family"]],
+    ["usr_tariq", ["athlete"]],
   ]);
 
   const consoleRoles = new Map<string, Role>([
@@ -1282,6 +1312,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     ["usr_farah", "admin"],
     ["usr_karim", "finance"],
     ["usr_huda", "branch_manager"],
+    ["usr_vera", "viewer"],
     // Every coach with a team gets the team-scoped coach console — head coaches included.
     ["usr_daniel", "coach"],
     ["usr_omar", "coach"],
@@ -1312,6 +1343,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     athleteLogins: new Map<string, Id<"athlete">>([
       ["usr_zain", "ath_zain"],
       ["usr_maya", "ath_maya"],
+      ["usr_tariq", "ath_tariq"],
     ]),
     tenancy: buildDemoTenancy(tenant, scopes),
   };

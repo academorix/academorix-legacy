@@ -6,6 +6,7 @@ import { readAppSecret } from "../../lib/secrets";
 import { error, info } from "encore.dev/log";
 
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "./web-push";
+import { isStoreOnlyAddress, recordQaEmail } from "./qa-outbox";
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
 import { reviewSeedAllowed } from "../../lib/seed/policy";
 
@@ -79,6 +80,9 @@ export function overrideEmailSender(impl: EmailSender | null) {
 }
 
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
+  // Staging QA outbox (qa-outbox.ts): a copy for QA addresses, never in production.
+  await recordQaEmail(input);
+  if (isStoreOnlyAddress(input.to)) return { status: "skipped", error: "qa outbox address" };
   if (emailOverride) return emailOverride(input);
   const key = readAppSecret(resendApiKey);
   if (!key) {

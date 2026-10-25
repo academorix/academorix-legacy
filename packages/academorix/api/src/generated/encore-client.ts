@@ -25384,6 +25384,14 @@ export namespace identity {
         breachCheck: boolean
     }
 
+    export interface QaOperatorRequest {
+        seedKey?: string
+        /**
+         * The `QaOperatorTotpSecret` value (16–128 characters).
+         */
+        totpSecret: string
+    }
+
     export interface RegisterAccountRequest {
         email: string
         /**
@@ -25557,6 +25565,7 @@ export namespace identity {
             this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
+            this.qaOperator = this.qaOperator.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
@@ -25792,6 +25801,30 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/policy`, JSON.stringify(params))
             return await resp.json() as PasswordPolicyResponse
+        }
+
+        public async qaOperator(params: QaOperatorRequest): Promise<{
+    userId: string
+    totp: true
+    capabilities: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-seed-key": params.seedKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                totpSecret: params.totpSecret,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/qa-operator`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    totp: true
+    capabilities: string[]
+}
         }
 
         public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
@@ -26256,6 +26289,12 @@ export namespace notifications {
         data: { [key: string]: string | number | boolean | null }
     }
 
+    export interface OutboxRequest {
+        email: string
+        limit?: string
+        seedKey?: string
+    }
+
     export interface PreferencePatchWire {
         timezone?: string
         quietHours?: {
@@ -26306,6 +26345,14 @@ export namespace notifications {
         }[]
 
         pushDevices: number
+    }
+
+    export interface QaOutboxEmail {
+        to: string
+        subject: string
+        text: string
+        links: string[]
+        sentAt: string
     }
 
     export interface SaveTemplateCopyRequest {
@@ -26424,6 +26471,7 @@ export namespace notifications {
             this.notificationPreferences = this.notificationPreferences.bind(this)
             this.notifications = this.notifications.bind(this)
             this.previewAudience = this.previewAudience.bind(this)
+            this.qaOutbox = this.qaOutbox.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
             this.resendWebhook = this.resendWebhook.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
@@ -26704,6 +26752,26 @@ export namespace notifications {
     byPersona: { [key: string]: number }
     description: string
     sample: string[]
+}
+        }
+
+        public async qaOutbox(params: OutboxRequest): Promise<{
+    emails: QaOutboxEmail[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-seed-key": params.seedKey,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                email: params.email,
+                limit: params.limit,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ops/outbox`, undefined, {headers, query})
+            return await resp.json() as {
+    emails: QaOutboxEmail[]
 }
         }
 

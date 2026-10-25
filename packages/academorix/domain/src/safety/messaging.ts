@@ -27,11 +27,20 @@ export interface ThreadCheck {
 /**
  * Checks a new thread. Staff + minor ⇒ at least one guardian of each minor is
  * copied (the first in contact order is added when none is). A minor with no
- * guardian on record can't be messaged by staff at all.
+ * guardian on record can't be messaged by staff at all, and a minor is never in a
+ * thread with another athlete (ACA-510).
  */
 export function checkMessageThread(participants: readonly ThreadParticipant[]): ThreadCheck {
   const hasStaff = participants.some((p) => p.kind === "staff");
   const minors = participants.filter((p) => p.kind === "athlete" && (p.age ?? 0) < ADULT_AGE);
+  // ACA-510 (owner decision 2026-10-25): no athlete ↔ athlete messaging when a minor is involved,
+  // even with staff in the thread.
+  if (minors.length && participants.filter((p) => p.kind === "athlete").length > 1)
+    return {
+      ok: false,
+      addGuardians: [],
+      reason: "Athletes under 18 can't be in a conversation with other athletes",
+    };
   if (!hasStaff || minors.length === 0) return { ok: true, addGuardians: [], reason: null };
   const present = new Set(participants.map((p) => p.userId));
   const add: string[] = [];

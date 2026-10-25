@@ -7,6 +7,7 @@ import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
+import { seedAllowed } from "../../lib/seed/policy";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -325,6 +326,28 @@ export const addOperator = api(
   { expose: false, method: "POST", path: "/internal/support/roster/add" },
   async (req: RosterChange): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => rosterAdd(await assertRosterAuthority(), req)),
+);
+
+/**
+ * The staging QA operator (owner decision 2026-10-25): identity's `POST /ops/qa-operator` puts
+ * that one seeded account on the roster with every capability except `roster`. Only where the
+ * demo seed may run — never production (not_found there).
+ */
+export const seedQaOperator = api(
+  { expose: false, method: "POST", path: "/internal/support/roster/seed-qa-operator" },
+  async (req: {
+    userId: string;
+    name: string;
+  }): Promise<{ userId: string; capabilities: string[] }> =>
+    guard(async () => {
+      if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
+      return rosterAdd(null, {
+        userId: req.userId,
+        name: req.name,
+        capabilities: ["support", "verification_review", "releases"],
+        reason: "Staging QA operator (demo seed, owner decision 2026-10-25)",
+      });
+    }),
 );
 
 export const removeOperator = api(

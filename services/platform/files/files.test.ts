@@ -312,6 +312,47 @@ describe("files", () => {
 });
 
 describe("removeOwnedFiles", () => {
+  it("an attached card photo never downloads directly, not even for its uploader (ACA-112)", async () => {
+    const bytes = Buffer.from("\x89PNG card");
+    const g = { authData: w.guardian };
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "card_photo",
+        name: "card.png",
+        mime: "image/png",
+        sizeBytes: bytes.length,
+      },
+      g,
+    );
+    const row = await withTenant(await getOrm(), w.guardian, (em) =>
+      em.findOneOrFail(FileRow, { id: r.file.id as never }),
+    );
+    await careFiles.upload(row.objectKey, bytes, { contentType: "image/png" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, g);
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "card",
+      tenantId: w.tenantId,
+      fileId: r.file.id,
+      purpose: "card_photo",
+      ownerId: null,
+      mime: "image/png",
+      sizeBytes: bytes.length,
+      occurredAt: new Date().toISOString(),
+    });
+    // Before it is attached, the uploader may preview it.
+    expect((await files.downloadUrl({ fileId: r.file.id }, g)).url).toBeTruthy();
+    await files.attachFiles(
+      { fileIds: [r.file.id], ownerId: newPublicId("athlete"), readers: [] },
+      g,
+    );
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, g))).toBe("not_found");
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.coach }))).toBe(
+      "not_found",
+    );
+  });
+
   it("removes an owner's files of that purpose only; they stop downloading", async () => {
     const g = { authData: w.guardian };
     const ownerId = newPublicId("activityComment");

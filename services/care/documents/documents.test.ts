@@ -8,6 +8,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { onDocumentChanged } from "./api";
+import { idempotencyStore } from "./cache";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -337,18 +338,24 @@ describe("templates + e-signature", () => {
         ),
       ),
     ).toBe("invalid_argument");
-    const signed = await documents.signDocument(
-      {
-        idempotencyKey: idem(),
-        requestId: reqId,
-        typedName: "Mona Nasser",
-        drawnSvgPath: svg,
-        agreed: true,
-        deviceHint: "iOS 26",
-      },
-      g,
-    );
+    const signReq = {
+      idempotencyKey: idem(),
+      requestId: reqId,
+      typedName: "Mona Nasser",
+      drawnSvgPath: svg,
+      agreed: true,
+      deviceHint: "iOS 26",
+    };
+    const signed = await documents.signDocument(signReq, g);
     expect(signed.status).toBe("signed");
+    // A retry with the same key replays the signature even when the cache lost the entry.
+    await idempotencyStore.delete({
+      tenant: g.authData.tenantID!,
+      op: "signDocument",
+      key: signReq.idempotencyKey,
+    });
+    const replay = await documents.signDocument(signReq, g);
+    expect(replay.signature?.signedAt).toBe(signed.signature?.signedAt);
     expect(signed.signature?.documentHash).toBe(doc.documentHash);
     expect(signed.validUntil).toBeTruthy();
     expect(

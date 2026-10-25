@@ -9,6 +9,24 @@ import { defineSettings } from "@academorix/settings";
 const EDIT = { tenant: "settings.tenant.edit" } as const;
 
 export default defineSettings("scheduling", {
+  // Spec 058 E.39: how long a waitlist offer holds the freed seat (and the family's units).
+  "booking.waitlist.offerMinutes": {
+    type: "integer",
+    default: 120,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.booking.waitlist.offerMinutes",
+      description: "setting.booking.waitlist.offerMinutes.description",
+    },
+    keywords: ["waitlist", "waiting list", "offer", "full session", "booking"],
+    page: "payments",
+    group: "booking",
+    order: 5,
+    ui: { min: 5, max: 2880, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   "privateSessions.cancelHoursBefore": {
     type: "integer",
     default: 24,

@@ -70,7 +70,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
       className="mt-4 flex items-start gap-3 rounded-[var(--radius)] border border-separator bg-surface-secondary p-3"
     >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-      <div className="min-w-0 text-sm">
+      <div className="min-w-0 type-small">
         {p ? (
           <>
             <p className="font-semibold">

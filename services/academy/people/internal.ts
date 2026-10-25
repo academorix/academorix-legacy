@@ -1,5 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { ageOn } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
+import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -543,11 +545,16 @@ export const billingNames = api(
     }),
 );
 
+/** `minor.ownLogin.minAge` (spec 057 V.26): 8–18, default 13; anything else is the default. */
+export const ownLoginMinAge = (v: unknown): number =>
+  Number.isInteger(v) && (v as number) >= 8 && (v as number) <= 18 ? (v as number) : 13;
+
 /**
  * Link an athlete to their own login (older and adult athletes: `self` access — their own
  * schedule, documents, medical profile). Staff with `athletes.edit` only; a login already linked
  * to another athlete, or an athlete linked to another login, is `already_exists`. Idempotent for
- * the same pair. Publishes `athlete-updated` so read models learn `selfUserId`.
+ * the same pair. An athlete younger than the academy's `minor.ownLogin.minAge` is
+ * `failed_precondition`. Publishes `athlete-updated` so read models learn `selfUserId`.
  */
 export const linkAthleteLogin = api(
   { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/link-login" },
@@ -556,6 +563,12 @@ export const linkAthleteLogin = api(
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
       fromPublicId("user", req.userId);
+      // Read before the transaction: no RPC while the row is locked.
+      const minAge = ownLoginMinAge(
+        (await settings.effectiveInternal({ scope: "tenant" })).entries.find(
+          (e) => e.key === "minor.ownLogin.minAge",
+        )?.value,
+      );
       const orm = await getOrm();
       const changed = await withTenant(orm, a, async (em) => {
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
@@ -563,6 +576,10 @@ export const linkAthleteLogin = api(
         requirePermission(a, "athletes.edit", athlete.scopePath);
         if (athlete.userId === req.userId) return null;
         if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
+        if (ageOn(athlete.dateOfBirth) < minAge)
+          throw APIError.failedPrecondition(
+            `Athletes get their own login from age ${minAge} at this academy`,
+          );
         const other = await em.findOne(AthleteRow, { userId: req.userId });
         if (other) throw APIError.alreadyExists("that login belongs to another athlete");
         athlete.userId = req.userId;
@@ -654,11 +671,43 @@ export const residencyProof = api(
  */
 export const guardianChildrenInternal = api(
   { expose: false, method: "POST", path: "/internal/people/guardian-children" },
-  async (req: { tenantId: string }): Promise<{ links: { userId: string; athleteId: string }[] }> =>
+  async (req: {
+    tenantId: string;
+    /** One guardian only (usr_…): their children, for the sibling order (spec 058 E.35). */
+    userId?: string;
+  }): Promise<{
+    links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
+  }> =>
     guard(async () => {
-      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        em.find(GuardianLinkRow, { status: "active" }),
-      );
-      return { links: rows.map((r) => ({ userId: r.userId, athleteId: r.athleteId })) };
+      if (req.userId) fromPublicId("user", req.userId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(GuardianLinkRow, {
+          status: "active",
+          ...(req.userId ? { userId: req.userId as never } : {}),
+        });
+        // The athlete's record date stands for the enrolment date; archived athletes aren't live.
+        const athletes = req.userId
+          ? new Map(
+              (
+                await em.find(
+                  AthleteRow,
+                  { id: { $in: rows.map((r) => r.athleteId) as never[] } },
+                  { filters: { scope: false } },
+                )
+              ).map((x) => [x.id as string, x]),
+            )
+          : null;
+        return {
+          links: rows.map((r) => {
+            const x = athletes?.get(r.athleteId);
+            return {
+              userId: r.userId,
+              athleteId: r.athleteId,
+              enrolledOn: x ? x.createdAt.toISOString().slice(0, 10) : null,
+              active: athletes ? !!x && x.status !== "archived" : true,
+            };
+          }),
+        };
+      });
     }),
 );

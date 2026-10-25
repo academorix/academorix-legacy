@@ -260,7 +260,13 @@ describe("Finance › Memberships", () => {
     expect(row.payer.userId).toBe(W.family.userID);
     expect(row.balance?.amountMinor).toBe(47_250);
     expect(row.renewalOn).toBe(row.membership.nextBillOn);
-    expect(row.can).toEqual({ pause: true, resume: false, cancel: true, changePlan: true });
+    expect(row.can).toEqual({
+      pause: true,
+      resume: false,
+      cancel: true,
+      changePlan: true,
+      freeze: true,
+    });
     expect(b.plans.map((p) => p.id)).toEqual(expect.arrayContaining([planId, otherPlanId]));
   });
 

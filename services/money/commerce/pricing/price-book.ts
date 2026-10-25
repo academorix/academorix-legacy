@@ -111,7 +111,7 @@ function selectorIn(a: Caller, s: Partial<SelectorWire> | undefined) {
 }
 
 /** Eligibility with its scope paths checked like a selector's and ids checked by prefix. */
-function eligibilityIn(a: Caller, input: Partial<EligibilityWire> | undefined): Eligibility {
+export function eligibilityIn(a: Caller, input: Partial<EligibilityWire> | undefined): Eligibility {
   const e = eligibilityOf(input ?? {});
   e.scopePaths.forEach((p) => ownPath(a, p, "eligibility.scopePaths"));
   e.resourceIds.forEach((r) => fromPublicId("resource", r));

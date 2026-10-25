@@ -31,6 +31,7 @@ import {
   wearables,
 } from "~encore/clients";
 
+import { collectGarbage } from "../../lib/seed/breathe";
 import { reviewSeedAllowed, seedAllowed } from "../../lib/seed/policy";
 import {
   purgeReviewTenantRows,
@@ -115,8 +116,14 @@ const PURGERS: readonly ReviewPurger[] = [
   { name: "wearables", purge: (r) => wearables.purgeReviewTenant(r) },
 ];
 
-/** An error that means the instance (or a service on it) went away — worth one retry. */
-export const TRANSIENT = /ECONNREFUSED|connection refused|unavailable|socket hang up|ECONNRESET/i;
+/**
+ * An error that may mean the instance (or a service on it) went away — worth a retry. A refused
+ * service-to-service call reaches the caller only as Encore's bare "an internal error occurred"
+ * (production 2026-10-25, trace bk670tlhmvbti8mddbu13c06k8: the detail stays server-side), so
+ * that counts too; every step is idempotent, so retrying a real bug only costs time.
+ */
+export const TRANSIENT =
+  /ECONNREFUSED|connection refused|unavailable|socket hang up|ECONNRESET|an internal error occurred/i;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
@@ -238,6 +245,7 @@ export async function runReviewStep(
   source: DemoPasswordSource,
 ): Promise<DemoRunState> {
   assertReviewAllowed();
+  collectGarbage(); // start every step from a collected heap (lib/seed/breathe.ts)
   const state = prior ?? newState();
   const { steps } = state;
   const now = new Date();

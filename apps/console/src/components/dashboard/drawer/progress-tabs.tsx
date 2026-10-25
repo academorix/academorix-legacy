@@ -51,7 +51,7 @@ export function ProgressTabs({
     const done = steps.filter((s) => s.status === "completed").length;
     return (
       <div aria-label={label} className="w-full space-y-1.5" role="group">
-        <p className="flex items-baseline justify-between gap-2 text-sm">
+        <p className="flex items-baseline justify-between gap-2 type-small">
           <span className="font-semibold tabular-nums">
             {t("console.drawer.step.of", { n: current + 1, total: steps.length })}
           </span>

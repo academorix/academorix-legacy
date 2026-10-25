@@ -56,7 +56,7 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
       <title>{t("console.routeTitle.withApp", { page: name })}</title>
       <PageHeader title={name} />
       <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
-        <p className="flex items-start gap-2 text-sm">
+        <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>{t("console.routeGate.moduleOff", { name })}</span>
         </p>
@@ -97,7 +97,7 @@ function NoAccessPage({ pathname }: { pathname: string }) {
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
       <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
-        <p className="flex items-start gap-2 text-sm">
+        <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>
             {t("console.routeGate.cantSee", { what })}{" "}

@@ -214,7 +214,7 @@ function BudgetCard({
       title={t("console.development.footbar.settings.weeklyRequests")}
     >
       {b.cap === null ? (
-        <p className="text-sm tabular-nums">
+        <p className="type-small tabular-nums">
           {t("console.development.footbar.settings.noCap", { count: b.used })}
         </p>
       ) : (
@@ -261,7 +261,7 @@ function BudgetCard({
             />
           </div>
           {alert ? (
-            <p className="flex items-start gap-2 text-sm text-warning" role="status">
+            <p className="flex items-start gap-2 type-small text-warning" role="status">
               <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>
                 <strong>

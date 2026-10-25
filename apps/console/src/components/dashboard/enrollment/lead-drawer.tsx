@@ -268,7 +268,7 @@ function LeadDetail({ id }: { id: LeadId }) {
                     ? ` · ${a.purpose === "marketing" ? t("console.enrollment.leads.purposeMarketing") : t("console.enrollment.leads.purposeService")}`
                     : ""}
                 </p>
-                <p className="text-sm [overflow-wrap:anywhere]">{a.body}</p>
+                <p className="type-small [overflow-wrap:anywhere]">{a.body}</p>
               </li>
             ))}
           </ol>
@@ -287,7 +287,7 @@ function StageSection({ lead: l }: { lead: LeadView }) {
   if (!l.can.edit || l.moves.length === 0)
     return (
       <DrawerSection title={t("console.enrollment.leads.stage")}>
-        <p className="text-sm">
+        <p className="type-small">
           {labels.leadStage(l.stage)}
           {l.stage === "won" ? t("console.enrollment.leads.wonNote") : ""}
         </p>

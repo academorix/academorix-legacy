@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { credentialUid, OUTCOME } from "./gate-check-in";
+import { credentialUid, OUTCOME, scannerVibrates } from "./gate-check-in";
 
 describe("credentialUid", () => {
   it("normalises separators and case like the server", () => {
@@ -18,5 +18,15 @@ describe("OUTCOME", () => {
   it("only a fresh check-in reads as success", () => {
     const success = Object.entries(OUTCOME).filter(([, v]) => v.tone === "success");
     expect(success.map(([k]) => k)).toEqual(["checked_in"]);
+  });
+});
+
+describe("scannerVibrates", () => {
+  it("vibrates unless the member chose sound only or off", () => {
+    expect(scannerVibrates("soundHaptic")).toBe(true);
+    expect(scannerVibrates("haptic")).toBe(true);
+    expect(scannerVibrates(undefined)).toBe(true);
+    expect(scannerVibrates("sound")).toBe(false);
+    expect(scannerVibrates("off")).toBe(false);
   });
 });

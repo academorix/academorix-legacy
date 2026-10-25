@@ -64,7 +64,7 @@ function remember(lk: string, body: string) {
 export function forgetLocalIdempotency(store: object): void {
   const id = storeIds.get(store);
   if (id === undefined) return;
-  for (const lk of [...local.keys()]) if (lk.startsWith(`${id}\u0000`)) forget(lk);
+  for (const lk of local.keys()) if (lk.startsWith(`${id}\u0000`)) forget(lk);
 }
 
 export async function idempotent<T>(

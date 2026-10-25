@@ -1,4 +1,4 @@
-import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
+import { useConfirmSecondFactor, useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
@@ -6,14 +6,17 @@ import {
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
+import { Display, Fingerprint, Key, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import { Button, Card, Checkbox, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
+import { passwordKey } from "@/components/auth/field-errors";
+import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-checklist";
+import { useSignInOptions } from "@/components/auth/sign-in-options";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
@@ -27,9 +30,12 @@ import { identity } from "@/lib/identity";
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
  *
+ *   Password           change it (current → new, policy checklist, sign out elsewhere), or set a
+ *                      first one when the account has none (CON-030 / CON-015)
  *   Passkeys           list (name, date), add (the WebAuthn registration ceremony), remove (6.1)
  *   Two-step           turn on: password → QR code + setup key → first code → backup codes shown
- *                      once behind "I saved these codes" (6.2, 6.3); turn off; new backup codes
+ *                      once behind "I saved these codes" (6.2, 6.3); turn off (password + a code,
+ *                      refused while the academy requires it as the only factor, CON-023); new codes
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *
@@ -43,8 +49,23 @@ const KEYS = {
   sessions: ["identity", "sessions"] as const,
   session: ["identity", "session"] as const,
   accounts: ["identity", "accounts"] as const,
-  uaePassOffered: ["identity", "uaePassOffered"] as const,
 };
+
+/** Whether the account has a password (a `credential` sign-in method); undefined while loading. */
+function useHasPassword(): boolean | undefined {
+  const accounts = useQuery({
+    queryKey: KEYS.accounts,
+    queryFn: () => identity.listLinkedAccounts(),
+  });
+  return accounts.data?.some((a) => a.provider === "credential");
+}
+
+/** A refused new password, as the policy's translated reason (else null). */
+function newPasswordError(err: unknown): string | null {
+  if (!isIdentityError(err)) return null;
+  const d = (err.detail ?? "").toUpperCase();
+  return d.startsWith("PASSWORD_") || d === "INVALID_ARGUMENT" ? passwordKey(err.message) : null;
+}
 
 export function MySecurityPage() {
   const { t } = useI18n();
@@ -58,6 +79,7 @@ export function MySecurityPage() {
       <div className="space-y-6">
         <BackToSetup />
         <RequirementBanner />
+        <PasswordCard />
         <PasskeysCard />
         <TwoFactorCard />
         <UaePassCard />
@@ -144,6 +166,128 @@ function Section({
 
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
+
+/** Change the password, or set a first one (CON-030 / CON-015). */
+function PasswordCard() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const hasPassword = useHasPassword();
+  const policy = usePasswordPolicy();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [revoke, setRevoke] = useState(true);
+  const [errors, setErrors] = useState<{ current?: string; next?: string }>({});
+  const [busy, setBusy] = useState(false);
+
+  const close = () => {
+    setOpen(false);
+    setCurrent("");
+    setNext("");
+    setErrors({});
+  };
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (hasPassword && !current) return setErrors({ current: t("auth.signIn.error.password") });
+    if (!next) return setErrors({ next: t("auth.signIn.error.password") });
+    setBusy(true);
+    setErrors({});
+    try {
+      if (hasPassword)
+        await identity.changePassword({
+          currentPassword: current,
+          newPassword: next,
+          revokeOtherSessions: revoke,
+        });
+      else await identity.setPassword({ newPassword: next });
+      notify.success(
+        t(hasPassword ? "auth.security.passwordChanged" : "auth.security.passwordSet"),
+      );
+      close();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: KEYS.accounts }),
+        qc.invalidateQueries({ queryKey: KEYS.sessions }),
+      ]);
+    } catch (err) {
+      const refused = newPasswordError(err);
+      if (refused) setErrors({ next: t.dynamic(refused, refused) });
+      else if (isIdentityError(err, "invalid_credentials"))
+        setErrors({ current: t("auth.security.wrongPassword") });
+      else setErrors({ next: t("auth.security.error") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (hasPassword === undefined) return null;
+  return (
+    <Section
+      action={
+        open ? null : (
+          <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+            {t(hasPassword ? "auth.security.changePassword" : "auth.security.setPassword")}
+          </Button>
+        )
+      }
+      body={t(hasPassword ? "auth.security.passwordBody" : "auth.security.noPasswordBody")}
+      icon={<Key aria-hidden className="size-5" />}
+      title={t("auth.security.password")}
+    >
+      {open ? (
+        <form className="space-y-3" onSubmit={(e) => void save(e)}>
+          {hasPassword ? (
+            <PasswordField
+              autoFocus
+              autoComplete="current-password"
+              errorMessage={errors.current}
+              isInvalid={Boolean(errors.current)}
+              label={t("auth.security.currentPassword")}
+              name="current-password"
+              value={current}
+              onChange={(v) => {
+                setCurrent(v);
+                setErrors({});
+              }}
+            />
+          ) : null}
+          <PasswordField
+            autoFocus={!hasPassword}
+            autoComplete="new-password"
+            errorMessage={errors.next}
+            isInvalid={Boolean(errors.next)}
+            label={t("auth.security.newPassword")}
+            name="new-password"
+            value={next}
+            onChange={(v) => {
+              setNext(v);
+              setErrors({});
+            }}
+          />
+          <PolicyChecklist password={next} policy={policy} />
+          {hasPassword ? (
+            <Checkbox isSelected={revoke} onChange={setRevoke}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <span className="text-sm">{t("auth.security.signOutOthersToo")}</span>
+              </Checkbox.Content>
+            </Checkbox>
+          ) : null}
+          <div className="flex gap-2">
+            <Button isPending={busy} type="submit">
+              {t(hasPassword ? "auth.security.changePassword" : "auth.security.setPassword")}
+            </Button>
+            <Button variant="ghost" onPress={close}>
+              {t("auth.security.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </Section>
+  );
+}
 
 /** Exported for onboarding's inline security step (row 20.24). */
 export function PasskeysCard() {
@@ -259,7 +403,15 @@ export function TwoFactorCard() {
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
-  const left = useMySecurity().data?.backupCodesRemaining;
+  const status = useMySecurity().data;
+  const left = status?.backupCodesRemaining;
+  // CON-023: the academy requires a factor and two-step is the only one — it can't go (the server
+  // refuses too); a passkey first.
+  const required = status?.requirement === "required" && status.passkeys === 0;
+  // CON-015: an account without a password chooses one here instead of "confirming" it.
+  const hasPassword = useHasPassword();
+  const policy = usePasswordPolicy();
+  const stepUp = useConfirmSecondFactor();
   const refreshStatus = useRefreshMySecurity();
   const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
   const [password, setPassword] = useState("");
@@ -284,18 +436,31 @@ export function TwoFactorCard() {
     setCode("");
     setError(null);
   };
+  const choosing = flow.kind === "password" && flow.action === "enable" && hasPassword === false;
 
   async function withPassword(e: FormEvent) {
     e.preventDefault();
     if (flow.kind !== "password") return;
+    if (flow.action === "disable" && code.length !== 6) return setError(t("auth.twoFactor.empty"));
     setBusy(true);
     setError(null);
     try {
       if (flow.action === "enable") {
+        if (choosing) {
+          await identity.setPassword({ newPassword: password });
+          void qc.invalidateQueries({ queryKey: KEYS.accounts });
+        }
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
       } else if (flow.action === "disable") {
+        // A fresh second factor first (CON-023): the server refuses "off" without one.
+        try {
+          await stepUp.mutateAsync({ code });
+        } catch {
+          setError(t("auth.twoFactor.invalid"));
+          return;
+        }
         await identity.disableTwoFactor({ password });
         notify.success(t("auth.security.twoFactorOff"));
         reset();
@@ -306,11 +471,20 @@ export function TwoFactorCard() {
         void refreshStatus();
       }
       setPassword("");
+      setCode("");
     } catch (err) {
+      const refused = newPasswordError(err);
+      const detail = isIdentityError(err) ? (err.detail ?? "") : "";
       setError(
-        isIdentityError(err, "invalid_credentials")
-          ? t("auth.security.wrongPassword")
-          : t("auth.security.error"),
+        refused
+          ? t.dynamic(refused, refused)
+          : isIdentityError(err, "invalid_credentials")
+            ? t("auth.security.wrongPassword")
+            : detail === "TWO_FACTOR_REQUIRED_BY_ACADEMY"
+              ? t("auth.security.requiredCantTurnOff")
+              : detail === "TWO_FACTOR_STEP_UP_REQUIRED"
+                ? t("auth.twoFactor.invalid")
+                : t("auth.security.error"),
       );
     } finally {
       setBusy(false);
@@ -358,13 +532,15 @@ export function TwoFactorCard() {
                 >
                   {t("auth.security.regenerate")}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => setFlow({ kind: "password", action: "disable" })}
-                >
-                  {t("auth.security.turnOff")}
-                </Button>
+                {required ? null : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => setFlow({ kind: "password", action: "disable" })}
+                  >
+                    {t("auth.security.turnOff")}
+                  </Button>
+                )}
               </>
             ) : (
               <Button size="sm" onPress={() => setFlow({ kind: "password", action: "enable" })}>
@@ -378,15 +554,38 @@ export function TwoFactorCard() {
       icon={<ShieldCheck aria-hidden className="size-5" />}
       title={t("auth.security.twoFactor")}
     >
+      {on && required && flow.kind === "idle" ? (
+        <p className="type-small text-muted">{t("auth.security.requiredCantTurnOff")}</p>
+      ) : null}
       {flow.kind === "password" ? (
         <form className="space-y-3" onSubmit={(e) => void withPassword(e)}>
-          <p className="type-small text-muted">{t("auth.security.confirmPasswordBody")}</p>
+          <p className="type-small text-muted">
+            {t(
+              choosing
+                ? "auth.security.setPasswordFirst"
+                : flow.action === "disable"
+                  ? "auth.security.turnOffBody"
+                  : "auth.security.confirmPasswordBody",
+            )}
+          </p>
+          {flow.action === "disable" ? (
+            <OtpField
+              autoFocus
+              kind="totp"
+              label={t("auth.security.enterCode")}
+              value={code}
+              onChange={(v) => {
+                setCode(v);
+                setError(null);
+              }}
+            />
+          ) : null}
           <PasswordField
-            autoFocus
-            autoComplete="current-password"
+            autoFocus={flow.action !== "disable"}
+            autoComplete={choosing ? "new-password" : "current-password"}
             errorMessage={error}
             isInvalid={Boolean(error)}
-            label={t("auth.security.confirmPassword")}
+            label={t(choosing ? "auth.security.newPassword" : "auth.security.confirmPassword")}
             name="password"
             value={password}
             onChange={(v) => {
@@ -394,6 +593,7 @@ export function TwoFactorCard() {
               setError(null);
             }}
           />
+          {choosing ? <PolicyChecklist password={password} policy={policy} /> : null}
           <div className="flex gap-2">
             <Button isPending={busy} type="submit">
               {t("auth.security.continue")}
@@ -545,14 +745,8 @@ function UaePassCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const user = useConsoleSession().me?.user;
-  const email = user?.email ?? null;
   const [params, setParams] = useSearchParams();
-  const offered = useQuery({
-    queryKey: KEYS.uaePassOffered,
-    enabled: email !== null,
-    staleTime: Infinity,
-    queryFn: async () => (await identity.lookup(email ?? "")).socialProviders.includes(UAE_PASS),
-  });
+  const offered = useSignInOptions().providers.includes(UAE_PASS);
   const accounts = useQuery({
     queryKey: KEYS.accounts,
     queryFn: () => identity.listLinkedAccounts(),
@@ -575,7 +769,7 @@ function UaePassCard() {
   }, [outcome, setParams, t]);
 
   const linked = accounts.data?.find((a) => a.provider === UAE_PASS);
-  if (!linked && offered.data !== true) return null;
+  if (!linked && !offered) return null;
   const canUnlink = (accounts.data?.length ?? 0) > 1;
 
   async function link() {

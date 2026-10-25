@@ -64,6 +64,16 @@ async function policyOf(tenantID: string): Promise<Policy | null> {
   return policy;
 }
 
+/** Whether the academy's policy covers any of these roles (CON-023; fails open like the gate). */
+export async function factorPolicyRequires(
+  tenantID: string,
+  roles: readonly string[],
+): Promise<boolean> {
+  if (!roles.some((r) => CONSOLE_ROLES.has(r))) return false;
+  const policy = await policyOf(tenantID);
+  return !!policy && roles.some((r) => policy.requireFor.includes(r));
+}
+
 /** Whether the member must enrol a second factor before using this academy (grace over). */
 export async function factorEnrolmentDue(
   userID: string,

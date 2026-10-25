@@ -31,6 +31,7 @@ import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
+import { twoFactorOffGuardPlugin } from "./two-factor-off-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
@@ -309,6 +310,9 @@ function create() {
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
       signInLockoutPlugin(signupAttempts, !isLocal()),
       bearer(),
+      // CON-023: turning two-step off needs a fresh factor and an academy policy that allows it
+      // (after bearer(), so a bearer session is visible to the hook).
+      twoFactorOffGuardPlugin(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
       jwt({

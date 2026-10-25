@@ -49,6 +49,7 @@ export {
 } from "./core/biometric";
 export { UAE_PASS, uaePassHost, uaePassLogoutUrl } from "./core/uae-pass";
 export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export { deviceLabel, deviceText, type DeviceLabel } from "./core/device-label";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {
   ACADEMY_MIN_LENGTH_CEILING,

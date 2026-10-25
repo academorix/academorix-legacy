@@ -65,9 +65,35 @@ interface LookupResult {
   firstName: string | null;
 }
 
+interface SignInOptions {
+  methods: string[];
+  socialProviders: string[];
+}
+
+/** What this environment offers: the same for every address (a provider shows only when configured). */
+function offeredSignIn(): SignInOptions {
+  const social = enabledSocialProviders();
+  return {
+    methods: social.length
+      ? ["password", "passkey", "magic_link", "social"]
+      : ["password", "passkey", "magic_link"],
+    socialProviders: social,
+  };
+}
+
+/**
+ * `POST /identity/sign-in-options` (CON-001): the providers and methods for the first sign-in
+ * screen, before any email is typed. Public; it names no account, so it needs no limit.
+ */
+export const signInOptions = api(
+  { expose: true, auth: false, method: "POST", path: "/identity/sign-in-options" },
+  async (): Promise<SignInOptions> => guard(async () => offeredSignIn()),
+);
+
 /**
  * Identifier-first lookup. Public and rate-limited; the answer has the same shape whether or
- * not the address exists (no enumeration). The real workspace list goes to the inbox.
+ * not the address exists (no enumeration). Academies are never listed before sign-in: the
+ * console lists them once the account is signed in (CON-007).
  */
 export const lookup = api(
   { expose: true, auth: false, method: "POST", path: "/identity/lookup" },
@@ -78,13 +104,9 @@ export const lookup = api(
         throw APIError.invalidArgument("enter a valid email address");
       await hitIp(signupAttempts, LOOKUP_LIMITS.ip);
       await hit(signupAttempts, LOOKUP_LIMITS.email, email);
-      const social = enabledSocialProviders();
       return {
         email,
-        methods: social.length
-          ? ["password", "passkey", "magic_link", "social"]
-          : ["password", "passkey", "magic_link"],
-        socialProviders: social,
+        ...offeredSignIn(),
         workspaces: [],
         audience: "unknown",
         firstName: null,

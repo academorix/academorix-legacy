@@ -9,6 +9,7 @@ import {
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
+import { deviceText } from "../core/device-label";
 import { normalizeEmail } from "../core/policy";
 import type {
   AuthMethod,
@@ -27,6 +28,8 @@ import type {
  * are OURS, not Better Auth's, and go to the identity service (`apiBaseURL`):
  *
  *   POST /identity/lookup         identifier-first lookup (rate-limited, no enumeration)
+ *   POST /identity/sign-in-options the first screen's methods and providers (no email)
+ *   POST /identity/me/password/set a first password (Better Auth's setPassword is server-only)
  *   POST /identity/switch-tenant  sets the session's active tenant after a membership check
  *
  * Web uses the HttpOnly session cookie (`credentials: "include"`); native uses a bearer token
@@ -116,9 +119,30 @@ export interface BetterAuthClientLike {
   listSessions(): Result<Loose[]>;
   revokeSession(input: { token: string }): Result<Loose>;
   revokeOtherSessions(): Result<Loose>;
+  changePassword(input: {
+    currentPassword: string;
+    newPassword: string;
+    revokeOtherSessions?: boolean;
+  }): Result<Loose>;
 }
 
-function mapError(e: { status?: number; code?: string; message?: string }): IdentityError {
+/**
+ * The last 429's Retry-After (seconds), noted by the Better Auth client's `onError` hook: its
+ * error object carries no headers. shortcut: one value per page, read by the next failing call —
+ * concurrent rate-limited calls could swap hints; keep per-call state if that ever matters.
+ */
+let lastRetryAfter: number | null = null;
+const noteRetryAfter = (res: Response) => {
+  const s = Number(res.headers.get("retry-after"));
+  lastRetryAfter = res.status === 429 && s > 0 ? Math.ceil(s) : null;
+};
+
+function mapError(e: {
+  status?: number;
+  code?: string;
+  message?: string;
+  retryAfter?: number | null;
+}): IdentityError {
   const code = (e.code ?? "").toUpperCase();
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
@@ -142,7 +166,12 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
   else if (code === "FAILED_PRECONDITION") c = "method_unavailable";
   else if (e.status === 401) c = "unauthenticated";
   else if (e.status === 404) c = "not_a_member";
-  return new IdentityError(c, e.message, e.code);
+  return new IdentityError(
+    c,
+    e.message,
+    e.code,
+    c === "rate_limited" ? (e.retryAfter ?? null) : null,
+  );
 }
 
 async function unwrap<T>(r: Result<T>): Promise<T> {
@@ -152,7 +181,8 @@ async function unwrap<T>(r: Result<T>): Promise<T> {
   } catch (e) {
     throw new IdentityError("network", e instanceof Error ? e.message : "Network error");
   }
-  if (res.error) throw mapError(res.error);
+  if (res.error)
+    throw mapError({ ...res.error, retryAfter: res.error.status === 429 ? lastRetryAfter : null });
   return res.data as T;
 }
 
@@ -190,7 +220,8 @@ export function fromBetterAuthClient(
     }
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-      throw mapError({ status: res.status, ...err });
+      noteRetryAfter(res);
+      throw mapError({ status: res.status, ...err, retryAfter: lastRetryAfter });
     }
     return (await res.json()) as T;
   }
@@ -237,6 +268,9 @@ export function fromBetterAuthClient(
       const r = await api<LookupResult>("/identity/lookup", { email: normalizeEmail(email) });
       return { ...r, email: normalizeEmail(email) };
     },
+
+    signInOptions: () =>
+      api<Pick<LookupResult, "methods" | "socialProviders">>("/identity/sign-in-options", {}),
 
     signInPassword: async ({ email, password }) =>
       outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
@@ -369,7 +403,8 @@ export function fromBetterAuthClient(
         current: str(r["id"]) === cur?.sessionId,
         createdAt: str(r["createdAt"]) ?? "",
         lastActiveAt: str(r["updatedAt"]),
-        device: str(r["userAgent"]),
+        // Coarse ("Chrome · macOS"), never the raw user agent (CON-029).
+        device: deviceText(str(r["userAgent"])),
       }));
     },
 
@@ -428,6 +463,14 @@ export function fromBetterAuthClient(
       await unwrap(ba.twoFactor.disable({ password }));
     },
 
+    async changePassword(input) {
+      await unwrap(ba.changePassword(input));
+    },
+
+    async setPassword({ newPassword }) {
+      await api("/identity/me/password/set", { newPassword });
+    },
+
     async passwordPolicy(input) {
       const r = await api<{ minLength: number; maxLength: number }>(
         "/identity/password/policy",
@@ -466,6 +509,8 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
     ],
     fetchOptions: {
       ...(opts.fetch ? { customFetchImpl: opts.fetch } : {}),
+      // A 429's wait time for the error the call throws (CON-019).
+      onError: (ctx: { response: Response }) => noteRetryAfter(ctx.response),
       ...(bearer
         ? {
             credentials: "omit" as const,

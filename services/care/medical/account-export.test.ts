@@ -22,7 +22,9 @@ beforeAll(async () => {
       allergies: [{ name: "Peanuts", severity: "severe", action: "Pen in the bag" }],
       conditions: [],
       medications: [],
-      emergencyContacts: [],
+      emergencyContacts: [
+        { name: "Sara Parent", relationship: "Mother", phone: "+971 50 111 2222" },
+      ],
       bloodType: null,
     },
     { authData: w.guardian },

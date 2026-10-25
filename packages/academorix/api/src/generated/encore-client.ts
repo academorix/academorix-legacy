@@ -261,15 +261,16 @@ export namespace attendance {
 
     export interface MarkRequest {
         idempotencyKey: string
+        /**
+         * When the coach took the mark (offline queue, ISO; ≤ 12 h old). Absent = now (CXF-017).
+         */
+        observedAt?: string
+
         athleteId: string
         status: string
         method?: string
         note?: string | null
         minutesLate?: number | null
-        /**
-         * When the coach took the mark (offline queue, ISO; ≤ 12 h old). Absent = now (CXF-017).
-         */
-        observedAt?: string
     }
 
     export interface MarkWire {
@@ -25520,6 +25521,11 @@ export namespace identity {
         nextCursor: string | null
     }
 
+    export interface SignInOptions {
+        methods: string[]
+        socialProviders: string[]
+    }
+
     export interface SignupOutboxRequest {
         email: string
     }
@@ -25608,6 +25614,8 @@ export namespace identity {
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
+            this.setMyPassword = this.setMyPassword.bind(this)
+            this.signInOptions = this.signInOptions.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.stepUp = this.stepUp.bind(this)
@@ -25734,7 +25742,8 @@ export namespace identity {
 
         /**
          * Identifier-first lookup. Public and rate-limited; the answer has the same shape whether or
-         * not the address exists (no enumeration). The real workspace list goes to the inbox.
+         * not the address exists (no enumeration). Academies are never listed before sign-in: the
+         * console lists them once the account is signed in (CON-007).
          */
         public async lookup(params: LookupRequest): Promise<LookupResult> {
             // Now make the actual call to the API
@@ -25951,6 +25960,35 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
             return await resp.json() as MyProfileResponse
+        }
+
+        /**
+         * `POST /identity/me/password/set` — a password for an account that has none (signed up or in
+         * by magic link, social or passkey; or one whose unverified password Better Auth dropped when a
+         * magic link proved the address). Better Auth's `setPassword` is server-only, so it runs here
+         * with the caller's own session; changing an existing password stays on `/auth/change-password`
+         * (current password required). Never inside an Impersonation Session.
+         */
+        public async setMyPassword(params: {
+    newPassword: string
+}): Promise<{
+    ok: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/password/set`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: boolean
+}
+        }
+
+        /**
+         * `POST /identity/sign-in-options` (CON-001): the providers and methods for the first sign-in
+         * screen, before any email is typed. Public; it names no account, so it needs no limit.
+         */
+        public async signInOptions(): Promise<SignInOptions> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/sign-in-options`)
+            return await resp.json() as SignInOptions
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {

@@ -131,20 +131,8 @@ export const useCreateStaffInvite = () => {
 /** Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list). */
 export const useImportStaffInvites = () => usePageWrite("importStaffInvites", []);
 
-export const useResendStaffInvite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: WithKey<{ inviteId: Id<"staffInvite"> }>,
-    ): ReturnType<StaffApi["resendStaffInvite"]> =>
-      api.resendStaffInvite({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
-  });
-};
+/** A fresh link for an open invite, in place (CON-042); refreshes the admin reads. */
+export const useResendStaffInvite = () => usePageWrite("resendStaffInvite", []);
 
 export const useRevokeStaffInvite = () => {
   const api = useApi();

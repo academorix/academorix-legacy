@@ -121,7 +121,7 @@
 | `/security/passkeys` | MySecurity | — | — |
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |
-| `/settings` | DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
+| `/settings` | DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyAcademorixIds, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/staff/approval/[id]` | Approvals, DecideApprovals | frontDesk | — |

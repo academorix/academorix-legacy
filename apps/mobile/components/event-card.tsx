@@ -67,9 +67,19 @@ export function EventCard({
       <View className={`w-1 ${programme.solid}`} />
       <View className="flex-1 flex-row gap-3 p-3">
         <View className="w-12 items-center gap-0.5 rounded-sm bg-surface-secondary py-2">
-          <Text className="font-body-semibold text-xs uppercase text-muted">{tile.weekday}</Text>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            className="font-body-semibold text-xs uppercase text-muted"
+          >
+            {tile.weekday}
+          </Text>
           <DataNum className="text-xl leading-6">{tile.day}</DataNum>
-          <Text className="font-body-semibold text-xs uppercase text-muted">{tile.month}</Text>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            className="font-body-semibold text-xs uppercase text-muted"
+          >
+            {tile.month}
+          </Text>
         </View>
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-1.5">
@@ -135,7 +145,10 @@ export function EventCard({
                         accessibilityElementsHidden
                         className={`size-5 items-center justify-center rounded-full ${siblingColour(r.athleteId)}`}
                       >
-                        <Text className="font-body-bold text-[11px] text-white">
+                        <Text
+                          maxFontSizeMultiplier={1.3}
+                          className="font-body-bold text-[11px] text-white"
+                        >
                           {siblingInitial(r.athlete.firstName)}
                         </Text>
                       </View>

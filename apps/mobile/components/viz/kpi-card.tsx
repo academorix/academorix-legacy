@@ -32,7 +32,9 @@ export function KpiCard({
       <View accessible accessibilityLabel={detail ? `${head}. ${detail}` : head} className="gap-1">
         <Eyebrow>{label}</Eyebrow>
         <View className="flex-row flex-wrap items-center gap-2">
-          <DataNum className="text-2xl">{value}</DataNum>
+          <DataNum className="text-2xl" numberOfLines={1} adjustsFontSizeToFit>
+            {value}
+          </DataNum>
           {trend ? <TrendChip trend={trend.direction}>{trend.text}</TrendChip> : null}
         </View>
         {detail ? (

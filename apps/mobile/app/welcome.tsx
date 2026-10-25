@@ -18,6 +18,9 @@ const PAGES = [
   { key: "safety", art: "welcome-safety" },
 ] as const satisfies readonly { key: string; art: SpotName }[];
 
+// MOB-027: on a tablet the content stays phone-width and centred (the carousel pages stay full width).
+const COLUMN = { width: "100%", maxWidth: 560, alignSelf: "center" } as const;
+
 const viewable = { itemVisiblePercentThreshold: 60 };
 
 /**
@@ -78,7 +81,7 @@ export default function Welcome() {
       className="flex-1 bg-background"
       style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 16) }}
     >
-      <View className="flex-row items-center justify-between px-6 pt-2">
+      <View className="flex-row items-center justify-between px-6 pt-2" style={COLUMN}>
         <Wordmark height={28} />
         <Button
           variant="ghost"
@@ -115,6 +118,7 @@ export default function Welcome() {
                 accessible
                 accessibilityLabel={`${heading}. ${body}`}
                 className="items-center gap-6"
+                style={COLUMN}
               >
                 <Illustration name={item.art} width={Math.min(width - 48, 320)} />
                 <View className="gap-3 self-stretch">
@@ -132,7 +136,7 @@ export default function Welcome() {
         }}
       />
 
-      <View className="gap-4 px-6 pt-2">
+      <View className="gap-4 px-6 pt-2" style={COLUMN}>
         <View
           accessible
           accessibilityLabel={t("mobile.welcome.pageOf", { page: index + 1, total: PAGES.length })}

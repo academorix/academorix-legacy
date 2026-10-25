@@ -123,10 +123,15 @@ function ProfileLink({ detail }: { detail: AthleteDetail }) {
         <Text className="font-body text-sm text-muted">
           {t("mobile.family.progress.profileSub")}
         </Text>
+        {/* MOB-006: chips wrap under the text so the title keeps the full row width. */}
+        {shown.length ? (
+          <View className="flex-row flex-wrap gap-2 pt-1">
+            {shown.map((p) => (
+              <Pill key={p.labelKey} label={t(p.labelKey)} tone={p.tone} />
+            ))}
+          </View>
+        ) : null}
       </View>
-      {shown.map((p) => (
-        <Pill key={p.labelKey} label={t(p.labelKey)} tone={p.tone} />
-      ))}
       <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );

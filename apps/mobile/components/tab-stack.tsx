@@ -2,7 +2,9 @@ import { avatarRoleForAny } from "@academorix/domain";
 import { router, type Stack } from "expo-router";
 import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
+import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useScript, useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -36,12 +38,14 @@ export function useTabHeaderOptions(): StackOptions {
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const ios = Platform.OS === "ios";
   const fonts = scriptFonts(useScript());
+  const t = useT();
   return {
     headerLargeTitle: ios,
     headerTransparent: ios,
     headerShadowVisible: false,
     headerLargeTitleShadowVisible: false,
     headerBackButtonDisplayMode: "minimal",
+    headerBackTitle: t("mobile.header.back"),
     headerTintColor: foreground,
     headerTitleStyle: { fontFamily: fonts.pageTitle, fontSize: 20 },
     headerLargeTitleStyle: { fontFamily: fonts.pageTitle, fontSize: 28 },
@@ -55,6 +59,36 @@ export function useTabHeaderOptions(): StackOptions {
  * so the native bar is hidden rather than left as an empty large title.
  */
 export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
+
+/**
+ * MOB-011: the home tabs hide the native header, so scrolled content ran under the clock. Pass as
+ * the home stack's `screenLayout`: an opaque band the height of the status bar over the `index`
+ * page only (other pages in the stack keep their native header).
+ */
+export function homeScreenLayout({
+  route,
+  children,
+}: {
+  route: { name: string };
+  children: ReactNode;
+}) {
+  return route.name === "index" ? <StatusBarScrim>{children}</StatusBarScrim> : <>{children}</>;
+}
+
+function StatusBarScrim({ children }: { children: ReactNode }) {
+  const { top } = useSafeAreaInsets();
+  return (
+    <View className="flex-1">
+      {children}
+      <View
+        pointerEvents="none"
+        accessible={false}
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+    </View>
+  );
+}
 
 /** Header avatar → profile switcher sheet (roles, academy, sign out). */
 export function ProfileAvatarButton() {

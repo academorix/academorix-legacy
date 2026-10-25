@@ -37,8 +37,8 @@ import { useAppTheme } from "@/lib/theme-runtime";
 /**
  * Sign-in, email first (spec 044 + the 1.0 auth rebuild), in the app's Auth Frame:
  *
- *   email    the address (iOS Password AutoFill reads `username`), "Sign in with a passkey"
- *            (discoverable — no address needed) and Continue with Apple / Google;
+ *   email    Continue with Apple / Google, "Use a passkey" (discoverable — no address needed),
+ *            "or", then the address (iOS Password AutoFill reads `username`) and Continue;
  *   methods  what the server offers for the address — password, an emailed link, a passkey.
  *            Identity's lookup answers the same for every address, so nothing here says whether
  *            an account exists; a wrong password and an unknown address read the same too;
@@ -169,6 +169,20 @@ export default function SignIn() {
 
       {step === "email" ? (
         <View className="gap-3" testID="signIn.screen">
+          <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
+          {passkeys ? (
+            <Button
+              testID="signIn.passkey"
+              size="lg"
+              variant="secondary"
+              isDisabled={!!pending}
+              onPress={() => void passkey()}
+            >
+              {pending === "passkey" ? <ButtonSpinner /> : <Icon as={KeyRound} size={18} />}
+              <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
+            </Button>
+          ) : null}
+          <OrRule />
           <TextField isInvalid={!!error}>
             <Label className="font-body-semibold">{t("mobile.auth.email")}</Label>
             <Input
@@ -187,7 +201,7 @@ export default function SignIn() {
               textContentType="username"
               keyboardType="email-address"
               style={LTR_INPUT}
-              returnKeyType="next"
+              returnKeyType="go"
               onSubmitEditing={() => void toMethods()}
               className="font-body"
             />
@@ -207,18 +221,6 @@ export default function SignIn() {
               </Button.Label>
             )}
           </Button>
-          {passkeys ? (
-            <Button
-              testID="signIn.passkey"
-              size="lg"
-              variant="secondary"
-              isDisabled={!!pending}
-              onPress={() => void passkey()}
-            >
-              {pending === "passkey" ? <ButtonSpinner /> : <Icon as={KeyRound} size={18} />}
-              <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
-            </Button>
-          ) : null}
           <Button
             testID="signIn.phone"
             size="lg"
@@ -230,8 +232,6 @@ export default function SignIn() {
               {t("mobile.auth.phone.button")}
             </Button.Label>
           </Button>
-          <OrRule />
-          <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
         </View>
       ) : step === "methods" ? (
         <View className="gap-3" testID="signIn.methods">
@@ -303,18 +303,6 @@ export default function SignIn() {
               <Button.Label className="font-body-semibold">
                 {t("mobile.auth.magicLink")}
               </Button.Label>
-            </Button>
-          ) : null}
-          {methods.includes("passkey") && passkeys ? (
-            <Button
-              testID="signIn.methods.passkey"
-              size="lg"
-              variant="tertiary"
-              isDisabled={!!pending}
-              onPress={() => void passkey()}
-            >
-              {pending === "passkey" ? <ButtonSpinner /> : <Icon as={KeyRound} size={18} />}
-              <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
             </Button>
           ) : null}
         </View>

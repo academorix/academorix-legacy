@@ -299,7 +299,7 @@ export function FinanceOverviewView() {
                     {o.report.expensesByCategory.map((c) => (
                       <li
                         key={c.account}
-                        className="flex items-center justify-between gap-3 text-sm"
+                        className="flex items-center justify-between gap-3 type-small"
                       >
                         <span>{humanCategory(c.account)}</span>
                         <span className="type-data">{m(c.amountMinor)}</span>
@@ -655,7 +655,7 @@ function PnlTable({
   );
   if (visible) return table;
   return (
-    <details className="mt-2 text-sm">
+    <details className="mt-2 type-small">
       <summary className="type-small cursor-pointer text-muted select-none">
         {t("console.finance.overview.showTable")}
       </summary>

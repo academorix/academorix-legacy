@@ -24,7 +24,7 @@ export function SoftLockBanner({ view, noun }: { view: RoomView; noun: string })
   return (
     <div
       aria-live="polite"
-      className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 type-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       role="status"
       tabIndex={0}
     >

@@ -118,7 +118,7 @@ function BranchNode({
             <li key={tm.team.id} className="flex flex-wrap items-center gap-x-2" role="treeitem">
               <Person aria-hidden className="size-3.5 text-muted" />
               <Link
-                className="text-sm font-medium underline-offset-4 hover:underline"
+                className="type-small font-medium underline-offset-4 hover:underline"
                 to={`/teams?open=${tm.team.id}`}
               >
                 {tm.team.name}

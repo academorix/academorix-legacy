@@ -152,7 +152,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
       footerStart={
         <div className="flex items-center gap-4">
           <Link
-            className="text-sm font-medium text-link"
+            className="type-small font-medium text-link"
             to="/communication/notifications/log"
             onClick={onClose}
           >
@@ -211,14 +211,14 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
         className="py-1"
       >
         {q.isPending ? (
-          <li className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+          <li className="flex items-center gap-2 px-5 py-6 type-small text-muted">
             <Spinner size="sm" /> {t("console.ops.notifications.loading")}
           </li>
         ) : q.isError ? (
-          <li className="px-5 py-8 text-center text-sm text-muted" role="alert">
+          <li className="px-5 py-8 text-center type-small text-muted" role="alert">
             {t("console.ops.notifications.loadError")}{" "}
             <button
-              className="font-medium text-link underline"
+              className="font-medium text-link underline hover:no-underline"
               type="button"
               onClick={() => void q.refetch()}
             >
@@ -226,7 +226,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
             </button>
           </li>
         ) : items.length === 0 ? (
-          <li className="px-5 py-10 text-center text-sm text-muted">
+          <li className="px-5 py-10 text-center type-small text-muted">
             {folder === "unread"
               ? t("console.ops.notifications.caughtUp")
               : t("console.ops.notifications.empty")}

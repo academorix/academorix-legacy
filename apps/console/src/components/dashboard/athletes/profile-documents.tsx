@@ -295,7 +295,7 @@ function ScanPreview({
           <Modal.Footer>
             {src ? (
               <a
-                className="text-sm font-medium text-link underline-offset-4 hover:underline"
+                className="type-small font-medium text-link underline-offset-4 hover:underline"
                 href={src}
                 rel="noopener noreferrer"
                 target="_blank"

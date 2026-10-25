@@ -420,7 +420,7 @@ function ProfileBody({
                 {t("console.care.care.medical.emergencyPlan")}
               </p>
               <p className="font-medium">{prof.emergencyPlan.summary}</p>
-              <ol className="list-decimal ps-5 text-sm">
+              <ol className="list-decimal ps-5 type-small">
                 {prof.emergencyPlan.steps.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
@@ -490,7 +490,7 @@ function ProfileBody({
         {p.clearances.length ? (
           <ul className="space-y-2">
             {p.clearances.map((c) => (
-              <li key={c.id} className="rounded-md border border-border px-3 py-2 text-sm">
+              <li key={c.id} className="rounded-md border border-border px-3 py-2 type-small">
                 <span className="font-medium">
                   {t.dynamic(
                     `console.care.care.medical.clearanceKind.${c.kind}`,
@@ -521,7 +521,7 @@ function ProfileBody({
       {p.injuries.length ? (
         <div>
           <p className="type-label mb-2 text-muted">{t("console.care.care.medical.injuries")}</p>
-          <ul className="space-y-3 text-sm">
+          <ul className="space-y-3 type-small">
             {p.injuries.map((i) => (
               <li key={i.id} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">

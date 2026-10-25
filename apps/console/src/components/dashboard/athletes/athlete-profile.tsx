@@ -696,7 +696,7 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
                 {p.result.requirements.length ? (
                   <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
                     {p.result.requirements.map((r) => (
-                      <li key={r.id} className="flex items-center gap-1.5 text-sm">
+                      <li key={r.id} className="flex items-center gap-1.5 type-small">
                         {r.label}
                         <DocumentStatusChip status={r.state === "ok" ? "valid" : r.state} />
                       </li>
@@ -723,7 +723,7 @@ function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/attendance/analytics/athletes/${d.athlete.id}`}
           >
             {t("console.people360.athlete.attendanceDetail")}
@@ -756,7 +756,7 @@ function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{r.title}</span>
+                  <span className="block truncate type-small font-medium">{r.title}</span>
                   <span className="type-small text-muted">
                     {r.teamName} · {formatDate(r.startsAt.slice(0, 10))} {formatTime(r.startsAt)}
                   </span>
@@ -785,7 +785,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/development/performance/athletes/${athleteId}`}
           >
             {t("console.people360.athlete.performanceDetail")}
@@ -804,7 +804,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
           {q.data.tests.map((x) => (
             <li key={x.test.key} className="flex flex-wrap items-center gap-4 px-4 py-3">
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{x.test.label}</span>
+                <span className="block type-small font-medium">{x.test.label}</span>
                 <span className="type-small text-muted tabular-nums">
                   {t("console.development.performance.latest")}: {x.latest?.formatted ?? "—"} ·{" "}
                   {t("console.development.performance.best")}: {x.bestFormatted}
@@ -908,7 +908,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to="/finance/invoices"
           >
             {t("console.athletes.families.allInvoices")}

@@ -137,7 +137,7 @@ function GrantChip({
           ? t("console.settings.users.editGrantStatus", { grant: text, status: word })
           : t("console.settings.users.editGrant", { grant: text })
       }
-      className="rounded-full disabled:cursor-default"
+      className="rounded-full enabled:hover:opacity-80 disabled:cursor-default"
       disabled={disabled}
       type="button"
       onClick={onPress}

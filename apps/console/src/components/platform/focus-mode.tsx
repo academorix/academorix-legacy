@@ -102,7 +102,7 @@ export function FocusModeShell({
                 <li key={p.id}>
                   <ProgressBar aria-label={p.label} maxValue={100} minValue={0} value={percent(p)}>
                     <div className="flex items-baseline justify-between gap-4">
-                      <Label className="truncate text-lg font-semibold">{p.label}</Label>
+                      <Label className="truncate type-body-lg font-semibold">{p.label}</Label>
                       <span className="type-data text-lg tabular-nums">
                         {p.value}/{p.max}
                       </span>

@@ -216,7 +216,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.mode")}</legend>
         <ChoiceCards<"light" | "dark">
           ariaLabel={t("console.onb.appearance.mode")}
           className="grid-cols-2"
@@ -243,7 +243,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.preset")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.preset")}</legend>
         <p className="type-small text-muted">{t("console.onb.appearance.presetHint")}</p>
         <RadioGroup
           aria-label={t("console.onb.appearance.preset")}
@@ -363,7 +363,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
           <thead>
             <tr className="border-b border-separator text-muted">
@@ -539,7 +539,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.preferences.digits")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.preferences.digits")}</legend>
         <RadioGroup
           aria-label={t("console.onb.preferences.digits")}
           className="grid gap-2 sm:grid-cols-2"

@@ -433,7 +433,7 @@ function StaffLine({ team }: { team: RosterTeam }) {
   return (
     <section
       aria-label={t("console.athletes.rosters.teamStaff", { team: team.name })}
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 type-small"
     >
       <span className="type-label text-muted">{t("console.athletes.rosters.staff")}</span>
       {team.staff.length ? (

@@ -38,7 +38,7 @@ export function SportTeamsRow({
         <button
           aria-controls={panel}
           aria-expanded={open}
-          className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
           type="button"
           onClick={() => onOpenChange(!open)}
         >

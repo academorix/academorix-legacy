@@ -8,6 +8,7 @@ import { Segment } from "heroui-native-pro";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { DeskBranchSetting } from "@/components/front-desk/desk-branch-setting";
 import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
@@ -279,6 +280,8 @@ export default function Settings() {
           )}
         >
           <UserSettings groups={personaGroups} />
+          {/* Spec 057 V.28: the location the Front desk opens on (custom editor). */}
+          {personaGroups.includes("desk") ? <DeskBranchSetting /> : null}
           {/* Row 4.40: register this device as the academy's shared desk (server decides). */}
           {staff ? <SharedDeskSettings /> : null}
           {persona === "family" ? <InviteFriendRow /> : null}

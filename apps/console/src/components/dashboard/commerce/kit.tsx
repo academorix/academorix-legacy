@@ -161,7 +161,7 @@ export function PermButton({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${label ?? (typeof children === "string" ? children : t("console.commerce.kit.action"))} — ${a.reason}`}
-        className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Button
           isDisabled
@@ -707,7 +707,7 @@ export function Facts({ items }: { items: readonly { label: string; value: React
       {items.map((f) => (
         <div key={f.label} className="min-w-0">
           <dt className="type-label text-muted">{f.label}</dt>
-          <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{f.value}</dd>
+          <dd className="mt-0.5 type-small [overflow-wrap:anywhere]">{f.value}</dd>
         </div>
       ))}
     </dl>

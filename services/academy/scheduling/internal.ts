@@ -380,7 +380,15 @@ export const recordStaffLeave = api(
 export interface SessionInfo {
   event: ScheduledEventWire;
   scopePath: string;
-  team: { id: string; name: string; sportKey: string; ageGroup: string | null; branchName: string };
+  team: {
+    id: string;
+    name: string;
+    sportKey: string;
+    ageGroup: string | null;
+    /** The team's branch scope (`scp_…`); null for a team placed above any branch. */
+    branchId: string | null;
+    branchName: string;
+  };
   coachStaffIds: string[];
   roster: { athleteId: string; firstName: string; lastName: string }[];
   /** Declined / cancelled invitations (reception shows them as "not coming"). */
@@ -432,6 +440,7 @@ async function sessionInfos(
         name: t?.name ?? "",
         sportKey: e.sportKey,
         ageGroup: t?.ageGroup ?? null,
+        branchId: (t?.branchScopeId as string | null | undefined) ?? null,
         branchName: t?.branchName ?? "",
       },
       coachStaffIds: [...e.coachStaffIds],

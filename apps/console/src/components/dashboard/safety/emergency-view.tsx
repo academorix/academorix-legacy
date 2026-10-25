@@ -50,7 +50,7 @@ function RollCallSummary({ b }: { b: EmergencyBroadcastView }) {
   const r = b.rollCall;
   return (
     <div className="space-y-1.5">
-      <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 text-sm">
+      <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 type-small">
         <span className="type-data font-semibold">
           {r.acknowledged} / {r.total}
         </span>
@@ -518,7 +518,7 @@ function RollCall({ id }: { id: string | null }) {
           <DrawerSection
             title={`${t("console.care.safety.emergency.stepSessions")} (${b.sessions.length})`}
           >
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-1 type-small">
               {b.sessions.map((s) => (
                 <li key={s.id}>
                   {s.title} · {s.teamName}{" "}

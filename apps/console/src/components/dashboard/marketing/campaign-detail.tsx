@@ -138,7 +138,7 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
       <PageHeader
         actions={
           <>
-            <Link className="text-sm font-medium text-link" to="/marketing/campaigns">
+            <Link className="type-small font-medium text-link" to="/marketing/campaigns">
               {t("marketing.wizard.backToCampaigns")}
             </Link>
             {c.can.edit && campaignEditable(c.state) ? (
@@ -200,14 +200,14 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
             {facts.map((f) => (
               <div key={f.label} className="rounded-md bg-surface-secondary p-3">
                 <dt className="type-label text-muted">{f.label}</dt>
-                <dd className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{f.value}</dd>
+                <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>
               </div>
             ))}
           </dl>
         </Panel>
         <Panel title={t("marketing.schedule.nextSends")}>
           {c.nextSendTimes.length ? (
-            <ol className="space-y-1 text-sm tabular-nums">
+            <ol className="space-y-1 type-small tabular-nums">
               {c.nextSendTimes.map((iso) => (
                 <li key={iso}>
                   <time dateTime={iso}>{when(iso)}</time>

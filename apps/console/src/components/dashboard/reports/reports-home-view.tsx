@@ -179,7 +179,7 @@ function ReportCard({
   );
   return href ? (
     <Link
-      className="block h-full rounded-[var(--radius)] focus-visible:ring-2 focus-visible:ring-focus"
+      className="block h-full rounded-3xl focus-visible:ring-2 focus-visible:ring-focus"
       to={href}
     >
       {body}

@@ -67,7 +67,7 @@ export function SettingsPage({
               {description}{" "}
               {openHelp ? (
                 <button
-                  className="rounded-sm text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="rounded-sm text-link underline outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-focus"
                   type="button"
                   onClick={() => openHelp({ page: help })}
                 >

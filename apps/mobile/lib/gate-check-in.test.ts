@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { credentialUid, OUTCOME, scannerVibrates } from "./gate-check-in";
+import {
+  credentialUid,
+  OUTCOME,
+  outcomeSound,
+  scannerSounds,
+  scannerVibrates,
+} from "./gate-check-in";
 
 describe("credentialUid", () => {
   it("normalises separators and case like the server", () => {
@@ -28,5 +34,22 @@ describe("scannerVibrates", () => {
     expect(scannerVibrates(undefined)).toBe(true);
     expect(scannerVibrates("sound")).toBe(false);
     expect(scannerVibrates("off")).toBe(false);
+  });
+});
+
+describe("scannerSounds", () => {
+  it("plays a sound unless the member chose haptic only or off", () => {
+    expect(scannerSounds("soundHaptic")).toBe(true);
+    expect(scannerSounds("sound")).toBe(true);
+    expect(scannerSounds(undefined)).toBe(true);
+    expect(scannerSounds("haptic")).toBe(false);
+    expect(scannerSounds("off")).toBe(false);
+  });
+
+  it("chimes for a check-in, warns for the rest", () => {
+    expect(outcomeSound("checked_in")).toBe("success");
+    expect(outcomeSound("already")).toBe("success");
+    expect(outcomeSound("no_session")).toBe("warning");
+    expect(outcomeSound("refused")).toBe("warning");
   });
 });

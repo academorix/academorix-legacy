@@ -389,6 +389,7 @@ const Reception = named(
   "ReceptionView",
 );
 const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
+const Kiosk = named(() => import("@/components/dashboard/front-desk/kiosk-view"), "KioskView");
 const Visitors = named(visitorsPage, "VisitorsView");
 const VisitorCreate = named(visitorsPage, "VisitorCreateRoute");
 const DayPassSale = named(visitorsPage, "DayPassSaleRoute");
@@ -435,6 +436,10 @@ const Audiences = named(
 const AudienceBuilder = named(
   () => import("@/components/dashboard/marketing/audience-builder"),
   "AudienceBuilderRoute",
+);
+const ContactImport = named(
+  () => import("@/components/dashboard/marketing/contact-import"),
+  "ContactImportRoute",
 );
 const MarketingTemplates = named(
   () => import("@/components/dashboard/marketing/templates-view"),
@@ -648,6 +653,7 @@ export const routes: RouteObject[] = [
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
+              { path: "front-desk", element: <FrameworkSettings page="frontDesk" /> },
               { path: "member-defaults", element: <MemberDefaults /> },
               {
                 path: ":page",
@@ -1032,6 +1038,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.marketing-audiences", <Audiences />),
             children: [
               { path: "new", element: <AudienceBuilder /> },
+              { path: "import", element: <ContactImport /> },
               { path: ":audienceId", element: <AudienceBuilder /> },
             ],
           },
@@ -1161,6 +1168,8 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "front-desk/approvals", element: page("nav.item.approvals", <Approvals />) },
+          // The check-in station (desktop kiosk window): full screen, no shell (ConsoleGate).
+          { path: "front-desk/kiosk", element: fullPage("console.rest.kiosk.title", <Kiosk />) },
           ...legacyRedirectRoutes,
           {
             path: "*",

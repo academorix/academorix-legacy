@@ -318,7 +318,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
           {!academy ? (
             <Skeleton className="h-4 w-32 rounded-sm" />
           ) : (
-            <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+            <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
             </span>
           )}
@@ -423,7 +423,7 @@ function AccountBrandBanner({ role }: { role: string | null | undefined }) {
     >
       <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
       <span className="min-w-0 flex-1">
-        <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+        <span className="bidi-name block truncate type-body font-semibold" dir="auto">
           {academy.name}
         </span>
         {role ? (
@@ -589,7 +589,7 @@ function UserMenu({ phone }: { phone: boolean }) {
     >
       <RoleAvatar className="size-7" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
       <span className="hidden text-start lg:block">
-        <span className="block text-sm leading-tight font-semibold">{name}</span>
+        <span className="block type-small leading-tight font-semibold">{name}</span>
         <span className="block text-xs leading-tight text-muted">
           {me.consoleRole
             ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
@@ -646,7 +646,7 @@ function UserMenu({ phone }: { phone: boolean }) {
             <div className="flex items-center gap-3">
               {avatar}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{name}</p>
+                <p className="truncate type-small font-semibold">{name}</p>
                 <p className="truncate text-xs text-muted">{me.user.email}</p>
                 {role ? <p className="text-xs text-muted">{role}</p> : null}
               </div>
@@ -917,7 +917,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       </span>
                       {sm ? <AcademyHeader compact /> : null}
                       <p
-                        className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                        className="min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden"
                         data-testid="header-title"
                       >
                         {inSettings

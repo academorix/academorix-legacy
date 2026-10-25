@@ -437,7 +437,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                       {done ? <CircleCheck className="size-3.5" /> : idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
+                      <span className="block type-small font-medium">
                         {stageLabel(t, s)}
                         <span className="sr-only">
                           {" — "}

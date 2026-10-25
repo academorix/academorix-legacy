@@ -433,7 +433,7 @@ export function TwoFactorCard() {
             )}
             <div className="min-w-0 space-y-1">
               <p className="type-caption text-muted">{t("auth.security.setupKey")}</p>
-              <p className="font-mono text-sm break-all select-all" dir="ltr">
+              <p className="font-mono type-small break-all select-all" dir="ltr">
                 {flow.secret.replace(/(.{4})/g, "$1 ").trim()}
               </p>
             </div>

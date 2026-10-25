@@ -51,7 +51,7 @@ export function MyNotificationsView() {
     const channels = v.channels.filter((c) => c.available);
     body = (
       <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr className="border-b border-separator text-muted">

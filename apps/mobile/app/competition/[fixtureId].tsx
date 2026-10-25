@@ -79,7 +79,9 @@ export default function FixtureScreen() {
               <Card className="gap-2">
                 {f.scorers.map((s) => (
                   <View key={s.athleteId} className="flex-row justify-between">
-                    <Text className="font-body text-sm text-foreground">{s.name}</Text>
+                    <Text className="font-body text-sm text-foreground">
+                      {s.hidden ? t("mobile.competition.fixture.hiddenName") : s.name}
+                    </Text>
                     <DataNum className="text-sm">{s.count}</DataNum>
                   </View>
                 ))}
@@ -179,7 +181,9 @@ function GalaResults({ f }: { f: FixtureDetail }) {
                   <Text className="w-8 font-body text-xs text-muted">
                     {s.place ? `${s.place}.` : t("mobile.competition.fixture.disqualified")}
                   </Text>
-                  <Text className="flex-1 font-body text-sm text-foreground">{s.swimmerName}</Text>
+                  <Text className="flex-1 font-body text-sm text-foreground">
+                    {s.hidden ? t("mobile.competition.fixture.hiddenName") : s.swimmerName}
+                  </Text>
                   <DataNum className="text-sm">{s.formatted}</DataNum>
                   {s.pb ? (
                     <Pill label={t("mobile.competition.fixture.pb")} tone="success" icon={null} />

@@ -273,7 +273,7 @@ export function SwimSetBuilder({
           <p className="type-label text-muted">{t("console.studio.sets.lanes")}</p>
           {plan.lanes.map((l) => (
             <div key={l.id} className="space-y-1">
-              <p className="text-sm font-semibold">
+              <p className="type-small font-semibold">
                 {l.name}{" "}
                 <span className="type-small text-muted">
                   {t("console.studio.sets.sendOff", { sec: l.intervalOffsetSec })}
@@ -379,7 +379,7 @@ function SortableStep({
       {!readOnly ? (
         <button
           aria-label={t("console.studio.sets.reorderStep", { n: index + 1 })}
-          className="cursor-grab self-center p-1 text-muted"
+          className="cursor-grab self-center rounded-sm p-1 text-muted hover:bg-surface-hover hover:text-foreground"
           type="button"
           {...attributes}
           {...listeners}

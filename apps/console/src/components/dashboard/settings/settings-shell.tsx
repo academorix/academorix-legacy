@@ -189,7 +189,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           <div className="mb-2 flex items-center gap-2.5 px-1.5">
             <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{scope.name}</span>
+              <span className="block truncate type-small font-semibold">{scope.name}</span>
               <span className="type-caption block text-muted tabular-nums">
                 {t("scope.count", {
                   count: branchCount,
@@ -286,7 +286,7 @@ function SettingsUser() {
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
       />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">
+        <span className="block truncate type-small font-semibold">
           {me.user.firstName} {me.user.lastName}
         </span>
         <span className="type-caption block truncate text-muted">{me.user.email}</span>

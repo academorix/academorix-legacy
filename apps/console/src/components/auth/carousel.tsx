@@ -113,7 +113,7 @@ export function Carousel({
               <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
                 {t(slide.title)}
               </h2>
-              <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+              <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:text-xl">
                 {t(slide.body)}
               </p>
             </div>
@@ -169,7 +169,7 @@ export function Carousel({
                 key={s.id}
                 aria-current={i === index ? "true" : undefined}
                 aria-label={t("auth.carousel.goTo", { n: i + 1, title: t(s.title) })}
-                className="grid h-6 min-w-6 place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="grid h-6 min-w-6 place-items-center rounded-full px-1 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
                 type="button"
                 onClick={() => go(i)}
               >

@@ -198,7 +198,7 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                         {formatShortDate(r.startsAt)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{r.title}</span>
+                        <span className="block truncate type-small font-medium">{r.title}</span>
                         <span className="type-small block truncate text-muted">
                           {t(ACTIVITY_LABEL[r.activity])} ·{" "}
                           {r.match.kind === "own_training"

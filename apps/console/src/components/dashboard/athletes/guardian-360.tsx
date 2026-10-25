@@ -105,7 +105,7 @@ function GuardianFinance({ guardian: g }: { guardian: GuardianView }) {
       <DrawerSection
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/finance/invoices?payer=${encodeURIComponent(g.userId)}`}
           >
             {t("console.athletes.families.allInvoices")}
@@ -205,7 +205,7 @@ function GuardianOverview({
       <DrawerSection title={t("console.athletes.profile.tab.consents")}>
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {CONSENT_KINDS.map((k) => (
-            <li key={k} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+            <li key={k} className="flex items-center justify-between gap-2 px-4 py-2.5 type-small">
               <span>{t(CONSENT_LABEL[k])}</span>
               {g.consents[k] ? (
                 <span className="inline-flex items-center gap-1 font-medium text-success">

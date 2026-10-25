@@ -371,7 +371,7 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
         </h4>
         {quote.issuer ? (
           <>
-            <p className="text-sm font-medium">{quote.issuer.legalName}</p>
+            <p className="type-small font-medium">{quote.issuer.legalName}</p>
             <p className="type-small text-muted">
               {quote.issuer.regime.name} · {quote.issuer.regime.rateBps / 100}% ·{" "}
               {quote.issuer.regime.taxNumberLabel}{" "}

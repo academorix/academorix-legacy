@@ -1,4 +1,5 @@
 import {
+  CONTACT_CONFIRM_DAYS_DEFAULT,
   DEFAULT_CONSENT_TEXT_VERSION,
   MARKETING_DEFAULTS,
   REFERRAL_DEFAULTS,
@@ -140,6 +141,23 @@ export default defineSettings("marketing", {
     page: "marketing",
     group: "delivery",
     surfaces: ["console"],
+  },
+  // CSV contact import (row 2.75): how long the double opt-in link in the confirmation email works.
+  "marketing.importConfirmDays": {
+    type: "integer",
+    default: CONTACT_CONFIRM_DAYS_DEFAULT,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: { label: "marketing.settings.importConfirmDays" },
+    page: "marketing",
+    group: "consent",
+    surfaces: ["console"],
+    validate: (v) =>
+      Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 30
+        ? null
+        : "The confirmation link works for 1 to 30 days",
+    ui: { control: "number", min: 1, max: 30 },
   },
   // Referral programme (row 15.25): plain settings, edited on the console's Referrals page.
   "marketing.referralsEnabled": {

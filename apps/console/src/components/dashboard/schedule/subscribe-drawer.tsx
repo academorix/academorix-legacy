@@ -186,10 +186,10 @@ export function SubscribeDrawer({
             className="mt-6 space-y-2"
             aria-label={t("console.ops.schedule.feed.yourLinksLabel")}
           >
-            <h3 className="text-sm font-semibold">{t("console.ops.schedule.feed.yourLinks")}</h3>
+            <h3 className="type-small font-semibold">{t("console.ops.schedule.feed.yourLinks")}</h3>
             <ul className="divide-y divide-separator rounded-lg border border-separator">
               {feeds.data.feeds.map((f) => (
-                <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <li key={f.id} className="flex items-center gap-3 px-3 py-2 type-small">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{f.label}</span>
                     <span className="type-data block text-xs text-muted">

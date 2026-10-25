@@ -386,7 +386,7 @@ function Entries({ d }: { d: CompetitionDetail }) {
     <div className="space-y-4">
       <ul className="divide-y divide-separator">
         {d.entries.map((e) => (
-          <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
+          <li key={e.id} className="flex items-center gap-2 py-2 type-small">
             <span className="w-6 text-muted tabular-nums">{e.seed}</span>
             <span className="min-w-0 flex-1">
               <Side name={e.name} ours={e.ours} withdrawn={e.withdrawn} />

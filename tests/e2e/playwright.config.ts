@@ -151,6 +151,22 @@ const mobileContractProjects: Project[] = [
   },
 ];
 
+/** The polish screenshots (ACA-514) exist only when asked for (E2E_ONLY=screens); they start the console. */
+const screenProjects: Project[] = [
+  {
+    name: "screens",
+    testDir: "./screens",
+    timeout: 120_000,
+    retries: 0,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: CONSOLE_URL,
+      viewport: { width: 1440, height: 900 },
+      trace: "off",
+    },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -243,6 +259,7 @@ export default defineConfig({
     },
     ...(only === "mobile-contract" ? mobileContractProjects : []),
     ...(only === "smoke" ? smokeProjects : []),
+    ...(only === "screens" ? screenProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -336,7 +353,7 @@ export default defineConfig({
   webServer:
     only === "journeys" || only === "api" || only === "smoke" || only === "mobile-contract"
       ? []
-      : only === "console" || a11yOnly
+      : only === "console" || only === "screens" || a11yOnly
         ? [consoleServer]
         : only === "landing"
           ? [landingServer]

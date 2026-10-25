@@ -76,5 +76,8 @@ export async function notifyDesktop(title: string, body?: string): Promise<void>
 /** Opens the fullscreen check-in station window (front desk). Commands live in src-tauri/src/lib.rs. */
 export const openKiosk = () => tauri()?.core?.invoke?.("open_kiosk");
 
+/** Closes the check-in station window (refused by the app outside that window). */
+export const exitKiosk = () => tauri()?.core?.invoke?.("exit_kiosk");
+
 /** Opens the schedule in its own window beside the front desk. */
 export const openScheduleWindow = () => tauri()?.core?.invoke?.("open_schedule_window");

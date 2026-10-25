@@ -40,7 +40,7 @@ export function InstallNudge() {
       <div className="flex items-start gap-3">
         <ArrowDownToSquare aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-semibold">{t("console.installNudge.title")}</p>
+          <p className="type-small font-semibold">{t("console.installNudge.title")}</p>
           <p className="type-small text-muted">
             {canInstall ? t("console.installNudge.body") : t("console.installNudge.iosSteps")}
           </p>

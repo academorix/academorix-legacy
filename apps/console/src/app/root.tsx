@@ -135,6 +135,9 @@ function FullScreenSpinner({ label }: { label?: string }) {
 }
 
 /** Every route except /sign-in requires a console session. */
+/** The check-in station's route (`src-tauri/src/kiosk.rs` KIOSK_PATH): rendered without the shell. */
+const KIOSK_PATH = "/front-desk/kiosk";
+
 export function ConsoleGate() {
   const t = useT();
   const { pathname, search } = useLocation();
@@ -171,15 +174,24 @@ export function ConsoleGate() {
             <JourneyAutoOpen />
             {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
             <PageHelpProvider>
-              <ConsoleShell>
-                <Suspense fallback={<PageSkeleton />}>
-                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+              {pathname === KIOSK_PATH ? (
+                // The check-in station: the same session and gate, without the shell.
+                <Suspense fallback={<FullScreenSpinner />}>
                   <RouteGate>
-                    <GetStartedCard />
                     <Outlet />
                   </RouteGate>
                 </Suspense>
-              </ConsoleShell>
+              ) : (
+                <ConsoleShell>
+                  <Suspense fallback={<PageSkeleton />}>
+                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                    <RouteGate>
+                      <GetStartedCard />
+                      <Outlet />
+                    </RouteGate>
+                  </Suspense>
+                </ConsoleShell>
+              )}
             </PageHelpProvider>
           </AssistantProvider>
         </AcademyTitle>

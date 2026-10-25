@@ -222,7 +222,7 @@ export function AssessmentEntry({
             </p>
           )}
           {evolution ? (
-            <p aria-live="polite" className="text-sm font-semibold">
+            <p aria-live="polite" className="type-small font-semibold">
               {t("console.player-card.assessmentEntry.evolvesTheCard")}{" "}
               <FromTo from={evolution.fromLabel} to={evolution.toLabel} />
             </p>

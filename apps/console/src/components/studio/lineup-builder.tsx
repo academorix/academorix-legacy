@@ -163,7 +163,7 @@ function BenchItem({ player, readOnly }: { player: StudioPlayer; readOnly: boole
       <span className="type-data w-7 text-muted tabular-nums">
         {player.number !== null ? `#${player.number}` : ""}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{player.name}</span>
+      <span className="min-w-0 flex-1 truncate type-small font-semibold">{player.name}</span>
       <PlayerStatus compact p={player} />
     </li>
   );
@@ -465,7 +465,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 })}
               </div>
               {!fm ? (
-                <p className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-white">
+                <p className="absolute inset-x-0 top-1/2 text-center type-small font-semibold text-white">
                   {t("console.studio.lineup.pickFormation")}
                 </p>
               ) : null}
@@ -630,7 +630,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

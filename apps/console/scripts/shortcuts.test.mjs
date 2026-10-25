@@ -127,6 +127,7 @@ test("no two shortcuts share a chord, and none takes a browser chord (#61)", () 
 
 test("plain-key shortcuts never fire while typing (#61)", () => {
   for (const [id, s] of Object.entries(SHORTCUTS)) {
-    if (!s.mod) assert.equal("whileTyping" in s, false, id);
+    // Function keys type nothing, so the Desk's F2–F4 may fire from its search bar.
+    if (!s.mod && !/^F\d+$/.test(s.key)) assert.equal("whileTyping" in s, false, id);
   }
 });

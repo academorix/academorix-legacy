@@ -395,6 +395,8 @@ const Approvals = named(
   () => import("@/components/dashboard/front-desk/approvals-view"),
   "ApprovalsView",
 );
+// The front-desk Desk workspace (owner decision 2026-10-25): front desk's landing, own frame.
+const Desk = named(() => import("@/components/dashboard/desk/desk-view"), "DeskView");
 
 // Messages (M10), documents & e-signature, medical (M11) — agent-care.
 const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
@@ -1145,6 +1147,7 @@ export const routes: RouteObject[] = [
               </RoutePage>
             ),
           },
+          { path: "desk", element: page("console.desk.title", <Desk />, "kpi") },
           { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {
             path: "front-desk/visitors",

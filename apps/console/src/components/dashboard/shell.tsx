@@ -282,7 +282,7 @@ function NavSearch({ onPress }: { onPress: () => void }) {
   );
 }
 
-function AcademyHeader({ compact = false }: { compact?: boolean }) {
+export function AcademyHeader({ compact = false }: { compact?: boolean }) {
   const ctx = useTenantContext();
   // Name and logo come from TenantProvider (the session's active tenant); the season line
   // from the tenant bootstrap.
@@ -438,7 +438,7 @@ function AccountBrandBanner({ role }: { role: string | null | undefined }) {
 
 /** The account menu (spec 056 §2, launch feedback #33): who you are, theme + language, the
  * academy switch, help and shortcuts, sign-out and the build. A bottom sheet on phones. */
-function UserMenu({ phone }: { phone: boolean }) {
+export function UserMenu({ phone }: { phone: boolean }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const { me, signOut } = useConsoleSession();

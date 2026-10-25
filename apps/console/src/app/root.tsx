@@ -1,9 +1,18 @@
 import { Spinner } from "@heroui/react";
-import { createContext, Suspense, useContext, useEffect, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
   Link,
+  Navigate,
   Outlet,
   useHref,
   useLocation,
@@ -19,6 +28,8 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { useDeskPersona, wantsFullConsole } from "@/components/dashboard/desk/desk-access";
+import { deskRedirect, usesDeskShell } from "@/components/dashboard/desk/desk-model";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
@@ -34,6 +45,9 @@ import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useTenant } from "@academorix/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
+
+// The front-desk Desk frame (no sidebar): its own chunk, so the console's first load stays lean.
+const DeskShell = lazy(() => import("@/components/dashboard/desk/desk-shell"));
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -155,7 +169,13 @@ export function ConsoleGate() {
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
+  // Front desk lands on the Desk; a desk-only person never leaves its routes (persona is
+  // presentation — the server still answers every read).
+  const persona = useDeskPersona();
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
+  const toDesk = deskRedirect(pathname, persona, wantsFullConsole());
+  if (toDesk) return <Navigate replace to={toDesk} />;
+  const Shell = usesDeskShell(pathname, persona) ? DeskShell : ConsoleShell;
   return (
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
@@ -171,15 +191,19 @@ export function ConsoleGate() {
             <JourneyAutoOpen />
             {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
             <PageHelpProvider>
-              <ConsoleShell>
-                <Suspense fallback={<PageSkeleton />}>
-                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                  <RouteGate>
-                    <GetStartedCard />
-                    <Outlet />
-                  </RouteGate>
-                </Suspense>
-              </ConsoleShell>
+              <Suspense
+                fallback={<FullScreenSpinner label={t("console.common.loading.console")} />}
+              >
+                <Shell>
+                  <Suspense fallback={<PageSkeleton />}>
+                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                    <RouteGate>
+                      <GetStartedCard />
+                      <Outlet />
+                    </RouteGate>
+                  </Suspense>
+                </Shell>
+              </Suspense>
             </PageHelpProvider>
           </AssistantProvider>
         </AcademyTitle>

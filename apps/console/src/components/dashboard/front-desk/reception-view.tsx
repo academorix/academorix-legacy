@@ -62,6 +62,9 @@ export function ReceptionView() {
       actions={
         <>
           <ModuleChip module="M9" status="live" />
+          <Button variant="secondary" onPress={() => void navigate("/desk")}>
+            {t("console.desk.open")}
+          </Button>
           {b?.can.visitors ? (
             <Button
               variant="secondary"
@@ -134,9 +137,12 @@ export function ReceptionView() {
 export function ArrivalsBoard({
   board,
   q,
+  onOpen,
 }: {
   board: ReturnType<typeof useReceptionBoard>;
   q: string;
+  /** The Desk: a lookup row opens the member card instead of the profile. */
+  onOpen?: (m: WalkInMatch) => void;
 }) {
   const t = useT();
   const [pickupFor, setPickupFor] = useState<{
@@ -154,6 +160,7 @@ export function ArrivalsBoard({
           canPay={!!b?.can.takePayment}
           q={q}
           sessions={b?.sessions ?? []}
+          onOpen={onOpen}
         />
       ) : null}
 
@@ -331,11 +338,13 @@ function WalkIns({
   sessions,
   canCheckIn,
   canPay,
+  onOpen,
 }: {
   q: string;
   sessions: readonly ReceptionSession[];
   canCheckIn: boolean;
   canPay: boolean;
+  onOpen?: (m: WalkInMatch) => void;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -411,7 +420,11 @@ function WalkIns({
                 {t("console.rest.reception.checkIn")}
               </Button>
             ) : null}
-            {m.kind === "athlete" ? (
+            {onOpen ? (
+              <Button size="sm" variant="tertiary" onPress={() => onOpen(m)}>
+                {t("console.desk.card.open")}
+              </Button>
+            ) : m.kind === "athlete" ? (
               <Button
                 size="sm"
                 variant="tertiary"
@@ -467,11 +480,12 @@ function WalkIns({
 
 type Method = "code" | "person" | "unknown";
 
-function PickupSheet({
+export function PickupSheet({
   target,
   onClose,
 }: {
-  target: { session: ReceptionSession; row: ArrivalRow | null } | null;
+  /** `code`: a pickup code already scanned (the Desk's search bar). */
+  target: { session: ReceptionSession; row: ArrivalRow | null; code?: string } | null;
   onClose: () => void;
 }) {
   const t = useT();
@@ -492,12 +506,16 @@ function PickupSheet({
   );
 }
 
-function PickupBody({ target }: { target: { session: ReceptionSession; row: ArrivalRow | null } }) {
+function PickupBody({
+  target,
+}: {
+  target: { session: ReceptionSession; row: ArrivalRow | null; code?: string };
+}) {
   const t = useT();
   const verify = useDeskVerifyPickup();
   const { session, row } = target;
-  const [method, setMethod] = useState<Method>(row ? "person" : "code");
-  const [code, setCode] = useState("");
+  const [method, setMethod] = useState<Method>(row && !target.code ? "person" : "code");
+  const [code, setCode] = useState(target.code ?? "");
   const [initialPerson] = useState<string>(row?.pickupList[0]?.authorisationId ?? "");
   const [person, setPerson] = useState<string>(initialPerson);
   const [desc, setDesc] = useState("");
@@ -506,7 +524,8 @@ function PickupBody({ target }: { target: { session: ReceptionSession; row: Arri
   // A typed code / description or a changed collector is unsaved: ×, Esc and backdrop ask
   // "Discard unsaved changes?" first. Once verified (released or blocked) there is nothing to lose.
   const dirty =
-    result === null && (code.trim() !== "" || desc.trim() !== "" || person !== initialPerson);
+    result === null &&
+    (code.trim() !== (target.code ?? "") || desc.trim() !== "" || person !== initialPerson);
   const { setDirty } = useOverlayLayer();
   useEffect(() => setDirty(dirty), [dirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);

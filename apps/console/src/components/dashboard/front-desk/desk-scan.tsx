@@ -22,35 +22,9 @@ import { CameraScan } from "./pickup-scan";
  */
 export function DeskScanner() {
   const t = useT();
-  const navigate = useNavigate();
-  const redeem = useRedeemDayPass();
-  const resolve = useResolveRecord();
-  // the stable mutate functions, so the camera loop is not restarted on every render
-  const redeemPass = redeem.mutateAsync;
-  const openRecord = resolve.mutate;
+  const { act, isPending } = useDeskScanAction();
   const [code, setCode] = useState("");
   const mismatch = t("console.rest.deskScan.unknown");
-
-  const act = useCallback(
-    async (scan: DeskScan) => {
-      if (scan.kind === "dayPass") {
-        try {
-          const p = await redeemPass({ passId: scan.id });
-          notify.success(t("console.rest.visitors.passUsed"), {
-            description: `${p.holderName} · ${p.venueName}`,
-          });
-        } catch (e) {
-          notify.danger(t("console.rest.visitors.passFailed"), { description: errorText(e) });
-        }
-        return;
-      }
-      openRecord(scan.input, {
-        onSuccess: (r) => void navigate(recordHref(r.type, r.publicId)),
-        onError: (e) => notify.apiError(e),
-      });
-    },
-    [redeemPass, openRecord, navigate, t],
-  );
 
   const submit = () => {
     const scan = parseDeskScan(code);
@@ -81,12 +55,7 @@ export function DeskScanner() {
               spellCheck={false}
             />
             <InputGroup.Suffix>
-              <Button
-                isPending={redeem.isPending || resolve.isPending}
-                size="sm"
-                type="submit"
-                variant="secondary"
-              >
+              <Button isPending={isPending} size="sm" type="submit" variant="secondary">
                 {t("console.rest.deskScan.go")}
               </Button>
             </InputGroup.Suffix>
@@ -97,6 +66,39 @@ export function DeskScanner() {
       <CameraScan mismatch={mismatch} parse={parseDeskScan} onMatch={act} />
     </div>
   );
+}
+
+/** What a desk scan does: a day pass is let in (the server checks it); a record opens. Shared with the Desk's search bar. */
+export function useDeskScanAction() {
+  const t = useT();
+  const navigate = useNavigate();
+  const redeem = useRedeemDayPass();
+  const resolve = useResolveRecord();
+  // the stable mutate functions, so the camera loop is not restarted on every render
+  const redeemPass = redeem.mutateAsync;
+  const openRecord = resolve.mutate;
+
+  const act = useCallback(
+    async (scan: DeskScan) => {
+      if (scan.kind === "dayPass") {
+        try {
+          const p = await redeemPass({ passId: scan.id });
+          notify.success(t("console.rest.visitors.passUsed"), {
+            description: `${p.holderName} · ${p.venueName}`,
+          });
+        } catch (e) {
+          notify.danger(t("console.rest.visitors.passFailed"), { description: errorText(e) });
+        }
+        return;
+      }
+      openRecord(scan.input, {
+        onSuccess: (r) => void navigate(recordHref(r.type, r.publicId)),
+        onError: (e) => notify.apiError(e),
+      });
+    },
+    [redeemPass, openRecord, navigate, t],
+  );
+  return { act, isPending: redeem.isPending || resolve.isPending };
 }
 
 /** A pass's QR for the holder to keep (show on a phone or print); it carries only the pass id. */

@@ -31,6 +31,12 @@ export const SHORTCUTS = {
   rowNext: { key: "J" },
   rowPrev: { key: "K" },
   rowSelect: { key: "X" },
+  // The front-desk Desk (POS feel): function keys work while the search bar holds the focus.
+  /** Desk home, search focused. */
+  deskHome: { key: "F2", whileTyping: true },
+  deskVisitors: { key: "F3", whileTyping: true },
+  deskApprovals: { key: "F4", whileTyping: true },
+  deskLock: { mod: true, shift: true, key: "L", whileTyping: true },
 } as const satisfies Record<string, CommandShortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

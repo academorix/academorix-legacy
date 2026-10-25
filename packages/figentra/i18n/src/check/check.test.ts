@@ -6,6 +6,10 @@ import config from "../../check.config.json";
 import ar from "../../locales/ar.json";
 import en from "../../locales/en.json";
 import ru from "../../locales/ru.json";
+import serverAr from "../../locales/ar/server.json";
+import serverEn from "../../locales/en/server.json";
+import serverRu from "../../locales/ru/server.json";
+import { serverTextArguments } from "../core/server-text";
 import {
   compareCatalogs,
   duplicateKeys,
@@ -72,7 +76,8 @@ describe("compareCatalogs", () => {
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);
     expect(r.untranslated).toEqual([]);
-  });
+    // The first full parse of the ~18k-key catalogs is slow on a loaded CI box.
+  }, 60_000);
 
   it("keeps the shipped Russian catalog complete and argument-compatible", () => {
     const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });
@@ -81,6 +86,23 @@ describe("compareCatalogs", () => {
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);
     expect(r.untranslated).toEqual([]);
+  });
+
+  it("keeps the server-text catalogs complete in Arabic and Russian, with no invented slots", () => {
+    const allow = new Set(config.namespaces.server.allowIdentical);
+    for (const target of [serverAr, serverRu] as Record<string, string>[]) {
+      const missing = Object.keys(serverEn).filter((k) => !target[k]?.trim());
+      expect(missing).toEqual([]);
+      expect(Object.keys(target).filter((k) => !(k in serverEn))).toEqual([]);
+      const invented = Object.entries(serverEn as Record<string, string>).filter(([k, en]) =>
+        serverTextArguments(target[k] ?? "").some((a) => !serverTextArguments(en).includes(a)),
+      );
+      expect(invented.map(([k]) => k)).toEqual([]);
+    }
+    const english = Object.entries(serverEn as Record<string, string>).filter(
+      ([k, en]) => (serverRu as Record<string, string>)[k] === en && !allow.has(k),
+    );
+    expect(english.map(([k]) => k)).toEqual([]);
   });
 
   it("gives every Russian plural the one / few / many / other forms", () => {

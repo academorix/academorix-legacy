@@ -30,6 +30,7 @@ import {
   preferenceOf,
 } from "./core";
 import { getOrm } from "./orm";
+import { serverText } from "./server-text";
 import { guardiansOf } from "./subscriptions";
 
 /*
@@ -192,15 +193,16 @@ async function sendDigestMail(
     academy: emailAcademy(academy),
     locale,
     recipientFirstName: m.recipient.name.split(/\s+/)[0] ?? m.recipient.name,
-    reportTitle: m.reportTitle,
+    // Built in English by reports (weekly digest labels, titles); read in the recipient's language.
+    reportTitle: serverText(m.reportTitle, locale),
     scopeLabel: m.scopeLabel,
-    scheduleLabel: m.periodLabel,
+    scheduleLabel: serverText(m.periodLabel, locale),
     highlights: m.highlights.map((h) => ({
-      label: h.label,
+      label: serverText(h.label, locale),
       value: h.value,
       ...(h.tone === "danger" || h.tone === "warning" ? { tone: h.tone } : {}),
     })),
-    preview: m.preview,
+    preview: { ...m.preview, columns: m.preview.columns.map((c) => serverText(c, locale)) },
     totalRows: m.totalRows,
     reportUrl: m.reportUrl,
     attachmentName: m.csv?.filename ?? null,

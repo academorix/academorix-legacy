@@ -21,8 +21,8 @@ export interface ShareRequest {
   title: string;
 }
 
-/** The share's locale ("en" | "ar"): the app's current language, for the snapshot's words. */
-export function useShareLocale(): "en" | "ar" {
+/** The share's locale ("en" | "ar" | "ru"): the app's current language, for the snapshot's words. */
+export function useShareLocale(): "en" | "ar" | "ru" {
   const { locale } = useI18n();
   return shareLocale(ACADEMORIX_LOCALES.get(locale).catalog);
 }

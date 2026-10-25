@@ -668,7 +668,7 @@ interface SettingsPatchWire extends Idem {
   version: number;
   emailFromName?: string;
   emailReplyTo?: string | null;
-  consentText?: { en: string; ar: string };
+  consentText?: { en: string; ar: string; ru?: string };
   quietHours?: { start: string; end: string };
   frequencyCap?: number;
   approvalThreshold?: number;
@@ -697,7 +697,13 @@ export const updateMarketingSettings = api(
                 ? { emailReplyTo: req.emailReplyTo?.trim() || null }
                 : {}),
               ...(req.consentText
-                ? { consentText: { en: req.consentText.en.trim(), ar: req.consentText.ar.trim() } }
+                ? {
+                    consentText: {
+                      en: req.consentText.en.trim(),
+                      ar: req.consentText.ar.trim(),
+                      ...(req.consentText.ru?.trim() ? { ru: req.consentText.ru.trim() } : {}),
+                    },
+                  }
                 : {}),
               ...(req.quietHours ? { quietHours: req.quietHours } : {}),
               ...(req.frequencyCap !== undefined ? { frequencyCap: req.frequencyCap } : {}),

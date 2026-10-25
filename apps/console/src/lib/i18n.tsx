@@ -9,6 +9,7 @@ import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
 import { useScopeLevels } from "@academorix/tenancy";
 import { setFormatLocale } from "@/components/dashboard/datetime";
+import { loadServerText } from "@/lib/server-text";
 import { fromUserEntries, toWrites } from "@/lib/locale-sync-model";
 import {
   createContext,
@@ -148,6 +149,10 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [needed, catalogs]);
+  // API errors and validator sentences follow the language (their catalogs load on demand too).
+  useEffect(() => {
+    void loadServerText(needed).catch(() => undefined);
+  }, [needed]);
   // Keep showing the last ready language while the next one loads (no English flash).
   const [shown, setShown] = useState<AcademorixLocale | null>(null);
   const ready = Boolean(catalogs[needed]) || !LOADERS[needed];

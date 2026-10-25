@@ -60,7 +60,9 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
   const [name, setName] = useState("");
   const [sports, setSports] = useState<SportKey[]>([]);
   const [country, setCountry] = useState<SignupCountry | null>(null);
-  const [language, setLanguage] = useState<SignupLanguage>(locale === "ar" ? "ar" : "en");
+  const [language, setLanguage] = useState<SignupLanguage>(
+    locale === "ar" || locale === "ru" ? locale : "en",
+  );
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [submitted, setSubmitted] = useState(false);

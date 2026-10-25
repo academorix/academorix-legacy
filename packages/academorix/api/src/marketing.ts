@@ -364,7 +364,7 @@ export interface MarketingSettingsView {
   emailFromName: string;
   emailReplyTo: string | null;
   consentTextVersion: string;
-  consentText: { en: string; ar: string };
+  consentText: { en: string; ar: string; ru?: string };
   quietHours: { start: string; end: string };
   frequencyCap: number;
   approvalThreshold: number;
@@ -378,7 +378,7 @@ export interface MarketingSettingsPatch extends Idempotent {
   version: number;
   emailFromName?: string;
   emailReplyTo?: string | null;
-  consentText?: { en: string; ar: string };
+  consentText?: { en: string; ar: string; ru?: string };
   quietHours?: { start: string; end: string };
   frequencyCap?: number;
   approvalThreshold?: number;
@@ -410,7 +410,7 @@ export interface PersonConsentView {
   /** CRM opt-out — when set, no promotional send reaches this person. */
   marketingBlocker: string | null;
   history: readonly ConsentRecordView[];
-  consentText: { version: string; en: string; ar: string };
+  consentText: { version: string; en: string; ar: string; ru?: string };
 }
 
 /** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
@@ -427,7 +427,7 @@ export interface ConsentCaptureInput extends Idempotent {
 export interface MyMarketingConsent {
   academyName: string;
   channels: readonly ConsentChannelState[];
-  consentText: { version: string; en: string; ar: string };
+  consentText: { version: string; en: string; ar: string; ru?: string };
 }
 
 export interface MyMarketingConsentInput extends Idempotent {

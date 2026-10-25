@@ -76,7 +76,10 @@ export const households = api(
               isPayer: g.isPayer,
               communication: {
                 channels: g.communication.channels as CommunicationChannel[],
-                language: g.communication.language === "ar" ? "ar" : "en",
+                language:
+                  g.communication.language === "ar" || g.communication.language === "ru"
+                    ? g.communication.language
+                    : "en",
               },
             })),
           };

@@ -16,16 +16,17 @@ import {
 import QRCode from "qrcode";
 
 import { FONT_DATA } from "./font-data";
+import { CYRILLIC_FONT_DATA } from "./font-data-cyrillic";
 import { WORDMARKS } from "./logo-data";
 
 /*
  * The academy fee invoice as the brand kit lays it out (stationery/{en,ar}/invoice.html): a night
  * band with the academy and the document name, bill-to + meta, the lines, totals, a payment note
- * and a "Powered by Academorix" footer. Latin digits in both languages; Arabic mirrors the page
- * (RTL). Pure: data in, element out; `renderInvoicePdf` (invoice-pdf.ts) loads the fonts.
+ * and a "Powered by Academorix" footer. Latin digits in every language; Arabic mirrors the page
+ * (RTL); Russian keeps the Latin layout with Roboto as the Cyrillic fallback. Pure: data in, element out; `renderInvoicePdf` (invoice-pdf.ts) loads the fonts.
  */
 
-export type InvoiceLang = "en" | "ar";
+export type InvoiceLang = "en" | "ar" | "ru";
 
 export interface InvoicePdfData {
   number: string;
@@ -183,6 +184,39 @@ const T = {
       void: "ملغاة",
     } as Record<string, string>,
   },
+  ru: {
+    invoice: "Счёт",
+    billTo: "Плательщик",
+    issued: "Дата выставления",
+    due: "Срок оплаты",
+    athlete: "Спортсмен",
+    status: "Статус",
+    description: "Описание",
+    qty: "Кол-во",
+    unit: "Цена за ед.",
+    amount: "Сумма",
+    subtotal: "Промежуточный итог",
+    discount: "Скидка",
+    vat: (pct: string) => `НДС (${pct}%)`,
+    total: "Итого",
+    amountDue: "К оплате",
+    notes: "Примечания",
+    vatNo: "Номер НДС",
+    crNo: "Номер ком. регистрации",
+    noEntity: "Юридическое лицо для выставления счетов не указано",
+    poweredBy: "При поддержке",
+    refundPolicy: "Правила возврата",
+    zatcaQr: "Отсканируйте, чтобы проверить электронный счёт (ZATCA)",
+    page: (n: number, of: number) => `Страница ${n} из ${of}`,
+    statuses: {
+      draft: "Черновик",
+      issued: "К оплате",
+      partially_paid: "Оплачен частично",
+      paid: "Оплачен",
+      overdue: "Просрочен",
+      void: "Аннулирован",
+    } as Record<string, string>,
+  },
 } as const;
 
 // sRGB renderings of the kit's oklch tokens (a PDF has no oklch).
@@ -198,14 +232,21 @@ const C = {
 
 /** Families the fonts below register under; one entry per Google Fonts unicode subset. */
 export const FONT_STACKS = {
-  en: { body: ["Barlow", "Tajawal-ar"], display: ["BarlowCondensed"] },
-  ar: { body: ["Tajawal-ar", "Tajawal-lat"], display: ["Changa-ar", "Changa-lat"] },
+  en: {
+    body: ["Barlow", "Tajawal-ar", "Roboto-cyr"],
+    display: ["BarlowCondensed", "RobotoCondensed-cyr"],
+  },
+  ar: { body: ["Tajawal-ar", "Tajawal-lat", "Roboto-cyr"], display: ["Changa-ar", "Changa-lat"] },
+  ru: {
+    body: ["Barlow", "Roboto-cyr", "Tajawal-ar"],
+    display: ["BarlowCondensed", "RobotoCondensed-cyr"],
+  },
 };
 
 const face = (family: string, key: string, weight = 400, style: "normal" | "italic" = "normal") =>
   ({
     family,
-    data: new Uint8Array(Buffer.from(FONT_DATA[key]!, "base64")),
+    data: new Uint8Array(Buffer.from((FONT_DATA[key] ?? CYRILLIC_FONT_DATA[key])!, "base64")),
     weight,
     style,
   }) satisfies FontFace;
@@ -223,6 +264,10 @@ export const invoiceFonts = (): FontFace[] => [
   face("Changa-ar", "changa-arabic", 700),
   face("Changa-lat", "changa-latin", 400),
   face("Changa-lat", "changa-latin", 700),
+  face("Roboto-cyr", "roboto-cyrillic-400-normal", 400),
+  face("Roboto-cyr", "roboto-cyrillic-600-normal", 600),
+  face("Roboto-cyr", "roboto-cyrillic-700-normal", 700),
+  face("RobotoCondensed-cyr", "roboto-condensed-cyrillic-900-italic", 900, "italic"),
 ];
 
 function Wordmark({ variant, height }: { variant: string; height: number }) {
@@ -542,7 +587,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
         >
           <View style={{ flexDirection: row, alignItems: "center", gap: 6 }}>
             <Text style={{ fontSize: 8, color: C.muted }}>{t.poweredBy}</Text>
-            <Wordmark variant={`${lang}-light`} height={14} />
+            <Wordmark variant={`${lang === "ar" ? "ar" : "en"}-light`} height={14} />
           </View>
           <Text
             style={{ fontSize: 8, color: C.muted }}

@@ -17,8 +17,8 @@ export type PushPermission = "granted" | "denied" | "undetermined" | "unavailabl
 export interface PushAdapter {
   /** Current OS permission without prompting. */
   getPermission(): Promise<PushPermission>;
-  /** Shows the OS prompt (only ever after our primer). */
-  requestPermission(): Promise<PushPermission>;
+  /** Shows the OS prompt (only ever after our primer); Android's channel takes `channelName`. */
+  requestPermission(channelName?: string): Promise<PushPermission>;
   /** Device token to register with the API; null when not granted. */
   getToken(): Promise<string | null>;
   /** Fires a local notification (dev and QA); false when not permitted. */
@@ -58,10 +58,11 @@ const expoPushAdapter: PushAdapter = {
   async getPermission() {
     return toPermission(await Notifications.getPermissionsAsync());
   },
-  async requestPermission() {
+  async requestPermission(channelName) {
     if (platform === "android") {
       await Notifications.setNotificationChannelAsync("default", {
-        name: "Academy updates",
+        // The caller passes the app-language name; English only when none is given.
+        name: channelName ?? "Academy updates", // i18n-ignore: fallback, callers pass t("mobile.push.channelName")
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }
@@ -86,7 +87,7 @@ const expoPushAdapter: PushAdapter = {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: input.title ?? "Academorix",
-        body: input.body ?? "Notifications are on. You'll hear about schedule changes here.",
+        body: input.body ?? "Notifications are on. You'll hear about schedule changes here.", // i18n-ignore: fallback, callers pass t("mobile.push.testBody")
         data: { url: "/notifications" },
       },
       trigger: input.delaySeconds

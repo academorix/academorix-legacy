@@ -41,7 +41,10 @@ export default function ForgotPassword() {
     }
     setError(null);
     try {
-      await request.mutateAsync({ email: address, locale: locale === "ar" ? "ar" : "en" });
+      await request.mutateAsync({
+        email: address,
+        locale: locale === "ar" || locale === "ru" ? locale : "en",
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSent(true);
       AccessibilityInfo.announceForAccessibility(t("mobile.forgotPassword.sent"));

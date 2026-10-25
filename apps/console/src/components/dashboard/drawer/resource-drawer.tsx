@@ -9,6 +9,7 @@ import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
+import { serverText } from "@/lib/server-text";
 import { useOverlayLayer } from "./layer";
 
 /*
@@ -71,6 +72,7 @@ function DisabledWithReason({
 }
 
 function ActionButton({ action, primary }: { action: DrawerAction; primary?: boolean }) {
+  const t = useT();
   const can = useCan({
     resource: action.access?.resource ?? "",
     action: action.access?.action ?? "",
@@ -79,7 +81,11 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   });
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
-    action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+    action.access && can.data && !can.data.can
+      ? can.data.reason
+        ? serverText(can.data.reason)
+        : t("console.error.permissionDenied")
+      : null;
   const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
   if (denied)
     return (

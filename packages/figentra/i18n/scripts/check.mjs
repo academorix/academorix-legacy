@@ -5,7 +5,9 @@
  *      arguments and valid syntax (stale extra keys and untranslated copies are warnings);
  *   2. the shell files listed in check.config.json have no hard-coded user-facing strings;
  *   3. every literal key those files pass to t() exists in the source catalog;
- *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
+ *   4. no catalog repeats a key (JSON.parse would silently keep the last one);
+ *   5. namespaced catalogs (locales/<lang>/<ns>.json, e.g. server) are complete in ar and ru.
+ * A Russian value identical to English (outside allowIdentical) is an error.
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  */
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -18,6 +20,7 @@ import {
   findHardcodedStrings,
   usedKeys,
 } from "../src/check/check.ts";
+import { serverTextArguments } from "../src/core/server-text.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(pkg, "..", "..", "..");
@@ -52,7 +55,38 @@ for (const target of config.targets) {
       `${target}: "${m.key}" uses {${m.target.join(", ")}}, the source uses {${m.source.join(", ")}}`,
     );
   for (const k of r.extra) warn(`${target}: "${k}" is not in the source (stale?)`);
-  for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
+  // Russian is a full day-one language (2026-10-25): an English copy in it is an error.
+  for (const k of r.untranslated)
+    (target.includes("ru") ? error : warn)(`${target}: "${k}" is identical to the source`);
+}
+
+// Namespaced catalogs (locales/<lang>/<ns>.json): server = English sentences services emit,
+// matched by localizeServerText; `{pN}` slots, not ICU — a translation may drop a slot (an
+// English plural "s"), never invent one.
+for (const [ns, opts] of Object.entries(config.namespaces ?? {})) {
+  if (ns.startsWith("$")) continue;
+  const src = readJson(`locales/en/${ns}.json`);
+  const allow = new Set(opts.allowIdentical ?? []);
+  console.log(`Namespace ${ns} (${Object.keys(src).length} keys)`);
+  for (const lang of ["ar", "ru"]) {
+    const file = `locales/${lang}/${ns}.json`;
+    for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
+      error(`${file}: duplicate key "${k}"`);
+    const tgt = readJson(file);
+    for (const [k, en] of Object.entries(src)) {
+      const t = tgt[k];
+      if (typeof t !== "string" || !t.trim()) error(`${file}: missing "${k}"`);
+      else {
+        const known = new Set(serverTextArguments(en));
+        const unknown = serverTextArguments(t).filter((a) => !known.has(a));
+        if (unknown.length)
+          error(`${file}: "${k}" uses {${unknown.join(", ")}} the source does not`);
+        if (t === en && !allow.has(k))
+          (lang === "ru" ? error : warn)(`${file}: "${k}" is identical to the source`);
+      }
+    }
+    for (const k of Object.keys(tgt)) if (!(k in src)) warn(`${file}: "${k}" is not in the source`);
+  }
 }
 
 /** Every non-test .ts/.tsx under a directory (repo-relative) — a whole app tree counts as shell. */

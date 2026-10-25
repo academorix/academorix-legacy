@@ -14740,6 +14740,7 @@ export namespace marketing {
             version: string
             en: string
             ar: string
+            ru?: string
         }
     }
 
@@ -14783,6 +14784,7 @@ export namespace marketing {
             version: string
             en: string
             ar: string
+            ru?: string
         }
     }
 
@@ -14912,6 +14914,7 @@ export namespace marketing {
         consentText?: {
             en: string
             ar: string
+            ru?: string
         }
         quietHours?: {
             start: string
@@ -14929,6 +14932,7 @@ export namespace marketing {
         consentText: {
             en: string
             ar: string
+            ru?: string
         }
         quietHours: {
             start: string

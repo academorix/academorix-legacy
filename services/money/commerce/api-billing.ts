@@ -640,9 +640,9 @@ export const invoicePdf = api(
     guard(async () => {
       const a = me();
       fromPublicId("invoice", req.id);
-      if (req.lang && req.lang !== "en" && req.lang !== "ar")
-        throw APIError.invalidArgument("lang is en or ar");
-      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      if (req.lang && req.lang !== "en" && req.lang !== "ar" && req.lang !== "ru")
+        throw APIError.invalidArgument("lang is en, ar or ru");
+      const lang: InvoiceLang = req.lang === "ar" || req.lang === "ru" ? req.lang : "en";
       const got = await read(a, async (em) => {
         const inv = await em.findOne(
           InvoiceRow,
@@ -682,7 +682,7 @@ export const invoicePdfAttachment = api(
         return inv && { inv, wire: await invoiceWire(em, inv) };
       });
       if (!got) throw APIError.notFound("invoice not found");
-      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const lang: InvoiceLang = req.lang === "ar" || req.lang === "ru" ? req.lang : "en";
       return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
     }),
 );

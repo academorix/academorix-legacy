@@ -9,7 +9,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 
 import { getOrm } from "./orm";
-import { DEFAULT_CONSENT_TEXT } from "./settings-definitions";
+import { DEFAULT_CONSENT_TEXT, withRussianConsent } from "./settings-definitions";
 import { tid } from "./tenant-sql";
 
 export { DEFAULT_CONSENT_TEXT };
@@ -29,7 +29,7 @@ export { DEFAULT_CONSENT_TEXT };
 export interface MarketingSettings extends MarketingPolicy {
   emailFromName: string;
   emailReplyTo: string | null;
-  consentText: { en: string; ar: string };
+  consentText: { en: string; ar: string; ru?: string };
   consentTextVersion: string;
   /** Optimistic-concurrency version: the sum of the academy's stored `marketing.*` row versions. */
   version: number;
@@ -105,7 +105,7 @@ export async function readSettings(em: EntityManager): Promise<MarketingSettings
   return {
     emailFromName: v("emailFromName"),
     emailReplyTo: v("emailReplyTo") || null,
-    consentText: v("consentText"),
+    consentText: withRussianConsent(v("consentText")),
     consentTextVersion: v("consentTextVersion"),
     quietHours: v("quietHours"),
     frequencyCap: v("frequencyCap"),
@@ -137,7 +137,11 @@ export function validatePatch(current: MarketingSettings, patch: SettingsPatch):
     out.push("Enter a reply-to email address");
   if (!next.consentText.en.trim() || !next.consentText.ar.trim())
     out.push("Write the consent text in English and Arabic");
-  if (next.consentText.en.length > 1000 || next.consentText.ar.length > 1000)
+  if (
+    next.consentText.en.length > 1000 ||
+    next.consentText.ar.length > 1000 ||
+    (next.consentText.ru?.length ?? 0) > 1000
+  )
     out.push("The consent text is at most 1,000 characters");
   return out;
 }
@@ -159,7 +163,8 @@ export async function writeSettings(
   const textChanged =
     patch.consentText &&
     (patch.consentText.en !== current.consentText.en ||
-      patch.consentText.ar !== current.consentText.ar);
+      patch.consentText.ar !== current.consentText.ar ||
+      (patch.consentText.ru ?? "") !== (current.consentText.ru ?? ""));
   const next: Partial<Record<Field, unknown>> = {
     ...patch,
     ...(patch.emailReplyTo !== undefined ? { emailReplyTo: patch.emailReplyTo || null } : {}),

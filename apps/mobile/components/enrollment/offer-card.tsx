@@ -7,7 +7,7 @@ import { Pill, type Tone } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import type { AcademorixMessageKey, T } from "@/lib/message";
 
 const STATE: Record<OfferView["state"], { labelKey: AcademorixMessageKey; tone: Tone }> = {
   sent: { labelKey: "mobile.enrollment.offer.state.sent", tone: "warning" },
@@ -16,6 +16,18 @@ const STATE: Record<OfferView["state"], { labelKey: AcademorixMessageKey; tone: 
   expired: { labelKey: "mobile.labels.state.expired", tone: "danger" },
   withdrawn: { labelKey: "mobile.enrollment.offer.state.withdrawn", tone: "neutral" },
 };
+
+/** "2d 5h" / "5h 12m" / "12m" left on an offer, in the app's language (the domain's label is English). */
+export function countdownLabel(t: T, c: NonNullable<OfferView["countdown"]>): string {
+  if (c.expired) return t("mobile.enrollment.offer.expired");
+  const mins = Math.floor(c.msLeft / 60_000);
+  const d = Math.floor(mins / 1440);
+  const h = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  if (d > 0) return t("mobile.labels.countdown.dh", { d, h });
+  if (h > 0) return t("mobile.labels.countdown.hm", { h, m });
+  return t("mobile.labels.countdown.m", { m: Math.max(1, m) });
+}
 
 /**
  * A place offer: the team, the deadline countdown (icon + word on the last day) and, once
@@ -38,7 +50,7 @@ export function OfferCard({ offer: o }: { offer: OfferView }) {
       </View>
       {o.state === "sent" && o.countdown ? (
         <View className="flex-row items-baseline gap-1.5">
-          <DataNum className="text-lg">{o.countdown.label}</DataNum>
+          <DataNum className="text-lg">{countdownLabel(t, o.countdown)}</DataNum>
           <Text className="font-body text-sm text-muted">
             {o.countdown.urgent
               ? t("mobile.enrollment.offer.leftUrgent")

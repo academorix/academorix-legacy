@@ -5,6 +5,7 @@ import { FieldControl } from "@academorix/forms/web";
 import { useEffect, useMemo, useState } from "react";
 
 import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
+import { serverText } from "@/lib/server-text";
 import { useT } from "@/lib/i18n";
 import { WithFieldHelp } from "../help/field-help";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
@@ -119,8 +120,12 @@ export function ResourceForm<V extends FormValues>({
     setServerErrors(({ [name]: _gone, ...rest }) => rest);
   };
   const blur = (name: string) => setTouched((s) => new Set(s).add(name));
-  const errorOf = (name: string) =>
-    serverErrors[name] ?? (submitted || touched.has(name) ? errors[name] : undefined);
+  const errorOf = (name: string) => {
+    const message =
+      serverErrors[name] ?? (submitted || touched.has(name) ? errors[name] : undefined);
+    // Shared validators answer in English; read them in the UI language.
+    return message && serverText(message);
+  };
 
   const focusField = (name: string) =>
     document

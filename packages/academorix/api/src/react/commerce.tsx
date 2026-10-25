@@ -362,7 +362,7 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
 export const useInvoicePdf = () => {
   const api = useApi();
   return useMutation({
-    mutationFn: (q: { invoiceId: Id<"invoice">; lang: "en" | "ar" }) => api.invoicePdf(q),
+    mutationFn: (q: { invoiceId: Id<"invoice">; lang: "en" | "ar" | "ru" }) => api.invoicePdf(q),
   });
 };
 

@@ -14,6 +14,7 @@ import { QueryPending } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
+import { countdownLabel } from "@/components/enrollment/offer-card";
 import { useI18n } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -96,7 +97,7 @@ export default function OfferSheet() {
       <Card className="gap-2">
         {o.countdown ? (
           <View className="flex-row items-baseline gap-1.5">
-            <DataNum className="text-2xl">{o.countdown.label}</DataNum>
+            <DataNum className="text-2xl">{countdownLabel(t, o.countdown)}</DataNum>
             <Text className="font-body text-sm text-muted">
               {t("mobile.enrollment.offer.leftToAnswer")}
             </Text>

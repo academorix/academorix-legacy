@@ -864,9 +864,11 @@ export interface InvoiceFile {
   content: string;
 }
 
-/** The invoice PDF's language for a UI locale: Arabic for Arabic, English otherwise (no Russian layout). */
-export const invoicePdfLang = (locale: string): "en" | "ar" =>
-  locale.toLowerCase().startsWith("ar") ? "ar" : "en";
+/** The invoice PDF's language for a UI locale: Arabic, Russian, else English. */
+export const invoicePdfLang = (locale: string): "en" | "ar" | "ru" => {
+  const l = locale.toLowerCase();
+  return l.startsWith("ar") ? "ar" : l.startsWith("ru") ? "ru" : "en";
+};
 
 /** The PDF bytes of an `InvoiceFile` (its `content` is base64). */
 export const invoicePdfBytes = (file: InvoiceFile): Uint8Array<ArrayBuffer> =>
@@ -1257,8 +1259,8 @@ export interface CommerceApi {
   }): Promise<{ status: string; httpStatus: number; messages: readonly string[] }>;
   zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
   /**
-   * The invoice as a brand-kit PDF, English or Arabic (RTL). Its payer, a guardian of its
+   * The invoice as a brand-kit PDF, English, Arabic (RTL) or Russian. Its payer, a guardian of its
    * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
    */
-  invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
+  invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" | "ru" }): Promise<InvoiceFile>;
 }

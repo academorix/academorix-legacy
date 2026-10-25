@@ -47,6 +47,7 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { localizedCopy } from "./server-text";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -197,6 +198,8 @@ export async function deliverIntent(
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
+  // The producer's English, in the recipient's language for every channel (inbox, push, SMS…).
+  const copy = await recipientCopy(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -215,7 +218,7 @@ export async function deliverIntent(
       sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
-    const n = toNotification(intent, newPublicId("notification"));
+    const n = toNotification({ ...intent, ...copy }, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -439,6 +442,24 @@ export async function emailRecipient(
   };
 }
 
+/** An intent's title and body in its recipient's language; the English on any lookup failure. */
+async function recipientCopy(
+  tenantId: string,
+  intent: Pick<NotificationIntent, "recipientUserId" | "title" | "body">,
+): Promise<{ title: string; body: string }> {
+  const english = { title: intent.title, body: intent.body };
+  try {
+    const locale = await recipientLocale(
+      tenantId,
+      intent.recipientUserId,
+      await academyOf(tenantId),
+    );
+    return localizedCopy(english, locale);
+  } catch {
+    return english;
+  }
+}
+
 /** The language for one user of this academy, by the same order as `emailRecipient`. */
 export async function recipientLocale(
   tenantId: string,
@@ -551,15 +572,15 @@ export function sessionIcs(
 
 /**
  * Which invoice PDF to attach to an e-mail, or null: only `payments.invoice_issued` with an
- * invoice id. Arabic for an Arabic reader, English otherwise (the PDF has no Russian layout).
+ * invoice id, in the reader's language.
  */
 export function invoicePdfRequest(
   n: Pick<NotificationE, "category" | "kind" | "data">,
   locale: EmailLocale,
-): { invoiceId: string; lang: "en" | "ar" } | null {
+): { invoiceId: string; lang: EmailLocale } | null {
   if (n.category !== "payments" || n.kind !== "invoice_issued") return null;
   const invoiceId = str((n.data as Record<string, unknown>).invoiceId);
-  return invoiceId ? { invoiceId, lang: locale === "ar" ? "ar" : "en" } : null;
+  return invoiceId ? { invoiceId, lang: locale } : null;
 }
 
 /** The invoice PDF from commerce as a Resend attachment; best-effort — the e-mail still goes. */
@@ -1382,7 +1403,10 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
         });
         out = await sendPush({
           tokens: devices.map((x) => x.token),
-          title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
+          title:
+            batch.count === 1
+              ? `1 update from ${academy.name}`
+              : `${batch.count} updates from ${academy.name}`,
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
         });

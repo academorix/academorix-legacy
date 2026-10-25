@@ -3,6 +3,8 @@ import {
   type AcademorixLocale,
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
+import { setApiErrorLocalizer } from "@academorix/api";
+import { localizeServerText } from "@academorix/i18n";
 import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -20,6 +22,12 @@ export const { useI18n, useT } = createI18nHooks<AcademorixMessageKey, Academori
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
+};
+
+/** The `server` catalogs (API error sentences), loaded with the language. */
+const SERVER_LOADERS: Record<string, () => Promise<Record<string, string>>> = {
+  ar: () => import("@academorix/i18n/locales/ar/server.json").then((m) => m.default),
+  ru: () => import("@academorix/i18n/locales/ru/server.json").then((m) => m.default),
 };
 
 function saved(): AcademorixLocale {
@@ -40,6 +48,24 @@ export function OpsI18n({ children }: { children: ReactNode }) {
     if (!load || catalogs[locale]) return;
     void load().then((c) => setCatalogs((prev) => ({ ...prev, [locale]: c })));
   }, [locale, catalogs]);
+
+  // API errors read in the chosen language too (English passes through).
+  useEffect(() => {
+    const load = SERVER_LOADERS[locale];
+    if (!load) return setApiErrorLocalizer(null);
+    let live = true;
+    void Promise.all([
+      import("@academorix/i18n/locales/en/server.json").then((m) => m.default),
+      load(),
+    ])
+      .then(([source, target]) => {
+        if (live) setApiErrorLocalizer((text) => localizeServerText(text, source, target));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [locale]);
 
   const setLocale = useCallback((l: AcademorixLocale) => {
     setLocaleState(l);

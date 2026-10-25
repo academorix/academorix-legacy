@@ -129,7 +129,7 @@ export default function ContactPreferences() {
           value={prefs.language}
           onValueChange={(v: string) => {
             void Haptics.selectionAsync();
-            setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" });
+            setPrefs({ ...prefs, language: v === "ar" || v === "ru" ? v : "en" });
           }}
         >
           <Segment.Group>
@@ -143,6 +143,11 @@ export default function ContactPreferences() {
               <Segment.Item value="ar">
                 <Segment.Label className="font-body-semibold">
                   {t("setting.option.locale.ar")}
+                </Segment.Label>
+              </Segment.Item>
+              <Segment.Item value="ru">
+                <Segment.Label className="font-body-semibold">
+                  {t("setting.option.locale.ru")}
                 </Segment.Label>
               </Segment.Item>
             </Segment.ScrollView>

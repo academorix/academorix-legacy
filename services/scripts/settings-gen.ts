@@ -23,9 +23,9 @@ const check = process.argv.includes("--check");
 const registry = buildRegistry(DEFINITION_FILES);
 const generated = emitSettingsModule(registry);
 
-// Every label / description / option key must exist in the EN and AR catalogs (Req 8.7).
+// Every label / description / option key must exist in the EN, AR and RU catalogs (Req 8.7).
 const missing: string[] = [];
-for (const lang of ["en", "ar"]) {
+for (const lang of ["en", "ar", "ru"]) {
   const catalog = JSON.parse(
     readFileSync(resolve(root, `packages/figentra/i18n/locales/${lang}.json`), "utf8"),
   ) as Record<string, string>;

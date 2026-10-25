@@ -56,14 +56,15 @@ export const docPrefixError = (v: unknown): string | null =>
 export const currencyCodeError = (v: unknown): string | null =>
   typeof v === "string" && /^[A-Z]{3}$/.test(v) ? null : "Use a 3-letter ISO 4217 code";
 
-/** Text in the academy's two languages: `{ en?, ar? }`, each at most `max` characters. */
+/** Text in the academy's languages: `{ en?, ar?, ru? }`, each at most `max` characters. */
 export const bilingualTextError =
   (max: number) =>
   (v: unknown): string | null => {
     if (typeof v !== "object" || v === null || Array.isArray(v))
       return "Enter the text per language";
     for (const [lang, text] of Object.entries(v)) {
-      if (lang !== "en" && lang !== "ar") return "Only English and Arabic text";
+      if (lang !== "en" && lang !== "ar" && lang !== "ru")
+        return "Only English, Arabic and Russian text";
       if (typeof text !== "string") return "The text must be words";
       if (text.length > max) return `Keep it to ${max} characters`;
     }

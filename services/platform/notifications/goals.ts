@@ -68,7 +68,9 @@ export async function onGoalProposed(m: GoalProposedV1): Promise<void> {
     m.coachUserIds,
     m,
     "A goal to review",
-    `"${m.title}" was proposed by ${m.proposedByRole === "guardian" ? "a guardian" : "the athlete"}. Approve or decline it.`,
+    m.proposedByRole === "guardian"
+      ? `"${m.title}" was proposed by a guardian. Approve or decline it.`
+      : `"${m.title}" was proposed by the athlete. Approve or decline it.`,
   );
 }
 

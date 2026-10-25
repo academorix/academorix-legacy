@@ -321,10 +321,10 @@ describe("session .ics attachment (backlog 11.14)", () => {
 describe("invoice PDF attachment (backlog 12.2)", () => {
   const issued = { category: "payments", kind: "invoice_issued", data: { invoiceId: "inv_1" } };
 
-  it("asks for the Arabic PDF for an Arabic reader and English otherwise", () => {
+  it("asks for the PDF in the reader's language", () => {
     expect(invoicePdfRequest(issued, "ar")).toEqual({ invoiceId: "inv_1", lang: "ar" });
     expect(invoicePdfRequest(issued, "en")).toEqual({ invoiceId: "inv_1", lang: "en" });
-    expect(invoicePdfRequest(issued, "ru")).toEqual({ invoiceId: "inv_1", lang: "en" });
+    expect(invoicePdfRequest(issued, "ru")).toEqual({ invoiceId: "inv_1", lang: "ru" });
   });
 
   it("attaches nothing to other kinds or without an invoice id", () => {

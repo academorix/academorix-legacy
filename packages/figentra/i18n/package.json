@@ -11,15 +11,20 @@
     "./react": "./src/react/index.ts",
     "./native": "./src/native/index.ts",
     "./check": "./src/check/check.ts",
+    "./server-text": "./src/core/server-text.ts",
     "./definitions": "./definitions/index.ts",
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
-    "./locales/ru.json": "./locales/ru.json"
+    "./locales/ru.json": "./locales/ru.json",
+    "./locales/en/server.json": "./locales/en/server.json",
+    "./locales/ar/server.json": "./locales/ar/server.json",
+    "./locales/ru/server.json": "./locales/ru/server.json"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "node scripts/check.mjs",
+    "server-text": "node scripts/server-text.mjs",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",

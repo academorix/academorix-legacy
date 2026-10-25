@@ -49,6 +49,7 @@ export {
   type Translate,
   type TranslatorOptions,
 } from "./core/translator";
+export { localizeServerText, serverTextArguments } from "./core/server-text";
 export {
   createMessageRegistry,
   defineMessages,

@@ -15,15 +15,31 @@ export interface ApiFieldError {
   message: string;
 }
 
+let localize: (text: string) => string = (text) => text;
+
+/**
+ * Apps install their UI language's server-text translator (`localizeServerText` over the
+ * `server` catalogs, `@academorix/i18n`): every `ApiError` message and field detail then reads in
+ * that language. The English stays on `sourceMessage` for logs and error reports.
+ */
+export function setApiErrorLocalizer(fn: ((text: string) => string) | null): void {
+  localize = fn ?? ((text) => text);
+}
+
 export class ApiError extends Error {
+  /** The server's own (English) sentence, before localisation. */
+  readonly sourceMessage: string;
+  /** Present on `invalid_argument` from draft validation, so forms can mark each field. */
+  readonly details: readonly ApiFieldError[];
   constructor(
     readonly code: ApiErrorCode,
     message: string,
-    /** Present on `invalid_argument` from draft validation, so forms can mark each field. */
-    readonly details: readonly ApiFieldError[] = [],
+    details: readonly ApiFieldError[] = [],
   ) {
-    super(message);
+    super(localize(message));
     this.name = "ApiError";
+    this.sourceMessage = message;
+    this.details = details.map((d) => ({ ...d, message: localize(d.message) }));
   }
 }
 

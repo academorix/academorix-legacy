@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
     if (!EMAIL.test(address)) return setError(t("console.passwordReset.error.email"));
     setError(null);
     request.mutate(
-      { email: address, locale: locale === "ar" ? "ar" : "en" },
+      { email: address, locale: locale === "ar" || locale === "ru" ? locale : "en" },
       {
         onSuccess: () => setSent(true),
         onError: (err) => {

@@ -396,8 +396,8 @@ describe("the family home (billing half)", () => {
     expect(all.invoices.some((x) => x.id === firstInvoiceId)).toBe(true);
   });
 
-  it("downloads the invoice as a PDF in English and Arabic; another family gets not_found", async () => {
-    for (const lang of ["en", "ar"] as const) {
+  it("downloads the invoice as a PDF in English, Arabic and Russian; another family gets not_found", async () => {
+    for (const lang of ["en", "ar", "ru"] as const) {
       const f = await commerce.invoicePdf({ id: firstInvoiceId, lang }, { authData: W.family });
       expect(f.contentType).toBe("application/pdf");
       expect(f.filename).toMatch(new RegExp(`-${lang}\\.pdf$`));

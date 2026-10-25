@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { useT } from "@/lib/i18n";
 import { cachedImageSource } from "@/lib/image-cache";
 
 /**
@@ -24,16 +25,17 @@ export function CardPortrait({
   c: TierFrameColors;
   large?: boolean;
 }) {
+  const t = useT();
   const w = large ? 150 : 108;
   const h = large ? 176 : 128;
   const label =
     portrait.kind === "silhouette"
       ? portrait.reason === "no_consent"
-        ? "No photo: photo consent not given"
-        : "No photo yet"
+        ? t("mobile.playerCard.portrait.noConsent")
+        : t("mobile.playerCard.portrait.none")
       : portrait.kind === "avatar"
-        ? "Player avatar"
-        : "Player photo";
+        ? t("mobile.playerCard.portrait.avatar")
+        : t("mobile.playerCard.portrait.photo");
 
   return (
     <View

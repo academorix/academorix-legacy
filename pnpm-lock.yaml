@@ -1344,6 +1344,9 @@ importers:
       '@academorix/forms':
         specifier: workspace:^
         version: link:../packages/figentra/forms
+      '@academorix/i18n':
+        specifier: workspace:^
+        version: link:../packages/figentra/i18n
       '@academorix/iam':
         specifier: workspace:^
         version: link:../packages/figentra/iam

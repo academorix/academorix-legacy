@@ -24,6 +24,9 @@
       // Encore's bundler follows these paths; an unmapped subpath stays external and Node can't
       // load the package's extensionless .ts imports (`encore run` died on it).
       "@academorix/forms/stored": ["../packages/figentra/forms/src/core/stored-form.ts"],
+      // Server-text catalogs + their matcher only (not the i18n core / React bindings).
+      "@academorix/i18n/server-text": ["../packages/figentra/i18n/src/core/server-text.ts"],
+      "@academorix/i18n/locales/*": ["../packages/figentra/i18n/locales/*"],
       "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",

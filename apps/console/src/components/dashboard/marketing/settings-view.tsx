@@ -64,6 +64,7 @@ interface Draft {
   emailReplyTo: string;
   consentEn: string;
   consentAr: string;
+  consentRu: string;
   quietStart: string;
   quietEnd: string;
   frequencyCap: string;
@@ -75,6 +76,7 @@ const toDraft = (s: MarketingSettingsView): Draft => ({
   emailReplyTo: s.emailReplyTo ?? "",
   consentEn: s.consentText.en,
   consentAr: s.consentText.ar,
+  consentRu: s.consentText.ru ?? "",
   quietStart: s.quietHours.start,
   quietEnd: s.quietHours.end,
   frequencyCap: String(s.frequencyCap),
@@ -158,7 +160,7 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         version: settings.version,
         emailFromName: d.emailFromName.trim(),
         emailReplyTo: d.emailReplyTo.trim() || null,
-        consentText: { en: d.consentEn.trim(), ar: d.consentAr.trim() },
+        consentText: { en: d.consentEn.trim(), ar: d.consentAr.trim(), ru: d.consentRu.trim() },
         quietHours: { start: d.quietStart, end: d.quietEnd },
         frequencyCap: cap,
         approvalThreshold: threshold,
@@ -236,6 +238,10 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
           >
             <Label>{t("marketing.settings.consentAr")}</Label>
             <TextArea dir="rtl" lang="ar" rows={3} />
+          </TextField>
+          <TextField isDisabled={readOnly} value={d.consentRu} onChange={set("consentRu")}>
+            <Label>{t("marketing.settings.consentRu")}</Label>
+            <TextArea dir="ltr" lang="ru" rows={3} />
           </TextField>
           {errors.consent ? <p className="type-small text-danger">{errors.consent}</p> : null}
           <p className="type-small text-muted">{t("marketing.settings.consentVersionHint")}</p>

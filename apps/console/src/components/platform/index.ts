@@ -68,7 +68,7 @@ export { ErrorState } from "./error-state";
 export { RouteBoundary } from "./route-boundary";
 export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory } from "./errors";
 export { useFieldErrors } from "./use-field-errors";
-export { errorSentence, notify, type NotifyOptions } from "./notify";
+export { errorSentence, notify, uiText, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { PageTitle } from "./page-title";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.

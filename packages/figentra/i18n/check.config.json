@@ -93,9 +93,17 @@
     "Academorix Coach Studio",
     "extends ResourceHandlers",
     "هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.",
-    "Authorization: Bearer amx_…"
+    "Authorization: Bearer amx_…",
+    "usr_…",
+    "https://"
   ],
-  "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "shellDirs": [
+    "apps/mobile/app",
+    "apps/mobile/components",
+    "apps/mobile/lib",
+    "apps/console/src",
+    "apps/operator/src"
+  ],
   "shellFiles": [
     "apps/mobile/app/coach/_layout.tsx",
     "apps/mobile/app/family/_layout.tsx",
@@ -104,5 +112,18 @@
     "apps/mobile/app/forgot-password.tsx",
     "apps/mobile/app/onboarding.tsx",
     "apps/mobile/components/onboarding/onboarding-cards.tsx"
-  ]
+  ],
+  "namespaces": {
+    "$comment": "locales/<lang>/<ns>.json catalogs checked like the flat ones. server = English sentences services and shared validators emit (API errors, push / in-app copy), translated by localizeServerText; scripts/server-text.mjs finds new ones.",
+    "server": {
+      "allowIdentical": [
+        "server.academorix_id",
+        "server.american_express",
+        "server.apple_pay",
+        "server.google_pay",
+        "server.microsoft_outlook",
+        "server.yo_yo_ir1"
+      ]
+    }
+  }
 }

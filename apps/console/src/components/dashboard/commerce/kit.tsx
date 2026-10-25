@@ -1,6 +1,6 @@
 import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, uiText } from "@/components/platform";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -200,18 +200,30 @@ export function MoneyText({ value, dashZero }: { value: Money | null; dashZero?:
   return <span className="type-data whitespace-nowrap">{formatMoney(value)}</span>;
 }
 
+const camel = (s: string) => s.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
+
+// Non-hook helpers read the catalog through `uiText` (NotifyBridge keeps it on the UI language).
 export function errorText(e: unknown): string {
   if (isApiError(e)) {
     if (e.code === "aborted")
-      return "This record changed while you were working — reload and try again.";
-    if (e.code === "permission_denied") return e.message || "Your role can't do this.";
+      return uiText(
+        "console.commerce.kit.error.aborted",
+        "This record changed while you were working — reload and try again.",
+      );
+    if (e.code === "permission_denied")
+      return (
+        e.message ||
+        uiText("console.commerce.kit.error.permissionDenied", "Your role can't do this.")
+      );
     return e.message;
   }
-  return "Something went wrong. Try again.";
+  return uiText("console.commerce.kit.error.generic", "Something went wrong. Try again.");
 }
 
-export function toastError(e: unknown, title = "Couldn't save") {
-  notify.danger(title, { description: errorText(e) });
+export function toastError(e: unknown, title?: string) {
+  notify.danger(title ?? uiText("console.commerce.kit.error.couldntSave", "Couldn't save"), {
+    description: errorText(e),
+  });
 }
 
 /** `invalid_argument` details → `{ field: message }` (first message per field). */
@@ -227,7 +239,15 @@ export function bulkToast(r: CommerceBulkResult, verb: string) {
   const done = r.ok.length;
   const failed = r.failed.length;
   const reasons = [...new Set(r.failed.map((f) => f.message))].join("; ");
-  const title = failed ? `${done} ${verb}, ${failed} failed` : `${done} ${verb}`;
+  const doneText = uiText(`console.commerce.kit.bulk.${camel(verb)}`, `{count} ${verb}`, {
+    count: done,
+  });
+  const title = failed
+    ? uiText("console.commerce.kit.bulk.withFailed", "{done}, {failed} failed", {
+        done: doneText,
+        failed,
+      })
+    : doneText;
   if (failed && done === 0) notify.danger(title, { description: reasons });
   else if (failed) notify.warning(title, { description: reasons });
   else notify.success(title);
@@ -239,12 +259,10 @@ export async function runBulk(fn: () => Promise<CommerceBulkResult>, verb: strin
   try {
     return bulkToast(await fn(), verb);
   } catch (e) {
-    toastError(e, "Couldn't update");
+    toastError(e, uiText("console.commerce.kit.error.couldntUpdate", "Couldn't update"));
     return null;
   }
 }
-
-const camel = (s: string) => s.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
 
 /**
  * The same error/bulk toasts as `errorText` / `toastError` / `runBulk`, in the console's

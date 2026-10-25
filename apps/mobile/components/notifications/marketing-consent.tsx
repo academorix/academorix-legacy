@@ -24,7 +24,12 @@ export function MarketingConsentSection() {
   const { toast } = useToast();
   if (!q.data) return null;
   const view = q.data;
-  const text = locale === "ar" ? view.consentText.ar : view.consentText.en;
+  const text =
+    locale === "ar"
+      ? view.consentText.ar
+      : locale === "ru"
+        ? view.consentText.ru || view.consentText.en
+        : view.consentText.en;
   const date = (iso: string) =>
     formatDate(new Date(iso), { day: "numeric", month: "short", year: "numeric" });
 

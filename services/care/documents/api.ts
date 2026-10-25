@@ -1007,7 +1007,7 @@ export const sendForSignature = api(
                   recipientUserId: g,
                   athleteId: id,
                   title: `Please sign: ${v.title}`,
-                  body: `For ${x.firstName}${req.dueOn ? ` — by ${req.dueOn}` : ""}.`,
+                  body: req.dueOn ? `For ${x.firstName} — by ${req.dueOn}.` : `For ${x.firstName}.`,
                   createdAt: new Date().toISOString(),
                   data: {
                     requestId: r.id,

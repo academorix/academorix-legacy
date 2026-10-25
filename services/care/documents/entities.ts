@@ -112,6 +112,8 @@ export const SignatureRow = defineEntity({
     documentHash: p.text(),
     deviceHash: p.text().nullable(),
     fileId: publicIdRef("file").nullable(),
+    /** The signDocument Idempotency-Key, so a retry replays this signature (cache replay is best effort). */
+    signKey: p.text().nullable(),
   },
 });
 

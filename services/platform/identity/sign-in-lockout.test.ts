@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { hashed, type RateLimitKey } from "../../lib/rate-limit";
 import {
+  dbFailureCounter,
   isLockedOut,
   recordFailedSignIn,
   SIGN_IN_LOCKOUT,
@@ -88,5 +89,18 @@ describe("per-account sign-in lockout", () => {
     expect(match(on, "/sign-in/email")).toEqual([true, true]);
     expect(match(on, "/sign-in/magic-link")).toEqual([false, false]);
     expect(match(off, "/sign-in/email")).toEqual([false, false]);
+  });
+
+  it("CON-018: the database counter locks across instances (no in-memory cache)", async () => {
+    const counter = dbFailureCounter();
+    const email = `lockout-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+    for (let i = 1; i < SIGN_IN_LOCKOUT.max; i++) {
+      expect(await recordFailedSignIn(counter, email)).toBe(i);
+      expect(await isLockedOut(counter, email)).toBe(false);
+    }
+    expect(await recordFailedSignIn(counter, email)).toBe(SIGN_IN_LOCKOUT.max);
+    // A second counter object (another instance) reads the same count.
+    expect(await isLockedOut(dbFailureCounter(), email)).toBe(true);
+    expect(await isLockedOut(dbFailureCounter(), `other-${email}`)).toBe(false);
   });
 });

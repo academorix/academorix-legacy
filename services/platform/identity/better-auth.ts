@@ -30,7 +30,7 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
-import { signInLockoutPlugin } from "./sign-in-lockout";
+import { dbFailureCounter, signInLockoutPlugin } from "./sign-in-lockout";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
@@ -167,6 +167,16 @@ export function enabledSocialProviders(): ("google" | "apple" | "microsoft" | "u
   return out;
 }
 
+/**
+ * CON-005: reads every console load makes (the session, the passkey autofill options) at human
+ * rates — a front desk of several staff behind one NAT, a user with tabs open — never hit the
+ * per-network default (10 a minute per path). Credential routes keep the strict rules.
+ */
+export const AUTH_READ_RATE_RULES = {
+  "/get-session": { window: 60, max: 120 },
+  "/passkey/generate-authenticate-options": { window: 60, max: 60 },
+} as const;
+
 function create() {
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
@@ -176,7 +186,9 @@ function create() {
     baseURL,
     basePath: plan.basePath,
     secret: authSecret(),
-    database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
+    // CON-020: every console call's auth check reads the session through this pool; the ~30
+    // parallel boot reads queued behind 5 connections.
+    database: new pg.Pool({ connectionString: db.connectionString, max: 10 }),
     trustedOrigins: authTrustedOrigins(),
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
@@ -286,6 +298,7 @@ function create() {
       enabled: !isLocal(),
       window: plan.rateLimit.window,
       max: plan.rateLimit.max,
+      customRules: AUTH_READ_RATE_RULES,
       customStorage: authRateLimitStorage(signupAttempts),
     },
     advanced: {
@@ -307,7 +320,7 @@ function create() {
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
       emailRateLimitPlugin(signupAttempts, !isLocal()),
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
-      signInLockoutPlugin(signupAttempts, !isLocal()),
+      signInLockoutPlugin(dbFailureCounter(), !isLocal()),
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),

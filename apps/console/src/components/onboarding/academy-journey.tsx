@@ -130,6 +130,7 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
 import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
+import { isTransientFailure } from "@/lib/network-error";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -209,7 +210,9 @@ const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
 const list = (a: Answers | null, k: string): string[] | null =>
   a && Array.isArray(a[k]) ? [...(a[k] as readonly string[])] : null;
-const errorText = (e: unknown, fallback: string) => (isApiError(e) ? e.message : fallback);
+// A server failure (5xx / no answer) reads as the step's own translated fallback (CON-034).
+const errorText = (e: unknown, fallback: string) =>
+  isApiError(e) && !isTransientFailure(e) ? e.message : fallback;
 
 const CURRENCY_COUNTRY = Object.fromEntries(
   Object.entries(SIGNUP_COUNTRY_CURRENCY).map(([c, cur]) => [cur, c]),

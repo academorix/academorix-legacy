@@ -20,6 +20,7 @@ import { config, files } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readWithRetry } from "../../lib/internal-call";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
 import { brandColorOf } from "./brand-color";
@@ -54,7 +55,7 @@ export const BRANDING_NOT_IN_PLAN = "Academy branding is not included in this ac
 export async function brandingEntitled(em: EntityManager): Promise<boolean> {
   const plan = (await planOf(em))?.plan ?? null;
   if (!planCapabilities(plan).includes(BRANDING)) return false;
-  return (await config.capabilityFlag({ key: BRANDING })).on;
+  return (await readWithRetry(() => config.capabilityFlag({ key: BRANDING }))).on;
 }
 
 const FONTS = defineFonts({ baseline: ACADEMORIX_FONT_BASELINE, fonts: ACADEMORIX_VETTED_FONTS });

@@ -20,6 +20,8 @@ export type IdentityErrorCode =
   | "cancelled"
   | "rate_limited"
   | "network"
+  /** The server answered 5xx (it failed, not the caller): retry, never show its text. */
+  | "server"
   | "unknown";
 
 export class IdentityError extends Error {

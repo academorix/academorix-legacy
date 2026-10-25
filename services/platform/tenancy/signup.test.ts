@@ -136,6 +136,17 @@ describe("POST /signup/academy", () => {
     expect(b.tenantId).toBe(a.tenantId);
   });
 
+  it("CON-009: a failed final switch still answers success, and a retry resumes the academy", async () => {
+    const other = await account("resume");
+    const s = `resume-${testSlug("r")}`;
+    // A session that no longer exists: identity.switchTenant refuses it (unauthenticated).
+    const auth = { ...other.auth, sessionID: "00000000-0000-7000-8000-000000000000" };
+    const first = await tenancy.createAcademy(input(s), { authData: auth });
+    // A retry with a new key (the console lost the first answer) gets the same academy.
+    const again = await tenancy.createAcademy(input(s), { authData: auth });
+    expect(again).toMatchObject({ tenantId: first.tenantId, slug: s });
+  });
+
   it("refuses a duplicate slug (already_exists) and says so in the availability check", async () => {
     const other = await account("dup");
     await expect(

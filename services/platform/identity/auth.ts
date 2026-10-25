@@ -8,6 +8,7 @@ import { iam, tenancy } from "~encore/clients";
 
 import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
+import { readWithRetry } from "../../lib/internal-call";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { SESSION_ENDED } from "../../lib/support-access";
 import {
@@ -184,8 +185,8 @@ export async function authDataFor(
       grantsVersion: 0,
     };
   const [resolved, plan] = await Promise.all([
-    iam.resolve({ userID, tenantID }),
-    tenancy.planState({ tenantId: tenantID }),
+    readWithRetry(() => iam.resolve({ userID, tenantID })),
+    readWithRetry(() => tenancy.planState({ tenantId: tenantID })),
   ]);
   const suspended = plan.suspended ? { tenantStatus: "suspended" as const } : {};
   // Row 2.71: an unpaid academy past the read-only threshold is read-only for staff only.

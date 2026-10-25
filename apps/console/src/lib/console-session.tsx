@@ -26,7 +26,7 @@ import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
 import { identity } from "./identity";
-import { isNetworkFailure } from "./network-error";
+import { isNetworkFailure, isTransientFailure, withOneRetry } from "./network-error";
 import { browserPeers, startupSession } from "./session-check";
 import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
@@ -57,6 +57,8 @@ export type SignInResult =
   | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
   /** The request never got an answer (offline, DNS, the API down): say so, never the raw text. */
   | { ok: false; reason: "network" }
+  /** The server failed (5xx) even after one retry: a translated generic message. */
+  | { ok: false; reason: "server" }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
 /**
@@ -210,7 +212,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (input: ConsoleSignIn): Promise<SignInResult> => {
       try {
-        return await finish(await start(input));
+        // CON-owner-1: one quiet retry when the API didn't answer or failed (a cold instance);
+        // never for a passkey, whose ceremony needs the person again.
+        const attempt = async () => finish(await start(input));
+        return await (input.method === "passkey" ? attempt() : withOneRetry(attempt));
       } catch (e) {
         if (isIdentityError(e, "invalid_credentials"))
           return {
@@ -223,6 +228,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         if (input.method === "passkey")
           return { ok: false, reason: "passkey", errorName: passkeyErrorName(e) };
         if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
+        // A server failure: the screen's own translated message, never the server's text.
+        if (isTransientFailure(e)) return { ok: false, reason: "server" };
         return {
           ok: false,
           reason: "error",
@@ -253,6 +260,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         if (isIdentityError(e, "rate_limited"))
           return { ok: false, reason: "rate_limited", message: "Too many attempts." };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
+        if (isTransientFailure(e)) return { ok: false, reason: "server" };
         return {
           ok: false,
           reason: "error",

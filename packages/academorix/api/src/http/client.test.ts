@@ -215,10 +215,31 @@ describe("createHttpClient — retries", () => {
     expect(calls).toHaveLength(4); // 1 + 3 retries
   });
 
-  it("does not retry other failures", async () => {
+  it("retries a read's 500 once (CON-034), then surfaces it", async () => {
     const { api, calls } = client(() => json({ code: "internal", message: "boom" }, 500));
     await expect(api.tenancy()).rejects.toBeInstanceOf(HttpApiError);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("does not retry a write's 500 or a 4xx", async () => {
+    const write = client(() => json({ code: "internal", message: "boom" }, 500));
+    await expect(
+      write.api.saveScopeNode({ idempotencyKey: "k-1", type: "branch", parentId: null, name: "X" }),
+    ).rejects.toBeInstanceOf(HttpApiError);
+    expect(write.calls).toHaveLength(1);
+    const refused = client(() => json({ code: "not_found", message: "no" }, 404));
+    await expect(refused.api.tenancy()).rejects.toBeInstanceOf(HttpApiError);
+    expect(refused.calls).toHaveLength(1);
+  });
+
+  it("retries a read once when the request got no answer", async () => {
+    let n = 0;
+    const { api, calls } = client(() => {
+      if (n++ === 0) throw new TypeError("Failed to fetch");
+      return json(snapshot());
+    });
+    await expect(api.tenancy()).resolves.toBeTruthy();
+    expect(calls).toHaveLength(2);
   });
 
   it("parses Retry-After", () => {

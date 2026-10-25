@@ -31,7 +31,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
-import { isNetworkFailure } from "@/lib/network-error";
+import { isNetworkFailure, isTransientFailure, withOneRetry } from "@/lib/network-error";
 import { workspaceHost } from "@/lib/workspace-host";
 
 /*
@@ -121,7 +121,9 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     const sig = JSON.stringify(input);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
     try {
-      const r = await create.mutateAsync({ ...input, idempotencyKey: attempt.current.key });
+      const key = attempt.current.key;
+      // CON-009: one quiet retry on a server failure; the server resumes a half-done founding.
+      const r = await withOneRetry(() => create.mutateAsync({ ...input, idempotencyKey: key }));
       track("funnel_step", { step: "academy_created", surface: "console" });
       onCreated(r.name);
     } catch (err) {
@@ -137,7 +139,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
             ? t("console.signup.error.rateLimited")
             : isNetworkFailure(err)
               ? t("auth.error.network")
-              : isApiError(err)
+              : isApiError(err) && !isTransientFailure(err)
                 ? err.message
                 : t("console.signup.error.generic"),
       );

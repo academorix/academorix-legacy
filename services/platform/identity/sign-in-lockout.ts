@@ -1,3 +1,4 @@
+import { uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -82,6 +83,43 @@ export async function sendLockoutEmail(email: string, now = Date.now()): Promise
   } catch (e) {
     warn("sign-in lockout email failed", { error: e instanceof Error ? e.message : String(e) });
   }
+}
+
+/** Counter rows in Better Auth's `verification` table carry this prefix (never a token). */
+const COUNTER_PREFIX = "lockout:";
+
+/**
+ * Wrong-password counts in the identity database (CON-018). Encore Cloud's cache is in memory per
+ * instance, so a cache counter was lost whenever the next attempt reached another (or a freshly
+ * started) instance — on staging the lockout never held. One `verification` row per failure
+ * (no schema change; Better Auth only reads rows by the identifiers it issues), expired rows
+ * pruned on write. Fails open like the cache did: `recordFailedSignIn` / `spent` catch errors.
+ */
+export function dbFailureCounter(): IntKeyspace<RateLimitKey> {
+  const idOf = (k: RateLimitKey) => `${COUNTER_PREFIX}${k.bucket}:${k.key}:${k.window}`;
+  const count = async (identifier: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM verification
+        WHERE identifier = ${identifier} AND "expiresAt" > now()`
+    )?.n ?? 0;
+  const counter = {
+    async increment(k: RateLimitKey) {
+      const identifier = idOf(k);
+      await db.exec`
+        DELETE FROM verification
+        WHERE identifier LIKE ${`${COUNTER_PREFIX}%`} AND "expiresAt" < now()`;
+      await db.exec`
+        INSERT INTO verification (id, identifier, value, "expiresAt")
+        VALUES (${uuidv7()}, ${identifier}, '1',
+                now() + ${`${SIGN_IN_LOCKOUT.windowMs / 1000} seconds`}::interval)`;
+      return count(identifier);
+    },
+    async get(k: RateLimitKey) {
+      return (await count(idOf(k))) || undefined;
+    },
+  };
+  return counter as unknown as IntKeyspace<RateLimitKey>;
 }
 
 const emailOf = (body: unknown): string | null => {

@@ -37,13 +37,36 @@ export function backoffMs(attempt: number, opts: RetryOptions = {}): number {
   return Math.min(opts.maxDelayMs ?? 5000, Math.round(base * 2 ** attempt * jitter));
 }
 
-/** Wraps `fetch` so 429 / 503 answers are retried. Other statuses and network errors return / throw as-is. */
+/**
+ * A read (GET / HEAD) that failed on the server side (500 / 502 / 504) or got no answer: retried
+ * once (CON-034 — the API's internal calls fail now and then; a read changes nothing).
+ */
+const READ_FAULTS = new Set([500, 502, 504]);
+const isRead = (init?: RequestInit) =>
+  ["GET", "HEAD"].includes((init?.method ?? "GET").toUpperCase());
+
+/**
+ * Wraps `fetch` so 429 / 503 answers are retried, and a read's 500 / 502 / 504 or network error
+ * once. Other statuses and a write's network error return / throw as-is.
+ */
 export function retryingFetch(inner: UrlFetch, opts: RetryOptions = {}): UrlFetch {
   const retries = opts.retries ?? 3;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   return async (input, init) => {
     for (let attempt = 0; ; attempt++) {
-      const res = await inner(input, init);
+      let res: Response;
+      try {
+        res = await inner(input, init);
+      } catch (e) {
+        if (attempt > 0 || !isRead(init) || init?.signal?.aborted) throw e;
+        await sleep(backoffMs(0, opts));
+        continue;
+      }
+      if (READ_FAULTS.has(res.status) && attempt === 0 && isRead(init)) {
+        await res.body?.cancel().catch(() => undefined);
+        await sleep(backoffMs(0, opts));
+        continue;
+      }
       if (!RETRYABLE.has(res.status) || attempt >= retries) return res;
       const hinted = retryAfterMs(res.headers.get("retry-after"));
       const wait = Math.min(opts.maxDelayMs ?? 5000, hinted ?? backoffMs(attempt, opts));

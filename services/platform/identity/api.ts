@@ -8,6 +8,7 @@ import type { TenancySnapshotWire } from "../../lib/contracts/tenancy";
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readWithRetry } from "../../lib/internal-call";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
@@ -147,7 +148,7 @@ export const switchTenant = api(
             },
             null,
           );
-          return tenancy.context({ authData: next });
+          return readWithRetry(() => tenancy.context({ authData: next }));
         },
       );
     }),

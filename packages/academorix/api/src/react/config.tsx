@@ -53,6 +53,20 @@ export function ConfigEnvironment({ env, children }: { env: AppEnv; children: Re
 
 export const useConfigEnv = () => useContext(ConfigEnvContext);
 
+/**
+ * CON-025: the stored payload answers the hint it was fetched for. Another academy's (or none, for
+ * a `?workspace=` hint) is never shown for this one: dropped when this input names an academy,
+ * otherwise seeded as stale so it is re-fetched at once.
+ */
+function seedFor(input: BootstrapInput, cached: Cached<BootstrapConfig>) {
+  const hinted = input.hint?.workspace ?? null;
+  const same = !input.hint?.invite && (cached.payload.academy?.slug ?? null) === hinted;
+  if (same) return { initialData: cached.payload, initialDataUpdatedAt: cached.storedAt };
+  return hinted || input.hint?.invite
+    ? {}
+    : { initialData: cached.payload, initialDataUpdatedAt: 0 };
+}
+
 export function useBootstrapConfig(input: BootstrapInput, cached?: Cached<BootstrapConfig> | null) {
   const api = useApi();
   return useQuery({
@@ -63,7 +77,7 @@ export function useBootstrapConfig(input: BootstrapInput, cached?: Cached<Bootst
     refetchOnWindowFocus: false,
     // Nothing fetched yet and the last attempt failed: try again in 30 s (Requirement 1.6).
     refetchInterval: (q) => (q.state.status === "error" ? CONFIG_RETRY_MS : false),
-    ...(cached ? { initialData: cached.payload, initialDataUpdatedAt: cached.storedAt } : {}),
+    ...(cached ? seedFor(input, cached) : {}),
   });
 }
 

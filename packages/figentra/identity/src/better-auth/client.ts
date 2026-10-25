@@ -122,6 +122,7 @@ function mapError(e: { status?: number; code?: string; message?: string }): Iden
   const code = (e.code ?? "").toUpperCase();
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
+  else if ((e.status ?? 0) >= 500) c = "server";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||

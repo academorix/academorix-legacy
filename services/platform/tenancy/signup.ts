@@ -23,7 +23,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
-import { AccountMemberRow, TenantPlanRow } from "./entities";
+import { AccountMemberRow, TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
@@ -188,6 +188,10 @@ export async function foundAcademy(
 
   const slug = normalizeWorkspaceSlug(req.slug);
   const free = await slugAvailability(slug);
+  // CON-009: a retry after a founding that failed late (after the membership was written)
+  // finds its own academy behind the slug — answer it instead of "taken".
+  const resumed = !free.available && free.reason === "taken" ? await ownNewAcademy(a, slug) : null;
+  if (resumed) return resumed;
   if (!free.available)
     throw free.reason === "taken"
       ? APIError.alreadyExists("that address is taken").withDetails({
@@ -302,10 +306,7 @@ export async function foundAcademy(
     reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
   });
 
-  // Enter the new academy on this session (membership-checked by identity). A caller without a
-  // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
-  if (a.sessionID)
-    await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
+  await enterAcademy(a, t.tenantId);
 
   const conversion = signupConversion({
     tenantId: t.tenantId,
@@ -322,4 +323,40 @@ export async function foundAcademy(
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
   return { tenantId: t.tenantId, slug, name, plan };
+}
+
+/**
+ * Enter the new academy on this session (membership-checked by identity). Best effort (CON-009):
+ * the academy exists by now, and the console switches on its own after the redirect. A caller
+ * without a session (an API key, a JWT minted before `sid`) switches on its next sign-in.
+ */
+async function enterAcademy(a: AuthData, tenantId: string): Promise<void> {
+  if (!a.sessionID) return;
+  try {
+    await identity.switchTenant({ idempotencyKey: `signup-${tenantId}`, tenantId });
+  } catch (e) {
+    log.warn("signup: switching into the new academy failed; the console switches later", {
+      tenantId,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+/** How long a founding stays resumable by its founder (CON-009). */
+export const RESUME_WINDOW_MS = 24 * 3_600_000;
+
+/**
+ * The caller's own academy behind `slug`, founded within RESUME_WINDOW_MS and already holding
+ * the caller's membership (step 3 done) — answered as if just created; null otherwise.
+ */
+async function ownNewAcademy(a: AuthData, slug: string): Promise<CreatedAcademyWire | null> {
+  const orm = await getOrm();
+  const t = await withGlobal(orm, (em) => em.findOne(TenantRow, { slug }));
+  if (!t || Date.now() - t.createdAt.getTime() > RESUME_WINDOW_MS) return null;
+  const tenantId = t.id as string;
+  const { memberships } = await identity.myMemberships();
+  if (!memberships.some((m) => m.tenantId === tenantId)) return null;
+  await enterAcademy(a, tenantId);
+  const plan = await withTenant(orm, { tenantID: tenantId }, (em) => planView(em));
+  return { tenantId, slug, name: t.name, plan };
 }

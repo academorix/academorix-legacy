@@ -403,6 +403,51 @@ export interface OperatorRelease {
   updateUrl: string | null;
 }
 
+/** One Encore cron (ACA-505 Technical ops); `schedule` is `every 5m` or a UTC cron expression. */
+export interface OperatorCron {
+  name: string;
+  title: string;
+  schedule: string;
+  service: string;
+}
+
+/** A dead-lettered delivery (retries exhausted): no recipient, title or body. */
+export interface OperatorDeadLetter {
+  id: string;
+  tenantId: string;
+  tenantName: string | null;
+  channel: string;
+  kind: string;
+  category: string;
+  attempts: number;
+  /** Provider error with contact details and person ids redacted. */
+  error: string | null;
+  failedAt: Iso;
+}
+
+/** A background job running or finished in the last 24 hours (no label). */
+export interface OperatorBackgroundJob {
+  id: string;
+  tenantId: string;
+  tenantName: string | null;
+  kind: string;
+  status: "running" | "done" | "failed";
+  done: number;
+  total: number | null;
+  step: string | null;
+  error: string | null;
+  startedAt: Iso;
+  updatedAt: Iso;
+}
+
+export interface OperatorJobs {
+  /** null when the notifications service could not be read. */
+  deadLetters: readonly OperatorDeadLetter[] | null;
+  jobs: readonly OperatorBackgroundJob[] | null;
+  crons: readonly OperatorCron[];
+  canRetry: boolean;
+}
+
 /** Operator roster capabilities (least privilege; none implies another). */
 export const OPERATOR_CAPABILITIES = [
   "support",
@@ -558,6 +603,14 @@ export interface SupportApi {
   }): Promise<{ removed: boolean }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
+  /** Technical ops: background jobs, dead letters and crons (every operator). */
+  operatorJobs(): Promise<OperatorJobs>;
+  /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */
+  operatorRetryDeadLetter(input: {
+    idempotencyKey: string;
+    id: string;
+    reason: string;
+  }): Promise<{ id: string; status: string }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
   /** `GET /support/tickets` — "My requests", newest activity first. */

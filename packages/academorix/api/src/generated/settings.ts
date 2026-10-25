@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1w8qd6f";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ayq4eo";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -154,6 +154,7 @@ export type SettingKey =
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
+  | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
   | "payg.unpaid"
@@ -354,6 +355,7 @@ export interface SettingValues {
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
+  "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
   "payg.unpaid": "block" | "permit";
@@ -5960,6 +5962,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.weeklyDigest.assessEveryDays": {
+    "key": "notifications.weeklyDigest.assessEveryDays",
+    "module": "notifications",
+    "type": "integer",
+    "default": 42,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.weeklyDigest.assessEveryDays",
+    "description": "setting.notifications.weeklyDigest.assessEveryDays.description",
+    "keywords": [
+      "weekly",
+      "digest",
+      "assessment",
+      "due",
+      "player card"
+    ],
+    "page": "notifications",
+    "group": "weeklyDigest",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "notifications.weeklyDigest.at": {
     "key": "notifications.weeklyDigest.at",
     "module": "notifications",
@@ -8420,7 +8458,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "weeklyDigest",
         "keys": [
           "notifications.weeklyDigest.day",
-          "notifications.weeklyDigest.at"
+          "notifications.weeklyDigest.at",
+          "notifications.weeklyDigest.assessEveryDays"
         ]
       }
     ]
@@ -8904,6 +8943,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",
+  "setting.notifications.weeklyDigest.assessEveryDays",
+  "setting.notifications.weeklyDigest.assessEveryDays.description",
   "setting.notifications.weeklyDigest.at",
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",

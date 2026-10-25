@@ -51,10 +51,6 @@ import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
 } from "./emails/magic-link";
-import OneTimeCodeEmail, {
-  subject as oneTimeCodeSubject,
-  type OneTimeCodeEmailProps,
-} from "./emails/one-time-code";
 import PasswordBreachedEmail, {
   subject as passwordBreachedSubject,
   type PasswordBreachedEmailProps,
@@ -203,7 +199,6 @@ export interface EmailTemplates {
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
-  "one-time-code": OneTimeCodeEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
@@ -238,7 +233,6 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "marketing-campaign": MarketingCampaignEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
-  "one-time-code": OneTimeCodeEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
@@ -269,7 +263,6 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "marketing-campaign": marketingCampaignSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
-  "one-time-code": oneTimeCodeSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,

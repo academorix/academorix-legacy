@@ -41,7 +41,6 @@ const preview = <K extends EmailTemplateName>(name: K) =>
 const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
-  "one-time-code",
   "account-exists",
   "reset-password",
   "new-sign-in",
@@ -337,13 +336,7 @@ describe("dark mode (Outlook recolouring)", () => {
   });
 });
 
-describe("one-time-code", () => {
-  it("puts the code in the subject and on the first line of the plain text", async () => {
-    const mail = await renderEmail("one-time-code", { code: "482913" });
-    expect(mail.subject).toContain("482913");
-    expect(mail.text.trim().startsWith("482913")).toBe(true);
-  });
-
+describe("one-time-code SMS", () => {
   it("formats the SMS for domain-bound autofill", () => {
     expect(otpSmsBody("482913").split("\n").pop()).toBe("@academorix.com #482913");
   });

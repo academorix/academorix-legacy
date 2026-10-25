@@ -7,7 +7,8 @@ import { useT } from "@/lib/i18n";
 /*
  * Operator sign-in on `ops.` (ADR-0015): email + password, then the authenticator code. The
  * session lands in host-only cookies through the Worker; whether this account may use Ops is the
- * server's answer afterwards (roster + second factor).
+ * server's answer afterwards (roster + second factor). A passkey sign-in counts as the second
+ * factor on its own (F-8), so it skips the code step.
  */
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const t = useT();
@@ -29,6 +30,20 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           : await identity.verify2FA({ factor: "totp", code: code.trim() });
       if (out.status === "signed_in") onSignedIn();
       else if (out.status === "two_factor_required") setStep("code");
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function passkey() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const out = await identity.signInPasskey();
+      if (out.status === "signed_in") onSignedIn();
       else setFailed(true);
     } catch {
       setFailed(true);
@@ -80,6 +95,11 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           <Button isPending={busy} type="submit" variant="primary">
             {step === "password" ? t("ops.signIn.submit") : t("ops.signIn.verify")}
           </Button>
+          {step === "password" ? (
+            <Button isDisabled={busy} variant="secondary" onPress={() => void passkey()}>
+              {t("ops.signIn.passkey")}
+            </Button>
+          ) : null}
         </form>
       </Card>
     </main>

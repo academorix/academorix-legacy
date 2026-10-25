@@ -1,8 +1,9 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { notify } from "@/components/platform/notify";
 import { OPEN_PREFERENCES_EVENT } from "@/components/platform";
 import { useConsent } from "@academorix/analytics/react";
 import { Button } from "@heroui/react";
-import { useMyTeams } from "@academorix/api/react";
+import { useDataExportStatus, useMyTeams, useRequestDataExport } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { Link } from "react-router";
@@ -11,6 +12,7 @@ import { useCanOpen, useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { formatDateTime } from "./format";
 import { PageShell } from "./layout";
 import { RoleAvatar } from "./role-avatar";
 import { Panel, RowsSkeleton } from "./ui";
@@ -62,6 +64,48 @@ function MyTeams() {
   );
 }
 
+/*
+ * "Email me a copy of my data" (F-13): the same self-service export as the mobile app's Privacy
+ * and data row. The server builds the file, emails a signed link and decides how often one may ask.
+ */
+function DataExportRow() {
+  const t = useT();
+  const status = useDataExportStatus();
+  const request = useRequestDataExport();
+  const s = status.data;
+  const hint =
+    s?.last?.status === "sent" && s.last.expiresAt
+      ? t("mobile.dataExport.sent", { date: formatDateTime(s.last.expiresAt) })
+      : s?.last?.status === "queued"
+        ? t("mobile.dataExport.queued")
+        : s?.nextAllowedAt
+          ? t("mobile.dataExport.again", { date: formatDateTime(s.nextAllowedAt) })
+          : t("mobile.dataExport.hint");
+  return (
+    <li className="flex min-h-11 items-center justify-between gap-3 py-2">
+      <span className="min-w-0">
+        <span className="block font-medium">{t("mobile.dataExport.title")}</span>
+        <span className="type-small block text-muted">{hint}</span>
+      </span>
+      <Button
+        data-testid="me-data-export"
+        isDisabled={!!s?.nextAllowedAt || s?.last?.status === "queued"}
+        isPending={request.isPending}
+        size="sm"
+        variant="ghost"
+        onPress={() =>
+          void request.mutateAsync({}).then(
+            () => notify.success(t("mobile.dataExport.requested")),
+            (e: unknown) => notify.apiError(e),
+          )
+        }
+      >
+        {t("console.me.hub.export")}
+      </Button>
+    </li>
+  );
+}
+
 /** Me (#52 A): the person's own settings, the same in every academy. */
 function MySettings() {
   const t = useT();
@@ -93,6 +137,7 @@ function MySettings() {
             {t("console.me.hub.open")}
           </Button>
         </li>
+        <DataExportRow />
         {canOpen("/settings/calendar") ? (
           <li className="flex min-h-11 items-center justify-between gap-3 py-2">
             <span className="font-medium">{t("console.me.hub.calendars")}</span>

@@ -118,7 +118,7 @@ table below maps each scenario we expect to it to the code and the recording to 
 | --- | --- | --- |
 | Provider on only when both `UaePassClientId` and `UaePassClientSecret` are set; staging and local use `stg-id`, the `production` environment uses `id.uaepass.ae` | `services/platform/identity/uae-pass.ts` (`uaePassOAuth`, `uaePassHost`) | done (16.3) |
 | `idn` (Emirates ID) never copied out of userinfo | `mapUaePassProfile` | done (16.3) |
-| Mobile app-to-app hand-off (`uaepass` / `uaepassstg` schemes, Android packages) | `apps/mobile/plugins/with-uae-pass.ts`, `apps/mobile/lib/uae-pass.ts` | done (16.5) |
+| Mobile app-to-app hand-off (`uaepass` / `uaepassstg` schemes, Android packages) | `apps/mobile/plugins/with-uae-pass.ts` (the app helper `lib/uae-pass.ts` was never wired and is removed; UAE PASS is a verified-identity pill, not an app sign-in) | done (16.5) |
 | Official **Sign in with UAE PASS** button (EN/AR, light/dark), link/unlink in Settings → Security, sign-out also calls the UAE PASS logout endpoint | console + web | open — row 16.4 |
 | SOP1 (unverified) account shows the "upgrade your UAE PASS account" message and is never linked or signed in | identity callback | open — `userType` is mapped but not gated yet |
 | `ui_locales` follows the user's language (EN/AR) | `uaePassOAuth` sends `en` only | open |

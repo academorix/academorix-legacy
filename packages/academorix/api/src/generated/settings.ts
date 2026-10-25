@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1w8qd6f";
+export const SETTINGS_REGISTRY_FINGERPRINT = "jcfpe7";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -3345,7 +3345,8 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "json",
     "default": {
       "en": "I agree to receive news, offers and event invitations from the academy by the channels I choose. I can unsubscribe at any time.",
-      "ar": "أوافق على تلقي الأخبار والعروض ودعوات الفعاليات من الأكاديمية عبر القنوات التي أختارها، ويمكنني إلغاء الاشتراك في أي وقت."
+      "ar": "أوافق على تلقي الأخبار والعروض ودعوات الفعاليات من الأكاديمية عبر القنوات التي أختارها، ويمكنني إلغاء الاشتراك في أي وقت.",
+      "ru": "Я согласен(на) получать новости, предложения и приглашения на мероприятия академии по выбранным мной каналам. Я могу отписаться в любой момент."
     },
     "scopes": [
       "tenant"

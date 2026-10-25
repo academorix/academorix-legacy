@@ -33,12 +33,13 @@ Build history (iOS, TestFlight, all 1.0.0):
 | 12 | first TestFlight build | local `eas build --local` + `eas submit` (EAS build credits were exhausted) |
 | 13 | crashed on launch / after login (`useI18n must be used inside <I18nProvider>`, fixed in `6f3373a2`) | same route |
 | 14 | the fix; confirmed working on a physical iPhone | local build; EAS upload stalled at about 46%, so the `.ipa` was delivered with **Transporter** |
-| 15 | **pending**: iOS and Android release candidate (owner item: "device swipe test on build 15") | not yet built. `TODO(verify)` its content and whether it is the one that goes to review |
+| 15–26 | release candidates; EAS production builds 25 (`e9ce11ce`) and 26 (`fbdd030a`) finished | `eas build:list` (verified 2026-10-25) |
+| 28 | in TestFlight; has the mobile render bug fixed in `8eac7fbc`, so it must be rebuilt from main before review | owner build |
 
-Android: **no build has reached Play yet.** Play Console app and the "Create internal testing
-release" page were reached (owner screenshot, 2026-10-12), but the first `.aab` upload and its
-outcome are not recorded. `TODO(verify)` whether the Play app record exists, which listing steps are
-complete, and whether any `.aab` was uploaded.
+Android: the Play app record exists and the first `.aab` (versionCode 10) was uploaded by hand to
+Internal testing (owner, recorded 2026-10-21 on ACA-71). EAS production builds 13–17 finished (latest
+17, `64301afa`, 2026-10-24; verified with `eas build:list` 2026-10-25). The internal build predates the
+render fix in `8eac7fbc`, so it must be rebuilt from main. Still open: the service account for `eas submit`.
 
 Pending, in rough order (details in section 6): build 15 for both platforms; Play first manual
 upload; Play service account for `eas submit`; ASC key rotation; FCM V1 key in EAS; in-app account
@@ -52,10 +53,10 @@ Known doc drift to fix while automating (do not trust these without checking):
   update reaches every build with the same `version`, even if the native layer differs, so a native
   change needs a version bump. `staging.yml` now decides build versus update by `runtime_version` (not
   `fingerprint`), and `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
-  matches builds by fingerprint under `appVersion`. `TODO(verify)` that `appVersion` stays the intended policy.
+  matches builds by fingerprint under `appVersion`. Verified 2026-10-25: `app.json` has `appVersion` and the lint check enforces it; change both together if the policy ever changes.
 - `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
-  made them manual (`workflow_dispatch` only) to save EAS credits. `preview.yml` was not re-read for
-  this record; `TODO(verify)`.
+  made them manual (`workflow_dispatch` only) to save EAS credits. Verified 2026-10-25:
+  `apps/mobile/.eas/workflows/preview.yml` is `workflow_dispatch` only.
 - The old store checklist said there is no third-party login (section 19 of `REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
@@ -111,9 +112,10 @@ Known doc drift to fix while automating (do not trust these without checking):
 10. **Universal links / passkeys.** `associatedDomains: applinks:academorix.com`,
     `webcredentials:academorix.com`. The AASA file is served by `apps/web/app/.well-known/
     apple-app-site-association/route.ts` with appID `X9L33G82W3.app.academorix.mobile`, paths
-    `/s/*`, `/ar/s/*` (and `/auth/magic`, `TODO(verify)` in the route). Must be HTTPS, JSON, no
+    `/s/*`, `/ar/s/*`, `/auth/magic*`, `/join/*`, `/pay/inv_*`, `/documents/sign/*` (verified in the route and live, 2026-10-25). Must be HTTPS, JSON, no
     redirect. Apple caches via CDN for up to a day. Identity's `passkeyRpId` must be `academorix.com`.
-    `TODO(verify)`: both files answer 200 on production `academorix.com`.
+    Checked 2026-10-25: `apple-app-site-association` answers 200 JSON on `academorix.com`;
+    `assetlinks.json` answers 404 until `ANDROID_CERT_SHA256` is set on the web deploy.
 
 ### 2.2 Google (Play Console)
 
@@ -121,7 +123,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    is owner-owned). Personal accounts created after Nov 2023 need a closed test (12 testers, 14 days)
    before production access; confirm whether the account is organisation or personal.
 2. **App record.** Create app in Play Console, package `app.academorix.mobile`, free, app category
-   Sports. `TODO(verify)` created and its name.
+   Sports. Created (owner, recorded 2026-10-21).
 3. **Upload keystore.** Generated and kept by EAS: `eas credentials:configure-build -p android -e production`.
    Accept **Google-generated Play App Signing key**; the EAS keystore is then only the upload key.
    Never replace it after the first upload.

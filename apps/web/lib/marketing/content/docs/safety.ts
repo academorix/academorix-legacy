@@ -692,7 +692,7 @@ const TRUST: PageDoc = {
         {
           purpose: "In-app support chat (academy staff)",
           data: "Staff user id, role, academy name and plan, conversation",
-          region: "To be confirmed",
+          region: "EU",
           vendor: "Intercom",
         },
         {
@@ -700,6 +700,12 @@ const TRUST: PageDoc = {
           data: "The facts a request needs, with contact details removed",
           region: "EU",
           vendor: "Amazon Web Services (Amazon Bedrock), Anthropic",
+        },
+        {
+          purpose: "Document reading (when an academy imports scanned documents)",
+          data: "The uploaded document",
+          region: "EU (Ireland)",
+          vendor: "Amazon Web Services (Amazon Textract)",
         },
         {
           purpose: "Status page",

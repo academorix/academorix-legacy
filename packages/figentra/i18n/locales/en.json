@@ -15652,6 +15652,8 @@
   "setting.notifications.weeklyDigest.day.description": "The day staff and families get their week-ahead summary e-mail, in the academy's time zone. Members can still turn announcement e-mails off for themselves.",
   "setting.notifications.weeklyDigest.at": "Weekly digest time",
   "setting.notifications.weeklyDigest.at.description": "The hour the weekly digest goes out, in the academy's time zone.",
+  "setting.notifications.weeklyDigest.assessEveryDays": "Assessments due after",
+  "setting.notifications.weeklyDigest.assessEveryDays.description": "Coaches' weekly digest counts athletes with no assessment in this many days. 0 leaves the line out.",
   "setting.option.weeklyDigest.off": "Don't send",
   "setting.option.weekday.sat": "Saturday",
   "setting.option.weekday.sun": "Sunday",

@@ -241,6 +241,27 @@ export default defineSettings("notifications", {
     order: 2,
     surfaces: ["console"],
   },
+  // The staff digest's "assessments due" line (C10): a placement counts as due when it has no
+  // assessment in this many days. 0 leaves the line out.
+  "notifications.weeklyDigest.assessEveryDays": {
+    type: "integer",
+    default: 42,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 365 ? null : "Choose 0 to 365",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.weeklyDigest.assessEveryDays",
+      description: "setting.notifications.weeklyDigest.assessEveryDays.description",
+    },
+    keywords: ["weekly", "digest", "assessment", "due", "player card"],
+    page: "notifications",
+    group: "weeklyDigest",
+    order: 3,
+    ui: { min: 0, max: 365, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
   "notifications.providers.sms.unifonic.credentials": {
     type: "string",
     default: null,

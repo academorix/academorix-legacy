@@ -221,6 +221,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "scheduling-waitlist-offers",
+    title: "Lapse expired waitlist offers and offer freed places",
+    schedule: "every 5m",
+    service: "academy/scheduling",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",

@@ -815,6 +815,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "academy.moved": a("Academy moved to another organization", "settings", "settings", "transition"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
+  // ops console (ACA-505): a Platform Operator sent a dead-lettered notification delivery again
+  "delivery.retried": a("Notification delivery retried", "communication", "settings", "transition"),
   // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
   "sample_data.loaded": a("Sample data loaded", "settings", "settings", "create"),
   "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),

@@ -76,11 +76,11 @@ export const STRINGS: Record<string, string> = {
     "يتوفّر الدعم عبر مركز المساعدة. وننشر حالة الخدمة على status.academorix.com. ونسعى إلى تحقيق مستوى عالٍ من التوافر، ونُقدّم إشعاراً مسبقاً بأعمال الصيانة المخطّط لها متى أمكننا ذلك. ولا تسري اتفاقية مستوى الخدمة إلا إذا تضمّنها نموذج الطلب الخاص بك.",
   "4. Fees, billing and taxes": "4. الرسوم والفوترة والضرائب",
   "Plan fees are billed in advance, monthly or yearly, in the currency shown on the pricing page or in your Order Form: AED for academies in the UAE, SAR in Saudi Arabia and USD elsewhere.":
-    "تُحتسب رسوم الخطط مقدّماً، شهرياً أو سنوياً، بالعملة الموضّحة في صفحة الأسعار أو في نموذج الطلب الخاص بك: AED للأكاديميات في الإمارات، وSAR في المملكة العربية السعودية، وUSD في غيرهما.",
+    "تُحتسب رسوم الخطط مقدّماً، شهرياً أو سنوياً، بالعملة الموضّحة في صفحة الأسعار أو في نموذج الطلب الخاص بك: AED للأكاديميات في الإمارات، و SAR في المملكة العربية السعودية، و USD في غيرهما.",
   "Yearly plans are billed once a year at a lower per-month price. Monthly plans can be cancelled at any time, effective at the end of the current billing month. A yearly plan can be cancelled with effect from the end of its term. Fees already paid are not refunded, except where these Terms or the law say otherwise.":
     "تُحتسب رسوم الخطط السنوية مرة واحدة في السنة بسعر شهري أقل. ويمكن إلغاء الخطط الشهرية في أي وقت، على أن يسري الإلغاء في نهاية شهر الفوترة الجاري. ويمكن إلغاء الخطة السنوية على أن يسري الإلغاء اعتباراً من نهاية مدتها. ولا تُسترد الرسوم المدفوعة مسبقاً، إلا إذا نصّت هذه الشروط أو القانون على خلاف ذلك.",
   "On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.":
-    "في خطط Starter وPro وBusiness، يُحتسب كل رياضي نشط يتجاوز الحد المسموح به في خطتك شهرياً وفق سعر الرياضي الإضافي المحدّد لخطتك. والرياضي النشط هو من لديه عضوية نشطة في ذلك الشهر.",
+    "في خطط Starter و Pro و Business، يُحتسب كل رياضي نشط يتجاوز الحد المسموح به في خطتك شهرياً وفق سعر الرياضي الإضافي المحدّد لخطتك. والرياضي النشط هو من لديه عضوية نشطة في ذلك الشهر.",
   "Prices exclude VAT and other taxes. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.":
     "لا تشمل الأسعار ضريبة القيمة المضافة وغيرها من الضرائب. وشركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لأغراض ضريبة القيمة المضافة. وفي حال تسجيلها، ستُضاف ضريبة القيمة المضافة إلى الرسوم حيثما كان ذلك منطبقاً، وسنُصدر فواتير ضريبية. وإذا أوجب القانون عليك اقتطاع ضريبة من أي مبلغ تدفعه لنا، فستدفع المبلغ الإضافي اللازم لنتسلّم الرسوم كاملة، ما لم ينصّ نموذج الطلب الخاص بك على خلاف ذلك.",
   "Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.":
@@ -150,7 +150,7 @@ export const STRINGS: Record<string, string> = {
   "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.":
     "يجب على الأكاديمية احترام هذه الخيارات، ولا يجوز لها أن تطلب منّا معالجة بيانات طفل لغرض رفضه ولي الأمر أو سحب موافقته عليه.",
   "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.":
-    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وكذلك إدارة حالات حماية الأطفال في خطتي Business وEnterprise. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
+    "تتضمّن الخدمة أدوات للسلامة مثل الاستلام الآمن، والتحقق من النسب، وسجلات الوصول، والإبلاغ عن المخاوف، وكذلك إدارة حالات حماية الأطفال في خطتي Business و Enterprise. وتدعم هذه الأدوات سياسات حماية الأطفال الخاصة بالأكاديمية وموظفيها المدرّبين والتزاماتها القانونية، بما فيها الالتزام بالإبلاغ إلى السلطات، ولا تحلّ محلّها. ولا نراقب بيانات العميل لأغراض حماية الأطفال.",
   "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.":
     "تُحفظ المعلومات الطبية في مخزن منفصل ومعزول. وتتحمّل الأكاديمية المسؤولية عن دقتها. والخدمة ليست جهازاً طبياً ولا تُقدّم مشورة طبية. وفي حالات الطوارئ، اتصل بخدمات الطوارئ المحلية.",
   "8. Your data": "8. بياناتك",
@@ -433,13 +433,13 @@ export const STRINGS: Record<string, string> = {
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
     "إذا أتاح Academorix لاحقاً للعائلة ربط سجل طفلها بين أكاديميتين، فلن يشارك إلا الحقول التي يوافق عليها ولي الأمر، ولن يشارك مطلقاً السجلات الطبية أو سجلات حماية الأطفال.",
   "9. Cookies and analytics": "9. ملفات تعريف الارتباط والتحليلات",
-  "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
-    "نستخدم ملفات تعريف الارتباط الضرورية تماماً ووسائل التخزين المماثلة لتشغيل موقعنا الإلكتروني وتطبيقاتنا. ولا تعمل التحليلات (Google Analytics 4 على الموقع الإلكتروني، وPostHog على الموقع الإلكتروني ولوحة التحكم) وإعادة عرض الجلسات إلا بعد موافقتك، ويمكنك تغيير اختيارك في أي وقت عبر “خيارات الخصوصية” في تذييل الصفحة. وتدرج سياسة ملفات تعريف الارتباط الخاصة بنا كل ملف تعريف ارتباط وكل مفتاح تخزين.",
+  "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console), error reports on the website (Sentry) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
+    "نستخدم ملفات تعريف الارتباط الضرورية تماماً ووسائل التخزين المماثلة لتشغيل موقعنا الإلكتروني وتطبيقاتنا. ولا تعمل التحليلات (Google Analytics 4 و Cloudflare Web Analytics على الموقع الإلكتروني، و PostHog على الموقع الإلكتروني ولوحة التحكم) وتقارير الأخطاء على الموقع الإلكتروني (Sentry) وإعادة عرض الجلسات إلا بعد موافقتك، ويمكنك تغيير اختيارك في أي وقت عبر “خيارات الخصوصية” في تذييل الصفحة. وتدرج سياسة ملفات تعريف الارتباط الخاصة بنا كل ملف تعريف ارتباط وكل مفتاح تخزين.",
   "10. International transfers": "10. عمليات النقل الدولية",
   "Academy data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center.":
     "تُستضاف بيانات الأكاديميات في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، على النحو المفصح عنه في مركز الثقة الخاص بنا.",
   "Some sub-processors process limited data in other countries. For example, PostHog processes analytics events in the EU, and Stripe, Cloudflare, Resend and Expo operate international networks.":
-    "يعالج بعض المعالِجين الفرعيين بيانات محدودة في دول أخرى. فعلى سبيل المثال، تعالج PostHog أحداث التحليلات في الاتحاد الأوروبي، وتشغّل Stripe وCloudflare وResend وExpo شبكات دولية.",
+    "يعالج بعض المعالِجين الفرعيين بيانات محدودة في دول أخرى. فعلى سبيل المثال، تعالج PostHog أحداث التحليلات في الاتحاد الأوروبي، وتشغّل Stripe و Cloudflare و Resend و Expo شبكات دولية.",
   "We transfer personal data out of the UAE or Saudi Arabia only as the UAE PDPL and the Saudi PDPL allow: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another exception the law provides. We will tell academies before moving their data to another hosting region.":
     "لا ننقل البيانات الشخصية خارج الإمارات أو المملكة العربية السعودية إلا بما يسمح به قانون حماية البيانات الشخصية الإماراتي ونظام حماية البيانات الشخصية السعودي: إلى دولة تتمتع بمستوى حماية كافٍ، أو مع ضمانات مناسبة مثل البنود التعاقدية، أو بموجب استثناء آخر ينص عليه القانون. وسنُخطر الأكاديميات قبل نقل بياناتها إلى منطقة استضافة أخرى.",
   "11. How long we keep data": "11. مدة احتفاظنا بالبيانات",
@@ -648,15 +648,15 @@ export const STRINGS: Record<string, string> = {
     "إجراءات للاستجابة للحوادث تتضمن الإشعار بالخرق المنصوص عليه في البند 10.",
   "17. Annex C — Sub-processors": "17. الملحق (ج) — المعالِجون الفرعيون",
   "Sanity and Google Analytics 4 serve our website only and do not receive Customer Personal Data. The sub-processors are:":
-    "يقتصر استخدام Sanity وGoogle Analytics 4 على موقعنا الإلكتروني، ولا يتلقيان البيانات الشخصية للعميل. والمعالِجون الفرعيون هم:",
+    "يقتصر استخدام Sanity و Google Analytics 4 على موقعنا الإلكتروني، ولا يتلقيان البيانات الشخصية للعميل. والمعالِجون الفرعيون هم:",
   "18. Contact": "18. التواصل",
   "Legal and data protection: legal@academorix.com. We have not appointed a data protection officer.":
     "الشؤون القانونية وحماية البيانات: legal@academorix.com. لم نعيّن مسؤولاً لحماية البيانات.",
   // cookies
   "We use a few strictly necessary cookies and similar storage to run the website and the console and to remember your choices.":
     "نستخدم عدداً محدوداً من ملفات تعريف الارتباط الضرورية للغاية ووسائل تخزين مماثلة لتشغيل الموقع الإلكتروني ولوحة التحكم ولتذكّر اختياراتك.",
-  "Analytics (Google Analytics 4 on the website, PostHog on the website and console) load only after you say yes.":
-    "لا تُحمَّل أدوات التحليلات (Google Analytics 4 على الموقع الإلكتروني، وPostHog على الموقع الإلكتروني ولوحة التحكم) إلا بعد موافقتك.",
+  "Analytics (Google Analytics 4 and Cloudflare Web Analytics on the website, PostHog on the website and console) and error reports (Sentry, on the website) load only after you say yes.":
+    "لا تُحمَّل أدوات التحليلات (Google Analytics 4 و Cloudflare Web Analytics على الموقع الإلكتروني، و PostHog على الموقع الإلكتروني ولوحة التحكم) وتقارير الأخطاء (Sentry، على الموقع الإلكتروني) إلا بعد موافقتك.",
   "The website never records session replay. The console records masked replay only with a separate yes, and never on medical or safeguarding screens.":
     "لا يسجّل الموقع الإلكتروني إعادة عرض الجلسات مطلقاً. أما لوحة التحكم فلا تسجّل إعادة عرض مُقنَّعة إلا بموافقة مستقلة، ولا تسجّلها أبداً على شاشات البيانات الطبية أو حماية الأطفال.",
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
@@ -695,15 +695,15 @@ export const STRINGS: Record<string, string> = {
   "academorix.console.consent (local storage): remembers your cookie choices.":
     "academorix.console.consent (التخزين المحلي): يتذكّر اختياراتك بشأن ملفات تعريف الارتباط.",
   "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.":
-    "academorix.console.theme وacademorix.console.locale وacademorix.console.digits (التخزين المحلي): المظهر واللغة ونمط الأرقام التي اخترتها.",
+    "academorix.console.theme و academorix.console.locale و academorix.console.digits (التخزين المحلي): المظهر واللغة ونمط الأرقام التي اخترتها.",
   "academorix.console.lastActive and academorix.scope.<workspace> (local storage): the last academy workspace and branch or team you opened.":
-    "academorix.console.lastActive وacademorix.scope.<workspace> (التخزين المحلي): آخر مساحة عمل للأكاديمية وآخر فرع أو فريق فتحته.",
+    "academorix.console.lastActive و academorix.scope.<workspace> (التخزين المحلي): آخر مساحة عمل للأكاديمية وآخر فرع أو فريق فتحته.",
   "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map, academorix.console.focus:<page> and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.":
-    "academorix.settings.scope وacademorix.athletes.views وacademorix.console.structure.map وacademorix.console.focus:<page> وacademorix.console.filter-rail:<page> (التخزين المحلي): اختيارات التخطيط وطرق العرض المحفوظة.",
+    "academorix.settings.scope و academorix.athletes.views و academorix.console.structure.map و academorix.console.focus:<page> و academorix.console.filter-rail:<page> (التخزين المحلي): اختيارات التخطيط وطرق العرض المحفوظة.",
   "academorix.draft.<form> (local storage): unsaved form drafts, removed when you save or discard them.":
     "academorix.draft.<form> (التخزين المحلي): مسودات النماذج غير المحفوظة، وتُحذف عند حفظها أو تجاهلها.",
   "academorix.console.lastRoute and academorix.console.assistant.thread (session storage): the last settings page and the assistant conversation in the current tab.":
-    "academorix.console.lastRoute وacademorix.console.assistant.thread (تخزين الجلسة): آخر صفحة إعدادات ومحادثة المساعد في علامة التبويب الحالية.",
+    "academorix.console.lastRoute و academorix.console.assistant.thread (تخزين الجلسة): آخر صفحة إعدادات ومحادثة المساعد في علامة التبويب الحالية.",
   "academorix.console.token (local storage): used only in demonstration environments to keep a sample session.":
     "academorix.console.token (التخزين المحلي): يُستخدم في البيئات التجريبية فقط للاحتفاظ بجلسة نموذجية.",
   "4. Analytics cookies (only with your consent)":
@@ -778,6 +778,14 @@ export const STRINGS: Record<string, string> = {
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "يحذف الحسابَ الذي تديره الأكاديمية لطفلٍ وليُّ أمر الطفل أو الأكاديمية. تواصل مع الأكاديمية أولاً. وإذا راسلتنا بدلاً من ذلك، فسننقل طلبك إلى الأكاديمية ونساعدها على الرد عليه.",
   "6. Contact": "6. التواصل",
+  "Cloudflare Web Analytics, on the website only: a page-view measurement script that sets no cookies and stores nothing on your device.":
+    "Cloudflare Web Analytics، على الموقع الإلكتروني فقط: نص برمجي لقياس مشاهدات الصفحات لا يضع ملفات تعريف ارتباط ولا يخزّن شيئاً على جهازك.",
+  "Sentry, on the website: error reports with no personal data (no user, IP address, cookies or session replay), hosted in the EU. It sets no cookies.":
+    "Sentry، على الموقع الإلكتروني: تقارير أخطاء دون أي بيانات شخصية (لا مستخدم ولا عنوان IP ولا ملفات تعريف ارتباط ولا إعادة عرض للجلسات)، مستضافة في الاتحاد الأوروبي. ولا يضع ملفات تعريف ارتباط.",
+  "Sentry — error monitoring for our website and apps, with no personal data; on the website only with consent. Hosted in the EU.":
+    "Sentry — مراقبة الأخطاء لموقعنا الإلكتروني وتطبيقاتنا، دون أي بيانات شخصية؛ وعلى الموقع الإلكتروني بموافقة فقط. مستضاف في الاتحاد الأوروبي.",
+  "Cloudflare Web Analytics — website page statistics on academorix.com, only with consent, without cookies.":
+    "Cloudflare Web Analytics — إحصاءات صفحات الموقع الإلكتروني على academorix.com، بموافقة فقط، ودون ملفات تعريف ارتباط.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

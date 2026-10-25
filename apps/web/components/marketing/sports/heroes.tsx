@@ -15,6 +15,7 @@ import { MarkedTitle } from "../sections/shell";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import type { PictogramName } from "@academorix/brand/pictograms";
+import { useTx } from "@/components/site/use-tx";
 
 const STROKE = {
   fill: "none",
@@ -46,6 +47,7 @@ function quad(t: number, p0: [number, number], p1: [number, number], p2: [number
 }
 
 function PitchDiagonal() {
+  const tx = useTx();
   const { reduce, loop } = useLoop();
   const p0: [number, number] = [40, 300];
   const p1: [number, number] = [220, -40];
@@ -80,7 +82,7 @@ function PitchDiagonal() {
             className="fill-chalk"
             height={10}
             initial={reduce ? false : { opacity: 0, scale: 0.4 }}
-            transform={`skewX(-12)`}
+            transform={"skewX(-12)"}
             transition={{ delay: reduce ? 0 : 0.2 + i * 0.04 }}
             width={10}
             x={x! + y! * 0.21 - 5}
@@ -115,7 +117,7 @@ function PitchDiagonal() {
         />
       </svg>
       <span className="type-label absolute start-3 bottom-3 rounded-full bg-night/80 px-2 py-1 text-[10px] text-chalk">
-        4-3-3 · U12 Squad
+        {tx("4-3-3 · U12 Squad")}
       </span>
     </div>
   );
@@ -124,6 +126,7 @@ function PitchDiagonal() {
 /* ------------------------------------------------------------------ swimming */
 
 function LaneRipple() {
+  const tx = useTx();
   const { reduce, loop } = useLoop();
   const card = sportCard("swimming");
   const head =
@@ -153,12 +156,14 @@ function LaneRipple() {
         />
       ))}
       <div className="relative flex flex-col items-center gap-2 text-center">
-        <span className="type-label text-[11px] text-chalk/70">{head.event} · Personal best</span>
+        <span className="type-label text-[11px] text-chalk/70">
+          {tx("{event} · Personal best", { event: tx(head.event) })}
+        </span>
         <span className="font-display text-[clamp(88px,20vw,160px)] leading-[0.8] font-black text-chalk italic tabular-nums">
           {formatSwimTime(head.time)}
         </span>
         <span className="rounded-full bg-(--sport-tint) px-3 py-1 text-sm font-semibold text-ink tabular-nums">
-          −{head.improvement.toFixed(2)}s on last PB
+          {tx("{seconds}s on last PB", { seconds: `\u2066−${head.improvement.toFixed(2)}\u2069` })}
         </span>
       </div>
     </div>
@@ -168,13 +173,14 @@ function LaneRipple() {
 /* ------------------------------------------------------------------ tennis */
 
 function CourtPerspective() {
+  const tx = useTx();
   const { reduce } = useLoop();
   const ladder = [
-    { rank: 1, name: "Rami", rating: 81 },
-    { rank: 2, name: "Noor", rating: 78 },
-    { rank: 3, name: "Yousef", rating: 72, you: true },
-    { rank: 4, name: "Dana", rating: 70 },
-    { rank: 5, name: "Ali", rating: 67 },
+    { rank: 1, name: tx("Rami"), rating: 81 },
+    { rank: 2, name: tx("Noor"), rating: 78 },
+    { rank: 3, name: tx("Yousef"), rating: 72, you: true },
+    { rank: 4, name: tx("Dana"), rating: 70 },
+    { rank: 5, name: tx("Ali"), rating: 67 },
   ];
   return (
     <div aria-hidden className="relative mx-auto w-full max-w-[520px]">
@@ -201,7 +207,7 @@ function CourtPerspective() {
       </div>
       <ol className="relative -mt-10 ms-auto flex w-full max-w-[300px] flex-col gap-1 rounded-[6px] bg-surface/95 p-3 shadow-(--overlay-shadow)">
         <li className="type-label mb-1 px-2 text-[10px] text-muted">
-          Autumn ladder · Performance group
+          {tx("Autumn ladder · Performance group")}
         </li>
         {ladder.map((p) => (
           <li
@@ -267,6 +273,7 @@ function KeyArc() {
 /* ------------------------------------------------------------------ martial arts */
 
 function MatGrid() {
+  const tx = useTx();
   const { reduce } = useLoop();
   const current = 3; // Green
   return (
@@ -308,7 +315,7 @@ function MatGrid() {
                 i === current ? "font-semibold text-chalk" : "text-chalk/60",
               )}
             >
-              {b.name}
+              {tx(b.name)}
             </span>
           </li>
         ))}
@@ -320,6 +327,7 @@ function MatGrid() {
 /* ------------------------------------------------------------------ gymnastics */
 
 function Apparatus() {
+  const tx = useTx();
   const { reduce } = useLoop();
   const level = 4;
   const items: { label: string; d: string }[] = [
@@ -345,7 +353,7 @@ function Apparatus() {
                 </>
               ) : null}
             </svg>
-            <span className="type-label text-[10px] text-chalk/70">{it.label}</span>
+            <span className="type-label text-[10px] text-chalk/70">{tx(it.label)}</span>
           </div>
         ))}
       </div>
@@ -376,6 +384,7 @@ function Apparatus() {
 /* ------------------------------------------------------------------ athletics */
 
 function TrackCurve() {
+  const tx = useTx();
   const { reduce, loop } = useLoop();
   const card = sportCard("athletics");
   const events = card.layout === "pbBoard" ? card.events : [];
@@ -402,12 +411,14 @@ function TrackCurve() {
         />
       </svg>
       <div className="-mt-6 rounded-[6px] bg-ink p-3 font-mono text-chalk shadow-[0_0_0_1px_oklch(0.34_0.006_125)]">
-        <p className="type-label mb-2 text-[10px] text-(--sport-tint)">PB board · outdoor season</p>
+        <p className="type-label mb-2 text-[10px] text-(--sport-tint)">
+          {tx("PB board · outdoor season")}
+        </p>
         <table className="w-full text-[13px]">
           <tbody>
             {events.map((e) => (
               <tr key={e.event} className="border-t border-chalk/10">
-                <td className="py-1">{e.event}</td>
+                <td className="py-1">{tx(e.event)}</td>
                 <td className="py-1 text-end font-bold tabular-nums">{e.pb}</td>
               </tr>
             ))}

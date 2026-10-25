@@ -1,9 +1,10 @@
 "use client";
 
-import { formatMoney, money } from "@academorix/domain";
+import { money } from "@academorix/domain";
 import { Label, Slider } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useState } from "react";
+import { formatPrice } from "@/lib/marketing/money";
 
 import type { PricingEstimatorSection, PricingPlan, PricingRegion } from "@/lib/marketing/content";
 
@@ -61,9 +62,11 @@ export function PricingEstimator({
   regions: readonly PricingRegion[];
 }) {
   const s = usePricingState(regions);
-  const { labels } = useSiteCopy().settings;
+  const { settings, locale } = useSiteCopy();
+  const { labels } = settings;
   const t = labels.pricing;
-  const branchWord = (n: number) => (n === 1 ? t.branchOne : fill(t.branchMany, { count: n }));
+  const branchWord = (n: number) =>
+    n === 1 ? t.branchOne : fill(t.branchMany, { count: n }, locale);
   const { region } = s;
   const [athletes, setAthletes] = useState(section.athletes.initial);
   const [branches, setBranches] = useState(section.branches.initial);
@@ -98,7 +101,7 @@ export function PricingEstimator({
             <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2">
               <span className="sr-only">{t.estimateSr} </span>
               <span className="font-display text-[56px] leading-[0.9] font-black tabular-nums">
-                {formatMoney(q.total)}
+                {formatPrice(q.total, locale)}
               </span>
               <span className="text-sm text-muted">
                 {s.billing === "annual" ? t.perMonthBilledYearly : t.perMonthBilledMonthly}
@@ -113,33 +116,35 @@ export function PricingEstimator({
                 <dt className="text-muted">
                   {fill(t.planLine, { plan: q.plan.name })}
                   {q.plan.includedAthletes !== null
-                    ? ` ${fill(t.athletesIncluded, { count: q.plan.includedAthletes })}`
+                    ? ` ${fill(t.athletesIncluded, { count: q.plan.includedAthletes }, locale)}`
                     : ""}
                 </dt>
-                <dd>{formatMoney(q.planPrice)}</dd>
+                <dd>{formatPrice(q.planPrice, locale)}</dd>
               </div>
               {q.extraAthletes > 0 && q.extraAthletePrice ? (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">
-                    {fill(t.extraAthletes, {
-                      count: q.extraAthletes,
-                      price: formatMoney(q.extraAthletePrice),
-                    })}
+                    {fill(
+                      t.extraAthletes,
+                      { count: q.extraAthletes, price: formatPrice(q.extraAthletePrice, locale) },
+                      locale,
+                    )}
                   </dt>
                   <dd>
-                    {formatMoney(
+                    {formatPrice(
                       money(q.extraAthletes * q.extraAthletePrice.amountMinor, s.currency),
+                      locale,
                     )}
                   </dd>
                 </div>
               ) : null}
               <div className="flex justify-between gap-4 border-t border-separator pt-2 font-semibold">
                 <dt>{t.estimatedTotal}</dt>
-                <dd>{formatMoney(q.total)}</dd>
+                <dd>{formatPrice(q.total, locale)}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">{t.perAthlete}</dt>
-                <dd>{fill(t.perAthleteValue, { price: formatMoney(perAthlete) })}</dd>
+                <dd>{fill(t.perAthleteValue, { price: formatPrice(perAthlete, locale) })}</dd>
               </div>
             </dl>
             {section.cta ? (
@@ -160,7 +165,7 @@ export function PricingEstimator({
               <p className="type-data text-lg tabular-nums">
                 {custom.name}:{" "}
                 {fill(t.fromPerMonth, {
-                  price: formatMoney(priceIn(custom.fromPrice, s.currency)),
+                  price: formatPrice(priceIn(custom.fromPrice, s.currency), locale),
                 })}
               </p>
             ) : null}

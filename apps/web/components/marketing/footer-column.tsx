@@ -10,7 +10,8 @@ import { Badge } from "./badge";
 import { SmartLink } from "./smart-link";
 
 const linkCls =
-  "inline-flex min-h-8 items-center gap-2 rounded-(--radius) text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  // Wraps so a badge ("Signature", "New") drops under a long label instead of into the next column.
+  "inline-flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 rounded-(--radius) text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * One footer column. Below 768px it is a disclosure (collapsed by default); from 768px up

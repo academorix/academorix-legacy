@@ -54,6 +54,8 @@ import {
   RatioMockup,
   RecordMockup,
 } from "./mockups";
+import { uiT } from "@/lib/marketing/ui-copy";
+
 import { MockFrame, PersonTile, Points, Split } from "./parts";
 import { TrackerDemo } from "./tracker";
 
@@ -277,7 +279,8 @@ function AutonomyLadder({ section }: SectionProps<AutonomyLadderSection>) {
   );
 }
 
-function DataProtection({ section }: SectionProps<DataProtectionSection>) {
+function DataProtection({ section, site }: SectionProps<DataProtectionSection>) {
+  const tx = uiT(site.locale);
   return (
     <SectionShell section={section}>
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
@@ -286,7 +289,7 @@ function DataProtection({ section }: SectionProps<DataProtectionSection>) {
           <Points items={section.pillars} />
           <div>
             <p className="type-label mb-3 text-muted">
-              Family rights, under PDPL (KSA and UAE) and GDPR-style terms
+              {tx("Family rights, under PDPL (KSA and UAE) and GDPR-style terms")}
             </p>
             <ul className="grid gap-3 sm:grid-cols-3">
               {section.rights.map((r) => (
@@ -530,7 +533,8 @@ function SubProcessors({ section, site }: SectionProps<SubProcessorsSection>) {
   );
 }
 
-function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
+function CertRoadmap({ section, site }: SectionProps<CertRoadmapSection>) {
+  const tx = uiT(site.locale);
   return (
     <SectionShell section={section}>
       <ol className="relative flex flex-col gap-4 border-s-2 border-separator ps-6">
@@ -557,11 +561,11 @@ function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
               </div>
               {it.status === "inPreparation" ? (
                 <Status className="self-start sm:self-center" kind="info">
-                  In preparation
+                  {tx("In preparation")}
                 </Status>
               ) : (
                 <Badge className="self-start sm:self-center" tone="example">
-                  Planned
+                  {tx("Planned")}
                 </Badge>
               )}
             </div>

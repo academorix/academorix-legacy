@@ -401,7 +401,7 @@ export const STRINGS: Record<string, string> = {
   Neon: "Neon",
   "SMS messages (when an academy turns them on)": "الرسائل النصية (عندما تفعّلها الأكاديمية)",
   "Recipient phone number, message text": "رقم هاتف المستلم ونص الرسالة",
-  "Twilio, Unifonic": "Twilio وUnifonic",
+  "Twilio, Unifonic": "Twilio و Unifonic",
   "In-app support chat (academy staff)": "محادثة الدعم داخل التطبيق (موظفو الأكاديمية)",
   "Staff user id, role, academy name and plan, conversation":
     "معرّف المستخدم للموظف ودوره واسم الأكاديمية وخطتها والمحادثة",

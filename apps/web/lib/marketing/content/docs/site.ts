@@ -66,7 +66,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   consent: {
     regionLabel: "Cookie and analytics categories",
     title: "Your privacy, your call",
-    body: "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.",
+    body: "We use essential storage to run the site. With your permission, we also measure how pages are used and collect error reports so we can improve them — never children's details.",
     policyLabel: "Privacy notice",
     manageLabel: "Privacy choices",
     preferencesTitle: "Privacy preferences",
@@ -77,7 +77,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     alwaysOn: "Always on",
     analytics: "Analytics",
     analyticsDescription:
-      "Anonymous page measurement (Google Analytics, PostHog) that shows us what to improve.",
+      "Anonymous page measurement (Google Analytics, PostHog, Cloudflare Web Analytics) and error reports (Sentry) that show us what to improve and what broke.",
     replay: "Session replay",
     replayDescription:
       "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
@@ -118,13 +118,13 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       country: "Country",
       countryPlaceholder: "Choose a country",
       countries: [
-        { id: "United Arab Emirates", label: "United Arab Emirates" },
-        { id: "Saudi Arabia", label: "Saudi Arabia" },
-        { id: "Bahrain", label: "Bahrain" },
-        { id: "Qatar", label: "Qatar" },
-        { id: "Kuwait", label: "Kuwait" },
-        { id: "Oman", label: "Oman" },
-        { id: "Somewhere else", label: "Somewhere else" },
+        { id: "AE", label: "United Arab Emirates" },
+        { id: "SA", label: "Saudi Arabia" },
+        { id: "BH", label: "Bahrain" },
+        { id: "QA", label: "Qatar" },
+        { id: "KW", label: "Kuwait" },
+        { id: "OM", label: "Oman" },
+        { id: "other", label: "Somewhere else" },
       ],
       errors: {
         name: "Enter your name.",
@@ -457,8 +457,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       read: "Read",
       kinds: { blog: "Blog", guide: "Guide" },
       download: "Download the template",
-      noFileYet:
-        "The downloadable file is on its way. The full template is below: copy it into your own document and adapt it.",
+      noFileYet: "The full template is below: copy it into your own document and adapt it.",
       format: "Format",
       upcoming: "Upcoming",
       recorded: "Recorded",

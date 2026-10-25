@@ -10,7 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "@/components/site/translation-notice";
-import { DEFAULT_LOCALE, localePath, type Locale } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   COLLECTIONS,
   collectionOfHub,
@@ -24,7 +24,7 @@ import {
   type PostDoc,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { pathMetadata } from "@/lib/marketing/seo";
+import { notFoundMetadata, pathMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
 import { Badge } from "../badge";
@@ -37,7 +37,7 @@ import { formatDate } from "./format";
 import { metaLine } from "./list";
 import { RichText } from "./rich-text";
 
-type Params = { params: Promise<{ slug: string; entry: string }> };
+type Params = { params: Promise<{ locale: string; slug: string; entry: string }> };
 
 async function load(hub: string, slug: string, locale: Locale) {
   const collection = collectionOfHub(hub);
@@ -105,9 +105,12 @@ async function Actions({ doc, locale }: { doc: LibraryDoc; locale: Locale }) {
   return null;
 }
 
-export function libraryEntryRoute(locale: Locale = DEFAULT_LOCALE) {
+/** Route exports for `/[locale]/resources/<hub>/<entry>`. Reads the locale from route params. */
+export function libraryEntryRoute() {
   return {
-    async generateStaticParams() {
+    async generateStaticParams({ params }: { params: { locale: string } }) {
+      const { locale } = params;
+      if (!isLocale(locale)) return [];
       const out: { slug: string; entry: string }[] = [];
       for (const def of Object.values(COLLECTIONS)) {
         if (!def.detail) continue;
@@ -120,9 +123,10 @@ export function libraryEntryRoute(locale: Locale = DEFAULT_LOCALE) {
     },
 
     async generateMetadata({ params }: Params): Promise<Metadata> {
-      const { slug, entry } = await params;
+      const { locale, slug, entry } = await params;
+      if (!isLocale(locale)) notFound();
       const found = await load(slug, entry, locale);
-      if (!found) return {};
+      if (!found) return notFoundMetadata(locale);
       return pathMetadata(libraryPath(found.doc), found.doc.seo, {
         locale,
         type: found.doc._type === "post" ? "article" : "website",
@@ -130,7 +134,8 @@ export function libraryEntryRoute(locale: Locale = DEFAULT_LOCALE) {
     },
 
     async Page({ params }: Params) {
-      const { slug, entry } = await params;
+      const { locale, slug, entry } = await params;
+      if (!isLocale(locale)) notFound();
       const found = await load(slug, entry, locale);
       if (!found) notFound();
       const { doc, collection } = found;

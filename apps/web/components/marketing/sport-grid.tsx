@@ -1,8 +1,10 @@
 import type { SportConfig } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 
+import type { Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import type { UiLabels } from "@/lib/marketing/content";
+import { sportName, sportTerms } from "@/lib/marketing/sport-terms";
 
 import {
   FALLBACK_SPORT,
@@ -13,13 +15,19 @@ import {
 } from "./programmes";
 
 type Labels = UiLabels["sportsGrid"];
+type CardKinds = UiLabels["switcher"]["cardKinds"];
 
-function cardLabel(card: SportConfig["attributeSet"]["card"], t: Labels): string {
-  return card === "rating_card"
-    ? t.ratingCard
-    : card === "time_trial"
-      ? t.timeTrials
-      : t.beltGrading;
+function cardLabel(card: SportConfig["attributeSet"]["card"], t: Labels, kinds: CardKinds): string {
+  switch (card) {
+    case "rating_card":
+      return t.ratingCard;
+    case "time_trial":
+      return t.timeTrials;
+    case "belt":
+      return t.beltGrading;
+    case "level":
+      return kinds.level;
+  }
 }
 
 export function ProgrammeTag({
@@ -49,14 +57,18 @@ export function ProgrammeTag({
 function SportTile({
   sport,
   labels: t,
+  cardKinds,
   name,
+  locale,
 }: {
   sport: SportConfig;
   labels: Labels;
+  cardKinds: CardKinds;
   name: string;
+  locale: Locale;
 }) {
   const fallback = sport.key === FALLBACK_SPORT.key;
-  const words = sport.terminology;
+  const words = sportTerms(sport.key, locale);
   const p = programmeOf(sport);
   return (
     <li className="relative flex flex-col gap-4 overflow-hidden rounded-[6px] bg-surface p-5 ps-6 shadow-(--surface-shadow)">
@@ -81,16 +93,20 @@ function SportTile({
         </div>
         <div>
           <dt className="type-caption text-muted">{t.progress}</dt>
-          <dd className="font-semibold">{cardLabel(sport.attributeSet.card, t)}</dd>
+          <dd className="font-semibold">{cardLabel(sport.attributeSet.card, t, cardKinds)}</dd>
         </div>
       </dl>
       <p className="mt-auto text-sm text-muted">
         {fallback
           ? t.fallbackNote
-          : fill(t.trackedAttributes, {
-              count: sport.attributeSet.attributes.length,
-              score: words.score.toLowerCase(),
-            })}
+          : fill(
+              t.trackedAttributes,
+              {
+                count: sport.attributeSet.attributes.length,
+                score: words.score.toLocaleLowerCase(locale),
+              },
+              locale,
+            )}
       </p>
     </li>
   );
@@ -98,20 +114,31 @@ function SportTile({
 
 /**
  * Every sport in the registry, rendered from its own config — no sport is special-cased. Labels
- * come from `siteSettings.labels.sportsGrid`, names from the sport documents (registry name as
- * a fallback); terminology is the registry's.
+ * come from `siteSettings.labels.sportsGrid`, names from the sport documents (else the shared
+ * catalog's name in the locale); sport words are the registry's, in the locale (`sport-terms`).
  */
 export function SportGrid({
   labels,
+  cardKinds,
   sportNames,
+  locale,
 }: {
   labels: Labels;
+  cardKinds: CardKinds;
   sportNames: Readonly<Record<string, string>>;
+  locale: Locale;
 }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {REGISTRY_SPORTS.map((s) => (
-        <SportTile key={s.key} labels={labels} name={sportNames[s.key] ?? s.name} sport={s} />
+        <SportTile
+          key={s.key}
+          cardKinds={cardKinds}
+          labels={labels}
+          locale={locale}
+          name={sportNames[s.key] ?? sportName(s.key, locale)}
+          sport={s}
+        />
       ))}
     </ul>
   );

@@ -258,7 +258,7 @@ export const STRINGS: Record<string, string> = {
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "Семь видов вывода, каждый — редактируемый черновик, который показывает источник и который проверяет человек.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":
-    "Перед сегодняшними занятиями: что scheduled, где, какие ответы ещё ожидаются, и одно, что нужно запланировать на этой неделе.",
+    "Перед сегодняшними занятиями: что запланировано, где, какие ответы ещё ожидаются, и одно, что нужно запланировать на этой неделе.",
   "Player summary and session notes": "Сводка об игроке и заметки к занятию",
   "An at-a-glance summary of a player, and session notes drafted from the register for the coach to finish.":
     "Краткий обзор игрока и заметки к занятию, составленные на основе журнала, которые тренер должен завершить.",

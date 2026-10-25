@@ -4,13 +4,10 @@ import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { useRouter } from "next/navigation";
-import { RouterProvider } from "react-aria-components";
+import { I18nProvider, RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
 import { LandingAnalytics } from "@/lib/analytics";
-import { initErrorReporting } from "@/lib/error-reporting";
-
-initErrorReporting();
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -27,7 +24,11 @@ declare module "react-aria-components" {
 const themeScriptProps =
   typeof window === "undefined" ? undefined : ({ type: "application/json" } as const);
 
-export function Providers({ children }: { children: ReactNode }) {
+/**
+ * `locale` is the page's BCP 47 tag: React Aria (HeroUI) takes its direction and number/date
+ * formats from it, not from the browser language, so `/ar` sliders and lists run right-to-left.
+ */
+export function Providers({ children, locale }: { children: ReactNode; locale: string }) {
   const router = useRouter();
   const [queryClient] = useState(
     () =>
@@ -39,19 +40,21 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="system"
       enableSystem
       scriptProps={themeScriptProps}
       themes={["light", "dark"]}
     >
-      <RouterProvider navigate={router.push}>
-        <QueryClientProvider client={queryClient}>
-          <LandingAnalytics>
-            {children}
-            <Toast.Provider placement="bottom end" />
-          </LandingAnalytics>
-        </QueryClientProvider>
-      </RouterProvider>
+      <I18nProvider locale={locale}>
+        <RouterProvider navigate={router.push}>
+          <QueryClientProvider client={queryClient}>
+            <LandingAnalytics>
+              {children}
+              <Toast.Provider placement="bottom end" />
+            </LandingAnalytics>
+          </QueryClientProvider>
+        </RouterProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

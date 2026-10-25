@@ -1,3 +1,5 @@
+"use client";
+
 import type { Tier } from "@academorix/domain";
 import { ArrowDown, ArrowUp } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -19,6 +21,7 @@ import {
 
 import { Pictogram } from "./pictogram";
 import { SportPattern } from "./sport-pattern";
+import { useTx } from "@/components/site/use-tx";
 
 /**
  * Tier frames from the brand palette (no new colours): bronze = amber-deep, silver = chalk,
@@ -32,6 +35,7 @@ const TIER_FRAME: Record<Tier, { frame: string; chip: string }> = {
 };
 
 function TierChip({ tier }: { tier: Tier }) {
+  const tx = useTx();
   return (
     <span
       className={cn(
@@ -39,7 +43,7 @@ function TierChip({ tier }: { tier: Tier }) {
         TIER_FRAME[tier].chip,
       )}
     >
-      {TIER_LABEL[tier]}
+      {tx(TIER_LABEL[tier])}
     </span>
   );
 }
@@ -47,12 +51,13 @@ function TierChip({ tier }: { tier: Tier }) {
 const numeral = "font-display font-black italic leading-[0.8] tabular-nums";
 
 function StatGrid({ stats, cols = 3 }: { stats: Stat[]; cols?: 2 | 3 }) {
+  const tx = useTx();
   return (
     <dl className={cn("grid gap-x-4 gap-y-2", cols === 3 ? "grid-cols-3" : "grid-cols-2")}>
       {stats.map((s) => (
         <div key={s.key} className="flex items-baseline gap-1.5">
           <dd className="type-data text-[18px] font-bold text-chalk">{s.value}</dd>
-          <dt className="type-label text-[10px] text-chalk/70" title={s.label}>
+          <dt className="type-label text-[10px] text-chalk/70" title={tx(s.label)}>
             {s.abbr}
           </dt>
         </div>
@@ -62,11 +67,12 @@ function StatGrid({ stats, cols = 3 }: { stats: Stat[]; cols?: 2 | 3 }) {
 }
 
 function Bars({ stats }: { stats: Stat[] }) {
+  const tx = useTx();
   return (
     <div className="flex flex-col gap-1.5">
       {stats.map((s) => (
         <div key={s.key} className="grid grid-cols-[76px_1fr_24px] items-center gap-2 text-[11px]">
-          <span className="truncate text-chalk/80">{s.label}</span>
+          <span className="truncate text-chalk/80">{tx(s.label)}</span>
           <span className="h-1.5 overflow-hidden rounded-[2px] bg-chalk/15">
             <span
               className="block h-full bg-(--sport-tint,var(--volt))"
@@ -81,15 +87,20 @@ function Bars({ stats }: { stats: Stat[] }) {
 }
 
 function Rating({ c }: { c: RatingCard }) {
+  const tx = useTx();
   return (
     <>
       <div className="flex items-end gap-3">
         <span className={cn(numeral, "text-[88px]")}>{c.overall}</span>
         <span className="mb-1.5 flex flex-col gap-1">
-          <span className="type-label text-[11px] text-chalk/70">{c.position}</span>
+          <span className="type-label text-[11px] text-chalk/70">{tx(c.position)}</span>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-success">
             <ArrowUp aria-hidden className="size-3" />
-            <span className="text-chalk">+{c.delta} since last</span>
+            <span className="text-chalk">
+              {tx("{delta} since last", {
+                delta: `\u2066+${c.delta}\u2069` /* LTR isolate: "+3" stays "+3" in RTL */,
+              })}
+            </span>
           </span>
         </span>
       </div>
@@ -100,23 +111,26 @@ function Rating({ c }: { c: RatingCard }) {
 }
 
 function Lane({ c }: { c: LaneCard }) {
+  const tx = useTx();
   return (
     <>
       <div>
-        <p className="type-label text-[10px] text-chalk/70">{c.headline.event} · PB</p>
+        <p className="type-label text-[10px] text-chalk/70">
+          {tx("{event} · PB", { event: tx(c.headline.event) })}
+        </p>
         <p className={cn(numeral, "text-[72px]")}>{formatSwimTime(c.headline.time)}</p>
         <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold">
           <ArrowDown aria-hidden className="size-3.5 text-success" />
-          {c.headline.improvement.toFixed(2)}s faster than last PB
+          {tx("{seconds}s faster than last PB", { seconds: c.headline.improvement.toFixed(2) })}
         </p>
       </div>
       <table className="w-full text-[11px]">
-        <caption className="sr-only">Personal bests per stroke</caption>
+        <caption className="sr-only">{tx("Personal bests per stroke")}</caption>
         <thead>
           <tr className="text-chalk/60">
-            <th className="py-1 text-start font-medium">Event</th>
-            <th className="py-1 text-end font-medium">PB</th>
-            <th className="py-1 text-end font-medium">Change</th>
+            <th className="py-1 text-start font-medium">{tx("Event")}</th>
+            <th className="py-1 text-end font-medium">{tx("PB")}</th>
+            <th className="py-1 text-end font-medium">{tx("Change")}</th>
           </tr>
         </thead>
         <tbody>
@@ -124,7 +138,7 @@ function Lane({ c }: { c: LaneCard }) {
             const d = p.previous - p.time;
             return (
               <tr key={p.event} className="border-t border-chalk/10">
-                <td className="py-1">{p.event}</td>
+                <td className="py-1">{tx(p.event)}</td>
                 <td className="py-1 text-end font-semibold tabular-nums">
                   {formatSwimTime(p.time)}
                 </td>
@@ -137,19 +151,20 @@ function Lane({ c }: { c: LaneCard }) {
         </tbody>
       </table>
       <p className="flex justify-between text-[11px] text-chalk/70">
-        <span>Lane {c.lane}</span>
-        <span className="tabular-nums">{c.points} points</span>
+        <span>{tx("Lane {n}", { n: c.lane })}</span>
+        <span className="tabular-nums">{tx("{n} points", { n: c.points })}</span>
       </p>
     </>
   );
 }
 
 function Ladder({ c }: { c: LadderCard }) {
+  const tx = useTx();
   return (
     <>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="type-label text-[10px] text-chalk/70">Ladder rank</p>
+          <p className="type-label text-[10px] text-chalk/70">{tx("Ladder rank")}</p>
           <p className={cn(numeral, "text-[80px]")}>
             #{c.rank}
             <span className="ms-1 text-[22px] text-chalk/60 not-italic">/ {c.of}</span>
@@ -157,12 +172,12 @@ function Ladder({ c }: { c: LadderCard }) {
         </div>
         <div className="mb-1 text-end">
           <p className={cn(numeral, "text-[40px]")}>{c.rating}</p>
-          <p className="type-label text-[10px] text-chalk/70">Rating</p>
+          <p className="type-label text-[10px] text-chalk/70">{tx("Rating")}</p>
         </div>
       </div>
       <Bars stats={c.stats} />
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-chalk/70">Recent form</span>
+        <span className="text-chalk/70">{tx("Recent form")}</span>
         <span className="flex gap-1">
           {c.recent.map((r, i) => (
             <span
@@ -172,7 +187,7 @@ function Ladder({ c }: { c: LadderCard }) {
                 r === "W" ? "bg-(--sport-tint,var(--volt)) text-ink" : "bg-chalk/15 text-chalk",
               )}
             >
-              <span className="sr-only">{r === "W" ? "Won" : "Lost"}</span>
+              <span className="sr-only">{r === "W" ? tx("Won") : tx("Lost")}</span>
               <span aria-hidden>{r}</span>
             </span>
           ))}
@@ -183,16 +198,19 @@ function Ladder({ c }: { c: LadderCard }) {
 }
 
 function StatLine({ c }: { c: StatLineCard }) {
+  const tx = useTx();
   return (
     <>
       <div className="flex items-end gap-3">
         <span className={cn(numeral, "text-[80px]")}>{c.overall}</span>
-        <span className="type-label mb-2 text-[11px] text-chalk/70">{c.position} · Overall</span>
+        <span className="type-label mb-2 text-[11px] text-chalk/70">
+          {tx("{position} · Overall", { position: tx(c.position) })}
+        </span>
       </div>
       <dl className="grid grid-cols-4 gap-1 rounded-[4px] bg-chalk/10 p-2 text-center">
         {c.line.map((l) => (
           <div key={l.abbr} className="flex flex-col-reverse">
-            <dt className="type-label text-[9px] text-chalk/70" title={l.label}>
+            <dt className="type-label text-[9px] text-chalk/70" title={tx(l.label)}>
               {l.abbr}
             </dt>
             <dd className="text-[17px] font-bold tabular-nums">{l.value}</dd>
@@ -205,11 +223,12 @@ function StatLine({ c }: { c: StatLineCard }) {
 }
 
 function Belt({ c }: { c: BeltCard }) {
+  const tx = useTx();
   return (
     <>
       <div className="flex flex-col gap-2">
-        <p className="type-label text-[10px] text-chalk/70">Current belt</p>
-        <p className={cn(numeral, "text-[48px] uppercase")}>{c.belt}</p>
+        <p className="type-label text-[10px] text-chalk/70">{tx("Current belt")}</p>
+        <p className={cn(numeral, "text-[48px] uppercase")}>{tx(c.belt)}</p>
         <div
           className="relative flex h-7 items-center overflow-hidden rounded-[3px]"
           style={{ background: c.beltColor }}
@@ -227,13 +246,17 @@ function Belt({ c }: { c: BeltCard }) {
           </span>
         </div>
         <p className="text-[11px] text-chalk/80">
-          {c.stripes} of {c.maxStripes} stripes · next grading {c.nextGrading}
+          {tx("{n} of {max} stripes · next grading {date}", {
+            n: c.stripes,
+            max: c.maxStripes,
+            date: tx(c.nextGrading),
+          })}
         </p>
       </div>
       <Bars stats={c.techniques} />
       <div>
         <div className="mb-1 flex justify-between text-[11px]">
-          <span className="text-chalk/70">Techniques passed</span>
+          <span className="text-chalk/70">{tx("Techniques passed")}</span>
           <span className="font-semibold tabular-nums">
             {c.passed} / {c.total}
           </span>
@@ -250,11 +273,14 @@ function Belt({ c }: { c: BeltCard }) {
 }
 
 function Level({ c }: { c: LevelCard }) {
+  const tx = useTx();
   return (
     <>
       <div className="flex items-end gap-3">
         <span className={cn(numeral, "text-[88px]")}>{c.level}</span>
-        <span className="type-label mb-2 text-[11px] text-chalk/70">Level · of {c.of}</span>
+        <span className="type-label mb-2 text-[11px] text-chalk/70">
+          {tx("Level · of {n}", { n: c.of })}
+        </span>
       </div>
       <div className="flex gap-1" aria-hidden>
         {Array.from({ length: c.of }, (_, i) => (
@@ -270,7 +296,7 @@ function Level({ c }: { c: LevelCard }) {
       <ul className="flex flex-col gap-2 text-[11px]">
         {c.apparatus.map((a) => (
           <li key={a.label} className="grid grid-cols-[56px_1fr_36px] items-center gap-2">
-            <span className="text-chalk/80">{a.label}</span>
+            <span className="text-chalk/80">{tx(a.label)}</span>
             <span className="flex gap-0.5" aria-hidden>
               {Array.from({ length: a.total }, (_, i) => (
                 <span
@@ -284,7 +310,7 @@ function Level({ c }: { c: LevelCard }) {
             </span>
             <span className="text-end font-semibold tabular-nums">
               {a.passed}/{a.total}
-              <span className="sr-only"> skills passed</span>
+              <span className="sr-only"> {tx("skills passed")}</span>
             </span>
           </li>
         ))}
@@ -294,31 +320,32 @@ function Level({ c }: { c: LevelCard }) {
 }
 
 function PbBoard({ c }: { c: PbBoardCard }) {
+  const tx = useTx();
   return (
     <>
       <div>
-        <p className="type-label text-[10px] text-chalk/70">Best event</p>
-        <p className={cn(numeral, "text-[56px]")}>{c.best}</p>
+        <p className="type-label text-[10px] text-chalk/70">{tx("Best event")}</p>
+        <p className={cn(numeral, "text-[56px]")}>{tx(c.best)}</p>
       </div>
       <table className="w-full text-[11px]">
-        <caption className="sr-only">Personal and season bests</caption>
+        <caption className="sr-only">{tx("Personal and season bests")}</caption>
         <thead>
           <tr className="text-chalk/60">
-            <th className="py-1 text-start font-medium">Event</th>
-            <th className="py-1 text-end font-medium">PB</th>
-            <th className="py-1 text-end font-medium">Season</th>
+            <th className="py-1 text-start font-medium">{tx("Event")}</th>
+            <th className="py-1 text-end font-medium">{tx("PB")}</th>
+            <th className="py-1 text-end font-medium">{tx("Season")}</th>
           </tr>
         </thead>
         <tbody>
           {c.events.map((e) => (
             <tr key={e.event} className="border-t border-chalk/10">
-              <td className="py-1.5">{e.event}</td>
+              <td className="py-1.5">{tx(e.event)}</td>
               <td className="py-1.5 text-end font-semibold tabular-nums">
                 {e.pb}
                 {e.improved ? (
                   <span className="ms-1 inline-flex items-center text-success">
                     <ArrowUp aria-hidden className="size-3" />
-                    <span className="sr-only">new this season</span>
+                    <span className="sr-only">{tx("new this season")}</span>
                   </span>
                 ) : null}
               </td>
@@ -361,11 +388,15 @@ function tierOf(card: SportCard): Tier | null {
  * only, never a school or location.
  */
 export function PlayerCard({ card, className }: { card: SportCard; className?: string }) {
+  const tx = useTx();
   const tier = tierOf(card);
   const frame = tier ? TIER_FRAME[tier].frame : "var(--chalk)";
   return (
     <article
-      aria-label={`${card.name} player card for ${card.athlete.firstName} (illustrative)`}
+      aria-label={tx("{sport} player card for {name} (illustrative)", {
+        sport: tx(card.name),
+        name: tx(card.athlete.firstName),
+      })}
       className={cn(
         "dark relative flex w-[300px] max-w-full flex-col gap-4 overflow-hidden rounded-[10px] bg-night p-5 text-chalk",
         className,
@@ -385,8 +416,8 @@ export function PlayerCard({ card, className }: { card: SportCard; className?: s
             <Pictogram name={card.pictogram} size={20} />
           </span>
           <span className="flex flex-col leading-tight">
-            <span className="text-[13px] font-semibold">{card.name}</span>
-            <span className="text-[10px] text-chalk/60">{card.season}</span>
+            <span className="text-[13px] font-semibold">{tx(card.name)}</span>
+            <span className="text-[10px] text-chalk/60">{tx(card.season)}</span>
           </span>
         </span>
         {tier ? <TierChip tier={tier} /> : null}
@@ -397,11 +428,11 @@ export function PlayerCard({ card, className }: { card: SportCard; className?: s
       <footer className="relative mt-auto flex items-end justify-between border-t border-chalk/15 pt-3">
         <span>
           <span className="block font-display text-[26px] leading-none font-black uppercase italic">
-            {card.athlete.firstName}
+            {tx(card.athlete.firstName)}
           </span>
-          <span className="text-[10px] text-chalk/60">{card.athlete.group}</span>
+          <span className="text-[10px] text-chalk/60">{tx(card.athlete.group)}</span>
         </span>
-        <span className="type-label text-[9px] text-chalk/50">Illustrative</span>
+        <span className="type-label text-[9px] text-chalk/50">{tx("Illustrative")}</span>
       </footer>
     </article>
   );

@@ -92,7 +92,6 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "id",
   "planIds",
   "extraBranchAddOn",
-  "email",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
@@ -139,6 +138,8 @@ export function isTechnical(key: string | undefined, value: string): boolean {
   if (key === undefined) return false;
   // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
   if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
+  // `email` is an address (`hello@academorix.com`) or, in the forms copy, the field's label.
+  if (key === "email") return !/\s/.test(value) && value.includes("@");
   return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
 }
 

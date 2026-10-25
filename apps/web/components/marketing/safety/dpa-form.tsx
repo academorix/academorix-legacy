@@ -15,6 +15,7 @@ import {
 import { useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
+import { useSiteCopy } from "@/components/site/site-copy";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { FormsCopy } from "@/lib/marketing/content";
 
@@ -62,6 +63,7 @@ const fieldCls = "flex flex-col gap-1.5";
  */
 export function DpaForm({ copy }: { copy: FormsCopy }) {
   const { common, dpa } = copy;
+  const { locale } = useSiteCopy();
   const m = messages(copy);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -116,7 +118,7 @@ export function DpaForm({ copy }: { copy: FormsCopy }) {
       <div
         ref={successRef}
         aria-live="polite"
-        className="flex flex-col gap-4 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) focus:outline-none md:p-8"
+        className="scroll-mt-24 flex flex-col gap-4 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) focus:outline-none md:p-8"
         role="status"
         tabIndex={-1}
       >
@@ -163,7 +165,7 @@ export function DpaForm({ copy }: { copy: FormsCopy }) {
         {submitted && errorCount > 0
           ? errorCount === 1
             ? common.attentionOne
-            : fill(common.attentionMany, { count: errorCount })
+            : fill(common.attentionMany, { count: errorCount }, locale)
           : ""}
       </p>
       <div className="grid gap-5 sm:grid-cols-2">

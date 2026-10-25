@@ -2,9 +2,10 @@
  * A plan's numbers as words, in the display currency: the plan cards list them and the
  * comparison's limits group tabulates them. One source, so a card and the table never disagree.
  */
-import { formatMoney } from "@academorix/domain";
 
 import type { PricingCurrency, PricingPlan, UiLabels } from "@/lib/marketing/content";
+import type { Locale } from "@/lib/i18n/locale";
+import { formatPrice } from "@/lib/marketing/money";
 
 import { fill } from "@/lib/marketing/copy";
 
@@ -42,6 +43,7 @@ export function limitCell(
   key: LimitKey,
   currency: PricingCurrency,
   t: Labels,
+  locale: Locale = "en",
 ): string {
   switch (key) {
     case "athletes":
@@ -52,7 +54,7 @@ export function limitCell(
       return plan.staffLogins === null ? t.unlimited : String(plan.staffLogins);
     case "overage":
       if (plan.includedAthletes === null) return t.included;
-      return plan.overage ? formatMoney(priceIn(plan.overage, currency)) : t.upgradeInstead;
+      return plan.overage ? formatPrice(priceIn(plan.overage, currency), locale) : t.upgradeInstead;
     case "paymentFee":
       return plan.paymentFeeBps === null ? t.custom : formatFee(plan.paymentFeeBps);
     case "storage":
@@ -66,22 +68,27 @@ export function limitLine(
   key: LimitKey,
   currency: PricingCurrency,
   t: Labels,
+  locale: Locale = "en",
 ): string {
   switch (key) {
     case "athletes":
       return plan.includedAthletes === null
         ? t.unlimitedAthletes
-        : fill(t.athletesCount, { count: plan.includedAthletes });
+        : fill(t.athletesCount, { count: plan.includedAthletes }, locale);
     case "branches":
       if (plan.maxBranches === null) return t.unlimitedBranches;
-      return plan.maxBranches === 1 ? t.branchOne : fill(t.branchMany, { count: plan.maxBranches });
+      return plan.maxBranches === 1
+        ? t.branchOne
+        : fill(t.branchMany, { count: plan.maxBranches }, locale);
     case "staff":
       if (plan.staffLogins === null) return t.unlimitedStaff;
-      return plan.staffLogins === 1 ? t.staffOne : fill(t.staffMany, { count: plan.staffLogins });
+      return plan.staffLogins === 1
+        ? t.staffOne
+        : fill(t.staffMany, { count: plan.staffLogins }, locale);
     case "overage":
       if (plan.includedAthletes === null) return t.overageIncluded;
       return plan.overage
-        ? fill(t.extraAthlete, { price: formatMoney(priceIn(plan.overage, currency)) })
+        ? fill(t.extraAthlete, { price: formatPrice(priceIn(plan.overage, currency), locale) })
         : t.noOverage;
     case "paymentFee":
       return plan.paymentFeeBps === null

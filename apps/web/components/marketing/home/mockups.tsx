@@ -1,7 +1,10 @@
+"use client";
+
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import { Status } from "../badge";
+import { useTx } from "@/components/site/use-tx";
 
 /**
  * Console mockups for the home page — illustrative HTML drawings of the web console, not
@@ -17,6 +20,7 @@ export function ConsoleFrame({
   children: ReactNode;
   className?: string;
 }) {
+  const tx = useTx();
   return (
     <figure
       aria-label={label}
@@ -34,26 +38,31 @@ export function ConsoleFrame({
         <span className="size-2 rounded-full bg-foreground/20" />
         <span className="size-2 rounded-full bg-foreground/20" />
         <span className="ms-3 h-4 flex-1 rounded-full bg-background/80 px-2 text-[9px] leading-4 text-muted">
-          app.academorix.com
+          {"app.academorix.com"}
         </span>
       </div>
       <div aria-hidden className="grid grid-cols-[112px_1fr] text-foreground">
         <aside className="flex flex-col gap-1 border-e border-separator p-2 text-[10px]">
-          {["Overview", "Schedule", "Athletes", "Finance", "Safeguarding", "Reports"].map(
-            (i, idx) => (
-              <span
-                key={i}
-                className={cn(
-                  "rounded-[3px] px-2 py-1",
-                  idx === 0
-                    ? "bg-accent-soft font-semibold text-accent-soft-foreground"
-                    : "text-muted",
-                )}
-              >
-                {i}
-              </span>
-            ),
-          )}
+          {[
+            tx("Overview"),
+            tx("Schedule"),
+            tx("Athletes"),
+            tx("Finance"),
+            tx("Safeguarding"),
+            tx("Reports"),
+          ].map((i, idx) => (
+            <span
+              key={i}
+              className={cn(
+                "rounded-[3px] px-2 py-1",
+                idx === 0
+                  ? "bg-accent-soft font-semibold text-accent-soft-foreground"
+                  : "text-muted",
+              )}
+            >
+              {i}
+            </span>
+          ))}
         </aside>
         <div className="flex min-h-[260px] flex-col gap-2.5 p-3">{children}</div>
       </div>
@@ -74,14 +83,15 @@ function Kpi({ label, value, note }: { label: string; value: string; note?: stri
 }
 
 export function ConsoleOverview() {
+  const tx = useTx();
   const bars = [62, 71, 68, 80, 77, 84, 88, 83, 91, 86, 90, 94];
   return (
     <>
-      <p className="text-[12px] font-semibold">Overview · All branches</p>
+      <p className="text-[12px] font-semibold">{tx("Overview · All branches")}</p>
       <div className="grid grid-cols-3 gap-2">
-        <Kpi label="Active athletes" note="+38 this term" value="642" />
-        <Kpi label="Attendance" note="last 4 weeks" value="87%" />
-        <Kpi label="Overdue" note="11 invoices" value="AED 4.9k" />
+        <Kpi label={tx("Active athletes")} note={tx("+38 this term")} value="642" />
+        <Kpi label={tx("Attendance")} note={tx("last 4 weeks")} value="87%" />
+        <Kpi label={tx("Overdue")} note={tx("11 invoices")} value={tx("AED 4.9k")} />
       </div>
       <div className="flex flex-1 items-end gap-1 rounded-[4px] bg-surface-secondary p-2">
         {bars.map((b, i) => (
@@ -96,23 +106,29 @@ export function ConsoleOverview() {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Status kind="warning">U10 Swim below ratio</Status>
-        <Status kind="ok">Payouts reconciled</Status>
+        <Status kind="warning">{tx("U10 Swim below ratio")}</Status>
+        <Status kind="ok">{tx("Payouts reconciled")}</Status>
       </div>
     </>
   );
 }
 
 export function ConsoleSchedule() {
+  const tx = useTx();
   const rows = [
-    { t: "16:00", what: "U10 Swim · Pool A", tab: "bg-programme-aquatic", n: "12/14" },
-    { t: "17:00", what: "U12 Squad · Pitch 2", tab: "bg-programme-team", n: "14/18" },
-    { t: "17:30", what: "Tuesday Class · Dojo", tab: "bg-programme-combat", n: "16/16" },
-    { t: "18:15", what: "Performance Group · Court 3", tab: "bg-programme-individual", n: "6/8" },
+    { t: "16:00", what: tx("U10 Swim · Pool A"), tab: "bg-programme-aquatic", n: "12/14" },
+    { t: "17:00", what: tx("U12 Squad · Pitch 2"), tab: "bg-programme-team", n: "14/18" },
+    { t: "17:30", what: tx("Tuesday Class · Dojo"), tab: "bg-programme-combat", n: "16/16" },
+    {
+      t: "18:15",
+      what: tx("Performance Group · Court 3"),
+      tab: "bg-programme-individual",
+      n: "6/8",
+    },
   ];
   return (
     <>
-      <p className="text-[12px] font-semibold">Today · Main branch</p>
+      <p className="text-[12px] font-semibold">{tx("Today · Main branch")}</p>
       <ul className="flex flex-col gap-1.5">
         {rows.map((r) => (
           <li
@@ -128,25 +144,31 @@ export function ConsoleSchedule() {
         ))}
       </ul>
       <Status className="self-start" kind="info">
-        Pitch 2 double-booking prevented
+        {tx("Pitch 2 double-booking prevented")}
       </Status>
     </>
   );
 }
 
 export function ConsoleFinance() {
+  const tx = useTx();
   const rows = [
-    { who: "Family of Omar", amt: "AED 546", s: "ok" as const, word: "Paid" },
-    { who: "Family of Lina", amt: "AED 390", s: "warning" as const, word: "Due Fri" },
-    { who: "Family of Adam", amt: "AED 420", s: "danger" as const, word: "Overdue 12d" },
+    { who: tx("Family of Omar"), amt: tx("AED 546"), s: "ok" as const, word: tx("Paid") },
+    { who: tx("Family of Lina"), amt: tx("AED 390"), s: "warning" as const, word: tx("Due Fri") },
+    {
+      who: tx("Family of Adam"),
+      amt: tx("AED 420"),
+      s: "danger" as const,
+      word: tx("Overdue 12d"),
+    },
   ];
   return (
     <>
-      <p className="text-[12px] font-semibold">Finance · This month</p>
+      <p className="text-[12px] font-semibold">{tx("Finance · This month")}</p>
       <div className="grid grid-cols-3 gap-2">
-        <Kpi label="Collected" value="AED 118k" />
-        <Kpi label="Due" value="AED 9.2k" />
-        <Kpi label="Overdue" value="AED 4.9k" />
+        <Kpi label={tx("Collected")} value={tx("AED 118k")} />
+        <Kpi label={tx("Due")} value={tx("AED 9.2k")} />
+        <Kpi label={tx("Overdue")} value={tx("AED 4.9k")} />
       </div>
       <ul className="flex flex-col gap-1.5">
         {rows.map((r) => (
@@ -167,15 +189,16 @@ export function ConsoleFinance() {
 }
 
 export function ConsoleProgress() {
+  const tx = useTx();
   const rows = [
-    ["Pace", 84],
-    ["Passing", 80],
-    ["Dribbling", 83],
-    ["Defending", 52],
+    [tx("Pace"), 84],
+    [tx("Passing"), 80],
+    [tx("Dribbling"), 83],
+    [tx("Defending"), 52],
   ] as const;
   return (
     <>
-      <p className="text-[12px] font-semibold">Omar · U12 Squad · Assessment</p>
+      <p className="text-[12px] font-semibold">{tx("Omar · U12 Squad · Assessment")}</p>
       <div className="flex flex-col gap-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="grid grid-cols-[64px_1fr_24px] items-center gap-2 text-[10px]">
@@ -188,7 +211,9 @@ export function ConsoleProgress() {
         ))}
       </div>
       <p className="rounded-[4px] bg-surface-secondary p-2 text-[10px] text-muted">
-        Coach note: “Great first touch. Work on tracking back.” Shared with guardians after review.
+        {tx(
+          "Coach note: “Great first touch. Work on tracking back.” Shared with guardians after review.",
+        )}
       </p>
     </>
   );
@@ -196,30 +221,33 @@ export function ConsoleProgress() {
 
 /** Owner · phone — the day's numbers at a glance. */
 export function OwnerScreen() {
+  const tx = useTx();
   return (
     <>
-      <p className="type-label text-muted">Academy · Today</p>
-      <p className="type-title text-[24px] italic">Hi, Rana</p>
+      <p className="type-label text-muted">{tx("Academy · Today")}</p>
+      <p className="type-title text-[24px] italic">{tx("Hi, Rana")}</p>
       <div className="rounded-[6px] bg-night p-3 text-chalk">
-        <p className="type-label text-volt">Right now</p>
-        <p className="mt-1 text-[15px] font-semibold">6 sessions running</p>
-        <p className="text-[12px] text-chalk/70">148 athletes checked in · 3 branches</p>
+        <p className="type-label text-volt">{tx("Right now")}</p>
+        <p className="mt-1 text-[15px] font-semibold">{tx("6 sessions running")}</p>
+        <p className="text-[12px] text-chalk/70">{tx("148 athletes checked in · 3 branches")}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
-          <p className="text-[10px] text-muted">Collected</p>
-          <p className="type-data text-[14px] font-semibold">AED 118k</p>
+          <p className="text-[10px] text-muted">{tx("Collected")}</p>
+          <p className="type-data text-[14px] font-semibold">{tx("AED 118k")}</p>
         </div>
         <div className="rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
-          <p className="text-[10px] text-muted">Attendance</p>
+          <p className="text-[10px] text-muted">{tx("Attendance")}</p>
           <p className="type-data text-[14px] font-semibold">87%</p>
         </div>
       </div>
       <div className="flex flex-col gap-1.5 rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)">
         <Status className="self-start" kind="warning">
-          1 session below ratio
+          {tx("1 session below ratio")}
         </Status>
-        <p className="text-[11px] text-muted">U10 Swim needs one more coach before 16:00.</p>
+        <p className="text-[11px] text-muted">
+          {tx("U10 Swim needs one more coach before 16:00.")}
+        </p>
       </div>
     </>
   );

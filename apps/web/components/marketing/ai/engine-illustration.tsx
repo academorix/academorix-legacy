@@ -126,6 +126,8 @@ export function EngineIllustration({
   const shellOn = all || step === 7;
   const flow = animated ? "engine-flow" : "";
   const last = yOf(LAYERS - 1);
+  // Unique defs per copy: below `lg` one copy per phase (distinct steps) sits beside the sticky one.
+  const uid = `engine-${step}${animated ? "a" : "s"}`;
 
   return (
     <svg
@@ -135,11 +137,11 @@ export function EngineIllustration({
       viewBox={`0 0 ${W} ${H}`}
     >
       <defs>
-        <pattern height="24" id="engine-grid" patternUnits="userSpaceOnUse" width="48">
+        <pattern height="24" id={`${uid}-grid`} patternUnits="userSpaceOnUse" width="48">
           <path d="M0 12 L24 0 L48 12 L24 24 Z" stroke="currentColor" strokeWidth="0.6" />
         </pattern>
         <marker
-          id="engine-arrow"
+          id={`${uid}-arrow`}
           markerHeight="6"
           markerWidth="6"
           orient="auto-start-reverse"
@@ -149,7 +151,7 @@ export function EngineIllustration({
         >
           <path d="M0 0 L6 3 L0 6 Z" fill="currentColor" />
         </marker>
-        <filter height="160%" id="engine-glow" width="160%" x="-30%" y="-30%">
+        <filter height="160%" id={`${uid}-glow`} width="160%" x="-30%" y="-30%">
           <feGaussianBlur result="blur" stdDeviation="7" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -158,7 +160,7 @@ export function EngineIllustration({
         </filter>
       </defs>
 
-      <rect fill="url(#engine-grid)" height={H} opacity="0.08" width={W} />
+      <rect fill={`url(#${uid}-grid)`} height={H} opacity="0.08" width={W} />
 
       {/* 7 · safety shell */}
       <rect
@@ -188,7 +190,7 @@ export function EngineIllustration({
       </text>
       <line
         className={cn(flow, step === 1 || all ? "stroke-volt" : "stroke-current")}
-        markerEnd="url(#engine-arrow)"
+        markerEnd={`url(#${uid}-arrow)`}
         strokeDasharray="4 5"
         strokeWidth="1.4"
         x1={CX}
@@ -207,7 +209,7 @@ export function EngineIllustration({
           <g
             key={i}
             className="transition-opacity duration-300 motion-reduce:transition-none"
-            filter={on && !all ? "url(#engine-glow)" : undefined}
+            filter={on && !all ? `url(#${uid}-glow)` : undefined}
           >
             <path
               className={cn(on ? "fill-volt stroke-volt" : "fill-background stroke-current")}
@@ -261,7 +263,7 @@ export function EngineIllustration({
           <line
             key={i}
             className={cn(flow, into ? "stroke-volt" : "stroke-current")}
-            markerEnd="url(#engine-arrow)"
+            markerEnd={`url(#${uid}-arrow)`}
             opacity={into ? 1 : 0.5}
             strokeDasharray="4 5"
             strokeWidth={into ? 1.8 : 1.2}
@@ -282,7 +284,7 @@ export function EngineIllustration({
         d={`M${mirror(CX + HW + 4)} ${yOf(4) + T / 2} C${trailX + (rtl ? -26 : 26)} ${yOf(4)}, ${
           trailX + (rtl ? -26 : 26)
         } ${yOf(2)}, ${mirror(CX + HW + 6)} ${yOf(2) + 2}`}
-        markerEnd="url(#engine-arrow)"
+        markerEnd={`url(#${uid}-arrow)`}
         opacity={loopOn ? 1 : 0.35}
         strokeDasharray="4 5"
         strokeWidth={loopOn ? 1.8 : 1.1}
@@ -291,7 +293,7 @@ export function EngineIllustration({
       {/* data out */}
       <line
         className={cn(flow, step === 5 || all ? "stroke-volt" : "stroke-current")}
-        markerEnd="url(#engine-arrow)"
+        markerEnd={`url(#${uid}-arrow)`}
         strokeDasharray="4 5"
         strokeWidth="1.4"
         x1={CX}

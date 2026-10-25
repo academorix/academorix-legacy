@@ -5,8 +5,7 @@ import {
   COLLECTIONS,
   getAll,
   getLibrary,
-  getSiteSettings,
-  hiddenPaths,
+  getHiddenPaths,
   isHiddenPath,
   libraryPath,
   pathOf,
@@ -19,19 +18,19 @@ import { absoluteUrl } from "@/lib/marketing/site";
 /**
  * Every indexable content document, once per locale, each entry listing its language
  * alternates (hreflang in the sitemap). Legal documents are listed in English only: their
- * translations are drafts (English prevails) and carry `noindex`.
+ * translations are drafts (English prevails) and carry `noindex`. While a legal draft awaits
+ * counsel it is `seo.noIndex` too, so it stays out until that flag is cleared in the Studio.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, sports, solutions, resources, legal, settings] = await Promise.all([
+  const [pages, sports, solutions, resources, legal, hidden] = await Promise.all([
     getAll("page"),
     getAll("sport"),
     getAll("solution"),
     getAll("resource"),
     getAll("legal"),
-    getSiteSettings(),
+    getHiddenPaths(),
   ]);
-  // Pages switched off in siteSettings (Careers while `careersVisible` is false) are left out.
-  const hidden = hiddenPaths(settings);
+  // Pages switched off (Careers while `careersVisible` is false, an empty Case studies hub).
   const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter(
     (d) => !d.seo.noIndex && !isHiddenPath(pathOf(d), hidden),
   );

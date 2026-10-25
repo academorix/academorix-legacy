@@ -148,3 +148,9 @@ export async function homeLd(settings: SiteSettingsDoc, locale: Locale) {
     }),
   ];
 }
+
+/** Metadata for a 404 in `locale`: the 404 page's own title, never indexed. */
+export async function notFoundMetadata(locale: Locale): Promise<Metadata> {
+  const { notFound } = await getSiteSettings(locale);
+  return { title: stegaClean(notFound.title), robots: { index: false, follow: false } };
+}

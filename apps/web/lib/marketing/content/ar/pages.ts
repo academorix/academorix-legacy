@@ -261,11 +261,11 @@ export const STRINGS: Record<string, string> = {
   "Get the app": "احصل على التطبيق",
   "Get the Academorix app": "احصل على تطبيق Academorix",
   "The Academorix app for families, athletes and coaches on iPhone and Android. Join the beta through TestFlight or Google Play testing.":
-    "تطبيق Academorix للعائلات والرياضيين والمدربين على iPhone وAndroid. انضم إلى النسخة التجريبية عبر TestFlight أو اختبار Google Play.",
+    "تطبيق Academorix للعائلات والرياضيين والمدربين على iPhone و Android. انضم إلى النسخة التجريبية عبر TestFlight أو اختبار Google Play.",
   "Your academy in your pocket": "أكاديميتك في جيبك",
   pocket: "جيبك",
   "Schedules, attendance, progress and messages from your academy, on iPhone and Android. The app is free for families and athletes; your academy invites you.":
-    "الجداول والحضور والتقدّم والرسائل من أكاديميتك، على iPhone وAndroid. التطبيق مجاني للعائلات والرياضيين، وأكاديميتك هي من ترسل إليك الدعوة.",
+    "الجداول والحضور والتقدّم والرسائل من أكاديميتك، على iPhone و Android. التطبيق مجاني للعائلات والرياضيين، وأكاديميتك هي من ترسل إليك الدعوة.",
   Beta: "النسخة التجريبية",
   "Join the app beta": "انضم إلى النسخة التجريبية من التطبيق",
   beta: "التجريبية",
@@ -280,7 +280,7 @@ export const STRINGS: Record<string, string> = {
   "The console on your desktop": "لوحة التحكم على جهازك المكتبي",
   "SHA-256": "SHA-256",
   "For academy staff: the same console as the web, in its own window, with automatic updates. One macOS download runs on Apple silicon and Intel Macs. Check a download against its SHA-256 checksum before you install it.":
-    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. ملف macOS واحد يعمل على أجهزة Mac بمعالجات Apple وIntel. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
+    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. ملف macOS واحد يعمل على أجهزة Mac بمعالجات Apple و Intel. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
   "Install from the browser": "التثبيت من المتصفح",
   "Install the console": "ثبّت لوحة التحكم",
   Install: "ثبّت",
@@ -299,7 +299,7 @@ export const STRINGS: Record<string, string> = {
   "If Firefox offers no install option on your computer, use Chrome, Edge or Safari, or keep the console in a pinned tab.":
     "إذا لم يعرض Firefox خيار التثبيت على جهازك، فاستخدم Chrome أو Edge أو Safari، أو أبقِ لوحة التحكم في علامة تبويب مثبّتة.",
   "The desktop app for macOS, Windows and Linux is coming soon. Until then, the console works in any modern browser.":
-    "تطبيق سطح المكتب لأنظمة macOS وWindows وLinux قادم قريباً. وإلى ذلك الحين، تعمل لوحة التحكم في أي متصفح حديث.",
+    "تطبيق سطح المكتب لأنظمة macOS و Windows و Linux قادم قريباً. وإلى ذلك الحين، تعمل لوحة التحكم في أي متصفح حديث.",
   "Talk to sales, get help, or find out how safeguarding concerns are handled.":
     "تحدّث إلى المبيعات، أو احصل على المساعدة، أو اعرف كيف تُعالَج مخاوف الحماية.",
   "Talk to us": "تحدّث إلينا",

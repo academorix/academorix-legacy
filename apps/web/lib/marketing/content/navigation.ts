@@ -210,7 +210,7 @@ const LEARN: NavItem[] = [
   },
   {
     title: "Templates",
-    description: "Session plans, waivers, consent forms",
+    description: "Term plans, safeguarding policy, registration and fee forms",
     href: "/resources/templates",
   },
   {

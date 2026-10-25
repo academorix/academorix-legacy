@@ -32,7 +32,7 @@ case "$env_name" in
     site=https://staging.academorix.com ;;
   prod)
     infisical_env=prod; wrangler_env=()
-    api=https://api.academorix.com; console_url=https://console.academorix.com
+    api=https://api.academorix.com; console_url=https://app.academorix.com # console.* 301s here
     site=https://academorix.com ;;
   *) echo "environment must be staging or prod" >&2; exit 1 ;;
 esac
@@ -100,6 +100,9 @@ deploy_web() {
     return 1
   fi
   echo "== landing: build"
+  # Cloudflare Web Analytics site token for academorix.com (public; the beacon embeds it). Prod
+  # only; the landing loads the beacon after an analytics yes (zone auto-injection excludes it).
+  NEXT_PUBLIC_CF_BEACON_TOKEN="$([[ $env_name == prod ]] && echo 04a96f49332248d7acb52e626405cd73)" \
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \

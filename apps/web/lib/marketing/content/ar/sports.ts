@@ -30,7 +30,7 @@ export const STRINGS: Record<string, string> = {
     "ردود مباراة السبت قبل أن تعلن التشكيلة",
   "Positions and preferred foot on every player": "المركز والقدم المفضّلة لكل لاعب",
   "Rate PAC, SHO, PAS, DRI, DEF and PHY after the session, pitch-side":
-    "قيّم PAC وSHO وPAS وDRI وDEF وPHY بعد الحصة، بجانب الملعب",
+    "قيّم PAC و SHO و PAS و DRI و DEF و PHY بعد الحصة، بجانب الملعب",
   "Know the kick-off, the pitch and the kit": "اعرف موعد البداية والملعب والطقم",
   "Match reminders with pitch number and meeting time":
     "تذكيرات المباريات مع رقم الملعب ووقت التجمّع",
@@ -180,7 +180,7 @@ export const STRINGS: Record<string, string> = {
   "Ladder rank with the group size, updated from results":
     "المركز في الترتيب مع حجم المجموعة، يُحدَّث من النتائج",
   "Recent form as W and L — letters, never colour alone":
-    "المستوى الأخير بحرفي W وL — حروف، لا ألوان وحدها أبداً",
+    "المستوى الأخير بحرفي W و L — حروف، لا ألوان وحدها أبداً",
   "Tennis words, everywhere": "مصطلحات التنس، في كل مكان",
   "Thursday's Practice on Court 3 — the Group plays a ladder Match after the drills.":
     "تدريب يوم الخميس على الملعب 3 — تلعب المجموعة مباراة ترتيب بعد التمارين.",

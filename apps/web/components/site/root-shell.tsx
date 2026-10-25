@@ -37,7 +37,8 @@ export async function RootShell({ locale, children }: { locale: Locale; children
         suppressHydrationWarning
       >
         <SiteCopyProvider value={{ locale, settings }}>
-          <Providers>
+          {/* Western digits in every locale, as the rest of the site formats numbers. */}
+          <Providers locale={`${meta.htmlLang}-u-nu-latn`}>
             <div className="flex min-h-screen flex-col overflow-x-clip">
               <a
                 className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"

@@ -37,7 +37,7 @@ export const STRINGS: Record<string, string> = {
   "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from what the person asking may see.":
     "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في Academorix أصلاً، ومما يحق للسائل رؤيته فقط.",
   "Only data your academy already holds: attendance, assessments, sessions, match events and Footbar":
-    "فقط البيانات الموجودة لدى أكاديميتك: الحضور، والتقييمات، والحصص، وأحداث المباريات، وFootbar",
+    "فقط البيانات الموجودة لدى أكاديميتك: الحضور، والتقييمات، والحصص، وأحداث المباريات، و Footbar",
   "Consent checked for every athlete": "التحقق من الموافقة لكل رياضي",
   "Safeguarding and medical records are never read": "سجلات الحماية والسجلات الطبية لا تُقرأ أبداً",
   "Scoped to the asker's permissions": "محدود بصلاحيات السائل",

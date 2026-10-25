@@ -6,8 +6,10 @@ import { useState } from "react";
 import type { RtlDemoSection } from "@/lib/marketing/content";
 
 import { Phone } from "../phone";
+import { useSiteCopy } from "@/components/site/site-copy";
+import { useTx } from "@/components/site/use-tx";
 
-type Lang = "en" | "ar";
+type Lang = "en" | "ar" | "ru";
 
 const T = {
   en: {
@@ -58,22 +60,53 @@ const T = {
     pay: "ادفع الآن",
     tabs: ["الرئيسية", "الجدول", "المدفوعات", "حسابي"],
   },
+  ru: {
+    family: "Семья",
+    hi: "Здравствуйте, Мариам",
+    kids: [
+      {
+        name: "Омар",
+        what: "Футбол · Матч",
+        when: "Сб 09:00 · Поле 1",
+        tab: "bg-programme-team",
+      },
+      {
+        name: "Лина",
+        what: "Плавание · Тренировка",
+        when: "Вт 16:00 · Бассейн A",
+        tab: "bg-programme-aquatic",
+      },
+    ],
+    going: "Приду",
+    cant: "Не смогу",
+    due: "Счёт к оплате до пятницы",
+    amount: "546 AED",
+    pay: "Оплатить",
+    tabs: ["Главная", "Расписание", "Платежи", "Профиль"],
+  },
 } as const;
 
-/** EN ⇄ AR toggle on a family-screen mockup: the whole layout mirrors, not just the text. */
+/** The left-to-right side of the switch: the page's language on /ru, English elsewhere. */
+const LTR_NAME: Record<"en" | "ru", string> = { en: "English", ru: "Русский" };
+
+/** LTR ⇄ AR toggle on a family-screen mockup: the whole layout mirrors, not just the text. */
 export function RtlDemo({ section }: { section: RtlDemoSection }) {
-  const [lang, setLang] = useState<Lang>("en");
+  const tx = useTx();
+  const { locale } = useSiteCopy();
+  const ltr = locale === "ru" ? "ru" : "en";
+  // Opens in the page's own language (Arabic on /ar); the point is the switch.
+  const [lang, setLang] = useState<Lang>(locale === "ar" ? "ar" : ltr);
   const t = T[lang];
   const card = "rounded-[6px] bg-surface p-3 shadow-(--surface-shadow)";
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto]">
       <div className="flex flex-col gap-6">
         <div
-          aria-label="Mockup language"
+          aria-label={tx("Mockup language")}
           className="inline-flex self-start rounded-(--radius) bg-surface-secondary p-1"
           role="group"
         >
-          {(["en", "ar"] as const).map((l) => (
+          {([ltr, "ar"] as const).map((l) => (
             <button
               key={l}
               aria-pressed={lang === l}
@@ -87,7 +120,7 @@ export function RtlDemo({ section }: { section: RtlDemoSection }) {
               type="button"
               onClick={() => setLang(l)}
             >
-              {l === "en" ? "English" : "العربية"}
+              {l === "ar" ? "العربية" : LTR_NAME[l]}
             </button>
           ))}
         </div>
@@ -107,9 +140,11 @@ export function RtlDemo({ section }: { section: RtlDemoSection }) {
         <Phone
           className="rotate-[2deg] motion-reduce:rotate-0 max-[400px]:w-[240px]"
           label={
-            lang === "en"
-              ? "Family home screen in English"
-              : "Family home screen in Arabic, laid out right to left"
+            lang === "ar"
+              ? tx("Family home screen in Arabic, laid out right to left")
+              : lang === "ru"
+                ? tx("Family home screen in Russian")
+                : tx("Family home screen in English")
           }
         >
           <div
@@ -119,7 +154,7 @@ export function RtlDemo({ section }: { section: RtlDemoSection }) {
             style={lang === "ar" ? { fontFamily: "var(--font-arabic)" } : undefined}
           >
             <p className="type-label text-muted">{t.family}</p>
-            <p className={cn("text-[24px] font-black", lang === "en" && "type-title italic")}>
+            <p className={cn("text-[24px] font-black", lang !== "ar" && "type-title italic")}>
               {t.hi}
             </p>
             {t.kids.map((c) => (

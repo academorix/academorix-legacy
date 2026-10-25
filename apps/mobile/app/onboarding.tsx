@@ -30,7 +30,7 @@ import { Segment } from "heroui-native-pro";
 import { Fingerprint, KeyRound, Lock } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "@/components/ui/styled";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
 import { PushPrimer } from "@/components/notifications/push-primer";

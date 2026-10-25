@@ -111,8 +111,7 @@ export function dbFailureCounter(): IntKeyspace<RateLimitKey> {
         WHERE identifier LIKE ${`${COUNTER_PREFIX}%`} AND "expiresAt" < now()`;
       await db.exec`
         INSERT INTO verification (id, identifier, value, "expiresAt")
-        VALUES (${uuidv7()}, ${identifier}, '1',
-                now() + ${`${SIGN_IN_LOCKOUT.windowMs / 1000} seconds`}::interval)`;
+        VALUES (${uuidv7()}, ${identifier}, '1', ${new Date(Date.now() + SIGN_IN_LOCKOUT.windowMs)})`;
       return count(identifier);
     },
     async get(k: RateLimitKey) {

@@ -120,10 +120,16 @@ describe("academy theme", () => {
       A.owner,
     );
     const replay = await tenancy.saveTenantTheme(
-      { idempotencyKey: key, theme: theme({ primary: "#0E7C66" }) },
+      { idempotencyKey: key, theme: theme({ primary: "#7A3FD1" }) },
       A.owner,
     );
     expect(replay).toEqual(first);
+    // CXF-009: the same key with a different body is refused, never silently replayed.
+    expect(
+      await code(
+        tenancy.saveTenantTheme({ idempotencyKey: key, theme: theme({ primary: "#0E7C66" }) }, A.owner),
+      ),
+    ).toBe("failed_precondition");
     expect((await tenancy.tenantTheme(A.owner)).theme?.primary).toBe(first.theme?.primary);
   });
 

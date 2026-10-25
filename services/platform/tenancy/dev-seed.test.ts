@@ -22,10 +22,10 @@ describe("dev seed", () => {
     expect(first.world).toMatchObject({ staff: 3, teams: 9 });
     expect(first.world!.athletes).toBeGreaterThan(30);
     expect(first.world!.sessions).toBeGreaterThan(5);
-    // The e2e journeys' extras: athlete logins (Zain, adult Maya), today's sessions for the
+    // The e2e journeys' extras: athlete logins (Zain, adult Maya, Tariq), today's sessions for the
     // U10s and Lina's swim squad, two registers and the desk's arrivals.
     expect(first.world).toMatchObject({
-      athleteLogins: 2,
+      athleteLogins: 3,
       todaySessions: 2,
       registers: 2,
       arrivals: 4,

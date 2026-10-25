@@ -663,6 +663,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
+  "staff_invite.resent": a("Staff invite resent", "access", "staff_invite", "update", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
     "access",

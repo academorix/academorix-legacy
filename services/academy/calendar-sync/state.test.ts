@@ -147,10 +147,14 @@ describe("calendarSync state", () => {
       { authData: coach },
     );
     const b = await calendar_sync.setCalendarSyncPrefs(
-      { idempotencyKey: key, overlayEnabled: false },
+      { idempotencyKey: key, overlayEnabled: true },
       { authData: coach },
     );
     expect(b).toEqual(a);
+    // CXF-009: the same key with a different body is refused, never silently replayed.
+    await expect(
+      calendar_sync.setCalendarSyncPrefs({ idempotencyKey: key, overlayEnabled: false }, { authData: coach }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
   it("another tenant sees nothing of it", async () => {

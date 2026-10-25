@@ -75,10 +75,14 @@ describe("appearance preference", () => {
       me,
     );
     const replay = await identity.saveMyAppearance(
-      { idempotencyKey: key, preset: "mint", mode: "light", textSize: "md" },
+      { idempotencyKey: key, preset: "sky", mode: "light", textSize: "md" },
       me,
     );
     expect(replay).toEqual(first);
+    // CXF-009: the same key with a different body is refused, never silently replayed.
+    await expect(
+      identity.saveMyAppearance({ idempotencyKey: key, preset: "mint", mode: "light", textSize: "md" }, me),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
     expect((await identity.myAppearance(me)).appearance?.preset).toBe("sky");
   });
 });

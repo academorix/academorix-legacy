@@ -70,11 +70,12 @@ describe("PATCH /identity/me/profile", () => {
     const u = await user("pfd");
     const key = idem();
     await identity.saveMyProfile({ idempotencyKey: key, preferredName: "First" }, u.as);
-    const replay = await identity.saveMyProfile(
-      { idempotencyKey: key, preferredName: "Second" },
-      u.as,
-    );
+    const replay = await identity.saveMyProfile({ idempotencyKey: key, preferredName: "First" }, u.as);
     expect(replay.preferredName).toBe("First");
+    // CXF-009: the same key with a different body is refused, never silently replayed.
+    await expect(
+      identity.saveMyProfile({ idempotencyKey: key, preferredName: "Second" }, u.as),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
     expect((await identity.me(u.as)).user.preferredName).toBe("First");
   });
 

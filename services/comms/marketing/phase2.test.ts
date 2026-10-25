@@ -121,6 +121,16 @@ describe("CSV contact import with double opt-in (row 2.75)", () => {
     expect(plan.already).toBe(2);
   });
 
+  it("an email opt-out blocks the confirmation email whatever channels the import asks for", () => {
+    const plan = planImport(
+      new Map([["u1", { blocker: null }]]),
+      new Map([["u1", { email: "opt_out" }]]),
+      new Set(),
+      ["sms", "push"],
+    );
+    expect(plan).toEqual({ invite: [], already: 0, optedOut: 1 });
+  });
+
   it("writes the confirmation email in the person's language, escaped", () => {
     const en = confirmationEmail("en", "A <b>", ["email"], "T", "https://x/y", 14);
     expect(en.html).toContain("A &lt;b&gt;");
@@ -187,6 +197,28 @@ describe("CSV contact import with double opt-in (row 2.75)", () => {
       ),
     );
     expect(await confirmByToken(await knownToken(g1))).toBe("expired");
+  });
+
+  it("someone who opts out of email after the import is never emailed", async () => {
+    const d3 = draft(W.teams.u10.id);
+    const g3Email = (d3.guardians[0] as { email: string }).email;
+    const g3 = (await people.createAthlete(d3 as never, { authData: W.frontDesk })).guardians[0]!
+      .userId;
+    await W.claim(g3);
+    const imp = await marketing.importContacts(
+      { idempotencyKey: idem(), csv: g3Email, channels: ["push"], evidence: "Open day sign-up sheet" },
+      { authData: W.owner },
+    );
+    expect(imp).toMatchObject({ invited: 1 });
+    await consent(g3, ["email"], "opt_out");
+    expect(await sendConfirmations(W.tenantId)).toBe(0);
+    const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute<{ status: string }[]>(
+        `SELECT status FROM consent_confirmations WHERE tenant_id = ?::uuid AND user_id = ?`,
+        [tid(em), fromPublicId("user", g3)],
+      ),
+    );
+    expect(rows.map((r) => r.status)).toEqual(["failed"]);
   });
 
   it("refuses bad input and members without marketing.manage", async () => {

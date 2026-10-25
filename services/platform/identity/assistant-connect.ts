@@ -444,8 +444,12 @@ export async function tokenGrant(
       user_id: string;
       tenant_id: string;
     }>`
-      SELECT id::text AS id, client_id, user_id, tenant_id FROM assistant_connections
-       WHERE refresh_hash = ${h} AND refresh_expires_at > now() AND revoked_at IS NULL`;
+      UPDATE assistant_connections SET refresh_hash = NULL, prev_refresh_hash = ${h}
+       WHERE refresh_hash = ${h} AND client_id = ${clientId} AND refresh_expires_at > now()
+         AND revoked_at IS NULL
+       RETURNING id::text AS id, client_id, user_id, tenant_id`;
+    // Claimed in one step: of two simultaneous refreshes with one token only one wins, and the
+    // loser then hits the reuse check below.
     if (!row) {
       // A rotated-out refresh token presented again: assume it leaked and end the connection.
       const reused = await db.queryRow<{ id: string }>`
@@ -453,7 +457,6 @@ export async function tokenGrant(
       if (reused) await revokeRow(reused.id);
       return bad("refresh token expired or revoked");
     }
-    if (row.client_id !== clientId) return bad("refresh token belongs to another client");
     if (!(await stillAllowed(row.user_id, row.tenant_id))) {
       await revokeRow(row.id);
       return bad("no longer allowed");

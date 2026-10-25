@@ -181,8 +181,9 @@ export function planImport(
   let optedOut = 0;
   for (const [userId, p] of people_) {
     const c = consent.get(userId) ?? {};
-    // An opt-out (any channel asked about) or a CRM opt-out: never asked again.
-    if (p.blocker || channels.some((ch) => c[ch] === "opt_out")) {
+    // The confirmation goes by email, so an email opt-out blocks whatever channels are asked
+    // (a consent request is itself marketing email under PECR); so does any asked-channel or CRM opt-out.
+    if (p.blocker || c.email === "opt_out" || channels.some((ch) => c[ch] === "opt_out")) {
       optedOut++;
       continue;
     }
@@ -394,6 +395,8 @@ export async function sendConfirmations(tenantId: string, now = new Date()): Pro
     if (due.length === 0) return 0;
     const userIds = [...new Set(due.map((d) => toPublicId("user", d.user_id)))];
     const recipients = await recipientsAmong(userIds, auth);
+    // Re-read the ledger at send time: an opt-out made after the import still wins.
+    const consent = await effectiveFor(em, userIds);
     const contacts = new Map(
       (await identity.contacts({ userIds }, { authData: auth })).contacts.map((c) => [c.userId, c]),
     );
@@ -406,7 +409,10 @@ export async function sendConfirmations(tenantId: string, now = new Date()): Pro
       const r = recipients.get(userId);
       const contact = contacts.get(userId);
       const key = [tid(em), d.import_id, d.user_id];
-      if (!r || r.blocker || !contact) {
+      const c = consent.get(userId);
+      const optedOut =
+        c?.email === "opt_out" || d.channels.some((ch) => c?.[ch as MarketingChannel] === "opt_out");
+      if (!r || r.blocker || !contact || optedOut) {
         await em.execute(
           `UPDATE consent_confirmations SET status = 'failed'
             WHERE tenant_id = ?::uuid AND import_id = ? AND user_id = ?`,
@@ -512,6 +518,14 @@ export async function confirmByToken(token: string, now = new Date()): Promise<C
     const channels = (c.channels as MarketingChannel[]).filter(
       (ch) => !ledger.some((x) => x.channel === ch && x.value === "opt_out" && x.at >= since),
     );
+    // Claim the row first: of two simultaneous clicks only one appends the opt-in.
+    const claimed = await em.execute<{ user_id: string }[]>(
+      `UPDATE consent_confirmations SET status = 'confirmed', confirmed_at = ?
+        WHERE tenant_id = ?::uuid AND import_id = ? AND user_id = ? AND status = 'sent'
+        RETURNING user_id::text AS user_id`,
+      [now.toISOString(), tid(em), c.import_id, c.user_id],
+    );
+    if (claimed.length === 0) return { outcome: "confirmed" as const, audit: null };
     const importId = toPublicId("contactImport", c.import_id);
     const recs = await appendConsent(
       em,
@@ -527,11 +541,7 @@ export async function confirmByToken(token: string, now = new Date()): Promise<C
       })),
       now,
     );
-    await em.execute(
-      `UPDATE consent_confirmations SET status = 'confirmed', confirmed_at = ?
-        WHERE tenant_id = ?::uuid AND import_id = ? AND user_id = ?`,
-      [now.toISOString(), tid(em), c.import_id, c.user_id],
-    );
+
     return {
       outcome: "confirmed" as const,
       audit: recs[0] ? { id: recs[0].id, channels, root: await rootPathOf(em) } : null,

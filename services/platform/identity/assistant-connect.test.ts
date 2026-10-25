@@ -251,6 +251,15 @@ describe("identity: connected assistants", () => {
     expect((await refresh(second.body.refresh_token)).ok).toBe(false);
   });
 
+  it("two simultaneous refreshes with one token: only one gets tokens", async () => {
+    const first = await exchange(await connect());
+    if (!first.ok) throw new Error(first.why);
+    const refresh = () =>
+      tokenGrant({ grant_type: "refresh_token", refresh_token: first.body.refresh_token, client_id: clientId });
+    const both = await Promise.all([refresh(), refresh()]);
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
+  });
+
   it("revokes from the list, by RFC 7009, and a denial returns access_denied", async () => {
     const one = await exchange(await connect());
     if (!one.ok) throw new Error(one.why);

@@ -429,6 +429,12 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     endpoint: "POST /iam/invites/import",
     impl: (c) => (i) => wire(c.enc.iam.importStaffInvites(w(i))),
   },
+  resendStaffInvite: {
+    service: "iam",
+    endpoint: "PUT /iam/invites/:inviteId/resend",
+    impl: (c) => (i) =>
+      wire(c.enc.iam.resendStaffInvite(i.inviteId, { idempotencyKey: i.idempotencyKey })),
+  },
   revokeStaffInvite: {
     service: "iam",
     endpoint: "PUT /iam/invites/:inviteId/revoke",

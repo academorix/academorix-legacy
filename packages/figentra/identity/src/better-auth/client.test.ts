@@ -336,4 +336,48 @@ describe("Better Auth adapter", () => {
       (e) => isIdentityError(e) && e.detail === "PHONE_NUMBER_EXIST",
     );
   });
+
+  it("devices read as coarse labels, never the raw user agent (CON-029)", async () => {
+    const ua =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36";
+    const id = fromBetterAuthClient(
+      fake({
+        listSessions: async () => ({
+          data: [{ id: "s2", token: "t2", createdAt: "2026-10-01", userAgent: ua }],
+          error: null,
+        }),
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    expect((await id.listSessions())[0]?.device).toBe("Chrome · macOS");
+  });
+
+  it("sign-in options, a first password, and a 429's Retry-After (CON-001, CON-015, CON-019)", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/identity/sign-in-options"))
+        return new Response(JSON.stringify({ methods: ["password"], socialProviders: ["google"] }));
+      if (url.endsWith("/identity/me/password/set"))
+        return new Response(JSON.stringify({ ok: true }));
+      return new Response(JSON.stringify({ code: "resource_exhausted", message: "slow down" }), {
+        status: 429,
+        headers: { "retry-after": "42" },
+      });
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await id.signInOptions()).toEqual({
+      methods: ["password"],
+      socialProviders: ["google"],
+    });
+    await id.setPassword({ newPassword: "x" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/identity/me/password/set",
+      expect.objectContaining({ body: JSON.stringify({ newPassword: "x" }) }),
+    );
+    await expect(id.lookup("a@b.co")).rejects.toSatisfy(
+      (e) => isIdentityError(e, "rate_limited") && e.retryAfter === 42,
+    );
+  });
 });

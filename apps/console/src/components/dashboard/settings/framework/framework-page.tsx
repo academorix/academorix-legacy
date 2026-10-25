@@ -17,14 +17,18 @@ import { SettingField } from "./setting-field";
 /*
  * A settings-framework page (spec 049): the Shared Renderer. Groups and controls come from the
  * build-time Form Metadata; the server sends values and provenance only. The scope switcher
- * (Academy · each branch / team the caller holds grants on · Me) is remembered per browser.
+ * (Academy · each branch / team the caller holds grants on · Me) is remembered per academy and tab.
  */
 
+// Per academy and per tab (CXF-020), like the settings shell's scope.
 const SCOPE_KEY = "academorix.settings.fwScope";
+const scopeKey = (tenantId: string | undefined) => `${SCOPE_KEY}.${tenantId ?? "-"}`;
 
-function readScope(): SettingsScopeSelector | null {
+function readScope(tenantId: string | undefined): SettingsScopeSelector | null {
   try {
-    return (window.localStorage.getItem(SCOPE_KEY) as SettingsScopeSelector | null) ?? null;
+    return (
+      (window.sessionStorage.getItem(scopeKey(tenantId)) as SettingsScopeSelector | null) ?? null
+    );
   } catch {
     return null;
   }
@@ -32,13 +36,14 @@ function readScope(): SettingsScopeSelector | null {
 
 /** The selected scope, kept to one the caller can see (falls back to the first entry). */
 export function useFrameworkScope(options: readonly SettingsScopeOption[]) {
-  const [stored, setStored] = useState<SettingsScopeSelector | null>(readScope);
+  const tenantId = useTenant().tenant?.id;
+  const [stored, setStored] = useState<SettingsScopeSelector | null>(() => readScope(tenantId));
   const selected =
     options.find((o) => o.selector === stored)?.selector ?? options[0]?.selector ?? null;
   const choose = (s: SettingsScopeSelector) => {
     setStored(s);
     try {
-      window.localStorage.setItem(SCOPE_KEY, s);
+      window.sessionStorage.setItem(scopeKey(tenantId), s);
     } catch {
       /* storage blocked */
     }

@@ -7,7 +7,8 @@ import { authErrors } from "../src/components/auth/field-errors.ts";
 
 const api = (code, message = "", details = []) =>
   Object.assign(new Error(message), { code, details });
-const idErr = (code) => Object.assign(new Error(code), { name: "IdentityError", code });
+const idErr = (code, detail) =>
+  Object.assign(new Error(code), { name: "IdentityError", code, detail });
 
 test("identity codes: wrong credentials on the password field, codes on the OTP field", () => {
   assert.deepEqual(authErrors(idErr("invalid_credentials"), "signIn"), {
@@ -73,4 +74,13 @@ test("network failures and the unknown stay form-level", () => {
   assert.equal(authErrors(new TypeError("Failed to fetch"), "signIn").form, "auth.error.network");
   assert.equal(authErrors(idErr("network"), "otp").form, "auth.error.network");
   assert.equal(authErrors(api("internal"), "signUp").form, "auth.signIn.error.generic");
+});
+
+test("an unconfirmed address and a malformed email get translated keys (CON-011, CON-004)", () => {
+  assert.deepEqual(authErrors(idErr("unknown", "EMAIL_NOT_VERIFIED"), "signIn").fields, {
+    password: "auth.signIn.error.unverified",
+  });
+  assert.deepEqual(authErrors(idErr("unknown", "invalid_argument"), "signIn").fields, {
+    email: "auth.field.email.invalid",
+  });
 });

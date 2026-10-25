@@ -47,11 +47,14 @@ export function AttendancePanel({ rate, recent }: { rate: number | null; recent:
             })}
           />
         ) : null}
-        <Text className="font-body text-sm text-muted">
-          {recorded === 0
-            ? t("mobile.viz.attendanceNone")
-            : t("mobile.viz.attendanceSummary", { attended, recorded })}
-        </Text>
+        {/* MOB-031: the ring is the all-time rate, this line the recent list; never "none" next to a rate. */}
+        {recorded === 0 && rate !== null ? null : (
+          <Text className="font-body text-sm text-muted">
+            {recorded === 0
+              ? t("mobile.viz.attendanceNone")
+              : t("mobile.viz.attendanceSummary", { attended, recorded })}
+          </Text>
+        )}
       </View>
     </Card>
   );

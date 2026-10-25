@@ -157,12 +157,23 @@ function Register({ session }: { session: EventSummary }) {
         submit,
       },
       {
-        onSuccess: () => {
+        onSuccess: (next) => {
           notify.success(
             submit
               ? t("console.ops.schedule.attendance.submitted")
               : t("console.ops.schedule.attendance.draftSaved"),
           );
+          // Marks for athletes who left the roster since it was opened are skipped (CXF-010).
+          if (next.skipped?.length) {
+            const names = next.skipped.map((id) => {
+              const r = roster.find((x) => x.athlete.id === id);
+              return r ? fullName(r.athlete) : id;
+            });
+            notify.warning(
+              t("console.ops.schedule.attendance.skipped", { names: names.join(", ") }),
+            );
+            void team.refetch();
+          }
           setBaseline(sent);
           setBaseNotes(sentNotes);
           if (submit) layer.forceClose();

@@ -574,7 +574,9 @@ export const linkAthleteLogin = api(
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
         if (!athlete) throw APIError.notFound("athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
-        if (athlete.userId === req.userId) return null;
+        // Same pair: nothing to change, but re-announce below so iam (re)gives the athlete
+        // role grant — this backfills logins linked before iam followed athlete-updated.
+        if (athlete.userId === req.userId) return { scopePath: athlete.scopePath, linked: false };
         if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
         if (ageOn(athlete.dateOfBirth) < minAge)
           throw APIError.failedPrecondition(
@@ -585,13 +587,12 @@ export const linkAthleteLogin = api(
         athlete.userId = req.userId;
         athlete.updatedAt = new Date();
         await em.flush();
-        return athlete.scopePath;
+        return { scopePath: athlete.scopePath, linked: true };
       });
-      if (changed !== null) {
-        await publishAthleteUpdated(a.tenantID, req.athleteId);
-        await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed });
-      }
-      return { linked: changed !== null };
+      await publishAthleteUpdated(a.tenantID, req.athleteId, true);
+      if (changed.linked)
+        await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed.scopePath });
+      return { linked: changed.linked };
     }),
 );
 

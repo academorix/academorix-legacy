@@ -1,5 +1,7 @@
 import { useMedicalCard, useUpdateMedicalCard } from "@academorix/api/react";
 import {
+  BLOOD_TYPES,
+  normalizeBloodType,
   validateMedicalCard,
   type Allergy,
   type EmergencyContact,
@@ -37,6 +39,8 @@ export default function MedicalEditSheet() {
   const [medications, setMedications] = useState<string[]>([]);
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [bloodType, setBloodType] = useState("");
+  // Untouched: the stored value goes back as is, even a legacy one no chip shows (MOB-021).
+  const [bloodTouched, setBloodTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -49,7 +53,8 @@ export default function MedicalEditSheet() {
     setContacts(
       c ? c.emergencyContacts.map((x) => ({ ...x })) : [{ name: "", relationship: "", phone: "" }],
     );
-    setBloodType(c?.bloodType ?? "");
+    // A legacy free-text value ("0+") is shown as its blood type when it reads as one.
+    setBloodType(c?.bloodType ? (normalizeBloodType(c.bloodType) ?? "") : "");
     setLoaded(true);
   }, [q.data, loaded]);
 
@@ -93,7 +98,7 @@ export default function MedicalEditSheet() {
           relationship: c.relationship.trim(),
           phone: c.phone.trim(),
         })),
-        bloodType: bloodType.trim() || null,
+        bloodType: bloodTouched ? bloodType || null : (q.data.card?.bloodType ?? null),
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.safety.medicalEdit.saved") });
@@ -261,16 +266,28 @@ export default function MedicalEditSheet() {
           ))}
         </Group>
 
-        <TextField>
-          <Label>{t("mobile.safety.medicalEdit.bloodType")}</Label>
-          <Input
-            value={bloodType}
-            onChangeText={setBloodType}
-            placeholder={t("mobile.safety.medicalEdit.bloodPlaceholder")}
-            autoCapitalize="characters"
-            maxLength={4}
-          />
-        </TextField>
+        <View className="gap-2">
+          <Text className="font-body-medium text-sm text-foreground">
+            {t("mobile.safety.medicalEdit.bloodType")}
+          </Text>
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityLabel={t("mobile.safety.medicalEdit.bloodType")}
+          >
+            {BLOOD_TYPES.map((b) => (
+              <FilterChip
+                key={b}
+                label={b}
+                selected={bloodType === b}
+                // Optional: tapping the chosen type again clears it.
+                onPress={() => {
+                  setBloodTouched(true);
+                  setBloodType(bloodType === b ? "" : b);
+                }}
+              />
+            ))}
+          </View>
+        </View>
 
         {shown ? (
           <TextField isInvalid>

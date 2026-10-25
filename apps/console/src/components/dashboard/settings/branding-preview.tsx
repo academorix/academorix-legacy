@@ -43,7 +43,7 @@ function Frame({
   const { locale } = useI18n();
   const rtl = locale === "ar" || locale === "ar-XB";
   return (
-    <figure className="m-0 space-y-1.5">
+    <figure className="m-0 min-w-0 space-y-1.5">
       <figcaption className="type-caption text-muted">{label}</figcaption>
       <div
         className={clsx(
@@ -142,7 +142,7 @@ export function BrandingPreview({
               </span>
             ))}
           </aside>
-          <div className="flex-1 space-y-2 p-3">
+          <div className="min-w-0 flex-1 space-y-2 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="font-display text-sm font-black uppercase italic">
                 {t("theming.branding.preview.sessions")}

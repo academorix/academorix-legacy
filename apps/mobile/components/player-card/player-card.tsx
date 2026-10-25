@@ -213,7 +213,11 @@ function Badges({
           style={{ borderWidth: 1, borderColor: c.edge }}
         >
           <Icon as={b.icon} size={11} rawColor={c.ink} />
-          <Text className="font-body-semibold text-[11px]" style={{ color: c.ink }}>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            className="font-body-semibold text-[11px]"
+            style={{ color: c.ink }}
+          >
             {b.label}
           </Text>
         </View>
@@ -231,7 +235,11 @@ function Badges({
           style={{ borderWidth: 1, borderColor: c.edge }}
         >
           <Icon as={SPECIAL_DESIGNS[b.kind].icon} size={11} rawColor={c.ink} />
-          <Text className="font-body-semibold text-[11px]" style={{ color: c.ink }}>
+          <Text
+            maxFontSizeMultiplier={1.3}
+            className="font-body-semibold text-[11px]"
+            style={{ color: c.ink }}
+          >
             {b.label}
           </Text>
         </View>
@@ -383,7 +391,11 @@ function StatGrid({
             className="flex-row items-baseline gap-1.5 py-1"
             style={{ width: `${100 / columns}%` }}
           >
-            <Text className="font-display text-2xl" style={[TABULAR, { color: c.ink }]}>
+            <Text
+              maxFontSizeMultiplier={1.4}
+              className="font-display text-2xl"
+              style={[TABULAR, { color: c.ink }]}
+            >
               {s.display}
             </Text>
             <Small c={c}>{s.abbr}</Small>
@@ -631,7 +643,11 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
                 accessibilityLabel={`${l.label}: ${l.display}`}
                 className="items-center"
               >
-                <Text className="font-display text-2xl" style={[TABULAR, { color: c.ink }]}>
+                <Text
+                  maxFontSizeMultiplier={1.4}
+                  className="font-display text-2xl"
+                  style={[TABULAR, { color: c.ink }]}
+                >
                   {l.display}
                 </Text>
                 <Small c={c}>{l.abbr}</Small>
@@ -670,7 +686,11 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
                   className="rounded-sm px-1.5 py-0.5"
                   style={{ borderWidth: 1, borderColor: c.edge }}
                 >
-                  <Text className="font-body-bold text-[10px] uppercase" style={{ color: c.ink }}>
+                  <Text
+                    maxFontSizeMultiplier={1.3}
+                    className="font-body-bold text-[10px] uppercase"
+                    style={{ color: c.ink }}
+                  >
                     {t("mobile.playerCard.card.pb")}
                   </Text>
                 </View>

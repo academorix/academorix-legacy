@@ -1,12 +1,15 @@
 import { useTrack } from "@academorix/analytics/react";
 import { ApiError, isApiError } from "@academorix/api";
 import {
+  configKeys,
   useAdminPlans,
   useAdminTeams,
   useAttachDocumentFile,
   useCreateAthlete,
+  usePriceDisplay,
 } from "@academorix/api/react";
 import { fullName, maskDocumentNumber, type FieldError } from "@academorix/domain";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
@@ -43,6 +46,8 @@ export function RegisterAthleteRoute() {
     errors: [],
   });
   const priceText = usePriceText();
+  const shown = usePriceDisplay();
+  const qc = useQueryClient();
   const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
   const data =
     teams.data && plans.data
@@ -55,9 +60,15 @@ export function RegisterAthleteRoute() {
       flow={flow}
       onSubmit={async (v) => {
         const draft = toDraft(v);
+        const plan = plans.data?.find((p) => p.id === v.planId);
         try {
           const r = await create.mutateAsync({
             ...draft,
+            // The price Review showed: the server refuses if it moved since (CXF-016).
+            membership:
+              draft.membership && plan
+                ? { ...draft.membership, reviewedPrice: shown(plan.price).price }
+                : draft.membership,
             ageOverride: v.ageOverride || undefined,
             // One key per registration: a retry after a network failure can't register twice.
             idempotencyKey: v.idempotencyKey,
@@ -110,6 +121,12 @@ export function RegisterAthleteRoute() {
               }),
               e.details,
             );
+          }
+          if (isApiError(e, "aborted") && draft.membership) {
+            // Re-read the price list and VAT display so the Membership step shows the new price.
+            void plans.refetch();
+            void qc.invalidateQueries({ queryKey: configKeys.member });
+            throw new ApiError("aborted", t("console.athletes.register.priceChanged"));
           }
           throw e;
         }

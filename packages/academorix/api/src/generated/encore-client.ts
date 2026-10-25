@@ -199,6 +199,11 @@ export namespace attendance {
          * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
          */
         canConfirm: boolean
+
+        /**
+         * Save only: athletes whose marks were not saved because they left the roster (CXF-010).
+         */
+        skipped?: string[]
     }
 
     export interface CheckInResultWire {
@@ -256,6 +261,11 @@ export namespace attendance {
 
     export interface MarkRequest {
         idempotencyKey: string
+        /**
+         * When the coach took the mark (offline queue, ISO; ≤ 12 h old). Absent = now (CXF-017).
+         */
+        observedAt?: string
+
         athleteId: string
         status: string
         method?: string
@@ -568,6 +578,7 @@ export namespace attendance {
                 method:      params.method,
                 minutesLate: params.minutesLate,
                 note:        params.note,
+                observedAt:  params.observedAt,
                 status:      params.status,
             }
 
@@ -3210,6 +3221,13 @@ export namespace people {
         membership: {
             planId: string
             payer: number
+            /**
+             * The price Review showed; refused (`aborted`) when the plan price or VAT display moved.
+             */
+            reviewedPrice?: {
+                amountMinor: number
+                currency: string
+            }
         } | null
 
         /**
@@ -4313,6 +4331,16 @@ export namespace people {
     export interface UpdateAthleteRequest {
         idempotencyKey: string
         patch: {
+            firstName?: string
+            lastName?: string
+            dateOfBirth?: string
+            gender?: string
+            medicalNotes?: string | null
+        }
+        /**
+         * The values the editor opened with, per patched field (CXF-015); omitted = no check.
+         */
+        expected?: {
             firstName?: string
             lastName?: string
             dateOfBirth?: string
@@ -6092,7 +6120,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                patch: params.patch,
+                expected: params.expected,
+                patch:    params.patch,
             }
 
             // Now make the actual call to the API
@@ -24681,6 +24710,7 @@ export namespace iam {
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.resendStaffInvite = this.resendStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
@@ -24833,6 +24863,24 @@ export namespace iam {
     items: GrantWire[]
     nextCursor: string | null
 }
+        }
+
+        /**
+         * `PUT /iam/invites/:inviteId/resend` — a fresh link for an open (or lapsed) invite, in place
+         * (CON-042): same email, role and scopes, new token and expiry. The old link stops working.
+         * In place so a resend can never widen the role's scope or lose the invite on a failed re-create.
+         */
+        public async resendStaffInvite(inviteId: string, params: {
+    idempotencyKey: string
+}): Promise<StaffInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/invites/${encodeURIComponent(inviteId)}/resend`, undefined, {headers})
+            return await resp.json() as StaffInviteWire
         }
 
         /**
@@ -25489,6 +25537,11 @@ export namespace identity {
         nextCursor: string | null
     }
 
+    export interface SignInOptions {
+        methods: string[]
+        socialProviders: string[]
+    }
+
     export interface SignupOutboxRequest {
         email: string
     }
@@ -25578,6 +25631,8 @@ export namespace identity {
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
+            this.setMyPassword = this.setMyPassword.bind(this)
+            this.signInOptions = this.signInOptions.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.stepUp = this.stepUp.bind(this)
@@ -25704,7 +25759,8 @@ export namespace identity {
 
         /**
          * Identifier-first lookup. Public and rate-limited; the answer has the same shape whether or
-         * not the address exists (no enumeration). The real workspace list goes to the inbox.
+         * not the address exists (no enumeration). Academies are never listed before sign-in: the
+         * console lists them once the account is signed in (CON-007).
          */
         public async lookup(params: LookupRequest): Promise<LookupResult> {
             // Now make the actual call to the API
@@ -25945,6 +26001,35 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
             return await resp.json() as MyProfileResponse
+        }
+
+        /**
+         * `POST /identity/me/password/set` — a password for an account that has none (signed up or in
+         * by magic link, social or passkey; or one whose unverified password Better Auth dropped when a
+         * magic link proved the address). Better Auth's `setPassword` is server-only, so it runs here
+         * with the caller's own session; changing an existing password stays on `/auth/change-password`
+         * (current password required). Never inside an Impersonation Session.
+         */
+        public async setMyPassword(params: {
+    newPassword: string
+}): Promise<{
+    ok: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/password/set`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: boolean
+}
+        }
+
+        /**
+         * `POST /identity/sign-in-options` (CON-001): the providers and methods for the first sign-in
+         * screen, before any email is typed. Public; it names no account, so it needs no limit.
+         */
+        public async signInOptions(): Promise<SignInOptions> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/sign-in-options`)
+            return await resp.json() as SignInOptions
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {

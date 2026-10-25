@@ -1,5 +1,4 @@
 import type { AdminStructure, StructureBranch } from "@academorix/api";
-import { sport } from "@academorix/domain";
 import { ChevronDown, MapPin, Person, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -7,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { sportName, useT, words } from "@/lib/i18n";
 
 /*
  * StructureTree — the org chart: Academy → Organisation → Region → Branch → Teams, one level
@@ -124,7 +123,7 @@ function BranchNode({
                 {tm.team.name}
               </Link>
               <span className="type-small text-muted">
-                {sport(tm.team.sportKey).name} · {tm.athleteCount}/{tm.team.capacity} ·{" "}
+                {sportName(tm.team.sportKey)} · {tm.athleteCount}/{tm.team.capacity} ·{" "}
                 {tm.headCoach ?? t("console.structure.view.noHeadCoach")}
               </span>
             </li>
@@ -138,7 +137,7 @@ function BranchNode({
 /** Read-only org chart of the academy structure. */
 export function StructureTree({ structure }: { structure: AdminStructure }) {
   const t = useT();
-  const terms = structure.terminology;
+  const terms = words(structure.terminology);
 
   if (structure.organizations.length === 0) {
     return (

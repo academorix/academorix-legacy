@@ -205,6 +205,35 @@ describe("staff invites", () => {
     });
   });
 
+  it("resend keeps the invite's teams, swaps the link; a revoked invite can't be resent (CON-042)", async () => {
+    const email = `${testSlug("again")}@example.test`;
+    const inv = await iam.createStaffInvite(
+      { idempotencyKey: idem(), email, name: "Rami Again", role: "coach", teamIds: [teamId] },
+      { authData: A.owner },
+    );
+    const oldToken = devInviteToken(email)!;
+    const r = await iam.resendStaffInvite(
+      { idempotencyKey: idem(), inviteId: inv.id },
+      { authData: A.owner },
+    );
+    expect(r).toMatchObject({
+      id: inv.id,
+      status: "pending",
+      role: "coach",
+      scopeIds: inv.scopeIds,
+    });
+    expect(devInviteToken(email)).not.toBe(oldToken);
+    await iam.revokeStaffInvite(
+      { idempotencyKey: idem(), inviteId: inv.id },
+      { authData: A.owner },
+    );
+    expect(
+      await code(
+        iam.resendStaffInvite({ idempotencyKey: idem(), inviteId: inv.id }, { authData: A.owner }),
+      ),
+    ).toBe("failed_precondition");
+  });
+
   it("revoke; a coach can't invite; front desk needs no team", async () => {
     const inv = await iam.createStaffInvite(
       {

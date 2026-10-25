@@ -125,6 +125,62 @@ describe("per-athlete mark (offline queue unit)", () => {
     expect(final.version).toBe(1);
   });
 
+  it("an offline mark replayed later doesn't overwrite a newer correction (CXF-017)", async () => {
+    const eventId = await soonSession(w, 17);
+    const athleteId = w.u10.athletes[1]!;
+    const taken = new Date(Date.now() - 60_000).toISOString();
+    // The manager corrects to late now; the coach's offline "absent" from a minute ago lands after.
+    await attendance.markAthlete(
+      { eventId, idempotencyKey: idem(), athleteId, status: "late", method: "manual", note: null },
+      { authData: w.headCoach },
+    );
+    const replay = await attendance.markAthlete(
+      {
+        eventId,
+        idempotencyKey: idem(),
+        athleteId,
+        status: "absent",
+        method: "manual",
+        note: null,
+        observedAt: taken,
+      },
+      { authData: w.headCoach },
+    );
+    expect(replay.marks.find((m) => m.athleteId === athleteId)?.status).toBe("late");
+  });
+
+  it("a mark observed just before another call created the register still applies (CXF-017)", async () => {
+    const eventId = await soonSession(w, 18);
+    const before = new Date(Date.now() - 5_000).toISOString();
+    // The first tap creates the register (pre-filling every athlete) …
+    await attendance.markAthlete(
+      {
+        eventId,
+        idempotencyKey: idem(),
+        athleteId: w.u10.athletes[0]!,
+        status: "present",
+        method: "manual",
+        note: null,
+      },
+      { authData: w.headCoach },
+    );
+    // … a second tap on another athlete, taken a moment earlier on the device, lands after.
+    const athleteId = w.u10.athletes[1]!;
+    const second = await attendance.markAthlete(
+      {
+        eventId,
+        idempotencyKey: idem(),
+        athleteId,
+        status: "late",
+        method: "manual",
+        note: null,
+        observedAt: before,
+      },
+      { authData: w.headCoach },
+    );
+    expect(second.marks.find((m) => m.athleteId === athleteId)?.status).toBe("late");
+  });
+
   it("confirmed register rejects markAthlete with failed_precondition", async () => {
     const eventId = await soonSession(w, 16);
     const sheet = await attendance.attendance({ eventId }, { authData: w.headCoach });

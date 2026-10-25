@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { ListGroup } from "heroui-native";
-import { Text } from "react-native";
 
 import type { AcademorixMessageKey } from "@/lib/message";
 import { Screen } from "@/components/ui/screen";
@@ -60,9 +59,7 @@ export default function Tours() {
             );
           })}
         </ListGroup>
-      ) : (
-        <Text className="px-1 font-body text-sm text-muted">{t("mobile.tours.empty")}</Text>
-      )}
+      ) : null}
     </Screen>
   );
 }

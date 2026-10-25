@@ -15,7 +15,7 @@ import {
   useRecordTrialAttendance,
   useTrialBoard,
 } from "@academorix/api/react";
-import { sport, type Gender, type Id } from "@academorix/domain";
+import { type Gender, type Id } from "@academorix/domain";
 import { Calendar } from "@gravity-ui/icons";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -23,7 +23,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
 import {
@@ -279,7 +279,7 @@ function Sessions({
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{s.teamName}</p>
                   <p className="type-small text-muted">
-                    {sport(s.sportKey).name} · {s.branchName}
+                    {sportName(s.sportKey)} · {s.branchName}
                   </p>
                 </div>
                 {s.past ? (

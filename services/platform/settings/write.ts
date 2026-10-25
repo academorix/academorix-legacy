@@ -14,6 +14,8 @@ import { APIError } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
 import { idempotent } from "../../lib/idempotency";
+import { announce, recordChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -400,6 +402,13 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
           seq: p.seq,
           occurredAt: new Date().toISOString(),
         });
+        // Live (CXF-007 / CX-004): open apps re-read the Member Config — a module switched off,
+        // a policy changed — instead of keeping the old one until a reload. Ids only.
+        const root = chain.scopePath ?? a.grantedPaths[0]?.split(".")[0];
+        if (chain.tenantId && root && (sel.scope === "tenant" || sel.scope === "node"))
+          await announce(
+            recordChanged.publish(recordChange(chain.tenantId, root, "setting", def.key, "update")),
+          );
       }
       const set = await effectiveSet(a, sel);
       return set.entries.find((e) => e.key === def.key)!;

@@ -56,7 +56,7 @@ import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 /*
  * Competition
@@ -140,7 +140,7 @@ export function CompetitionsView() {
         <span>
           <span className="font-semibold">{c.name}</span>
           <span className="type-small block text-muted">
-            {sport(c.sportKey).name} · {c.ageGroup} · {c.organiser}
+            {sportName(c.sportKey)} · {c.ageGroup} · {c.organiser}
           </span>
         </span>
       ),
@@ -305,7 +305,7 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
             <Chip.Label>{COMPETITION_FORMAT_LABEL[c.format]}</Chip.Label>
           </Chip>
           <Chip size="sm" variant="soft">
-            <Chip.Label>{sport(c.sportKey).name}</Chip.Label>
+            <Chip.Label>{sportName(c.sportKey)}</Chip.Label>
           </Chip>
         </>
       }
@@ -1583,7 +1583,7 @@ function useCompetitionFlow() {
                 name: "sportKey",
                 label: t("console.rest.competition.field.sport"),
                 required: true,
-                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+                options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sportName(k) })),
               },
               {
                 kind: "select",
@@ -1614,7 +1614,7 @@ function useCompetitionFlow() {
               !(sport(v.sportKey).competition.formats as readonly string[]).includes(v.format)
                 ? {
                     format: t("console.rest.competition.error.format", {
-                      sport: sport(v.sportKey).name,
+                      sport: sportName(v.sportKey),
                       format: v.format,
                     }),
                   }

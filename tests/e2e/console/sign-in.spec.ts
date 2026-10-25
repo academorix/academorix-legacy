@@ -7,12 +7,14 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
   test("owner signs in with a password and lands on the overview", async ({ page, signInPage }) => {
     await signInPage.open();
     await signInPage.dismissConsent();
+    // CON-001: the passkey (and any configured provider) is on the first screen, above the email.
+    await expect(page.getByRole("button", { name: "Use a passkey" })).toBeVisible();
     await signInPage.identify(personas.owner.email);
     await signInPage.pickAcademy();
 
-    // Method step: password, passkey or an emailed link.
-    await expect(page.getByRole("button", { name: "Use a passkey" })).toBeVisible();
+    // Method step: the password or an emailed link — no duplicate passkey / social buttons.
     await expect(page.getByRole("button", { name: "Email me a link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use a passkey" })).toHaveCount(0);
     await signInPage.withPassword();
 
     await expect(page).toHaveURL(/\/$/);

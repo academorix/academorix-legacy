@@ -108,6 +108,17 @@ export function pendingUploadFor(recordKey: string): string | null {
   }
 }
 
+/** Sign-out: every pending photo and its local file go (they show the leaving user's athletes). */
+export function clearPendingUploads(): void {
+  try {
+    const all = JSON.parse(SecureStore.getItem(PENDING_KEY) ?? "{}") as Record<string, string>;
+    for (const uri of Object.values(all)) discardLocal(uri);
+  } catch {
+    /* best effort */
+  }
+  SecureStore.deleteItemAsync(PENDING_KEY).catch(() => undefined);
+}
+
 /** Drops `recordKey`'s pending photo (uploaded, or gone) and its local file. */
 export function forgetPendingUpload(recordKey: string): void {
   try {

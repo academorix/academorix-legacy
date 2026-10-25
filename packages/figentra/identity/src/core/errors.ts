@@ -28,11 +28,19 @@ export class IdentityError extends Error {
   readonly code: IdentityErrorCode;
   /** The provider's own error code (e.g. a WebAuthn `ERROR_INVALID_RP_ID`), for diagnostics. */
   readonly detail: string | undefined;
-  constructor(code: IdentityErrorCode, message?: string, detail?: string) {
+  /** `rate_limited`: seconds until a retry may succeed (the server's Retry-After), when known. */
+  readonly retryAfter: number | null;
+  constructor(
+    code: IdentityErrorCode,
+    message?: string,
+    detail?: string,
+    retryAfter: number | null = null,
+  ) {
     super(message ?? code);
     this.name = "IdentityError";
     this.code = code;
     this.detail = detail;
+    this.retryAfter = retryAfter;
   }
 }
 

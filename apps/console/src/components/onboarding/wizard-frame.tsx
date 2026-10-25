@@ -215,6 +215,7 @@ export function StepShell({
   canContinue = true,
   skippable = true,
   footnote,
+  busyText,
   formless = false,
 }: {
   title: string;
@@ -228,6 +229,8 @@ export function StepShell({
   canContinue?: boolean;
   skippable?: boolean;
   footnote?: ReactNode;
+  /** Progress line shown next to the buttons while a slow Continue runs (CON-037). */
+  busyText?: string;
   formless?: boolean;
 }) {
   const { t } = useI18n();
@@ -283,6 +286,9 @@ export function StepShell({
         ) : null}
         <span className="flex-1" />
         {footnote ? <span className="type-caption me-2 text-muted">{footnote}</span> : null}
+        <span aria-live="polite" className="type-caption me-2 text-muted">
+          {busy === "continue" ? busyText : null}
+        </span>
         {skippable ? (
           <Button
             isDisabled={Boolean(busy)}

@@ -41,6 +41,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
+import { threadKey } from "./thread-storage";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 
 /*
@@ -58,12 +59,13 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
  *   - The academy's switch, provider and monthly limit live in Settings → AI (owners / admins);
  *     while AI is off the drawer says so and links there.
  *
- * The thread lives for the browser session (sessionStorage); typed prompts are also saved to
- * the caller's own history ("Recent requests").
+ * The thread lives for the browser session (sessionStorage), keyed by academy and person so it
+ * never shows to the next person or in another academy, and cleared on sign-out / expiry
+ * (`clearAssistantThreads`, CXF-003); typed prompts are also saved to the caller's own history
+ * ("Recent requests").
  */
 
 const REQUESTS_KEY = ["assistant", "requests"] as const;
-const THREAD_KEY = "academorix.console.assistant.thread.v2";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -91,9 +93,9 @@ interface Turn {
   subjectId: string | null;
 }
 
-function readThread(): Turn[] {
+function readThread(owner: string): Turn[] {
   try {
-    const raw = window.sessionStorage.getItem(THREAD_KEY);
+    const raw = window.sessionStorage.getItem(threadKey(owner));
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Turn[];
     // An answer still streaming when the tab reloaded has no known end: show it as failed.
@@ -107,15 +109,16 @@ function readThread(): Turn[] {
   }
 }
 
-function writeThread(turns: readonly Turn[]) {
+function writeThread(owner: string, turns: readonly Turn[]) {
   try {
-    window.sessionStorage.setItem(THREAD_KEY, JSON.stringify(turns.slice(-30)));
+    window.sessionStorage.setItem(threadKey(owner), JSON.stringify(turns.slice(-30)));
   } catch {
     /* storage blocked — the thread lasts while the console is open */
   }
 }
 
-export function AssistantPanel() {
+/** `owner` = `<tenant>.<user>`; mount with `key={owner}` so a switch starts that thread fresh. */
+export function AssistantPanel({ owner }: { owner: string }) {
   const t = useT();
   const { formatLocale, locale } = useI18n();
   const aiLocale = assistantLocale(locale);
@@ -133,7 +136,7 @@ export function AssistantPanel() {
     enabled: isOpen,
   });
   const [draft, setDraft] = useState("");
-  const [turns, setTurns] = useState<Turn[]>(readThread);
+  const [turns, setTurns] = useState<Turn[]>(() => readThread(owner));
   const [wide, setWide] = useState(false);
   const seq = useRef(turns.reduce((m, x) => Math.max(m, x.id), 0));
   const cancel = useRef<(() => void) | null>(null);
@@ -141,7 +144,7 @@ export function AssistantPanel() {
 
   const busy = turns.some((x) => x.status === "streaming");
 
-  useEffect(() => writeThread(turns), [turns]);
+  useEffect(() => writeThread(owner, turns), [owner, turns]);
   useEffect(() => () => cancel.current?.(), []);
 
   const patch = (id: number, p: Partial<Turn>) =>

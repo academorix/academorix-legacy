@@ -214,12 +214,12 @@ export function isCredentialRoute(path: string): boolean {
   return CREDENTIAL_PATHS.some((re) => re.test(p));
 }
 
-/** True when the request's session token belongs to an Impersonation Session. */
-export async function isImpersonatedRequest(headers: {
-  authorization?: string | string[];
-  cookie?: string | string[];
-}): Promise<boolean> {
-  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+/** The Better Auth session token a request carries (bearer, else the session cookie), or null. */
+export function sessionTokenOf(headers: {
+  authorization?: string | string[] | null;
+  cookie?: string | string[] | null;
+}): string | null {
+  const one = (v: string | string[] | null | undefined) => (Array.isArray(v) ? v[0] : v);
   const bearer = one(headers.authorization)
     ?.match(/^Bearer\s+(.+)$/i)?.[1]
     ?.trim();
@@ -231,9 +231,17 @@ export async function isImpersonatedRequest(headers: {
       .map((c) => c.trim())
       .find((c) => /^(__Secure-)?better-auth\.session_token=/.test(c))
       ?.split("=")[1];
-  if (!token) return false;
+  if (!token) return null;
   // Signed cookie values are "<token>.<signature>": the token is the part before the dot.
-  const raw = decodeURIComponent(token).split(".")[0] ?? "";
+  return decodeURIComponent(token).split(".")[0] || null;
+}
+
+/** True when the request's session token belongs to an Impersonation Session. */
+export async function isImpersonatedRequest(headers: {
+  authorization?: string | string[];
+  cookie?: string | string[];
+}): Promise<boolean> {
+  const raw = sessionTokenOf(headers);
   if (!raw) return false;
   const row = await db.queryRow<{ id: string | null }>`
     SELECT "impersonationId" AS id FROM "session" WHERE token = ${raw}`;

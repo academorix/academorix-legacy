@@ -1,6 +1,6 @@
 import type { AdminStaffRow } from "@academorix/api";
 import { useStaffInvites, useStartThread } from "@academorix/api/react";
-import { sport, type Id } from "@academorix/domain";
+import { type Id } from "@academorix/domain";
 import { ArrowUpFromLine, Envelope, Eye, FileArrowUp, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
@@ -26,7 +26,8 @@ import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
+import { PendingInvites } from "./staff/pending-invites";
 import { useStaffLabels } from "./staff/staff-labels";
 import { RoleAvatar } from "./role-avatar";
 
@@ -64,7 +65,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
   {
     id: "sports",
     header: t("console.staff.list.col.sports"),
-    value: (r) => r.staff.sports.map((k) => sport(k).name).join("; "),
+    value: (r) => r.staff.sports.map((k) => sportName(k)).join("; "),
     cell: (r) =>
       r.staff.sports.length ? (
         <span className="flex flex-wrap gap-1.5">
@@ -274,6 +275,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />
+      <PendingInvites coaches={coaches} />
       <ResourceKpis
         items={[
           {
@@ -334,7 +336,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             id: "sport",
             label: t("console.staff.list.sport"),
             allLabel: t("console.staff.list.allSports"),
-            options: sports.map((k) => ({ id: k, label: sport(k).name })),
+            options: sports.map((k) => ({ id: k, label: sportName(k) })),
             match: (r, v) => r.staff.sports.some((k) => k === v),
           },
         ]}

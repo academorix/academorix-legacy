@@ -14,7 +14,6 @@ import {
   LEAD_SOURCES,
   LOST_REASONS,
   REGISTRY_SPORTS,
-  sport,
   TRIAL_OUTCOME_LABELS,
   validateLeadDraft,
   type Id,
@@ -32,7 +31,7 @@ import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { sportName, useI18n } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
 import { errorMessage, runWithToast } from "../crud";
@@ -156,7 +155,7 @@ function LeadDetail({ id }: { id: LeadId }) {
             },
             {
               label: t("console.enrollment.leads.programme"),
-              value: l.sportKey ? sport(l.sportKey).name : "—",
+              value: l.sportKey ? sportName(l.sportKey) : "—",
             },
             {
               label: t("console.enrollment.leads.owner"),
@@ -743,7 +742,7 @@ function LeadCreate() {
             name: "sportKey",
             label: t("console.enrollment.leads.programme"),
             kind: "select",
-            options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
+            options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sportName(k) })),
           }}
           value={v.sportKey || null}
           onChange={set("sportKey")}

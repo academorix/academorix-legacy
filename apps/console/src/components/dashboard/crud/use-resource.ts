@@ -1,5 +1,6 @@
 import { errorSentence, notify } from "@/components/platform/notify";
 import { rememberFieldErrors } from "@/components/platform/errors";
+import { useT, word } from "@/lib/i18n";
 import { useCallback, useMemo, useRef } from "react";
 
 import type { ModuleId } from "../nav";
@@ -83,21 +84,26 @@ export async function runWithToast(fn: () => Promise<unknown>, success: string):
 export function useResource<T, V extends FormValues = FormValues>(
   opts: ResourceOptions<T, V>,
 ): Resource<T, V> {
-  const { list, create, update, remove, bulk, noun, plural, module } = opts;
+  const { list, create, update, remove, bulk, module } = opts;
+  const t = useT();
+  // The nouns are English in code; the catalog has the words (`console.word.<noun>`).
+  const noun = word(opts.noun);
+  const plural = word(opts.plural);
   const last = useRef<readonly T[] | null>(null);
   if (list.data) last.current = list.data;
   const rows = list.data ?? last.current;
-
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   const wrappedBulk = useCallback(
     (id: string) => {
       const fn = bulk?.[id];
       if (!fn) return undefined;
       return (sel: readonly T[]) =>
-        runWithToast(() => fn(sel), `${sel.length} ${sel.length === 1 ? noun : plural} updated`);
+        runWithToast(
+          () => fn(sel),
+          t("console.resource.bulkUpdated", { count: sel.length, noun, plural }),
+        );
     },
-    [bulk, noun, plural],
+    [bulk, noun, plural, t],
   );
 
   return useMemo(
@@ -113,15 +119,18 @@ export function useResource<T, V extends FormValues = FormValues>(
         remove: Boolean(remove),
         bulk: (id: string) => Boolean(bulk?.[id]),
       },
-      create: create ? (v: V) => runWithToast(() => create(v), `${cap(noun)} added`) : undefined,
+      create: create
+        ? (v: V) => runWithToast(() => create(v), t("console.resource.added", { noun }))
+        : undefined,
       update: update
-        ? (row: T, v: V) => runWithToast(() => update(row, v), `${cap(noun)} saved`)
+        ? (row: T, v: V) =>
+            runWithToast(() => update(row, v), t("console.resource.saved", { noun }))
         : undefined,
       remove: remove
-        ? (row: T) => runWithToast(() => remove(row), `${cap(noun)} archived`)
+        ? (row: T) => runWithToast(() => remove(row), t("console.resource.archived", { noun }))
         : undefined,
       bulk: wrappedBulk,
     }),
-    [noun, plural, module, list, rows, create, update, remove, bulk, wrappedBulk],
+    [noun, plural, module, list, rows, create, update, remove, bulk, wrappedBulk, t],
   );
 }

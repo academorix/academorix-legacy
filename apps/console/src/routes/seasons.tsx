@@ -1,8 +1,7 @@
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 import { newIdempotencyKey, type AdminSeasonDetail } from "@academorix/api";
 import {
   defaultAgeRule,
-  sport,
   type AgeRule,
   type Id,
   type RegistrationWindow,
@@ -200,7 +199,7 @@ export function WindowRoute() {
                 label: t("console.athletes.list.sport"),
                 kind: "select",
                 required: true,
-                options: sp.map((k) => ({ id: k, label: sport(k).name })),
+                options: sp.map((k) => ({ id: k, label: sportName(k) })),
                 hidden: (v) => v.kind !== "programme",
               },
               {

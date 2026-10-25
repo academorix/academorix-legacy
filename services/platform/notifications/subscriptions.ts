@@ -118,6 +118,17 @@ async function receiptsByEmail(tenantId: string, userId: string): Promise<boolea
   }
 }
 
+/** A date-only ISO string as "28 Oct 2026" for stored inbox copy (never the raw ISO). */
+const shortDay = (iso: string): string =>
+  /^\d{4}-\d{2}-\d{2}/.test(iso)
+    ? new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
+    : iso;
+
 /** Handler of `notifications-invoices` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
   const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
@@ -133,7 +144,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       ...base,
       dedupeKey: `invoice_issued:${m.invoiceId}`,
       title: `Invoice ${m.number}`,
-      body: `${money(m.total)} — due ${m.dueOn}.`,
+      body: `${money(m.total)} — due ${shortDay(m.dueOn)}.`,
       data,
     });
   else if (m.kind === "paid")
@@ -171,8 +182,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
     intent = notificationIntent("payments", "payment_due", {
       ...base,
       dedupeKey: m.dedupeKey,
-      title: `${m.number}: card payment on ${m.autopayOn}`,
-      body: `We'll charge ${money(m.amountDue)} to your saved card on ${m.autopayOn}. Pay before then or change your card in the app.`,
+      title: `${m.number}: card payment on ${shortDay(m.autopayOn)}`,
+      body: `We'll charge ${money(m.amountDue)} to your saved card on ${shortDay(m.autopayOn)}. Pay before then or change your card in the app.`,
       data: { ...data, autopayOn: m.autopayOn },
     });
   else if (m.kind === "reminder" || m.kind === "overdue")
@@ -185,7 +196,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
           : m.dayOffset === 0
             ? `${m.number} is due today`
             : `${m.number} is due soon`,
-      body: `${money(m.amountDue)} due on ${m.dueOn}.`,
+      body: `${money(m.amountDue)} due on ${shortDay(m.dueOn)}.`,
       data,
     });
   if (intent) await deliverIntent(m.tenantId, intent);

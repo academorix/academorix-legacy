@@ -37,6 +37,8 @@ export interface SampleEngineResult {
 }
 
 const DAY = 86_400_000;
+/** The "full" sample's month of history: one past session per entry (days before today's). */
+const HISTORY_DAYS_AGO = [4, 8, 11, 15, 18, 22, 25, 29];
 const FIRST = ["Adam", "Lina", "Omar", "Maya", "Yusuf", "Noor", "Karim", "Sara", "Ziad", "Hana"];
 const LAST = ["Haddad", "Nasser", "Saleh", "Khoury", "Rahman", "Aziz"];
 
@@ -85,7 +87,9 @@ export function sampleRecordTotal(size: SampleEngineSize, withBranch: boolean): 
   if (size === "none") return 0;
   const squads = size === "full" ? 2 : 1;
   const perSquad = size === "full" ? 6 : 3;
-  return (withBranch ? 1 : 0) + 3 + squads * (perSquad + 2) + 1;
+  // "full" adds a month of past sessions per squad, each one record plus its register.
+  const history = size === "full" ? squads * HISTORY_DAYS_AGO.length * 2 : 0;
+  return (withBranch ? 1 : 0) + 3 + squads * (perSquad + 2) + 1 + history;
 }
 
 async function record(tenantId: string, recordId: string, service: string, kind: string) {
@@ -334,6 +338,60 @@ export const seedSampleTenant = api(
           counts.registers = (counts.registers ?? 0) + 1;
           await tick();
         }
+
+        // 6. "A full sample academy" looks lived in (CON-053): past sessions over the last month,
+        //    each with a submitted register. Best effort: a failure here never fails the load.
+        if (req.size === "full")
+          for (const [h, daysAgo] of HISTORY_DAYS_AGO.entries()) {
+            try {
+              const past = await scheduling.createSessions({
+                idempotencyKey: key("history", String(s), String(h)),
+                teamId,
+                kind: "training",
+                title: `${name} training`,
+                startLocal: localOf(
+                  new Date(soon.getTime() + s * 90 * 60_000 - daysAgo * DAY),
+                  timeZone,
+                ),
+                durationMinutes: 60,
+                resourceIds: [],
+                coachStaffIds: [coach.staffId],
+                recurrence: null,
+                skipBreaks: false,
+                rsvp: {
+                  required: false,
+                  opensDaysBefore: 7,
+                  closesHoursBefore: 0,
+                  reminderHoursBefore: 0,
+                },
+                notes: null,
+                acknowledgeWarnings: true,
+              });
+              const pastId = past.eventIds[0];
+              if (!pastId) continue;
+              await note(pastId, "scheduling", "session");
+              const { roster: expected } = await scheduling.sessionInfo({ eventId: pastId });
+              await attendance.saveAttendance({
+                idempotencyKey: key("history-register", String(s), String(h)),
+                eventId: pastId,
+                version: 0,
+                submit: true,
+                marks: expected.map((r, i) =>
+                  (i + h) % 7 === 0
+                    ? { athleteId: r.athleteId, status: "absent", note: null }
+                    : (i + h) % 5 === 0
+                      ? { athleteId: r.athleteId, status: "late", minutesLate: 5, note: null }
+                      : { athleteId: r.athleteId, status: "present", note: null },
+                ),
+              });
+              counts.registers = (counts.registers ?? 0) + 1;
+              await tick();
+            } catch (e) {
+              warn("tenancy: sample history session skipped", {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            }
+          }
       }
       info("tenancy: sample data loaded", { size: req.size, counts, today });
       return { counts };

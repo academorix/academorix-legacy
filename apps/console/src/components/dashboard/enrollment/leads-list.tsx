@@ -2,12 +2,12 @@ import { notify } from "@/components/platform/notify";
 import { ResourceKpis } from "@/components/platform";
 import type { LeadView } from "@academorix/api";
 import { useMe, useMoveLead, useUpdateLead } from "@academorix/api/react";
-import { sport, type Id, type LeadId } from "@academorix/domain";
+import { type Id, type LeadId } from "@academorix/domain";
 import { CircleCheck, Person } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { sportName, useI18n } from "@/lib/i18n";
 
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate } from "../format";
@@ -49,9 +49,9 @@ const childAge = (dob: string | null) => {
 };
 
 const childText = (l: LeadView) => {
-  if (!l.child) return l.sportKey ? sport(l.sportKey).name : null;
+  if (!l.child) return l.sportKey ? sportName(l.sportKey) : null;
   const a = childAge(l.child.dateOfBirth);
-  return `${l.child.firstName}${a !== null ? `, ${a}` : ""}${l.sportKey ? ` · ${sport(l.sportKey).name}` : ""}`;
+  return `${l.child.firstName}${a !== null ? `, ${a}` : ""}${l.sportKey ? ` · ${sportName(l.sportKey)}` : ""}`;
 };
 
 function useColumns(): readonly ResourceColumn<LeadView>[] {

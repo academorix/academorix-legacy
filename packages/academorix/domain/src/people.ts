@@ -1,5 +1,6 @@
 import type { Id, Iso, IsoDate } from "./ids";
 import type { AttributeValues, SportKey } from "./sports";
+import { localDateOf } from "./scheduling/timezone";
 import type { Tenant } from "./tenancy";
 
 /** Access role — distinct from a team *position* (head coach, captain). */
@@ -206,12 +207,16 @@ export interface CoachAssignment {
   endedOn: IsoDate | null;
 }
 
-/** Age in whole years on `onDate`. */
-export function ageOn(dateOfBirth: IsoDate, onDate: Date = new Date()): number {
+/**
+ * Age in whole years on `onDate`. With `timeZone` (the academy's), the birthday turns at local
+ * midnight there, not at UTC midnight (CXF-014: 04:00 in Dubai).
+ */
+export function ageOn(dateOfBirth: IsoDate, onDate: Date = new Date(), timeZone?: string): number {
   const dob = new Date(`${dateOfBirth}T00:00:00Z`);
-  let age = onDate.getUTCFullYear() - dob.getUTCFullYear();
-  const m = onDate.getUTCMonth() - dob.getUTCMonth();
-  if (m < 0 || (m === 0 && onDate.getUTCDate() < dob.getUTCDate())) age--;
+  const on = timeZone ? new Date(`${localDateOf(onDate, timeZone)}T00:00:00Z`) : onDate;
+  let age = on.getUTCFullYear() - dob.getUTCFullYear();
+  const m = on.getUTCMonth() - dob.getUTCMonth();
+  if (m < 0 || (m === 0 && on.getUTCDate() < dob.getUTCDate())) age--;
   return age;
 }
 

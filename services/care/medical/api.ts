@@ -1,4 +1,5 @@
 import {
+  BLOOD_TYPES,
   type CLEARANCE_KINDS,
   defaultExpiry,
   eligibilityClearance,
@@ -7,6 +8,7 @@ import {
   injuryStatus,
   injuryTimeline,
   medicalProfileAccess,
+  normalizeBloodType,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
@@ -30,6 +32,7 @@ import { files, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { academyClock } from "../../lib/academy-time";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -80,7 +83,9 @@ type Em = EntityManager;
 type Caller = AuthData & { tenantID: string };
 type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][number];
 
-const today = () => new Date().toISOString().slice(0, 10);
+// The academy-local day (CXF-014), not the UTC one.
+const { academyToday } = academyClock(() => scheduling.scheduleCalendar());
+const today = (): string => academyToday();
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
 async function athleteOr404(athleteId: string): Promise<CareAthlete> {
@@ -403,12 +408,27 @@ function cleanCard(c: CardInput): CardInput {
       relationship: x.relationship.trim(),
       phone: x.phone.trim(),
     })),
-    bloodType: c.bloodType?.trim() || null,
+    // Checked in writeCard against the stored value (a legacy one sent back unchanged stands).
+    bloodType: c.bloodType,
   };
 }
 
-async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Promise<void> {
+/**
+ * Empty → null; otherwise one of the eight blood types ("0+" is read as "O+"). The stored value
+ * sent back unchanged is kept as is (MOB-021): a legacy free-text one from before the eight types
+ * must not block, or be erased by, an edit to the rest of the card.
+ */
+function bloodTypeOf(raw: string | null, stored: string | null): string | null {
+  if (stored !== null && raw === stored) return stored;
+  if (!raw?.trim()) return null;
+  const t = normalizeBloodType(raw);
+  if (!t) throw APIError.invalidArgument(`Choose a blood type: ${BLOOD_TYPES.join(", ")}`);
+  return t;
+}
+
+async function writeCard(em: Em, a: Caller, athleteId: string, input: CardInput): Promise<void> {
   const cur = await em.findOne(CardRow, { athleteId: athleteId as never });
+  const c = { ...input, bloodType: bloodTypeOf(input.bloodType, cur?.bloodType ?? null) };
   if (cur) Object.assign(cur, { ...c, updatedAt: new Date(), updatedBy: a.userID });
   else
     em.create(CardRow, {

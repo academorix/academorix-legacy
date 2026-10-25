@@ -16,6 +16,7 @@ import {
   validateDocumentDraft,
   type DocumentDraft,
 } from "./athletes";
+import type { Money } from "./billing";
 import type { Id, IsoDate } from "./ids";
 import { formatDisplayId, parseDisplayId } from "./records";
 import type {
@@ -98,7 +99,12 @@ export interface AthleteDraft {
   documents: readonly DocumentDraft[];
   enrollment: { teamId: Id<"team">; squadRole?: SquadRole; jerseyNumber?: number | null } | null;
   /** First membership + invoice (full billing is M6/M7). `payer` indexes into `guardians`. */
-  membership: { planId: Id<"plan">; payer: number } | null;
+  membership: {
+    planId: Id<"plan">;
+    payer: number;
+    /** The price Review showed (as displayed, incl./excl. VAT); the server refuses when it moved. */
+    reviewedPrice?: Money;
+  } | null;
 }
 
 const NAME = /^[\p{L}][\p{L}\p{M}' .-]{0,39}$/u;

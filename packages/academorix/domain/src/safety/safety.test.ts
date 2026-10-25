@@ -31,6 +31,7 @@ import {
   issuePickupCode,
   medicalAccess,
   mediaBlurList,
+  normalizeBloodType,
   latePickupIntents,
   pickupBlockedIntents,
   pickupCodeState,
@@ -584,6 +585,13 @@ describe("medical card access", () => {
       medicalAccess({ ...base, viewerUserId: "usr_sara", isGuardian: true, now: new Date(iso(3)) })
         .basis,
     ).toBe("guardian");
+  });
+  it("reads a typed blood type as one of the eight (MOB-021)", () => {
+    expect(normalizeBloodType("0+")).toBe("O+");
+    expect(normalizeBloodType(" ab − ")).toBe("AB-");
+    expect(normalizeBloodType("B+")).toBe("B+");
+    expect(normalizeBloodType("C+")).toBeNull();
+    expect(normalizeBloodType("O")).toBeNull();
   });
   it("validates the card", () => {
     expect(validateMedicalCard({ allergies: [], conditions: [], emergencyContacts: [] })).toMatch(

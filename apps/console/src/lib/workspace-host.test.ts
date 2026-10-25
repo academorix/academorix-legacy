@@ -27,6 +27,12 @@ describe("workspaceFromLocation", () => {
     assert.equal(workspaceFromLocation("kouta.academorix.com", "", ""), null);
     assert.equal(workspaceFromLocation("x", "?workspace=admin", ""), null);
   });
+
+  it("hints a well-formed 3-character slug (staging's `ace`), but not 2 or a reserved one", () => {
+    assert.equal(workspaceFromLocation("localhost", "?workspace=ace", "academorix.com"), "ace");
+    assert.equal(workspaceFromLocation("localhost", "?workspace=ab", "academorix.com"), null);
+    assert.equal(workspaceFromLocation("localhost", "?workspace=api", "academorix.com"), null);
+  });
 });
 
 describe("afterSignInUrl", () => {

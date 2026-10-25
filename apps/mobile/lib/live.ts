@@ -6,6 +6,8 @@ import * as SecureStore from "expo-secure-store";
 import { APP_ENV } from "./config";
 import { nativePasskeyAssertion, nativePasskeyCeremony } from "./passkey";
 import { maintenanceBlock } from "./remote-config";
+import { trackedFetch } from "./connectivity";
+import { timedFetch } from "./timed-fetch";
 
 /*
  * The app's backend: the Encore API for this build's environment.
@@ -45,6 +47,9 @@ export const backend =
         api: createHttpClient({
           baseURL: API_MODE.baseURL,
           auth,
+          // A deadline on reads: a stuck request shows an error with Try again, not a skeleton.
+          // …and the online state follows the API's answers (CXF-008, lib/connectivity.ts).
+          fetch: timedFetch(trackedFetch((input, init) => fetch(input, init), API_MODE.baseURL)),
           localDevelopment: API_MODE.localDevelopment,
           // Maintenance (spec 042): only the config calls go out until the platform is back.
           blocked: maintenanceBlock,

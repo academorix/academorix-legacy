@@ -138,6 +138,11 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   automation: [["marketing"]],
   marketing_template: [["marketing"]],
   support_ticket: [["support"]],
+  // IAM (CXF-005): a grant given, changed or revoked — who may do what, so the nav and buttons
+  // follow without a reload.
+  grant: [["me"], ["tenancy"], ["access"]],
+  // Settings (CXF-007): a module or policy value changed at the academy or a node.
+  setting: [["config", "member"]],
 };
 
 /** The distinct key prefixes for `resources` (unknown resources contribute nothing). */

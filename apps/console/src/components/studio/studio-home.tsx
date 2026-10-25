@@ -28,7 +28,7 @@ import { Link, useNavigate } from "react-router";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { formatShortDate } from "@/components/dashboard/format";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { sportName, useT } from "@/lib/i18n";
 
 import {
   minutesLabel,
@@ -72,7 +72,7 @@ function BoardCard({ b }: { b: StudioBoardSummary }) {
         <span className="px-1 font-semibold">{b.title}</span>
         <span className="type-small flex flex-wrap items-center gap-1 px-1 text-muted">
           {b.team?.name ?? t("console.studio.home.personal")} ·{" "}
-          {b.surfaceId ? surfaceOf(b.surfaceId).label : sport(b.sportKey).name}
+          {b.surfaceId ? surfaceOf(b.surfaceId).label : sportName(b.sportKey)}
           {b.frames ? ` · ${t("console.studio.home.steps", { count: b.frames })}` : ""}
           {b.sharedWithAthletes ? (
             <Chip color="success" size="sm" variant="soft">
@@ -202,7 +202,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
         label={t("console.studio.plan.team")}
         options={editable.map((tm) => ({
           id: tm.id as string,
-          label: `${tm.name} · ${sport(tm.sportKey).name}`,
+          label: `${tm.name} · ${sportName(tm.sportKey)}`,
         }))}
         value={team.id}
         onChange={(v) => {

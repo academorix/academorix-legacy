@@ -20,6 +20,7 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   "tenant.suspended": "#acx-alerts-prod",
   "dispute.opened": "#acx-alerts-prod",
   "connect.payout_failed": "#acx-alerts-prod",
+  "invoice.card_overpaid": "#acx-alerts-prod",
 };
 
 /** Change fields safe to show: plan / status words, country code, money. Nothing personal. */

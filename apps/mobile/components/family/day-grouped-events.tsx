@@ -1,14 +1,12 @@
 import type { EventSummary } from "@academorix/api";
 import { Text, View } from "react-native";
 
-import { dayLabel } from "@/lib/format";
+import { dayLabel, localDayKey } from "@/lib/format";
 
 import { NextUp } from "./next-up";
 
-const dayKey = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-};
+// The academy-zone day, the same day dayLabel names (MOB-029).
+const dayKey = (iso: string) => localDayKey(new Date(iso));
 
 /**
  * Not HeroUI Pro's `Agenda` (a time-grid calendar): rich RSVP cards need a grouped list (audit §9).

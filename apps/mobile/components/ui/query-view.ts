@@ -1,6 +1,13 @@
 import { isApiError, isNotAvailable } from "@academorix/api";
 
-export type QueryView = "data" | "loading" | "offline" | "notAvailable" | "notFound" | "error";
+export type QueryView =
+  | "data"
+  | "loading"
+  | "offline"
+  | "notAvailable"
+  | "notFound"
+  | "forbidden"
+  | "error";
 
 /**
  * Which state a query screen shows. Offline wins over a generic error and over a paused
@@ -14,7 +21,15 @@ export function queryView(
   if (q.data !== undefined) return "data";
   if (q.isError) {
     if (isNotAvailable(q.error)) return "notAvailable";
-    if (isApiError(q.error, "not_found")) return "notFound";
+    // A stale or mistyped link (bad id or key, checked here or by the server) is "not found":
+    // retrying can't fix it (MOB-019).
+    if (
+      isApiError(q.error, "not_found") ||
+      isApiError(q.error, "invalid_argument") ||
+      (q.error instanceof Error && q.error.name === "InvalidInputError")
+    )
+      return "notFound";
+    if (isApiError(q.error, "permission_denied")) return "forbidden";
     return online ? "error" : "offline";
   }
   return !online || q.fetchStatus === "paused" ? "offline" : "loading";

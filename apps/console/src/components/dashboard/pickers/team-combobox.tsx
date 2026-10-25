@@ -1,4 +1,5 @@
-import { sport, type SportKey } from "@academorix/domain";
+import { sportName } from "@/lib/i18n";
+import { type SportKey } from "@academorix/domain";
 import { useMemo } from "react";
 
 import { TeamAvatar } from "../programme";
@@ -34,7 +35,7 @@ export type TeamComboboxProps =
   | (Base & Omit<EntityMultiComboboxProps, "options" | "renderStart" | "load">);
 
 export function teamDescription(t: Pick<TeamPickerTeam, "sportKey" | "ageGroup">): string {
-  return [sport(t.sportKey).name, t.ageGroup].filter(Boolean).join(" · ");
+  return [sportName(t.sportKey), t.ageGroup].filter(Boolean).join(" · ");
 }
 
 function useTeamOptions(teams: readonly TeamPickerTeam[]) {
@@ -47,7 +48,7 @@ function useTeamOptions(teams: readonly TeamPickerTeam[]) {
         description: x.description ?? teamDescription(x),
         group: x.group,
         isDisabled: x.isDisabled,
-        textValue: [x.name, sport(x.sportKey).name, x.ageGroup ?? "", x.group ?? ""].join(" "),
+        textValue: [x.name, sportName(x.sportKey), x.ageGroup ?? "", x.group ?? ""].join(" "),
       })),
     [teams],
   );

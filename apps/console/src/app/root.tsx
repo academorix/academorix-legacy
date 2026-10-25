@@ -139,7 +139,7 @@ export function ConsoleGate() {
   const t = useT();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { status, me, ended } = useConsoleSession();
+  const { status, me, ended, needsAcademy } = useConsoleSession();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
 
@@ -152,6 +152,12 @@ export function ConsoleGate() {
     else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
+
+  // CON-010 / CON-016: signed in without an academy (sign-up stopped after the email was
+  // confirmed, e.g. through a magic link): finish sign-up instead of an empty console.
+  useEffect(() => {
+    if (needsAcademy) void navigate("/sign-up?step=academy", { replace: true });
+  }, [needsAcademy, navigate]);
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);

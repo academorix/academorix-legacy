@@ -8,6 +8,7 @@ import {
   formatDisplayId,
   importDisplayIds,
   parseDisplayId,
+  shownPrice,
   validateAthleteImport,
   type AthleteDraft,
   type AthleteStatus,
@@ -24,7 +25,7 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { activity } from "~encore/clients";
+import { activity, commerce } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -401,7 +402,12 @@ export interface CreateAthleteRequest {
   documents: DocumentDraftWire[];
   enrollment: { teamId: string; squadRole?: string; jerseyNumber?: number | null } | null;
   /** The first membership: commerce creates it (and the first invoice) from `athlete-registered`. */
-  membership: { planId: string; payer: number } | null;
+  membership: {
+    planId: string;
+    payer: number;
+    /** The price Review showed; refused (`aborted`) when the plan price or VAT display moved. */
+    reviewedPrice?: { amountMinor: number; currency: string };
+  } | null;
   /** Owner / admin: enroll outside the age group. */
   ageOverride?: boolean;
 }
@@ -606,6 +612,8 @@ export async function createAthleteFlow(
   if (errors.length)
     throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
   if (req.membership) fromPublicId("plan", req.membership.planId);
+  if (req.membership?.reviewedPrice)
+    await assertReviewedPrice(req.membership.planId, req.membership.reviewedPrice);
   const orm = await getOrm();
   const team = req.enrollment
     ? await withTenant(orm, a, (em) => teamOr404(em, req.enrollment!.teamId))
@@ -653,6 +661,25 @@ export async function createAthleteFlow(
       membershipRequested: !!req.membership,
     };
   });
+}
+
+/**
+ * CXF-016: the first invoice is priced later (commerce, from `athlete-registered`), so check now
+ * that the plan's price as shown (current price + VAT display policy) still equals what Review
+ * showed. A plan retired since Review counts as changed.
+ */
+async function assertReviewedPrice(
+  planId: string,
+  reviewed: { amountMinor: number; currency: string },
+): Promise<void> {
+  const [{ plans }, pay] = await Promise.all([
+    commerce.membershipPlans(),
+    commerce.paymentConfig(),
+  ]);
+  const plan = plans.find((p) => p.id === planId);
+  const now = plan ? shownPrice(plan.price, pay.prices).price : null;
+  if (!now || now.amountMinor !== reviewed.amountMinor || now.currency !== reviewed.currency)
+    throw APIError.aborted("The membership price changed since you reviewed it — review again");
 }
 
 /** Events + audit after a child was placed (create flow, import, CRM). */
@@ -748,6 +775,14 @@ interface UpdateAthleteRequest {
     gender?: string;
     medicalNotes?: string | null;
   };
+  /** The values the editor opened with, per patched field (CXF-015); omitted = no check. */
+  expected?: {
+    firstName?: string;
+    lastName?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    medicalNotes?: string | null;
+  };
 }
 
 /** Edit the profile. `athletes.edit` on the athlete. */
@@ -767,6 +802,15 @@ export const updateAthlete = api(
             if (!can(a, "athletes.edit", athlete.scopePath))
               throw APIError.permissionDenied("your role can't edit athletes");
             const before = athleteWire(athlete);
+            // Someone else saved one of these fields since this editor opened: don't revert it.
+            for (const [f, was] of Object.entries(req.expected ?? {}) as [
+              keyof typeof before,
+              unknown,
+            ][])
+              if (f in req.patch && (before[f] ?? null) !== (was ?? null))
+                throw APIError.aborted(
+                  "This athlete was changed by someone else since you opened it — reopen to see the latest",
+                );
             const next = { ...before, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",

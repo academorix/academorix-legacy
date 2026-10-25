@@ -9,7 +9,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  DRAFT_MAX_AGE_MS,
   DRAFT_PREFIX,
+  blockDraftWrites,
   clearUserDrafts,
   draftOwner,
   draftStorageKey,
@@ -58,7 +60,7 @@ test("values, step and completed steps survive a write → read round trip", () 
   const s = memoryStorage();
   const key = draftStorageKey(draftOwner("ten_a", "usr_1"), "m1.season");
   writeDraft(s, key, { values: SEASON, stepIndex: 2, completed: [0, 1] }, () => new Date(0));
-  const d = readDraft(s, key, 4);
+  const d = readDraft(s, key, 4, () => 0);
   assert.deepEqual(d, {
     version: 2,
     values: SEASON,
@@ -198,4 +200,29 @@ test("sign-out clears this user's drafts in every academy, and only theirs", () 
     `${DRAFT_PREFIX}ten_a.usr_2.m1.season`,
     "academorix.onboarding.x",
   ]);
+});
+
+test("a draft past the max age, or without a save time, is dropped on read (CXF-004)", () => {
+  const s = memoryStorage();
+  const key = draftStorageKey("ten_a.usr_1", "m1.season");
+  writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] }, () => new Date(0));
+  assert.ok(readDraft(s, key, 4, () => DRAFT_MAX_AGE_MS));
+  assert.equal(
+    readDraft(s, key, 4, () => DRAFT_MAX_AGE_MS + 1),
+    null,
+  );
+  assert.equal(s.length, 0);
+  s.setItem(key, JSON.stringify(SEASON)); // v1 shape: no savedAt
+  assert.equal(readDraft(s, key, 4), null);
+});
+
+test("after the session ends on this tab, an open flow cannot re-save its draft", () => {
+  const s = memoryStorage();
+  const key = draftStorageKey("ten_a.usr_1", "m1.season");
+  blockDraftWrites(true);
+  writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] });
+  assert.equal(s.length, 0);
+  blockDraftWrites(false);
+  writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] });
+  assert.equal(s.length, 1);
 });

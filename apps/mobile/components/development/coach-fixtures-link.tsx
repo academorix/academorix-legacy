@@ -24,7 +24,8 @@ function CoachFixturesLinkBody() {
   const due = fixtures.filter(
     (f) => f.canEnterResult && Date.parse(f.startsAt) < Date.now(),
   ).length;
-  const next = fixtures[0]!;
+  // "upcoming" also carries started fixtures still to score (the due count); next is the first ahead.
+  const next = fixtures.find((f) => Date.parse(f.startsAt) >= Date.now());
   return (
     <PressableFeedback
       accessibilityRole="button"
@@ -41,16 +42,18 @@ function CoachFixturesLinkBody() {
         <Text className="font-body-semibold text-base text-foreground">
           {t("mobile.development.fixtures.title")}
         </Text>
-        <Text className="font-body text-sm text-muted" numberOfLines={1}>
-          {t("mobile.development.fixturesLink.next", {
-            match: next.away
-              ? t("mobile.development.fixtures.versus", {
-                  home: next.home.name,
-                  away: next.away.name,
-                })
-              : next.competitionName,
-          })}
-        </Text>
+        {next ? (
+          <Text className="font-body text-sm text-muted" numberOfLines={1}>
+            {t("mobile.development.fixturesLink.next", {
+              match: next.away
+                ? t("mobile.development.fixtures.versus", {
+                    home: next.home.name,
+                    away: next.away.name,
+                  })
+                : next.competitionName,
+            })}
+          </Text>
+        ) : null}
         {due ? (
           <Pill
             label={t("mobile.development.fixturesLink.toEnter", { count: due })}

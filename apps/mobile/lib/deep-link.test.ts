@@ -8,7 +8,9 @@ import {
   notificationPath,
   peekPendingLink,
   rememberLink,
+  roleBlocked,
   routeFor,
+  setLinkPersonas,
 } from "./deep-link";
 
 describe("notificationPath", () => {
@@ -41,6 +43,22 @@ describe("routeFor", () => {
       pathname: "/coming-soon",
       params: { module: "financeOps" },
     });
+  });
+});
+
+describe("roleBlocked", () => {
+  it("blocks another role's area for a signed-in member only", () => {
+    expect(roleBlocked("/family/payments", ["coach"])).toBe(true);
+    expect(roleBlocked("/staff?tab=inbox", ["coach"])).toBe(true);
+    expect(roleBlocked("/coach/today", ["coach"])).toBe(false);
+    expect(roleBlocked("/events/evt_1", ["coach"])).toBe(false);
+    expect(roleBlocked("/family-invites", ["coach"])).toBe(false);
+    expect(roleBlocked("/family/payments", null)).toBe(false);
+  });
+  it("sends routeFor to No access", () => {
+    setLinkPersonas(["coach"]);
+    expect(routeFor("/family/payments", () => null)).toBe("/no-access");
+    setLinkPersonas(null);
   });
 });
 

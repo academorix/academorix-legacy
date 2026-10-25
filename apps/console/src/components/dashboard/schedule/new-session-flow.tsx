@@ -9,12 +9,12 @@ import {
   type RecurrenceFrequency,
   type WeekdayCode,
 } from "@academorix/domain";
-import { useEffectiveSettings } from "@academorix/api/react";
+import { useAdminStaff, useEffectiveSettings } from "@academorix/api/react";
 import { Checkbox, CheckboxGroup, Description, Label } from "@heroui/react";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
@@ -68,6 +68,8 @@ export interface NewSessionValues {
 
 interface FlowData {
   board: ScheduleBoard;
+  /** Active staff (the owner included), offered as coaches next to the teams' own (CON-040). */
+  staff: { id: string; name: string }[];
   prefill: {
     start: string | null;
     end: string | null;
@@ -104,12 +106,25 @@ function weekdayOf(date: string): WeekdayCode {
   return (["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const)[d]!;
 }
 
-export function toDraft(v: NewSessionValues): SessionDraft | null {
+/** "Football U12 Training": what an empty Title becomes (CON-046). */
+function defaultTitle(
+  t: Translate<AcademorixMessageKey>,
+  v: NewSessionValues,
+  board: ScheduleBoard,
+): string {
+  const team = board.teams.find((tm) => tm.id === v.teamId);
+  const kind = KIND_OPTIONS.find((o) => o.id === v.kind);
+  return team && kind
+    ? t("console.ops.schedule.newFlow.defaultTitle", { team: team.name, kind: t(kind.label) })
+    : "";
+}
+
+export function toDraft(v: NewSessionValues, fallbackTitle = ""): SessionDraft | null {
   if (!v.teamId || !v.date || !v.time) return null;
   return {
     teamId: v.teamId as Id<"team">,
     kind: v.kind,
-    title: v.title.trim(),
+    title: v.title.trim() || fallbackTitle,
     startLocal: `${v.date}T${v.time}`,
     durationMinutes: Number(v.durationMinutes),
     resourceIds: v.resourceIds as Id<"resource">[],
@@ -162,9 +177,24 @@ function WeekdayPicker({ values, set }: StepRenderProps<NewSessionValues, FlowDa
   );
 }
 
+/** A step with nothing to pick yet: say so and link to where it is added (CON-040 / CON-046). */
+function EmptyHint({ text, to, action }: { text: string; to: string; action: string }) {
+  return (
+    <p className="type-small text-muted" role="status">
+      {text}{" "}
+      <Link className="font-medium text-link" to={to}>
+        {action}
+      </Link>
+    </p>
+  );
+}
+
 function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, FlowData>) {
   const t = useT();
-  const draft = useMemo(() => toDraft(values), [values]);
+  const draft = useMemo(
+    () => toDraft(values, defaultTitle(t, values, data.board)),
+    [values, t, data.board],
+  );
   const preview = useDraftPreview(draft);
   const p = preview.data;
   useEffect(() => {
@@ -185,6 +215,11 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
   if (p.invalid) return <p className="type-small text-danger">{p.invalid}</p>;
   return (
     <div className="space-y-3">
+      {values.blocked ? (
+        <p className="type-small text-danger" role="alert">
+          {t("console.ops.schedule.newFlow.cannotContinue", { reason: values.blocked })}
+        </p>
+      ) : null}
       <p className="type-small">
         {p.recurrenceText ? <>{p.recurrenceText}. </> : null}
         <strong className="type-data">{p.scheduled}</strong>{" "}
@@ -326,7 +361,7 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>, defaultM
       {
         id: "type",
         title: t("console.ops.schedule.newFlow.type"),
-        fields: () => [
+        fields: ({ board }, v) => [
           {
             name: "kind",
             help: fieldHelp("newSession", "kind"),
@@ -339,8 +374,9 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>, defaultM
             name: "title",
             label: t("console.ops.schedule.newFlow.title"),
             kind: "text",
-            required: true,
-            placeholder: t("console.ops.schedule.newFlow.titlePlaceholder"),
+            // Empty = "<Team> <Type>" (the placeholder shows it), so a first session needs no typing.
+            placeholder:
+              defaultTitle(t, v, board) || t("console.ops.schedule.newFlow.titlePlaceholder"),
             description: t("console.ops.schedule.newFlow.titleHint"),
           },
           {
@@ -377,12 +413,29 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>, defaultM
             },
           ];
         },
+        render: ({ data }) =>
+          data.board.resources.every((r) => r.kind === "coach") ? (
+            <EmptyHint
+              action={t("console.ops.schedule.newFlow.addVenue")}
+              text={t("console.ops.schedule.newFlow.noVenues")}
+              to="/academy/facilities"
+            />
+          ) : null,
       },
       {
         id: "coach",
         title: t("console.ops.schedule.filter.coach"),
-        fields: ({ board }, v) => {
+        fields: ({ board, staff }, v) => {
           const team = board.teams.find((tm) => tm.id === v.teamId);
+          const own = board.coaches
+            .filter((c) => !team || c.sports.includes(team.sportKey))
+            .map((c) => ({
+              id: c.staffId,
+              label: `${c.name}${c.syncsFreeBusy ? ` · ${t("console.ops.schedule.newFlow.calendarSynced")}` : ""}`,
+            }));
+          // Everyone on staff can be picked (the owner who coaches, a coach not yet on a team).
+          const picked = new Set(own.map((o) => o.id));
+          const others = staff.filter((s) => !picked.has(s.id)).map((s) => ({ id: s.id, label: s.name }));
           return [
             {
               name: "coachStaffIds",
@@ -391,15 +444,24 @@ export function buildNewSessionFlow(t: Translate<AcademorixMessageKey>, defaultM
               kind: "multiselect",
               wide: true,
               description: t("console.ops.schedule.newFlow.coachesHint"),
-              options: board.coaches
-                .filter((c) => !team || c.sports.includes(team.sportKey))
-                .map((c) => ({
-                  id: c.staffId,
-                  label: `${c.name}${c.syncsFreeBusy ? ` · ${t("console.ops.schedule.newFlow.calendarSynced")}` : ""}`,
-                })),
+              options: [...own, ...others],
             },
           ];
         },
+        render: ({ data }) =>
+          data.board.coaches.length === 0 && data.staff.length === 0 ? (
+            <EmptyHint
+              action={t("console.ops.schedule.newFlow.inviteCoach")}
+              text={t("console.ops.schedule.newFlow.noCoaches")}
+              to="/people/staff/invite"
+            />
+          ) : null,
+        // The rule is enforced here, not after six steps: a session with athletes needs a coach.
+        validate: (v, data): Record<string, string> =>
+          v.coachStaffIds.length === 0 &&
+          (data.board.teams.find((tm) => tm.id === v.teamId)?.rosterSize ?? 0) > 0
+            ? { coachStaffIds: t("console.ops.schedule.newFlow.coachRequired") }
+            : {},
       },
       {
         id: "when",
@@ -566,6 +628,7 @@ export function NewSessionRoute() {
     to: new Date(Date.now() + 86_400_000).toISOString(),
   }));
   const board = useBoard(range);
+  const staff = useAdminStaff();
   const command = useScheduleCommand<SessionCreateResult>();
   const settings = useEffectiveSettings("user");
   const length = settings.data?.entries.find(
@@ -575,9 +638,11 @@ export function NewSessionRoute() {
   const flow = useMemo(() => buildNewSessionFlow(t, defaultMinutes), [t, defaultMinutes]);
   // Without the board the flow has no lists to offer; say why instead of loading forever.
   if (board.isError) return <ErrorNote error={board.error} onRetry={() => void board.refetch()} />;
+  // The staff list only widens the Coach step; without it (no permission) the teams' coaches still show.
   const data: FlowData | undefined = board.data
     ? {
         board: board.data,
+        staff: (staff.data ?? []).map((r) => ({ id: r.staff.id, name: r.staff.displayName })),
         prefill: {
           start: search.get("start"),
           end: search.get("end"),
@@ -595,7 +660,7 @@ export function NewSessionRoute() {
       draftScope={[search.get("kind"), search.get("start")].filter(Boolean).join(" ") || undefined}
       flow={flow}
       onSubmit={async (v) => {
-        const draft = toDraft(v);
+        const draft = toDraft(v, board.data ? defaultTitle(t, v, board.data) : "");
         if (!draft) throw new Error(t("console.ops.schedule.newFlow.missingDraft"));
         const res = await command.mutateAsync({
           url: "schedule/sessions",

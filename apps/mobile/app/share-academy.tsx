@@ -1,4 +1,5 @@
 import * as Haptics from "@/lib/haptics";
+import { Redirect } from "expo-router";
 import { Button } from "heroui-native";
 import { Link2 } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";
@@ -19,7 +20,10 @@ import { siteUrl } from "@/lib/site-url";
  */
 export default function ShareAcademy() {
   const { t } = useI18n();
-  const { me } = useSession();
+  const { me, persona } = useSession();
+  // Staff only (MOB-020): a family gets its own referral sheet, anyone else goes home.
+  if (me && !me.consoleRole)
+    return <Redirect href={persona === "family" ? "/invite-friend" : "/"} />;
   const tenant = me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant;
   const url = tenant ? siteUrl(`/join/${tenant.slug}`) : null;
   const academy = tenant?.name ?? "";

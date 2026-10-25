@@ -88,6 +88,8 @@ export interface AttendanceSheet {
   canConfirm?: boolean;
   /** Optimistic-lock version; a stale save is rejected. */
   version: number;
+  /** Save only: athletes whose marks were not saved because they left the roster. */
+  skipped?: readonly Id<"athlete">[];
 }
 
 export interface RsvpSummary {

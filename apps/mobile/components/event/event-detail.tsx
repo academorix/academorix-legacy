@@ -37,6 +37,7 @@ import { addEventToCalendar } from "@/lib/calendar";
 import { longDate, time, timeRange } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+import { useSession } from "@/lib/session";
 import type { AcademorixMessageKey, T } from "@/lib/message";
 
 const ROLE: Record<CoachRole, AcademorixMessageKey> = {
@@ -105,8 +106,11 @@ export function EventDetailPane({ id }: { id: Id<"event"> }) {
 
 function Header({ detail }: { detail: EventDetail }) {
   const { t } = useI18n();
+  const { persona } = useSession();
   const { event, team } = detail;
   const cfg = localizedSport(t, event.sportKey);
+  // The team page is a staff read: families and athletes see the name, not a dead-end link.
+  const teamLink = persona === "coach" || persona === "staff";
   const kindLabel = event.kind === "match" ? cfg.terminology.event : cfg.terminology.training;
   const cancelled = event.status === "cancelled";
   const result = event.result;
@@ -116,15 +120,19 @@ function Header({ detail }: { detail: EventDetail }) {
       <View className="flex-row flex-wrap items-center gap-2">
         <ProgrammeTag sportKey={event.sportKey} />
         <Pill label={kindLabel} tone="accent" />
-        <PressableFeedback
-          accessibilityRole="link"
-          accessibilityLabel={t("mobile.event.detail.openTeam", { name: team.name })}
-          onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
-          className="flex-row items-center gap-1 rounded-full px-1 py-1"
-        >
-          <Text className="font-body-semibold text-sm text-muted">{team.name}</Text>
-          <Icon as={ChevronRight} mirror size={14} color="muted" />
-        </PressableFeedback>
+        {teamLink ? (
+          <PressableFeedback
+            accessibilityRole="link"
+            accessibilityLabel={t("mobile.event.detail.openTeam", { name: team.name })}
+            onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
+            className="flex-row items-center gap-1 rounded-full px-1 py-1"
+          >
+            <Text className="font-body-semibold text-sm text-muted">{team.name}</Text>
+            <Icon as={ChevronRight} mirror size={14} color="muted" />
+          </PressableFeedback>
+        ) : (
+          <Text className="px-1 py-1 font-body-semibold text-sm text-muted">{team.name}</Text>
+        )}
       </View>
       <View className="flex-row items-start gap-3">
         <SportIcon sportKey={event.sportKey} size={32} />

@@ -10,7 +10,7 @@ import { Link } from "react-router";
 
 import { useCanOpen, useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, word } from "@/lib/i18n";
 
 import { formatDateTime } from "./format";
 import { PageShell } from "./layout";
@@ -178,7 +178,7 @@ export function MyProfileView() {
               <dd className="truncate text-muted">{me.user.email}</dd>
               <dt className="sr-only">{t("console.onb.staff.role")}</dt>
               <dd className="text-muted">
-                {role ? ACADEMORIX_ROLES[role].label : "Staff"}
+                {role ? word(ACADEMORIX_ROLES[role].label) : "Staff"}
                 {role ? ` — ${ACADEMORIX_ROLES[role].description}` : ""}
               </dd>
             </dl>

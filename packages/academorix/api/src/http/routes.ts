@@ -718,6 +718,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /calendar/feeds",
     impl: (c) => () => wire(c.enc.scheduling.calendarFeeds()),
   },
+  scheduleCalendar: {
+    service: "scheduling",
+    endpoint: "GET /schedule/calendar",
+    impl: (c) => () => wire(c.enc.scheduling.scheduleCalendar()),
+  },
   cancelFacilityBooking: {
     service: "facilities",
     endpoint: "PUT /facilities/bookings/:bookingId/cancel",
@@ -1301,6 +1306,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           status: i.mark.status,
           method: i.mark.method,
           note: i.mark.note,
+          observedAt: i.observedAt,
         }),
       ),
   },

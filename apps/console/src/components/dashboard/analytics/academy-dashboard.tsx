@@ -11,7 +11,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, scopeText } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
@@ -152,7 +152,9 @@ export function AcademyDashboard() {
             </>
           }
           description={
-            o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
+            o
+              ? `${formatWeekday(new Date())} · ${scopeText(o.scopeLabel)}`
+              : formatWeekday(new Date())
           }
           title={t("console.analytics.overview.title")}
         />

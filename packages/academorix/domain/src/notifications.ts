@@ -1052,7 +1052,11 @@ export function inlineActionsFor(n: {
   kind: string;
   data: Record<string, unknown>;
 }): InlineAction[] {
-  if (n.category === "rsvp" || (n.category === "schedule" && n.kind === "session_changed")) {
+  // A coach's "Who's coming" summary is not theirs to answer (MOB-032): no Going / Can't go.
+  if (
+    (n.category === "rsvp" && n.kind !== "rsvp_summary") ||
+    (n.category === "schedule" && n.kind === "session_changed")
+  ) {
     return [
       { kind: "rsvp_going", label: "Going", navigates: false },
       { kind: "rsvp_not_going", label: "Can't go", navigates: false },

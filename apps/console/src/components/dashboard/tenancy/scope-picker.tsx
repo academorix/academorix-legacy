@@ -1,5 +1,6 @@
+import { useScopeWord } from "@/lib/i18n";
 import { ancestors, type ScopeNode } from "@academorix/domain";
-import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
+import { useScopeLevels } from "@academorix/tenancy";
 import { useEffect, useMemo } from "react";
 
 import { ScopeCombobox } from "../pickers";
@@ -124,7 +125,7 @@ export function ScopeField({
   onBlur?: () => void;
 }) {
   const { scopes } = useScopeLevels();
-  const levelName = useScopeLabel();
+  const levelName = useScopeWord();
   const options = useMemo(
     () => scopePickerOptions(scopes, levelName, allow),
     [scopes, levelName, allow],

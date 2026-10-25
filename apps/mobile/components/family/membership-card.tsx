@@ -104,10 +104,10 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: "danger" }) {
   return (
-    <View className="flex-row justify-between">
+    <View className="flex-row flex-wrap justify-between gap-x-3">
       <Text className="font-body text-sm text-muted">{label}</Text>
       <Text
-        className={`font-body-medium text-sm ${tone === "danger" ? "text-danger" : "text-foreground"}`}
+        className={`shrink font-body-medium text-sm ${tone === "danger" ? "text-danger" : "text-foreground"}`}
       >
         {value}
       </Text>

@@ -17,20 +17,26 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
-import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
+import {
+  blockDraftWrites,
+  browserDraftStorage,
+  clearUserDrafts,
+} from "@/components/dashboard/flows/flow-draft";
+import { clearAssistantThreads } from "@/components/dashboard/assistant/thread-storage";
 
 import { identity } from "./identity";
 import { isNetworkFailure, isTransientFailure, withOneRetry } from "./network-error";
-import { browserPeers, startupSession } from "./session-check";
+import { announceSignedOut, browserPeers, onPeerSignedOut, startupSession } from "./session-check";
 import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
-import { clearMemberCaches, setLiveMember } from "./remote-config";
+import { clearMemberCaches, setLiveMember, setTabAcademy } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
@@ -54,7 +60,11 @@ export type SignInResult =
   | { ok: false; reason: "cancelled" }
   /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
   | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
-  | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
+  | { ok: false; reason: "invalid_code"; message: string }
+  /** Too many attempts; `retryAfter` is the server's wait in seconds, when it said (CON-019). */
+  | { ok: false; reason: "rate_limited"; message: string; retryAfter: number | null }
+  /** The password was right but the address isn't confirmed yet (CON-011). */
+  | { ok: false; reason: "unverified" }
   /** The request never got an answer (offline, DNS, the API down): say so, never the raw text. */
   | { ok: false; reason: "network" }
   /** The server failed (5xx) even after one retry: a translated generic message. */
@@ -80,6 +90,8 @@ export type ConsoleSignIn =
 export type SessionEnd = "expired" | "signed_out" | null;
 
 const EXPIRED_EMAIL_KEY = "academorix.console.expiredEmail";
+/** A tab shown again after this long re-reads `me` (role, grants, a revoked session). */
+const ME_RECHECK_MS = 30_000;
 
 function rememberExpiredEmail(email: string | null) {
   try {
@@ -102,6 +114,8 @@ interface ConsoleSession {
   status: ConsoleStatus;
   me: Me | null;
   ended: SessionEnd;
+  /** Signed in, but the account has no academy yet: finish sign-up (CON-010 / CON-016). */
+  needsAcademy: boolean;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
   /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
   completeTwoFactor(input: {
@@ -144,6 +158,29 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // Onboarding too: the owner's session has no console role until the academy is finished.
   const onSignup = roleless(path);
   const meQuery = useMe(signedIn === true && path !== "/sign-up" && path !== "/invite/accept");
+  // Whose drafts to drop when the session ends here (`me` is gone by then).
+  const userIdRef = useRef<string | null>(null);
+  const meUserId = meQuery.data?.user.id;
+  useEffect(() => {
+    if (meUserId) userIdRef.current = meUserId;
+  }, [meUserId]);
+
+  // Another tab's session ended (CXF-002), or this tab comes back after a while (a session
+  // revoked elsewhere): re-read `me` — a 401 there ends this tab's session too.
+  useEffect(() => {
+    const recheck = () => void qc.invalidateQueries({ queryKey: queryKeys.me });
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const at = qc.getQueryState(queryKeys.me)?.dataUpdatedAt ?? 0;
+      if (Date.now() - at > ME_RECHECK_MS) recheck();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const off = onPeerSignedOut(recheck);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      off();
+    };
+  }, [qc]);
 
   /**
    * Forgets the session on this tab. Every cached read goes with it — not only `me`: a list,
@@ -152,17 +189,36 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    */
   const clear = useCallback(() => {
     dropSupportToken();
-    void identity.signOut().catch(() => undefined);
+    // The other tabs re-check once the server session is really gone.
+    void identity
+      .signOut()
+      .catch(() => undefined)
+      .finally(announceSignedOut);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     void qc.cancelQueries().catch(() => undefined);
     qc.clear();
     clearSignedInHint();
+    setTabAcademy(null);
+    // Nothing this person typed or asked stays on the tab (CXF-003 / CXF-004), and an open
+    // flow can't write its draft back while it unmounts.
+    blockDraftWrites(true);
+    clearUserDrafts(browserDraftStorage(), userIdRef.current);
+    clearAssistantThreads();
+    // Expiry / revocation too, not only an explicit sign-out: the browser stops receiving this
+    // person's notifications (CXF-006), and the next person starts without the previous
+    // academy's Member Config and modules (CXF-019).
+    void unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
+    clearMemberCaches();
+    setLiveMember(null);
   }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
+  // `me` refuses an account without an academy (a sign-up that stopped after verifying): never
+  // mount the console for it (no tenant → every read 400s); the gates send it to sign-up.
+  const needsAcademy = !onSignup && isApiError(meQuery.error, "permission_denied");
   const notConsole = me !== null && !me.consoleRole;
   // How the last session ended — the gate routes to the session-expired or signed-out screen.
   const [ended, setEnded] = useState<SessionEnd>(null);
@@ -200,6 +256,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
       setEnded(null);
+      blockDraftWrites(false);
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);
@@ -217,6 +274,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         const attempt = async () => finish(await start(input));
         return await (input.method === "passkey" ? attempt() : withOneRetry(attempt));
       } catch (e) {
+        if (isIdentityError(e, "rate_limited"))
+          return { ok: false, reason: "rate_limited", message: "", retryAfter: e.retryAfter };
+        if (isIdentityError(e) && e.detail?.toUpperCase() === "EMAIL_NOT_VERIFIED")
+          return { ok: false, reason: "unverified" };
         if (isIdentityError(e, "invalid_credentials"))
           return {
             ok: false,
@@ -258,7 +319,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         if (isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials"))
           return { ok: false, reason: "invalid_code", message: "That code didn't work." };
         if (isIdentityError(e, "rate_limited"))
-          return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+          return {
+            ok: false,
+            reason: "rate_limited",
+            message: "Too many attempts.",
+            retryAfter: e.retryAfter,
+          };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
         if (isTransientFailure(e)) return { ok: false, reason: "server" };
         return {
@@ -284,10 +350,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       await identity.signOut();
     } finally {
       setEnded("signed_out");
+      // Also drops the academies' Member Configs (spec 042); the Bootstrap Config stays.
       clear();
-      // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
-      clearMemberCaches();
-      setLiveMember(null);
     }
     // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
     const uaePassOut = takeUaePassLogout(
@@ -301,7 +365,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     signedIn,
     hasMe: me !== null,
     hasRole: Boolean(me?.consoleRole),
-    meFailed: meQuery.isError && !unauthenticated,
+    meFailed: meQuery.isError && !unauthenticated && !needsAcademy,
     path,
   });
 
@@ -315,11 +379,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       status,
       me: me?.consoleRole || (me && roleless(path)) ? me : null,
       ended,
+      needsAcademy,
       signIn,
       completeTwoFactor,
       signOut,
     }),
-    [status, me, path, ended, signIn, completeTwoFactor, signOut],
+    [status, me, path, ended, needsAcademy, signIn, completeTwoFactor, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -347,18 +412,5 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
-/** The one query string a post-sign-in destination may carry: the invite link's token. */
-const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
-/** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
-const CUSTOM_HOST_NEXT =
-  /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
-
-/** Only same-app dashboard paths are accepted as a post-sign-in destination. */
-export function safeNext(next: string | null | undefined): string {
-  return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || CUSTOM_HOST_NEXT.test(next)) &&
-    !next.startsWith("//") &&
-    next !== "/sign-in"
-    ? next
-    : "/";
-}
+// Kept here for the routes that import it with the session (lib/safe-next.ts is the rule).
+export { safeNext } from "./safe-next";

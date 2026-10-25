@@ -7,7 +7,8 @@ import {
 } from "@academorix/i18n/definitions";
 import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
-import { useScopeLevels } from "@academorix/tenancy";
+import { sport } from "@academorix/domain";
+import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { setFormatLocale } from "@/components/dashboard/datetime";
 import { loadServerText } from "@/lib/server-text";
 import { fromUserEntries, toWrites } from "@/lib/locale-sync-model";
@@ -188,12 +189,56 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   );
 }
 
+/*
+ * Words the server and the domain registry send in English (structure terms, role names,
+ * resource nouns, sport names): translated by catalog key when one exists, else shown as
+ * given (a tenant's own rename stays as typed). Module state like `setFormatLocale`, set
+ * before the children render, so table cells and column definitions can call it.
+ */
+let activeT: { dynamic(key: string, fallback: string): string } | null = null;
+
+export function word(w: string): string {
+  const slug = w
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+  return activeT ? activeT.dynamic(`console.word.${slug}`, w) : w;
+}
+
+/** A sport's display name in the active language (`console.signup.sport.<key>`). */
+export function sportName(key: string): string {
+  const name = sport(key).name;
+  return activeT ? activeT.dynamic(`console.signup.sport.${key}`, name) : name;
+}
+
+/** A server-built scope line ("All branches · …"): each part is translated when the catalog has it. */
+export function scopeText(label: string): string {
+  return label.split(" · ").map(word).join(" · ");
+}
+
+/** `useScopeLabel` with the level word in the active language (a tenant's rename stays as typed). */
+export function useScopeWord() {
+  const label = useScopeLabel();
+  const { locale } = useI18n(); // the words are module state: re-derive when the language changes
+  // oxlint-disable-next-line react/exhaustive-deps
+  return useCallback(
+    (key: string, opts?: { plural?: boolean }) => word(label(key, opts)),
+    [label, locale],
+  );
+}
+
+/** `StructureTerminology` (or any record of words) with each value translated. */
+export function words<T extends { [K in keyof T]: string }>(terms: T): T {
+  return Object.fromEntries(Object.entries<string>(terms).map(([k, v]) => [k, word(v)])) as T;
+}
+
 /**
  * React Aria (HeroUI) reads its own locale for popover placement, date/number fields and
  * RTL mirroring — hand it the same tag (language + region + digits).
  */
 function AriaLocale({ children }: { children: ReactNode }) {
-  const { formatLocale } = useI18n();
+  const { formatLocale, t } = useI18n();
+  activeT = t;
   // The shared date/number formatters are module state: set before children render.
   setFormatLocale(formatLocale);
   return <AriaI18nProvider locale={formatLocale}>{children}</AriaI18nProvider>;

@@ -120,6 +120,7 @@ export const STRUCTURE_ROUTE_SERVES = {
   createStaffInvite: fits<Serves<Wire<"iam", "createStaffInvite">, Out<"createStaffInvite">>>(true),
   importStaffInvites:
     fits<Serves<Wire<"iam", "importStaffInvites">, Out<"importStaffInvites">>>(true),
+  resendStaffInvite: fits<Serves<Wire<"iam", "resendStaffInvite">, Out<"resendStaffInvite">>>(true),
   revokeStaffInvite: fits<Serves<Wire<"iam", "revokeStaffInvite">, Out<"revokeStaffInvite">>>(true),
   acceptStaffInvite: fits<Serves<Wire<"iam", "acceptStaffInvite">, Out<"acceptStaffInvite">>>(true),
   adminRosters: fits<Serves<Wire<"people", "adminRosters">, Out<"adminRosters">>>(true),

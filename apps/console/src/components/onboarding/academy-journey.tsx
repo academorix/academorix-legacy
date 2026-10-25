@@ -318,9 +318,12 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
       illustration="onboarding"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        // Once protected the Alert below says so; the deadline / pitch would contradict it (CON-021).
+        enrolled
+          ? undefined
+          : required
+            ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
+            : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
       onContinue={() => ctx.complete({ later: !enrolled, required })}
@@ -780,15 +783,20 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
         // The academy theme is the brand colour's one source (#18): the console, app, bootstrap
         // and emails all read it. The secondary stays derived from the primary (the palette shows
         // it), radius and font as chosen.
-        await saveTheme(
+        // The key follows the payload: a retry after a failed save (e.g. the logo finished its
+        // virus scan meanwhile) is a new write, never a replay of the first answer (CON-035).
+        const saved = await saveTheme(
           (cur) => ({
             primary: brandColor,
             radius: base.radius,
             fontId: base.fontId,
             ...(logo ? { logo: { ...cur.logo, [logoSlot]: logo.id } } : {}),
           }),
-          ctx.writeKey("theme"),
+          ctx.writeKey(`theme:${payloadDigest({ brandColor, r: base.radius, f: base.fontId, l: logo?.id, logoSlot })}`),
         );
+        // Never move on with the logo silently dropped: say so and keep the file for the retry.
+        if (logo && saved.theme?.logo[logoSlot] !== logo.id)
+          throw new Error(t("console.onb.branding.logoNotSaved"));
         // The console shell reads the academy theme from Member Config: drop the copy cached from
         // before this save so the next load shows the saved colours, not the old ones (#20).
         clearMemberCaches();
@@ -1232,6 +1240,10 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
+      busyText={t("console.onb.structure.creating", {
+        branches: branches.filter((b) => b.trim()).length,
+        teams: teams.length,
+      })}
       canContinue={tab === "manual" && branches.some((b) => b.trim())}
       context={
         <ContextNote title={t("console.onb.structure.whyTitle")}>
@@ -1423,6 +1435,8 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
 
 type InviteRole = "coach" | "head_coach" | "front_desk";
 
+// The tag's remove button is named "<its label> <tag text>" by React Aria: its label is a bare
+// "Remove" so the address is not repeated ("Remove X X").
 function StaffStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const structure = useAdminStructure();
@@ -1535,7 +1549,10 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
           />
           <Description>{t("console.onb.staff.emailsHint")}</Description>
           <FieldError>
-            {t("console.onb.staff.emailsInvalid", { list: invalid.join(", ") })}
+            {t("console.onb.staff.emailsInvalid", {
+              // `text` holds every rejected token plus the one still being typed.
+              list: text.split(/[,;\s]+/).filter(Boolean).join(", ") || invalid.join(", "),
+            })}
           </FieldError>
         </TextField>
         {emails.length ? (
@@ -1558,7 +1575,7 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
                       className="size-3.5 text-success"
                     />
                   ) : (
-                    <Tag.RemoveButton aria-label={t("console.onb.staff.remove", { email: e })} />
+                    <Tag.RemoveButton aria-label={t("console.onb.staff.removeWord")} />
                   )}
                 </Tag>
               ))}
@@ -2093,9 +2110,17 @@ function AcademyFinish({ j }: { j: UseJourney }) {
   const navigate = useNavigate();
   const run = j.run;
   const sample = useOnboardingSummary().data?.sample;
-  const ready = (
+  // "Security — I'll do it later" completes the step but protects nothing: it is still to do.
+  const steps = (
     ["security", "plan", "profile", "sports", "branding", "structure", "staff", "fees"] as const
-  ).map((id) => ({ id, ok: run?.completed.includes(id) ?? false }));
+  ).map((id) => ({
+    id,
+    ok:
+      (run?.completed.includes(id) ?? false) &&
+      !(id === "security" && run?.answers.security?.later === true),
+  }));
+  const ready = steps.filter((i) => i.ok);
+  const todo = steps.filter((i) => !i.ok);
   return (
     <Celebration
       primary={{
@@ -2113,24 +2138,33 @@ function AcademyFinish({ j }: { j: UseJourney }) {
           <ul className="grid grid-cols-2 gap-2">
             {ready.map((i) => (
               <li key={i.id} className="flex items-center gap-2">
-                {i.ok ? (
-                  <Check aria-hidden className="size-4 text-success" />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="inline-block size-4 rounded-full border border-separator"
-                  />
-                )}
-                <span className={clsx(!i.ok && "text-muted")}>
+                <Check aria-hidden className="size-4 text-success" />
+                <span>
                   {t(`console.onb.step.${i.id}`)}
-                  <span className="sr-only">
-                    {" "}
-                    — {i.ok ? t("console.onb.stepDone") : t("console.onb.stepSkipped")}
-                  </span>
+                  <span className="sr-only"> — {t("console.onb.stepDone")}</span>
                 </span>
               </li>
             ))}
           </ul>
+          {todo.length ? (
+            <>
+              <h3 className="type-small pt-2 font-semibold">{t("console.onb.finish.todo")}</h3>
+              <ul className="grid grid-cols-2 gap-2">
+                {todo.map((i) => (
+                  <li key={i.id} className="flex items-center gap-2 text-muted">
+                    <span
+                      aria-hidden
+                      className="inline-block size-4 rounded-full border border-separator"
+                    />
+                    <span>
+                      {t(`console.onb.step.${i.id}`)}
+                      <span className="sr-only"> — {t("console.onb.stepSkipped")}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           <SampleFinishStatus />
           <SampleSummary sample={sample} />
         </section>

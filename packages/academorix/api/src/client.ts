@@ -76,6 +76,7 @@ import type {
   CustomAttributeType,
   CustomAttributeValidation,
   CustomAttributeValue,
+  SeasonCalendar,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -455,7 +456,12 @@ export interface AcademorixClient
   ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & {
+      eventId: Id<"event">;
+      mark: AttendanceMark;
+      /** When it was taken (offline queue, ISO, ≤ 12 h old); the newer mark wins. */
+      observedAt?: string;
+    },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },
@@ -506,6 +512,8 @@ export interface AcademorixClient
     input: Idempotent & SessionDraft & { acknowledgeWarnings: boolean },
   ): Promise<SessionCreateResult>;
   calendarFeeds(): Promise<CalendarFeedList>;
+  /** The academy's zone (session times render in it) and season window. Any member. */
+  scheduleCalendar(): Promise<{ timeZone: string; season: SeasonCalendar | null }>;
   /** The token is in the returned URL only — it is never readable again. */
   createCalendarFeed(
     input: Idempotent & { owner: import("@academorix/domain").FeedOwner },
@@ -667,6 +675,10 @@ export interface AcademorixClient
     input: Idempotent & {
       athleteId: Id<"athlete">;
       patch: Partial<
+        Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
+      >;
+      /** The values the editor opened with, per patched field: `aborted` if one moved since. */
+      expected?: Partial<
         Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
       >;
     },

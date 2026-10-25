@@ -22,6 +22,7 @@ import { files, notifications, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
+import { academyClock } from "../../lib/academy-time";
 import { recordAudit } from "./audit-publish";
 import {
   AccessRow,
@@ -47,7 +48,9 @@ export type Em = EntityManager;
 export type Caller = AuthData & { tenantID: string };
 
 export const nowIso = () => new Date().toISOString();
-export const today = () => nowIso().slice(0, 10);
+// The academy-local day (CXF-014), not the UTC one.
+const { academyToday, academyZone } = academyClock(() => scheduling.scheduleCalendar());
+export const today = (): string => academyToday();
 export const MIN = 60_000;
 export const DAY = 86_400_000;
 
@@ -140,7 +143,8 @@ export function regionPolicy(s: Settings): AutonomyPolicy {
 
 export const fullName = (x: Pick<Athlete, "firstName" | "lastName">) =>
   `${x.firstName} ${x.lastName}`;
-export const ageOf = (x: Pick<Athlete, "dateOfBirth">) => ageOn(x.dateOfBirth, new Date());
+export const ageOf = (x: Pick<Athlete, "dateOfBirth">) =>
+  ageOn(x.dateOfBirth, new Date(), academyZone());
 
 export async function athleteOr404(em: Em, id: string): Promise<Athlete> {
   fromPublicId("athlete", id);

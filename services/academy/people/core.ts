@@ -183,6 +183,8 @@ export async function resolveGuardian(
     };
   }
   const email = g.email.trim().toLowerCase();
+  // Setup mode: nothing reaches a family before go-live (CON-044); the claim invite goes out then.
+  const academy = (await tenancy.tenantSummaries({ ids: [tenantID] })).tenants[0];
   const { userId } = await identity.createUser({
     email,
     name: `${g.firstName.trim()} ${g.lastName.trim()}`,
@@ -191,6 +193,7 @@ export async function resolveGuardian(
     familyName: g.lastName.trim(),
     // Staff typed this address: it proves nothing until the invitee verifies it.
     verified: false,
+    sendVerification: !academy?.setupMode,
   });
   const existing = await withTenant(orm, { tenantID }, (em) =>
     em.findOne(GuardianRow, { userId: userId as never }),
@@ -535,7 +538,11 @@ export function liveAthlete(
   );
 }
 
-export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
+export async function publishAthleteUpdated(
+  tenantId: string,
+  athleteId: string,
+  linked = false,
+): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const x = await em.findOne(
       AthleteRow,
@@ -550,7 +557,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
   const { x, photoConsent } = facts;
   await athleteUpdated.publish({
     version: 1,
-    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
+    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}${linked ? `:linked:${Date.now()}` : ""}`,
     tenantId,
     athleteId: x.id,
     scopePath: x.scopePath,
@@ -561,6 +568,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     photoConsent,
     selfUserId: (x.userId as string | null) ?? null,
     status: x.status,
+    ...(linked ? { linked: true } : {}),
     occurredAt: new Date().toISOString(),
   });
 }

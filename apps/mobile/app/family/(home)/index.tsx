@@ -103,7 +103,9 @@ export default function FamilyHome() {
                     />
                   ) : null}
 
-                  <InvoiceBanner invoices={d.openInvoices} />
+                  <InvoiceBanner
+                    invoices={d.openInvoices.filter((i) => i.payerUserId === me.user.id)}
+                  />
 
                   <DocumentExpiryEntry />
 

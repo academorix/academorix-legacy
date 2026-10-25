@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT, words } from "@/lib/i18n";
 import { Ellipsis, MapPin, Pencil } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown } from "@heroui/react";
 import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";
@@ -60,7 +60,7 @@ export function BranchPage() {
 
   const b = node.branch;
   const r = node.region;
-  const terminology = node.structure.terminology;
+  const terminology = words(node.structure.terminology);
 
   const openMaintenance =
     facilities.data?.facilities
@@ -178,7 +178,7 @@ export function BranchPage() {
 // Teams tab: links to each team
 function TeamsTab({ branch }: { branch: BranchRecord }) {
   const t = useT();
-  const terminology = branch.structure.terminology;
+  const terminology = words(branch.structure.terminology);
 
   if (branch.teams.length === 0) {
     return (

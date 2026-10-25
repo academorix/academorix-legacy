@@ -681,6 +681,7 @@ export const routes: RouteObject[] = [
           {
             path: "schedule/training",
             element: page("nav.item.training", <Schedule view="list" />),
+            children: [{ path: "new", element: <NewSession /> }],
           },
           // Notification deep links (`DEEP_LINKS` in @academorix/domain) → the day, drawer open.
           {

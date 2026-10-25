@@ -117,7 +117,9 @@ export function Pill({
       className={`gap-1 rounded-full px-2.5 py-1 ${t.box} ${className}`}
     >
       {glyph ? <Icon as={glyph} size={12} color={t.iconColor} strokeWidth={2.25} /> : null}
-      <Chip.Label className={`font-body-semibold text-xs ${t.fg}`}>{label}</Chip.Label>
+      <Chip.Label maxFontSizeMultiplier={1.4} className={`font-body-semibold text-xs ${t.fg}`}>
+        {label}
+      </Chip.Label>
     </Chip>
   );
 }

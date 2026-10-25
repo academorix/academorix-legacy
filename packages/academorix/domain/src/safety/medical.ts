@@ -56,6 +56,20 @@ export function validateMedicalCard(
   return null;
 }
 
+/** The eight ABO/Rh blood types a medical card may record (MOB-021). */
+export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+export type BloodType = (typeof BLOOD_TYPES)[number];
+
+/** A typed blood type as one of BLOOD_TYPES ("0+" → "O+", "ab −" → "AB-"), else null. */
+export function normalizeBloodType(raw: string): BloodType | null {
+  const s = raw
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/0/g, "O")
+    .replace(/[−–—]/g, "-");
+  return (BLOOD_TYPES as readonly string[]).includes(s) ? (s as BloodType) : null;
+}
+
 /** Minutes before the start and after the end that the window stays open. */
 export const MEDICAL_WINDOW = { beforeMinutes: 30, afterMinutes: 30 } as const;
 

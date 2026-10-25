@@ -138,6 +138,8 @@ export interface StaffApi {
   updateStaff(
     input: Idempotent & { staffId: Id<"staff">; name: string; title: StaffTitle },
   ): Promise<Staff>;
+  /** A fresh link for an open invite, in place: same role and teams (CON-042). */
+  resendStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
   revokeStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
   /**
    * The signed-in invitee; their account email must be the invited one (else `not_found`).

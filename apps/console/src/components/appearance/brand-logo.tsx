@@ -16,8 +16,11 @@ export function BrandLogo({
   fallback,
   logo,
   mode,
+  alt = "",
 }: {
   size: number;
+  /** The logo's text alternative; empty (decorative) when the name is written beside it. */
+  alt?: string;
   fallback: ReactNode;
   /** Override (the Branding preview); defaults to the applied theme. */
   logo?: {
@@ -52,7 +55,7 @@ export function BrandLogo({
         >
           {src ? (
             <img
-              alt=""
+              alt={alt}
               className="rounded-md object-contain"
               height={size}
               src={src}

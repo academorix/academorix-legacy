@@ -20,6 +20,7 @@ const PUBLIC_PREFIXES = [
   "/sign-in",
   "/forgot-password",
   "/coming-soon",
+  "/no-access",
 ];
 
 /**
@@ -35,10 +36,32 @@ export function notificationPath(data: unknown): string {
   return url;
 }
 
+/** The per-role tab areas (`app/coach`, `app/family`, …), each behind its persona's guard. */
+const ROLE_AREAS = ["coach", "family", "athlete", "staff"];
+let memberPersonas: readonly string[] | null = null;
+
+/** The signed-in member's personas (null signed out), so links can be checked outside React. */
+export function setLinkPersonas(personas: readonly string[] | null): void {
+  memberPersonas = personas;
+}
+
+/**
+ * Whether `path` is another role's area. The stack's guard silently ignores such a navigation,
+ * so a coach's tap on a family link did nothing (MOB-033); it opens `/no-access` instead.
+ */
+export function roleBlocked(path: string, personas = memberPersonas): boolean {
+  const area = /^\/([a-z]+)(?:[/?#]|$)/.exec(path)?.[1];
+  return !!personas && !!area && ROLE_AREAS.includes(area) && !personas.includes(area);
+}
+
 export type RouteTarget = string | { pathname: "/coming-soon"; params: { module: ModuleKey } };
 
-/** The href to open for `path`: the route itself, or "Coming soon" when its module is off. */
+/**
+ * The href to open for `path`: the route itself, "Coming soon" when its module is off, or
+ * "No access" when it is another role's area.
+ */
 export function routeFor(path: string, hiddenAt: (path: string) => ModuleKey | null): RouteTarget {
+  if (roleBlocked(path)) return "/no-access";
   const hidden = hiddenAt(path.split("?")[0] ?? path);
   return hidden ? { pathname: "/coming-soon", params: { module: hidden } } : path;
 }

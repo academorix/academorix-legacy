@@ -119,6 +119,9 @@ describe("money, ids, scopes, ages", () => {
   it("computes age on a date", () => {
     expect(ageOn("2016-03-10", new Date("2026-03-09T00:00:00Z"))).toBe(9);
     expect(ageOn("2016-03-10", new Date("2026-03-10T00:00:00Z"))).toBe(10);
+    // CXF-014: 01:00 in Dubai on the 18th birthday is still the 17th in UTC.
+    expect(ageOn("2008-03-10", new Date("2026-03-09T21:00:00Z"))).toBe(17);
+    expect(ageOn("2008-03-10", new Date("2026-03-09T21:00:00Z"), "Asia/Dubai")).toBe(18);
   });
 });
 

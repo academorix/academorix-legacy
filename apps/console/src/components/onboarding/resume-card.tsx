@@ -32,7 +32,9 @@ export function OnboardingResumeCard({
     j && j.status !== "complete" && (always || j.runId !== null);
   if (open(s.academy))
     rows.push({ j: s.academy!, to: "/onboarding/academy", title: t("console.onb.resume.academy") });
-  if (open(s.personal))
+  // The founder's preferences live inside the academy journey (one journey, owner decision
+  // 2026-10-17): their personal run never shows as a second card (CON-053).
+  if (open(s.personal) && !s.academy?.runId)
     rows.push({
       j: s.personal,
       to: "/onboarding/personal",

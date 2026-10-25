@@ -1,8 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { formatBps } from "@/components/dashboard/format";
-import { useT } from "@/lib/i18n";
+import { sportName, useT, words } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
-import { sport } from "@academorix/domain";
 import { ChevronDown, Circle, MapPin, Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -31,7 +30,7 @@ export function StructureView() {
   const q = useStructure();
   const navigate = useNavigate();
   const data = q.data;
-  const t = data?.terminology;
+  const t = data ? words(data.terminology) : undefined;
 
   const allBranches = data?.organizations.flatMap((o) => o.branches) ?? [];
   const open = (scopeId: string) => void navigate(`/academy/organizations/branches/${scopeId}`);
@@ -146,7 +145,7 @@ const plural = (n: number, one: string, other: string) => (n === 1 ? one : other
 /** Branches grouped by organisation as tables with expandable team rows; regions in a side rail. */
 function StructureList({ data, onOpen }: { data: AdminStructure; onOpen: (id: string) => void }) {
   const t = useT();
-  const terms = data.terminology;
+  const terms = words(data.terminology);
   const noCoach = data.organizations
     .flatMap((o) => o.branches)
     .flatMap((b) => b.teams)
@@ -432,7 +431,7 @@ function TeamsSubTable({ branch, terms }: { branch: StructureBranch; terms: Term
         {
           id: "sport",
           header: t("console.structure.col.sport"),
-          cell: (tm) => sport(tm.team.sportKey).name,
+          cell: (tm) => sportName(tm.team.sportKey),
         },
         { id: "age", header: t("console.structure.col.ageGroup"), cell: (tm) => tm.team.ageGroup },
         {

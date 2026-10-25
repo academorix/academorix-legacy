@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT, words } from "@/lib/i18n";
 import type { BranchRecord } from "@/components/dashboard/refine";
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { LazyVenueMap, type VenuePin } from "@/components/dashboard/map";
@@ -32,7 +32,7 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
   const t = useT();
   const b = branch.branch;
   const r = branch.region;
-  const terminology = branch.structure.terminology;
+  const terminology = words(branch.structure.terminology);
 
   // Facilities for opening hours and KPI counts
   const facilitiesQuery = useFacilities(b.scopeId);

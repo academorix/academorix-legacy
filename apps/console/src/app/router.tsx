@@ -435,6 +435,10 @@ const AudienceBuilder = named(
   () => import("@/components/dashboard/marketing/audience-builder"),
   "AudienceBuilderRoute",
 );
+const ContactImport = named(
+  () => import("@/components/dashboard/marketing/contact-import"),
+  "ContactImportRoute",
+);
 const MarketingTemplates = named(
   () => import("@/components/dashboard/marketing/templates-view"),
   "TemplatesView",
@@ -1026,6 +1030,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.marketing-audiences", <Audiences />),
             children: [
               { path: "new", element: <AudienceBuilder /> },
+              { path: "import", element: <ContactImport /> },
               { path: ":audienceId", element: <AudienceBuilder /> },
             ],
           },

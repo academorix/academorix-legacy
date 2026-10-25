@@ -121,12 +121,42 @@ describe("the coach console", () => {
     for (const role of ["owner", "admin"])
       for (const path of [...COACH_ALLOWED, ...COACH_DENIED]) {
         const billing = path === "/settings/plan" || path === "/settings/billing";
+        // Safeguarding cases are the DSL rota's, never implied by "*" (F-3).
+        const dslOnly = path.startsWith("/health/safeguarding");
         expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([
           role,
           path,
-          role === "owner" || !billing,
+          !dslOnly && (role === "owner" || !billing),
         ]);
       }
+  });
+
+  it("opens safeguarding cases for the DSL rota only (F-3)", () => {
+    for (const role of ["owner", "admin", "branch_manager"])
+      expect(consoleRoleCanOpen(role, "/health/safeguarding")).toBe(false);
+  });
+
+  it("hides pages whose reads the workspace alone doesn't grant (F-4)", () => {
+    const hidden = [
+      "/teams",
+      "/teams/trials",
+      "/schedule/private-sessions",
+      "/development/overview",
+      "/development/goals",
+    ];
+    for (const role of ["finance", "medical"])
+      for (const path of hidden)
+        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, false]);
+    for (const path of ["/teams", "/teams/trials/invite", "/schedule/private-sessions/new"])
+      expect(consoleRoleCanOpen("front_desk", path)).toBe(true);
+    expect(consoleRoleCanOpen("front_desk", "/development/overview")).toBe(false);
+    const branch = [
+      "/teams",
+      "/development/overview",
+      "/development/pathways",
+      "/development/awards",
+    ];
+    for (const path of branch) expect(consoleRoleCanOpen("branch_manager", path)).toBe(true);
   });
 
   it("gates workspace pages by permission for the other roles", () => {

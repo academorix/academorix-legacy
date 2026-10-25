@@ -55,32 +55,42 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/attendance/analytics"],
     anyOf: [W, "reports.view"],
   },
-  { id: "teams", what: "teams and rosters", paths: ["/teams"], anyOf: [W, "teams.view"] },
+  // F-4: the workspace alone no longer opens Teams, Trials, Private sessions or Development —
+  // finance and medical hold it but not the reads behind those pages (403 toasts); they're hidden.
+  { id: "teams", what: "teams and rosters", paths: ["/teams"], anyOf: ["teams.view"] },
   // Decision (2026-09-29, console pages): a coach opens Rosters (/teams/rosters, via "teams")
   // and Registers (/attendance/registers, via "attendance") for his own teams. He also opens
   // Trials for his own teams — to mark attendance and record the outcome; the server hides
   // guardian contact details from him and keeps inviting / converting with the workspace.
-  { id: "trials", what: "trials", paths: ["/teams/trials"], anyOf: [W, "teams.view"] },
+  { id: "trials", what: "trials", paths: ["/teams/trials"], anyOf: ["teams.view"] },
   {
     id: "trials-admin",
     what: "trial invitations",
     paths: ["/teams/trials/invite", "/teams/trials/sessions/new"],
     anyOf: [W],
+    allOf: ["teams.view"],
   },
-  { id: "rosters-admin", what: "roster changes", paths: ["/teams/rosters/add"], anyOf: [W] },
+  {
+    id: "rosters-admin",
+    what: "roster changes",
+    paths: ["/teams/rosters/add"],
+    anyOf: [W],
+    allOf: ["teams.view"],
+  },
   // …and Private sessions for his own bookings and availability — payment status is hidden
   // from him and booking / cancelling stay with the front desk.
   {
     id: "private-sessions",
     what: "private sessions",
     paths: ["/schedule/private-sessions"],
-    anyOf: [W, "attendance.view"],
+    anyOf: ["attendance.view"],
   },
   {
     id: "private-sessions-admin",
     what: "booking private sessions",
     paths: ["/schedule/private-sessions/new"],
     anyOf: [W],
+    allOf: ["attendance.view"],
   },
   // Regions (structure) and Memberships (billing) are workspace-only, written down here so
   // the decision is explicit rather than a fall-through.
@@ -104,16 +114,21 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "development",
     what: "development",
     paths: ["/development"],
-    anyOf: [W, "development.tests.record", "playercard.assess"],
+    anyOf: ["development.tests.record", "playercard.assess"],
   },
   {
     id: "pathways",
     what: "pathways and scouting",
     paths: ["/development/pathways"],
-    anyOf: [W, "scouting.read"],
+    anyOf: ["scouting.read", "development.pathways.manage"],
   },
-  { id: "awards", what: "awards", paths: ["/development/awards"], anyOf: [W, "awards.issue"] },
-  { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
+  {
+    id: "awards",
+    what: "awards",
+    paths: ["/development/awards"],
+    anyOf: ["awards.issue", "awards.manage"],
+  },
+  { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: ["goals.view"] },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
   {
     id: "messages",
@@ -211,7 +226,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "safeguarding",
     what: "safeguarding cases",
     paths: ["/health/safeguarding"],
-    anyOf: ["safeguarding.cases.read", "safeguarding.cases.manage", "safety.manage"],
+    // F-3: only the DSL rota; `safety.manage` (owner/admin/branch manager) no longer opens it.
+    anyOf: ["safeguarding.cases.read", "safeguarding.cases.manage"],
   },
   {
     id: "credentials",

@@ -112,7 +112,9 @@ test("front desk sees no Payments or Invoicing settings, and no finance pages", 
 test("the owner opens every row; the admin all but plan and billing", () => {
   for (const r of rows) {
     const billing = r.path === "/settings/plan" || r.path === "/settings/billing";
-    assert.deepEqual([r.open[0], r.open[1]], [true, !billing], r.path);
+    // Safeguarding cases need the DSL role on top (F-3); a plain owner or admin doesn't open them.
+    const dslOnly = r.path.startsWith("/health/safeguarding");
+    assert.deepEqual([r.open[0], r.open[1]], [!dslOnly, !billing && !dslOnly], r.path);
   }
 });
 
@@ -132,9 +134,9 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | coaches                 | /people/coaches                        | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | global-ids              | /people/global-id                      | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | documents               | /people/documents                      | ✓     | ✓     | ✓          | ·     | ·       | ·       |
-| nav      | teams                   | /teams                                 | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | rosters                 | /teams/rosters                         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | trials                  | /teams/trials                          | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | teams                   | /teams                                 | ✓     | ✓     | ✓          | ✓     | ·       | ·       |
+| nav      | rosters                 | /teams/rosters                         | ✓     | ✓     | ✓          | ✓     | ·       | ·       |
+| nav      | trials                  | /teams/trials                          | ✓     | ✓     | ✓          | ✓     | ·       | ·       |
 | nav      | registrations           | /enrollment/registrations              | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | waitlist                | /enrollment/waitlist                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | offers                  | /enrollment/offers                     | ✓     | ✓     | ✓          | ·     | ·       | ·       |
@@ -142,25 +144,25 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | calendar                | /schedule/calendar                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | training                | /schedule/training                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | matches                 | /schedule/matches                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | private-sessions        | /schedule/private-sessions             | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | private-sessions        | /schedule/private-sessions             | ✓     | ✓     | ✓          | ✓     | ·       | ·       |
 | nav      | bookings                | /schedule/facility-bookings            | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | nav      | registers               | /attendance/registers                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | check-in                | /attendance/check-in                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | attendance-analytics    | /attendance/analytics                  | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | nav      | studio                  | /studio                                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | development-overview    | /development/overview                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | progress                | /development/progress                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | assessments             | /development/assessments               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | performance             | /development/performance               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | team-load               | /development/team-load                 | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | footbar-suggestions     | /development/suggestions               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | pathways                | /development/pathways                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | goals                   | /development/goals                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | drills                  | /development/drills                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
-| nav      | awards                  | /development/awards                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | development-overview    | /development/overview                  | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | progress                | /development/progress                  | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | assessments             | /development/assessments               | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | performance             | /development/performance               | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | team-load               | /development/team-load                 | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | footbar-suggestions     | /development/suggestions               | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | pathways                | /development/pathways                  | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | goals                   | /development/goals                     | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | drills                  | /development/drills                    | ✓     | ✓     | ·          | ✓     | ·       | ·       |
+| nav      | awards                  | /development/awards                    | ✓     | ✓     | ·          | ✓     | ·       | ·       |
 | nav      | medical                 | /health/medical                        | ✓     | ✓     | ·          | ·     | ✓       | ·       |
 | nav      | injuries                | /health/incidents                      | ✓     | ✓     | ·          | ·     | ✓       | ·       |
-| nav      | incidents               | /health/safeguarding                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | incidents               | /health/safeguarding                   | ·     | ·     | ·          | ·     | ·       | ·       |
 | nav      | background-checks       | /health/credentials                    | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | consents                | /health/consents                       | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | access-log              | /health/access-log                     | ✓     | ✓     | ·          | ·     | ·       | ·       |

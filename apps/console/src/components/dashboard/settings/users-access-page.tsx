@@ -64,6 +64,9 @@ import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
  * the invite drawer is the child route /settings/users/invite.
  */
 
+/** Roles offered to give: `viewer` has no console access or app persona yet (F-2, owner O-12). */
+const PICKABLE_ROLE_KEYS = STAFF_ROLE_KEYS.filter((r) => r !== "viewer");
+
 interface AccessPerson {
   userId: string;
   name: string;
@@ -540,7 +543,7 @@ function RolesPanel() {
       title={t("console.settings.users.rolesTitle")}
     >
       <SettingsRows>
-        {STAFF_ROLE_KEYS.map((r) => {
+        {PICKABLE_ROLE_KEYS.map((r) => {
           const can = roleGroups(r);
           return (
             <SettingsRow
@@ -633,7 +636,7 @@ function GrantDrawer({
       label: t("console.settings.users.role"),
       kind: "select",
       required: true,
-      options: STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
+      options: PICKABLE_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
         id: r,
         label: ACADEMORIX_ROLES[r].label,
       })),

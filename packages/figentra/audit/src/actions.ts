@@ -1342,20 +1342,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access_credential",
     "transition",
   ),
-  // Built as `billing.country_review.${action}` in support/operator.ts.
-  "billing.country_review.clear": a(
+  // Built as `billing.country_review_${action}` in support/operator.ts.
+  "billing.country_review_clear": a(
     "Billing country review cleared",
     "settings",
     "settings",
     "update",
   ),
-  "billing.country_review.requote": a(
+  "billing.country_review_requote": a(
     "Billing country re-quoted",
     "settings",
     "settings",
     "update",
   ),
-  "billing.country_review.set_country": a("Billing country set", "settings", "settings", "update"),
+  "billing.country_review_set_country": a("Billing country set", "settings", "settings", "update"),
   "gate.created": a("Gate added", "front_desk", "gate", "create"),
   "branch.notes_saved": a("Branch notes saved", "structure", "branch", "update"),
   "region.updated": a("Region updated", "structure", "region", "update"),

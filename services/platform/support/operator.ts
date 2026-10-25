@@ -370,7 +370,7 @@ export const resolveCountryReview = api(
             key: req.idempotencyKey,
           });
           await recordAudit(a, req.id, {
-            action: `billing.country_review.${req.action}`,
+            action: `billing.country_review_${req.action}`,
             scopePath: "root",
             target: { type: "settings", id: `${req.id}:billing`, label: "Billing" },
             changes: [

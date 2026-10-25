@@ -57,7 +57,7 @@ describe("audit catalogue coverage", () => {
       "provider_issue",
     ].map((s) => `verification_case.review_${s}`),
     "platform/support/operator.ts": ["clear", "requote", "set_country"].map(
-      (s) => `billing.country_review.${s}`,
+      (s) => `billing.country_review_${s}`,
     ),
     "academy/front-desk/till.ts": ["cash_in", "cash_out"].map((s) => `till.${s}`),
     "coaching/studio/sessions.ts": ["studio_board", "drill", "session_plan", "lineup"].map(

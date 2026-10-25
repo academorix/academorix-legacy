@@ -1141,6 +1141,12 @@ export const signDocument = api(
             const r = await requestOr404(em, a, req.requestId);
             if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
               throw APIError.permissionDenied("missing permission documents.sign");
+            const mine = await em.findOne(SignatureRow, {
+              requestId: r.id as never,
+              signerUserId: a.userID as never,
+              signKey: req.idempotencyKey,
+            });
+            if (mine) return requestWire(em, a, r);
             const doc = await signable(em, a, r);
             const block = checkCanSign(
               {
@@ -1172,6 +1178,7 @@ export const signDocument = api(
               documentHash: doc.documentHash,
               deviceHash: req.deviceHint ? sha256(`device:${req.deviceHint}`) : null,
               fileId: null,
+              signKey: req.idempotencyKey,
             });
             r.status = "signed";
             r.validUntil = signatureValidUntil(signedAt.toISOString(), v.validForMonths ?? null);

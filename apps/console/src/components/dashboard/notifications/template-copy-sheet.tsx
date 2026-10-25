@@ -323,7 +323,7 @@ function Editor({
               {row.hasSubject && subject.trim() ? (
                 <p className="font-medium">{fillSample(subject, samples)}</p>
               ) : null}
-              <p className="whitespace-pre-wrap text-sm">
+              <p className="whitespace-pre-wrap type-small">
                 {body.trim()
                   ? fillSample(body, samples)
                   : t("console.ops.notifications.copy.previewStandard")}

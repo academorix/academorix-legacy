@@ -339,6 +339,7 @@ export async function seedDemoTenancy(
         userIds,
         emails,
         coachCredentials: opts.coachCredentials === true,
+        lean: opts.review === true,
       });
       if (out.world.failed === 0) await markSeeded(tenantId);
     } else {

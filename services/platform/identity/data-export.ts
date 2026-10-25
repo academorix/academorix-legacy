@@ -278,10 +278,18 @@ export async function onDataExportRequested(m: AccountDataExportRequestedV1): Pr
       ...mail,
       idempotencyKey: `data-export:${m.exportId}`,
     });
-    await db.exec`
+    // Only from queued: a concurrent delivery that finishes last must not reopen an export the
+    // other one sent (or the purge already expired) — and must not leave its file behind.
+    const won = await db.queryRow<{ id: string }>`
       UPDATE account_data_exports
          SET status = 'sent', object_key = ${key}, expires_at = ${expiresAt}, completed_at = now()
-       WHERE id = ${m.exportId}::uuid`;
+       WHERE id = ${m.exportId}::uuid AND status = 'queued'
+      RETURNING id::text AS id`;
+    if (!won) {
+      const now = await db.queryRow<{ status: string }>`
+        SELECT status FROM account_data_exports WHERE id = ${m.exportId}::uuid`;
+      if (now?.status !== "sent") await accountExports.remove(key).catch(() => undefined);
+    }
   } catch (e) {
     // Never the address, the link or the file: the export id and the error only.
     error("account data export failed", {

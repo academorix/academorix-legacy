@@ -43,7 +43,7 @@ export function ConflictDialog({
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body>
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {confirming
                 ? t("console.presence.conflict.overwriteBody", { who })
                 : t("console.presence.conflict.changedBody", { who })}

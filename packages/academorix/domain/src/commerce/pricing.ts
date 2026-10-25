@@ -11,6 +11,7 @@ import {
 } from "./amounts";
 import type { DiscountId, OrderId, PaymentPlanId } from "./ids";
 import { ORDER_KINDS, type OrderKind } from "./orders";
+import type { Eligibility } from "./price-book";
 
 // --- discounts & promo codes -------------------------------------------------------------------
 
@@ -18,14 +19,16 @@ export type DiscountKind = "percent" | "fixed";
 
 /**
  * What a discount can apply to: an order line kind, `registration` — the first membership
- * invoice issued when a registration is accepted — or `payment_plan`, an open invoice split into
- * instalments (row 12.17).
+ * invoice issued when a registration is accepted — `payment_plan`, an open invoice split into
+ * instalments (row 12.17) — or `payg`, a pay-as-you-go session booking (spec 058 E.35).
  */
-export type DiscountTarget = OrderKind | "registration" | "payment_plan";
+export type DiscountTarget = OrderKind | "registration" | "payment_plan" | "payg";
 export const DISCOUNT_TARGETS: readonly DiscountTarget[] = [
   ...ORDER_KINDS,
   "registration",
   "payment_plan",
+  // Spec 058 E.35: a pay-as-you-go session booked from the schedule.
+  "payg",
 ];
 
 /**
@@ -52,6 +55,10 @@ export interface Discount {
   minSubtotalMinor: number;
   active: boolean;
   createdAt: Iso;
+  /** Spec 058 E.35: stacks on the sibling discount (the default), else the larger one applies. */
+  stacksWithSibling?: boolean;
+  /** Spec 058 E.35: the pay-as-you-go sessions it funds (omitted, or empty lists = any session). */
+  sessionEligibility?: Eligibility;
 }
 
 export const normalizePromoCode = (code: string) => code.trim().toUpperCase().replace(/\s+/g, "");

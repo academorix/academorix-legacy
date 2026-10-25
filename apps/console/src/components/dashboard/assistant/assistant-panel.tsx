@@ -536,7 +536,7 @@ function Reply({
     return turn.text ? (
       <ChatMessage.Content className="whitespace-pre-wrap">{turn.text}</ChatMessage.Content>
     ) : (
-      <div className="flex items-center gap-2 text-sm" role="status">
+      <div className="flex items-center gap-2 type-small" role="status">
         <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
         <ChatLoader.Dots aria-hidden />
       </div>

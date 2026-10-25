@@ -8,6 +8,7 @@ import {
 } from "@academorix/api/react";
 import {
   formatMoney,
+  ANY_ELIGIBILITY,
   DISCOUNT_TARGETS,
   type Discount,
   type DiscountId,
@@ -301,6 +302,10 @@ interface DiscountValues {
   perPayerLimit: number | null;
   minSubtotalMinor: number | null;
   active: boolean;
+  /** Spec 058 E.35: stacks on the sibling discount, else the larger one applies. */
+  stacksWithSibling: boolean;
+  /** Spec 058 E.35: weekdays a pay-as-you-go session must fall on ("0"…"6"; none = any). */
+  paygWeekdays: string[];
   idempotencyKey: string;
 }
 
@@ -354,6 +359,8 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
       perPayerLimit: d?.perPayerLimit ?? null,
       minSubtotalMinor: d?.minSubtotalMinor ?? 0,
       active: d?.active ?? true,
+      stacksWithSibling: d?.stacksWithSibling ?? true,
+      paygWeekdays: (d?.sessionEligibility?.weekdays ?? []).map(String),
       idempotencyKey: newIdempotencyKey(),
     }),
     steps: [
@@ -457,6 +464,23 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
             kind: "money",
             currency: v.currency ?? d.currency,
           },
+          {
+            name: "stacksWithSibling",
+            label: t("console.commerce.discounts.field.stacksWithSibling"),
+            description: t("console.commerce.discounts.field.stacksWithSiblingHint"),
+            kind: "switch",
+          },
+          {
+            name: "paygWeekdays",
+            label: t("console.commerce.discounts.field.paygWeekdays"),
+            description: t("console.commerce.discounts.field.paygWeekdaysHint"),
+            kind: "multiselect",
+            hidden: (x) => !((x.appliesTo as readonly string[] | null) ?? []).includes("payg"),
+            options: [0, 1, 2, 3, 4, 5, 6].map((n) => ({
+              id: String(n),
+              label: t.dynamic(`console.commerce.discounts.weekday.${n}`, String(n)),
+            })),
+          },
           { name: "active", label: t("console.commerce.discounts.active"), kind: "switch" },
         ],
         validate: (v) => {
@@ -505,6 +529,11 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
           perPayerLimit: v.perPayerLimit ?? null,
           minSubtotalMinor: v.minSubtotalMinor ?? 0,
           active: v.active,
+          stacksWithSibling: v.stacksWithSibling,
+          sessionEligibility: {
+            ...(existing?.sessionEligibility ?? ANY_ELIGIBILITY),
+            weekdays: v.appliesTo.includes("payg") ? v.paygWeekdays.map(Number) : [],
+          },
         };
         try {
           const d = await upsert.mutateAsync({

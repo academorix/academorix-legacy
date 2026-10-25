@@ -380,10 +380,10 @@ function IncidentDetail({ id }: { id: string | undefined }) {
           ]}
         />
         <DrawerSection title={t("console.care.safety.incidents.whatHappened")}>
-          <p className="max-w-prose text-sm whitespace-pre-line">{i.description}</p>
+          <p className="max-w-prose type-small whitespace-pre-line">{i.description}</p>
         </DrawerSection>
         <DrawerSection title={t("console.care.safety.incidents.firstAid")}>
-          <p className="max-w-prose text-sm whitespace-pre-line">
+          <p className="max-w-prose type-small whitespace-pre-line">
             {i.firstAidGiven || t("console.care.safety.incidents.none")}
           </p>
         </DrawerSection>
@@ -398,7 +398,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         ) : null}
         <DrawerSection title={t("console.care.safety.incidents.guardianSignOff")}>
           {i.signOff ? (
-            <p className="text-sm">
+            <p className="type-small">
               {i.signOff.agreed
                 ? t("console.care.safety.incidents.agreedBy", { name: i.signOff.byName })
                 : t("console.care.safety.incidents.disputedBy", { name: i.signOff.byName })}{" "}
@@ -484,7 +484,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                 {t("console.care.safety.incidents.medicalClearance")}
               </p>
               {rtp.medicalClearance ? (
-                <p className="text-sm">
+                <p className="type-small">
                   {rtp.medicalClearance.by} · {t("console.care.safety.incidents.ref")}{" "}
                   <span className="font-mono">{rtp.medicalClearance.reference}</span> ·{" "}
                   {formatWhen(rtp.medicalClearance.at)}

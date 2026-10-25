@@ -4,15 +4,23 @@ import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/ap
 import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack, usePathname, useRouter } from "expo-router";
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  usePathname,
+  useRouter,
+  type Theme,
+} from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useThemeColor } from "heroui-native";
 import { PortalHost } from "heroui-native/portal";
 import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-native/provider-raw";
 import { ToastProvider } from "heroui-native/toast";
-import { useEffect, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { Text, useColorScheme, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AssistantProvider } from "@/components/ai/assistant";
@@ -73,7 +81,33 @@ const heroConfig: HeroUINativeConfigRaw = {
 function RootStack() {
   const t = useT();
   const assistantToolbar = useAssistantToolbar();
-  const [foreground, background] = useThemeColor(["foreground", "background"]);
+  const [foreground, background, border, accent, danger] = useThemeColor([
+    "foreground",
+    "background",
+    "border",
+    "accent",
+    "danger",
+  ]);
+  // lib/appearance.ts keeps Appearance on the app's mode, so this is the app's, not the device's.
+  const dark = useColorScheme() === "dark";
+  // Every native stack and NativeTabs paints its container from the navigation theme; without
+  // one it is React Navigation's light DefaultTheme, which shows behind back transitions, sheets
+  // and headers in dark mode.
+  const navTheme = useMemo<Theme>(
+    () => ({
+      ...(dark ? DarkTheme : DefaultTheme),
+      dark,
+      colors: {
+        primary: accent,
+        background,
+        card: background,
+        text: foreground,
+        border,
+        notification: danger,
+      },
+    }),
+    [dark, accent, background, foreground, border, danger],
+  );
   const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
@@ -123,7 +157,7 @@ function RootStack() {
 
   const stack = (
     <>
-      {/* The default style ("auto") follows the app's colour scheme, which Uniwind.setTheme sets
+      {/* The default style ("auto") follows the app's colour scheme, which lib/appearance.ts sets
           through Appearance. Reading useUniwind() here instead re-rendered the whole tree on a
           theme change, and Uniwind cancelled the transition ("Theme transition was cancelled"). */}
       <StatusBar />
@@ -809,7 +843,9 @@ function RootStack() {
     >
       {/* Support session (spec 046): the non-dismissible banner above every screen. */}
       <SupportFrame>
-        <NavigationDirection>{stack}</NavigationDirection>
+        <ThemeProvider value={navTheme}>
+          <NavigationDirection>{stack}</NavigationDirection>
+        </ThemeProvider>
       </SupportFrame>
       {/* HeroUI sheets / dialogs render here: inside every app provider, under the lock cover. */}
       <PortalHost />

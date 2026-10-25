@@ -617,6 +617,156 @@ export interface SessionFill {
   basedOn: number;
 }
 
+// --- spec 058: session bookings, funding, waitlists, pauses, reports ------------------------------
+
+/** Seats on a bookable session (null = no limit). */
+export interface SessionSeats {
+  eventId: string;
+  bookable: boolean;
+  capacity: number | null;
+  booked: number;
+  left: number | null;
+}
+
+/** One athlete's seat on a bookable session. */
+export interface SessionBooking {
+  id: string;
+  eventId: string;
+  athleteId: string;
+  athleteName: string;
+  status: "booked" | "cancelled";
+  bookedAt: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+}
+
+export interface SessionBookings {
+  seats: SessionSeats;
+  bookings: readonly SessionBooking[];
+  can: { manage: boolean };
+}
+
+/** Spec 058 AC-10 — what would pay for a booking, before the family confirms. */
+export interface BookingFundingQuote {
+  source: "allowance" | "credits" | "payg" | "none";
+  reason: "no_eligible_source" | "payg_not_allowed" | null;
+  draws: readonly { grantId: string; units: number }[];
+  units: number;
+  /** PAYG: the price after the sibling discount and the promotion (minor units). */
+  amountMinor: number | null;
+  currency: string | null;
+  paygRateId: string | null;
+  remainingAfter: number;
+  cancelDeadline: string;
+  override: boolean;
+  /** PAYG: the price before discounts (minor units). */
+  listMinor: number | null;
+  siblingMinor: number;
+  promotionMinor: number;
+  /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
+  promotionMessage: string | null;
+}
+
+export interface SessionBookingQuote {
+  /** false: the academy's bookings only take a seat (`booking.funding` off). */
+  funded: boolean;
+  seats: SessionSeats;
+  quote: BookingFundingQuote | null;
+}
+
+/** Spec 058 E.39 — a place in a full session's waitlist. */
+export interface SessionWaitlistEntry {
+  id: string;
+  eventId: string;
+  athleteId: string;
+  athleteName: string;
+  status: "waiting" | "offered" | "accepted" | "declined" | "expired" | "left";
+  /** 1-based place among those still waiting; null once offered or done. */
+  position: number | null;
+  joinedAt: string;
+  /** While offered: book before this time. */
+  offerExpiresAt: string | null;
+}
+
+export interface SessionWaitlist {
+  eventId: string;
+  waiting: number;
+  entries: readonly SessionWaitlistEntry[];
+}
+
+/** Spec 058 E.37 — a desk freeze / injury pause, applied to billing and session lots. */
+export interface MembershipPauseResult {
+  membershipId: string;
+  currentPeriodEnd: IsoDate;
+  nextBillOn: IsoDate | null;
+  days: number;
+  lotsExtended: number;
+  bookingsReleased: number;
+}
+
+export type SessionReportGroup = "programme" | "coach" | "venue" | "kind";
+
+/** Spec 058 E.41 — funded bookings for one programme / coach / venue / kind. */
+export interface SessionUtilisationRow {
+  key: string;
+  label: string;
+  bookings: number;
+  attended: number;
+  forfeited: number;
+  released: number;
+  open: number;
+  unitsUsed: number;
+  /** Earned in the window: PAYG amounts + units used at their lot's list price. */
+  earned: readonly Money[];
+}
+
+/** Spec 058 E.41 — the unused-units liability for one currency over the window. */
+export interface UnitRollForward {
+  /** null: lots with no price (make-up, trial, staff adjustments). */
+  currency: string | null;
+  openingUnits: number;
+  grantedUnits: number;
+  usedUnits: number;
+  forfeitedUnits: number;
+  expiredUnits: number;
+  otherUnits: number;
+  closingUnits: number;
+  openingMinor: number;
+  grantedMinor: number;
+  usedMinor: number;
+  forfeitedMinor: number;
+  expiredMinor: number;
+  otherMinor: number;
+  closingMinor: number;
+}
+
+/** Spec 058 E.41 — one funded booking (the reconciliation export by session; no names). */
+export interface SessionFundingRow {
+  bookingId: string;
+  sessionId: string;
+  startsAt: string | null;
+  programme: string;
+  kind: string;
+  source: string;
+  status: string;
+  units: number;
+  amountMinor: number | null;
+  currency: string | null;
+  listMinor: number | null;
+  siblingMinor: number;
+  promotionMinor: number;
+}
+
+export interface SessionReport {
+  from: IsoDate;
+  to: IsoDate;
+  by: SessionReportGroup;
+  rows: readonly SessionUtilisationRow[];
+  rollForward: readonly UnitRollForward[];
+  sessions: readonly SessionFundingRow[];
+  truncated: boolean;
+}
+
 /** Row 2.48 / decision D-2 — an exchange rate finance staff entered for a currency the ECB lacks. */
 export interface FxManualRate {
   from: string;
@@ -1018,6 +1168,56 @@ export interface CommerceApi {
   creditForecast(): Promise<CreditForecast>;
   /** Spec 058 E.43: upcoming bookable sessions' expected fill (events.manage nodes only). */
   sessionFillForecast(days?: number): Promise<{ sessions: readonly SessionFill[] }>;
+
+  /** Spec 058: seats + the live bookings the caller may see on a bookable session. */
+  sessionBookings(eventId: string): Promise<SessionBookings>;
+  /** Spec 058 AC-10: what would pay for booking this athlete, before confirming. */
+  sessionBookingQuote(input: {
+    eventId: string;
+    athleteId: string;
+    paygAuthorized?: boolean;
+    prefer?: string;
+    promoCode?: string;
+  }): Promise<SessionBookingQuote>;
+  /** Book one athlete (funded from their sessions when the academy says so). */
+  bookSession(
+    input: Idempotent & {
+      eventId: string;
+      athleteId: string;
+      paygAuthorized?: boolean;
+      prefer?: string | null;
+      promoCode?: string | null;
+    },
+  ): Promise<SessionBooking>;
+  /** Cancel a booking (units back before the deadline, else the locked late-cancel rule). */
+  cancelSessionBooking(
+    input: Idempotent & { bookingId: string; reason?: string },
+  ): Promise<SessionBooking>;
+  /** Spec 058 E.39: the waitlist of a full session (managers: everyone; families: their own). */
+  sessionWaitlist(eventId: string): Promise<SessionWaitlist>;
+  joinSessionWaitlist(
+    input: Idempotent & { eventId: string; athleteId: string; paygAuthorized?: boolean },
+  ): Promise<SessionWaitlistEntry>;
+  /** Leave the line, or decline an offer (the next family is offered the place). */
+  leaveSessionWaitlist(input: Idempotent & { entryId: string }): Promise<SessionWaitlistEntry>;
+  /** Spec 058 E.37: the desk freezes a membership or pauses it for an injury (orders.manage). */
+  adminPauseMembership(
+    input: Idempotent & {
+      membershipId: string;
+      from: IsoDate;
+      until: IsoDate;
+      kind: "freeze" | "injury";
+      reason: string;
+    },
+  ): Promise<MembershipPauseResult>;
+  /** Spec 058 E.37: suggest an injury pause (from the medical status word only). */
+  membershipPauseSuggestion(membershipId: string): Promise<{ suggestInjuryPause: boolean }>;
+  /** Spec 058 E.41: utilisation, earned revenue, unit roll-forward and per-session rows. */
+  sessionReport(query: {
+    from: IsoDate;
+    to: IsoDate;
+    by?: SessionReportGroup;
+  }): Promise<SessionReport>;
   /** Row 2.48: entered exchange rates + unconverted movements (finance.manage). */
   fxRates(): Promise<FxRatesView>;
   /** Enter a rate into the reporting currency; converts the movements it now covers. */

@@ -46,7 +46,7 @@ export function OperatorView() {
     return (
       <div className="mx-auto max-w-2xl space-y-6" data-testid="operator-no-access">
         <PageHeader title={t("support.operator.title")} />
-        <p className="flex items-start gap-2 rounded-lg border border-separator px-4 py-4 text-sm">
+        <p className="flex items-start gap-2 rounded-lg border border-separator px-4 py-4 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>{t("support.console.notOperator")}</span>
         </p>

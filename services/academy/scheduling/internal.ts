@@ -812,3 +812,40 @@ export const setSessionStudio = api(
       return { sessionPlanId: out.sessionPlanId, lineupId: out.lineupId };
     }),
 );
+
+/**
+ * Internal (commerce's session reports, spec 058 E.41): display names for venue (res_…) and
+ * coach (stf_…) ids, read from this academy's resources and team coach lists. Unknown ids are
+ * left out.
+ */
+export const sessionLabelsInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/session-labels" },
+  async (req: {
+    resourceIds: string[];
+    staffIds: string[];
+  }): Promise<{ labels: { id: string; name: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const all = { filters: { scope: false } } as const;
+        const resources = req.resourceIds.length
+          ? await em.find(
+              ResourceRow,
+              { id: { $in: req.resourceIds.slice(0, 500) as never[] } },
+              all,
+            )
+          : [];
+        const want = new Set(req.staffIds);
+        const staff = new Map<string, string>();
+        if (want.size)
+          for (const t of await em.find(TeamRow, {}, all))
+            for (const c of t.coaches ?? []) if (want.has(c.staffId)) staff.set(c.staffId, c.name);
+        return {
+          labels: [
+            ...resources.map((r) => ({ id: r.id as string, name: r.name })),
+            ...[...staff].map(([id, name]) => ({ id, name })),
+          ],
+        };
+      });
+    }),
+);

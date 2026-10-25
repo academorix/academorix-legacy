@@ -13,7 +13,7 @@ import {
   queueRun,
 } from "./demo-run-store";
 import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
-import { runChainStep, type DemoStepRunner } from "./demo-ops";
+import { runChainStep, STEP_RETRIES, type DemoStepRunner } from "./demo-ops";
 import type { DemoSeedRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -308,16 +308,20 @@ describe("the step chain", () => {
     expect(last?.checkpoint.state?.steps.map((s) => s.name)).toEqual(["review.purge"]);
   });
 
-  it("a step whose instance went away is retried once, then fails the run", async () => {
+  it("a step whose instance went away is retried up to STEP_RETRIES times, then fails the run", async () => {
     const { r } = await queue();
     let refused = 1;
     const ran: string[] = [];
+    // Production 2026-10-25: a refused service call reaches the caller as Encore's bare message.
+    const lost = [
+      "people.createAthlete: connect ECONNREFUSED 127.0.0.1:21521",
+      "an internal error occurred",
+    ];
     const runner: DemoStepRunner = {
       names: () => ["a", "b", "c"],
       async run(_mode, name, prior) {
         ran.push(name);
-        if (name === "b" && refused-- > 0)
-          throw new Error("people.createAthlete: connect ECONNREFUSED 127.0.0.1:21521");
+        if (name === "b" && refused-- > 0) throw new Error(lost[refused % 2]);
         const next = state([...(prior?.steps.map((s) => s.name) ?? []), name]);
         return { state: next, result: name === "c" ? result(next.steps) : null };
       },
@@ -328,13 +332,22 @@ describe("the step chain", () => {
     expect(ran).toEqual(["a", "b", "b", "c"]);
     expect((await getRun(r.runId))?.status).toBe("succeeded");
 
-    // Refused twice: the one retry is spent, the run fails naming the step.
+    // Lost on every retry too: the bare internal error is retried like a refusal ...
+    const again = await queue();
+    refused = STEP_RETRIES;
+    ran.length = 0;
+    outbox.push(first(again.r.runId));
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["a", ...Array(STEP_RETRIES + 1).fill("b"), "c"]);
+    expect((await getRun(again.r.runId))?.status).toBe("succeeded");
+
+    // ... until the retries are spent: the run fails naming the step.
     const second = await queue();
-    refused = 2;
+    refused = STEP_RETRIES + 1;
     ran.length = 0;
     outbox.push(first(second.r.runId));
     for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
-    expect(ran).toEqual(["a", "b", "b"]);
+    expect(ran).toEqual(["a", ...Array(STEP_RETRIES + 1).fill("b")]);
     const failed = await getRun(second.r.runId);
     expect(failed?.status).toBe("failed");
     expect(failed?.error).toContain("step b:");

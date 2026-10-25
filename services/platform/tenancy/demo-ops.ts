@@ -332,6 +332,12 @@ const demoSteps: DemoStepRunner = {
  *     idempotent and resumes what exists). Otherwise run the same mode again to finish.
  * Exported with injectable steps and publisher for the tests.
  */
+/**
+ * Retries of one step after a transient error (instance gone). Each retry resumes the half-done
+ * step in place, so every attempt gets further; the review world's tenancy step is ~25 writes.
+ */
+export const STEP_RETRIES = 4;
+
 export async function runChainStep(
   msg: DemoSeedRequestedV1,
   steps: DemoStepRunner = demoSteps,
@@ -369,12 +375,17 @@ export async function runChainStep(
     const why = message(e);
     if (
       TRANSIENT.test(why) &&
-      (msg.attempt ?? 0) < 1 &&
+      (msg.attempt ?? 0) < STEP_RETRIES &&
       (await releaseStep(msg.runId, index, name))
     ) {
-      warn("demo-world step lost its instance; retrying once", { runId: msg.runId, step: name });
+      const attempt = (msg.attempt ?? 0) + 1;
+      warn("demo-world step lost its instance; retrying", {
+        runId: msg.runId,
+        step: name,
+        attempt,
+      });
       try {
-        await publish({ ...msg, step: index, attempt: 1 });
+        await publish({ ...msg, step: index, attempt });
       } catch (pe) {
         await fail(`${why}; publishing the retry: ${message(pe)}`);
       }

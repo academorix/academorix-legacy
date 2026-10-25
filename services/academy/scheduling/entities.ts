@@ -404,6 +404,29 @@ export const SessionBookingRow = defineEntity({
   },
 });
 
+/** Spec 058 E.39: a place in a full session's waitlist; an offer holds a seat until it expires. */
+export const SessionWaitlistRow = defineEntity({
+  name: "SessionWaitlistRow",
+  tableName: "session_waitlist",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("sessionWaitlist"),
+    ...scopedColumns(),
+    eventId: publicIdRef("event"),
+    athleteId: publicIdRef("athlete"),
+    /** waiting | offered | accepted | declined | expired | left */
+    status: p.text(),
+    joinedBy: publicIdRef("user"),
+    paygAuthorized: p.boolean().default(false),
+    idempotencyKey: p.text(),
+    offerExpiresAt: ts().nullable(),
+    heldBookingId: publicIdRef("sessionBooking").nullable(),
+    bookingId: publicIdRef("sessionBooking").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   TeamRow,
   RosterRow,
@@ -421,6 +444,7 @@ export const ENTITIES = [
   PrivateCoachRow,
   PrivateBookingRow,
   SessionBookingRow,
+  SessionWaitlistRow,
 ];
 
 export type Team = InferEntity<typeof TeamRow>;
@@ -428,6 +452,7 @@ export type Roster = InferEntity<typeof RosterRow>;
 export type Resource = InferEntity<typeof ResourceRow>;
 export type Series = InferEntity<typeof SeriesRow>;
 export type Event = InferEntity<typeof EventRow>;
+export type SessionWaitlist = InferEntity<typeof SessionWaitlistRow>;
 export type Rsvp = InferEntity<typeof RsvpRow>;
 export type Feed = InferEntity<typeof FeedRow>;
 export type PrivateCoach = InferEntity<typeof PrivateCoachRow>;

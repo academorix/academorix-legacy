@@ -21,7 +21,10 @@ appId: app.academorix.mobile
     timeout: 30000
 - tapOn:
     id: "signIn.password"
-- inputText: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+# label: Maestro prints the label instead of the typed value, so the password never reaches the log.
+- inputText:
+    text: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+    label: "Type the demo password"
 - hideKeyboard
 - tapOn:
     id: "signIn.submit"

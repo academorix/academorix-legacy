@@ -71,4 +71,15 @@ describe("native sources", () => {
     });
     expect(bad).toEqual([]);
   });
+
+  // A third-party view ignores `className` unless wrapped (withUniwind): the onboarding
+  // SafeAreaView lost `flex-1` and its steps collapsed to zero height (2026-10-25).
+  it("take SafeAreaView from @/components/ui/styled", () => {
+    const bad = files.filter((f) =>
+      /import \{[^}]*\bSafeAreaView\b[^}]*\} from "react-native-safe-area-context"/.test(
+        readFileSync(f, "utf8"),
+      ),
+    );
+    expect(bad.filter((f) => !f.endsWith("styled.tsx"))).toEqual([]);
+  });
 });

@@ -91,7 +91,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
     const ended = created.status !== "active";
     return (
       <div className="space-y-4" data-testid="support-grant-created">
-        <p className="flex items-start gap-2 text-sm" role="status">
+        <p className="flex items-start gap-2 type-small" role="status">
           <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           <span>
             {ended

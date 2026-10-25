@@ -19,7 +19,7 @@ export function EventRow({ item, compact = false }: { item: EventSummary; compac
     <div className="flex gap-3 py-2.5">
       <ProgrammeTab sportKey={event.sportKey} />
       {compact ? null : (
-        <div className="type-data w-24 shrink-0 pt-0.5 text-sm text-muted">
+        <div className="type-data w-24 shrink-0 pt-0.5 type-small text-muted">
           {formatTimeRange(event.startsAt, event.endsAt)}
         </div>
       )}

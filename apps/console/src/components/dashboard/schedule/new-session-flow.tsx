@@ -182,10 +182,10 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
   if (preview.isError)
     return <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />;
   if (!p) return <RowsSkeleton label={t("console.ops.schedule.newFlow.checking")} rows={4} />;
-  if (p.invalid) return <p className="text-sm text-danger">{p.invalid}</p>;
+  if (p.invalid) return <p className="type-small text-danger">{p.invalid}</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm">
+      <p className="type-small">
         {p.recurrenceText ? <>{p.recurrenceText}. </> : null}
         <strong className="type-data">{p.scheduled}</strong>{" "}
         {t("console.ops.schedule.newFlow.sessionsWord", { count: p.scheduled })}

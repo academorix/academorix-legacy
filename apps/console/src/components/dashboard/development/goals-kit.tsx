@@ -586,7 +586,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
           <ul className="space-y-2">
             {d.cheerList.map((c) => (
               <li key={c.id} className="rounded-lg bg-surface-secondary px-3 py-2">
-                <p className="text-sm">
+                <p className="type-small">
                   <bdi dir="auto">{c.message}</bdi>
                 </p>
                 <p className="type-small text-muted">

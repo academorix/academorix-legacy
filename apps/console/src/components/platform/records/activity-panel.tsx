@@ -78,7 +78,7 @@ function Body({ body }: { body: string }) {
     at = m.index + m[0].length;
   }
   parts.push(body.slice(at));
-  return <p className="whitespace-pre-wrap break-words text-sm">{parts}</p>;
+  return <p className="whitespace-pre-wrap break-words type-small">{parts}</p>;
 }
 
 type Entry =
@@ -413,7 +413,7 @@ function CommentView({
               <AlertDialog.Heading>{t("console.activity.deleteTitle")}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p className="text-sm text-muted">{t("console.activity.deleteBody")}</p>
+              <p className="type-small text-muted">{t("console.activity.deleteBody")}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="tertiary">

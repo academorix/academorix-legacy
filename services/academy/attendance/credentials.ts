@@ -461,7 +461,7 @@ export const checkIn = api(
           .sort((x, y) => Date.parse(x.event.startsAt) - Date.parse(y.event.startsAt))[0];
       }
 
-      const lateAfter = session ? await lateAfterMinutes(a.tenantID) : 0;
+      const lateAfter = session ? await lateAfterMinutes(a.tenantID, session.team.id) : 0;
       const { result, fresh } = await durable(a, "checkIn", req.idempotencyKey, async (em) => {
         let outcome: CheckInResultWire["outcome"];
         if (cred.status !== "active") outcome = "refused";

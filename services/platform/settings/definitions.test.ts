@@ -68,6 +68,12 @@ describe("spec 057 persona keys", () => {
     expect(def.validate?.(true, { parent: null })).toBeNull();
   });
 
+  it("messages between athletes stay off until the feature exists", () => {
+    const def = reg["minor.messaging.peers"]!;
+    expect(def.validate?.(true, { parent: null })).not.toBeNull();
+    expect(def.validate?.(false, { parent: null })).toBeNull();
+  });
+
   it("a member may only make profile visibility stricter than the academy", () => {
     const def = reg["privacy.profile.visibility"]!;
     const rank = def.ui!.options!.map((o) => o.id);

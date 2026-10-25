@@ -102,7 +102,7 @@ export function StatusActionDialog({
             </AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t(BODY[action])}</p>
+            <p className="type-small text-muted">{t(BODY[action])}</p>
             {action !== "reactivate" ? (
               <TextField
                 className="w-full"

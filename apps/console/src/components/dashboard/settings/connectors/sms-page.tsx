@@ -146,7 +146,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
       <div className="space-y-5">
         {view.status === "paused" && view.pausedReason ? (
           <p
-            className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
+            className="rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
             role="alert"
           >
             {t("marketing.sms.pausedBecause", { reason: view.pausedReason })}
@@ -245,7 +245,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
             <p className="type-small text-muted">{t("marketing.sms.credentialsHint")}</p>
             {view.credentials.set && !credsShown ? (
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-sm">
+                <p className="type-small">
                   {t("marketing.sms.credentialsSet", {
                     time: view.credentials.setAt ? when(view.credentials.setAt) : "—",
                     name: view.credentials.setByName ?? "—",

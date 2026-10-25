@@ -610,7 +610,7 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
           />
         </TextField>
         {issue ? (
-          <p className="flex items-center gap-1.5 text-sm" role="alert">
+          <p className="flex items-center gap-1.5 type-small" role="alert">
             <TriangleExclamation aria-hidden className="size-4 text-warning" />
             <span>{t("console.settings.structure.warning", { message: issue.message })}</span>
           </p>

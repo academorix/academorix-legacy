@@ -59,7 +59,7 @@ export function AnnouncementsView() {
                     {a.author} · {a.audience} ·{" "}
                     <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
                   </p>
-                  <p className="mt-2 max-w-prose text-sm whitespace-pre-line">{a.body}</p>
+                  <p className="mt-2 max-w-prose type-small whitespace-pre-line">{a.body}</p>
                 </article>
               </Card>
             </li>

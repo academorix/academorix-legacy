@@ -347,7 +347,7 @@ function Body(props: ImportDrawerProps) {
 
       {step === 3 ? (
         <div className="space-y-3">
-          <p className="text-base">
+          <p className="type-body">
             {copy.willCreate(report?.valid ?? 0)}
             {report?.invalid ? `; ${copy.willSkip(report.invalid)}` : ""}.
           </p>

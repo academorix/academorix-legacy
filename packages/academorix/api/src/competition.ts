@@ -90,8 +90,9 @@ export interface FixtureRosterRow {
 }
 
 export interface FixtureDetail extends FixtureView {
-  scorers: readonly (Scorer & { name: string })[];
-  swims: readonly (GalaPlacing & { formatted: string; pb: boolean })[];
+  /** `hidden`: the child's privacy setting hides their name from this viewer (spec 057 V.26). */
+  scorers: readonly (Scorer & { name: string; hidden?: boolean })[];
+  swims: readonly (GalaPlacing & { formatted: string; pb: boolean; hidden?: boolean })[];
   /** Our squad (scorers picker / gala entries). */
   roster: readonly FixtureRosterRow[];
   galaEvents: readonly { key: string; label: string }[];

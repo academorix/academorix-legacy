@@ -13,7 +13,7 @@ import { db } from "./db";
 
 /*
  * Spec 057 V.30: `POST /identity/me/data-export` — one request per cooldown, the job builds the
- * file (account, academies, settings, people's records), stores it privately and marks the
+ * file (account, academies, settings, people's records, messages, payments, medical), stores it privately and marks the
  * request sent with the link's expiry; the daily purge deletes the file once the link expired.
  */
 
@@ -96,6 +96,12 @@ describe("POST /identity/me/data-export", () => {
     });
     expect(doc.academies).toHaveLength(1);
     expect(doc.academies[0].academy.name).toBe("Export academy");
+    // Each academy carries the messaging, payments and medical sections (empty for a new member).
+    expect(doc.academies[0]).toMatchObject({
+      messages: { threads: [], messages: [], truncated: false },
+      payments: { invoices: [], refunds: [], paymentMethods: [], truncated: false },
+      medical: [],
+    });
 
     // The topic may have delivered first (policy lead, 72 h): purge just after whatever expiry won.
     const row2 = await db.queryRow<{ expires_at: Date }>`

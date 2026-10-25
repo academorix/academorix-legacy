@@ -34,7 +34,7 @@ export const medicalStatusChanged = new Topic<MedicalStatusChangedV1>("medical-s
 
 /**
  * `medical.medical-accessed` v1 — someone other than a guardian read an athlete's medical card /
- * profile. Safety appends it to the family's "who viewed my child's data" log (the audit chain
+ * profile, or a guardian took it in an account data export (spec 057 V.30, so co-guardians see it). Safety appends it to the family's "who viewed my child's data" log (the audit chain
  * already has `record.viewed` from medical).
  */
 export interface MedicalAccessedV1 {

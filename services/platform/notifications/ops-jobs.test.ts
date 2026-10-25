@@ -120,6 +120,11 @@ describe("ops jobs view + dead-letter retry", () => {
     expect(r.tenantId).toBe(tenantId);
     expect(typeof r.status).toBe("string");
 
+    const stillRetrying = await seed("failed", new Date(Date.now() + 60_000));
+    await expect(notifications.opsRetryDeadLetter({ id: stillRetrying })).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+
     const sent = await seed("sent", null);
     await expect(notifications.opsRetryDeadLetter({ id: sent })).rejects.toMatchObject({
       code: "failed_precondition",

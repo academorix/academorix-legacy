@@ -575,6 +575,11 @@ export const reserveFunding = api(
           await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
             `${tx.tenantID}|athlete-units|${athleteUuid}`,
           ]);
+          // A code's total limit spans families: serialise its redemptions per code too.
+          if (req.promoCode?.trim())
+            await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+              `${tx.tenantID}|promo|${normalizePromoCode(req.promoCode)}`,
+            ]);
           const { id: policyId, policy } = await lockedPolicy(tx);
           const q = await quoteWith(tx.em, tx.tenantID, req, policy, true);
           const c = q.choice;

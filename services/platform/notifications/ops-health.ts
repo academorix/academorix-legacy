@@ -160,7 +160,7 @@ export const opsJobsView = api(
               status: stale ? "failed" : r.status,
               done: r.done,
               total: r.total ?? null,
-              step: r.step ?? null,
+              step: r.step ? scrubOpsError(r.step) : null,
               error: stale ? "stopped responding" : scrubOpsError(r.error),
               startedAt: new Date(r.started_at).toISOString(),
               updatedAt: new Date(r.updated_at).toISOString(),
@@ -184,15 +184,15 @@ export const opsRetryDeadLetter = api(
       const uuid = fromPublicId("delivery", req.id);
       const rows = await withGlobal(await getOrm(), async (em) => {
         await em.execute("select set_config('app.bypass_rls', 'on', true)");
-        return em.execute<{ tenant_id: string; status: string }[]>(
-          `SELECT tenant_id, status FROM deliveries WHERE id = ?::uuid`,
+        return em.execute<{ tenant_id: string; status: string; next_retry_at: unknown }[]>(
+          `SELECT tenant_id, status, next_retry_at FROM deliveries WHERE id = ?::uuid`,
           [uuid],
         );
       });
       const row = rows[0];
       if (!row) throw APIError.notFound("delivery not found");
-      if (row.status !== "failed")
-        throw APIError.failedPrecondition("Only a failed delivery can be retried");
+      if (row.status !== "failed" || row.next_retry_at != null)
+        throw APIError.failedPrecondition("Only a dead-lettered delivery can be retried");
       const tenantId = toPublicId("tenant", row.tenant_id);
       await dispatchDue(tenantId, { deliveryId: req.id });
       const after = await withGlobal(await getOrm(), async (em) => {

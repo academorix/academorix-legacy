@@ -404,12 +404,13 @@ export const mcp = api.raw(
         error: { code: -32700, message: "Parse error" },
       });
     }
-    if (Array.isArray(parsed)) {
-      const out = (await Promise.all(parsed.map((m) => handleMcp(a, m as RpcRequest)))).filter(
-        (r): r is RpcResponse => r !== null,
-      );
-      return out.length ? send(200, out) : (res.writeHead(202), res.end());
-    }
+    // MCP 2025-06-18 dropped JSON-RPC batching; a batch would also fan out unbounded on the 512 MiB instance.
+    if (Array.isArray(parsed))
+      return send(400, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Batching not supported" },
+      });
     const r = await handleMcp(a, parsed as RpcRequest);
     if (!r) {
       res.writeHead(202);

@@ -1,5 +1,11 @@
 import { isNotAvailable } from "@academorix/api";
-import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import {
+  ApiProvider,
+  ConfigEnvironment,
+  queryKeys,
+  RealtimeProvider,
+  tenancyKeys,
+} from "@academorix/api/react";
 import { Toast } from "@heroui/react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -48,12 +54,12 @@ let accessCheckedAt = 0;
 function recheckAccess(qc: QueryClient, error: unknown, key?: readonly unknown[]) {
   const code = errorCode(error);
   if (code !== "unauthenticated" && code !== "permission_denied") return;
-  if (key?.[0] === "me" || key?.[0] === "tenancy") return;
+  if (key?.[0] === queryKeys.me[0] || key?.[0] === tenancyKeys.snapshot[0]) return;
   const now = Date.now();
   if (now - accessCheckedAt < ACCESS_RECHECK_MS) return;
   accessCheckedAt = now;
-  void qc.invalidateQueries({ queryKey: ["me"] });
-  void qc.invalidateQueries({ queryKey: ["tenancy"] });
+  void qc.invalidateQueries({ queryKey: queryKeys.me });
+  void qc.invalidateQueries({ queryKey: tenancyKeys.snapshot });
 }
 
 /**

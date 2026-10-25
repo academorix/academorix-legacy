@@ -144,6 +144,14 @@
         }
       ],
       [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "expo-calendar",
         {
           "calendarPermission": "Academorix adds your child's sessions and matches to your calendar, only when you tap Add to calendar.",

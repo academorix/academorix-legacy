@@ -1,8 +1,11 @@
 import { formatTime } from "../format";
-import type { VisitorView } from "@academorix/api";
+import type { ReceptionSession, VisitorView } from "@academorix/api";
+import { useEffectiveSettings } from "@academorix/api/react";
 import {
   APPROVAL_KINDS,
   ARRIVAL_STATE_LABELS,
+  deskBranches,
+  deskBranchShown,
   VISITOR_FLAG_LABELS,
   type ApprovalKind,
   type ArrivalState,
@@ -19,9 +22,13 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { useScopeLabel } from "@academorix/tenancy";
+import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
+
+import { ALL, EnumCombobox } from "../pickers";
 
 /*
  * Front desk (M9) shared bits: the permission hook (iam over the console role — the server
@@ -127,3 +134,42 @@ export function ApprovalKindChip({ kind }: { kind: ApprovalKind }) {
 }
 
 export const timeOf = formatTime;
+
+// --- branch filter (spec 057 V.28) ----------------------------------------------------------
+
+/**
+ * The board's branch filter: opens on the member's `frontDesk.defaultBranch` (else the first
+ * branch on the board) until they pick one; `null` = every branch.
+ */
+export function useDeskBranch(sessions: readonly ReceptionSession[]) {
+  const preferred = useEffectiveSettings("user").data?.entries.find(
+    (e) => e.key === "frontDesk.defaultBranch",
+  )?.value;
+  const branches = useMemo(() => deskBranches(sessions), [sessions]);
+  // undefined = not picked yet (follow the default); null = all branches.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const branch = deskBranchShown(branches, picked, preferred);
+  const shown = branch ? sessions.filter((s) => s.branchId === branch) : sessions;
+  return { branches, branch, setBranch: setPicked, sessions: shown };
+}
+
+export function DeskBranchFilter({
+  desk,
+}: {
+  desk: Pick<ReturnType<typeof useDeskBranch>, "branches" | "branch" | "setBranch">;
+}) {
+  const t = useT();
+  const level = useScopeLabel();
+  if (desk.branches.length < 2) return null;
+  return (
+    <div className="w-56">
+      <EnumCombobox
+        allLabel={t("console.rest.reception.branchAll")}
+        label={level("branch")}
+        options={desk.branches.map((b) => ({ id: b.id, label: b.name }))}
+        value={desk.branch}
+        onChange={(id) => desk.setBranch(!id || id === ALL ? null : id)}
+      />
+    </div>
+  );
+}

@@ -32,8 +32,12 @@ export const OUTCOME: Record<
 };
 
 /**
- * `frontDesk.scanner.feedback` (spec 057 V.28): whether a read buzzes. `soundHaptic` and
- * `haptic` vibrate; `sound` and `off` don't. shortcut: no sound is played yet (the app has no
- * audio module) — add expo-audio with the next native build to honour the sound half.
+ * `frontDesk.scanner.feedback` (spec 057 V.28): whether a read buzzes and whether it plays a
+ * sound. `soundHaptic` (the default, also for a missing value) does both; `off` neither.
  */
 export const scannerVibrates = (v: unknown): boolean => v !== "off" && v !== "sound";
+export const scannerSounds = (v: unknown): boolean => v !== "off" && v !== "haptic";
+
+/** The sound for a gate outcome: a fresh or repeat check-in is good news, the rest a warning. */
+export const outcomeSound = (o: GateCheckInOutcome): "success" | "warning" =>
+  o === "checked_in" || o === "already" ? "success" : "warning";

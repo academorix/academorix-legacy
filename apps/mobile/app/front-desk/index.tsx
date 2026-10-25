@@ -1,6 +1,6 @@
 import type { ArrivalRow, ReceptionSession } from "@academorix/api";
-import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
-import type { ArrivalState, Id } from "@academorix/domain";
+import { useDeskCheckIn, useEffectiveSettings, useReceptionBoard } from "@academorix/api/react";
+import { deskBranches, deskBranchShown, type ArrivalState, type Id } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
 import { PressableFeedback } from "heroui-native";
@@ -55,6 +55,11 @@ export default function FrontDeskScreen() {
   const allowed = useCan("reception.checkin") && deskAllows;
   const board = useReceptionBoard(undefined, allowed);
   const [picked, setPicked] = useState<string | null>(null);
+  // Spec 057 V.28: opens on the member's default location; undefined = not picked, null = all.
+  const preferred = useEffectiveSettings("user").data?.entries.find(
+    (e) => e.key === "frontDesk.defaultBranch",
+  )?.value;
+  const [branchPick, setBranchPick] = useState<string | null | undefined>(undefined);
 
   if (!deskAllows)
     return (
@@ -77,14 +82,47 @@ export default function FrontDeskScreen() {
     <Screen onRefresh={() => board.refetch()}>
       <QueryState query={board}>
         {(b) => {
-          const sessions = b.sessions.filter((s) => s.canCheckIn && !s.cancelled);
+          const open = b.sessions.filter((s) => s.canCheckIn && !s.cancelled);
+          const branches = deskBranches(open);
+          const branch = deskBranchShown(branches, branchPick, preferred);
+          const sessions = branch ? open.filter((s) => s.branchId === branch) : open;
+          const filter =
+            branches.length > 1 ? (
+              <View
+                accessibilityRole="tablist"
+                accessibilityLabel={t("setting.frontDesk.defaultBranch")}
+                className="flex-row flex-wrap gap-2"
+              >
+                {[{ id: null, name: t("mobile.frontDesk.branchAll") }, ...branches].map((x) => {
+                  const on = x.id === branch;
+                  return (
+                    <PressableFeedback
+                      key={x.id ?? "all"}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={x.name}
+                      onPress={() => {
+                        void Haptics.selectionAsync();
+                        setBranchPick(x.id);
+                      }}
+                      className={`rounded-full border px-3 py-1.5 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+                    >
+                      <Text className="font-body-semibold text-sm text-foreground">{x.name}</Text>
+                    </PressableFeedback>
+                  );
+                })}
+              </View>
+            ) : null;
           if (!sessions.length)
             return (
-              <Empty
-                icon={DoorOpen}
-                title={t("mobile.frontDesk.emptyTitle")}
-                description={t("mobile.frontDesk.emptyDescription")}
-              />
+              <>
+                {filter}
+                <Empty
+                  icon={DoorOpen}
+                  title={t("mobile.frontDesk.emptyTitle")}
+                  description={t("mobile.frontDesk.emptyDescription")}
+                />
+              </>
             );
           // Default: the session arriving now, else the next, else the first.
           const current =
@@ -95,6 +133,7 @@ export default function FrontDeskScreen() {
             sessions[0]!;
           return (
             <>
+              {filter}
               <View className="flex-row gap-3">
                 <Stat label={t("mobile.frontDesk.stat.here")} value={b.totals.here} />
                 <Stat label={t("mobile.frontDesk.stat.expected")} value={b.totals.expected} />

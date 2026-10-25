@@ -110,6 +110,11 @@ export function lowerScopes(
 }
 
 /** Settings pages the console serves through the Shared Renderer (`/settings/<page>`). */
-export const FRAMEWORK_PAGES: readonly string[] = ["security", "appearance", "referrals"];
+export const FRAMEWORK_PAGES: readonly string[] = [
+  "security",
+  "appearance",
+  "referrals",
+  "frontDesk",
+];
 
 export { SALES_SECTIONS, settingsRouteOf } from "./sales-sections";

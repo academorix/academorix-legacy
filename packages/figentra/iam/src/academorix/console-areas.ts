@@ -369,6 +369,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/settings/notifications", "/communication/notifications/templates"],
     anyOf: ["notifications.settings.edit"],
   },
+  // Front-desk settings (spec 057 V.28): the desk's own default location, and the academy's
+  // kiosk / till / shared-desk policy for whoever edits academy settings.
+  {
+    id: "settings-front-desk",
+    what: "front-desk settings",
+    paths: ["/settings/front-desk"],
+    anyOf: ["reception.use", "reception.checkin", "settings.tenant.edit"],
+  },
   {
     id: "settings-safeguarding",
     what: "safeguarding settings",

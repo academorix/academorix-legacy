@@ -125,6 +125,7 @@ function sessionRow(
     teamName: s.team.name,
     sportKey: e.sportKey,
     venue: e.venue,
+    branchId: s.team.branchId,
     branchName: s.team.branchName,
     startsAt: e.startsAt,
     endsAt: e.endsAt,

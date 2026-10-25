@@ -77,19 +77,30 @@ export default function DeskShell({ children }: { children: ReactNode }) {
       go: () => void navigate("/front-desk/approvals"),
     },
   ] as const;
-  useShortcuts([
-    ...tabs.flatMap((tab): ShortcutBinding[] =>
-      tab.show ? [{ id: tab.id, shortcut: SHORTCUTS[tab.id], run: tab.go }] : [],
-    ),
-    { id: "deskLock", shortcut: SHORTCUTS.deskLock, run: desk.lock },
-  ]);
+  // While locked nothing under the cover answers a key.
+  useShortcuts(
+    desk.locked
+      ? []
+      : [
+          ...tabs.flatMap((tab): ShortcutBinding[] =>
+            tab.show ? [{ id: tab.id, shortcut: SHORTCUTS[tab.id], run: tab.go }] : [],
+          ),
+          { id: "deskLock", shortcut: SHORTCUTS.deskLock, run: desk.lock },
+        ],
+  );
   const active = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
 
   return (
     <TenantLabels>
       <StoryProvider>
         <ShellLayoutProvider value={layout}>
-          <div className="flex min-h-dvh flex-col bg-background" data-testid="desk-shell">
+          <div
+            aria-hidden={desk.locked || undefined}
+            className="flex min-h-dvh flex-col bg-background"
+            data-testid="desk-shell"
+            // The lock cover takes every click, key and focus: nothing underneath is reachable.
+            inert={desk.locked}
+          >
             <header className="sticky top-0 z-40 bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">
               <ImpersonationBanner />
               <div className="flex min-h-16 items-center gap-1.5 border-b border-separator px-3 lg:gap-2 lg:px-4">
@@ -154,7 +165,7 @@ export default function DeskShell({ children }: { children: ReactNode }) {
           </div>
           <DeskLockScreen academy={tenant?.name ?? ""} desk={desk} />
           <SetPinDialog desk={desk} />
-          <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+          <PreferencesDrawer isOpen={prefsOpen && !desk.locked} onOpenChange={setPrefsOpen} />
         </ShellLayoutProvider>
       </StoryProvider>
     </TenantLabels>

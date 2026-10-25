@@ -27,6 +27,10 @@ test("persona: front desk alone is the Desk; plus another console role is mixed;
   assert.equal(persona(me("front_desk", "front_desk", "head_coach")), "mixed");
   assert.equal(persona(me("admin", "admin")), "none");
   assert.equal(persona(null), "none");
+  // an expired time-boxed grant no longer makes a desk-only person mixed
+  const expired = me("front_desk", "front_desk", "finance");
+  expired.grants[1].expiresAt = "2020-01-01T00:00:00Z";
+  assert.equal(persona(expired), "desk");
 });
 
 test("route guard: front desk lands on /desk and stays inside the Desk's routes", () => {

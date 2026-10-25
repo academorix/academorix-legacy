@@ -9,6 +9,17 @@ import { deskPersona, heldConsoleRoles } from "./desk-model";
 /** Asks the Desk page's search bar to take the keyboard (F2, or arriving from another area). */
 export const FOCUS_DESK_SEARCH = "academorix:desk-search";
 const FULL_CONSOLE_KEY = "academorix.desk.fullConsole";
+/** The shared-desk lock is on in this tab (sessionStorage, so a reload stays locked). */
+export const DESK_LOCKED_KEY = "academorix.desk.locked";
+
+/** Read by ConsoleGate: a locked desk sends any other console route back to the lock screen. */
+export function deskLocked(): boolean {
+  try {
+    return sessionStorage.getItem(DESK_LOCKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function useDeskPersona() {
   return deskPersona(heldConsoleRoles(useConsoleSession().me, CONSOLE_ROLE_KEYS));

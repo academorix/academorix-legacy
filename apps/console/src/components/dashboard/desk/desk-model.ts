@@ -35,11 +35,20 @@ const ALIASES: Readonly<Record<string, string>> = { head_coach: "coach" };
 
 /** The console roles a session holds (its console role and every grant), from `consoleRoleKeys`. */
 export function heldConsoleRoles(
-  me: { consoleRole: string | null; grants: readonly { role: string }[] } | null | undefined,
+  me:
+    | {
+        consoleRole: string | null;
+        grants: readonly { role: string; expiresAt?: string | null }[];
+      }
+    | null
+    | undefined,
   consoleRoleKeys: readonly string[],
+  now = Date.now(),
 ): string[] {
   if (!me) return [];
-  const roles = [me.consoleRole, ...me.grants.map((g) => g.role)]
+  // An expired time-boxed grant no longer counts (it must not untrap a desk-only person).
+  const live = me.grants.filter((g) => !g.expiresAt || Date.parse(g.expiresAt) > now);
+  const roles = [me.consoleRole, ...live.map((g) => g.role)]
     .filter((r): r is string => !!r)
     .map((r) => ALIASES[r] ?? r)
     .filter((r) => consoleRoleKeys.includes(r));

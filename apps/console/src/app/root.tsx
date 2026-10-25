@@ -28,7 +28,11 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { useDeskPersona, wantsFullConsole } from "@/components/dashboard/desk/desk-access";
+import {
+  deskLocked,
+  useDeskPersona,
+  wantsFullConsole,
+} from "@/components/dashboard/desk/desk-access";
 import { deskRedirect, usesDeskShell } from "@/components/dashboard/desk/desk-model";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
@@ -173,7 +177,11 @@ export function ConsoleGate() {
   // presentation — the server still answers every read).
   const persona = useDeskPersona();
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
-  const toDesk = deskRedirect(pathname, persona, wantsFullConsole());
+  // A locked desk stays locked in any shell: every other route goes back to the lock screen.
+  const toDesk =
+    deskLocked() && !usesDeskShell(pathname, persona)
+      ? "/desk"
+      : deskRedirect(pathname, persona, wantsFullConsole());
   if (toDesk) return <Navigate replace to={toDesk} />;
   const Shell = usesDeskShell(pathname, persona) ? DeskShell : ConsoleShell;
   return (

@@ -17,6 +17,7 @@ import {
   validPin,
   type PinRecord,
 } from "./desk-lock-model";
+import { DESK_LOCKED_KEY as LOCKED_KEY } from "./desk-access";
 import { DeskClock } from "./desk-clock";
 
 /*
@@ -26,7 +27,6 @@ import { DeskClock } from "./desk-clock";
  * sign out and in again.
  */
 
-const LOCKED_KEY = "academorix.desk.locked";
 const pinKey = (userId: string) => `academorix.desk.pin.${userId}`;
 
 const read = (store: () => Storage, key: string) => {

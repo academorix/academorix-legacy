@@ -55,7 +55,7 @@
 | `/footbar/sessions/[athleteId]` | WearableSessions | wearables | — |
 | `/forgot-password` | — | — | RequestPasswordReset |
 | `/forms/[key]` | PublishedForm | — | — |
-| `/front-desk/gate` | CheckInGates, GateCheckIn | frontDesk | — |
+| `/front-desk/gate` | CheckInGates, EffectiveSettings, GateCheckIn | frontDesk | — |
 | `/front-desk` | DeskCheckIn, ReceptionBoard | frontDesk | — |
 | `/goals/[id]` | DecideGoal, Goal | goals | ConfirmMilestone |
 | `/goals/action` | CheckInGoal, CheerGoal, DecideGoal, DropGoal, ExtendGoal, Goal | goals | — |

@@ -30,7 +30,7 @@ const athleteAged = async (years: number) =>
       draft(W.teams.swim.id, {
         athlete: {
           firstName: "Lina",
-          lastName: `Age${++n}`,
+          lastName: `Age${"ABCDEFGH"[n++]}`,
           dateOfBirth: born(years),
           gender: "female",
         },

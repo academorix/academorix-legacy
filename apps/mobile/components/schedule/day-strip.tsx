@@ -2,15 +2,16 @@ import * as Haptics from "@/lib/haptics";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { DataNum } from "@/components/ui/typography";
-import { dayLabel, formatDate } from "@/lib/format";
+import { dayLabel, formatDate, localDayKey } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
-/** Local calendar-day key (device time) used to bucket events under the strip. */
-export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+/** Calendar-day key in the academy zone (MOB-029) used to bucket events under the strip. */
+export const dayKey = (d: Date) => localDayKey(d);
 
+/** `count` days from `start`, each at local noon: noon names the same date in any nearby zone. */
 export function daysFrom(start: Date, count: number): Date[] {
   const s = new Date(start);
-  s.setHours(0, 0, 0, 0);
+  s.setHours(12, 0, 0, 0);
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(s);
     d.setDate(s.getDate() + i);

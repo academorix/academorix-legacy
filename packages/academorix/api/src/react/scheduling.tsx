@@ -17,6 +17,7 @@ export const scheduleKeys = {
   draftPreview: (d: SessionDraft) => ["schedule", "draftPreview", d] as const,
   feeds: ["schedule", "feeds"] as const,
   sync: ["schedule", "sync"] as const,
+  calendar: ["schedule", "calendar"] as const,
 };
 
 const SESSION_ROOTS = [
@@ -93,6 +94,17 @@ export const useSessionDraftPreview = (d: SessionDraft | null) => {
 export const useCalendarFeeds = () => {
   const api = useApi();
   return useQuery({ queryKey: scheduleKeys.feeds, queryFn: () => api.calendarFeeds() });
+};
+
+/** The academy's zone and season; `enabled` false while signed out or without an academy. */
+export const useScheduleCalendar = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: scheduleKeys.calendar,
+    queryFn: () => api.scheduleCalendar(),
+    enabled,
+    staleTime: 60 * 60_000,
+  });
 };
 
 export const useCalendarSync = () => {

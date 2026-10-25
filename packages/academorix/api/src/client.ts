@@ -76,6 +76,7 @@ import type {
   CustomAttributeType,
   CustomAttributeValidation,
   CustomAttributeValue,
+  SeasonCalendar,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -506,6 +507,8 @@ export interface AcademorixClient
     input: Idempotent & SessionDraft & { acknowledgeWarnings: boolean },
   ): Promise<SessionCreateResult>;
   calendarFeeds(): Promise<CalendarFeedList>;
+  /** The academy's zone (session times render in it) and season window. Any member. */
+  scheduleCalendar(): Promise<{ timeZone: string; season: SeasonCalendar | null }>;
   /** The token is in the returned URL only — it is never readable again. */
   createCalendarFeed(
     input: Idempotent & { owner: import("@academorix/domain").FeedOwner },

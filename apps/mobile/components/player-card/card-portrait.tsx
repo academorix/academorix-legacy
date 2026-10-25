@@ -7,7 +7,6 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { useT } from "@/lib/i18n";
 import { cachedImageSource } from "@/lib/image-cache";
-import { useT } from "@/lib/i18n";
 
 /**
  * The card's portrait slot, over the tier ground:

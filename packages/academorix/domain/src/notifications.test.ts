@@ -277,6 +277,8 @@ describe("inbox, deep links, actions", () => {
       "/notifications/preferences",
     );
     expect(inlineActionsFor({ category: "messages", kind: "message", data: {} })).toEqual([]);
+    // MOB-032: the coach's RSVP summary carries no Going / Can't go.
+    expect(inlineActionsFor({ category: "rsvp", kind: "rsvp_summary", data: {} })).toEqual([]);
   });
 
   it("folders: archived hides from unread/read", () => {

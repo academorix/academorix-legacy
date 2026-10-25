@@ -888,13 +888,20 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     age: number,
     level: number,
   ) => {
+    const taken = new Set<string>();
     for (let i = 0; i < count; i++) {
       const first = gender === "male" ? pick(FIRST_BOYS) : pick(FIRST_GIRLS);
+      // Two players with one full name can't be told apart on a register (MOB-030): step to the
+      // next free surname. No extra rand() draw, so every other generated name stays the same.
+      let lastName = pick(LAST);
+      for (let k = 0; taken.has(`${first} ${lastName}`) && k < LAST.length; k++)
+        lastName = LAST[(LAST.indexOf(lastName) + 1) % LAST.length]!;
+      taken.add(`${first} ${lastName}`);
       addAthlete(
         {
           id: `ath_${teamId.slice(4)}_${i + 1}`,
           firstName: first,
-          lastName: pick(LAST),
+          lastName,
           dateOfBirth: `${year - age}-${String(int(1, 12)).padStart(2, "0")}-${String(int(1, 28)).padStart(2, "0")}`,
           gender,
         },

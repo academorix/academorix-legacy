@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEMO_ACCOUNTS, DEMO_DELETABLE_EMAIL } from "./demo-accounts";
 import { buildDemoWorld, demoEventTitle } from "./demo-world";
+import { PORTRAIT_CAST } from "./portraits";
 
 /*
  * The demo world's journey invariants (spec 050 Requirement 13, pure): real names for every
@@ -20,6 +21,20 @@ describe("demo world for the mobile journeys", () => {
       expect(u!.firstName.trim()).not.toBe("");
       expect(u!.lastName.trim()).not.toBe("");
       expect(u!.firstName).not.toBe("Guardian");
+    }
+  });
+
+  it("never seeds two players with one full name on a team (MOB-030); the cast matches", () => {
+    for (const teamId of new Set(w.enrollments.map((e) => e.teamId))) {
+      const names = w.enrollments
+        .filter((e) => e.teamId === teamId && e.endedOn === null)
+        .map((e) => w.athletes.find((a) => a.id === e.athleteId)!)
+        .map((a) => `${a.firstName} ${a.lastName}`);
+      expect(new Set(names).size, teamId).toBe(names.length);
+    }
+    for (const c of PORTRAIT_CAST.filter((x) => x.group === "athletes")) {
+      const a = w.athletes.find((x) => x.id === c.seedKey);
+      if (a) expect(`${a.firstName} ${a.lastName}`, c.seedKey).toBe(c.name);
     }
   });
 

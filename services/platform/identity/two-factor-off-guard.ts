@@ -1,12 +1,13 @@
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
 import { hasFreshSecondFactor } from "../../lib/step-up";
 import { db } from "./db";
 import { factorPolicyRequires } from "./factor-enforcement";
+import { sessionTokenOf } from "./impersonation";
 
 /*
  * Turning two-step verification off (CON-023, owner decision O-11). Better Auth asks only for
@@ -60,20 +61,27 @@ export function twoFactorOffGuardPlugin(): BetterAuthPlugin {
         {
           matcher: (ctx) => ctx.path === "/two-factor/disable",
           handler: createAuthMiddleware(async (ctx) => {
-            const s = await getSessionFromCtx(ctx);
-            if (!s) return; // Better Auth refuses the unauthenticated call itself.
-            const session = s.session as typeof s.session & {
-              activeTenantId?: string | null;
-              secondFactorAt?: Date | string | null;
-            };
-            const row = await db.queryRow<{ passkeys: number }>`
-              SELECT count(*)::int AS passkeys FROM passkey WHERE "userId" = ${s.user.id}`;
+            // Read from the session row itself: a bearer session is only turned into a cookie
+            // after the before hooks run, so Better Auth's own session helper can't see it here.
+            const token = sessionTokenOf({
+              authorization: ctx.headers?.get("authorization"),
+              cookie: ctx.headers?.get("cookie"),
+            });
+            if (!token) return; // Better Auth refuses the unauthenticated call itself.
+            const s = await db.queryRow<{
+              userId: string;
+              activeTenantId: string | null;
+              secondFactorAt: Date | null;
+              passkeys: number;
+            }>`
+              SELECT s."userId", s."activeTenantId", s."secondFactorAt",
+                     (SELECT count(*)::int FROM passkey WHERE "userId" = s."userId") AS passkeys
+              FROM session s WHERE s.token = ${token} AND s."expiresAt" > now()`;
+            if (!s) return;
             const refusal = twoFactorOffRefusal({
-              secondFactorAt: session.secondFactorAt
-                ? new Date(session.secondFactorAt).toISOString()
-                : null,
-              policyRequires: await academyRequires(s.user.id, session.activeTenantId ?? null),
-              passkeys: row?.passkeys ?? 0,
+              secondFactorAt: s.secondFactorAt ? new Date(s.secondFactorAt).toISOString() : null,
+              policyRequires: await academyRequires(s.userId, s.activeTenantId),
+              passkeys: s.passkeys,
             });
             if (refusal)
               throw new APIError("FORBIDDEN", {

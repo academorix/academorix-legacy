@@ -1,7 +1,7 @@
 # Console UI polish audit (row 3.17)
 
 One section per domain. Each pass checks the items below against `docs/standards/ui.md` and adds a
-before/after screenshot pair (light + dark, LTR + RTL) under `docs/audits/console-ui-polish/<domain>/`.
+before/after screenshot pair (light + dark, LTR + RTL) under `docs/screenshots/console/<domain>/`.
 
 ## Console-wide baseline (in place)
 
@@ -45,7 +45,7 @@ For every page and drawer in the domain:
 | Reports and analytics | reports home (exports, schedules, schedule drawer, digest preview), report view, report charts, academy and front-desk dashboards: every EmptyState carries a why line; the digest preview error offers a retry — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
 | Settings and appearance | connectors (search, not found, activity), webhook deliveries, framework pages, sales and billing, organization entities, users and access: the bare "nothing to set at this level" lines are now EmptyState; every empty state carries a why line — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
 | Studio | home, board editor (canvas, toolbar, inspector, roster, timeline, comments, live), plan / set / lineup builders, drill library, event map, Studio AI, share menu: every load error offers a retry and every empty list is an EmptyState with a why line; the plan builder's drop zone and Studio AI's "nothing to change" answer stay inline hints — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
-| Auth and onboarding | sign-in, sign-up (account, academy, verify steps), forgot / reset password, auth status, /me/security, the academy and personal journeys, wizard frame, onboarding checklist: same checks, no violations found — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done |
+| Auth and onboarding | sign-in, sign-up (account, academy, verify steps), forgot / reset password, auth status, /me/security, the academy and personal journeys, wizard frame, onboarding checklist: same checks, no violations found — guarded by `apps/console/scripts/domain-states.test.mjs` | sign-in, sign-up, forgot password: after only, 2026-10-25 (`docs/screenshots/console/auth/`); journeys need a signed-in run | states done |
 
 ## Type scale pass (ACA-513, 2026-10-25)
 
@@ -69,7 +69,11 @@ For every page and drawer in the domain:
 ## Screenshots (ACA-514)
 
 `tests/e2e/screens/console-polish.spec.ts` (`E2E_ONLY=screens pnpm --filter @academorix/e2e
-screens:console`) writes `console-ui-polish/<domain>/<page>-<light|dark>-<en|ar>.png` at
+screens:console`) writes `docs/screenshots/console/<domain>/<page>-<light|dark>-<en|ar>.png` at
 1440×900. The auth pages need no backend; the signed-in domains need the local API up and seeded
 plus `ACADEMORIX_DEMO_PASSWORD` (they skip otherwise). "Before" shots are no longer possible —
 the polish passes landed before capture — so every domain records "after" only.
+
+Captured 2026-10-25 on ci-box: `auth/` (12 shots, light/dark × en/ar). The signed-in domains
+(athletes … studio, 88 shots) wait for a run with a seeded API and `ACADEMORIX_DEMO_PASSWORD`
+(owner / lander): start the API, seed, export the password, run the command above, commit the PNGs.

@@ -9,7 +9,7 @@ import { personas } from "../support/personas";
 /*
  * ACA-514: the console UI polish screenshots (docs/audits/console-ui-polish.md). For each
  * domain's main page and drawer: light + dark × English (LTR) + Arabic (RTL), 1440×900, written to
- * docs/audits/console-ui-polish/<domain>/<page>-<theme>-<lang>.png.
+ * docs/screenshots/console/<domain>/<page>-<theme>-<lang>.png.
  *
  *   E2E_ONLY=screens pnpm --filter @academorix/e2e exec playwright test --project=screens
  *
@@ -17,7 +17,7 @@ import { personas } from "../support/personas";
  * (playwright.config.ts header) and ACADEMORIX_DEMO_PASSWORD in the shell; without it they skip.
  */
 
-const OUT = join(import.meta.dirname, "../../../docs/audits/console-ui-polish");
+const OUT = join(import.meta.dirname, "../../../docs/screenshots/console");
 const STATE = ".auth/screens-owner.json";
 
 const publicPages: Record<string, Record<string, string>> = {
@@ -53,6 +53,16 @@ async function capture(page: Page, domain: string, name: string, path: string, v
     try {
       localStorage.setItem("academorix.console.theme", theme);
       localStorage.setItem("academorix.console.locale", lang);
+      // "Necessary only", so the consent banner doesn't cover the page.
+      localStorage.setItem(
+        "academorix.console.consent",
+        JSON.stringify({
+          status: "set",
+          policyVersion: 1,
+          choices: { necessary: true, analytics: false, replay: false, advertising: false },
+          updatedAt: new Date().toISOString(),
+        }),
+      );
     } catch {
       /* storage blocked: the shot shows the defaults */
     }
@@ -75,6 +85,8 @@ for (const [domain, pages] of Object.entries(publicPages))
   for (const [name, path] of Object.entries(pages))
     for (const v of variants)
       test(`${domain} ${name} ${v.theme} ${v.lang}`, async ({ page }) => {
+        // Signed out without a backend: an unreachable API reads as "maybe signed in" (session-check.ts).
+        await page.route("**/auth/get-session*", (route) => route.fulfill({ json: null }));
         await capture(page, domain, name, path, v);
       });
 

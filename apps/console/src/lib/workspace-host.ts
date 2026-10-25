@@ -52,7 +52,10 @@ export function workspaceAddress(
 
 /** Same rules as sign-up: format plus the reserved list (`www`, `app`, `auth`, `ops` …). */
 export function isWorkspaceSlug(s: string): boolean {
-  return workspaceSlugProblem(s) === null;
+  const problem = workspaceSlugProblem(s);
+  // A hint only: academies provisioned outside sign-up may be shorter than its 4-character
+  // minimum (staging's `ace`), so a well-formed 3-character hint is accepted; the server decides (CON-026).
+  return problem === null || (problem === "invalid" && /^[a-z][a-z0-9]{2}$/.test(s));
 }
 
 /** The workspace slug named by the host itself (`kouta.<apex>`), or null. */

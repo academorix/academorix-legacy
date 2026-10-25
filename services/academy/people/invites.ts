@@ -196,6 +196,10 @@ async function deliver(tenantId: string, invite: FamilyInviteEntity, token: stri
   if (isLocal()) devTokens.set(invite.id, token);
   if (invite.channel !== "email") return;
   try {
+    // Setup mode: "Families and athletes don't get anything until you go live" (CON-044). The invite
+    // stays open; `releaseHeldInvites` re-issues and sends it when the owner goes live.
+    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    if (t?.setupMode) return;
     const academy = (await academyOf(tenantId)) ?? {
       name: "Academorix",
       logoUrl: null,
@@ -905,6 +909,40 @@ export const resendFamilyInvite = api(
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
       );
+    }),
+);
+
+/**
+ * Internal (tenancy's go-live): the invites created while the academy was in setup mode were not
+ * emailed (`deliver`); now it is live, each open one gets a fresh link and its email (CON-044).
+ * Idempotent in effect: only still-open email invites are touched; a failed send is logged and
+ * the invite stays open for staff to resend.
+ */
+export const releaseHeldInvites = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/invites/release-held" },
+  async (): Promise<{ released: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const now = new Date();
+      const batch = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          FamilyInviteRow,
+          { status: "sent", channel: "email", expiresAt: { $gt: now } },
+          { limit: 500 },
+        );
+        const out: { inv: FamilyInviteEntity; token: string }[] = [];
+        for (const inv of rows) {
+          const token = newToken(a.tenantID);
+          inv.tokenHash = hash(token);
+          inv.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
+          inv.updatedAt = now;
+          out.push({ inv, token });
+        }
+        await em.flush();
+        return out;
+      });
+      for (const { inv, token } of batch) await deliver(a.tenantID, inv, token);
+      return { released: batch.length };
     }),
 );
 

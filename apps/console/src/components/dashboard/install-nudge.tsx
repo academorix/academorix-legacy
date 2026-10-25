@@ -26,8 +26,8 @@ export function InstallNudge() {
   const canInstall = useCanInstall();
   const [due, setDue] = useState(() => nudgeDue(readNudge(), Date.now()));
   const [ios] = useState(() => iosAddToHomeScreen());
-  if (!due || isDesktop() || pathname.startsWith("/onboarding") || (!canInstall && !ios))
-    return null;
+  // Home only: elsewhere a card pinned bottom-right sits over the page's own buttons (CON-031).
+  if (!due || isDesktop() || pathname !== "/" || (!canInstall && !ios)) return null;
   const close = () => {
     dismissNudge();
     setDue(false);

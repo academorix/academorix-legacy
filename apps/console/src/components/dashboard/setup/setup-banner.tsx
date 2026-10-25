@@ -33,7 +33,7 @@ export function SetupBanner() {
       <p className="type-small min-w-0 flex-1">
         {t("console.setup.banner", { name: tenant?.name ?? "" })}
       </p>
-      <CoachMark id="goLive">
+      <CoachMark inline id="goLive">
         {(done) => (
           <Button
             size="sm"

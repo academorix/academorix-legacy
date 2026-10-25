@@ -27,6 +27,7 @@ import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
+import { PendingInvites } from "./staff/pending-invites";
 import { useStaffLabels } from "./staff/staff-labels";
 import { RoleAvatar } from "./role-avatar";
 
@@ -274,6 +275,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
         status="live"
         title={coaches ? t("console.staff.list.coaches") : t("console.staff.list.staff")}
       />
+      <PendingInvites coaches={coaches} />
       <ResourceKpis
         items={[
           {

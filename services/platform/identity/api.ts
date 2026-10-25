@@ -273,6 +273,11 @@ interface CreateUserRequest {
    * false: the account stays unverified and gets a verification email.
    */
   verified?: boolean;
+  /**
+   * Default true. An unverified passwordless account is mailed a verification link; a caller that
+   * holds the academy in setup mode passes false so nobody is emailed before go-live (CON-044).
+   */
+  sendVerification?: boolean;
 }
 
 /** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
@@ -312,7 +317,7 @@ export const createUser = api(
       if (req.verified === false) {
         await db.exec`UPDATE "user" SET "personId" = ${person.id} WHERE id = ${uuid}`;
         // A password sign-up already mailed the link; a passwordless account needs one.
-        if (!req.password)
+        if (!req.password && req.sendVerification !== false)
           await getAuth()
             .api.sendVerificationEmail({ body: { email, callbackURL: consolePage("/") } })
             .catch(() => undefined);

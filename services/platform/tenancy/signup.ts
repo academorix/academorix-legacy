@@ -22,6 +22,7 @@ import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
+import { upsertStaffOf } from "./console";
 import { academySignedUp } from "./events";
 import { AccountMemberRow, TenantPlanRow } from "./entities";
 import { provisionTenant } from "./internal";
@@ -277,7 +278,19 @@ export async function foundAcademy(
     requireVerified: false,
   });
   if (opts.organizationId) await applyNewAcademyAccess(a, opts.organizationId, t.tenantId);
-  else await iam.grantFounder({ authData: founder });
+  else {
+    await iam.grantFounder({ authData: founder });
+    // The founder is on the academy's staff (listed under People › Staff, pickable as a coach: CON-040
+    // / CON-042). Best effort: a missing record never undoes a founded academy.
+    await withTenant(orm, { tenantID: t.tenantId }, (em) =>
+      upsertStaffOf(em, t.tenantId, a.userID, a.displayName, {
+        name: a.displayName,
+        title: "admin",
+        email: account.email,
+        office: true,
+      }),
+    ).catch((e: unknown) => log.warn("founder staff record not created", { error: String(e) }));
+  }
 
   await recordAudit(founder, t.tenantId, {
     action: "academy.created",

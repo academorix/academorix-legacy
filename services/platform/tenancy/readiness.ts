@@ -1,5 +1,6 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
 import { commerce, iam, people } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -187,6 +188,10 @@ export const goLive = api(
             changes: [{ field: "live", before: false, after: true, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          // Invitations held while in setup mode go out now (CON-044); best effort — staff can resend.
+          await people
+            .releaseHeldInvites()
+            .catch((e: unknown) => log.warn("go-live: held invites not released", { error: String(e) }));
           return readiness(a);
         },
       );

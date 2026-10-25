@@ -183,6 +183,8 @@ export async function resolveGuardian(
     };
   }
   const email = g.email.trim().toLowerCase();
+  // Setup mode: nothing reaches a family before go-live (CON-044); the claim invite goes out then.
+  const academy = (await tenancy.tenantSummaries({ ids: [tenantID] })).tenants[0];
   const { userId } = await identity.createUser({
     email,
     name: `${g.firstName.trim()} ${g.lastName.trim()}`,
@@ -191,6 +193,7 @@ export async function resolveGuardian(
     familyName: g.lastName.trim(),
     // Staff typed this address: it proves nothing until the invitee verifies it.
     verified: false,
+    sendVerification: !academy?.setupMode,
   });
   const existing = await withTenant(orm, { tenantID }, (em) =>
     em.findOne(GuardianRow, { userId: userId as never }),

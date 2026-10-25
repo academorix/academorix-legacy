@@ -32,7 +32,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
-import { workspaceHost } from "@/lib/workspace-host";
+import { workspaceAddress } from "@/lib/workspace-host";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -228,11 +228,12 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
               setSlugServerError(null);
             }}
           />
-          {effectiveSlug ? (
+          {/* An address only for a valid slug, and the whole address (host), never a bare slug (CON-014). */}
+          {effectiveSlug && workspaceSlugProblem(effectiveSlug) === null ? (
             <p className="type-small text-muted">
               {t("console.signup.academy.preview")}{" "}
               <bdi className="font-semibold text-foreground" dir="ltr">
-                {workspaceHost(effectiveSlug) ?? effectiveSlug}
+                {workspaceAddress(effectiveSlug).label}
               </bdi>
             </p>
           ) : null}

@@ -168,6 +168,7 @@ describe("sampleRecordTotal (progress total, rows 20.3 / 20.14)", () => {
     // season + plan + coach + squad + 3 athletes + session + register
     expect(sampleRecordTotal("minimal", false)).toBe(9);
     // branch + season + plan + coach + 2 × (squad + 6 athletes + session) + register
-    expect(sampleRecordTotal("full", true)).toBe(21);
+    // + the month of history: 2 squads × 8 past sessions × (session + register)
+    expect(sampleRecordTotal("full", true)).toBe(21 + 32);
   });
 });

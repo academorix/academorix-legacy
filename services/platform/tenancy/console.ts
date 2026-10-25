@@ -40,6 +40,7 @@ import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";
 import type { ScopeNodeWire } from "../../lib/contracts/tenancy";
 import { getOrm } from "./orm";
+import { assertBranchRoom } from "./plans";
 import {
   loadSeasonRules,
   seasonRegistration,
@@ -1156,6 +1157,9 @@ async function saveBranchAs(
           `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`,
         );
     }
+    // A new branch counts against the plan like the generic node endpoint (CON-041): refused with
+    // the upgrade hint, never silently past "2 branches".
+    if (!existing) await assertBranchRoom(em);
     const saved = await saveNode(em, a.tenantID, {
       ...(existing ? { id: existing.scopeId } : {}),
       type: "branch",
@@ -2494,6 +2498,45 @@ export const teamDetail = api(
 export { TITLE_LABEL as STAFF_TITLE_LABELS };
 
 /**
+ * The staff record of `userId` in the academy `em` is bound to: created, or refreshed if they
+ * already have one; published as `staff-changed`. Shared by an accepted invite (`joinStaff`) and
+ * the founder's own record at sign-up, so the owner is listed under People › Staff and can be
+ * picked as a coach (CON-040 / CON-042).
+ */
+export async function upsertStaffOf(
+  em: EntityManager,
+  tenantId: string,
+  userId: string,
+  displayName: string,
+  req: { name: string; title: string; email: string | null; office: boolean },
+): Promise<{ staffId: string }> {
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const rows = await em.execute<{ staff_id: string }[]>(
+    `SELECT staff_id::text AS staff_id FROM structure_staff WHERE tenant_id = ?::uuid AND profile->>'userId' = ? LIMIT 1`,
+    [tenantUuid, userId],
+  );
+  const staffId = rows[0] ? toPublicId("staff", rows[0].staff_id) : newPublicId("staff");
+  const profile = {
+    staffId,
+    userId,
+    name: req.name.trim() || displayName,
+    title: TITLE_LABEL[req.title] ?? req.title,
+    email: req.email,
+    office: req.office,
+    status: "active",
+  };
+  await em.execute(
+    `INSERT INTO structure_staff (tenant_id, staff_id, profile, revision, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, 1, now())
+     ON CONFLICT (tenant_id, staff_id) DO UPDATE
+       SET profile = structure_staff.profile || EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
+    [fromPublicId("staff", staffId), JSON.stringify(profile)],
+  );
+  await publishStaff(tenantId, em, staffId);
+  return { staffId };
+}
+
+/**
  * Internal (iam, when a staff invite is accepted): the caller's own staff record in the active
  * academy — created, or refreshed if they already have one. The caller must already hold a
  * staff role grant here (the invite gave it); nobody can create a record for someone else.
@@ -2512,31 +2555,8 @@ export const joinStaff = api(
         (g) => g.role && !["guardian", "parent_guardian", "athlete"].includes(g.role),
       );
       if (!staffRole) throw APIError.permissionDenied("no staff role in this academy");
-      return withTenant(await getOrm(), a, async (em) => {
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
-        const rows = await em.execute<{ staff_id: string }[]>(
-          `SELECT staff_id::text AS staff_id FROM structure_staff WHERE tenant_id = ?::uuid AND profile->>'userId' = ? LIMIT 1`,
-          [tenantUuid, a.userID],
-        );
-        const staffId = rows[0] ? toPublicId("staff", rows[0].staff_id) : newPublicId("staff");
-        const profile: StaffProfile = {
-          staffId,
-          userId: a.userID,
-          name: req.name.trim() || a.displayName,
-          title: TITLE_LABEL[req.title] ?? req.title,
-          email: req.email,
-          office: req.office,
-          status: "active",
-        };
-        await em.execute(
-          `INSERT INTO structure_staff (tenant_id, staff_id, profile, revision, updated_at)
-           VALUES (${TENANT}, ?, ?::jsonb, 1, now())
-           ON CONFLICT (tenant_id, staff_id) DO UPDATE
-             SET profile = structure_staff.profile || EXCLUDED.profile, revision = structure_staff.revision + 1, updated_at = now()`,
-          [fromPublicId("staff", staffId), JSON.stringify(profile)],
-        );
-        await publishStaff(a.tenantID, em, staffId);
-        return { staffId };
-      });
+      return withTenant(await getOrm(), a, (em) =>
+        upsertStaffOf(em, a.tenantID, a.userID, a.displayName, req),
+      );
     }),
 );

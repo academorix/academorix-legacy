@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router";
  * Opens a journey before the home screen (spec 045 criteria 1.1, 4.1) when the summary says so:
  * a run created for a new account (sign-up starts both for the founder; 044's invite acceptance
  * starts the personal one) that hasn't been put off with "Finish later". The academy journey
- * goes first and is the founder's only one. Once per run per browser tab session, so the member is never pinned in a loop;
+ * goes first and is the founder's only one. Once per run per browser tab session, and only on the home route, so the member is never pinned in a loop;
  * the dashboard and Settings keep a resume entry either way.
  */
 
@@ -34,7 +34,8 @@ export function JourneyAutoOpen() {
   const data = summary.data;
 
   useEffect(() => {
-    if (!data || pathname.startsWith("/onboarding")) return;
+    // Only over the home screen: an explicit deep link (email, bookmark, new tab) stays put (CON-022).
+    if (!data || pathname !== "/") return;
     const target =
       data.academy?.autoOpen && data.academy.runId
         ? { path: "/onboarding/academy", runId: data.academy.runId }

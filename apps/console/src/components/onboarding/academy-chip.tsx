@@ -3,6 +3,17 @@ import { useAdminStructure, useTenantTheme } from "@academorix/api/react";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { useI18n } from "@/lib/i18n";
 
+/** Up to two letters (first of the first two words), so a lone "Q" never reads as a zero. */
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => [...w][0] ?? "")
+    .join("")
+    .toUpperCase();
+}
+
 /**
  * "Setting up <academy>" beside the Academorix wordmark: the only place the academy's brand
  * (name, logo for the current mode) shows outside the Branding step's preview. It reads the saved
@@ -19,13 +30,13 @@ export function AcademyChip() {
         fallback={
           <span
             aria-hidden
-            className="grid size-5 place-items-center rounded-md bg-accent-soft text-xs font-semibold"
+            className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-[10px] font-semibold leading-none"
           >
-            {name.slice(0, 1).toUpperCase()}
+            {initials(name)}
           </span>
         }
         logo={{ light: logo?.light ?? null, dark: logo?.dark ?? null }}
-        size={20}
+        size={24}
       />
       <span className="truncate">{t("console.onb.academyChip", { name })}</span>
     </span>

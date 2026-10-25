@@ -28,6 +28,27 @@ Play sets are the same captures scaled to fit and padded with white (`PAD_COLOR`
 `store-screenshots-all.sh --export-only` redoes just the resize from `.raw/`.
 The pickup shot issues one pickup code in the staging demo academy (it expires on its own).
 
+## Google Play on Android emulators (staging)
+
+Six shots per language, store order: `01-home`, `02-schedule`, `03-payments` (Sara), `04-coach-today`,
+`05-register` (Lina), `06-athlete-progress` (Zain). Flow `.maestro/store-screenshots-play.yaml`; it sets
+each persona's language (a server setting) and puts it back to English before signing out.
+Needs the AVDs `academorix-shots-phone` (Pixel 8), `academorix-shots-tab7` (Nexus 7 2013, 1200x1920)
+and `academorix-shots-tab10` (Pixel Tablet, 1600x2560 portrait) and a staging Release APK built with
+`EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_API_URL=https://staging.api.academorix.com`
+(`npx expo prebuild --platform android` then `./gradlew assembleRelease` in `apps/mobile/android`;
+override the path with `APK=`). In your own shell, from the repo root:
+
+```bash
+export EMAIL_SARA=sara@elite.academy EMAIL_LINA=lina@elite.academy EMAIL_ZAIN=zain@student.elite.academy
+read -rs DEMO_PASSWORD; export DEMO_PASSWORD     # never in a file
+bash apps/mobile/scripts/store-screenshots-play.sh   # ONLY=phone|tablet-7|tablet-10 for one device
+```
+
+Output `store/screenshots/play/{en,ar}/{phone,tablet-7,tablet-10}/0N-name.png` at 1080x1920,
+1200x1920 and 1600x2560, scaled to fit and padded with `#F9FBF5` (`PAD_COLOR`); raw captures in
+`.raw-play/` (gitignored); `--export-only` redoes the resize.
+
 ## Layout (per-size capture, `store-screenshots.sh`)
 
 ```

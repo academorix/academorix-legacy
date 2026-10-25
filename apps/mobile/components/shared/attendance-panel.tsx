@@ -49,8 +49,8 @@ export function AttendancePanel({ rate, recent }: { rate: number | null; recent:
         ) : null}
         <Text className="font-body text-sm text-muted">
           {recorded === 0
-            ? "No sessions recorded yet."
-            : `Attended ${attended} of the last ${recorded} sessions.`}
+            ? t("mobile.attendance.panel.none")
+            : t("mobile.attendance.panel.summary", { attended, recorded })}
         </Text>
       </View>
     </Card>

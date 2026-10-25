@@ -1,4 +1,10 @@
-import { useMyReferral, useMySecurity, useMyVerificationChecks } from "@academorix/api/react";
+import { isNotAvailable } from "@academorix/api";
+import {
+  useMyAcademorixIds,
+  useMyReferral,
+  useMySecurity,
+  useMyVerificationChecks,
+} from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -53,7 +59,10 @@ export default function Settings() {
   const { prefs, kind } = useBiometrics();
   const faceId = biometricName(kind, t);
   const canUseBiometrics = kind !== null && kind !== "none";
-  const idsOn = useRouteOn("/academorix-id") && persona === "family";
+  const idsRoute = useRouteOn("/academorix-id") && persona === "family";
+  // The flag can be on here while the server has the module off: offer the row only if it loads.
+  const idsQuery = useMyAcademorixIds(idsRoute);
+  const idsOn = idsRoute && !isNotAvailable(idsQuery.error);
   const calendarOn = useRouteOn("/calendar-subscribe");
   const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;

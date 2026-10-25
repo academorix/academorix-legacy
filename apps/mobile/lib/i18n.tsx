@@ -256,7 +256,11 @@ export function TenantLabels({ children }: { children: ReactNode }) {
 export function useTabTitle() {
   const { t, locale } = useI18n();
   return useCallback(
-    (key: AcademorixMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
+    (key: AcademorixMessageKey) => {
+      const catalog = ACADEMORIX_LOCALES.get(locale).catalog;
+      // Arabic has no case; Hermes' locale-aware upper-casing can still reshape the string.
+      return catalog === "ar" ? t(key) : t(key).toLocaleUpperCase(catalog);
+    },
     [t, locale],
   );
 }

@@ -15,6 +15,7 @@ import { DataNum, Heading } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { blockedReasonText } from "./blocked-reason";
 
 /** Brand name — not translated. */
 const FOOTBAR = "Footbar";
@@ -114,7 +115,7 @@ function FootbarCardBody({
         accessible
         accessibilityLabel={t("mobile.wearables.footbar.unavailableA11y", {
           name: first,
-          reason: v.blockedReason ?? "",
+          reason: v.blockedReason ? blockedReasonText(t, v.blockedReason) : "",
         })}
         className="flex-row items-center gap-3 rounded-md border border-border px-4 py-3"
       >
@@ -123,7 +124,7 @@ function FootbarCardBody({
           {v.blockedReason
             ? t("mobile.wearables.footbar.unavailableWithReason", {
                 name: first,
-                reason: v.blockedReason,
+                reason: blockedReasonText(t, v.blockedReason),
               })
             : t("mobile.wearables.footbar.unavailable", { name: first })}
         </Text>
@@ -147,8 +148,9 @@ function FootbarCardBody({
           variant={primary ? "primary" : "secondary"}
           onPress={openConsent}
           accessibilityLabel={t("mobile.wearables.footbar.importA11y", { name: first })}
+          className="h-auto min-h-12 py-2"
         >
-          <Button.Label className="font-body-semibold">
+          <Button.Label numberOfLines={2} className="text-center font-body-semibold">
             {t("mobile.wearables.footbar.import")}
           </Button.Label>
         </Button>
@@ -237,7 +239,7 @@ function FootbarCardBody({
           </Button>
         </View>
       ) : v.blockedReason ? (
-        <Text className="font-body text-xs text-muted">{v.blockedReason}</Text>
+        <Text className="font-body text-xs text-muted">{blockedReasonText(t, v.blockedReason)}</Text>
       ) : null}
     </Card>
   );

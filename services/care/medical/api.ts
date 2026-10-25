@@ -32,6 +32,7 @@ import { files, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { academyToday } from "../../lib/academy-time";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -82,7 +83,8 @@ type Em = EntityManager;
 type Caller = AuthData & { tenantID: string };
 type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][number];
 
-const today = () => new Date().toISOString().slice(0, 10);
+// The academy-local day (CXF-014), not the UTC one.
+const today = (): string => academyToday();
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
 async function athleteOr404(athleteId: string): Promise<CareAthlete> {

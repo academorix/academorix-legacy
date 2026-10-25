@@ -65,6 +65,6 @@ describe("idempotent", () => {
     } as never;
     await expect(
       idempotent(store, { tenant: "t", op: "op", key: "key-0005" }, async () => 2),
-    ).rejects.toMatchObject({ code: "aborted" });
+    ).rejects.toMatchObject({ code: "unavailable" });
   });
 });

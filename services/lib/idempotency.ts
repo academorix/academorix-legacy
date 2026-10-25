@@ -123,8 +123,9 @@ function check(r: { caller?: string; hash?: string }, f: { caller: string; hash:
     throw APIError.failedPrecondition("This Idempotency-Key was used for a different request");
 }
 
+// Retryable (clients back off and resend), not `aborted`, which clients read as a final refusal.
 const inProgress = () =>
-  APIError.aborted("This request is already being processed — try again in a moment");
+  APIError.unavailable("This request is already being processed — try again in a moment");
 
 export async function idempotent<T>(
   store: StructKeyspace<IdempotencyKey, IdempotencyRecord>,

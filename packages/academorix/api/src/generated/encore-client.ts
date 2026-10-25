@@ -24701,6 +24701,7 @@ export namespace iam {
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.resendStaffInvite = this.resendStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
@@ -24853,6 +24854,24 @@ export namespace iam {
     items: GrantWire[]
     nextCursor: string | null
 }
+        }
+
+        /**
+         * `PUT /iam/invites/:inviteId/resend` — a fresh link for an open (or lapsed) invite, in place
+         * (CON-042): same email, role and scopes, new token and expiry. The old link stops working.
+         * In place so a resend can never widen the role's scope or lose the invite on a failed re-create.
+         */
+        public async resendStaffInvite(inviteId: string, params: {
+    idempotencyKey: string
+}): Promise<StaffInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/invites/${encodeURIComponent(inviteId)}/resend`, undefined, {headers})
+            return await resp.json() as StaffInviteWire
         }
 
         /**

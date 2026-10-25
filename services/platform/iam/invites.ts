@@ -256,27 +256,13 @@ export async function inviteStaffAs(
         );
         return rows[0]!;
       });
-      const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
-      if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
-      const academy = await academyFor(a.tenantID);
-      const mail = await renderEmail("staff-invite", {
-        academy: academy.frame,
-        inviterName: a.displayName,
-        inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
-        role,
-        acceptUrl: link,
-        expiresInDays: TTL_DAYS,
-        locale: academy.locale,
-      });
-      const r = await notifications
-        .sendTransactionalEmail({
-          to: email,
-          ...mail,
-          idempotencyKey: `staff-invite-${row.id}`,
-        })
-        .catch(() => ({ status: "failed" as const }));
-      if (r.status !== "sent")
-        warn("staff invite email not sent", { status: r.status, invite: row.id });
+      await mailInvite(
+        a,
+        row,
+        token,
+        given ? given.split(/\s+/)[0] || given : "",
+        `staff-invite-${row.id}`,
+      );
       await recordAudit(a, a.tenantID, {
         action: "staff_invite.created",
         scopePath: root.path,
@@ -291,6 +277,92 @@ export async function inviteStaffAs(
     },
   );
 }
+
+/** The accept-link email (best effort: a failed send is logged, the invite stands). */
+async function mailInvite(
+  a: AuthData & { tenantID: string },
+  row: InviteRow,
+  token: string,
+  inviteeFirstName: string,
+  emailKey: string,
+) {
+  const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
+  if (appMeta().environment.cloud === "local") devOutbox.set(row.email, token);
+  const academy = await academyFor(a.tenantID);
+  const mail = await renderEmail("staff-invite", {
+    academy: academy.frame,
+    inviterName: a.displayName,
+    inviteeFirstName,
+    role: row.role as InviteRole,
+    acceptUrl: link,
+    expiresInDays: TTL_DAYS,
+    locale: academy.locale,
+  });
+  const r = await notifications
+    .sendTransactionalEmail({ to: row.email, ...mail, idempotencyKey: emailKey })
+    .catch(() => ({ status: "failed" as const }));
+  if (r.status !== "sent")
+    warn("staff invite email not sent", { status: r.status, invite: row.id });
+}
+
+/**
+ * `PUT /iam/invites/:inviteId/resend` — a fresh link for an open (or lapsed) invite, in place
+ * (CON-042): same email, role and scopes, new token and expiry. The old link stops working.
+ * In place so a resend can never widen the role's scope or lose the invite on a failed re-create.
+ */
+export const resendStaffInvite = api(
+  { expose: true, auth: true, method: "PUT", path: "/iam/invites/:inviteId/resend" },
+  async (req: Idem & { inviteId: string }): Promise<StaffInviteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staffInvite", req.inviteId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "resendStaffInvite", key: req.idempotencyKey },
+        async () => {
+          const root = await tenancy.rootScope();
+          requirePermission(a, "iam.grants.manage", root.path);
+          const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
+          const now = new Date();
+          const row = await withTenant(await getOrm(), a, async (em) => {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            const id = fromPublicId("staffInvite", req.inviteId);
+            const cur = await em.execute<InviteRow[]>(
+              `SELECT ${COLS} FROM staff_invites WHERE id = ? AND tenant_id = ?::uuid FOR UPDATE`,
+              [id, tenantUuid],
+            );
+            if (!cur[0]) throw APIError.notFound("invite not found");
+            if (cur[0].status !== "pending")
+              throw APIError.failedPrecondition("Only an open invite can be resent");
+            // A lapsed invite no longer holds a staff-login seat: re-opening it needs room again.
+            if (new Date(cur[0].expires_at).getTime() <= now.getTime())
+              await assertInviteRoom(em, tenantUuid);
+            const rows = await em.execute<InviteRow[]>(
+              `UPDATE staff_invites SET token_hash = ?, expires_at = ?
+                WHERE id = ? AND tenant_id = ?::uuid AND status = 'pending' RETURNING ${COLS}`,
+              [hash(token), new Date(now.getTime() + TTL_DAYS * DAY), id, tenantUuid],
+            );
+            return rows[0]!;
+          });
+          await mailInvite(a, row, token, "", `staff-invite-${row.id}-${req.idempotencyKey}`);
+          await recordAudit(a, a.tenantID, {
+            action: "staff_invite.resent",
+            scopePath: root.path,
+            target: { type: "staff_invite", id: req.inviteId, label: row.role },
+            changes: [
+              {
+                field: "expiresAt",
+                after: new Date(row.expires_at).toISOString(),
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return wire(row);
+        },
+      );
+    }),
+);
 
 /**
  * The inviting academy's email frame and language (best effort). #65: from tenancy's one

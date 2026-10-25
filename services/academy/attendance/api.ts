@@ -620,8 +620,6 @@ export const markAthlete = api(
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
-        // A register created by this call pre-fills marks; those are not corrections.
-        const existed = !!(await em.findOne(RegisterRow, { eventId: s.event.id as never }));
         const reg = await ensureRegister(em, a, s);
         await em.flush();
         if (reg.state === "confirmed")
@@ -635,10 +633,11 @@ export const markAthlete = api(
           ).map((m) => [m.athleteId as string, m]),
         );
         // A replayed offline mark older than the stored one (a manager's later correction)
-        // doesn't overwrite it: the newer of the two wins.
+        // doesn't overwrite it: the newer of the two wins. Pre-filled rows (stamped with the
+        // register's creation time, by whichever call created it) are not corrections.
         const stored = existing.get(req.athleteId);
-        if (req.observedAt && existed && stored && stored.updatedAt > observed)
-          return sheet(em, s, acc, dflt);
+        const real = stored && stored.updatedAt.getTime() !== reg.createdAt.getTime();
+        if (req.observedAt && real && stored.updatedAt > observed) return sheet(em, s, acc, dflt);
         applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();

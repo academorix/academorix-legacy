@@ -8,7 +8,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { careWorld, code, type CareWorld } from "../safety/test-world";
-import { ClinicalRow } from "./entities";
+import { CardRow, ClinicalRow } from "./entities";
 import { getOrm } from "./orm";
 
 /* Ported from the retired fixture adapter's medical tests (+ safety's medical-card cases). */
@@ -74,6 +74,29 @@ describe("the medical card", () => {
         ),
       ),
     ).toBe("invalid_argument");
+  });
+
+  it("a legacy blood type sent back unchanged survives an allergy edit; a new bad one is refused (MOB-021)", async () => {
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.nativeUpdate(CardRow, { athleteId: adam as never }, { bloodType: "O+ve" }),
+    );
+    const v = await medical.updateMedicalCard(
+      { idempotencyKey: idem(), athleteId: adam, ...card, allergies: [], bloodType: "O+ve" },
+      { authData: w.guardian },
+    );
+    expect(v.card?.bloodType).toBe("O+ve");
+    expect(
+      await code(
+        medical.updateMedicalCard(
+          { idempotencyKey: idem(), athleteId: adam, ...card, bloodType: "Apos" },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    await medical.updateMedicalCard(
+      { idempotencyKey: idem(), athleteId: adam, ...card },
+      { authData: w.guardian },
+    );
   });
 
   it("a coach sees it only inside the session window, and never another team's athlete", async () => {

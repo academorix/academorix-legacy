@@ -589,7 +589,7 @@ export const linkAthleteLogin = api(
         await em.flush();
         return { scopePath: athlete.scopePath, linked: true };
       });
-      await publishAthleteUpdated(a.tenantID, req.athleteId);
+      await publishAthleteUpdated(a.tenantID, req.athleteId, true);
       if (changed.linked)
         await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed.scopePath });
       return { linked: changed.linked };

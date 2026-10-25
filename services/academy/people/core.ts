@@ -538,7 +538,11 @@ export function liveAthlete(
   );
 }
 
-export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
+export async function publishAthleteUpdated(
+  tenantId: string,
+  athleteId: string,
+  linked = false,
+): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const x = await em.findOne(
       AthleteRow,
@@ -553,7 +557,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
   const { x, photoConsent } = facts;
   await athleteUpdated.publish({
     version: 1,
-    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
+    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}${linked ? `:linked:${Date.now()}` : ""}`,
     tenantId,
     athleteId: x.id,
     scopePath: x.scopePath,
@@ -564,6 +568,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     photoConsent,
     selfUserId: (x.userId as string | null) ?? null,
     status: x.status,
+    ...(linked ? { linked: true } : {}),
     occurredAt: new Date().toISOString(),
   });
 }

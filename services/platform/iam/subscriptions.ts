@@ -171,14 +171,16 @@ export const ATHLETE_ROLE = "athlete";
 export const ATHLETE_CONDITIONS = ["self"];
 
 /*
- * iam follows `people.athlete-updated` v1: an athlete with their own login (`selfUserId`) holds
- * an active `athlete` role grant on the tenant root with the `self` condition (MOB-034: without
- * it an athlete's reads were scoped to nothing and their own profile answered not_found).
+ * iam follows `people.athlete-updated` v1: an athlete whose own login is linked (`linked`, from
+ * linkAthleteLogin) holds an active `athlete` role grant on the tenant root with the `self`
+ * condition (MOB-034: without it an athlete's reads were scoped to nothing and their own profile
+ * answered not_found). Only the link announcement grants, never an ordinary edit, so an admin's
+ * revoke sticks until the login is linked again; an archived athlete gets nothing.
  * Grant-only: `self` resolves against people's live athlete row, so a grant left behind after
  * a login is unlinked reaches no athlete record.
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
-  if (msg.version !== 1 || !msg.selfUserId) return;
+  if (msg.version !== 1 || !msg.linked || !msg.selfUserId || msg.status !== "active") return;
   await ensureRootGrant({
     tenantId: msg.tenantId,
     userId: msg.selfUserId,
@@ -188,7 +190,7 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
     note: "Athlete login",
     system: "Athlete logins",
     at: new Date(msg.occurredAt),
-    dedupeKey: `grant.given:athlete:${msg.tenantId}:${msg.selfUserId}`,
+    dedupeKey: `grant.given:athlete:${msg.dedupeKey}`,
   });
 }
 

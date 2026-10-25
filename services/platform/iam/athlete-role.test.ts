@@ -51,6 +51,8 @@ describe("iam ← people.athlete-updated", () => {
       tenantId: W.tenantId,
       athleteId: mine,
       selfUserId: userId,
+      status: "active",
+      linked: true,
       occurredAt: new Date().toISOString(),
     } as AthleteUpdatedV1;
     await onAthleteUpdated(msg);
@@ -76,6 +78,26 @@ describe("iam ← people.athlete-updated", () => {
       athleteId: newPublicId("athlete"),
       selfUserId: null,
       occurredAt: new Date().toISOString(),
+    } as AthleteUpdatedV1);
+    const r = await iam.resolve({ userID: userId, tenantID: W.tenantId });
+    expect(r.grants).toHaveLength(0);
+  });
+
+  it("an ordinary edit or an archived athlete grants nothing (a revoke stays revoked)", async () => {
+    const userId = newPublicId("user");
+    const base = {
+      version: 1,
+      tenantId: W.tenantId,
+      athleteId: newPublicId("athlete"),
+      selfUserId: userId,
+      occurredAt: new Date().toISOString(),
+    };
+    await onAthleteUpdated({ ...base, dedupeKey: "edit", status: "active" } as AthleteUpdatedV1);
+    await onAthleteUpdated({
+      ...base,
+      dedupeKey: "archived",
+      status: "archived",
+      linked: true,
     } as AthleteUpdatedV1);
     const r = await iam.resolve({ userID: userId, tenantID: W.tenantId });
     expect(r.grants).toHaveLength(0);

@@ -261,6 +261,8 @@ export interface AthleteUpdatedV1 {
   photoConsent: boolean;
   selfUserId: string | null;
   status: string;
+  /** This publish announces linkAthleteLogin (the login was just linked, or re-announced). */
+  linked?: boolean;
   occurredAt: string;
 }
 

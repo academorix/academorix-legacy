@@ -39,6 +39,8 @@ export default function MedicalEditSheet() {
   const [medications, setMedications] = useState<string[]>([]);
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [bloodType, setBloodType] = useState("");
+  // Untouched: the stored value goes back as is, even a legacy one no chip shows (MOB-021).
+  const [bloodTouched, setBloodTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -96,7 +98,7 @@ export default function MedicalEditSheet() {
           relationship: c.relationship.trim(),
           phone: c.phone.trim(),
         })),
-        bloodType: bloodType || null,
+        bloodType: bloodTouched ? bloodType || null : (q.data.card?.bloodType ?? null),
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.safety.medicalEdit.saved") });
@@ -278,7 +280,10 @@ export default function MedicalEditSheet() {
                 label={b}
                 selected={bloodType === b}
                 // Optional: tapping the chosen type again clears it.
-                onPress={() => setBloodType(bloodType === b ? "" : b)}
+                onPress={() => {
+                  setBloodTouched(true);
+                  setBloodType(bloodType === b ? "" : b);
+                }}
               />
             ))}
           </View>

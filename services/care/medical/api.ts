@@ -408,20 +408,27 @@ function cleanCard(c: CardInput): CardInput {
       relationship: x.relationship.trim(),
       phone: x.phone.trim(),
     })),
-    bloodType: bloodTypeOf(c.bloodType),
+    // Checked in writeCard against the stored value (a legacy one sent back unchanged stands).
+    bloodType: c.bloodType,
   };
 }
 
-/** Empty → null; otherwise one of the eight blood types ("0+" is read as "O+"). */
-function bloodTypeOf(raw: string | null): string | null {
+/**
+ * Empty → null; otherwise one of the eight blood types ("0+" is read as "O+"). The stored value
+ * sent back unchanged is kept as is (MOB-021): a legacy free-text one from before the eight types
+ * must not block, or be erased by, an edit to the rest of the card.
+ */
+function bloodTypeOf(raw: string | null, stored: string | null): string | null {
+  if (stored !== null && raw === stored) return stored;
   if (!raw?.trim()) return null;
   const t = normalizeBloodType(raw);
   if (!t) throw APIError.invalidArgument(`Choose a blood type: ${BLOOD_TYPES.join(", ")}`);
   return t;
 }
 
-async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Promise<void> {
+async function writeCard(em: Em, a: Caller, athleteId: string, input: CardInput): Promise<void> {
   const cur = await em.findOne(CardRow, { athleteId: athleteId as never });
+  const c = { ...input, bloodType: bloodTypeOf(input.bloodType, cur?.bloodType ?? null) };
   if (cur) Object.assign(cur, { ...c, updatedAt: new Date(), updatedBy: a.userID });
   else
     em.create(CardRow, {

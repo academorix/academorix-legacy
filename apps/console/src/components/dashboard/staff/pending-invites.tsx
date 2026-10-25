@@ -1,11 +1,5 @@
 import type { StaffInviteView } from "@academorix/api";
-import {
-  useAdminStructure,
-  useCreateStaffInvite,
-  useRevokeStaffInvite,
-  useStaffInvites,
-} from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { useResendStaffInvite, useRevokeStaffInvite, useStaffInvites } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -18,40 +12,27 @@ import { SettingsCard, SettingsRow, SettingsRows } from "../settings/kit";
 /*
  * Open staff invites on People › Staff / Coaches (CON-042): an invitee has no staff record until
  * they accept, so the list alone said "No staff yet" while an invite sat unseen in Settings.
- * Resend = a fresh link: the link itself is stored only as a hash, so the open invite is revoked
- * and the same person invited again (same role and teams).
+ * Resend = a fresh link for the same invite, issued by the server in place (same role and
+ * teams; the old link stops working).
  */
 export function PendingInvites({ coaches = false }: { coaches?: boolean }) {
   const { t, formatLocale } = useI18n();
   const invites = useStaffInvites();
-  const structure = useAdminStructure();
   const revoke = useRevokeStaffInvite();
-  const create = useCreateStaffInvite();
+  const resendInvite = useResendStaffInvite();
   const [confirm, setConfirm] = useState<StaffInviteView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const date = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
-  const pending = (invites.data?.invites ?? []).filter((i) => i.status === "pending" && (!coaches || i.role !== "front_desk"));
+  const pending = (invites.data?.invites ?? []).filter(
+    (i) => i.status === "pending" && (!coaches || i.role !== "front_desk"),
+  );
   const canInvite = invites.data?.canInvite ?? false;
   if (!pending.length) return null;
-
-  // An invite's nodes are scope ids; only team scopes become `teamIds` (the academy root = none).
-  const teamOfScope = new Map(
-    (structure.data?.organizations ?? []).flatMap((o) =>
-      o.branches.flatMap((b) => b.teams.map((x) => [x.team.scopeId, x.team.id] as const)),
-    ),
-  );
 
   async function resend(i: StaffInviteView) {
     setBusy(i.id);
     try {
-      await revoke.mutateAsync({ inviteId: i.id });
-      const teamIds = i.scopeIds.flatMap((s) => teamOfScope.get(s) ?? []) as Id<"team">[];
-      await create.mutateAsync({
-        email: i.email,
-        name: i.name,
-        role: i.role,
-        ...(teamIds.length ? { teamIds } : {}),
-      });
+      await resendInvite.mutateAsync({ inviteId: i.id });
       notify.success(t("console.users.invite.resent", { email: i.email }));
     } catch (e) {
       notify.apiError(e);

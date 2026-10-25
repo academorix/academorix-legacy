@@ -30,6 +30,7 @@ import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useT } from "@/lib/i18n";
@@ -1028,7 +1029,15 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
   const plan = data.plans.find((p) => p.id === values.planId);
   if (!values.teamId)
     return <StepNote>{t("console.athletes.register.membershipNeedsTeam")}</StepNote>;
-  if (!plan) return <StepNote>{t("console.athletes.register.membershipLater")}</StepNote>;
+  if (!plan)
+    return (
+      <StepNote>
+        {t("console.athletes.register.membershipLater")}{" "}
+        <Link className="text-link" to="/finance/memberships/plans/new">
+          {t("console.athletes.register.addPlan")}
+        </Link>
+      </StepNote>
+    );
   const payer = values.guardians.find((g) => g.key === values.payer);
   return (
     <section

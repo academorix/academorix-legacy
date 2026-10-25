@@ -530,6 +530,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/discounts",
     impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
   },
+  upsertPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    impl: (c) => (i) => wire(c.enc.commerce.upsertPlan(w(i))),
+  },
   setDiscountsActive: {
     service: "commerce",
     endpoint: "PUT /commerce/admin/discounts/active",

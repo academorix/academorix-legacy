@@ -25,6 +25,9 @@ describe("identity migrations", () => {
       [
         "account",
         "account_data_exports",
+        "assistant_auth_requests",
+        "assistant_clients",
+        "assistant_connections",
         "breach_rechecks",
         "console_handoff_tokens",
         "custom_host_codes",

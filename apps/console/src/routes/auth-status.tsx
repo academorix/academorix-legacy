@@ -1,5 +1,10 @@
-import { useAcceptStaffInvite, useSwitchTenant } from "@academorix/api/react";
-import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
+import {
+  useAcceptStaffInvite,
+  useAssistantConsent,
+  useDecideAssistantConsent,
+  useSwitchTenant,
+} from "@academorix/api/react";
+import { ArrowRight, CircleCheck, Clock, PlugConnection } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -234,6 +239,135 @@ export function CustomHostPage() {
               {t("auth.customHost.opening")}
             </p>
           </div>
+        )}
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/** The five billing tools a connected assistant may use (services/insights/assistant/mcp.ts). */
+const ASSISTANT_TOOLS = [
+  "childBalances",
+  "explainCharges",
+  "bookingQuote",
+  "bookSession",
+  "cancelBooking",
+] as const;
+
+/*
+ * ACA-518 — `/connect/assistant?request=…`: the consent page of the OAuth flow that connects an
+ * external AI assistant (Claude, ChatGPT, …) to the billing tools. The API parked the
+ * assistant's request and sent the browser here. Signed out: sign in and come back. Signed in:
+ * the assistant's (self-declared) name, where the browser returns, the academy and the five
+ * tools; Allow mints a one-time code, Deny tells the assistant no — either way the browser goes
+ * back to the assistant. A support session can't consent (the server refuses).
+ */
+export function ConnectAssistantPage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const request = params.get("request") ?? "";
+  const back = `/connect/assistant?${new URLSearchParams({ request })}`;
+  const session = useQuery({
+    queryKey: ["connect-assistant", "session"],
+    queryFn: () => identity.session().catch(() => null),
+    staleTime: 0,
+  });
+  const signedIn = Boolean(session.data);
+  const consent = useAssistantConsent(request, signedIn);
+  const decide = useDecideAssistantConsent();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (session.isSuccess && !session.data)
+      void navigate(`/sign-in?next=${encodeURIComponent(back)}`, { replace: true });
+  }, [session.isSuccess, session.data, navigate, back]);
+
+  const answer = (approve: boolean) =>
+    decide.mutate(
+      { request, approve },
+      {
+        onSuccess: ({ redirectTo }) => window.location.assign(redirectTo),
+        onError: () => setFailed(true),
+      },
+    );
+
+  const v = consent.data;
+  const broken = !request || consent.isError || failed;
+  return (
+    <AuthFrame context="signin" docTitle={t("assistantConnect.consent.docTitle")}>
+      <Card className="space-y-4 p-5" data-testid="connect-assistant">
+        {broken ? (
+          <>
+            <p className="type-small" role="alert">
+              {t("assistantConnect.consent.expired")}
+            </p>
+            <Button fullWidth onPress={() => window.location.assign("/")}>
+              {t("auth.customHost.goToApp")}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+          </>
+        ) : !v ? (
+          <div className="flex items-center gap-3">
+            <Spinner size="sm" />
+            <p className="type-small" role="status">
+              {t("assistantConnect.consent.loading")}
+            </p>
+          </div>
+        ) : (
+          <>
+            <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-soft-foreground">
+              <PlugConnection aria-hidden className="size-5" />
+            </span>
+            <div className="space-y-1">
+              <h1 className="type-h3">
+                {t("assistantConnect.consent.title", { name: v.clientName })}
+              </h1>
+              <p className="type-small text-muted">
+                {t("assistantConnect.consent.body", { academy: v.academyName })}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="type-small font-medium">{t("assistantConnect.consent.canDo")}</p>
+              <ul className="type-small list-disc space-y-1 ps-5">
+                {ASSISTANT_TOOLS.map((k) => (
+                  <li key={k}>{t(`assistantConnect.tool.${k}`)}</li>
+                ))}
+              </ul>
+              <p className="type-small text-muted">{t("assistantConnect.consent.confirmWrites")}</p>
+            </div>
+            <p className="type-small text-muted">
+              {t("assistantConnect.consent.returnsTo", { host: v.redirectHost })}
+            </p>
+            {v.allowed ? (
+              <div className="flex flex-col gap-2 sm:flex-row-reverse">
+                <Button
+                  fullWidth
+                  isPending={decide.isPending && decide.variables?.approve === true}
+                  onPress={() => answer(true)}
+                >
+                  {t("assistantConnect.consent.allow")}
+                </Button>
+                <Button
+                  fullWidth
+                  isDisabled={decide.isPending}
+                  variant="secondary"
+                  onPress={() => answer(false)}
+                >
+                  {t("assistantConnect.consent.deny")}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <p className="type-small text-danger" role="alert">
+                  {t("assistantConnect.off")}
+                </p>
+                <Button fullWidth variant="secondary" onPress={() => answer(false)}>
+                  {t("assistantConnect.consent.back")}
+                </Button>
+              </>
+            )}
+          </>
         )}
       </Card>
     </AuthFrame>

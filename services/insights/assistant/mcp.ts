@@ -3,18 +3,21 @@ import type { IncomingMessage } from "node:http";
 
 import { formatMoney, money } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { commerce, scheduling } from "~encore/clients";
+import { commerce, identity, scheduling } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
+import { envConfig } from "../../lib/env-config";
 import { mcpConfirmations } from "./cache";
 import { billingFacts } from "./context";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
  * over MCP's streamable-HTTP transport (one JSON response per request; no server-sent stream).
- * An MCP client (an AI assistant the family uses) signs in with the person's own session, and
- * every tool calls the product's endpoints AS THAT PERSON — the same answers and the same
+ * An MCP client (an AI assistant the family uses) connects with OAuth 2.1 + PKCE (ACA-518,
+ * identity/assistant-connect.ts: a `Bearer amxa_…` token scoped to these tools, consented,
+ * revocable, audited) — or the person's own session — and every tool calls the product's
+ * endpoints AS THAT PERSON — the same answers and the same
  * permission checks as the app:
  *
  *   child_balances    each child's sessions left, reservations and deadlines   (read)
@@ -376,24 +379,43 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session). */
+/** The caller: a connected assistant's token (resolved by identity), else the person's session. */
+async function mcpCaller(req: IncomingMessage): Promise<AuthData | null> {
+  const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (bearer?.startsWith("amxa_"))
+    return (await identity.assistantAuth({ token: bearer }).catch(() => ({ authData: null })))
+      .authData;
+  return (getAuthData() as AuthData | null) ?? null;
+}
+
+/**
+ * `POST /assistant/mcp` — the MCP endpoint. `auth: false` so an assistant token (which the
+ * authHandler refuses) reaches `mcpCaller`, and a 401 can carry the OAuth discovery challenge.
+ */
 export const mcp = api.raw(
-  { expose: true, auth: true, method: "POST", path: "/assistant/mcp" },
+  { expose: true, auth: false, method: "POST", path: "/assistant/mcp" },
   async (req, res) => {
-    const send = (status: number, body: unknown) => {
+    const send = (status: number, body: unknown, extra: Record<string, string> = {}) => {
       res.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "private, no-store",
+        ...extra,
       });
       res.end(body === null ? "" : JSON.stringify(body));
     };
-    const a = getAuthData() as AuthData | null;
+    const a = await mcpCaller(req);
     if (!a)
-      return send(401, {
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32001, message: "Sign in first" },
-      });
+      return send(
+        401,
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32001, message: "Connect your account first" },
+        },
+        {
+          "WWW-Authenticate": `Bearer resource_metadata="${envConfig().apiBaseUrl}/.well-known/oauth-protected-resource/assistant/mcp"`,
+        },
+      );
     let parsed: unknown;
     try {
       parsed = JSON.parse(await readBody(req));

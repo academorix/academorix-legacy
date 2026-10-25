@@ -7,7 +7,7 @@
  */
 
 /** How the current request is authenticated (mirrors the backend's `AuthData.method`). */
-export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
+export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key" | "assistant";
 
 /** The ways a person can prove who they are at sign-in. */
 export type SignInMethod = "password" | "passkey" | "magic_link" | "phone" | "social";

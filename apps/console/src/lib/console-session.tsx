@@ -344,11 +344,16 @@ const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
 /** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
 const CUSTOM_HOST_NEXT =
   /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
+/** …and an AI assistant's parked OAuth request (ACA-518, the API's /identity/oauth/authorize). */
+const ASSISTANT_NEXT = /^\/connect\/assistant\?request=[\w-]{43}$/;
 
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
   return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || CUSTOM_HOST_NEXT.test(next)) &&
+    (/^(\/[\w-]+)*\/?$/.test(next) ||
+      INVITE_NEXT.test(next) ||
+      CUSTOM_HOST_NEXT.test(next) ||
+      ASSISTANT_NEXT.test(next)) &&
     !next.startsWith("//") &&
     next !== "/sign-in"
     ? next

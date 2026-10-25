@@ -16972,7 +16972,8 @@ export namespace assistant {
         }
 
         /**
-         * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
+         * `POST /assistant/mcp` — the MCP endpoint. `auth: false` so an assistant token (which the
+         * authHandler refuses) reaches `mcpCaller`, and a 401 can carry the OAuth discovery challenge.
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
@@ -22094,6 +22095,7 @@ export namespace finance {
          * Paid-for sessions not yet used — the unused-credit liability (spec 058 §6).
          */
         deferredRevenue: MoneyWire
+
         pendingApproval: number
         awaitingPayment: number
         /**
@@ -24977,6 +24979,34 @@ export namespace identity {
         revokedAt: string | null
     }
 
+    export interface AssistantConnectionView {
+        /**
+         * acx_…
+         */
+        id: string
+
+        clientName: string
+        scope: string
+        connectedAt: string
+        lastUsedAt: string | null
+    }
+
+    export interface AssistantConsentView {
+        clientName: string
+        /**
+         * Where the browser returns (the assistant's host), shown so the person can check it.
+         */
+        redirectHost: string
+
+        academyName: string
+        /**
+         * The academy switched connecting off (Settings → Security).
+         */
+        allowed: boolean
+
+        scope: string
+    }
+
     export interface AuthParams {
         authorization?: string
         cookie?: string
@@ -25537,16 +25567,19 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academySignIns = this.academySignIns.bind(this)
+            this.assistantConsent = this.assistantConsent.bind(this)
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
             this.dataExportStatus = this.dataExportStatus.bind(this)
+            this.decideAssistantConsent = this.decideAssistantConsent.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
+            this.listAssistantConnections = this.listAssistantConnections.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
@@ -25556,6 +25589,13 @@ export namespace identity {
             this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
             this.nativePasskeySignInVerify = this.nativePasskeySignInVerify.bind(this)
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
+            this.oauthAuthorizationServer = this.oauthAuthorizationServer.bind(this)
+            this.oauthAuthorize = this.oauthAuthorize.bind(this)
+            this.oauthProtectedResource = this.oauthProtectedResource.bind(this)
+            this.oauthProtectedResourceMcp = this.oauthProtectedResourceMcp.bind(this)
+            this.oauthRegister = this.oauthRegister.bind(this)
+            this.oauthRevoke = this.oauthRevoke.bind(this)
+            this.oauthToken = this.oauthToken.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
@@ -25563,6 +25603,7 @@ export namespace identity {
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
+            this.revokeAssistantConnection = this.revokeAssistantConnection.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -25587,6 +25628,12 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/security/sign-ins`, undefined, {query})
             return await resp.json() as AcademySignInsResponse
+        }
+
+        public async assistantConsent(request: string): Promise<AssistantConsentView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/assistant-connect/${encodeURIComponent(request)}`)
+            return await resp.json() as AssistantConsentView
         }
 
         /**
@@ -25652,6 +25699,18 @@ export namespace identity {
             return await resp.json() as DataExportStatusWire
         }
 
+        public async decideAssistantConsent(request: string, params: {
+    approve: boolean
+}): Promise<{
+    redirectTo: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/assistant-connect/${encodeURIComponent(request)}/decide`, JSON.stringify(params))
+            return await resp.json() as {
+    redirectTo: string
+}
+        }
+
         public async demoAccounts(): Promise<DemoAccountsResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/dev/demo-accounts`)
@@ -25687,6 +25746,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/api-keys`)
             return await resp.json() as ApiKeyList
+        }
+
+        public async listAssistantConnections(): Promise<{
+    connections: AssistantConnectionView[]
+    allowed: boolean
+    /**
+     * The address families paste into their assistant ("add a connector").
+     */
+    mcpUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/assistant-connections`)
+            return await resp.json() as {
+    connections: AssistantConnectionView[]
+    allowed: boolean
+    /**
+     * The address families paste into their assistant ("add a connector").
+     */
+    mcpUrl: string
+}
         }
 
         /**
@@ -25788,6 +25867,34 @@ export namespace identity {
             return await resp.json() as PasskeySummaryWire
         }
 
+        public async oauthAuthorizationServer(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-authorization-server`, body, options)
+        }
+
+        public async oauthAuthorize(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/identity/oauth/authorize`, body, options)
+        }
+
+        public async oauthProtectedResource(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource`, body, options)
+        }
+
+        public async oauthProtectedResourceMcp(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource/assistant/mcp`, body, options)
+        }
+
+        public async oauthRegister(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/identity/oauth/register`, body, options)
+        }
+
+        public async oauthRevoke(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/identity/oauth/revoke`, body, options)
+        }
+
+        public async oauthToken(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/identity/oauth/token`, body, options)
+        }
+
         public async passwordPolicy(params: PasswordPolicyRequest): Promise<PasswordPolicyResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/policy`, JSON.stringify(params))
@@ -25868,6 +25975,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/revoke`, undefined, {headers})
             return await resp.json() as ApiKeyView
+        }
+
+        public async revokeAssistantConnection(id: string): Promise<{
+    revoked: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/assistant-connections/${encodeURIComponent(id)}/revoke`)
+            return await resp.json() as {
+    revoked: boolean
+}
         }
 
         /**

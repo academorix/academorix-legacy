@@ -49,6 +49,36 @@ export interface AcademySignInsPage {
   nextCursor: string | null;
 }
 
+/** An external AI assistant the member connected to the billing MCP tools (ACA-518). */
+export interface AssistantConnection {
+  /** `acx_…` */
+  id: string;
+  /** The name the assistant registered with ("Claude"); self-declared by the assistant. */
+  clientName: string;
+  /** Always `billing`: the five billing tools, as the member. */
+  scope: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface AssistantConnectionList {
+  connections: AssistantConnection[];
+  /** The active academy lets families connect assistants (`security.assistants.connect`). */
+  allowed: boolean;
+  /** The connector address to paste into the assistant (`…/assistant/mcp`). */
+  mcpUrl: string;
+}
+
+/** What the consent page shows for a parked authorize request. */
+export interface AssistantConsent {
+  clientName: string;
+  /** The host the browser returns to — shown so the member can check who is asking. */
+  redirectHost: string;
+  academyName: string;
+  allowed: boolean;
+  scope: string;
+}
+
 export interface SecurityApi {
   /** `GET /identity/me/security` — the caller's factors and the active academy's requirement. */
   mySecurity(): Promise<MySecurity>;
@@ -56,4 +86,15 @@ export interface SecurityApi {
   mySignInHistory(q?: { cursor?: string; limit?: number }): Promise<SignInHistoryPage>;
   /** `GET /identity/security/sign-ins` — the academy's members' sign-ins (`audit.view`). */
   academySignIns(q?: { cursor?: string; limit?: number }): Promise<AcademySignInsPage>;
+  /** `GET /identity/assistant-connections` — the member's connected assistants here. */
+  assistantConnections(): Promise<AssistantConnectionList>;
+  /** `PUT /identity/assistant-connections/:id/revoke` — stop one at once. */
+  revokeAssistantConnection(input: { id: string }): Promise<{ revoked: boolean }>;
+  /** `GET /identity/assistant-connect/:request` — the consent page's facts. */
+  assistantConsent(input: { request: string }): Promise<AssistantConsent>;
+  /** `POST /identity/assistant-connect/:request/decide` — where to send the browser next. */
+  decideAssistantConsent(input: {
+    request: string;
+    approve: boolean;
+  }): Promise<{ redirectTo: string }>;
 }

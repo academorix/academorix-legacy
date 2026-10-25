@@ -468,6 +468,28 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
+  // --- connected assistants (ACA-518, identity/assistant-connect.ts) ------------------------------
+  assistantConnections: {
+    service: "identity",
+    endpoint: "GET /identity/assistant-connections",
+    impl: (c) => () => wire(c.enc.identity.listAssistantConnections()),
+  },
+  revokeAssistantConnection: {
+    service: "identity",
+    endpoint: "PUT /identity/assistant-connections/:id/revoke",
+    impl: (c) => (i) => wire(c.enc.identity.revokeAssistantConnection(i.id)),
+  },
+  assistantConsent: {
+    service: "identity",
+    endpoint: "GET /identity/assistant-connect/:request",
+    impl: (c) => (i) => wire(c.enc.identity.assistantConsent(i.request)),
+  },
+  decideAssistantConsent: {
+    service: "identity",
+    endpoint: "POST /identity/assistant-connect/:request/decide",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.decideAssistantConsent(i.request, { approve: i.approve })),
+  },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

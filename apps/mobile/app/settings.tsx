@@ -96,6 +96,8 @@ export default function Settings() {
               }
               href="/security/two-factor"
             />
+            {/* ACA-518: AI assistants connected to the billing tools. */}
+            <NavRow label={t("assistantConnect.title")} href="/security/assistants" />
             {/* ACA-262: only when the academy asked this person for an identity check. */}
             {identityChecks ? (
               <NavRow

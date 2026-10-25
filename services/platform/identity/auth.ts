@@ -17,6 +17,7 @@ import {
   type ApiKeyAccess,
   type ResolvedApiKey,
 } from "./api-key-lookup";
+import { ACCESS_PREFIX, REFRESH_PREFIX } from "./assistant-oauth";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
@@ -66,6 +67,8 @@ const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 async function identify(p: AuthParams): Promise<Identified | null> {
   const bearer = p.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  // A connected assistant's token works only at the MCP endpoint (assistant-connect.ts), never here.
+  if (bearer?.startsWith(ACCESS_PREFIX) || bearer?.startsWith(REFRESH_PREFIX)) return null;
   if (bearer?.startsWith(API_KEY_PREFIX)) {
     const k = await resolveApiKey(bearer);
     if (!k) return null;
@@ -144,10 +147,12 @@ export async function authDataFor(
   const support = await supportAccessOf(userID, id.impersonationId);
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
-  const operator = apiKey ? false : support.operator;
+  // An API key and a connected assistant act inside one academy, never as an operator.
+  const pinned = apiKey || id.method === "assistant";
+  const operator = pinned ? false : support.operator;
   // A per-tab hint never moves an API key or a support session off its pinned academy.
   const hint =
-    !apiKey && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
+    !pinned && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
       ? tenantHint
       : null;
   const hinted =

@@ -6,7 +6,7 @@
  * Wire-simple on purpose: Encore parses these types, so they are plain strings and arrays.
  */
 
-export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
+export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key" | "assistant";
 
 /** The second factor a sign-in completed (spec 044): a TOTP code, a backup code or a passkey. */
 export type SecondFactor = "totp" | "backup_code" | "passkey";

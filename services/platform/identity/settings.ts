@@ -164,6 +164,23 @@ export default defineSettings("identity", {
     order: 1,
     surfaces: ["console"],
   },
+  /** ACA-518: families may connect an external AI assistant to the billing MCP tools (OAuth). */
+  "security.assistants.connect": {
+    type: "boolean",
+    default: true,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.assistants.connect",
+      description: "setting.security.assistants.connect.description",
+    },
+    keywords: ["ai", "assistant", "mcp", "claude", "chatgpt", "oauth"],
+    page: "security",
+    group: "assistants",
+    order: 1,
+    surfaces: ["console"],
+  },
   "appearance.digits": {
     type: "enum",
     default: "latn",

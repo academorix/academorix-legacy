@@ -47,6 +47,7 @@ export type AuditTargetType =
   | "settings"
   // Settings → Integrations & API and Domains (BL 3.1)
   | "api_key"
+  | "assistant_connection"
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
@@ -187,6 +188,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   settings: "Settings",
   setting: "Setting",
   api_key: "API key",
+  assistant_connection: "Connected assistant",
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
@@ -768,6 +770,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Settings → Integrations & API: tenant API keys (shown once, hashed at rest)
   "api_key.created": a("API key created", "settings", "api_key", "create", "security"),
   "api_key.revoked": a("API key revoked", "settings", "api_key", "delete", "security"),
+  // A person connects / revokes an external AI assistant on the billing MCP tools (ACA-518)
+  "assistant_connection.created": a(
+    "AI assistant connected",
+    "settings",
+    "assistant_connection",
+    "create",
+    "security",
+  ),
+  "assistant_connection.revoked": a(
+    "AI assistant disconnected",
+    "settings",
+    "assistant_connection",
+    "delete",
+    "security",
+  ),
   // Settings → Domains: a custom domain, its DNS check and removal
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),

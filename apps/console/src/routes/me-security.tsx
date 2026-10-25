@@ -1,4 +1,9 @@
-import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
+import {
+  useAssistantConnections,
+  useMySecurity,
+  useRefreshMySecurity,
+  useRevokeAssistantConnection,
+} from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
@@ -6,7 +11,14 @@ import {
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import {
+  Copy,
+  Display,
+  Fingerprint,
+  PlugConnection,
+  ShieldCheck,
+  TrashBin,
+} from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -32,6 +44,8 @@ import { identity } from "@/lib/identity";
  *                      once behind "I saved these codes" (6.2, 6.3); turn off; new backup codes
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
+ *   AI assistants      assistants connected to the billing tools in this academy, disconnect
+ *                      one, and how to connect (ACA-518)
  *
  * Everything goes through `@academorix/identity` (Better Auth); changing a factor re-asks for the
  * password. Nothing here is academy data — it follows the account into every academy. The banner
@@ -63,6 +77,7 @@ export function MySecurityPage() {
         <UaePassCard />
         <MyVerificationChecks />
         <SessionsCard />
+        <ConnectedAssistantsCard />
       </div>
     </PageShell>
   );
@@ -531,6 +546,104 @@ function SessionsCard() {
             </li>
           ))}
         </ul>
+      )}
+    </Section>
+  );
+}
+
+/**
+ * ACA-518 — assistants (Claude, ChatGPT, …) the member connected to the billing tools in this
+ * academy: disconnect one (its tokens stop at once), and how to connect one (the connector
+ * address; the assistant then opens the consent page, `/connect/assistant`).
+ */
+function ConnectedAssistantsCard() {
+  const { t, locale } = useI18n();
+  const list = useAssistantConnections();
+  const revoke = useRevokeAssistantConnection();
+  const data = list.data;
+  if (list.isError) return null;
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify.success(t("assistantConnect.copied"));
+    } catch {
+      notify.danger(t("auth.security.error"));
+    }
+  };
+  return (
+    <Section
+      body={t("assistantConnect.body")}
+      icon={<PlugConnection aria-hidden className="size-5" />}
+      title={t("assistantConnect.title")}
+    >
+      {list.isPending || !data ? (
+        <Spinner size="sm" />
+      ) : (
+        <div className="space-y-4" data-testid="assistant-connections">
+          {data.connections.length ? (
+            <ul className="divide-y divide-separator">
+              {data.connections.map((c) => (
+                <li key={c.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{c.clientName}</span>
+                    <span className="type-small text-muted">
+                      {c.lastUsedAt
+                        ? t("assistantConnect.lastUsed", { date: fmtDate(c.lastUsedAt, locale) })
+                        : t("assistantConnect.connectedOn", {
+                            date: fmtDate(c.connectedAt, locale),
+                          })}
+                    </span>
+                  </span>
+                  <Button
+                    aria-label={t("assistantConnect.disconnectNamed", { name: c.clientName })}
+                    isPending={revoke.isPending && revoke.variables?.id === c.id}
+                    size="sm"
+                    variant="ghost"
+                    onPress={() =>
+                      revoke.mutate(
+                        { id: c.id },
+                        {
+                          onSuccess: () => notify.success(t("assistantConnect.disconnected")),
+                          onError: () => notify.danger(t("auth.security.error")),
+                        },
+                      )
+                    }
+                  >
+                    {t("assistantConnect.disconnect")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("assistantConnect.none")}</p>
+          )}
+          {data.allowed ? (
+            <div className="space-y-2 rounded-md bg-surface-secondary p-3">
+              <p className="type-small font-medium">{t("assistantConnect.howTitle")}</p>
+              <ol className="type-small list-decimal space-y-1 ps-5 text-muted">
+                <li>{t("assistantConnect.how1")}</li>
+                <li>{t("assistantConnect.how2")}</li>
+                <li>{t("assistantConnect.how3")}</li>
+              </ol>
+              <div className="flex items-center gap-2">
+                <code className="type-small min-w-0 flex-1 truncate" dir="ltr">
+                  {data.mcpUrl}
+                </code>
+                <Button
+                  aria-label={t("assistantConnect.copy")}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void copy(data.mcpUrl)}
+                >
+                  <Copy aria-hidden className="size-4" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="type-small text-muted">{t("assistantConnect.off")}</p>
+          )}
+        </div>
       )}
     </Section>
   );

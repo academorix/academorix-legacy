@@ -320,6 +320,8 @@ export const ID_PREFIX = {
   // --- settings (BL 3.1) ---
   /** Identity: an academy API key (the secret is shown once; only its hash is stored). */
   apiKey: "apk",
+  /** Identity: an external AI assistant a person connected to the billing MCP tools (ACA-518). */
+  assistantConnection: "acx",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
   /** Marketing: a signup or payment attributed to a campaign send. */

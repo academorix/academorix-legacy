@@ -19,7 +19,11 @@ export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
   return handleTenantErasure("identity", await getOrm(), msg, {
-    globalTables: { custom_host_codes: "tenant_id", console_handoff_tokens: "tenant_id" },
+    globalTables: {
+      custom_host_codes: "tenant_id",
+      console_handoff_tokens: "tenant_id",
+      assistant_connections: "tenant_id",
+    },
   });
 }
 

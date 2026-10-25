@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1vzr3w5";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -188,6 +188,7 @@ export type SettingKey =
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "security.assistants.connect"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -394,6 +395,7 @@ export interface SettingValues {
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "security.assistants.connect": boolean;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -7316,6 +7318,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.assistants.connect": {
+    "key": "security.assistants.connect",
+    "module": "identity",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.assistants.connect",
+    "description": "setting.security.assistants.connect.description",
+    "keywords": [
+      "ai",
+      "assistant",
+      "mcp",
+      "claude",
+      "chatgpt",
+      "oauth"
+    ],
+    "page": "security",
+    "group": "assistants",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
     "module": "identity",
@@ -8841,6 +8881,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "security",
     "groups": [
       {
+        "id": "assistants",
+        "keys": [
+          "security.assistants.connect"
+        ]
+      },
+      {
         "id": "factor",
         "keys": [
           "security.factor.requireFor",
@@ -9331,6 +9377,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.security.assistants.connect",
+  "setting.security.assistants.connect.description",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",

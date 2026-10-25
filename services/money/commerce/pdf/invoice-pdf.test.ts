@@ -150,8 +150,8 @@ describe("renderInvoicePdf", () => {
     expect(withText.length).toBeGreaterThan(plain.length);
   });
 
-  it("renders a PDF in English and Arabic", async () => {
-    for (const lang of ["en", "ar"] as const) {
+  it("renders a PDF in English, Arabic and Russian", async () => {
+    for (const lang of ["en", "ar", "ru"] as const) {
       const bytes = await renderInvoicePdf(data, lang);
       expect(Buffer.from(bytes).subarray(0, 5).toString("latin1")).toBe("%PDF-");
       expect(bytes.byteLength).toBeGreaterThan(5000);
@@ -161,8 +161,8 @@ describe("renderInvoicePdf", () => {
     }
   }, 30_000);
 
-  it("renders the ZATCA QR block in both languages", async () => {
-    for (const lang of ["en", "ar"] as const) {
+  it("renders the ZATCA QR block in every language", async () => {
+    for (const lang of ["en", "ar", "ru"] as const) {
       const without = await renderInvoicePdf(data, lang);
       const withQr = await renderInvoicePdf({ ...data, zatcaQr: qrPayload }, lang);
       expect(Buffer.from(withQr).subarray(0, 5).toString("latin1")).toBe("%PDF-");
@@ -172,12 +172,12 @@ describe("renderInvoicePdf", () => {
     }
   }, 30_000);
 
-  it("prints the academy letterhead in both languages (spec 057 V.19)", async () => {
+  it("prints the academy letterhead in every language (spec 057 V.19)", async () => {
     const academy = {
       name: "Harbour Lions",
       palette: { band: "#123456", bandForeground: "#FFFFFF", keyline: "#FFAA00" },
     };
-    for (const lang of ["en", "ar"] as const) {
+    for (const lang of ["en", "ar", "ru"] as const) {
       const plain = await renderInvoicePdf(data, lang);
       const branded = await renderInvoicePdf({ ...data, academy }, lang);
       expect(Buffer.from(branded).subarray(0, 5).toString("latin1")).toBe("%PDF-");
@@ -188,6 +188,11 @@ describe("renderInvoicePdf", () => {
       );
       expect(nameOnly.byteLength).toBeGreaterThan(plain.byteLength);
     }
+  }, 30_000);
+
+  it("embeds the Cyrillic fallback face for Russian (Barlow has no Cyrillic)", async () => {
+    const ru = Buffer.from(await renderInvoicePdf(data, "ru")).toString("latin1");
+    expect(ru).toContain("Roboto");
   }, 30_000);
 
   it("wraps a 40-line invoice onto a second page", async () => {

@@ -9,7 +9,7 @@ import {
 
 export type { InvoiceLang, InvoicePdfData };
 
-/** The invoice as PDF bytes in English or Arabic (RTL). Fonts are registered once per process. */
+/** The invoice as PDF bytes in English, Arabic (RTL) or Russian. Fonts are registered once per process. */
 export async function renderInvoicePdf(
   data: InvoicePdfData,
   lang: InvoiceLang,

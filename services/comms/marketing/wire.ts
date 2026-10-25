@@ -151,7 +151,7 @@ export interface SettingsViewWire {
   emailFromName: string;
   emailReplyTo: string | null;
   consentTextVersion: string;
-  consentText: { en: string; ar: string };
+  consentText: { en: string; ar: string; ru?: string };
   quietHours: { start: string; end: string };
   frequencyCap: number;
   approvalThreshold: number;
@@ -183,13 +183,13 @@ export interface PersonConsentViewWire {
   channels: ConsentChannelStateWire[];
   marketingBlocker: string | null;
   history: ConsentRecordViewWire[];
-  consentText: { version: string; en: string; ar: string };
+  consentText: { version: string; en: string; ar: string; ru?: string };
 }
 
 export interface MyConsentWire {
   academyName: string;
   channels: ConsentChannelStateWire[];
-  consentText: { version: string; en: string; ar: string };
+  consentText: { version: string; en: string; ar: string; ru?: string };
 }
 
 export interface AutomationCanWire {

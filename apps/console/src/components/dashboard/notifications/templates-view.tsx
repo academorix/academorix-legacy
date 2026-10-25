@@ -44,11 +44,11 @@ export function NotificationTemplatesView() {
         isPrimary: true,
         minWidth: 240,
         sortable: true,
-        value: (r) => r.name,
+        value: (r) => labels.templateName(r),
         cell: (r) => (
           <span className="min-w-0">
             <span className="flex items-center gap-1.5 font-medium">
-              {r.name}
+              {labels.templateName(r)}
               {r.mandatory ? (
                 <Lock
                   aria-label={t("console.ops.notifications.settings.alwaysSent")}
@@ -56,7 +56,7 @@ export function NotificationTemplatesView() {
                 />
               ) : null}
             </span>
-            <span className="type-small block text-muted">{r.description}</span>
+            <span className="type-small block text-muted">{labels.templateDescription(r)}</span>
           </span>
         ),
       },
@@ -167,7 +167,9 @@ export function NotificationTemplatesView() {
         onView={setEditing}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={resource}
-        search={(r) => `${r.name} ${r.description} ${r.key} ${r.emailTemplate ?? ""}`}
+        search={(r) =>
+          `${labels.templateName(r)} ${labels.templateDescription(r)} ${r.key} ${r.emailTemplate ?? ""}`
+        }
         searchPlaceholder={t("console.ops.notifications.templates.search")}
         selectable={false}
       />

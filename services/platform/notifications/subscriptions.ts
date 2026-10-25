@@ -182,7 +182,9 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       title:
         m.dayOffset > 0 || m.kind === "overdue"
           ? `${m.number} is overdue`
-          : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
+          : m.dayOffset === 0
+            ? `${m.number} is due today`
+            : `${m.number} is due soon`,
       body: `${money(m.amountDue)} due on ${m.dueOn}.`,
       data,
     });
@@ -228,7 +230,9 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
             title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
             body:
               m.kind === "processed"
-                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+                ? m.destination === "card"
+                  ? `${money(m.amount)} is on its way to your card (5–10 days).`
+                  : `${money(m.amount)} is on its way to your wallet.`
                 : "Your refund request was declined. Open the order for details.",
             data: { ...data, approved: m.kind === "processed" },
           });
@@ -267,7 +271,6 @@ export const _wallet = new Subscription(walletCredited, "notifications-wallet", 
 
 /** Handler of `notifications-session-units` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> {
-  const when = m.daysLeft === 1 ? "tomorrow" : `in ${m.daysLeft} days`;
   await deliverIntent(
     m.tenantId,
     notificationIntent("payments", "session_units_expiring", {
@@ -276,8 +279,19 @@ export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> 
       createdAt: m.occurredAt,
       dedupeKey: m.dedupeKey,
       // No child name: the athlete id rides in the intent, the app shows whose lot it is.
-      title: `${m.units} unused session ${m.units === 1 ? "credit expires" : "credits expire"} ${when}`,
-      body: `Book a session by ${m.expiresOn} to use ${m.units === 1 ? "it" : "them"}.`,
+      // One whole sentence per variant, so server-text catalogs translate each (ru / ar).
+      title:
+        m.units === 1
+          ? m.daysLeft === 1
+            ? "1 unused session credit expires tomorrow"
+            : `1 unused session credit expires in ${m.daysLeft} days`
+          : m.daysLeft === 1
+            ? `${m.units} unused session credits expire tomorrow`
+            : `${m.units} unused session credits expire in ${m.daysLeft} days`,
+      body:
+        m.units === 1
+          ? `Book a session by ${m.expiresOn} to use it.`
+          : `Book a session by ${m.expiresOn} to use them.`,
       data: {
         grantId: m.grantId,
         units: m.units,
@@ -323,7 +337,9 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                 ...base,
                 dedupeKey: key,
                 title: `Moved: ${m.title}`,
-                body: `Now ${m.startsAt.slice(0, 16).replace("T", " ")}${m.previousStartsAt ? ` (was ${m.previousStartsAt.slice(0, 16).replace("T", " ")})` : ""}.`,
+                body: m.previousStartsAt
+                  ? `Now ${m.startsAt.slice(0, 16).replace("T", " ")} (was ${m.previousStartsAt.slice(0, 16).replace("T", " ")}).`
+                  : `Now ${m.startsAt.slice(0, 16).replace("T", " ")}.`,
                 data: {
                   eventId: m.eventId,
                   startsAt: m.startsAt,
@@ -485,13 +501,19 @@ export const _offers = new Subscription(offerChanged, "notifications-offers", {
 
 /** Handler of `notifications-registration-decisions` (exported for tests). */
 export async function onRegistrationDecided(m: RegistrationDecidedV1): Promise<void> {
-  const team = m.teamName ? ` in ${m.teamName}` : "";
   const [title, body] =
     m.decision === "accepted"
-      ? [`${m.childFirstName} has a place${team}`, "Welcome. Your first invoice follows shortly."]
+      ? [
+          m.teamName
+            ? `${m.childFirstName} has a place in ${m.teamName}`
+            : `${m.childFirstName} has a place`,
+          "Welcome. Your first invoice follows shortly.",
+        ]
       : m.decision === "waitlisted"
         ? [
-            `${m.childFirstName} is on the waiting list${team}`,
+            m.teamName
+              ? `${m.childFirstName} is on the waiting list in ${m.teamName}`
+              : `${m.childFirstName} is on the waiting list`,
             "We'll offer a place as soon as one opens.",
           ]
         : [`Update on ${m.childFirstName}'s registration`, "Contact the academy for details."];

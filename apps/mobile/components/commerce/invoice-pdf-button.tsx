@@ -14,15 +14,15 @@ import { shareLocale } from "@/lib/share";
 import { useToast } from "@/lib/toast";
 
 /**
- * "Share invoice PDF" — fetches the brand-kit PDF (Arabic for an Arabic reader, English
- * otherwise), writes it to the cache and opens the share sheet (save to Files, mail, print).
+ * "Share invoice PDF" — fetches the brand-kit PDF in the reader's language (English, Arabic or
+ * Russian), writes it to the cache and opens the share sheet (save to Files, mail, print).
  * shortcut: iOS only — React Native's Share takes no file on Android and `expo-sharing` needs a
  * native rebuild; add it with the next native build and drop the platform check.
  */
 export function InvoicePdfButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
   const { t, locale } = useI18n();
   const { toast } = useToast();
-  // "en" | "ar" from the catalog behind the locale (pseudo-locales read English).
+  // "en" | "ar" | "ru" from the catalog behind the locale (pseudo-locales read English).
   const lang = shareLocale(ACADEMORIX_LOCALES.get(locale).catalog);
   const pdf = useInvoicePdf();
   if (Platform.OS !== "ios") return null;

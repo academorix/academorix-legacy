@@ -217,8 +217,8 @@ export const createShareLink = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "createShareLink", key: req.idempotencyKey },
         async () => {
-          if (req.locale !== "en" && req.locale !== "ar")
-            throw APIError.invalidArgument("locale must be en or ar");
+          if (req.locale !== "en" && req.locale !== "ar" && req.locale !== "ru")
+            throw APIError.invalidArgument("locale must be en, ar or ru");
           const locale: ShareLocaleKey = req.locale;
           const ttl = shareTtlDays(req.ttlDays);
           if (typeof ttl === "string") throw APIError.invalidArgument(ttl);

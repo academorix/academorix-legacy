@@ -47,6 +47,17 @@ export function useNotificationLabels() {
         t.dynamic(`console.ops.notifications.channel.${c}`, CHANNEL_INFO[c].label),
       status: (s: DeliveryStatus) =>
         t.dynamic(`console.ops.notifications.status.${s}`, STATUS[s].label),
+      /** A catalogue notification's name / description (the server's English as the fallback). */
+      templateName: (r: { key: string; name: string }) =>
+        t.dynamic(
+          `console.ops.notifications.templates.kind.${r.key.replace(/\./g, "_")}.name`,
+          r.name,
+        ),
+      templateDescription: (r: { key: string; description: string }) =>
+        t.dynamic(
+          `console.ops.notifications.templates.kind.${r.key.replace(/\./g, "_")}.description`,
+          r.description,
+        ),
       relative(iso: string, now = Date.now()): string {
         const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
         const abs = Math.abs(mins);

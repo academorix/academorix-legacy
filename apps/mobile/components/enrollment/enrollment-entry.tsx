@@ -6,6 +6,9 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
+
+import { countdownLabel } from "./offer-card";
 
 /**
  * Family home entry to "Places & waitlists": loud when an offer waits for an answer (with the
@@ -13,6 +16,7 @@ import { Eyebrow } from "@/components/ui/typography";
  * when nothing is pending.
  */
 export function EnrollmentEntry() {
+  const t = useT();
   const q = useFamilyEnrollment();
   const d = q.data;
   if (!d) return null;
@@ -20,15 +24,22 @@ export function EnrollmentEntry() {
   const waiting = d.waitlist.filter((w) => w.status === "waiting");
   const first = open[0];
   const title = first
-    ? `Place offered for ${first.child.firstName}`
+    ? t("mobile.enrollment.entry.offerTitle", { name: first.child.firstName })
     : waiting[0]
-      ? `${waiting[0].childName.split(" ")[0]} is #${waiting[0].position} on the ${waiting[0].teamName} waitlist`
-      : "Request a place";
+      ? t("mobile.enrollment.entry.waitlistTitle", {
+          name: waiting[0].childName.split(" ")[0] ?? waiting[0].childName,
+          position: waiting[0].position,
+          team: waiting[0].teamName,
+        })
+      : t("mobile.enrollment.entry.requestTitle");
   const detail = first
-    ? `${first.teamName} · ${first.countdown?.label ?? ""} left to answer`
+    ? t("mobile.enrollment.entry.offerDetail", {
+        team: first.teamName,
+        left: first.countdown ? countdownLabel(t, first.countdown) : "",
+      })
     : waiting.length
-      ? "We'll tell you the moment a place frees up."
-      : "Ask the academy for a place for a child.";
+      ? t("mobile.enrollment.entry.waitingDetail")
+      : t("mobile.enrollment.entry.requestDetail");
   return (
     <PressableFeedback
       accessibilityRole="button"
@@ -44,7 +55,9 @@ export function EnrollmentEntry() {
         />
       </View>
       <View className="flex-1 gap-0.5">
-        <Eyebrow>{first ? "Answer needed" : "Places & waitlists"}</Eyebrow>
+        <Eyebrow>
+          {first ? t("mobile.enrollment.entry.answerNeeded") : t("mobile.enrollment.entry.eyebrow")}
+        </Eyebrow>
         <Text className="font-body-semibold text-base text-foreground">{title}</Text>
         <Text className="font-body text-sm text-muted">{detail}</Text>
       </View>

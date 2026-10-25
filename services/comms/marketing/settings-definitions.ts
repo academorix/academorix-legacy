@@ -28,10 +28,11 @@ const policyError = (p: Partial<Parameters<typeof validatePolicy>[0]>) =>
   validatePolicy({ ...MARKETING_DEFAULTS, ...p })[0] ?? null;
 
 const consentTextError = (v: unknown): string | null => {
-  const t = v as { en?: unknown; ar?: unknown } | null;
+  const t = v as { en?: unknown; ar?: unknown; ru?: unknown } | null;
   if (!t || typeof t.en !== "string" || typeof t.ar !== "string" || !t.en.trim() || !t.ar.trim())
     return "Write the consent text in English and Arabic";
-  return t.en.length > 1000 || t.ar.length > 1000
+  if (t.ru !== undefined && typeof t.ru !== "string") return "The Russian consent text is text";
+  return t.en.length > 1000 || t.ar.length > 1000 || (t.ru?.length ?? 0) > 1000
     ? "The consent text is at most 1,000 characters"
     : null;
 };
@@ -39,7 +40,18 @@ const consentTextError = (v: unknown): string | null => {
 export const DEFAULT_CONSENT_TEXT = {
   en: "I agree to receive news, offers and event invitations from the academy by the channels I choose. I can unsubscribe at any time.",
   ar: "أوافق على تلقي الأخبار والعروض ودعوات الفعاليات من الأكاديمية عبر القنوات التي أختارها، ويمكنني إلغاء الاشتراك في أي وقت.",
+  ru: "Я согласен(на) получать новости, предложения и приглашения на мероприятия академии по выбранным мной каналам. Я могу отписаться в любой момент.",
 };
+
+/**
+ * Russian (optional, added 2026-10-25): a stored text without it reads the default Russian when
+ * its English is still the default — the same words, so the agreed version does not change.
+ */
+export function withRussianConsent(t: { en: string; ar: string; ru?: string }) {
+  return t.ru?.trim() || t.en !== DEFAULT_CONSENT_TEXT.en
+    ? t
+    : { ...t, ru: DEFAULT_CONSENT_TEXT.ru };
+}
 
 export default defineSettings("marketing", {
   "marketing.emailFromName": {

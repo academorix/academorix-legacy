@@ -7,7 +7,7 @@ describe("invoice PDF helpers", () => {
     expect(invoicePdfLang("ar")).toBe("ar");
     expect(invoicePdfLang("ar-SA")).toBe("ar");
     expect(invoicePdfLang("en")).toBe("en");
-    expect(invoicePdfLang("ru")).toBe("en");
+    expect(invoicePdfLang("ru")).toBe("ru");
   });
 
   it("decodes the base64 content to the PDF bytes", () => {

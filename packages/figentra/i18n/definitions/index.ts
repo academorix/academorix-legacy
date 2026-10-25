@@ -1,8 +1,12 @@
 import { defineLocales } from "../src/core/define-locales";
-import type { MessageKey } from "../src/core/translator";
+import { localizeServerText } from "../src/core/server-text";
+import type { Catalog, MessageKey } from "../src/core/translator";
 import ar from "../locales/ar.json";
+import serverAr from "../locales/ar/server.json";
 import en from "../locales/en.json";
+import serverEn from "../locales/en/server.json";
 import ru from "../locales/ru.json";
+import serverRu from "../locales/ru/server.json";
 
 /*
  * Academorix's locale list and catalogs — the *definitions* the core's factories take.
@@ -15,8 +19,8 @@ export const ACADEMORIX_LOCALES = defineLocales(
   {
     en: { label: "English", nativeLabel: "English" },
     ar: { label: "Arabic", nativeLabel: "العربية" },
-    // Beta until native review (owner decision 2026-10-18 §8.14, row 18.17).
-    ru: { label: "Russian", nativeLabel: "Русский", beta: true },
+    // Full day-one language (owner decision 2026-10-25); native review (ACA-480) follows, not a gate.
+    ru: { label: "Russian", nativeLabel: "Русский" },
     "en-XA": {
       label: "Pseudo (accented)",
       nativeLabel: "[Þšéûðö]",
@@ -41,3 +45,19 @@ export const ACADEMORIX_CATALOGS = { en, ar, ru } as const;
 
 /** Every message key — `t()` in the apps is checked against it. */
 export type AcademorixMessageKey = MessageKey<typeof en>;
+
+/** The `server` namespace: English sentences services and shared validators emit, per catalog. */
+export const ACADEMORIX_SERVER_TEXT: Readonly<Record<string, Catalog>> = {
+  en: serverEn,
+  ar: serverAr,
+  ru: serverRu,
+};
+
+/**
+ * English server text (API errors, validator sentences, server-built labels) → the language of
+ * `catalog` (`ACADEMORIX_LOCALES.get(locale).catalog`); English and unknown sentences pass through.
+ */
+export function serverTextFor(catalog: string): (text: string) => string {
+  const target = catalog === "en" ? null : ACADEMORIX_SERVER_TEXT[catalog];
+  return target ? (text) => localizeServerText(text, serverEn, target) : (text) => text;
+}

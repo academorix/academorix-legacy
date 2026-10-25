@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
+import { serverText } from "@/lib/server-text";
 
 import { eligibilityPills } from "./labels";
 
@@ -55,9 +56,9 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     key={c.key}
                     accessible
                     accessibilityLabel={t("mobile.athleteProfile.eligibility.checkLabel", {
-                      label: c.label,
+                      label: serverText(c.label),
                       state: t(CHECK_WORD[c.state]),
-                      detail: c.detail,
+                      detail: serverText(c.detail),
                     })}
                     className="flex-row items-start gap-2.5"
                   >
@@ -66,10 +67,10 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     </View>
                     <View className="flex-1">
                       <Text className="font-body-semibold text-sm text-foreground">
-                        {c.label} ·{" "}
+                        {serverText(c.label)} ·{" "}
                         <Text className="font-body text-muted">{t(CHECK_WORD[c.state])}</Text>
                       </Text>
-                      <Text className="font-body text-xs text-muted">{c.detail}</Text>
+                      <Text className="font-body text-xs text-muted">{serverText(c.detail)}</Text>
                     </View>
                   </View>
                 ))}

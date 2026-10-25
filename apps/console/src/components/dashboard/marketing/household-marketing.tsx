@@ -94,7 +94,12 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
   const [channels, setChannels] = useState<MarketingChannel[]>([]);
   const [source, setSource] = useState<"registration" | "console_staff">("console_staff");
   const [evidence, setEvidence] = useState("");
-  const text = locale === "ar" ? view.consentText.ar : view.consentText.en;
+  const text =
+    locale === "ar"
+      ? view.consentText.ar
+      : locale === "ru"
+        ? view.consentText.ru || view.consentText.en
+        : view.consentText.en;
 
   const reset = () => {
     setCapturing(false);
@@ -156,7 +161,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
 
       {capturing ? (
         <div className="space-y-3 rounded-md bg-surface-secondary p-3">
-          <blockquote className="text-sm whitespace-pre-line" lang={locale === "ar" ? "ar" : "en"}>
+          <blockquote
+            className="text-sm whitespace-pre-line"
+            lang={locale === "ar" ? "ar" : locale === "ru" && view.consentText.ru ? "ru" : "en"}
+          >
             {text}
           </blockquote>
           <p className="type-small text-muted">

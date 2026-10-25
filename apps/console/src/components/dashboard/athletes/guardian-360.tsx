@@ -178,7 +178,9 @@ function GuardianOverview({
             value: t(
               g.communication.language === "ar"
                 ? "console.athletes.language.ar"
-                : "console.athletes.language.en",
+                : g.communication.language === "ru"
+                  ? "console.athletes.language.ru"
+                  : "console.athletes.language.en",
             ),
           },
           {
@@ -409,7 +411,7 @@ export function guardianUpsertInput(
     custodyNote: v.custodyNote.trim() || null,
     communication: {
       channels: v.channels as GuardianView["communication"]["channels"],
-      language: (v.language === "ar" ? "ar" : "en") as "ar" | "en",
+      language: v.language === "ar" || v.language === "ru" ? v.language : "en",
     },
     consents: {
       photo: v.consentPhoto,

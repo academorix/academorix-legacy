@@ -43,8 +43,11 @@ export async function salesPolicyAtTenant(actor: Actor): Promise<SalesPolicy> {
   );
 }
 
-export const pdfTextAt = (actor: Actor, scopeId: string, lang: "en" | "ar"): Promise<PdfText> =>
-  atBranch(actor, scopeId, (e) => pdfTextFrom(e, lang));
+export const pdfTextAt = (
+  actor: Actor,
+  scopeId: string,
+  lang: "en" | "ar" | "ru",
+): Promise<PdfText> => atBranch(actor, scopeId, (e) => pdfTextFrom(e, lang));
 
 export const refundCancelPolicyAt = (actor: Actor, scopeId: string): Promise<RefundCancelPolicy> =>
   atBranch(actor, scopeId, refundCancelPolicyFrom);

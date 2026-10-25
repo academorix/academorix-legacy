@@ -90,7 +90,7 @@ const SQUAD_LABEL: Readonly<Record<SquadRole, AcademorixMessageKey>> = {
 const LANGUAGE_LABEL: Readonly<Record<"en" | "ar" | "ru", AcademorixMessageKey>> = {
   en: "console.athletes.language.en",
   ar: "console.athletes.language.ar",
-  ru: "console.signup.language.ru",
+  ru: "console.athletes.language.ru",
 };
 
 // --- values -----------------------------------------------------------------------------
@@ -370,7 +370,7 @@ function fromFormValues(
     custodyNote: v.custodyNote,
     consents: { photo: v.consentPhoto, medical: v.consentMedical, transport: v.consentTransport },
     channels: [...v.channels] as CommunicationChannel[],
-    language: v.language === "ar" ? "ar" : "en",
+    language: v.language === "ar" || v.language === "ru" ? v.language : "en",
   };
 }
 
@@ -506,6 +506,7 @@ export const guardianFormFlow = (t: T) =>
               options: [
                 { id: "en", label: t(LANGUAGE_LABEL.en) },
                 { id: "ar", label: t(LANGUAGE_LABEL.ar) },
+                { id: "ru", label: t(LANGUAGE_LABEL.ru) },
               ],
             },
             {

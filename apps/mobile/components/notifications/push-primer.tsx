@@ -141,7 +141,7 @@ export function PushPrimer({
   const turnOn = async () => {
     setBusy(true);
     try {
-      const result = await push.requestPermission();
+      const result = await push.requestPermission(t("mobile.push.channelName"));
       setPermission(result);
       onPermission?.(result);
       answer("turn_on", result);
@@ -154,7 +154,8 @@ export function PushPrimer({
             ...(idempotencyKey ? { idempotencyKey } : {}),
           });
         // No push server yet (no APNs key): a local notification confirms the permission works.
-        if (sheet) void push.sendTestNotification({ delaySeconds: 2 });
+        if (sheet)
+          void push.sendTestNotification({ body: t("mobile.push.testBody"), delaySeconds: 2 });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         if (sheet)
           toast.show({ variant: "success", label: t("mobile.notifications.push.enabled") });

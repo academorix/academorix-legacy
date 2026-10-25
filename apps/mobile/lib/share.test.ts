@@ -62,6 +62,7 @@ describe("shareMessage / shareLocale", () => {
   it("maps catalogs to the snapshot locale", () => {
     expect(shareLocale("ar")).toBe("ar");
     expect(shareLocale("en")).toBe("en");
+    expect(shareLocale("ru")).toBe("ru");
   });
 });
 

@@ -32,7 +32,7 @@ export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: s
   const { branding, canSwitchTenant } = useTenant();
   const energy = useEnergy();
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
-  const name = branding?.name ?? membership?.tenant.name ?? "Your academy";
+  const name = branding?.name ?? membership?.tenant.name ?? t("mobile.brand.yourAcademy");
   const color = branding?.color ?? membership?.tenant.brandColor ?? "#2D2F29";
   // The academy theme's logo for the current mode (spec 043), else the legacy profile logo.
   const { output } = useAppTheme();

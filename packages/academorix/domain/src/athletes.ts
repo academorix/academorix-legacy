@@ -197,7 +197,8 @@ export function validateCommunicationPrefs(p: CommunicationPrefs): string | null
   if (new Set(p.channels).size !== p.channels.length) return "Each channel can be listed once";
   const unknown = p.channels.find((c) => !COMMUNICATION_CHANNELS.includes(c));
   if (unknown) return `Unknown channel "${unknown}"`;
-  if (p.language !== "en" && p.language !== "ar") return "Language is English or Arabic";
+  if (p.language !== "en" && p.language !== "ar" && p.language !== "ru")
+    return "Language is English, Arabic or Russian";
   return null;
 }
 

@@ -2,6 +2,7 @@ import { SPECIAL_CARD_TITLE } from "@academorix/domain";
 
 import { SPECIAL_PROMPT_KEY } from "./domain-labels";
 import type { AcademorixMessageKey, T } from "./message";
+import { serverText } from "./server-text";
 
 /*
  * `@academorix/domain` validators (and the schemas in `@academorix/forms` built on them) return
@@ -22,7 +23,7 @@ const EXACT: Readonly<Record<string, AcademorixMessageKey>> = {
   "That injury isn't open": "mobile.validation.clearanceInjuryClosed",
   "Pick at least one way to be contacted": "mobile.validation.commNone",
   "Each channel can be listed once": "mobile.validation.commDuplicate",
-  "Language is English or Arabic": "mobile.validation.commLanguage",
+  "Language is English, Arabic or Russian": "mobile.validation.commLanguage",
   "Name the document": "mobile.validation.docName",
   "Document numbers are 3–40 letters, digits, spaces or dashes": "mobile.validation.docNumber",
   "Issue date must be a date (YYYY-MM-DD)": "mobile.validation.docIssueFormat",
@@ -153,5 +154,7 @@ export function validationMessage(t: T, raw: string | null | undefined): string 
     const m = re.exec(raw);
     if (m) return make(t, m);
   }
-  return t("mobile.validation.generic");
+  // The shared server-text catalogs know most other validator sentences; still never raw English.
+  const shared = serverText(raw);
+  return shared !== raw ? shared : t("mobile.validation.generic");
 }

@@ -15,7 +15,9 @@ export function dunningCopy(m: Pick<DunningStageV1, "stage" | "suspendsAfterDays
   return m.stage === "read_only"
     ? {
         title: "Your academy is read-only",
-        body: `Your Academorix subscription is unpaid, so staff can only view and export for now. Families are not affected. Update your payment method to restore access at once${m.suspendsAfterDays ? ` — the academy is suspended after ${m.suspendsAfterDays} unpaid days` : ""}. Nothing is deleted.`,
+        body: m.suspendsAfterDays
+          ? `Your Academorix subscription is unpaid, so staff can only view and export for now. Families are not affected. Update your payment method to restore access at once — the academy is suspended after ${m.suspendsAfterDays} unpaid days. Nothing is deleted.`
+          : "Your Academorix subscription is unpaid, so staff can only view and export for now. Families are not affected. Update your payment method to restore access at once. Nothing is deleted.",
       }
     : {
         title: "Your academy is suspended",

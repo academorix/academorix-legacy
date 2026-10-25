@@ -352,9 +352,9 @@ export async function fileStatusVia(
     return r.file.status;
   } catch (e) {
     if (isApiError(e, "failed_precondition"))
-      return /couldn.t be checked/i.test(e.message)
+      return /couldn.t be checked/i.test(e.sourceMessage)
         ? "unscannable"
-        : /virus/i.test(e.message)
+        : /virus/i.test(e.sourceMessage)
           ? "infected"
           : "scanning";
     throw e;

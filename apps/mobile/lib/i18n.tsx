@@ -38,6 +38,7 @@ import {
 import { applyScriptTypography, type Script } from "./typography";
 
 import { bindFormatLocale } from "@/lib/format";
+import { setServerTextCatalog } from "@/lib/server-text";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
@@ -178,6 +179,8 @@ export function AppI18n({ children }: { children: ReactNode }) {
 
   // The date / relative helpers in lib/format read the language from this binding.
   bindFormatLocale(locale, digits);
+  // API errors and validator sentences follow the language too.
+  setServerTextCatalog(ACADEMORIX_LOCALES.get(locale).catalog);
 
   // The new language while its direction is being applied (the cover is up until the reload).
   const [applying, setApplying] = useState<AcademorixLocale | null>(null);

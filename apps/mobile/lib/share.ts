@@ -47,16 +47,16 @@ export function shareMessage(text: string, url: string | null | undefined): stri
 }
 
 /** The locale the public snapshot is written in, from the app's catalog. */
-export function shareLocale(catalog: string): "en" | "ar" {
-  return catalog === "ar" ? "ar" : "en";
+export function shareLocale(catalog: string): "en" | "ar" | "ru" {
+  return catalog === "ar" || catalog === "ru" ? catalog : "en";
 }
 
 const SHARE_PATH =
-  /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]*)?\/(?:ar\/)?s\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/i;
+  /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]*)?\/(?:ar\/|ru\/)?s\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/i;
 
 /**
  * The in-app route for a share link (`/s/<token>`), from an incoming universal / app link —
- * `https://academorix.com/s/<token>` or `/ar/s/<token>`, full URL or path. `null` otherwise.
+ * `https://academorix.com/s/<token>`, `/ar/s/<token>` or `/ru/s/<token>`, full URL or path. `null` otherwise.
  */
 export function sharePathOf(path: string): string | null {
   const m = SHARE_PATH.exec(path);

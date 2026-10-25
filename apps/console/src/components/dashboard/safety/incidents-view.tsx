@@ -21,6 +21,7 @@ import { Outlet, useNavigate, useParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
+import { serverText } from "@/lib/server-text";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -470,7 +471,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
             {rtp.status.blockedReason && !rtp.status.cleared ? (
               <p className="type-small text-muted" role="status">
                 {t("console.care.safety.incidents.cantAdvance", {
-                  reason: rtp.status.blockedReason,
+                  reason: serverText(rtp.status.blockedReason),
                 })}
                 {rtp.status.blockedReason.startsWith("At least")
                   ? ` (${t("console.care.safety.incidents.eligibleAt", { when: formatWhen(rtp.status.nextEligibleAt) })})`

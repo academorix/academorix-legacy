@@ -228,7 +228,7 @@ function Editor({
         ) : undefined
       }
       subtitle={t("console.ops.notifications.copy.subtitle")}
-      title={template.name}
+      title={labels.templateName(template)}
       toolbar={
         channels.length ? (
           <div className="space-y-2 px-4 pt-3 sm:px-5">

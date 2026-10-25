@@ -83,7 +83,7 @@ export function AccountStep({
         password: magicLink ? null : password,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        locale: locale === "ar" ? "ar" : "en",
+        locale: locale === "ar" || locale === "ru" ? locale : "en",
         callbackURL: signupCallbackURL(),
       });
       track("funnel_step", { step: "sign_up", surface: "console" });

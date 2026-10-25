@@ -611,10 +611,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
             many("languages", t("console.settings.specs.languages.available"), [
               ["en", t("console.settings.specs.languages.english")],
               ["ar", t("console.settings.specs.languages.arabic")],
+              ["ru", t("console.settings.specs.languages.russian")],
             ]),
             pick("defaultLanguage", t("console.settings.specs.languages.default"), [
               ["en", t("console.settings.specs.languages.english")],
               ["ar", t("console.settings.specs.languages.arabic")],
+              ["ru", t("console.settings.specs.languages.russian")],
             ]),
           ],
         },

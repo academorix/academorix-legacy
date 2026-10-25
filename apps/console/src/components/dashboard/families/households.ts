@@ -30,9 +30,13 @@ export function contactLabel(
 ): string | null {
   if (!prefs) return null;
   const ch = prefs.channels[0];
-  return `${ch ? t(CHANNEL_LABEL[ch]) : "—"} · ${
-    prefs.language === "ar" ? t("console.athletes.language.ar") : t("console.athletes.language.en")
-  }`;
+  return `${ch ? t(CHANNEL_LABEL[ch]) : "—"} · ${t(
+    prefs.language === "ar"
+      ? "console.athletes.language.ar"
+      : prefs.language === "ru"
+        ? "console.athletes.language.ru"
+        : "console.athletes.language.en",
+  )}`;
 }
 
 const PAGE = 100;

@@ -65,13 +65,16 @@ export function formatMoney(amountMinor: number, currency: string): string {
   return amountMinor < 0 ? `-${out}` : out;
 }
 
-/** `15 Oct 2026` / `15 أكتوبر 2026` — Latin digits in both languages (brand decision). */
-export function formatDate(iso: string, locale: "en" | "ar" = "en"): string {
+/** `15 Oct 2026` / `15 أكتوبر 2026` / `15 окт. 2026 г.` — Latin digits in every language (brand decision). */
+export function formatDate(iso: string, locale: "en" | "ar" | "ru" = "en"): string {
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
+  return new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-u-nu-latn" : locale === "ru" ? "ru" : "en-GB",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  ).format(d);
 }

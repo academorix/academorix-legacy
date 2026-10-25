@@ -22,7 +22,9 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
   const onlySelf = detail.rsvps.length === 1 && detail.rsvps[0]!.athleteId === me.athleteId;
 
   return (
-    <Section title={onlySelf ? "Your reply" : "Replies"}>
+    <Section
+      title={onlySelf ? t("mobile.event.family.yourReply") : t("mobile.event.family.replies")}
+    >
       <Card className="gap-4">
         {detail.rsvps.map((r, i) => {
           const self = r.athleteId === me.athleteId;
@@ -43,7 +45,9 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
                 />
                 <View className="flex-1">
                   <Text className="font-body-semibold text-base text-foreground">
-                    {self ? "You" : `${r.athlete.firstName} ${r.athlete.lastName}`}
+                    {self
+                      ? t("mobile.event.family.you")
+                      : `${r.athlete.firstName} ${r.athlete.lastName}`}
                   </Text>
                   {r.note ? (
                     <Text numberOfLines={2} className="font-body text-xs text-muted">
@@ -67,8 +71,8 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
         {!open ? (
           <Text className="font-body text-xs text-muted">
             {detail.event.status === "cancelled"
-              ? "This was cancelled — replies are closed."
-              : "Replies are closed."}
+              ? t("mobile.event.family.closedCancelled")
+              : t("mobile.event.family.closed")}
           </Text>
         ) : null}
       </Card>

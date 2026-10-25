@@ -180,7 +180,7 @@ function forRoute(
     return matched.map((t) => ({ id: t.slug, title: t.title, summary: t.summary, href: t.href }));
   return articlesFor(route).map((x) => ({
     id: x.id,
-    title: x.title[lang === "ru" ? "en" : lang],
+    title: x.title[lang],
     summary: null,
     href: null,
   }));

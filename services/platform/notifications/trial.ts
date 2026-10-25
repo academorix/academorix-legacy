@@ -11,11 +11,16 @@ import { deliverIntent } from "./core";
  */
 
 export function trialReminderCopy(m: Pick<TrialReminderV1, "daysLeft">) {
-  const days = m.daysLeft === 1 ? "1 day" : `${m.daysLeft} days`;
-  return {
-    title: `Your free trial ends in ${days}`,
-    body: `Your ${TRIAL_DAYS}-day trial ends in ${days}. Choose a plan to keep working — after the trial your academy becomes read-only until you do. Nothing is deleted.`,
-  };
+  // One whole sentence per variant, so server-text catalogs translate each (ru / ar).
+  return m.daysLeft === 1
+    ? {
+        title: "Your free trial ends in 1 day",
+        body: `Your ${TRIAL_DAYS}-day trial ends in 1 day. Choose a plan to keep working — after the trial your academy becomes read-only until you do. Nothing is deleted.`,
+      }
+    : {
+        title: `Your free trial ends in ${m.daysLeft} days`,
+        body: `Your ${TRIAL_DAYS}-day trial ends in ${m.daysLeft} days. Choose a plan to keep working — after the trial your academy becomes read-only until you do. Nothing is deleted.`,
+      };
 }
 
 export async function onTrialReminder(m: TrialReminderV1): Promise<number> {

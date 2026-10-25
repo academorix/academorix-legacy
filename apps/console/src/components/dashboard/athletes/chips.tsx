@@ -20,6 +20,7 @@ import { Chip } from "@heroui/react";
 
 import { AttentionChip, EligibilityChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
+import { serverText } from "@/lib/server-text";
 
 /*
  * Athlete status vocabulary for the console: every state is an icon + a word (colour is
@@ -155,9 +156,9 @@ export function CheckLine({
       <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${color}`} />
       <div className="min-w-0">
         <p className="text-sm font-medium">
-          {label} <span className={`type-small ${color}`}>· {t(word)}</span>
+          {serverText(label)} <span className={`type-small ${color}`}>· {t(word)}</span>
         </p>
-        <p className="type-small text-muted">{detail}</p>
+        <p className="type-small text-muted">{serverText(detail)}</p>
       </div>
     </li>
   );

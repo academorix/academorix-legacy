@@ -9,8 +9,8 @@ import { buildDemoWorld, type DemoWorld } from "./demo-world";
  * (services/lib/seed/policy.ts `reviewSeedAllowed`; owner request 2026-10-04).
  *
  * A small slice of the demo world (./demo-world.ts), so it reuses the same fixed-seed builders
- * and is identical on every run: three teams (U10 Boys, U12 Girls, the swim squad), about a dozen
- * athletes with their guardians and memberships, the three coaches and this week's sessions.
+ * and is identical on every run: three teams (U10 Boys, U12 Girls, the swim squad), two athletes a
+ * team with their guardians and memberships, the three coaches and this week's sessions.
  * tenancy/review-run.ts loads it through the owners' endpoints exactly like the demo world and
  * then adds attendance history, payments, documents to sign and pickup people.
  *
@@ -56,8 +56,11 @@ export function isReviewAccountEmail(email: string): boolean {
 export const REVIEW_MAIL_DOMAIN = "review.example.com";
 
 const KEPT_TEAMS = new Set(["tea_u10", "tea_u12g", "tea_swim"]);
-/** Athletes per team, the demo families' children always included. */
-const PER_TEAM = 4;
+/**
+ * Athletes per team, the demo families' children always included — two, so every screen has a
+ * teammate while the run stays small on production's one 512 MiB instance (2026-10-25).
+ */
+const PER_TEAM = 2;
 const FAMILY = new Set(["ath_adam", "ath_layla", "ath_zain"]);
 const ELITE_ROOT = "elite";
 

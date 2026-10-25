@@ -13,6 +13,7 @@ import {
 } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { breathe } from "../../lib/seed/breathe";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { getOrm } from "./orm";
 import {
@@ -127,8 +128,15 @@ export async function seedDemoWorld(opts: {
   emails: Map<string, string>;
   /** Seed the coaches' credentials here (bare POST /dev/seed); see SeedDemoTenancyOptions. */
   coachCredentials?: boolean;
+  /**
+   * The App Store review academy on production's one 512 MiB instance: no trials and no finance
+   * records (console-only), a week of sessions instead of three, and a pause + full garbage
+   * collection after each athlete, team and session (lib/seed/breathe.ts).
+   */
+  lean?: boolean;
 }): Promise<DemoWorldResult> {
   const { world, tenantId, seeder, scopeIds, userIds } = opts;
+  const pause = opts.lean ? breathe : async () => {};
   const as = { authData: seeder };
   const out: DemoWorldResult = {
     staff: 0,
@@ -321,6 +329,7 @@ export async function seedDemoWorld(opts: {
         as,
       );
     out.teams++;
+    await pause();
   }
 
   const guardianIdentity = (seedUserId: string) => {
@@ -417,6 +426,7 @@ export async function seedDemoWorld(opts: {
     } catch (e) {
       fail(`athlete ${x.firstName}`, e);
     }
+    await pause();
   }
 
   // 5a. Demo families have claimed their invites (spec 052): a staff-typed guardian link waits
@@ -479,7 +489,7 @@ export async function seedDemoWorld(opts: {
 
   // 6. Upcoming sessions (the next three weeks) → session-changed.
   const now = Date.now();
-  const horizon = now + 21 * 86_400_000;
+  const horizon = now + (opts.lean ? 7 : 21) * 86_400_000;
   const existing = (
     await scheduling.events(
       {
@@ -531,6 +541,7 @@ export async function seedDemoWorld(opts: {
     } catch (e) {
       fail(`session ${ev.id}`, e);
     }
+    await pause();
   }
   // 6b. Today: a session starting in about 20 minutes for the U10s (Omar) and Lina's swim
   //     squad, so the desk has arrivals, coaches have registers open (attendance opens 30
@@ -722,16 +733,19 @@ export async function seedDemoWorld(opts: {
     ["Mila", "Kovac", "female", "Ivana"],
   ] as const;
   let trialTeams: Set<string>;
-  try {
-    trialTeams = new Set(
-      (await people.trialBoard(as)).slots
-        .filter((x) => Date.parse(x.startsAt) > now)
-        .map((x) => x.teamId),
-    );
-  } catch (e) {
-    fail("trials", e);
-    trialTeams = new Set(teamIds.values());
-  }
+  // The lean (review) academy has no trials: every team counts as already having one.
+  if (opts.lean) trialTeams = new Set(teamIds.values());
+  else
+    try {
+      trialTeams = new Set(
+        (await people.trialBoard(as)).slots
+          .filter((x) => Date.parse(x.startsAt) > now)
+          .map((x) => x.teamId),
+      );
+    } catch (e) {
+      fail("trials", e);
+      trialTeams = new Set(teamIds.values());
+    }
   for (const t of world.teams) {
     const teamId = teamIds.get(t.id);
     const season = world.seasons.find((s) => s.id === t.seasonId);
@@ -809,7 +823,7 @@ export async function seedDemoWorld(opts: {
     const branch = world.branches[0] ? scopeIds.get(world.branches[0].scopeId) : undefined;
     const coach = world.staff.find((s) => s.title === "head_coach") ?? world.staff[0];
     const coachStaffId = coach ? staffIds.get(coach.id) : undefined;
-    if (branch) {
+    if (branch && !opts.lean) {
       // A re-seed finds the category already there (a create never takes over a code).
       const category = async (code: string, name: string) => {
         try {

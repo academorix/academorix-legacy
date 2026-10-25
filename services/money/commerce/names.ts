@@ -18,6 +18,8 @@ export interface BillingAthlete {
   scopeId: string;
   scopePath: string;
   payerUserId: string | null;
+  /** The primary guardian (else the first by contact order) — who pays when no payer is set. */
+  primaryGuardianUserId: string | null;
   teamId: string | null;
   teamName: string | null;
   branchName: string | null;

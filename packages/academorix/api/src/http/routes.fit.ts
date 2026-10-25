@@ -179,6 +179,7 @@ export const ROUTE_FITS = {
   updateDocument: fits<Fits<Out<"updateDocument">, Wire<"people", "updateDocument">>>(true),
   updateFacility: fits<Fits<Out<"updateFacility">, Wire<"facilities", "updateFacility">>>(true),
   updateLead: fits<Fits<Out<"updateLead">, Wire<"people", "updateLead">>>(true),
+  upsertPlan: fits<Serves<Wire<"commerce", "upsertPlan">, Out<"upsertPlan">>>(true),
   upsertDiscount: fits<Fits<Out<"upsertDiscount">, Wire<"commerce", "upsertDiscount">>>(true),
   upsertGuardianLink:
     fits<Fits<Out<"upsertGuardianLink">, Wire<"people", "upsertGuardianLink">>>(true),

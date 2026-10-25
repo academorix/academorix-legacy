@@ -642,8 +642,8 @@ export interface AcademorixClient
     toTeamId: Id<"team">;
     effectiveOn: IsoDate;
   }): Promise<TransferPreview>;
-  /** Membership plans the create flow can offer (full plan management is M7). */
-  adminPlans(): Promise<readonly MembershipPlan[]>;
+  /** Membership plans: staff who price plans also get retired ones (`active: false`). */
+  adminPlans(): Promise<readonly (MembershipPlan & { active: boolean })[]>;
 
   /**
    * The whole create flow in one atomic write: athlete + guardians (+ consents,

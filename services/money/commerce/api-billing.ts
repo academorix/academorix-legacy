@@ -815,7 +815,7 @@ export const adminInvoices = api(
 
 interface IssueInvoiceRequest extends Idem {
   athleteId: string;
-  /** Who pays; default: the athlete's membership payer, else the payer named at registration. */
+  /** Who pays; default: the membership payer, else the registration payer, else the primary guardian. */
   payerUserId?: string | null;
   description: string;
   /** Before VAT (the branch's regime adds it), minor units. */
@@ -853,7 +853,11 @@ export const issueOneOffInvoice = api(
       const scopeId = membership?.scopeId ?? athlete?.scopeId;
       if (!scopeId) throw APIError.notFound("athlete not found");
       const payerUserId =
-        req.payerUserId ?? membership?.payerUserId ?? athlete?.payerUserId ?? null;
+        req.payerUserId ??
+        membership?.payerUserId ??
+        athlete?.payerUserId ??
+        athlete?.primaryGuardianUserId ??
+        null;
       if (!payerUserId) throw APIError.invalidArgument("Choose who pays this invoice");
       const settings = await read(a, (em) => loadSettings(em));
       const issuer = await resolveIssuer(userActor(a), scopeId, settings.currency);

@@ -320,6 +320,9 @@ const MembershipsSettings = named(
   () => import("@/components/dashboard/commerce/settings-memberships"),
   "MembershipsSettingsPage",
 );
+const membershipPlans = () => import("@/components/dashboard/commerce/membership-plans");
+const PlanCreate = named(membershipPlans, "PlanCreateRoute");
+const PlanEdit = named(membershipPlans, "PlanEditRoute");
 const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
@@ -844,6 +847,10 @@ export const routes: RouteObject[] = [
           {
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
+            children: [
+              { path: "new", element: <PlanCreate /> },
+              { path: ":planId", element: <PlanEdit /> },
+            ],
           },
           {
             path: "health/pickup",

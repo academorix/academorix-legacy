@@ -157,6 +157,7 @@ export function InvoiceCreateRoute() {
   const athletes = useAdminAthletes();
   const issue = useIssueInvoice();
   const invoices = useInvoicesCurrency();
+  const { toastError } = useCommerceToasts();
   return (
     <CreateFlow
       data={
@@ -172,14 +173,20 @@ export function InvoiceCreateRoute() {
       }
       flow={invoiceFlow}
       onSubmit={async (v) => {
-        const row = await issue.mutateAsync({
-          idempotencyKey: v.idempotencyKey,
-          athleteId: v.athleteId as Id<"athlete">,
-          description: v.description.trim(),
-          amountMinor: v.amountMinor ?? 0,
-          dueOn: v.dueOn ?? today(),
-          notes: v.notes.trim() || null,
-        });
+        const row = await issue
+          .mutateAsync({
+            idempotencyKey: v.idempotencyKey,
+            athleteId: v.athleteId as Id<"athlete">,
+            description: v.description.trim(),
+            amountMinor: v.amountMinor ?? 0,
+            dueOn: v.dueOn ?? today(),
+            notes: v.notes.trim() || null,
+          })
+          .catch((e: unknown) => {
+            // The review step's inline alert can sit above the fold; a toast always shows (CON-048).
+            toastError(e, t("console.commerce.invoices.toast.couldntIssue"));
+            throw e;
+          });
         notify.success(t("console.commerce.invoices.toast.issued", { number: row.number }), {
           description: `${row.athleteName} · ${money(row.total)}`,
         });

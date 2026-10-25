@@ -29,6 +29,7 @@ import type {
   LedgerTxnKind,
   ManualPaymentMethod,
   Membership,
+  MembershipPlan,
   Money,
   Order,
   OrderId,
@@ -991,6 +992,21 @@ export interface CommerceApi {
   setDiscountsActive(
     input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
   ): Promise<CommerceBulkResult>;
+
+  // console: membership plans (Finance › Membership plans; discounts.manage)
+  /** Create (no `id`) or update a plan; retired plans stay on existing memberships. */
+  upsertPlan(
+    input: Idempotent & {
+      id?: Id<"plan">;
+      name: string;
+      cadence: MembershipPlan["cadence"];
+      priceMinor: number;
+      currency: string;
+      teamId?: Id<"team"> | null;
+      description: string;
+      active: boolean;
+    },
+  ): Promise<MembershipPlan & { active: boolean }>;
 
   // console: payment plans & dunning
   adminPaymentPlans(): Promise<readonly PaymentPlanView[]>;

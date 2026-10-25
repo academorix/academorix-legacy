@@ -18,6 +18,7 @@ import {
 import { ErrorNote, FormSkeleton } from "../ui";
 import { fieldErrors, useCommerceToasts } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { MembershipPlansCard } from "./membership-plans";
 
 /*
  * Settings → Memberships & discounts (/settings/memberships): the academy-wide commerce
@@ -181,6 +182,7 @@ export function MembershipsSettingsPage() {
       {!editable ? (
         <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
+      <MembershipPlansCard />
       <SettingsCard
         helper={t("console.commerce.settings.memberships.refund.helper")}
         title={t("console.commerce.settings.memberships.refund.title")}

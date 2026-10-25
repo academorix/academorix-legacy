@@ -44,7 +44,10 @@ export function RegisterAthleteRoute() {
   });
   const priceText = usePriceText();
   const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
-  const data = teams.data && plans.data ? { teams: teams.data, plans: plans.data } : undefined;
+  const data =
+    teams.data && plans.data
+      ? { teams: teams.data, plans: plans.data.filter((p) => p.active) }
+      : undefined;
 
   return (
     <CreateFlow

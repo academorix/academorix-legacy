@@ -23,11 +23,17 @@ beforeAll(async () => {
   W = await buildTestWorld("ola");
 });
 
+let n = 0;
 const athleteAged = async (years: number) =>
   (
     await people.createAthlete(
       draft(W.teams.swim.id, {
-        athlete: { firstName: "Lina", lastName: "Age", dateOfBirth: born(years), gender: "female" },
+        athlete: {
+          firstName: "Lina",
+          lastName: `Age${++n}`,
+          dateOfBirth: born(years),
+          gender: "female",
+        },
       }) as never,
       { authData: W.frontDesk },
     )

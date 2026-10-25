@@ -33,12 +33,7 @@ import { clearAssistantThreads } from "@/components/dashboard/assistant/thread-s
 
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
-import {
-  announceSignedOut,
-  browserPeers,
-  onPeerSignedOut,
-  startupSession,
-} from "./session-check";
+import { announceSignedOut, browserPeers, onPeerSignedOut, startupSession } from "./session-check";
 import { roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember, setTabAcademy } from "./remote-config";
@@ -193,7 +188,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     dropSupportToken();
     // The other tabs re-check once the server session is really gone.
-    void identity.signOut().catch(() => undefined).finally(announceSignedOut);
+    void identity
+      .signOut()
+      .catch(() => undefined)
+      .finally(announceSignedOut);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     void qc.cancelQueries().catch(() => undefined);

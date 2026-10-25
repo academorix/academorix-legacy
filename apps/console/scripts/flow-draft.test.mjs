@@ -207,7 +207,10 @@ test("a draft past the max age, or without a save time, is dropped on read (CXF-
   const key = draftStorageKey("ten_a.usr_1", "m1.season");
   writeDraft(s, key, { values: SEASON, stepIndex: 1, completed: [0] }, () => new Date(0));
   assert.ok(readDraft(s, key, 4, () => DRAFT_MAX_AGE_MS));
-  assert.equal(readDraft(s, key, 4, () => DRAFT_MAX_AGE_MS + 1), null);
+  assert.equal(
+    readDraft(s, key, 4, () => DRAFT_MAX_AGE_MS + 1),
+    null,
+  );
   assert.equal(s.length, 0);
   s.setItem(key, JSON.stringify(SEASON)); // v1 shape: no savedAt
   assert.equal(readDraft(s, key, 4), null);

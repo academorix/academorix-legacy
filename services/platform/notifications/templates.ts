@@ -70,6 +70,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "schedule.session_waitlist_offer",
+    category: "schedule",
+    name: "Waitlist place offered",
+    description: "Family: a place freed on a full session; book it before the offer ends",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "attendance.marked_absent",
     category: "attendance",
     name: "Marked absent",

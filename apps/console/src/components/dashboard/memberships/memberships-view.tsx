@@ -1,7 +1,12 @@
 import type { MembershipChange, MembershipRow, MembershipsBoard } from "@academorix/api";
-import { useAdminMemberships, useAdminUpdateMembership } from "@academorix/api/react";
+import {
+  useAdminMemberships,
+  useAdminPauseMembership,
+  useAdminUpdateMembership,
+  useMembershipPauseSuggestion,
+} from "@academorix/api/react";
 import { formatMoney, type Id, type Money } from "@academorix/domain";
-import { Label, Switch } from "@heroui/react";
+import { Description, Input, Label, Switch, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -33,6 +38,7 @@ import { MEMBERSHIP_LABEL, MembershipChip } from "../status";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { ViewSegment } from "../layout";
 import { PlanSuggestionSection } from "./plan-suggestion";
 
 /*
@@ -50,6 +56,7 @@ const SLOT_SPLIT = /(⟪finance⟫|⟪settings⟫)/;
 
 type Pending =
   | { kind: "pause"; row: MembershipRow }
+  | { kind: "freeze"; row: MembershipRow }
   | { kind: "cancel"; row: MembershipRow }
   | { kind: "plan"; row: MembershipRow }
   | null;
@@ -90,6 +97,14 @@ function useMembershipActions() {
                 status: MEMBERSHIP_LABEL(r.membership.status).toLowerCase(),
               }),
             ),
+    },
+    {
+      id: "freeze",
+      label: t("console.finance.memberships.action.freeze"),
+      onAction: (r) =>
+        r.can.freeze
+          ? setPending({ kind: "freeze", row: r })
+          : why(t("console.finance.memberships.why.cantFreeze")),
     },
     {
       id: "resume",
@@ -199,6 +214,12 @@ function MembershipDialogs({
           close(o);
         }}
       />
+      <FreezeDialog
+        // A fresh form per membership.
+        key={pending?.kind === "freeze" ? pending.row.membership.id : "none"}
+        row={pending?.kind === "freeze" ? pending.row : null}
+        onOpenChange={close}
+      />
       <OverlaySheet
         ariaLabel={t("console.finance.memberships.action.changePlan")}
         isOpen={pending?.kind === "plan"}
@@ -210,6 +231,90 @@ function MembershipDialogs({
         ) : null}
       </OverlaySheet>
     </>
+  );
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Spec 058 E.37: freeze dates or pause for an injury. The billing period, the next bill date and
+ * the child's session lots move out by the days; bookings inside the dates are released. When
+ * the medical status word says "injured", an injury pause is suggested (never a diagnosis).
+ */
+function FreezeDialog({
+  row,
+  onOpenChange,
+}: {
+  row: MembershipRow | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useT();
+  const pause = useAdminPauseMembership();
+  const suggestion = useMembershipPauseSuggestion(row?.membership.id ?? null);
+  const injured = suggestion.data?.suggestInjuryPause === true;
+  const [kind, setKind] = useState<"freeze" | "injury" | null>(null);
+  const [from, setFrom] = useState(today());
+  const [until, setUntil] = useState(today());
+  const chosen = kind ?? (injured ? "injury" : "freeze");
+  const invalid = !from || !until || until < from;
+  return (
+    <ReasonDialog
+      body={t("console.finance.memberships.freeze.body")}
+      confirmLabel={t("console.finance.memberships.freeze.confirm")}
+      extra={
+        <div className="space-y-3">
+          {injured ? (
+            <p className="type-small text-muted" role="status">
+              {t("console.finance.memberships.freeze.injurySuggested")}
+            </p>
+          ) : null}
+          <ViewSegment<"freeze" | "injury">
+            ariaLabel={t("console.finance.memberships.freeze.kind")}
+            options={[
+              { id: "freeze", label: t("console.finance.memberships.freeze.kindFreeze") },
+              { id: "injury", label: t("console.finance.memberships.freeze.kindInjury") },
+            ]}
+            size="sm"
+            value={chosen}
+            onChange={setKind}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField value={from} onChange={setFrom}>
+              <Label>{t("console.finance.memberships.freeze.from")}</Label>
+              <Input type="date" />
+            </TextField>
+            <TextField isInvalid={invalid} value={until} onChange={setUntil}>
+              <Label>{t("console.finance.memberships.freeze.until")}</Label>
+              <Input type="date" />
+              <Description>{t("console.finance.memberships.freeze.untilHint")}</Description>
+            </TextField>
+          </div>
+        </div>
+      }
+      isOpen={!!row}
+      title={row ? t("console.finance.memberships.freeze.title", { name: row.athlete.name }) : ""}
+      tone="default"
+      onConfirm={async (reason) => {
+        if (!row) return;
+        // Thrown errors stay in the dialog (it shows them and keeps the form open).
+        if (invalid) throw new Error(t("console.finance.memberships.freeze.invalidDates"));
+        const r = await pause.mutateAsync({
+          membershipId: row.membership.id,
+          from,
+          until,
+          kind: chosen,
+          reason,
+        });
+        notify.success(t("console.finance.memberships.toast.frozen"), {
+          description: t("console.finance.memberships.freeze.done", {
+            days: r.days,
+            lots: r.lotsExtended,
+            bookings: r.bookingsReleased,
+          }),
+        });
+      }}
+      onOpenChange={onOpenChange}
+    />
   );
 }
 
@@ -614,6 +719,14 @@ export function MembershipRoute() {
                 : undefined
           }
           secondary={[
+            ...(row.can.freeze
+              ? [
+                  {
+                    label: t("console.finance.memberships.action.freeze"),
+                    onPress: () => setPending({ kind: "freeze", row }),
+                  },
+                ]
+              : []),
             ...(row.can.changePlan
               ? [
                   {

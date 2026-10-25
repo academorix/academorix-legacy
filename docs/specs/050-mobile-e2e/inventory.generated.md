@@ -28,7 +28,7 @@
 | `/coach/plans` | StudioBoards, StudioLineups, StudioPlan, StudioPlans | studio | — |
 | `/coach/roster` | MyTeams, Team, TeamGoals, TeamLoad | — | — |
 | `/coach/schedule` | Events, MyTeams | — | — |
-| `/coach` | CoachToday, Event, EventLoad, Fixtures, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard | — | CancelEvent, ChaseRsvps |
+| `/coach` | BookSession, CoachToday, Event, EventLoad, Fixtures, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard, SessionBookingQuote, SessionBookings, SessionWaitlist | — | CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist |
 | `/coming-soon` | — | — | — |
 | `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture | competition | CancelFixture, CreateShareLink |
 | `/competition/table/[competitionId]` | Competition | competition | — |
@@ -42,7 +42,7 @@
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |
 | `/enrollment/register` | Family, RegistrationOptions | enrollment | SubmitRegistration |
 | `/enrollment` | FamilyEnrollment | enrollment | — |
-| `/events/[id]` | Event, EventLoad | schedule | CancelEvent, ChaseRsvps |
+| `/events/[id]` | BookSession, Event, EventLoad, SessionBookingQuote, SessionBookings, SessionWaitlist | schedule | CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist |
 | `/facilities` | BookFacility, BookableFacilities, FacilityAvailability, MyFacilityBookings | facilities | CancelMyFacilityBooking |
 | `/family/family` | Family, MessageInbox, MyDocuments, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
 | `/family/payments` | Family, Invoices, MyCases, MyOrders, Wallet | — | — |

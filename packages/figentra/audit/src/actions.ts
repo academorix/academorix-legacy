@@ -1065,6 +1065,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "session_booking",
     "transition",
   ),
+  "session_waitlist.joined": a(
+    "Joined a session waitlist",
+    "scheduling",
+    "waitlist_entry",
+    "create",
+  ),
+  "session_waitlist.left": a(
+    "Left a session waitlist",
+    "scheduling",
+    "waitlist_entry",
+    "transition",
+  ),
   "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
   "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
   "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),

@@ -1,0 +1,421 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+
+import { formatMoney, money } from "@academorix/domain";
+import { api, APIError } from "encore.dev/api";
+import { commerce, scheduling } from "~encore/clients";
+import { getAuthData } from "~encore/auth";
+
+import type { AuthData } from "../../lib/auth-data";
+import { mcpConfirmations } from "./cache";
+import { billingFacts } from "./context";
+
+/*
+ * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
+ * over MCP's streamable-HTTP transport (one JSON response per request; no server-sent stream).
+ * An MCP client (an AI assistant the family uses) signs in with the person's own session, and
+ * every tool calls the product's endpoints AS THAT PERSON — the same answers and the same
+ * permission checks as the app:
+ *
+ *   child_balances    each child's sessions left, reservations and deadlines   (read)
+ *   explain_charges   the payer's invoices with their lines, or one by number  (read)
+ *   booking_quote     what would pay for a session booking, before booking     (read)
+ *   book_session      book a session for a child                               (write)
+ *   cancel_booking    cancel a session booking                                 (write)
+ *
+ * Writes never run on the first call: the tool answers a preview and a single-use confirmation
+ * token (15 minutes, this person only, these exact arguments). The client shows the preview,
+ * asks the person, and calls again with the token; only then does the write run, through the
+ * same endpoint and idempotency the app uses. Reads copy the assistant's allow-list
+ * (`billingFacts`): children by first name, no payer / lot / card ids. Nothing is stored except
+ * the pending confirmation.
+ */
+
+export const MCP_PROTOCOL_VERSION = "2025-06-18";
+const MAX_BODY = 64 * 1024;
+const CONFIRM_MS = 15 * 60_000;
+
+interface RpcRequest {
+  jsonrpc: "2.0";
+  id?: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+type RpcResponse =
+  | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
+  | { jsonrpc: "2.0"; id: string | number | null; error: { code: number; message: string } };
+
+interface ToolResult {
+  content: { type: "text"; text: string }[];
+  structuredContent?: unknown;
+  isError?: boolean;
+}
+
+const str = { type: "string" } as const;
+const bool = { type: "boolean" } as const;
+
+export const MCP_TOOLS = [
+  {
+    name: "child_balances",
+    description:
+      "Each child's session balance: sessions available and reserved, this cycle's allowance, credit lots with expiry, and upcoming reservations with their cancellation deadlines.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "explain_charges",
+    description:
+      "The payer's recent invoices with every line, discount, tax and amount due — or one invoice by its number — to explain what was charged and why.",
+    inputSchema: {
+      type: "object",
+      properties: { invoiceNumber: { ...str, description: "e.g. INV-0042" } },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "booking_quote",
+    description:
+      "What would pay for booking a session for a child (plan sessions, credits or pay as you go), the price after any sibling discount or promotion code, sessions left after, and the cancellation deadline. Books nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionId: { ...str, description: "The session (evt_…)" },
+        athleteId: { ...str, description: "The child (ath_…)" },
+        paygAuthorized: { ...bool, description: "The payer agrees to pay as they go" },
+        promoCode: str,
+      },
+      required: ["sessionId", "athleteId"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "book_session",
+    description:
+      "Book a session for a child. The first call returns a preview and a confirmationToken; show the preview to the person and call again with the token only after they say yes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionId: str,
+        athleteId: str,
+        paygAuthorized: bool,
+        promoCode: str,
+        confirmationToken: str,
+      },
+      required: ["sessionId", "athleteId"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+  },
+  {
+    name: "cancel_booking",
+    description:
+      "Cancel a session booking. Before the deadline the session comes back; after it the academy's late-cancel rule applies. The first call returns a preview and a confirmationToken; call again with it only after the person says yes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        bookingId: { ...str, description: "The booking (sbk_…)" },
+        confirmationToken: str,
+      },
+      required: ["bookingId"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true },
+  },
+] as const;
+
+type ToolName = (typeof MCP_TOOLS)[number]["name"];
+
+const text = (t: string, structured?: unknown): ToolResult => ({
+  content: [{ type: "text", text: t }],
+  ...(structured === undefined ? {} : { structuredContent: structured }),
+});
+const toolError = (t: string): ToolResult => ({
+  content: [{ type: "text", text: t }],
+  isError: true,
+});
+
+const arg = (args: Record<string, unknown>, k: string): string | undefined => {
+  const v = args[k];
+  return typeof v === "string" && v.trim() ? v.trim() : undefined;
+};
+
+/** The arguments a confirmation is bound to: everything but the token, keys sorted. */
+const canonicalArgs = (args: Record<string, unknown>) =>
+  JSON.stringify(
+    Object.keys(args)
+      .filter((k) => k !== "confirmationToken" && args[k] !== undefined)
+      .sort()
+      .map((k) => [k, args[k]]),
+  );
+
+async function askToConfirm(
+  a: AuthData & { tenantID: string; userID: string },
+  tool: ToolName,
+  args: Record<string, unknown>,
+  preview: string,
+  structured: unknown,
+): Promise<ToolResult> {
+  const token = randomBytes(18).toString("base64url");
+  await mcpConfirmations.set(
+    { tenant: a.tenantID, user: a.userID, token },
+    { tool, args: canonicalArgs(args), expiresAt: Date.now() + CONFIRM_MS },
+  );
+  return text(
+    `${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
+    { preview: structured, confirmationToken: token, needsConfirmation: true },
+  );
+}
+
+/** A valid, unused token for exactly these arguments — consumed on success. */
+async function consumeConfirmation(
+  a: AuthData & { tenantID: string; userID: string },
+  tool: ToolName,
+  args: Record<string, unknown>,
+): Promise<string | null> {
+  const token = arg(args, "confirmationToken");
+  if (!token) return null;
+  const key = { tenant: a.tenantID, user: a.userID, token };
+  const found = await mcpConfirmations.get(key).catch(() => undefined);
+  if (!found || found.tool !== tool || found.expiresAt < Date.now()) return null;
+  if (found.args !== canonicalArgs(args)) return null;
+  await mcpConfirmations.delete(key).catch(() => undefined);
+  return token;
+}
+
+/** The write's Idempotency-Key, derived from the single-use token: a retried call replays. */
+const writeKey = (token: string) =>
+  `mcp-${createHash("sha256").update(token).digest("hex").slice(0, 40)}`;
+
+/** The parts of scheduling's booking quote the preview reads. */
+interface QuoteForText {
+  funded: boolean;
+  quote: {
+    source: string;
+    reason: string | null;
+    units: number;
+    amountMinor: number | null;
+    currency: string | null;
+    remainingAfter: number;
+    cancelDeadline: string;
+    listMinor: number | null;
+    promotionMessage: string | null;
+  } | null;
+}
+
+const quoteText = (q: QuoteForText) => {
+  if (!q.funded || !q.quote)
+    return "This academy takes bookings without session credits: booking only takes a place.";
+  const c = q.quote;
+  const deadline = `Cancel before ${c.cancelDeadline} to get it back.`;
+  if (c.source === "none")
+    return c.reason === "payg_not_allowed"
+      ? "No plan sessions or credits cover it; it can be booked pay-as-you-go only if the payer agrees."
+      : "No plan sessions or credits cover this session, and it can't be paid as you go.";
+  if (c.source === "payg" && c.amountMinor !== null && c.currency) {
+    const parts = [`Pay as you go: ${formatMoney(money(c.amountMinor, c.currency))}`];
+    if (c.listMinor !== null && c.listMinor !== c.amountMinor)
+      parts.push(`(list ${formatMoney(money(c.listMinor, c.currency))})`);
+    if (c.promotionMessage) parts.push(`— code not applied: ${c.promotionMessage}`);
+    return `${parts.join(" ")}. ${deadline}`;
+  }
+  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
+};
+
+/** One tool call, as the signed-in person. */
+async function callTool(
+  a: AuthData & { tenantID: string; userID: string },
+  name: string,
+  args: Record<string, unknown>,
+): Promise<ToolResult> {
+  const as = { authData: a };
+  switch (name as ToolName) {
+    case "child_balances": {
+      const ent = await commerce.myEntitlements(as);
+      const facts = billingFacts(ent.children, []).facts as { children: unknown[] };
+      return text(JSON.stringify(facts.children), { children: facts.children });
+    }
+    case "explain_charges": {
+      const inv = await commerce.myInvoices(as);
+      const facts = billingFacts([], inv.invoices).facts as {
+        invoices: { number: string }[];
+      };
+      const n = arg(args, "invoiceNumber");
+      const list = n ? facts.invoices.filter((i) => i.number === n) : facts.invoices;
+      if (n && !list.length) return toolError(`No invoice ${n} for this payer.`);
+      return text(JSON.stringify(list), { invoices: list });
+    }
+    case "booking_quote":
+    case "book_session": {
+      const sessionId = arg(args, "sessionId");
+      const athleteId = arg(args, "athleteId");
+      if (!sessionId || !athleteId) return toolError("sessionId and athleteId are required.");
+      const paygAuthorized = args.paygAuthorized === true;
+      const promoCode = arg(args, "promoCode");
+      const q = await scheduling.sessionBookingQuote(
+        { id: sessionId, athleteId, paygAuthorized, ...(promoCode ? { promoCode } : {}) },
+        as,
+      );
+      if (name === "booking_quote") return text(quoteText(q), q);
+      const token = await consumeConfirmation(a, "book_session", args);
+      if (!token)
+        return askToConfirm(a, "book_session", args, `Book this session? ${quoteText(q)}`, q);
+      const b = await scheduling.bookSession(
+        {
+          idempotencyKey: writeKey(token),
+          id: sessionId,
+          athleteId,
+          paygAuthorized,
+          promoCode: promoCode ?? null,
+        },
+        as,
+      );
+      return text(`Booked (${b.id}).`, b);
+    }
+    case "cancel_booking": {
+      const bookingId = arg(args, "bookingId");
+      if (!bookingId) return toolError("bookingId is required.");
+      const token = await consumeConfirmation(a, "cancel_booking", args);
+      if (!token)
+        return askToConfirm(
+          a,
+          "cancel_booking",
+          args,
+          "Cancel this booking? Before its cancellation deadline the session comes back; after it the academy's late-cancel rule applies.",
+          { bookingId },
+        );
+      const b = await scheduling.cancelSessionBooking(
+        { idempotencyKey: writeKey(token), id: bookingId },
+        as,
+      );
+      return text(`Cancelled (${b.id}).`, b);
+    }
+    default:
+      throw new RpcError(-32602, `Unknown tool: ${name}`);
+  }
+}
+
+class RpcError extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * One JSON-RPC message → its response (null for a notification). Product errors from a tool
+ * (not found, refused, permission) come back as a tool result with `isError`, as MCP expects.
+ */
+export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcResponse | null> {
+  const id = msg.id ?? null;
+  const isNotification = msg.id === undefined;
+  try {
+    if (msg?.jsonrpc !== "2.0" || typeof msg.method !== "string")
+      throw new RpcError(-32600, "Invalid request");
+    if (!a.tenantID || !a.userID) throw new RpcError(-32001, "Sign in to an academy first");
+    const caller = a as AuthData & { tenantID: string; userID: string };
+    let result: unknown;
+    switch (msg.method) {
+      case "initialize":
+        result = {
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "academorix-billing", version: "1.0.0" },
+          instructions:
+            "Billing tools for one family at one academy. Never book or cancel without the person's explicit yes: call the write tool, show its preview, and only then call it again with the confirmationToken.",
+        };
+        break;
+      case "ping":
+        result = {};
+        break;
+      case "tools/list":
+        result = { tools: MCP_TOOLS };
+        break;
+      case "tools/call": {
+        const name = msg.params?.name;
+        if (typeof name !== "string") throw new RpcError(-32602, "params.name is required");
+        const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+        if (typeof args !== "object" || Array.isArray(args))
+          throw new RpcError(-32602, "params.arguments must be an object");
+        try {
+          result = await callTool(caller, name, args);
+        } catch (e) {
+          if (e instanceof RpcError) throw e;
+          result = toolError(e instanceof Error ? e.message : "The request failed");
+        }
+        break;
+      }
+      default:
+        if (msg.method.startsWith("notifications/")) return null;
+        throw new RpcError(-32601, `Method not found: ${msg.method}`);
+    }
+    return isNotification ? null : { jsonrpc: "2.0", id, result };
+  } catch (e) {
+    if (isNotification) return null;
+    const err =
+      e instanceof RpcError
+        ? e
+        : new RpcError(-32603, e instanceof Error ? e.message : "Internal error");
+    return { jsonrpc: "2.0", id, error: { code: err.code, message: err.message } };
+  }
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  let size = 0;
+  const chunks: Buffer[] = [];
+  for await (const c of req) {
+    const b = Buffer.isBuffer(c) ? c : Buffer.from(c as string);
+    size += b.length;
+    if (size > MAX_BODY) throw APIError.resourceExhausted("Request too large");
+    chunks.push(b);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session). */
+export const mcp = api.raw(
+  { expose: true, auth: true, method: "POST", path: "/assistant/mcp" },
+  async (req, res) => {
+    const send = (status: number, body: unknown) => {
+      res.writeHead(status, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "private, no-store",
+      });
+      res.end(body === null ? "" : JSON.stringify(body));
+    };
+    const a = getAuthData() as AuthData | null;
+    if (!a)
+      return send(401, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32001, message: "Sign in first" },
+      });
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await readBody(req));
+    } catch {
+      return send(400, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error" },
+      });
+    }
+    if (Array.isArray(parsed)) {
+      const out = (await Promise.all(parsed.map((m) => handleMcp(a, m as RpcRequest)))).filter(
+        (r): r is RpcResponse => r !== null,
+      );
+      return out.length ? send(200, out) : (res.writeHead(202), res.end());
+    }
+    const r = await handleMcp(a, parsed as RpcRequest);
+    if (!r) {
+      res.writeHead(202);
+      res.end();
+      return;
+    }
+    send(200, r);
+  },
+);

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   addDaysIso,
   addMonthsIso,
@@ -16,7 +18,14 @@ import { settings, tenancy } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard } from "../../lib/errors";
-import { invoiceEvent, invoiceWire, issueInvoice } from "./billing";
+import {
+  invoiceEvent,
+  invoiceWire,
+  issueInvoice,
+  linkFamilyInvoice,
+  membershipsOfInvoice,
+  type IssueLine,
+} from "./billing";
 import {
   InvoiceRow,
   MembershipRow,
@@ -24,6 +33,7 @@ import {
   PaymentMethodRow,
   PaymentPlanRow,
   PlanRow,
+  type Membership,
 } from "./entities";
 import { backfillFxFor } from "./fx-backfill";
 import { resolveIssuer } from "./issuer";
@@ -43,6 +53,8 @@ import { paymentProvider } from "./stripe";
 import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
+import { loadNames } from "./names";
+import { familyInvoicesOn } from "./settings-read";
 import { expireCredit } from "./wallet";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
 import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
@@ -300,108 +312,181 @@ async function forEachTenant(
   return n;
 }
 
-/** Issue the next period's invoice for memberships whose bill date has come. */
+/**
+ * Renew one membership row inside a billing writeOp: apply a plan change scheduled for the period
+ * end, advance the period and grant the new cycle's allowance. Answers the invoice line, or null
+ * when the row isn't due (a rerun, or billed since the scan).
+ */
+async function renewRow(
+  tx: Tx,
+  tenantId: string,
+  id: string,
+  day: string,
+  issuer: Awaited<ReturnType<typeof resolveIssuer>>,
+): Promise<{ row: Membership; line: IssueLine } | null> {
+  const row = await tx.em.findOne(MembershipRow, { id: id as never });
+  if (!row || !row.nextBillOn || row.nextBillOn > day) return null;
+  // A plan change scheduled for the period end (adminUpdateMembership) takes effect now,
+  // so this renewal invoice already bills the new plan at the branch's regional price.
+  const pending = row.pendingPlanId
+    ? await tx.em.findOne(PlanRow, { id: row.pendingPlanId as never })
+    : null;
+  if (row.pendingPlanId) {
+    const from = { planId: row.planId ?? null, priceMinor: row.priceMinor };
+    if (pending) {
+      row.planId = pending.id as never;
+      row.planName = pending.name;
+      row.cadence = pending.cadence;
+      row.priceMinor = regionalPlanPrice(pending, issuer.regionId, issuer.currency).priceMinor;
+    }
+    row.pendingPlanId = null;
+    await tx.audit({
+      action: "membership.plan_changed",
+      scopePath: row.scopePath,
+      target: {
+        type: "membership",
+        id: row.id,
+        label: row.planName,
+        athleteId: row.athleteId,
+        parent: { type: "athlete", id: row.athleteId },
+      },
+      changes: [
+        { field: "planId", before: from.planId, after: row.planId ?? null, class: "public" },
+        {
+          field: "priceMinor",
+          before: from.priceMinor,
+          after: row.priceMinor,
+          class: "public",
+        },
+      ],
+      // A plan deleted since the change was scheduled: keep the current plan.
+      reason: pending
+        ? "Scheduled plan change applied at renewal"
+        : "Scheduled plan no longer exists",
+    });
+  }
+  const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
+  const start = row.nextBillOn;
+  const next = addMonthsIso(start, months);
+  const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  // Checked for every invoice: proof that lapsed or was revoked ends the discount here.
+  const resident = await residentPriceFor({
+    tenantId,
+    athleteId: row.athleteId,
+    planId: row.planId ?? null,
+    priceMinor: row.priceMinor,
+  });
+  const line: IssueLine = {
+    description: `${row.planName} · ${start} → ${end}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
+    quantity: 1,
+    unitMinor: row.priceMinor,
+    discountMinor:
+      Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000) + resident.discountMinor,
+  };
+  row.currentPeriodStart = start;
+  row.currentPeriodEnd = end;
+  row.nextBillOn = next;
+  row.updatedAt = tx.now;
+  // Spec 058 E.9: the new cycle's allowance (keyed per cycle, so a rerun grants once).
+  await grantAllowanceForCycle(tx, row, start, end);
+  return { row, line };
+}
+
+/**
+ * Issue the next period's invoice for memberships whose bill date has come. With the academy's
+ * `invoicing.family.consolidate` on (spec 058 E.34), a payer's children due in the same branch
+ * share one invoice: one line per child (each with its own sibling discount), every membership
+ * linked through `invoice_memberships`, so paying it reinstates each and dunning reaches each.
+ */
+/** A stable op-key part for a family's set of memberships (the key allows 160 [A-Za-z0-9_.:-]). */
+const familyKey = (ids: readonly string[]) =>
+  createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 40);
+
 export async function billMemberships(tenantId: string, day: string): Promise<number> {
   const actor = systemActor(tenantId, "Membership billing");
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.find(MembershipRow, { status: { $in: ["active", "past_due"] }, nextBillOn: { $lte: day } }),
   );
-  let n = 0;
+  const consolidate = due.length > 1 && (await familyInvoicesOn(tenantId));
+  const groups = new Map<string, Membership[]>();
   for (const m of due) {
+    const g = consolidate ? `${m.payerUserId}|${m.scopeId}` : m.id;
+    groups.set(g, [...(groups.get(g) ?? []), m]);
+  }
+  let n = 0;
+  for (const members of groups.values()) {
+    const first = members[0]!;
     const s = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSettings(em));
-    const issuer = await resolveIssuer(actor, m.scopeId, s.currency);
+    const issuer = await resolveIssuer(actor, first.scopeId, s.currency);
+    if (members.length === 1) {
+      await writeOp(
+        actor,
+        {
+          op: "billMembership",
+          key: `bill:${first.id}:${first.nextBillOn}`,
+          request: { m: first.id, on: first.nextBillOn },
+        },
+        async (tx) => {
+          const r = await renewRow(tx, tenantId, first.id, day, issuer);
+          if (!r) return;
+          await issueInvoice(tx, {
+            issuer,
+            scopeId: r.row.scopeId,
+            payerUserId: r.row.payerUserId,
+            athleteId: r.row.athleteId,
+            membershipId: r.row.id,
+            orderId: null,
+            settings: s,
+            lines: [r.line],
+          });
+          n++;
+        },
+      );
+      continue;
+    }
+    const ids = members.map((m) => m.id).sort();
+    const names = await loadNames(
+      members.map((m) => m.athleteId),
+      [],
+    );
     await writeOp(
       actor,
       {
-        op: "billMembership",
-        key: `bill:${m.id}:${m.nextBillOn}`,
-        request: { m: m.id, on: m.nextBillOn },
+        op: "billFamily",
+        key: `bill-family:${day}:${familyKey(ids)}`,
+        request: { ids, day },
       },
       async (tx) => {
-        const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
-        if (!row || !row.nextBillOn || row.nextBillOn > day) return;
-        // A plan change scheduled for the period end (adminUpdateMembership) takes effect now,
-        // so this renewal invoice already bills the new plan at the branch's regional price.
-        const pending = row.pendingPlanId
-          ? await tx.em.findOne(PlanRow, { id: row.pendingPlanId as never })
-          : null;
-        if (row.pendingPlanId) {
-          const from = { planId: row.planId ?? null, priceMinor: row.priceMinor };
-          if (pending) {
-            row.planId = pending.id as never;
-            row.planName = pending.name;
-            row.cadence = pending.cadence;
-            row.priceMinor = regionalPlanPrice(
-              pending,
-              issuer.regionId,
-              issuer.currency,
-            ).priceMinor;
-          }
-          row.pendingPlanId = null;
-          await tx.audit({
-            action: "membership.plan_changed",
-            scopePath: row.scopePath,
-            target: {
-              type: "membership",
-              id: row.id,
-              label: row.planName,
-              athleteId: row.athleteId,
-              parent: { type: "athlete", id: row.athleteId },
-            },
-            changes: [
-              { field: "planId", before: from.planId, after: row.planId ?? null, class: "public" },
-              {
-                field: "priceMinor",
-                before: from.priceMinor,
-                after: row.priceMinor,
-                class: "public",
-              },
-            ],
-            // A plan deleted since the change was scheduled: keep the current plan.
-            reason: pending
-              ? "Scheduled plan change applied at renewal"
-              : "Scheduled plan no longer exists",
-          });
+        const renewed: { row: Membership; line: IssueLine }[] = [];
+        for (const id of ids) {
+          const r = await renewRow(tx, tenantId, id, day, issuer);
+          if (r) renewed.push(r);
         }
-        const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
-        const start = row.nextBillOn;
-        const next = addMonthsIso(start, months);
-        const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000)
-          .toISOString()
-          .slice(0, 10);
-        // Checked for every invoice: proof that lapsed or was revoked ends the discount here.
-        const resident = await residentPriceFor({
-          tenantId,
-          athleteId: row.athleteId,
-          planId: row.planId ?? null,
-          priceMinor: row.priceMinor,
-        });
-        await issueInvoice(tx, {
+        if (!renewed.length) return;
+        // One child left due: an invoice of their own, as without consolidation.
+        const family = renewed.length > 1;
+        const inv = await issueInvoice(tx, {
           issuer,
-          scopeId: row.scopeId,
-          payerUserId: row.payerUserId,
-          athleteId: row.athleteId,
-          membershipId: row.id,
+          scopeId: first.scopeId,
+          payerUserId: first.payerUserId,
+          athleteId: family ? null : renewed[0]!.row.athleteId,
+          membershipId: family ? null : renewed[0]!.row.id,
           orderId: null,
           settings: s,
-          lines: [
-            {
-              description: `${row.planName} · ${start} → ${end}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
-              quantity: 1,
-              unitMinor: row.priceMinor,
-              discountMinor:
-                Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000) +
-                resident.discountMinor,
-            },
-          ],
+          lines: renewed.map((r) => ({
+            ...r.line,
+            description: family
+              ? `${names.athleteName(r.row.athleteId).split(" ")[0]} · ${r.line.description}`
+              : r.line.description,
+          })),
         });
-        row.currentPeriodStart = start;
-        row.currentPeriodEnd = end;
-        row.nextBillOn = next;
-        row.updatedAt = tx.now;
-        // Spec 058 E.9: the new cycle's allowance (keyed per cycle, so a rerun grants once).
-        await grantAllowanceForCycle(tx, row, start, end);
-        n++;
+        if (family)
+          await linkFamilyInvoice(
+            tx,
+            inv.id,
+            renewed.map((r) => r.row),
+          );
+        n += renewed.length;
       },
     );
   }
@@ -441,8 +526,8 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
             topic: "invoice-changed",
             message: await invoiceEvent(tx, inv, "overdue", due),
           });
-          if (inv.membershipId) {
-            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+          for (const mid of await membershipsOfInvoice(em, inv)) {
+            const m = await em.findOne(MembershipRow, { id: mid as never });
             if (m && m.status === "active") m.status = "past_due";
           }
         }
@@ -522,9 +607,10 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
               `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
               [created.id, fromPublicId("tenant", tenantId)],
             );
-          } else if (step.action === "suspend" && inv.membershipId) {
-            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
-            if (m && m.status !== "cancelled" && m.status !== "paused") {
+          } else if (step.action === "suspend") {
+            for (const mid of await membershipsOfInvoice(em, inv)) {
+              const m = await em.findOne(MembershipRow, { id: mid as never });
+              if (!m || m.status === "cancelled" || m.status === "paused") continue;
               m.status = "paused";
               await tx.audit({
                 action: "membership.suspended",

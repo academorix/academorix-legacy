@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1w8qd6f";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7vgto4";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -30,7 +30,9 @@ export type SettingKey =
   | "billing.dunning.readOnlyDays"
   | "billing.dunning.suspendDays"
   | "booking.cancelWindowHours"
+  | "booking.funding"
   | "booking.holdMinutes"
+  | "booking.waitlist.offerMinutes"
   | "branding.email.address"
   | "branding.email.contactEmail"
   | "branding.email.fromName"
@@ -44,6 +46,7 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "credits.excusedMakeUp"
   | "credits.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
@@ -68,6 +71,7 @@ export type SettingKey =
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
   | "invoicing.dueDays"
+  | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
   | "invoicing.lateFee.graceDays"
   | "invoicing.lateFee.mode"
@@ -168,6 +172,7 @@ export type SettingKey =
   | "pricing.residents.discounts"
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
+  | "pricing.sibling.payg"
   | "privacy.analytics"
   | "privacy.dataExport.cooldownHours"
   | "privacy.dataExport.linkHours"
@@ -230,7 +235,9 @@ export interface SettingValues {
   "billing.dunning.readOnlyDays": number;
   "billing.dunning.suspendDays": number;
   "booking.cancelWindowHours": number;
+  "booking.funding": "off" | "entitlements";
   "booking.holdMinutes": number;
+  "booking.waitlist.offerMinutes": number;
   "branding.email.address": string;
   "branding.email.contactEmail": string;
   "branding.email.fromName": string;
@@ -244,6 +251,7 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
@@ -268,6 +276,7 @@ export interface SettingValues {
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
   "invoicing.dueDays": number;
+  "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
   "invoicing.lateFee.graceDays": number;
   "invoicing.lateFee.mode": "off" | "fixed" | "percent";
@@ -368,6 +377,7 @@ export interface SettingValues {
   "pricing.residents.discounts": unknown;
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
+  "pricing.sibling.payg": boolean;
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.dataExport.cooldownHours": number;
   "privacy.dataExport.linkHours": number;
@@ -1271,6 +1281,51 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "booking.funding": {
+    "key": "booking.funding",
+    "module": "commerce",
+    "type": "enum",
+    "default": "off",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.booking.funding",
+    "description": "setting.booking.funding.description",
+    "keywords": [
+      "booking",
+      "credits",
+      "allowance",
+      "sessions",
+      "pay as you go"
+    ],
+    "page": "payments",
+    "group": "booking",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.bookingFunding.off"
+      },
+      {
+        "id": "entitlements",
+        "i18n": "setting.option.bookingFunding.entitlements"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "booking.holdMinutes": {
     "key": "booking.holdMinutes",
     "module": "commerce",
@@ -1296,6 +1351,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 1,
     "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "booking.waitlist.offerMinutes": {
+    "key": "booking.waitlist.offerMinutes",
+    "module": "scheduling",
+    "type": "integer",
+    "default": 120,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.booking.waitlist.offerMinutes",
+    "description": "setting.booking.waitlist.offerMinutes.description",
+    "keywords": [
+      "waitlist",
+      "waiting list",
+      "offer",
+      "full session",
+      "booking"
+    ],
+    "page": "payments",
+    "group": "booking",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 2880,
     "unit": "setting.unit.minutes",
     "surfaces": [
       "console"
@@ -1798,6 +1889,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "credits.excusedMakeUp": {
+    "key": "credits.excusedMakeUp",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.excusedMakeUp",
+    "description": "setting.credits.excusedMakeUp.description",
+    "keywords": [
+      "make-up",
+      "excused",
+      "absence",
+      "credits"
+    ],
+    "page": "payments",
+    "group": "credits",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "credits.expiryDays": {
@@ -2716,6 +2842,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 365,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "invoicing.family.consolidate": {
+    "key": "invoicing.family.consolidate",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.invoicing.family.consolidate",
+    "description": "setting.invoicing.family.consolidate.description",
+    "keywords": [
+      "family",
+      "siblings",
+      "one invoice",
+      "consolidated",
+      "household"
+    ],
+    "page": "invoices",
+    "group": "family",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -6541,6 +6703,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "pricing.sibling.payg": {
+    "key": "pricing.sibling.payg",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.sibling.payg",
+    "description": "setting.pricing.sibling.payg.description",
+    "keywords": [
+      "sibling",
+      "brother",
+      "sister",
+      "family",
+      "pay as you go",
+      "discount"
+    ],
+    "page": "payments",
+    "group": "credits",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "privacy.analytics": {
     "key": "privacy.analytics",
     "module": "identity",
@@ -8281,6 +8480,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "family",
+        "keys": [
+          "invoicing.family.consolidate"
+        ]
+      },
+      {
         "id": "lateFee",
         "keys": [
           "invoicing.lateFee.mode",
@@ -8438,17 +8643,21 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "booking",
         "keys": [
+          "booking.funding",
           "booking.cancelWindowHours",
           "booking.holdMinutes",
           "extras.mode",
-          "payg.unpaid"
+          "payg.unpaid",
+          "booking.waitlist.offerMinutes"
         ]
       },
       {
         "id": "credits",
         "keys": [
           "credits.expiryDays",
-          "funding.parentOverride"
+          "funding.parentOverride",
+          "credits.excusedMakeUp",
+          "pricing.sibling.payg"
         ]
       },
       {
@@ -8728,8 +8937,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.billing.dunning.suspendDays.description",
   "setting.booking.cancelWindowHours",
   "setting.booking.cancelWindowHours.description",
+  "setting.booking.funding",
+  "setting.booking.funding.description",
   "setting.booking.holdMinutes",
   "setting.booking.holdMinutes.description",
+  "setting.booking.waitlist.offerMinutes",
+  "setting.booking.waitlist.offerMinutes.description",
   "setting.branding.email.address",
   "setting.branding.email.address.description",
   "setting.branding.email.contactEmail",
@@ -8756,6 +8969,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.credits.excusedMakeUp",
+  "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
   "setting.currency.default",
@@ -8803,6 +9018,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.funding.parentOverride.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
+  "setting.invoicing.family.consolidate",
+  "setting.invoicing.family.consolidate.description",
   "setting.invoicing.lateFee.amountMinor",
   "setting.invoicing.lateFee.amountMinor.description",
   "setting.invoicing.lateFee.graceDays",
@@ -8918,6 +9135,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.bookingFunding.entitlements",
+  "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
   "setting.option.coachLead.0",
@@ -9041,6 +9260,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.pricing.residents.enabled.description",
   "setting.pricing.residents.proof",
   "setting.pricing.residents.proof.description",
+  "setting.pricing.sibling.payg",
+  "setting.pricing.sibling.payg.description",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
   "setting.privacy.dataExport.cooldownHours",

@@ -654,11 +654,43 @@ export const residencyProof = api(
  */
 export const guardianChildrenInternal = api(
   { expose: false, method: "POST", path: "/internal/people/guardian-children" },
-  async (req: { tenantId: string }): Promise<{ links: { userId: string; athleteId: string }[] }> =>
+  async (req: {
+    tenantId: string;
+    /** One guardian only (usr_…): their children, for the sibling order (spec 058 E.35). */
+    userId?: string;
+  }): Promise<{
+    links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
+  }> =>
     guard(async () => {
-      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        em.find(GuardianLinkRow, { status: "active" }),
-      );
-      return { links: rows.map((r) => ({ userId: r.userId, athleteId: r.athleteId })) };
+      if (req.userId) fromPublicId("user", req.userId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(GuardianLinkRow, {
+          status: "active",
+          ...(req.userId ? { userId: req.userId as never } : {}),
+        });
+        // The athlete's record date stands for the enrolment date; archived athletes aren't live.
+        const athletes = req.userId
+          ? new Map(
+              (
+                await em.find(
+                  AthleteRow,
+                  { id: { $in: rows.map((r) => r.athleteId) as never[] } },
+                  { filters: { scope: false } },
+                )
+              ).map((x) => [x.id as string, x]),
+            )
+          : null;
+        return {
+          links: rows.map((r) => {
+            const x = athletes?.get(r.athleteId);
+            return {
+              userId: r.userId,
+              athleteId: r.athleteId,
+              enrolledOn: x ? x.createdAt.toISOString().slice(0, 10) : null,
+              active: athletes ? !!x && x.status !== "archived" : true,
+            };
+          }),
+        };
+      });
     }),
 );

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { scheduling } from "~encore/clients";
 
@@ -15,6 +17,13 @@ import { applySuspensionRelease, suspendedReservations } from "./consumption";
  * family books again.
  */
 
+/** A stable op-key part for a set of bookings, whatever its size or order. */
+export const bookingSetKey = (ids: readonly string[]) =>
+  createHash("sha256")
+    .update([...ids].sort().join(","))
+    .digest("hex")
+    .slice(0, 40);
+
 export const SUSPENSION_REASON = "Membership suspended for an unpaid invoice";
 
 export async function releaseSuspendedReservations(tenantId: string, day: string): Promise<number> {
@@ -31,7 +40,8 @@ export async function releaseSuspendedReservations(tenantId: string, day: string
     systemActor(tenantId, "Dunning"),
     {
       op: "suspensionRelease",
-      key: `suspension-release:${day}:${tenantId}:${[...bookingIds].sort().join(",")}`,
+      // A digest: the op key allows only [A-Za-z0-9_.:-] and 160 characters.
+      key: `suspension-release:${day}:${bookingSetKey(bookingIds)}`,
       request: { bookingIds },
     },
     (tx) =>

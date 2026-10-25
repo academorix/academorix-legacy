@@ -1,0 +1,120 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { scheduling } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { handleMcp, MCP_PROTOCOL_VERSION } from "./mcp";
+
+/*
+ * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,
+ * tools/call), reads as the signed-in person, and never writes on the first call: a write answers
+ * a preview + single-use token bound to the same arguments, and only the second call with that
+ * token books or cancels — through the product's own endpoints and permission checks.
+ */
+
+let w: OpsWorld;
+let session = "";
+let n = 0;
+const rpc = (a: OpsWorld["guardian"], method: string, params?: Record<string, unknown>) =>
+  handleMcp(a, { jsonrpc: "2.0", id: ++n, method, ...(params ? { params } : {}) });
+const call = async (a: OpsWorld["guardian"], name: string, args: Record<string, unknown>) => {
+  const r = await rpc(a, "tools/call", { name, arguments: args });
+  if (!r || !("result" in r)) throw new Error(`rpc error: ${JSON.stringify(r)}`);
+  return r.result as {
+    content: { text: string }[];
+    isError?: boolean;
+    structuredContent?: { confirmationToken?: string; needsConfirmation?: boolean };
+  };
+};
+
+beforeAll(async () => {
+  w = await opsWorld("mcp");
+  session = await oneOff(w, 3, "17:00");
+  await scheduling.setSessionBooking(
+    { idempotencyKey: idem(), id: session, bookable: true, capacity: 4 },
+    { authData: w.owner },
+  );
+});
+
+describe("billing MCP server", () => {
+  it("initializes, lists its tools and ignores notifications", async () => {
+    const init = await rpc(w.guardian, "initialize", { protocolVersion: MCP_PROTOCOL_VERSION });
+    expect(init).toMatchObject({ result: { protocolVersion: MCP_PROTOCOL_VERSION } });
+    const list = await rpc(w.guardian, "tools/list");
+    const names = (list as { result: { tools: { name: string }[] } }).result.tools.map(
+      (t) => t.name,
+    );
+    expect(names).toEqual([
+      "child_balances",
+      "explain_charges",
+      "booking_quote",
+      "book_session",
+      "cancel_booking",
+    ]);
+    expect(
+      await handleMcp(w.guardian, { jsonrpc: "2.0", method: "notifications/initialized" }),
+    ).toBeNull();
+    expect(await rpc(w.guardian, "nope")).toMatchObject({ error: { code: -32601 } });
+  });
+
+  it("reads as the person: a quote, balances, and an unknown invoice is an error", async () => {
+    const q = await call(w.guardian, "booking_quote", {
+      sessionId: session,
+      athleteId: w.u10.athletes[0],
+    });
+    expect(q.isError).toBeUndefined();
+    expect(q.content[0]!.text).toMatch(/only takes a place/);
+    const bal = await call(w.guardian, "child_balances", {});
+    expect(bal.isError).toBeUndefined();
+    const inv = await call(w.guardian, "explain_charges", { invoiceNumber: "INV-NOPE" });
+    expect(inv.isError).toBe(true);
+    // Someone else's child: the product refuses, as it would in the app.
+    const theirs = await call(w.guardian, "booking_quote", {
+      sessionId: session,
+      athleteId: w.u10.athletes[1],
+    });
+    expect(theirs.isError).toBe(true);
+  });
+
+  it("books only after the person confirms, with a token bound to the same arguments", async () => {
+    const args = { sessionId: session, athleteId: w.u10.athletes[0] };
+    const preview = await call(w.guardian, "book_session", args);
+    expect(preview.structuredContent?.needsConfirmation).toBe(true);
+    const token = preview.structuredContent!.confirmationToken!;
+    expect(
+      (await scheduling.sessionBookings({ id: session }, { authData: w.guardian })).bookings,
+    ).toHaveLength(0);
+    // A token for different arguments (another child) doesn't confirm anything.
+    const other = await call(w.guardian, "book_session", {
+      sessionId: session,
+      athleteId: w.u10.athletes[1],
+      confirmationToken: token,
+    });
+    expect(other.isError || other.structuredContent?.needsConfirmation).toBeTruthy();
+    const done = await call(w.guardian, "book_session", { ...args, confirmationToken: token });
+    expect(done.content[0]!.text).toMatch(/^Booked/);
+    const booked = await scheduling.sessionBookings({ id: session }, { authData: w.guardian });
+    expect(booked.bookings).toHaveLength(1);
+    // The token is spent: using it again only previews.
+    const again = await call(w.guardian, "book_session", { ...args, confirmationToken: token });
+    expect(again.structuredContent?.needsConfirmation).toBe(true);
+
+    const bookingId = booked.bookings[0]!.id;
+    const ask = await call(w.guardian, "cancel_booking", { bookingId });
+    const cancel = await call(w.guardian, "cancel_booking", {
+      bookingId,
+      confirmationToken: ask.structuredContent!.confirmationToken!,
+    });
+    expect(cancel.content[0]!.text).toMatch(/^Cancelled/);
+  });
+
+  it("another person can't use someone's token", async () => {
+    const args = { sessionId: session, athleteId: w.u10.athletes[0] };
+    const preview = await call(w.guardian, "book_session", args);
+    const stolen = await call(w.otherGuardian, "book_session", {
+      ...args,
+      confirmationToken: preview.structuredContent!.confirmationToken!,
+    });
+    expect(stolen.content[0]!.text).not.toMatch(/^Booked/);
+  });
+});

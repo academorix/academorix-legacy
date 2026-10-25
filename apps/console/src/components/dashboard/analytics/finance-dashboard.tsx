@@ -16,6 +16,7 @@ import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
+import { SessionReportsPanel } from "./session-reports";
 
 /*
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
@@ -34,6 +35,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.otherCurrencies", span: 3 },
   { id: "finance.convertedCurrencies", span: 3 },
   { id: "finance.creditForecast", span: 3 },
+  { id: "finance.sessionReports", span: 3 },
 ];
 
 export function FinanceDashboard() {
@@ -74,6 +76,11 @@ export function FinanceDashboard() {
         id: "finance.creditForecast",
         label: t("console.analytics.finance.creditForecast"),
         render: () => <CreditForecastPanel />,
+      },
+      {
+        id: "finance.sessionReports",
+        label: t("console.analytics.finance.sessionReports"),
+        render: () => <SessionReportsPanel />,
       },
     ],
     [t],

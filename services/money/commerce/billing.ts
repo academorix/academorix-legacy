@@ -383,9 +383,61 @@ export async function applyPayment(
   return { posted: r.created, due: left };
 }
 
+const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+
+/**
+ * The memberships an invoice bills: its own, or — for a consolidated family invoice (spec 058
+ * E.34) — every child's, from `invoice_memberships`. Ids as the entities hold them (mbr_…).
+ */
+export async function membershipsOfInvoice(em: EntityManager, inv: Invoice): Promise<string[]> {
+  if (inv.membershipId) return [inv.membershipId];
+  const rows = await em.execute<{ m: string }[]>(
+    `SELECT membership_id::text AS m FROM invoice_memberships
+      WHERE tenant_id = ${TENANT} AND invoice_id = ? ORDER BY line_index`,
+    [fromPublicId("invoice", inv.id)],
+  );
+  return rows.map((r) => toPublicId("membership", r.m));
+}
+
+/** Link a family invoice's lines to the memberships they bill (line i ↔ members[i]). */
+export async function linkFamilyInvoice(
+  tx: Tx,
+  invoiceId: string,
+  members: readonly { id: string; athleteId: string }[],
+) {
+  for (const [i, m] of members.entries())
+    await tx.em.execute(
+      `INSERT INTO invoice_memberships (tenant_id, invoice_id, membership_id, athlete_id, line_index)
+       VALUES (${TENANT}, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [
+        fromPublicId("invoice", invoiceId),
+        fromPublicId("membership", m.id),
+        fromPublicId("athlete", m.athleteId),
+        i,
+      ],
+    );
+}
+
+/**
+ * Other overdue invoices billing this membership, its own or a family invoice it is a line of.
+ * `paid` is the invoice being settled (its new status isn't flushed yet).
+ */
+async function overdueFor(em: EntityManager, membershipId: string, paid: string): Promise<number> {
+  const m = fromPublicId("membership", membershipId);
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT COUNT(*)::int AS n FROM invoices i
+      WHERE i.tenant_id = ${TENANT} AND i.status = 'overdue' AND i.id <> ?
+        AND (i.membership_id = ?
+             OR i.id IN (SELECT invoice_id FROM invoice_memberships
+                          WHERE tenant_id = ${TENANT} AND membership_id = ?))`,
+    [fromPublicId("invoice", paid), m, m],
+  );
+  return rows[0]?.n ?? 0;
+}
+
 /**
  * An invoice became fully paid: its order → paid, its plan → completed, a past-due membership →
- * active, its session packs → credit lots.
+ * active (each child's, on a family invoice), its session packs → credit lots.
  */
 async function settleDependents(tx: Tx, inv: Invoice) {
   const { em } = tx;
@@ -406,15 +458,12 @@ async function settleDependents(tx: Tx, inv: Invoice) {
     );
     p.status = "completed";
   }
-  if (inv.membershipId) {
-    const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+  for (const mid of await membershipsOfInvoice(em, inv)) {
+    const m = await em.findOne(MembershipRow, { id: mid as never });
     // Dunning suspension is the one pause without `pausedAt` (a family / desk pause always sets it).
     const suspended = m?.status === "paused" && !m.pausedAt;
     if (m && (m.status === "past_due" || suspended)) {
-      const overdue = await em.count(InvoiceRow, {
-        membershipId: m.id as never,
-        status: "overdue",
-      });
+      const overdue = await overdueFor(em, m.id, inv.id);
       if (overdue === 0) {
         m.status = "active";
         // Spec 058 E.40: reinstated — its allowance units are usable again (they were frozen,

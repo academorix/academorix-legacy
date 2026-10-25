@@ -36,7 +36,14 @@ export interface MembershipRow {
   balance: Money | null;
   /** A plan change waiting for the next period. */
   pendingPlan: { id: Id<"plan">; name: string } | null;
-  can: { pause: boolean; resume: boolean; cancel: boolean; changePlan: boolean };
+  can: {
+    pause: boolean;
+    resume: boolean;
+    cancel: boolean;
+    changePlan: boolean;
+    /** Spec 058 E.37: freeze dates or pause for an injury (the desk). */
+    freeze: boolean;
+  };
 }
 
 export interface MembershipsBoard {

@@ -141,7 +141,7 @@ export function SubscribeDrawer({
           <RowsSkeleton label={t("console.ops.schedule.feed.loading")} rows={3} />
         ) : created ? (
           <div className="space-y-4">
-            <p className="text-sm">
+            <p className="type-small">
               {t("console.ops.schedule.feed.ready", { label: created.feed.label })}
             </p>
             <CopyField label={t("console.ops.schedule.feed.linkLabel")} value={created.url} />

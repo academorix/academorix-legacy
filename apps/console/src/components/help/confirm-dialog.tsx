@@ -57,7 +57,7 @@ export function SupportConfirmDialog({
             <AlertDialog.Heading>{title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            {body ? <div className="text-sm text-muted">{body}</div> : null}
+            {body ? <div className="type-small text-muted">{body}</div> : null}
             {error ? (
               <p className="type-small text-danger" role="alert">
                 {error}

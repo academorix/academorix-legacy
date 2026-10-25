@@ -241,7 +241,7 @@ export function RegionEditRoute() {
                     <p className="text-xs text-danger">{fieldErrors.taxBps}</p>
                   ) : null}
                 </TextField>
-                <div className="pb-1.5 text-sm text-muted">
+                <div className="pb-1.5 type-small text-muted">
                   {Number.isFinite(taxBps) ? formatBps(taxBps) : null}
                 </div>
               </div>

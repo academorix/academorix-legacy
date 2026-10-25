@@ -482,7 +482,7 @@ function CaseDetail({ id }: { id: string | null }) {
           ]}
         />
         <DrawerSection title={t("console.care.safety.safeguarding.summary")}>
-          <p className="max-w-prose text-sm whitespace-pre-line">{c.summary}</p>
+          <p className="max-w-prose type-small whitespace-pre-line">{c.summary}</p>
         </DrawerSection>
 
         <DrawerSection title={`${t("console.care.safety.safeguarding.notes")} (${c.notes.length})`}>
@@ -509,7 +509,7 @@ function CaseDetail({ id }: { id: string | null }) {
                       </>
                     ) : null}
                   </p>
-                  {n.text ? <p className="mt-0.5 text-sm whitespace-pre-line">{n.text}</p> : null}
+                  {n.text ? <p className="mt-0.5 type-small whitespace-pre-line">{n.text}</p> : null}
                 </li>
               ))}
             </ol>

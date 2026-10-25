@@ -798,7 +798,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
             </div>
           ) : null}
           <DrawerSection title={t("console.commerce.cases.section.description")}>
-            <p className="text-sm whitespace-pre-wrap">{c.description}</p>
+            <p className="type-small whitespace-pre-wrap">{c.description}</p>
           </DrawerSection>
           {c.outcome ? (
             <DrawerSection title={t("console.commerce.cases.outcome")}>
@@ -844,7 +844,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                       )}
                       <span className="type-small ms-auto text-muted">{formatDateTime(n.at)}</span>
                     </div>
-                    <p className="mt-1 text-sm whitespace-pre-wrap">{n.body}</p>
+                    <p className="mt-1 type-small whitespace-pre-wrap">{n.body}</p>
                     <FileLinkList fileIds={n.fileIds} />
                   </li>
                 ))}

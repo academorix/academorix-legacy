@@ -694,7 +694,7 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
             ) : !preview.data ? (
               <RowsSkeleton rows={3} />
             ) : (
-              <div className="space-y-2 rounded-md border border-separator p-3 text-sm">
+              <div className="space-y-2 rounded-md border border-separator p-3 type-small">
                 <p className="inline-flex items-center gap-1.5 font-semibold">
                   <Envelope aria-hidden className="size-4" />
                   {preview.data.reportTitle}

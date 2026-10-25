@@ -35,7 +35,7 @@ export function RemoteDeleteDialog({
             <AlertDialog.Heading>{t("console.studio.conflict.title")}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body>
-            <p className="text-sm text-muted">
+            <p className="type-small text-muted">
               {t("console.studio.conflict.body", { what: caption ?? "" })}
             </p>
             {remaining > 0 ? (

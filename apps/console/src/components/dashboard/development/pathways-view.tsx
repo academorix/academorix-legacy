@@ -721,7 +721,7 @@ function ScoutingBody({
           {o.recentNotes.map((n) => (
             <li key={n.id}>
               <Card className="space-y-1 p-4">
-                <p className="flex flex-wrap items-center gap-2 text-sm">
+                <p className="flex flex-wrap items-center gap-2 type-small">
                   <Link
                     className="font-semibold hover:underline"
                     to={subjectPath(n.subject.subject)}
@@ -739,7 +739,7 @@ function ScoutingBody({
                     <Chip.Label>{t(VISIBILITY_LABEL[n.visibility])}</Chip.Label>
                   </Chip>
                 </p>
-                <p className="max-w-prose text-sm">{n.body}</p>
+                <p className="max-w-prose type-small">{n.body}</p>
                 <p className="type-small text-muted">
                   {n.authorName}
                   {n.context ? ` · ${n.context}` : ""} · {formatDate(n.createdAt.slice(0, 10))}

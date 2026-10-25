@@ -460,7 +460,7 @@ export function DrillLibraryRoute() {
             <Card className="gap-3 p-4">
               <h2 className="type-h3">{open.title}</h2>
               {open.boardId ? <DiagramPreview boardId={open.boardId} title={open.title} /> : null}
-              <p className="text-sm">{open.objective}</p>
+              <p className="type-small">{open.objective}</p>
               {open.coachingPoints.length ? (
                 <div>
                   <p className="type-label text-muted">

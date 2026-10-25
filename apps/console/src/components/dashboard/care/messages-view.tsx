@@ -390,7 +390,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               )}
             >
               {!m.mine ? <p className="type-label text-muted">{m.sender.name}</p> : null}
-              {m.body ? <p className="whitespace-pre-wrap text-sm">{m.body}</p> : null}
+              {m.body ? <p className="whitespace-pre-wrap type-small">{m.body}</p> : null}
               {m.attachments.map((f) => (
                 <p
                   key={f.id}

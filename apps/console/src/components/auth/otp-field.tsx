@@ -60,7 +60,7 @@ export function OtpField({
           </InputOTP.Group>
         </InputOTP>
         {errorMessage ? (
-          <p className="text-sm text-danger" role="alert">
+          <p className="type-small text-danger" role="alert">
             {errorMessage}
           </p>
         ) : null}

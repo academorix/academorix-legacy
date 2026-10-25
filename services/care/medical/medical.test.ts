@@ -265,7 +265,8 @@ describe("profile, clinical notes and clearances", () => {
       await code(medical.addInjuryEntry(entry("diagnosis", "x y"), { authData: w.owner })),
     ).toBe("permission_denied");
     expect(
-      await code(medical.addInjuryEntry({ ...entry("progress", "ok"), enteredOn: day(1) }, m)),
+      // day(2): the academy's "today" can already be UTC tomorrow (UTC+4), so +1 is not always future.
+      await code(medical.addInjuryEntry({ ...entry("progress", "ok"), enteredOn: day(2) }, m)),
     ).toBe("invalid_argument");
     // The database hides clinical kinds even from a raw in-tenant query.
     const raw = await withTenant(await getOrm(), w.owner, async (em) =>

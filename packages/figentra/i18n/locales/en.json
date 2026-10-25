@@ -1137,6 +1137,7 @@
   "console.athletes.register.planOption.annual": "{plan} · {price} a year",
   "console.athletes.register.planOption.monthly": "{plan} · {price} a month",
   "console.athletes.register.planOption.termly": "{plan} · {price} a term",
+  "console.athletes.register.priceChanged": "The membership price changed since you reviewed it. Check the new price on the Membership step and register again.",
   "console.athletes.register.registered": "{name} registered",
   "console.athletes.register.relationshipPrimary": "{relationship} · primary",
   "console.athletes.register.removeDocumentN": "Remove document {n}",

@@ -1137,6 +1137,7 @@
   "console.athletes.register.planOption.annual": "{plan} · {price} в год",
   "console.athletes.register.planOption.monthly": "{plan} · {price} в месяц",
   "console.athletes.register.planOption.termly": "{plan} · {price} за четверть",
+  "console.athletes.register.priceChanged": "Цена абонемента изменилась после проверки. Проверьте новую цену на шаге «Абонемент» и зарегистрируйте снова.",
   "console.athletes.register.registered": "{name}: зарегистрирован",
   "console.athletes.register.relationshipPrimary": "{relationship} · основной",
   "console.athletes.register.removeDocumentN": "Удалить документ {n}",

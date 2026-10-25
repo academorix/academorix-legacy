@@ -1137,6 +1137,7 @@
   "console.athletes.register.planOption.annual": "{plan} · {price} سنويًا",
   "console.athletes.register.planOption.monthly": "{plan} · {price} شهريًا",
   "console.athletes.register.planOption.termly": "{plan} · {price} لكل فصل",
+  "console.athletes.register.priceChanged": "تغيّر سعر العضوية منذ مراجعتك. تحقّق من السعر الجديد في خطوة العضوية ثم سجّل مرة أخرى.",
   "console.athletes.register.registered": "تم تسجيل {name}",
   "console.athletes.register.relationshipPrimary": "{relationship} · أساسي",
   "console.athletes.register.removeDocumentN": "إزالة المستند {n}",

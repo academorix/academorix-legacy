@@ -761,6 +761,22 @@ describe("transfers", () => {
   });
 });
 
+describe("membership price at review (CXF-016)", () => {
+  it("refuses when the reviewed price no longer matches the plan", async () => {
+    expect(
+      await code(
+        create({
+          membership: {
+            planId: "pln_" + "2".repeat(26),
+            payer: 0,
+            reviewedPrice: { amountMinor: 45_000, currency: "AED" },
+          },
+        }),
+      ),
+    ).toBe("aborted");
+  });
+});
+
 describe("guardian guards", () => {
   it("won't remove the last guardian of a minor or the membership payer", async () => {
     const r = await create({ membership: { planId: "pln_" + "0".repeat(26), payer: 0 } });

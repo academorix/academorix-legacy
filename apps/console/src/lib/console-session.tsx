@@ -203,6 +203,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     blockDraftWrites(true);
     clearUserDrafts(browserDraftStorage(), userIdRef.current);
     clearAssistantThreads();
+    // Expiry / revocation too, not only an explicit sign-out: the browser stops receiving this
+    // person's notifications (CXF-006), and the next person starts without the previous
+    // academy's Member Config and modules (CXF-019).
+    void unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
+    clearMemberCaches();
+    setLiveMember(null);
   }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
@@ -336,10 +342,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       await identity.signOut();
     } finally {
       setEnded("signed_out");
+      // Also drops the academies' Member Configs (spec 042); the Bootstrap Config stays.
       clear();
-      // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
-      clearMemberCaches();
-      setLiveMember(null);
     }
     // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
     const uaePassOut = takeUaePassLogout(

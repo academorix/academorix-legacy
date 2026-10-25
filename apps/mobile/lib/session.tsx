@@ -32,6 +32,7 @@ import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { wipeOfflineQueue } from "./queue-device";
 import { clearBiometricUnlock } from "./biometric-keys";
+import { clearPendingUploads } from "./media";
 import { push } from "./push";
 import { personaStoreKey, resolvePersona } from "./persona";
 
@@ -249,6 +250,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearFirstRun(me?.user.id);
     // Face ID unlock was this person's choice; whoever signs in next opts in themselves.
     await clearBiometricUnlock();
+    // Photos of their athletes still waiting to upload don't stay on a shared phone (CXF-012).
+    clearPendingUploads();
     storyGate.reset();
     // Stop pushes to this device for the person leaving (spec 050, 14.2); needs the session, so first.
     // shortcut: an offline failure is dropped, not queued; upgrade with the offline queue (14.x).

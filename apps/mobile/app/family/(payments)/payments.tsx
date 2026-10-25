@@ -16,6 +16,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useSignedIn } from "@/lib/session";
 import { useCardPayments } from "@/lib/stripe-provider";
 
 const HISTORY_LIMIT = 12;
@@ -26,6 +27,7 @@ const HISTORY_LIMIT = 12;
  */
 export default function FamilyPayments() {
   const { t } = useI18n();
+  const { me } = useSignedIn();
   const family = useFamily();
   const history = useInvoices();
   // Saved cards only mean something where the app can take card payments.
@@ -35,8 +37,10 @@ export default function FamilyPayments() {
     <QueryState query={family}>
       {(d) => {
         const nameOf = new Map(d.children.map((c) => [c.athlete.id, c.athlete.firstName]));
-        const overdue = d.openInvoices.some((i) => i.status === "overdue");
-        const nextDue = d.openInvoices[0];
+        // The headline is what this guardian owes: a co-guardian's invoices stay listed below.
+        const owed = d.openInvoices.filter((i) => i.payerUserId === me.user.id);
+        const overdue = owed.some((i) => i.status === "overdue");
+        const nextDue = owed[0];
         const past = (history.data ?? []).filter((i) => !isPayable(i)).slice(0, HISTORY_LIMIT);
         const byChild = d.children
           .map((c) => ({
@@ -48,7 +52,7 @@ export default function FamilyPayments() {
         return (
           <Screen onRefresh={() => Promise.all([family.refetch(), history.refetch()])}>
             <Card className={`gap-1 ${overdue ? "border-danger bg-danger-soft" : ""}`}>
-              {d.openInvoices.length === 0 ? (
+              {owed.length === 0 ? (
                 <View className="flex-row items-center gap-3">
                   <Pictogram name="payment" size={32} color="success" />
                   <View>
@@ -64,7 +68,7 @@ export default function FamilyPayments() {
                 <>
                   <Eyebrow>{t("mobile.family.payments.dueNow")}</Eyebrow>
                   <DisplayNum className="text-5xl leading-[48px]">
-                    {formatTotals(d.openInvoices.map((i) => i.amountDue))}
+                    {formatTotals(owed.map((i) => i.amountDue))}
                   </DisplayNum>
                   <Text
                     className={`font-body-medium text-sm ${overdue ? "text-danger-soft-foreground" : "text-muted"}`}
@@ -75,7 +79,7 @@ export default function FamilyPayments() {
                         : nextDue
                           ? t("mobile.family.payments.nextDue", { date: shortDate(nextDue.dueOn) })
                           : "",
-                      count: d.openInvoices.length,
+                      count: owed.length,
                     })}
                   </Text>
                 </>

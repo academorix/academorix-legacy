@@ -124,6 +124,8 @@ export const ROUTE_FITS = {
   bulkUpdateAthletes:
     fits<Fits<Out<"bulkUpdateAthletes">, Wire<"people", "bulkUpdateAthletes">>>(true),
   calendarFeeds: fits<Fits<Out<"calendarFeeds">, Wire<"scheduling", "calendarFeeds">>>(true),
+  scheduleCalendar:
+    fits<Fits<Out<"scheduleCalendar">, Wire<"scheduling", "scheduleCalendar">>>(true),
   cancelFacilityBooking:
     fits<Fits<Out<"cancelFacilityBooking">, Wire<"facilities", "cancelFacilityBooking">>>(true),
   cancelMyFacilityBooking:

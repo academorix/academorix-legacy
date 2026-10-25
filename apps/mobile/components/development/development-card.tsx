@@ -110,7 +110,8 @@ function FixturesCardBody({ teamIds }: { teamIds: readonly Id<"team">[] }) {
     return <Skeleton className="h-24 w-full rounded-md" />;
   const mine = (list: typeof upcoming.data) =>
     (list ?? []).filter((f) => f.team && (teamIds.length === 0 || teamIds.includes(f.team.id)));
-  const next = mine(upcoming.data)[0];
+  // "upcoming" also carries started fixtures still waiting for a result: Next is the first ahead.
+  const next = mine(upcoming.data).find((f) => Date.parse(f.startsAt) >= Date.now());
   const last = mine(results.data)[0];
   if (!next && !last) return null;
   const label = (f: NonNullable<typeof next>) =>

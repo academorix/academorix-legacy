@@ -1,15 +1,19 @@
 import { ScopeList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { ScrollView } from "react-native";
 
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useSession } from "@/lib/session";
 
 /** The scope sheet behind the header chip: which of your teams / branches to show. */
 export default function SwitchScope() {
   const { t } = useI18n();
+  const { persona } = useSession();
+  // Branch / team scopes are a staff concept (MOB-020): families and athletes go home.
+  if (persona === "family" || persona === "athlete") return <Redirect href="/" />;
   return (
     <ScrollView
       {...verticalScrollProps()}

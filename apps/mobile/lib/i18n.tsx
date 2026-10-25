@@ -11,6 +11,7 @@ import {
   I18nOverrides,
   I18nProvider,
 } from "@academorix/i18n/native";
+import { useScheduleCalendar } from "@academorix/api/react";
 import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import * as Updates from "expo-updates";
@@ -37,7 +38,7 @@ import {
 
 import { applyScriptTypography, type Script } from "./typography";
 
-import { bindFormatLocale } from "@/lib/format";
+import { bindFormatLocale, bindFormatTimeZone } from "@/lib/format";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
@@ -245,9 +246,14 @@ export function AppI18n({ children }: { children: ReactNode }) {
 export function TenantLabels({ children }: { children: ReactNode }) {
   const { levels } = useScopeLevels();
   const { locale } = useI18n();
+  // Session times render in the academy's zone (lib/format, MOB-029); loaded with the tenant.
+  const timeZone = useScheduleCalendar(levels !== null).data?.timeZone ?? null;
+  bindFormatTimeZone(timeZone);
   const overrides = useMemo(
     () => (levels ? tenantLabelOverrides(levels.all, ACADEMORIX_LOCALES.get(locale).catalog) : {}),
-    [levels, locale],
+    // timeZone: a new value re-renders every translated screen, so times redraw in the zone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [levels, locale, timeZone],
   );
   return <I18nOverrides overrides={overrides}>{children}</I18nOverrides>;
 }

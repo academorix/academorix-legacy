@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
-import { DayStrip, dayKey } from "@/components/schedule/day-strip";
+import { DayStrip, dayKey, daysFrom } from "@/components/schedule/day-strip";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
 import { EventCard } from "@/components/event-card";
 import { Empty } from "@/components/ui/empty";
@@ -30,11 +30,7 @@ export default function CoachSchedule() {
     const from = startOfDay(new Date());
     const to = new Date(from);
     to.setDate(from.getDate() + DAYS);
-    const days = Array.from({ length: DAYS }, (_, i) => {
-      const d = new Date(from);
-      d.setDate(from.getDate() + i);
-      return d;
-    });
+    const days = daysFrom(from, DAYS);
     return { from: from.toISOString(), to: to.toISOString(), days };
   }, []);
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);

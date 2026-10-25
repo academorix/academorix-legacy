@@ -50,6 +50,49 @@ export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void
   envKey = key;
 }
 
+/*
+ * Session times render in the academy's zone (MOB-029), the same zone the server writes into
+ * notification text — a travelling parent or coach sees one start time everywhere. Undefined
+ * (signed out, not loaded yet, or an unknown zone) falls back to the device zone.
+ */
+let zone: string | undefined;
+const deviceZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Called by `TenantLabels` with the academy's zone (`GET /schedule/calendar`). */
+export function bindFormatTimeZone(tz: string | null | undefined): void {
+  if (!tz || tz === zone) {
+    if (!tz) zone = undefined;
+    return;
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    zone = tz;
+  } catch {
+    zone = undefined;
+  }
+}
+
+/** `{ timeZone }` for Intl when the academy zone is bound. */
+const inZone = (): { timeZone?: string } => (zone ? { timeZone: zone } : {});
+
+/** The academy zone's short name ("GMT+4") when it differs from the device's, else null. */
+export function zoneLabel(at = new Date()): string | null {
+  if (!zone || zone === deviceZone()) return null;
+  const fmt = (timeZone?: string) =>
+    new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit" }).format(at);
+  if (fmt(zone) === fmt(undefined)) return null; // same offset right now
+  const part = new Intl.DateTimeFormat(env.intl, { timeZone: zone, timeZoneName: "short" })
+    .formatToParts(at)
+    .find((p) => p.type === "timeZoneName");
+  return part?.value ?? zone;
+}
+
 /** The Intl tag of the app language ("en" → en-GB). */
 export const intlLocale = (): string => env.intl;
 
@@ -61,10 +104,16 @@ export function formatNumber(n: number, o?: Intl.NumberFormatOptions): string {
   return n.toLocaleString(env.intl, o);
 }
 
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
+/** YYYY-MM-DD of `d` in the academy zone (device zone when none is bound). */
+export const localDayKey = (d: Date): string =>
+  new Intl.DateTimeFormat("en-CA", {
+    ...inZone(),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+
+const sameDay = (a: Date, b: Date) => localDayKey(a) === localDayKey(b);
 
 /** "Today", "Tomorrow", "Yesterday", else "Sat 27 Sep". */
 export function dayLabel(iso: string, now = new Date()): string {
@@ -76,19 +125,31 @@ export function dayLabel(iso: string, now = new Date()): string {
   if (sameDay(d, now)) return tr("mobile.format.today");
   if (sameDay(d, tomorrow)) return tr("mobile.format.tomorrow");
   if (sameDay(d, yesterday)) return tr("mobile.format.yesterday");
-  return d.toLocaleDateString(env.intl, { weekday: "short", day: "numeric", month: "short" });
+  return d.toLocaleDateString(env.intl, {
+    ...inZone(),
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 }
 
 export function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString(env.intl, { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(env.intl, {
+    ...inZone(),
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
+/** "17:00 – 18:30", plus the academy zone ("GMT+4") when the device is elsewhere. */
 export function timeRange(startIso: string, endIso: string): string {
-  return `${time(startIso)} – ${time(endIso)}`;
+  const z = zoneLabel(new Date(startIso));
+  return `${time(startIso)} – ${time(endIso)}${z ? ` (${z})` : ""}`;
 }
 
 export function longDate(iso: string): string {
   return new Date(iso).toLocaleDateString(env.intl, {
+    ...inZone(),
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -111,9 +172,13 @@ export function shortDate(isoDate: string): string {
 export function dateTile(iso: string): { weekday: string; day: string; month: string } {
   const d = new Date(iso);
   return {
-    weekday: d.toLocaleDateString(env.intl, { weekday: "short" }).toLocaleUpperCase(env.lang),
-    day: formatNumber(d.getDate(), { useGrouping: false }),
-    month: d.toLocaleDateString(env.intl, { month: "short" }).toLocaleUpperCase(env.lang),
+    weekday: d
+      .toLocaleDateString(env.intl, { ...inZone(), weekday: "short" })
+      .toLocaleUpperCase(env.lang),
+    day: formatNumber(Number(localDayKey(d).slice(8)), { useGrouping: false }),
+    month: d
+      .toLocaleDateString(env.intl, { ...inZone(), month: "short" })
+      .toLocaleUpperCase(env.lang),
   };
 }
 

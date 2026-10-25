@@ -5,7 +5,12 @@ import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../audit/events";
 import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
-import { guardianLinked, type GuardianLinkedV1 } from "../../academy/people/events";
+import {
+  athleteUpdated,
+  guardianLinked,
+  type AthleteUpdatedV1,
+  type GuardianLinkedV1,
+} from "../../academy/people/events";
 import { teamChanged } from "../tenancy/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
@@ -44,56 +49,17 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   const userUuid = fromPublicId("user", msg.userId);
 
   if (want === "granted") {
-    const root = await tenancy.rootScope({
-      authData: authAs({ tenantID: msg.tenantId, name: SYSTEM }),
+    await ensureRootGrant({
+      tenantId: msg.tenantId,
+      userId: msg.userId,
+      athleteId: msg.athleteId,
+      role: GUARDIAN_ROLE,
+      conditions: GUARDIAN_CONDITIONS,
+      note: "Linked guardian",
+      system: SYSTEM,
+      at,
+      dedupeKey: `grant.given:guardian:${msg.dedupeKey}`,
     });
-    const created = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      const rows = await em.find(
-        GrantRow,
-        { subjectUserId: msg.userId as never, role: GUARDIAN_ROLE },
-        { orderBy: { updatedAt: "desc" } },
-      );
-      if (rows.some((g) => !g.revokedAt)) return null; // already a guardian
-      const lastRevoke = rows.find((g) => g.revokedAt)?.revokedAt;
-      if (lastRevoke && lastRevoke > at) return null; // a later unlink already won
-      const now = new Date();
-      const row = em.create(GrantRow, {
-        id: newPublicId("grant"),
-        tenantId: msg.tenantId as never,
-        scopeId: root.id as never,
-        scopePath: root.path,
-        subjectUserId: msg.userId as never,
-        role: GUARDIAN_ROLE,
-        permission: null,
-        conditions: GUARDIAN_CONDITIONS,
-        startsAt: null,
-        expiresAt: null,
-        note: "Linked guardian",
-        createdBy: null,
-        createdAt: now,
-        updatedAt: now,
-        revokedAt: null,
-        revokedBy: null,
-      });
-      await em.flush();
-      await bumpVersion(em, tenantUuid, userUuid);
-      return row;
-    });
-    if (created) await publishGrant(msg.tenantId, "given", created);
-    if (created)
-      await auditRecorded.publish(
-        systemAuditMessage(msg.tenantId, SYSTEM, {
-          action: "grant.given",
-          scopePath: created.scopePath,
-          target: { type: "grant", id: created.id, label: GUARDIAN_ROLE, athleteId: msg.athleteId },
-          changes: [
-            { field: "subjectUserId", after: msg.userId, class: "internal" },
-            { field: "role", after: GUARDIAN_ROLE, class: "public" },
-            { field: "conditions", after: GUARDIAN_CONDITIONS, class: "public" },
-          ],
-          dedupeKey: `grant.given:guardian:${msg.dedupeKey}`,
-        }),
-      );
     return;
   }
 
@@ -131,6 +97,103 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
 
 export const _guardianLinked = new Subscription(guardianLinked, "iam-guardian-role", {
   handler: onGuardianLinked,
+});
+
+/**
+ * One active `role` grant (with `conditions`) on the tenant root for the user; a no-op when one
+ * is active, or when a revoke newer than `at` already won. Publishes + audits a new grant.
+ */
+async function ensureRootGrant(g: {
+  tenantId: string;
+  userId: string;
+  athleteId: string;
+  role: string;
+  conditions: string[];
+  note: string;
+  system: string;
+  at: Date;
+  dedupeKey: string;
+}): Promise<void> {
+  const orm = await getOrm();
+  const root = await tenancy.rootScope({
+    authData: authAs({ tenantID: g.tenantId, name: g.system }),
+  });
+  const created = await withTenant(orm, { tenantID: g.tenantId }, async (em) => {
+    const rows = await em.find(
+      GrantRow,
+      { subjectUserId: g.userId as never, role: g.role },
+      { orderBy: { updatedAt: "desc" } },
+    );
+    if (rows.some((r) => !r.revokedAt)) return null; // already holds it
+    const lastRevoke = rows.find((r) => r.revokedAt)?.revokedAt;
+    if (lastRevoke && lastRevoke > g.at) return null; // a later revoke already won
+    const now = new Date();
+    const row = em.create(GrantRow, {
+      id: newPublicId("grant"),
+      tenantId: g.tenantId as never,
+      scopeId: root.id as never,
+      scopePath: root.path,
+      subjectUserId: g.userId as never,
+      role: g.role,
+      permission: null,
+      conditions: g.conditions,
+      startsAt: null,
+      expiresAt: null,
+      note: g.note,
+      createdBy: null,
+      createdAt: now,
+      updatedAt: now,
+      revokedAt: null,
+      revokedBy: null,
+    });
+    await em.flush();
+    await bumpVersion(em, fromPublicId("tenant", g.tenantId), fromPublicId("user", g.userId));
+    return row;
+  });
+  if (!created) return;
+  await publishGrant(g.tenantId, "given", created);
+  await auditRecorded.publish(
+    systemAuditMessage(g.tenantId, g.system, {
+      action: "grant.given",
+      scopePath: created.scopePath,
+      target: { type: "grant", id: created.id, label: g.role, athleteId: g.athleteId },
+      changes: [
+        { field: "subjectUserId", after: g.userId, class: "internal" },
+        { field: "role", after: g.role, class: "public" },
+        { field: "conditions", after: g.conditions, class: "public" },
+      ],
+      dedupeKey: g.dedupeKey,
+    }),
+  );
+}
+
+export const ATHLETE_ROLE = "athlete";
+export const ATHLETE_CONDITIONS = ["self"];
+
+/*
+ * iam follows `people.athlete-updated` v1: an athlete with their own login (`selfUserId`) holds
+ * an active `athlete` role grant on the tenant root with the `self` condition (MOB-034: without
+ * it an athlete's reads were scoped to nothing and their own profile answered not_found).
+ * Grant-only: `self` resolves against people's live athlete row, so a grant left behind after
+ * a login is unlinked reaches no athlete record.
+ */
+export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
+  if (msg.version !== 1 || !msg.selfUserId) return;
+  await ensureRootGrant({
+    tenantId: msg.tenantId,
+    userId: msg.selfUserId,
+    athleteId: msg.athleteId,
+    role: ATHLETE_ROLE,
+    conditions: ATHLETE_CONDITIONS,
+    note: "Athlete login",
+    system: "Athlete logins",
+    at: new Date(msg.occurredAt),
+    dedupeKey: `grant.given:athlete:${msg.tenantId}:${msg.selfUserId}`,
+  });
+}
+
+export const _athleteLogins = new Subscription(athleteUpdated, "iam-athlete-role", {
+  handler: onAthleteUpdated,
 });
 
 /**

@@ -384,7 +384,10 @@ function MembersPanel() {
     },
   ];
 
-  const roleOptions = STAFF_ROLE_KEYS.map((r) => ({ id: r, label: word(ACADEMORIX_ROLES[r].label) }));
+  const roleOptions = STAFF_ROLE_KEYS.map((r) => ({
+    id: r,
+    label: word(ACADEMORIX_ROLES[r].label),
+  }));
   const statusOptions = (Object.keys(MEMBER_STATUS) as MemberRow["status"][]).map((s) => ({
     id: s,
     label: t(MEMBER_STATUS[s].key),

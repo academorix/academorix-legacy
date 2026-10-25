@@ -185,7 +185,10 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
 let activeT: { dynamic(key: string, fallback: string): string } | null = null;
 
 export function word(w: string): string {
-  const slug = w.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const slug = w
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
   return activeT ? activeT.dynamic(`console.word.${slug}`, w) : w;
 }
 
@@ -195,17 +198,19 @@ export function sportName(key: string): string {
   return activeT ? activeT.dynamic(`console.signup.sport.${key}`, name) : name;
 }
 
-/** A server-built scope line ("All branches · 1–28 Sep"): each part translated when the catalog has it. */
+/** A server-built scope line ("All branches · …"): each part is translated when the catalog has it. */
 export function scopeText(label: string): string {
   return label.split(" · ").map(word).join(" · ");
 }
 
-/** `useScopeLabel` with the level word in the active language (the tenant's own rename stays as typed). */
+/** `useScopeLabel` with the level word in the active language (a tenant's rename stays as typed). */
 export function useScopeWord() {
   const label = useScopeLabel();
+  const { locale } = useI18n(); // the words are module state: re-derive when the language changes
+  // oxlint-disable-next-line react/exhaustive-deps
   return useCallback(
     (key: string, opts?: { plural?: boolean }) => word(label(key, opts)),
-    [label],
+    [label, locale],
   );
 }
 

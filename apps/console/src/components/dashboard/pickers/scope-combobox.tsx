@@ -123,10 +123,8 @@ export function HeaderScopeCombobox({
     () =>
       options.map((o) => ({
         id: o.id ?? "all",
-        // The "All …" option is built in English by @academorix/tenancy: rebuild it from the catalog.
-        label: o.id
-          ? o.label
-          : t("scope.all", { levelPlural: word(o.label.replace(/^All /, "")) }),
+        // @academorix/tenancy builds the "All …" option in English: rebuild it from the catalog.
+        label: o.id ? o.label : t("scope.all", { levelPlural: word(o.label.replace(/^All /, "")) }),
         group: o.levelLabel ? word(o.levelLabel) : undefined,
         description: o.context ?? undefined,
         textValue: `${o.label} ${o.levelLabel ?? ""} ${o.context ?? ""}`,

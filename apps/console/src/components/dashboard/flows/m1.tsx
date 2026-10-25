@@ -3,12 +3,7 @@ import { sportName, useT } from "@/lib/i18n";
 type Translate = ReturnType<typeof useT>;
 import { formatBps } from "@/components/dashboard/format";
 import type { AdminSeasonRow, AdminStructure } from "@academorix/api";
-import {
-  defaultAgeRule,
-  REGISTRY_SPORTS,
-  type ScopeNode,
-  type SportKey,
-} from "@academorix/domain";
+import { defaultAgeRule, REGISTRY_SPORTS, type ScopeNode, type SportKey } from "@academorix/domain";
 import { Plus, TrashBin } from "@gravity-ui/icons";
 import { branchForm } from "@academorix/forms/schemas";
 import { Button } from "@heroui/react";

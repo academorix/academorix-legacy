@@ -98,7 +98,10 @@ export function useResource<T, V extends FormValues = FormValues>(
       const fn = bulk?.[id];
       if (!fn) return undefined;
       return (sel: readonly T[]) =>
-        runWithToast(() => fn(sel), t("console.resource.bulkUpdated", { count: sel.length, noun, plural }));
+        runWithToast(
+          () => fn(sel),
+          t("console.resource.bulkUpdated", { count: sel.length, noun, plural }),
+        );
     },
     [bulk, noun, plural, t],
   );
@@ -116,9 +119,12 @@ export function useResource<T, V extends FormValues = FormValues>(
         remove: Boolean(remove),
         bulk: (id: string) => Boolean(bulk?.[id]),
       },
-      create: create ? (v: V) => runWithToast(() => create(v), t("console.resource.added", { noun })) : undefined,
+      create: create
+        ? (v: V) => runWithToast(() => create(v), t("console.resource.added", { noun }))
+        : undefined,
       update: update
-        ? (row: T, v: V) => runWithToast(() => update(row, v), t("console.resource.saved", { noun }))
+        ? (row: T, v: V) =>
+            runWithToast(() => update(row, v), t("console.resource.saved", { noun }))
         : undefined,
       remove: remove
         ? (row: T) => runWithToast(() => remove(row), t("console.resource.archived", { noun }))

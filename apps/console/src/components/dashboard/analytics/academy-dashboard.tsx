@@ -152,7 +152,9 @@ export function AcademyDashboard() {
             </>
           }
           description={
-            o ? `${formatWeekday(new Date())} · ${scopeText(o.scopeLabel)}` : formatWeekday(new Date())
+            o
+              ? `${formatWeekday(new Date())} · ${scopeText(o.scopeLabel)}`
+              : formatWeekday(new Date())
           }
           title={t("console.analytics.overview.title")}
         />

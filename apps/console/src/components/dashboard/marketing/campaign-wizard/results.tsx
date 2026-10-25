@@ -107,7 +107,12 @@ export function CampaignResultsPanel({
                 align: "end",
                 cell: (v) => n(v.recipients),
               },
-              { id: "sent", header: t("marketing.results.sent"), align: "end", cell: (v) => n(v.sent) },
+              {
+                id: "sent",
+                header: t("marketing.results.sent"),
+                align: "end",
+                cell: (v) => n(v.sent),
+              },
               {
                 id: "metric",
                 header: t(`marketing.ab.metricName.${q.data.ab.metric}`),

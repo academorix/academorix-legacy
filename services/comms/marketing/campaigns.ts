@@ -447,7 +447,11 @@ async function insertSends(
   em: EntityManager,
   campaignId: string,
   occurrence: string,
-  pairs: readonly { recipient: Recipient; channel: MarketingChannel; variant: AbVariantKey | null }[],
+  pairs: readonly {
+    recipient: Recipient;
+    channel: MarketingChannel;
+    variant: AbVariantKey | null;
+  }[],
   now: Date,
   settings: MarketingSettings,
 ): Promise<void> {
@@ -711,7 +715,12 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
     // Recipient details (first name, language, team) — re-resolved now, never stored.
     const byCampaign = new Map<string, Map<string, Recipient>>();
     for (const [id, c] of campaigns) {
-      const ev = await evaluate(em, c.audience, allChannels({ channels: c.channels, abTest: c.abTest ?? null }), auth);
+      const ev = await evaluate(
+        em,
+        c.audience,
+        allChannels({ channels: c.channels, abTest: c.abTest ?? null }),
+        auth,
+      );
       byCampaign.set(id, new Map(ev.recipients.map((r) => [r.userId, r])));
     }
     const name = await academyName(tenantId);
@@ -740,9 +749,9 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
         channel,
         r.locale,
         {
-        first_name: r.firstName,
-        academy_name: name,
-        team_name: r.teamName,
+          first_name: r.firstName,
+          academy_name: name,
+          team_name: r.teamName,
         },
       );
       const token = channel === "email" ? `${tenantId}.${randomToken(24)}` : null;

@@ -206,7 +206,12 @@ describe("CSV contact import with double opt-in (row 2.75)", () => {
       .userId;
     await W.claim(g3);
     const imp = await marketing.importContacts(
-      { idempotencyKey: idem(), csv: g3Email, channels: ["push"], evidence: "Open day sign-up sheet" },
+      {
+        idempotencyKey: idem(),
+        csv: g3Email,
+        channels: ["push"],
+        evidence: "Open day sign-up sheet",
+      },
       { authData: W.owner },
     );
     expect(imp).toMatchObject({ invited: 1 });
@@ -224,7 +229,9 @@ describe("CSV contact import with double opt-in (row 2.75)", () => {
   it("refuses bad input and members without marketing.manage", async () => {
     const body = { csv: `${g1Email}`, channels: ["email"], evidence: "Open day sheet" };
     expect(
-      await code(marketing.importContacts({ idempotencyKey: idem(), ...body }, { authData: W.coach })),
+      await code(
+        marketing.importContacts({ idempotencyKey: idem(), ...body }, { authData: W.coach }),
+      ),
     ).toBe("permission_denied");
     expect(
       await code(

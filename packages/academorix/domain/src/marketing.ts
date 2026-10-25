@@ -754,7 +754,8 @@ export function validateAbTest(t: AbTest): string[] {
     t.testPercent > AB_LIMITS.testPercent[1]
   )
     out.push("The test share is 10% to 50% of the audience");
-  if (!(AB_METRICS as readonly string[]).includes(t.metric)) out.push("Pick how the winner is chosen");
+  if (!(AB_METRICS as readonly string[]).includes(t.metric))
+    out.push("Pick how the winner is chosen");
   if (
     !Number.isInteger(t.waitHours) ||
     t.waitHours < AB_LIMITS.waitHours[0] ||
@@ -798,7 +799,8 @@ export interface AbVariantStats {
 }
 
 /** The metric's rate per sent message (0 when nothing was sent). */
-export const abRate = (s: AbVariantStats, metric: AbMetric) => (s.sent > 0 ? s[metric] / s.sent : 0);
+export const abRate = (s: AbVariantStats, metric: AbMetric) =>
+  s.sent > 0 ? s[metric] / s.sent : 0;
 
 /** The best rate wins; a tie (or no data) keeps the earlier variant, so `a` by default. */
 export function pickAbWinner(stats: readonly AbVariantStats[], metric: AbMetric): AbVariantKey {

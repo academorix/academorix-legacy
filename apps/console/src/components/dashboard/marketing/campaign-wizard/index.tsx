@@ -581,8 +581,14 @@ function CampaignWizard({
             {step === "confirm" ? (
               <Button
                 isDisabled={
-                  !(valid.audience && channelsOk && contentOk && valid.abTest && checksOk && scheduleOk) ||
-                  busy
+                  !(
+                    valid.audience &&
+                    channelsOk &&
+                    contentOk &&
+                    valid.abTest &&
+                    checksOk &&
+                    scheduleOk
+                  ) || busy
                 }
                 isPending={busy && schedule.isPending}
                 onPress={send}

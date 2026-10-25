@@ -334,8 +334,18 @@ const esc = (s: string) =>
 
 const CHANNEL_WORDS: Record<MarketingLocale, Record<MarketingChannel, string>> = {
   en: { email: "email", push: "app notifications", in_app: "in-app messages", sms: "SMS" },
-  ar: { email: "البريد الإلكتروني", push: "إشعارات التطبيق", in_app: "رسائل التطبيق", sms: "الرسائل النصية" },
-  ru: { email: "электронная почта", push: "уведомления приложения", in_app: "сообщения в приложении", sms: "SMS" },
+  ar: {
+    email: "البريد الإلكتروني",
+    push: "إشعارات التطبيق",
+    in_app: "رسائل التطبيق",
+    sms: "الرسائل النصية",
+  },
+  ru: {
+    email: "электронная почта",
+    push: "уведомления приложения",
+    in_app: "сообщения в приложении",
+    sms: "SMS",
+  },
 };
 
 /** The confirmation email in the person's language (exported for tests). */
@@ -411,7 +421,8 @@ export async function sendConfirmations(tenantId: string, now = new Date()): Pro
       const key = [tid(em), d.import_id, d.user_id];
       const c = consent.get(userId);
       const optedOut =
-        c?.email === "opt_out" || d.channels.some((ch) => c?.[ch as MarketingChannel] === "opt_out");
+        c?.email === "opt_out" ||
+        d.channels.some((ch) => c?.[ch as MarketingChannel] === "opt_out");
       if (!r || r.blocker || !contact || optedOut) {
         await em.execute(
           `UPDATE consent_confirmations SET status = 'failed'
@@ -428,7 +439,13 @@ export async function sendConfirmations(tenantId: string, now = new Date()): Pro
         `UPDATE consent_confirmations SET status = 'sent', token_hash = ?, text_version = ?,
                 expires_at = ?, sent_at = ?
           WHERE tenant_id = ?::uuid AND import_id = ? AND user_id = ? AND status = 'pending'`,
-        [sha256Hex(token), settings.consentTextVersion, expires.toISOString(), now.toISOString(), ...key],
+        [
+          sha256Hex(token),
+          settings.consentTextVersion,
+          expires.toISOString(),
+          now.toISOString(),
+          ...key,
+        ],
       );
       const mail = confirmationEmail(
         locale,

@@ -154,7 +154,8 @@ export function deskBranches(
   sessions: readonly { branchId: string | null; branchName: string }[],
 ): DeskBranch[] {
   const out = new Map<string, string>();
-  for (const s of sessions) if (s.branchId && !out.has(s.branchId)) out.set(s.branchId, s.branchName);
+  for (const s of sessions)
+    if (s.branchId && !out.has(s.branchId)) out.set(s.branchId, s.branchName);
   return [...out]
     .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));

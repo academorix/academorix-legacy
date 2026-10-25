@@ -92,7 +92,10 @@ export function AbTestStep({
             <EnumCombobox
               label={t("marketing.ab.share")}
               description={t("marketing.ab.shareHint")}
-              options={SHARES.map((p) => ({ id: String(p), label: t("marketing.ab.percent", { n: p }) }))}
+              options={SHARES.map((p) => ({
+                id: String(p),
+                label: t("marketing.ab.percent", { n: p }),
+              }))}
               value={String(value.testPercent)}
               onChange={(id) => id && onChange({ ...value, testPercent: Number(id) })}
             />
@@ -104,7 +107,10 @@ export function AbTestStep({
             />
             <EnumCombobox
               label={t("marketing.ab.wait")}
-              options={WAITS.map((h) => ({ id: String(h), label: t("marketing.ab.hours", { n: h }) }))}
+              options={WAITS.map((h) => ({
+                id: String(h),
+                label: t("marketing.ab.hours", { n: h }),
+              }))}
               value={String(value.waitHours)}
               onChange={(id) => id && onChange({ ...value, waitHours: Number(id) })}
             />
@@ -132,7 +138,10 @@ export function AbTestStep({
                       size="sm"
                       variant="tertiary"
                       onPress={() =>
-                        onChange({ ...value, variants: value.variants.filter((x) => x.key !== "c") })
+                        onChange({
+                          ...value,
+                          variants: value.variants.filter((x) => x.key !== "c"),
+                        })
                       }
                     >
                       {t("marketing.ab.removeVariant")}
@@ -199,7 +208,10 @@ export function AbTestStep({
           ) : null}
 
           {value.variants.slice(1).some((v) => !v.content && !v.channels?.length) ? (
-            <p className="type-small rounded-sm bg-danger-soft px-2 py-1.5 text-danger-soft-foreground" role="alert">
+            <p
+              className="type-small rounded-sm bg-danger-soft px-2 py-1.5 text-danger-soft-foreground"
+              role="alert"
+            >
               {t("marketing.ab.mustChange")}
             </p>
           ) : null}

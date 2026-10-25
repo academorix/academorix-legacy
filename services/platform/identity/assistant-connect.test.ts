@@ -255,7 +255,11 @@ describe("identity: connected assistants", () => {
     const first = await exchange(await connect());
     if (!first.ok) throw new Error(first.why);
     const refresh = () =>
-      tokenGrant({ grant_type: "refresh_token", refresh_token: first.body.refresh_token, client_id: clientId });
+      tokenGrant({
+        grant_type: "refresh_token",
+        refresh_token: first.body.refresh_token,
+        client_id: clientId,
+      });
     const both = await Promise.all([refresh(), refresh()]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
   });

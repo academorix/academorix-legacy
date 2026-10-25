@@ -28,7 +28,15 @@ describe("A/B setup", () => {
   it("accepts 2–3 variants in order with bounded share and wait", () => {
     expect(validateAbTest(ab())).toEqual([]);
     expect(
-      validateAbTest(ab({ variants: [{ key: "a" }, { key: "b", channels: ["sms"] }, { key: "c", content: contentB }] })),
+      validateAbTest(
+        ab({
+          variants: [
+            { key: "a" },
+            { key: "b", channels: ["sms"] },
+            { key: "c", content: contentB },
+          ],
+        }),
+      ),
     ).toEqual([]);
   });
 
@@ -36,9 +44,9 @@ describe("A/B setup", () => {
     expect(validateAbTest(ab({ variants: [{ key: "a" }] }))).toContain(
       "An A/B test has 2 or 3 variants",
     );
-    expect(validateAbTest(ab({ variants: [{ key: "b", content: contentB }, { key: "a" }] }))).toContain(
-      "Variants are A, B and C in order",
-    );
+    expect(
+      validateAbTest(ab({ variants: [{ key: "b", content: contentB }, { key: "a" }] })),
+    ).toContain("Variants are A, B and C in order");
     expect(validateAbTest(ab({ testPercent: 5 }))).toContain(
       "The test share is 10% to 50% of the audience",
     );
@@ -125,12 +133,20 @@ describe("CSV contact import", () => {
   it("a declared import is never an opt-in until confirmed", () => {
     const at = "2026-10-25T10:00:00.000Z";
     const pending = [
-      { channel: "email", value: "pending_double_opt_in" as const, source: "import_declared" as const, at },
+      {
+        channel: "email",
+        value: "pending_double_opt_in" as const,
+        source: "import_declared" as const,
+        at,
+      },
     ];
     expect(effectiveConsent(pending, "email")).toBe("none");
     expect(
       effectiveConsent(
-        [...pending, { channel: "email", value: "opt_in", source: "link", at: "2026-10-26T10:00:00.000Z" }],
+        [
+          ...pending,
+          { channel: "email", value: "opt_in", source: "link", at: "2026-10-26T10:00:00.000Z" },
+        ],
         "email",
       ),
     ).toBe("opt_in");

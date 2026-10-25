@@ -526,7 +526,13 @@ export const createCampaign = api(
                 { field: "channels", after: channels, class: "public" },
                 { field: "audience", after: aud.label, class: "public" },
                 ...(abTest
-                  ? [{ field: "abVariants", after: abTest.variants.length, class: "public" as const }]
+                  ? [
+                      {
+                        field: "abVariants",
+                        after: abTest.variants.length,
+                        class: "public" as const,
+                      },
+                    ]
                   : []),
               ],
               idempotencyKey: req.idempotencyKey,

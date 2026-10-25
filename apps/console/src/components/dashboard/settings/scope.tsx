@@ -1,6 +1,6 @@
 import type { AdminStructure, StructureBranch } from "@academorix/api";
 import { isWithin, type Id, type Region, type ScopeNode } from "@academorix/domain";
-import { useCan, useTenancyContext } from "@academorix/tenancy";
+import { useCan, useTenancyContext, useTenant } from "@academorix/tenancy";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { useStructure } from "../refine";
@@ -36,11 +36,14 @@ interface ScopeState {
 }
 
 const Ctx = createContext<ScopeState | null>(null);
+// Per academy and per tab (CXF-020): yesterday's branch scope, or another academy's, is never
+// silently reused; a new tab opens at the academy scope.
 const KEY = "academorix.settings.scope";
+const keyFor = (tenantId: string | undefined) => `${KEY}.${tenantId ?? "-"}`;
 
-function read(): string | null {
+function read(tenantId: string | undefined): string | null {
   try {
-    return window.localStorage.getItem(KEY);
+    return window.sessionStorage.getItem(keyFor(tenantId));
   } catch {
     return null;
   }
@@ -117,7 +120,8 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
   const structure = q.data;
   // Settled: loaded, failed (pages render without it), or not the caller's to read.
   const ready = !!model && (!canReadStructure || structure !== undefined || q.isError);
-  const [id, setId] = useState<string | null>(read);
+  const tenantId = useTenant().tenant?.id;
+  const [id, setId] = useState<string | null>(() => read(tenantId));
   const scopes = useMemo(
     () =>
       structure
@@ -131,11 +135,11 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
   const setScope = useCallback((next: string) => {
     setId(next);
     try {
-      window.localStorage.setItem(KEY, next);
+      window.sessionStorage.setItem(keyFor(tenantId), next);
     } catch {
       /* storage blocked */
     }
-  }, []);
+  }, [tenantId]);
   const value = useMemo(
     () => ({ structure, ready, scopes, scope, setScope }),
     [structure, ready, scopes, scope, setScope],

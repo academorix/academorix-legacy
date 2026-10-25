@@ -82,6 +82,31 @@ describe("safe pickup", () => {
     expect(tracker.pickedUpBy).toMatch(/^Grandpa \(code\)/);
   });
 
+  it("two gates verifying one code at the same moment release once (CXF-011)", async () => {
+    const issued = await safety.issuePickupCode(
+      { idempotencyKey: idem(), athleteId: adam, authorisationId: null },
+      { authData: w.guardian },
+    );
+    const eventId = await soonSession(w, 40);
+    await safety.advanceSession(
+      { idempotencyKey: idem(), eventId, athleteIds: [adam], stage: "arrived" },
+      { authData: w.frontDesk },
+    );
+    const gate = () =>
+      safety.verifyPickup(
+        {
+          idempotencyKey: idem(),
+          eventId,
+          athleteId: adam,
+          presented: { kind: "code", code: issued.code },
+        },
+        { authData: w.headCoach },
+      );
+    const both = await Promise.all([gate(), gate()]);
+    expect(both.map((r) => r.outcome).sort()).toEqual(["blocked", "released"]);
+    expect(both.find((r) => r.outcome === "blocked")!.reason).toBe("That code is used");
+  });
+
   it("an expired code and an unknown person are blocked, recorded and alerted", async () => {
     const g = { authData: w.guardian };
     const issued = await safety.issuePickupCode(

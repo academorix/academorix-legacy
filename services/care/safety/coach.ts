@@ -1,3 +1,4 @@
+import { LockMode } from "@mikro-orm/core";
 import {
   CONCERN_CATEGORIES,
   INCIDENT_KIND_LABELS,
@@ -481,8 +482,14 @@ export const verifyPickup = api(
         }
         const x = await athleteOr404(em, athleteId);
         const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
+        // Locked: two gates verifying the same one-time code at once release once; the second
+        // waits, then reads it used and is blocked (CXF-011).
         const codeRows = hash
-          ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
+          ? await em.find(
+              CodeRow,
+              { athleteId: x.id as never, codeHash: hash },
+              { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+            )
           : [];
         const decision = decidePickup({
           athleteId: x.id as never,

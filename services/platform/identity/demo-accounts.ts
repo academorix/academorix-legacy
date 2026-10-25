@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 
 import { appMeta } from "encore.dev";
 
-import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
+import { DEMO_ACCOUNTS, QA_OPERATOR_ACCOUNT } from "../../lib/seed/demo-accounts";
 import { reviewSeedAllowed, seedAllowed, type SeedEnvironment } from "../../lib/seed/policy";
 import { isReviewAccountEmail } from "../../lib/seed/review-world";
 import { guard } from "../../lib/errors";
@@ -35,7 +35,9 @@ import { demoAccountPassword } from "./secrets";
  * `reviewSeedAllowed` holds — production included — and nothing else is, there.
  */
 
-const SIGN_IN_EMAILS = new Set(DEMO_ACCOUNTS.map((a) => normalizeEmail(a.email)));
+const SIGN_IN_EMAILS = new Set(
+  [...DEMO_ACCOUNTS, QA_OPERATOR_ACCOUNT].map((a) => normalizeEmail(a.email)),
+);
 
 /** Whether `email` may be created / given the demo password in this environment. */
 export function demoAccountAllowed(

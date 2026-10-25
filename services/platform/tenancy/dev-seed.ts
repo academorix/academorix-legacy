@@ -303,7 +303,8 @@ export async function seedDemoTenancy(
         const personas = world.personas.get(u.id) ?? [];
         const consoleRole = world.consoleRoles.get(u.id) ?? null;
         const staff = world.staff.find((s) => s.userId === u.id);
-        if (!personas.length && !consoleRole && !staff) continue;
+        const dsl = DEMO_DSL_USER_IDS.includes(u.id);
+        if (!personas.length && !consoleRole && !staff && !dsl) continue;
         await identity.addMembership({
           userId,
           tenantId,
@@ -319,7 +320,7 @@ export async function seedDemoTenancy(
         }
         if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
         // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
-        if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
+        if (dsl) await give(userId, "dsl", root.path);
         if (staff)
           for (const a of world.assignments.filter(
             (x) => x.staffId === staff.id && x.endedOn === null,

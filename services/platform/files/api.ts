@@ -270,7 +270,10 @@ export const downloadUrl = api(
       );
       const allowed =
         !!f &&
-        (f.uploadedBy === a.userID ||
+        // ACA-112: an attached card photo of an athlete is served only through development's
+        // consent check (`ownedFileUrl`), never to its uploader directly — a withdrawn photo
+        // consent hides it from everyone.
+        ((f.uploadedBy === a.userID && !(f.purpose === "card_photo" && f.ownerId !== null)) ||
           f.readers.includes(a.userID) ||
           (f.purpose === "document" && can(a, "documents.manage", null)) ||
           // Commerce staff read the evidence / case attachments of their academy; the family is

@@ -25,7 +25,7 @@ the EAS preview build pointed at the staging API.
 | --- | --- | --- | --- | --- | --- |
 | Owner | `reem@elite.academy` | owner at `elite`; owner at `ace`; on the DSL rota (`dsl`) | Elite, Ace | console | every module; billing / plan; tenant switch Elite ↔ Ace; safeguarding cases as a DSL; audit log with PII reveal (reason required) |
 | Admin | `farah@elite.academy` | admin at `elite` | Elite | console | structure, people, settings, staff invites; **cannot** read safeguarding cases or clinical notes |
-| Front desk | `hessa@elite.academy` | front_desk at `elite` | Elite | console | reception board, today's arrivals and check-in, visitors, day passes, desk payments; read-only on structure and seasons; no safeguarding |
+| Front desk | `hessa@elite.academy` | front_desk at `elite` | Elite | console (Desk) | the Desk: reception board, today's arrivals and check-in, visitors, day passes, desk payments; no `/academy/*` (structure, seasons) and no safeguarding (owner decision O-8) |
 | Finance | `karim@elite.academy` | finance at `elite` | Elite | console | invoices (issued / paid / overdue / void), payments, refunds incl. the one pending approval, credit notes, disputes, expenses, vendors, pay profiles (bank details masked), the draft pay run, exports |
 | Medical staff | `noor@elite.academy` | medical at `elite` | Elite | console | medical profiles, clinical notes, clearances, injuries and return-to-play; every read lands in the family's access log |
 | Branch manager + DSL | `huda@elite.academy` | branch_manager at `elite.sport.downtown` (Downtown Sports Park); `dsl` at `elite` | Elite | console | the branch-scoped console (only Downtown's teams and people); the safeguarding cases inbox and case notes; message oversight |
@@ -37,11 +37,14 @@ the EAS preview build pointed at the staging API.
 | Athlete 13+ | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
 | Adult athlete | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
 | Deletable parent | `rami@elite.academy` | family (no children yet) | Elite | app | the account-deletion journey deletes this account; nothing else depends on it — re-seed to restore |
+| Viewer | `vera@elite.academy` | viewer at `elite` | Elite | console | read-only everywhere the role reaches: no create / edit / delete control anywhere; no safeguarding, no clinical notes |
+| DSL only | `dana@elite.academy` | `dsl` at `elite`, no other role | Elite | console | the safeguarding cases inbox and case notes, message oversight; nothing else (no staff mode persona) |
+| Athlete 16 | `tariq@student.elite.academy` | athlete (own login, 16, Advanced Swim Squad); guardian Nadia (no sign-in), **no photo consent** | Elite | app | a minor with an account: staff threads copy Nadia; no messaging other athletes (ACA-510); the player card shows the silhouette and refuses a photo (ACA-112) |
 
 **Staff mode (spec 054).** Reem, Farah, Hessa, Karim, Noor and Huda hold a staff mode role (owner, admin,
 front_desk, finance, medical, branch_manager), so `GET /identity/me` adds the derived `staff` persona for them
 in that academy. It is never stored on the membership. Huda gets it through branch_manager, not `dsl`; a
-DSL-only account gets none. In the app these accounts open the staff tabs (`/staff`: Today, Athletes,
+DSL-only account (Dana) and the viewer (Vera) get none. In the app these accounts open the staff tabs (`/staff`: Today, Athletes,
 Incidents, Inbox, Me); the development sign-in list offers Reem for them (Maestro `staff-owner-inbox`).
 The `staff-session` contract scenario signs in as Hessa.
 
@@ -51,7 +54,28 @@ The `staff-session` contract scenario signs in as Hessa.
 | --- | --- | --- | --- |
 | Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/academorix/domain/src/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
 | Other guardians | `parent.<team>_<n>@example.com` (generated, one per squad athlete), Nadia Rahman | passwordless background people (`example.com` is reserved, never deliverable) | they appear in rosters, invoices, messages and the CRM |
-| Platform operator | — | not modelled: `AuthData` has no platform-operator flag yet; operator-only actions (the staging test academy) run from Encore's API explorer | — |
+
+## QA operator (platform, not an academy member)
+
+| Email | Who | How it gets there | Sign-in |
+| --- | --- | --- | --- |
+| `qa.operator@elite.academy` | QA Operator — on the operator roster (`support`, `verification_review`, `releases`; never `roster`) | `bash tools/scripts/qa-ops.sh <dev\|staging> operator` (`POST /ops/qa-operator`, SeedKey) after a seed or reset; never production | `DemoAccountPassword` + a TOTP code |
+
+The operator flag comes from the roster (`support/operator_roster`), never from a tenant role, and operator
+actions need the second factor. The TOTP secret is the Infisical secret **`QaOperatorTotpSecret`**
+(`/services/backend`, per environment) — **the owner sets it** (16+ random characters); the script reads it at run
+time and sends it on stdin, never a file. An authenticator (or a QA script) uses base32 of that value as its key
+(6 digits, 30 s). A reset wipes the roster: run the script again.
+
+## Staging email outbox (QA)
+
+Mail to `*@qa.academorix.test` is never sent: outside production every transactional email to such an address
+(verification, magic link, reset, invites, notifications) is stored in the notifications outbox instead; mail to
+Resend's test inboxes (`*@resend.dev`) is stored **and** sent. Read the latest one with
+`bash tools/scripts/qa-ops.sh staging outbox <address>` (subject, links, text) or `... outbox <address> --links`
+(links only, newest email). Endpoint: `GET /ops/outbox?email=…&limit=…` with `X-Seed-Key`
+(`services/platform/notifications/qa-outbox.ts`); production answers not_found. Rows older than 7 days are deleted.
+Sign up QA accounts at `@qa.academorix.test` to test sign-up, verification and invite flows end to end.
 
 ## What the demo world contains
 

@@ -425,6 +425,31 @@ describe("safeguarding", () => {
 });
 
 describe("messaging rules", () => {
+  it("never puts a minor in a thread with another athlete, even with staff (ACA-510)", () => {
+    const zain = {
+      userId: "usr_zain",
+      kind: "athlete" as const,
+      age: 15,
+      guardianUserIds: ["usr_nadia"],
+    };
+    const maya = { userId: "usr_maya", kind: "athlete" as const, age: 19 };
+    const tariq = {
+      userId: "usr_tariq",
+      kind: "athlete" as const,
+      age: 16,
+      guardianUserIds: ["usr_nadia"],
+    };
+    const coach = { userId: "usr_lina", kind: "staff" as const };
+    expect(checkMessageThread([coach, zain, tariq]).ok).toBe(false);
+    expect(checkMessageThread([coach, zain, maya]).ok).toBe(false);
+    expect(checkMessageThread([zain, tariq]).ok).toBe(false);
+    // Two adults with staff are fine; staff ↔ one minor still copies the guardian.
+    expect(checkMessageThread([coach, maya, { ...maya, userId: "usr_adult2" }]).ok).toBe(true);
+    expect(checkMessageThread([coach, tariq])).toMatchObject({
+      ok: true,
+      addGuardians: ["usr_nadia"],
+    });
+  });
   it("copies a guardian when staff message a minor, and refuses when none exists", () => {
     const r = checkMessageThread([
       { userId: "usr_omar", kind: "staff" },

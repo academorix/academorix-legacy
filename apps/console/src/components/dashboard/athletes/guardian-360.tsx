@@ -411,7 +411,7 @@ export function guardianUpsertInput(
     custodyNote: v.custodyNote.trim() || null,
     communication: {
       channels: v.channels as GuardianView["communication"]["channels"],
-      language: (["ar", "ru"] as const).find((l) => l === v.language) ?? "en",
+      language: ((["ar", "ru"] as const).find((l) => l === v.language) ?? "en") as GuardianView["communication"]["language"],
     },
     consents: {
       photo: v.consentPhoto,

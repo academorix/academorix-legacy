@@ -231,6 +231,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | safeguarding            | /health/pickup                         | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | documents               | /settings/documents                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | locations               | /settings/locations                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | front-desk              | /settings/front-desk                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | settings | calendar                | /settings/calendar                     | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | settings | languages               | /settings/languages                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | website                 | /settings/website                      | ✓     | ✓     | ·          | ·     | ·       | ·       |
@@ -244,4 +245,5 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | me/security             | /me/security                           | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | me/notifications        | /me/notifications                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | studio/event-map        | /studio/event-map                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | front-desk/kiosk        | /front-desk/kiosk                      | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 ACCESS TABLE */

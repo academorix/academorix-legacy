@@ -22,6 +22,9 @@ import {
 import {
   arrivalState,
   countArrivals,
+  deskBranches,
+  deskBranchShown,
+  deskOpeningBranch,
   isDeskStage,
   sessionPhase,
   walkInLookup,
@@ -368,5 +371,39 @@ describe("day pass QR", () => {
     expect(parseDayPassQr("academorix://pickup?code=123456")).toBeNull();
     expect(parseDayPassQr("ath_01JQABC")).toBeNull();
     expect(parseDayPassQr("academorix://day-pass?id=dps_1;drop")).toBeNull();
+  });
+});
+
+describe("desk branch filter (spec 057 V.28)", () => {
+  const sessions = [
+    { branchId: "scp_b", branchName: "Marina" },
+    { branchId: "scp_a", branchName: "Downtown" },
+    { branchId: "scp_b", branchName: "Marina" },
+    { branchId: null, branchName: "" },
+  ];
+
+  it("lists each branch once, by name, leaving out sessions above any branch", () => {
+    expect(deskBranches(sessions)).toEqual([
+      { id: "scp_a", name: "Downtown" },
+      { id: "scp_b", name: "Marina" },
+    ]);
+  });
+
+  it("opens on the saved branch, else the first; shows all with fewer than two", () => {
+    const branches = deskBranches(sessions);
+    expect(deskOpeningBranch(branches, "scp_b")).toBe("scp_b");
+    expect(deskOpeningBranch(branches, "")).toBe("scp_a");
+    expect(deskOpeningBranch(branches, "scp_gone")).toBe("scp_a");
+    expect(deskOpeningBranch(branches, undefined)).toBe("scp_a");
+    expect(deskOpeningBranch(branches.slice(0, 1), "scp_a")).toBeNull();
+    expect(deskOpeningBranch([], "")).toBeNull();
+  });
+
+  it("keeps the member's pick while it is on the board", () => {
+    const branches = deskBranches(sessions);
+    expect(deskBranchShown(branches, undefined, "scp_b")).toBe("scp_b");
+    expect(deskBranchShown(branches, "scp_a", "scp_b")).toBe("scp_a");
+    expect(deskBranchShown(branches, null, "scp_b")).toBeNull();
+    expect(deskBranchShown(branches, "scp_gone", "scp_b")).toBe("scp_b");
   });
 });

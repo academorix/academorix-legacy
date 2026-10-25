@@ -141,3 +141,49 @@ export function walkInLookup<C extends LookupCandidate>(
     .slice(0, limit)
     .map((x) => x.c);
 }
+
+// --- the desk's branch filter (spec 057 V.28) ------------------------------------------------
+
+export interface DeskBranch {
+  id: string;
+  name: string;
+}
+
+/** The branches on a reception board, by name. A session above any branch is left out. */
+export function deskBranches(
+  sessions: readonly { branchId: string | null; branchName: string }[],
+): DeskBranch[] {
+  const out = new Map<string, string>();
+  for (const s of sessions) if (s.branchId && !out.has(s.branchId)) out.set(s.branchId, s.branchName);
+  return [...out]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/**
+ * The branch the desk opens on: the member's `frontDesk.defaultBranch` when it is on the board,
+ * else the first one ("" or a branch with nothing today). Null — show every session — when the
+ * board has fewer than two branches, so there is nothing to choose between. The board only ever
+ * carries sessions inside the caller's grants, so the first branch on it is a granted one.
+ */
+export function deskOpeningBranch(
+  branches: readonly DeskBranch[],
+  preferred: unknown,
+): string | null {
+  if (branches.length < 2) return null;
+  return branches.find((b) => b.id === preferred)?.id ?? branches[0]!.id;
+}
+
+/**
+ * The branch the board shows: the member's pick (null = every branch) while it is still on the
+ * board; before they pick (undefined), or once it's gone, the opening branch.
+ */
+export function deskBranchShown(
+  branches: readonly DeskBranch[],
+  picked: string | null | undefined,
+  preferred: unknown,
+): string | null {
+  if (picked === null) return null;
+  if (picked !== undefined && branches.some((b) => b.id === picked)) return picked;
+  return deskOpeningBranch(branches, preferred);
+}

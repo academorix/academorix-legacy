@@ -11,6 +11,7 @@ import { EnumCombobox } from "../../pickers";
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { AcademySignInsCard, SecurityEventsCard, SignInHistoryCard } from "../sign-in-history-card";
+import { DefaultBranchField } from "./default-branch-field";
 import { kindOf, pageGroups } from "./model";
 import { SettingField } from "./setting-field";
 
@@ -176,6 +177,11 @@ export function FrameworkCards({
             {g.keys.map((meta) => {
               const entry = byKey.get(meta.key);
               if (!entry || (meta.operatorOnly && !entry.editable)) return null;
+              // Custom editors on their own page (`ui.customPage`); the rest render generically.
+              if (meta.key === "frontDesk.defaultBranch")
+                return (
+                  <DefaultBranchField key={meta.key} entry={entry} scopes={scopes.data ?? []} />
+                );
               return (
                 <SettingField
                   key={`${scope}:${meta.key}:${set.data?.version ?? 0}`}

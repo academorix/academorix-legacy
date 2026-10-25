@@ -6,7 +6,7 @@ import {
   withGlobal,
   withTenant,
 } from "@academorix/db";
-import { checkValue } from "@academorix/settings";
+import { checkValue, resolveKey, type Layer } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -75,6 +75,88 @@ export const userValuesInternal = api(
             updatedAt: r ? new Date(r.updated_at).toISOString() : null,
           };
         }),
+      };
+    }),
+);
+
+type Row = { key: string; value: unknown; enforced?: boolean; seq: string | number };
+const layer = (scope: Layer["scope"], rows: Row[]): Layer => ({
+  scope,
+  ref: null,
+  values: Object.fromEntries(
+    rows.map((r) => [
+      r.key,
+      { value: r.value, enforced: !!r.enforced, seq: Number(r.seq), version: 0 },
+    ]),
+  ),
+  seq: 0,
+});
+
+/**
+ * Other members' effective values of public per-tenant-user keys, in the caller's academy
+ * (spec 057 V.26: another family's `privacy.profile.visibility`, `privacy.leaderboards`). The
+ * tenant comes from AuthData, never the body; each value is resolved platform → academy →
+ * member, so the academy floor, its lock and stricter-only already apply. At most 500 users.
+ */
+export const memberValuesInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/member-values" },
+  async (req: {
+    keys: string[];
+    /** usr_… */
+    userIds: string[];
+  }): Promise<{
+    academy: Record<string, unknown>;
+    members: Record<string, Record<string, unknown>>;
+  }> =>
+    guard(async () => {
+      if (req.keys.length > 20) throw APIError.invalidArgument("20 keys per call at most");
+      if (req.userIds.length > 500) throw APIError.invalidArgument("500 users per call at most");
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public" || !d.perTenantUser)
+          throw APIError.invalidArgument(`${d.key} is not a public per-member setting`);
+      const a = tenantCaller();
+      const keys = `{${defs.map((d) => d.key).join(",")}}`;
+      const userUuids = req.userIds.map((u) => fromPublicId("user", u));
+      const orm = await getOrm();
+      const platform = await withGlobal(orm, (em) =>
+        em.execute<Row[]>(
+          `SELECT key, value, enforced, seq FROM platform_values
+            WHERE key = ANY(?::text[]) AND NOT cleared`,
+          [keys],
+        ),
+      );
+      const scoped = await withTenant(orm, a, (em) =>
+        em.execute<(Row & { scope_kind: string; scope_ref: string })[]>(
+          `SELECT scope_kind, scope_ref, key, value, enforced, seq FROM scope_values
+            WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND NOT cleared
+              AND (scope_kind = 'tenant' OR (scope_kind = 'user' AND scope_ref = ANY(?::text[])))`,
+          [fromPublicId("tenant", a.tenantID), keys, `{${userUuids.join(",")}}`],
+        ),
+      );
+      const base = [
+        layer("platform", platform),
+        layer(
+          "tenant",
+          scoped.filter((r) => r.scope_kind === "tenant"),
+        ),
+      ];
+      const resolve = (layers: Layer[]) =>
+        Object.fromEntries(defs.map((d) => [d.key, resolveKey(d, layers).value]));
+      return {
+        academy: resolve(base),
+        members: Object.fromEntries(
+          req.userIds.map((u, i) => [
+            u,
+            resolve([
+              ...base,
+              layer(
+                "user",
+                scoped.filter((r) => r.scope_kind === "user" && r.scope_ref === userUuids[i]),
+              ),
+            ]),
+          ]),
+        ),
       };
     }),
 );

@@ -15,7 +15,14 @@ import {
 } from "@academorix/api/react";
 import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney, parsePickupQr } from "@academorix/domain";
-import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CreditCard,
+  Display,
+  PersonPlus,
+  ShieldExclamation,
+  Ticket,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -26,9 +33,10 @@ import { ModuleChip } from "../crud";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { ArrivalPill, DeskBranchFilter, timeOf, useDeskBranch, useDeskCan } from "./kit";
 import { PickupCameraScan } from "./pickup-scan";
 import { TillPanel } from "./till-panel";
+import { isDesktop, openKiosk } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -39,6 +47,7 @@ import { useT } from "@/lib/i18n";
  * CRM for leads and trials). Visitors and day passes live on their own page.
  */
 
+const EMPTY: readonly ReceptionSession[] = [];
 const PHASE_ORDER: readonly SessionPhase[] = ["arriving", "live", "upcoming", "finished"];
 export function ReceptionView() {
   const t = useT();
@@ -62,6 +71,13 @@ export function ReceptionView() {
       actions={
         <>
           <ModuleChip module="M9" status="live" />
+          <Button
+            variant="secondary"
+            onPress={() => (isDesktop() ? void openKiosk() : void navigate("/front-desk/kiosk"))}
+          >
+            <Display aria-hidden className="size-4" />
+            {t("console.rest.kiosk.open")}
+          </Button>
           {b?.can.visitors ? (
             <Button
               variant="secondary"
@@ -134,9 +150,12 @@ export function ReceptionView() {
 export function ArrivalsBoard({
   board,
   q,
+  desk: shared,
 }: {
   board: ReturnType<typeof useReceptionBoard>;
   q: string;
+  /** A branch filter the page renders itself (the kiosk); else the board shows its own. */
+  desk?: ReturnType<typeof useDeskBranch>;
 }) {
   const t = useT();
   const [pickupFor, setPickupFor] = useState<{
@@ -144,10 +163,14 @@ export function ArrivalsBoard({
     row: ArrivalRow | null;
   } | null>(null);
   const b = board.data;
-  const sessions = (b?.sessions ?? []).filter((s) => !s.cancelled);
-  const cancelled = (b?.sessions ?? []).filter((s) => s.cancelled);
+  // Opens on the member's default branch (spec 057 V.28); walk-ins still search every session.
+  const own = useDeskBranch(b?.sessions ?? EMPTY);
+  const desk = shared ?? own;
+  const sessions = desk.sessions.filter((s) => !s.cancelled);
+  const cancelled = desk.sessions.filter((s) => s.cancelled);
   return (
     <>
+      {shared ? null : <DeskBranchFilter desk={desk} />}
       {q.trim().length >= 2 ? (
         <WalkIns
           canCheckIn={!!b?.can.checkIn}

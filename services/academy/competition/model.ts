@@ -1,5 +1,7 @@
 import {
   computeGalaStandings,
+  effectiveVisibility,
+  nameVisibleTo,
   computeStandings,
   fixtureEventFields,
   formatSwimTime,
@@ -13,6 +15,7 @@ import {
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
+import { settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/authz";
@@ -361,6 +364,52 @@ export function detail(ctx: Ctx, b: Bundle): CompetitionDetailWire {
   };
 }
 
+/** What another family sees instead of a child's name they may not see (spec 057 V.26). */
+export const HIDDEN_NAME = "Athlete";
+
+/**
+ * Of `ids`, the athletes whose names a non-staff viewer may see: their own children (or
+ * themself) always; others by the effective `privacy.profile.visibility` — the strictest of
+ * their guardians' (and their own) choices and the academy's. When the Settings Service can't
+ * answer, only the viewer's own children are named (fail closed).
+ */
+async function namesShown(ctx: Ctx, f: FixtureRec, ids: string[]): Promise<Set<string>> {
+  const want = [...new Set(ids)];
+  if (!want.length) return new Set();
+  const [guardians, selves] = await Promise.all([
+    ctx.em.find(CompGuardianRow, { athleteId: { $in: want as never[] } }),
+    ctx.em.find(CompAthleteRow, { id: { $in: want as never[] } }),
+  ]);
+  const usersOf = new Map<string, string[]>(want.map((id) => [id, []]));
+  for (const g of guardians) usersOf.get(g.athleteId as string)?.push(g.userId as string);
+  for (const x of selves)
+    if (x.selfUserId) usersOf.get(x.id as string)?.push(x.selfUserId as string);
+  const own = new Set(want.filter((id) => usersOf.get(id)!.includes(ctx.a.userID)));
+  let values: Awaited<ReturnType<typeof settings.memberValuesInternal>>;
+  try {
+    values = await settings.memberValuesInternal({
+      keys: [VISIBILITY_KEY],
+      userIds: [...new Set([...usersOf.values()].flat())].slice(0, 500),
+    });
+  } catch {
+    return own;
+  }
+  const sameTeam = !!f.teamId && ctx.teams !== "all" && ctx.teams.has(f.teamId);
+  return new Set(
+    want.filter((id) =>
+      nameVisibleTo(
+        effectiveVisibility(
+          values.academy[VISIBILITY_KEY],
+          usersOf.get(id)!.map((u) => values.members[u]?.[VISIBILITY_KEY]),
+        ),
+        { own: own.has(id), sameTeam },
+      ),
+    ),
+  );
+}
+
+const VISIBILITY_KEY = "privacy.profile.visibility";
+
 export async function fixtureDetail(
   ctx: Ctx,
   b: Bundle,
@@ -386,14 +435,27 @@ export async function fixtureDetail(
     : new Map<string, string>();
   const staff = ctx.teams === "all" || (!!f.teamId && canEnterResult(ctx, b, f));
   const pbs = new Set(f.pbKeys);
+  const placings = galaPlacings(f.swims, cfg.placingPoints);
+  const shown = staff
+    ? null
+    : await namesShown(ctx, f, [
+        ...f.scorers.map((s) => s.athleteId as string),
+        ...placings.flatMap((p) => (p.athleteId ? [p.athleteId as string] : [])),
+      ]);
+  const hidden = (id: string | null | undefined) => !!id && !!shown && !shown.has(id);
   return {
     ...fixtureView(ctx, b, f),
-    scorers: f.scorers.map((s) => ({ ...s, name: athletes.get(s.athleteId) ?? "Unknown" })),
-    swims: galaPlacings(f.swims, cfg.placingPoints).map((p) => ({
+    scorers: f.scorers.map((s) =>
+      hidden(s.athleteId)
+        ? { ...s, name: HIDDEN_NAME, hidden: true }
+        : { ...s, name: athletes.get(s.athleteId) ?? "Unknown" },
+    ),
+    swims: placings.map((p) => ({
       eventKey: p.eventKey,
       entryId: p.entryId,
       athleteId: p.athleteId ?? null,
-      swimmerName: p.swimmerName,
+      swimmerName: hidden(p.athleteId) ? HIDDEN_NAME : p.swimmerName,
+      ...(hidden(p.athleteId) ? { hidden: true } : {}),
       timeS: p.timeS,
       place: p.place,
       points: p.points,

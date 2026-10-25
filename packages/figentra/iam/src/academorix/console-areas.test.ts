@@ -134,6 +134,10 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("front_desk", "/settings/payments")).toBe(false);
     expect(consoleRoleCanOpen("front_desk", "/settings/general")).toBe(true);
     expect(consoleRoleCanOpen("front_desk", "/front-desk")).toBe(true);
+    // Spec 057 V.28: the check-in station and the desk's own settings page.
+    expect(consoleRoleCanOpen("front_desk", "/front-desk/kiosk")).toBe(true);
+    expect(consoleRoleCanOpen("front_desk", "/settings/front-desk")).toBe(true);
+    expect(consoleRoleCanOpen("medical", "/settings/front-desk")).toBe(false);
     expect(consoleRoleCanOpen("front_desk", "/attendance/check-in")).toBe(true);
     expect(consoleRoleCanOpen("finance", "/health/medical")).toBe(false);
     expect(consoleRoleCanOpen("medical", "/health/medical")).toBe(true);

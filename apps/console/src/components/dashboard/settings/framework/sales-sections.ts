@@ -15,4 +15,9 @@ export const SALES_SECTIONS: readonly { page: string; groups?: readonly string[]
 
 /** Where a framework page lives in the console (search deep links). */
 export const settingsRouteOf = (page: string): string =>
-  SALES_SECTIONS.some((s) => s.page === page && !s.groups) ? "sales-billing" : page;
+  SALES_SECTIONS.some((s) => s.page === page && !s.groups)
+    ? "sales-billing"
+    : (PAGE_ROUTES[page] ?? page);
+
+/** Framework pages whose console route isn't their page id. */
+const PAGE_ROUTES: Readonly<Record<string, string>> = { frontDesk: "front-desk" };

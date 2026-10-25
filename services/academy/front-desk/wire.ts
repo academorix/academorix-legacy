@@ -37,6 +37,8 @@ export interface ReceptionSessionWire {
   teamName: string;
   sportKey: string;
   venue: string;
+  /** The team's branch scope (`scp_…`), for the desk's branch filter; null above any branch. */
+  branchId: string | null;
   branchName: string;
   startsAt: string;
   endsAt: string;

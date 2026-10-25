@@ -47,6 +47,8 @@ describe("reception board", () => {
     expect(s.arrivals.length).toBe(w.u10.athletes.length);
     expect(s.counts.expected).toBe(w.u10.athletes.length);
     expect(s.canCheckIn).toBe(true);
+    // The desk's branch filter (spec 057 V.28) keys on the team's branch scope.
+    expect(s).toMatchObject({ branchId: w.branch.id, branchName: "Downtown" });
     expect(b.can).toMatchObject({ checkIn: true, visitors: true });
   });
 

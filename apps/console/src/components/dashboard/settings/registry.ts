@@ -5,6 +5,7 @@ import {
   Calendar,
   Clock,
   Code,
+  Display,
   CreditCard,
   FileText,
   Flag,
@@ -325,6 +326,16 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: MapPin,
     description: "Venues, facilities and capacity.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["venues", "pitches", "pools"],
+  },
+  {
+    // Spec 057 V.28: desk, kiosk, till, pickup and shared-desk settings (framework page).
+    id: "front-desk",
+    group: "operations",
+    label: "Front desk", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Display,
+    description: "Default location, kiosk sign-out, till and shared desks.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["reception", "kiosk", "check-in", "till", "shared desk"],
   },
   {
     id: "calendar",

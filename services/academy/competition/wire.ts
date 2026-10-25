@@ -151,8 +151,10 @@ export interface CompetitionDetailWire {
 }
 
 export interface FixtureDetailWire extends FixtureViewWire {
-  scorers: (ScorerWire & { name: string })[];
+  /** `hidden`: the child's privacy hides their name from this viewer (name is a placeholder). */
+  scorers: (ScorerWire & { name: string; hidden?: boolean })[];
   swims: (GalaSwimWire & {
+    hidden?: boolean;
     place: number | null;
     points: number;
     formatted: string;

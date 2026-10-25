@@ -79,6 +79,8 @@ export interface ReceptionSession {
   teamName: string;
   sportKey: string;
   venue: string;
+  /** The team's branch scope; null for a team above any branch. Drives the desk's branch filter. */
+  branchId: Id<"scope"> | null;
   branchName: string;
   startsAt: Iso;
   endsAt: Iso;

@@ -218,7 +218,7 @@ function LedgerIndicator() {
         </Chip>
       </Tooltip.Trigger>
       <Tooltip.Content placement="bottom">
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1 type-small">
           <p>
             {t("console.commerce.wallets.ledger.summary", {
               count: q.data.transactions,

@@ -145,6 +145,76 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/credit-forecast",
     impl: (c) => () => wire(c.enc.commerce.creditForecast()),
   },
+  // Spec 058: session bookings (funded by the family's sessions when the academy says so),
+  // waitlists, desk pauses and the session reports.
+  sessionBookings: {
+    service: "commerce",
+    endpoint: "GET /events/:id/bookings",
+    impl: (c) => (eventId) => wire(c.enc.scheduling.sessionBookings(eventId)),
+  },
+  sessionBookingQuote: {
+    service: "commerce",
+    endpoint: "GET /events/:id/bookings/quote",
+    impl:
+      (c) =>
+      ({ eventId, ...q }) =>
+        wire(c.enc.scheduling.sessionBookingQuote(eventId, q)),
+  },
+  bookSession: {
+    service: "commerce",
+    endpoint: "POST /events/:id/bookings",
+    impl:
+      (c) =>
+      ({ eventId, ...i }) =>
+        wire(c.enc.scheduling.bookSession(eventId, i)),
+  },
+  cancelSessionBooking: {
+    service: "commerce",
+    endpoint: "PUT /session-bookings/:id/cancel",
+    impl:
+      (c) =>
+      ({ bookingId, ...i }) =>
+        wire(c.enc.scheduling.cancelSessionBooking(bookingId, i)),
+  },
+  sessionWaitlist: {
+    service: "commerce",
+    endpoint: "GET /events/:id/waitlist",
+    impl: (c) => (eventId) => wire(c.enc.scheduling.sessionWaitlist(eventId)),
+  },
+  joinSessionWaitlist: {
+    service: "commerce",
+    endpoint: "POST /events/:id/waitlist",
+    impl:
+      (c) =>
+      ({ eventId, ...i }) =>
+        wire(c.enc.scheduling.joinSessionWaitlist(eventId, i)),
+  },
+  leaveSessionWaitlist: {
+    service: "commerce",
+    endpoint: "PUT /session-waitlist/:id/leave",
+    impl:
+      (c) =>
+      ({ entryId, ...i }) =>
+        wire(c.enc.scheduling.leaveSessionWaitlist(entryId, i)),
+  },
+  adminPauseMembership: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/memberships/:id/pause",
+    impl:
+      (c) =>
+      ({ membershipId, ...i }) =>
+        wire(c.enc.commerce.adminPauseMembership(membershipId, i)),
+  },
+  membershipPauseSuggestion: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/memberships/:id/pause-suggestion",
+    impl: (c) => (id) => wire(c.enc.commerce.membershipPauseSuggestion(id)),
+  },
+  sessionReport: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/reports/sessions",
+    impl: (c) => (q) => wire(c.enc.commerce.sessionReport(q)),
+  },
   fxRates: {
     service: "commerce",
     endpoint: "GET /commerce/admin/fx/rates",

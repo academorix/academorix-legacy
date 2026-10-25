@@ -137,7 +137,7 @@ export function ShareMenu({
               </h3>
             </Modal.Header>
             <Modal.Body>
-              <p className="text-sm">
+              <p className="type-small">
                 {t("console.studio.share.sendConfirm.body", {
                   team: teamName ?? t("console.studio.share.team"),
                 })}

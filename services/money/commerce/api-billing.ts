@@ -107,17 +107,28 @@ async function openDueByMembership(
   a: Caller,
 ): Promise<Map<string, { minor: number; currency: string }>> {
   const tenantUuid = fromPublicId("tenant", a.tenantID);
+  // A consolidated family invoice (spec 058 E.34) owes each child its line's share of what is due.
   const rows = await em.execute<{ mid: string; currency: string; due: string }[]>(
-    `SELECT i.membership_id::text AS mid, i.currency,
-            SUM(i.total_minor - COALESCE((
-              SELECT SUM(-e.amount_minor) FROM ledger_transactions t
-                JOIN ledger_entries e ON e.txn_id = t.id
-               WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
-                 AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0))::text AS due
-       FROM invoices i
-      WHERE i.membership_id IS NOT NULL AND i.status IN ('issued', 'partially_paid', 'overdue')
-      GROUP BY i.membership_id, i.currency`,
-    [tenantUuid],
+    `WITH open AS (
+       SELECT i.id, i.membership_id, i.currency, i.total_minor, i.lines,
+              i.total_minor - COALESCE((
+                SELECT SUM(-e.amount_minor) FROM ledger_transactions t
+                  JOIN ledger_entries e ON e.txn_id = t.id
+                 WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
+                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0) AS due
+         FROM invoices i
+        WHERE i.status IN ('issued', 'partially_paid', 'overdue'))
+     SELECT x.mid::text AS mid, x.currency, SUM(x.due)::text AS due FROM (
+       SELECT o.membership_id AS mid, o.currency, o.due FROM open o WHERE o.membership_id IS NOT NULL
+       UNION ALL
+       SELECT l.membership_id, o.currency,
+              (o.due * ((o.lines->l.line_index->>'netMinor')::bigint
+                        + (o.lines->l.line_index->>'taxMinor')::bigint)) / NULLIF(o.total_minor, 0)
+         FROM open o JOIN invoice_memberships l ON l.tenant_id = ?::uuid AND l.invoice_id = o.id
+        WHERE o.membership_id IS NULL) x
+      WHERE x.due IS NOT NULL
+      GROUP BY x.mid, x.currency`,
+    [tenantUuid, tenantUuid],
   );
   return new Map(
     rows.map((r) => [
@@ -197,6 +208,8 @@ function boardRow(
       resume: manage && can.resume,
       cancel: manage && can.cancel,
       changePlan: manage && can.changePlan,
+      // Spec 058 E.37: a desk freeze / injury pause needs a running membership.
+      freeze: manage && (m.status === "active" || m.status === "past_due"),
     },
   };
 }

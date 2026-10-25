@@ -8,6 +8,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
+import { breathe } from "../../lib/seed/breathe";
 import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import { REVIEW_ACCOUNTS } from "../../lib/seed/review-world";
 import type { DemoSeedContext } from "./demo-world-context";
@@ -60,6 +61,7 @@ export async function seedReviewExtras(ctx: DemoSeedContext): Promise<ReviewExtr
     } catch (e) {
       failures.push(`${name}: ${errText(e)}`);
     }
+    await breathe(); // one block's garbage at a time (lib/seed/breathe.ts)
   };
   const owner = ctx.owner;
   const root = ctx.rootPath;
@@ -143,6 +145,7 @@ export async function seedReviewExtras(ctx: DemoSeedContext): Promise<ReviewExtr
         );
         registers++;
       }
+      await breathe();
     }
     return `${registers} registers on past sessions`;
   });

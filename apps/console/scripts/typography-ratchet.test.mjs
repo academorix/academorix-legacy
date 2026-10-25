@@ -21,8 +21,9 @@ const files = (dir) =>
 const count = (re) =>
   files(src).reduce((n, f) => n + (readFileSync(f, "utf8").match(re)?.length ?? 0), 0);
 
-// Ceilings measured 2026-10-24; lower them as polish passes convert screens.
-const RAW_TEXT_SIZES = 588;
+// Ceilings measured 2026-10-24; 588 → 480 on 2026-10-25 (plain <p>/<div> text-sm / text-base →
+// type-small / type-body). Lower them as polish passes convert screens.
+const RAW_TEXT_SIZES = 480;
 const ARBITRARY_RADII = 14;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {

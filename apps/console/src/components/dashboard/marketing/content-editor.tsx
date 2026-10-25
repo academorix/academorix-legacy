@@ -457,7 +457,7 @@ export function ChannelPreviews({
               ) : c === "in_app" ? (
                 <div className="rounded-md border border-separator bg-surface p-3">
                   <p className="font-semibold">{fill(copy.title)}</p>
-                  <p className="mt-1 text-sm whitespace-pre-line">{fill(copy.body)}</p>
+                  <p className="mt-1 type-small whitespace-pre-line">{fill(copy.body)}</p>
                   <p className="type-small mt-2 border-t border-separator pt-2 text-muted">
                     {preferenceLine(locale)}
                   </p>
@@ -494,7 +494,7 @@ function EmailFrame({
       </div>
       <div className="px-4 py-4">
         <p className="mb-3 text-lg font-semibold">{academy}</p>
-        <p className="text-sm whitespace-pre-line">{body}</p>
+        <p className="type-small whitespace-pre-line">{body}</p>
       </div>
       <div className="type-small border-t border-separator px-4 py-3 text-muted">
         <p>{footer}</p>
@@ -510,7 +510,7 @@ function SmsPreview({ text }: { text: string }) {
   const seg = smsSegments(text);
   return (
     <div className="space-y-1.5">
-      <p className="max-w-[300px] rounded-2xl rounded-es-sm bg-surface-secondary px-3 py-2 text-sm whitespace-pre-line">
+      <p className="max-w-[300px] rounded-2xl rounded-es-sm bg-surface-secondary px-3 py-2 type-small whitespace-pre-line">
         {text}
       </p>
       <p className="type-small text-muted" data-testid="sms-segments">

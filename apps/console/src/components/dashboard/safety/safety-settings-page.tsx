@@ -116,7 +116,7 @@ export function SafeguardingSettingsPage() {
             helper={t("console.care.safety.settings.rotaHelper")}
             title={t("console.care.safety.settings.rotaTitle")}
           >
-            <p className="text-sm">
+            <p className="type-small">
               {q.data.dslNames.join(", ") || t("console.care.safety.settings.nobodyYet")}
             </p>
           </SettingsCard>

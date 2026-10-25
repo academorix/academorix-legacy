@@ -146,7 +146,7 @@ export function InviteAcceptPage() {
           </p>
         </div>
         {error ? (
-          <p className="text-sm text-danger" data-testid="invite-error" role="alert">
+          <p className="type-small text-danger" data-testid="invite-error" role="alert">
             {error}
           </p>
         ) : null}

@@ -324,6 +324,7 @@ export const ORDER_KIND_LABEL: Record<DiscountTarget, string> = {
   kit: "Kit",
   registration: "Registration",
   payment_plan: "Payment plan",
+  payg: "Pay-as-you-go session",
 };
 
 export const CREDIT_SOURCE_LABEL: Record<CreditSource, string> = {

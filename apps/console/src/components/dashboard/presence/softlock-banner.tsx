@@ -54,7 +54,7 @@ export function NewerVersionNotice({
   if (!c || c.version <= version) return null;
   return (
     <div
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 type-small"
       role="status"
     >
       <p className="min-w-0 flex-1">

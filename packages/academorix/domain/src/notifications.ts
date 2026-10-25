@@ -167,6 +167,13 @@ export interface NotificationPayloads {
     };
     /** Coach: one of their sessions starts soon (their `coach.session.reminderMinutes`). */
     coach_session_reminder: { eventId: string; startsAt: Iso; title: string; venue?: string };
+    /** Family: a seat freed on a full session they waited for; book it before `offerExpiresAt`. */
+    session_waitlist_offer: {
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      offerExpiresAt: Iso;
+    };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -885,6 +892,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/schedule/events/${s(d.eventId)}`,
   }),
   "schedule.coach_session_reminder": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "schedule.session_waitlist_offer": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),

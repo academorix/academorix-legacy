@@ -243,7 +243,7 @@ export function AthleteAssessmentsRoute() {
                     <CategoryRow key={c.category} c={c} />
                   ))}
                 </ul>
-                {a.note ? <p className="text-sm">{a.note}</p> : null}
+                {a.note ? <p className="type-small">{a.note}</p> : null}
               </DrawerSection>
             )),
         )

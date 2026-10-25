@@ -25,7 +25,7 @@ export function JobProgress({ job }: { job: BackgroundJob }) {
           : t("console.ops.notifications.jobProgress", { done: job.done, total: job.total })
       }
     >
-      <div className="flex items-center justify-between gap-3 text-sm">
+      <div className="flex items-center justify-between gap-3 type-small">
         <Label className="min-w-0 truncate font-medium">{job.label}</Label>
         <ProgressBar.Output className="shrink-0 text-xs text-muted tabular-nums" />
       </div>

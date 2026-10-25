@@ -19,6 +19,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
+import { checkInNeedsCode } from "./settings-read";
 import { idempotencyStore } from "./cache";
 import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
@@ -247,6 +248,11 @@ export const deskCheckIn = api(
             throw APIError.permissionDenied("your role can't check athletes in");
           if (s.event.status === "cancelled")
             throw APIError.failedPrecondition("this session was cancelled");
+          // The academy (or this branch) checks members in by their card or band code only.
+          if (await checkInNeedsCode(a.tenantID, s.team.id))
+            throw APIError.failedPrecondition(
+              "This branch checks members in with their card or band code: use Gate check-in",
+            );
           const onRoster = new Set(s.roster.map((r) => r.athleteId));
           const stranger = req.athleteIds.find((id) => !onRoster.has(id));
           if (stranger)

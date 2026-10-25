@@ -162,7 +162,7 @@ export function SelectField(props: SelectFieldProps) {
       aria-label={ariaLabel ?? label}
       className="max-h-80 overflow-y-auto"
       renderEmptyState={() => (
-        <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted" role="status">
+        <div className="flex items-center gap-2 px-3 py-2 type-small text-muted" role="status">
           {isLoading ? (
             <>
               <Spinner size="sm" />

@@ -2012,7 +2012,8 @@ export const applyOnboardingStructure = api(
             );
             branchScopeIds.push(saved.scopeId);
           }
-          const seasonId = live?.id ?? (await createSeasonAs(a, draftSeason, `${key}:season`, true)).id;
+          const seasonId =
+            live?.id ?? (await createSeasonAs(a, draftSeason, `${key}:season`, true)).id;
           let created = 0;
           for (const [i, t] of teams.entries()) {
             await saveTeamAs(

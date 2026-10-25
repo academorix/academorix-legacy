@@ -1432,6 +1432,8 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
 
 type InviteRole = "coach" | "head_coach" | "front_desk";
 
+// The tag's remove button is named "<its label> <tag text>" by React Aria: its label is a bare
+// "Remove" so the address is not repeated ("Remove X X").
 function StaffStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const structure = useAdminStructure();
@@ -1570,7 +1572,6 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
                       className="size-3.5 text-success"
                     />
                   ) : (
-                    {/* React Aria names the button "<label> <tag text>": a bare "Remove" avoids "Remove X X". */}
                     <Tag.RemoveButton aria-label={t("console.onb.staff.removeWord")} />
                   )}
                 </Tag>

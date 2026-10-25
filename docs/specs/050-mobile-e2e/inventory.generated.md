@@ -56,7 +56,7 @@
 | `/forgot-password` | — | — | RequestPasswordReset |
 | `/forms/[key]` | PublishedForm | — | — |
 | `/front-desk/gate` | CheckInGates, EffectiveSettings, GateCheckIn | frontDesk | — |
-| `/front-desk` | DeskCheckIn, ReceptionBoard | frontDesk | — |
+| `/front-desk` | DeskCheckIn, EffectiveSettings, ReceptionBoard | frontDesk | — |
 | `/goals/[id]` | DecideGoal, Goal | goals | ConfirmMilestone |
 | `/goals/action` | CheckInGoal, CheerGoal, DecideGoal, DropGoal, ExtendGoal, Goal | goals | — |
 | `/goals/new` | GoalOptions | goals | CreateGoal |
@@ -120,7 +120,7 @@
 | `/security/passkeys` | MySecurity | — | — |
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |
-| `/settings` | DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
+| `/settings` | DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay, SettingsScopes |
 | `/share-academy` | — | — | — |
 | `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
 | `/staff/approval/[id]` | Approvals, DecideApprovals | frontDesk | — |

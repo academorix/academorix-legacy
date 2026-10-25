@@ -9,8 +9,8 @@ export interface PrePaintOptions {
   prefix: string;
   /** A pre-theming "light" | "dark" key still honoured when no record exists yet. */
   legacyModeKey?: string;
-  /** Mode when nothing is stored. */
-  defaultMode: "light" | "dark";
+  /** Mode when nothing is stored; `system` follows the device. */
+  defaultMode: "light" | "dark" | "system";
 }
 
 export function prePaintScript(o: PrePaintOptions): string {

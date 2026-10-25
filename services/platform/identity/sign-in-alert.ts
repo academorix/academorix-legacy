@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 
+import { deviceLabel } from "@academorix/identity";
 import { warn } from "encore.dev/log";
 
 import { db } from "./db";
@@ -17,33 +18,8 @@ import { authSecret } from "./secrets";
  * gets no alert. Failure never blocks the sign-in.
  */
 
-const BROWSERS: [RegExp, string][] = [
-  [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"],
-  [/Edg(e|A|iOS)?\//, "Edge"],
-  [/OPR\/|Opera/, "Opera"],
-  [/SamsungBrowser\//, "Samsung Internet"],
-  [/Firefox\/|FxiOS\//, "Firefox"],
-  [/Chrome\/|CriOS\//, "Chrome"],
-  [/Safari\//, "Safari"],
-];
-
-const SYSTEMS: [RegExp, string][] = [
-  [/iPhone|iPad|iPod|iOS|CFNetwork/, "iOS"],
-  [/Android/, "Android"],
-  [/CrOS/, "ChromeOS"],
-  [/Windows/, "Windows"],
-  [/Mac OS X|Macintosh|Darwin/, "macOS"],
-  [/Linux/, "Linux"],
-];
-
-/** A coarse, version-free label for a user agent (exported for tests). */
-export function deviceLabel(userAgent: string | null | undefined): DeviceLabel {
-  const ua = userAgent ?? "";
-  return {
-    browser: BROWSERS.find(([re]) => re.test(ua))?.[1] ?? null,
-    os: SYSTEMS.find(([re]) => re.test(ua))?.[1] ?? null,
-  };
-}
+/** A coarse, version-free label for a user agent (shared with the devices list, CON-029). */
+export { deviceLabel };
 
 /** HMAC of (user, label); the key is the Better Auth secret (a fixed key only in local / test). */
 export function deviceHash(userId: string, label: DeviceLabel): string {

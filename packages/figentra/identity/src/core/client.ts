@@ -20,6 +20,8 @@ import type {
 export interface IdentityClient {
   /** Identifier-first: which methods and workspaces this email gets. */
   lookup(email: string): Promise<LookupResult>;
+  /** The methods and social providers offered before any email is typed (the same for everyone). */
+  signInOptions(): Promise<Pick<LookupResult, "methods" | "socialProviders">>;
 
   signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
   /**
@@ -114,6 +116,15 @@ export interface IdentityClient {
   /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
   regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
   disableTwoFactor(input: { password: string }): Promise<void>;
+
+  /** Changes the password (the current one re-proves identity); optionally signs out elsewhere. */
+  changePassword(input: {
+    currentPassword: string;
+    newPassword: string;
+    revokeOtherSessions?: boolean;
+  }): Promise<void>;
+  /** A first password for an account that has none (magic link, social or passkey sign-ups). */
+  setPassword(input: { newPassword: string }): Promise<void>;
 
   /**
    * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with

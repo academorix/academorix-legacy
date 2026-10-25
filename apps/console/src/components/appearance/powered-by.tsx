@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useI18n } from "@/lib/i18n";
-import { lastAcademyIsBranded, useTheme } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 /*
  * "Powered by Academorix" (spec 043, requirement 4): shown while an academy brand is active —
@@ -13,18 +13,10 @@ import { lastAcademyIsBranded, useTheme } from "@/lib/theme";
  * on a surface that passes the contrast gate, whatever the academy chose (4.4): the theme's
  * own variables are re-pinned to the baseline inside the mark.
  */
-export function PoweredBy({
-  className,
-  /** Signed out (sign-in frame): use the last academy's stored theme. */
-  signedOut = false,
-}: {
-  className?: string;
-  signedOut?: boolean;
-}) {
+export function PoweredBy({ className }: { className?: string }) {
   const { t } = useI18n();
   const { tenantInput, output, resolvedTheme } = useTheme();
-  const branded = signedOut ? lastAcademyIsBranded() : !isBaselineInput(tenantInput);
-  if (!branded) return null;
+  if (isBaselineInput(tenantInput)) return null;
   const p = output.poweredBy[resolvedTheme];
   const style = {
     "--mark": p.mark,

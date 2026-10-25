@@ -33,7 +33,7 @@ const FIELDS: readonly AuthField[] = [
 ];
 
 /** A password refusal's reason, from the policy plugin's (stable, English) message. */
-function passwordKey(message: string): string {
+export function passwordKey(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("data breach")) return "auth.password.breached";
   if (m.includes("too common")) return "auth.password.common";
@@ -54,6 +54,11 @@ const codeOf = (e: unknown): string | undefined => {
   return typeof c === "string" ? c : undefined;
 };
 const isIdentity = (e: unknown) => (e as { name?: unknown } | null)?.name === "IdentityError";
+/** The server's own code behind an identity error (Better Auth's or our endpoint's). */
+const detailOf = (e: unknown): string => {
+  const d = (e as { detail?: unknown } | null)?.detail;
+  return typeof d === "string" ? d.toUpperCase() : "";
+};
 const messageOf = (e: unknown) => {
   const m = (e as { message?: unknown } | null)?.message;
   return typeof m === "string" ? m : "";
@@ -90,6 +95,11 @@ export function authErrors(e: unknown, form: AuthForm): AuthErrors {
       case "cancelled":
         return { fields: {}, form: null };
       default:
+        // CON-011(a): an unconfirmed address, never Better Auth's English "Email not verified".
+        if (detailOf(e) === "EMAIL_NOT_VERIFIED")
+          return only("password", "auth.signIn.error.unverified");
+        // CON-004: the lookup refused the address's format.
+        if (detailOf(e) === "INVALID_ARGUMENT") return only("email", "auth.field.email.invalid");
         return formLevel("auth.signIn.error.generic");
     }
   }

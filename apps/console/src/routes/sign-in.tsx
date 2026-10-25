@@ -1,6 +1,6 @@
 import { isApiError, type DemoAccount } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
-import { themingKeys, useApi, useDemoAccounts } from "@academorix/api/react";
+import { themingKeys, useApi, useDemoAccounts, useResendVerification } from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
@@ -18,10 +18,12 @@ import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "r
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
-import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
+import { useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
-import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { useSignInOptions } from "@/components/auth/sign-in-options";
+import { AppleMark, GoogleMark, MicrosoftMark } from "@/components/auth/social-icons";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
+import { readPending, signupCallbackURL } from "@/components/signup/pending";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
@@ -40,6 +42,9 @@ import {
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
+ *   0. first screen (CON-001): Continue with Google / Apple (Microsoft, UAE PASS where
+ *                 configured), Use a passkey, "or", then the work email — providers come from
+ *                 `POST /identity/sign-in-options`, so an unconfigured one never shows
  *   1. email      → look up the academies the account belongs to
  *   2. workspace  → pick one (skipped with exactly one, or when the subdomain /
  *                   `?workspace=` hint names one you belong to)
@@ -80,6 +85,8 @@ type StepMethod =
   | "none";
 
 const RESEND_AFTER_S = 30;
+/** The address format (the server checks it again); CON-004: no round trip for a typo. */
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** "No thanks" on the one-time passkey offer is remembered on this browser for good. */
 const OFFER_DISMISSED_KEY = "academorix.console.passkeyOffer.dismissed";
 
@@ -111,7 +118,7 @@ export default function SignInPage() {
   const location = useLocation();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const { status, signIn, completeTwoFactor } = useConsoleSession();
+  const { status, needsAcademy, signIn, completeTwoFactor } = useConsoleSession();
   const { t } = useI18n();
   const track = useTrack();
   const demo = useDemoAccounts();
@@ -139,8 +146,10 @@ export default function SignInPage() {
       : null,
   );
   const [appOnly, setAppOnly] = useState<string | null>(null);
-  /** Social providers the server has configured (from the lookup). */
-  const [providers, setProviders] = useState<readonly SocialProvider[]>([]);
+  /** The first screen's providers and passkey (configured ones only). */
+  const options = useSignInOptions();
+  /** The password was right but the address isn't confirmed yet: offer the link again (CON-011). */
+  const [unverified, setUnverified] = useState<string | null>(null);
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -173,6 +182,12 @@ export default function SignInPage() {
       window.location.replace(`/auth/start?next=${encodeURIComponent(next)}`);
   }, [next]);
 
+  // Signed in without an academy (a magic link before sign-up finished): finish sign-up instead
+  // of an empty console (CON-010).
+  useEffect(() => {
+    if (needsAcademy) void navigate("/sign-up?step=academy", { replace: true });
+  }, [needsAcademy, navigate]);
+
   // Already signed in (and not mid-flow): go straight in.
   useEffect(() => {
     if (status !== "ready" || step.kind !== "identify") return;
@@ -195,9 +210,6 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(
-        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
-      );
       setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
@@ -273,6 +285,7 @@ export default function SignInPage() {
   async function complete(method: "password" | "passkey", target: Chosen) {
     setBusy(method);
     setError(null);
+    setUnverified(null);
     const input: ConsoleSignIn =
       method === "password"
         ? { email: target.email, method, password }
@@ -295,7 +308,12 @@ export default function SignInPage() {
       } else if (r.reason === "network") setError(t("auth.error.network"));
       else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
       else if (r.reason === "unknown_account") setError(t("auth.signIn.error.credentials"));
-      else setError("message" in r ? r.message : t("auth.signIn.error.generic"));
+      else if (r.reason === "unverified") {
+        setError(t("auth.signIn.error.unverified"));
+        setUnverified(target.email);
+      } else if (r.reason === "rate_limited") setError(rateLimitedText(r.retryAfter));
+      // Never the server's own (English) text.
+      else setError(t("auth.signIn.error.generic"));
       return;
     }
     step$("method", method, "success");
@@ -313,7 +331,9 @@ export default function SignInPage() {
       step$(screen, factor, "failure");
       setError(
         r.reason === "rate_limited"
-          ? t("auth.twoFactor.rateLimited")
+          ? r.retryAfter
+            ? rateLimitedText(r.retryAfter)
+            : t("auth.twoFactor.rateLimited")
           : r.reason === "invalid_code"
             ? t("auth.twoFactor.invalid")
             : r.reason === "no_console"
@@ -326,6 +346,13 @@ export default function SignInPage() {
     }
     step$(screen, factor, "success");
     await enter(target, true);
+  }
+
+  /** CON-019: translated, with the server's wait when it gave one. */
+  function rateLimitedText(seconds: number | null) {
+    return seconds
+      ? t("auth.signIn.error.rateLimitedFor", { seconds })
+      : t("auth.signIn.error.rateLimited");
   }
 
   async function sendMagicLink(target: Chosen) {
@@ -371,8 +398,9 @@ export default function SignInPage() {
 
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
-  const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  const identifying = step.kind === "identify" && status !== "ready" && !needsAcademy;
+  // Only where the server lists Google (CON-002); the hook also needs the public client id.
+  useGoogleOneTap(identifying && options.providers.includes("google"), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -401,13 +429,47 @@ export default function SignInPage() {
       if (r.ok) await enter(anonymous);
       else if (r.reason === "two_factor")
         setStep({ kind: "two-factor", factor: "totp", ...anonymous });
-      // Any other end (dismissed, superseded by the button, no passkey) is quiet by design.
+      // The server refused the passkey (e.g. a replayed signature, CON-033): say so. Any other
+      // end (dismissed, superseded by the button, no passkey) is quiet by design.
+      else if (r.reason === "passkey" && r.errorName === "UnknownError")
+        setError(t("auth.passkey.error.UnknownError"));
     })();
     return () => {
       live = false;
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one ceremony per visit to the email step
   }, [identifying]);
+
+  const providerButton = (p: SocialProvider) =>
+    p === "uaepass" ? (
+      <div className="space-y-1" key={p}>
+        <UaePassButton isPending={busy === p} onPress={() => void signInSocial(p)} />
+        <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+      </div>
+    ) : (
+      <Button
+        fullWidth
+        key={p}
+        isPending={busy === p}
+        variant="secondary"
+        onPress={() => void signInSocial(p)}
+      >
+        {p === "google" ? (
+          <GoogleMark className="size-4" />
+        ) : p === "apple" ? (
+          <AppleMark className="size-4" />
+        ) : (
+          <MicrosoftMark className="size-4" />
+        )}
+        {t(
+          p === "google"
+            ? "auth.signIn.google"
+            : p === "apple"
+              ? "auth.signIn.apple"
+              : "auth.signIn.microsoft",
+        )}
+      </Button>
+    );
 
   const back = (to: Step) => (
     <Button
@@ -620,24 +682,25 @@ export default function SignInPage() {
                 {t("auth.signIn.submit")}
               </Button>
             </form>
-            <div aria-hidden className="flex items-center gap-3 text-muted">
-              <span className="h-px flex-1 bg-separator" />
-              <span className="type-caption">{t("auth.signIn.or")}</span>
-              <span className="h-px flex-1 bg-separator" />
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {methods.includes("passkey") ? (
-                <Button
-                  fullWidth
-                  isPending={busy === "passkey"}
-                  variant="secondary"
-                  onPress={() => void complete("passkey", chosen)}
-                >
-                  <Fingerprint aria-hidden className="size-4" />
-                  {t("auth.signIn.passkey")}
-                </Button>
-              ) : null}
-              {methods.includes("magic_link") ? (
+            {/* CON-015: a sign-up still waiting for its confirmation link (this browser) is
+                sent back to that link — a magic link would prove the address another way, and
+                Better Auth then drops the unconfirmed password. */}
+            {unverified === step.email || pendingSignupFor(step.email) ? (
+              <div className="space-y-2">
+                {unverified === step.email ? null : (
+                  <p className="type-small text-muted" role="status">
+                    {t("auth.signIn.pendingSignup", { email: `\u2068${step.email}\u2069` })}
+                  </p>
+                )}
+                <ResendConfirmation email={step.email} />
+              </div>
+            ) : methods.includes("magic_link") ? (
+              <>
+                <div aria-hidden className="flex items-center gap-3 text-muted">
+                  <span className="h-px flex-1 bg-separator" />
+                  <span className="type-caption">{t("auth.signIn.or")}</span>
+                  <span className="h-px flex-1 bg-separator" />
+                </div>
                 <Button
                   fullWidth
                   isPending={busy === "magic"}
@@ -647,31 +710,8 @@ export default function SignInPage() {
                   <Envelope aria-hidden className="size-4" />
                   {t("auth.signIn.magicLink")}
                 </Button>
-              ) : null}
-              {providers.map((p) =>
-                p === "uaepass" ? (
-                  <div className="space-y-1" key={p}>
-                    <UaePassButton isPending={busy === p} onPress={() => void signInSocial(p)} />
-                    <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
-                  </div>
-                ) : (
-                  <Button
-                    fullWidth
-                    key={p}
-                    isPending={busy === p}
-                    variant="secondary"
-                    onPress={() => void signInSocial(p)}
-                  >
-                    {p === "google" ? (
-                      <GoogleMark className="size-4" />
-                    ) : (
-                      <AppleMark className="size-4" />
-                    )}
-                    {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
-                  </Button>
-                ),
-              )}
-            </div>
+              </>
+            ) : null}
           </>
         )}
       </Card>,
@@ -682,14 +722,35 @@ export default function SignInPage() {
   const consoleAccounts = (demo.data ?? []).filter((a: DemoAccount) => a.consoleRole);
   return frame(
     <>
-      <Card className="p-5">
+      <Card className="space-y-4 p-5">
+        <div className="grid gap-2">
+          {options.providers.map(providerButton)}
+          {options.passkey ? (
+            <Button
+              fullWidth
+              isPending={busy === "passkey"}
+              variant="secondary"
+              onPress={() => void complete("passkey", anonymous)}
+            >
+              <Fingerprint aria-hidden className="size-4" />
+              {t("auth.signIn.passkey")}
+            </Button>
+          ) : null}
+        </div>
+        <div aria-hidden className="flex items-center gap-3 text-muted">
+          <span className="h-px flex-1 bg-separator" />
+          <span className="type-caption">{t("auth.signIn.or")}</span>
+          <span className="h-px flex-1 bg-separator" />
+        </div>
         <form
           noValidate
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (email.trim()) void identify(email.trim());
-            else setError(t("auth.signIn.error.email"));
+            const address = email.trim();
+            if (!address) setError(t("auth.signIn.error.email"));
+            else if (!EMAIL_FORMAT.test(address)) setError(t("auth.field.email.invalid"));
+            else void identify(address);
           }}
         >
           <TextField
@@ -718,17 +779,7 @@ export default function SignInPage() {
             {t("auth.signIn.continue")}
           </Button>
         </form>
-        <Button
-          fullWidth
-          className="mt-3"
-          isPending={busy === "passkey"}
-          variant="secondary"
-          onPress={() => void complete("passkey", anonymous)}
-        >
-          <Fingerprint aria-hidden className="size-4" />
-          {t("auth.signIn.passkey")}
-        </Button>
-        <p className="mt-4 text-center">
+        <p className="text-center">
           <Link className="text-sm" onPress={() => setStep({ kind: "find" })}>
             {t("auth.signIn.findAcademy")}
           </Link>
@@ -736,7 +787,7 @@ export default function SignInPage() {
 
         {appOnly ? (
           <div
-            className="mt-4 flex gap-3 rounded-md bg-surface-secondary p-3 text-surface-secondary-foreground"
+            className="flex gap-3 rounded-md bg-surface-secondary p-3 text-surface-secondary-foreground"
             role="status"
           >
             <Smartphone aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -935,15 +986,14 @@ function FindYourAcademy({
           <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           {t("auth.signIn.back")}
         </Button>
-        <h2 className="type-h3">{t("auth.signIn.findAcademy")}</h2>
+        <h2 className="type-h3">{t("auth.signIn.findAcademyTitle")}</h2>
       </div>
       <form
         noValidate
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-            return setError(t("auth.signIn.error.email"));
+          if (!EMAIL_FORMAT.test(email.trim())) return setError(t("auth.signIn.error.email"));
           onFind(email.trim());
         }}
       >
@@ -971,5 +1021,50 @@ function FindYourAcademy({
         </Button>
       </form>
     </Card>
+  );
+}
+
+/** This browser has a sign-up for `email` waiting for its confirmation link (sign-up's record). */
+function pendingSignupFor(email: string): boolean {
+  return readPending()?.email.toLowerCase() === email.toLowerCase();
+}
+
+/** "Send it again": the sign-up's confirmation link (the same answer for every address). */
+function ResendConfirmation({ email }: { email: string }) {
+  const { t } = useI18n();
+  const resend = useResendVerification();
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <div className="space-y-2">
+      <Button
+        fullWidth
+        isPending={resend.isPending}
+        variant="secondary"
+        onPress={() => {
+          setNote(null);
+          resend.mutateAsync({ email, callbackURL: signupCallbackURL() }).then(
+            () => setNote(t("console.signup.verify.resent")),
+            (e: unknown) =>
+              setNote(
+                t(
+                  isApiError(e, "resource_exhausted")
+                    ? "console.signup.error.rateLimited"
+                    : isNetworkFailure(e)
+                      ? "auth.error.network"
+                      : "console.signup.error.generic",
+                ),
+              ),
+          );
+        }}
+      >
+        <Envelope aria-hidden className="size-4" />
+        {t("auth.signIn.resendConfirmation")}
+      </Button>
+      {note ? (
+        <p className="type-small text-muted" role="status">
+          {note}
+        </p>
+      ) : null}
+    </div>
   );
 }

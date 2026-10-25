@@ -115,10 +115,16 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     );
     const expected = prePaintScript({
       prefix: "academorix",
-      defaultMode: "dark",
+      defaultMode: "system",
       legacyModeKey: "academorix.console.theme",
     });
     expect(html).toContain(expected);
+  });
+
+  it("no record and a system default: the device's mode (CON-006)", () => {
+    const system = prePaintScript({ prefix: "test", defaultMode: "system" });
+    expect(runPrePaint(system, memoryKv(), false).classes.has("light")).toBe(true);
+    expect(runPrePaint(system, memoryKv(), true).classes.has("dark")).toBe(true);
   });
 
   it("switching back to the baseline removes every inline variable", () => {

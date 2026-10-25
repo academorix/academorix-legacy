@@ -4,7 +4,6 @@ import { clsx } from "clsx";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
@@ -54,7 +53,13 @@ export function AuthFrame({
   const academy = useAuthAcademy();
   const { feed } = useTheme();
   useEffect(() => {
-    if (!academy) return;
+    // CON-003 (owner O-5): without Academy Context (the generic sign-in host, no `?workspace=`)
+    // these screens wear the Academorix baseline, not the last academy's stored theme; the
+    // pre-paint pointer is cleared so the next load starts there too. Signing in feeds the academy.
+    if (!academy) {
+      feed({ tenantId: null, tenantInput: null });
+      return;
+    }
     feed({
       tenantInput: readTenantTheme({
         logo: academy.logo,
@@ -120,9 +125,8 @@ export function AuthFrame({
             )}
             {children}
           </div>
-          {/* Spec 043, 4.1: without Academy Context the last academy's stored theme decides
-              whether the themed "Powered by" mark shows (it renders nothing for the baseline). */}
-          {academy ? <PoweredBy /> : <ThemePoweredBy className="self-center" signedOut />}
+          {/* Without Academy Context the page is Academorix's own: no "Powered by" (CON-003). */}
+          {academy ? <PoweredBy /> : null}
         </div>
         <BrandPanel
           academy={academy}
@@ -182,10 +186,11 @@ function BrandPanel({
   );
 }
 
-function AcademyLogo({ academy, size }: { academy: AuthAcademy; size: number }) {
+function AcademyLogo({ academy, size, alt }: { academy: AuthAcademy; size: number; alt?: string }) {
   // Per-mode logo; a lone logo on a tile that contrasts with it, never a forced white (#16).
   return (
     <BrandLogo
+      alt={alt}
       fallback={<AcademyInitial academy={academy} size={size} />}
       logo={academy.logo}
       size={size}
@@ -208,8 +213,11 @@ function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number 
 function AcademyHeading({ academy }: { academy: AuthAcademy }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AcademyLogo academy={academy} size={36} />
-      <span className="truncate text-lg font-semibold">{academy.name}</span>
+      {/* CON-027: the header logo names the academy; the panel's large one stays decorative. */}
+      <AcademyLogo academy={academy} alt={academy.name} size={36} />
+      <span aria-hidden className="truncate text-lg font-semibold">
+        {academy.name}
+      </span>
     </div>
   );
 }

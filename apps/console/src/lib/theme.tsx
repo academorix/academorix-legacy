@@ -35,8 +35,10 @@ import { THEME_DEFS, THEME_STORAGE_PREFIX } from "./theme-defs";
  * motion — and stored as the Pre-paint Theme that index.html applies before first paint (no
  * flash in a tab or the installed PWA). `system` mode follows the OS live.
  *
- * Night (dark) stays the default when nothing is chosen (brand rule). The server inputs are fed
- * in by <ThemeSync> (signed in, inside the API providers); this provider owns the computation.
+ * Nothing chosen: an academy's screens open in its default mode, else Night (brand rule); the
+ * screens without an academy (sign-in, sign-up) follow the device (CON-006, owner O-6). The server
+ * inputs are fed in by <ThemeSync> (signed in, inside the API providers); this provider owns the
+ * computation.
  */
 
 export type Theme = "light" | "dark";
@@ -128,10 +130,15 @@ export function ThemeProvider({
     () =>
       previewTheme(
         tenantInput,
-        explicit ? appearance : { ...appearance, mode: tenantInput?.defaultMode ?? defaultTheme },
+        explicit
+          ? appearance
+          : {
+              ...appearance,
+              mode: tenantInput ? tenantInput.defaultMode : "system",
+            },
         THEME_DEFS,
       ),
-    [tenantInput, appearance, explicit, defaultTheme],
+    [tenantInput, appearance, explicit],
   );
   const mode = resolveMode(output.mode, osDark);
 
@@ -225,10 +232,4 @@ export function useTheme(): ThemeState {
   const t = useContext(ThemeContext);
   if (!t) throw new Error("useTheme must be used inside <ThemeProvider>");
   return t;
-}
-
-/** The stored theme of the last active academy is not the baseline (signed-out Powered-by). */
-export function lastAcademyIsBranded(): boolean {
-  const id = storage.active();
-  return id ? storage.read(id)?.isBaseline === false : false;
 }

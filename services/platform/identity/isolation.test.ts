@@ -163,6 +163,12 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     expect({ ...known, email: "" }).toEqual({ ...unknown, email: "" });
   });
 
+  it("sign-in options (CON-001) are lookup's methods and providers, before any address", async () => {
+    const options = await identity.signInOptions();
+    const looked = await identity.lookup({ email });
+    expect(options).toEqual({ methods: looked.methods, socialProviders: looked.socialProviders });
+  });
+
   it("memberships RLS: tenant B's context sees none of A's memberships; no context sees none", async () => {
     const orm = await getOrm();
     const inB = await orm.em.fork().transactional(async (em) => {

@@ -54,7 +54,11 @@ export type SignInResult =
   | { ok: false; reason: "cancelled" }
   /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
   | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
-  | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
+  | { ok: false; reason: "invalid_code"; message: string }
+  /** Too many attempts; `retryAfter` is the server's wait in seconds, when it said (CON-019). */
+  | { ok: false; reason: "rate_limited"; message: string; retryAfter: number | null }
+  /** The password was right but the address isn't confirmed yet (CON-011). */
+  | { ok: false; reason: "unverified" }
   /** The request never got an answer (offline, DNS, the API down): say so, never the raw text. */
   | { ok: false; reason: "network" }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
@@ -100,6 +104,8 @@ interface ConsoleSession {
   status: ConsoleStatus;
   me: Me | null;
   ended: SessionEnd;
+  /** Signed in, but the account has no academy yet: finish sign-up (CON-010 / CON-016). */
+  needsAcademy: boolean;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
   /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
   completeTwoFactor(input: {
@@ -161,6 +167,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
+  // `me` refuses an account without an academy (a sign-up that stopped after verifying): never
+  // mount the console for it (no tenant → every read 400s); the gates send it to sign-up.
+  const needsAcademy = !onSignup && isApiError(meQuery.error, "permission_denied");
   const notConsole = me !== null && !me.consoleRole;
   // How the last session ended — the gate routes to the session-expired or signed-out screen.
   const [ended, setEnded] = useState<SessionEnd>(null);
@@ -212,6 +221,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       try {
         return await finish(await start(input));
       } catch (e) {
+        if (isIdentityError(e, "rate_limited"))
+          return { ok: false, reason: "rate_limited", message: "", retryAfter: e.retryAfter };
+        if (isIdentityError(e) && e.detail?.toUpperCase() === "EMAIL_NOT_VERIFIED")
+          return { ok: false, reason: "unverified" };
         if (isIdentityError(e, "invalid_credentials"))
           return {
             ok: false,
@@ -251,7 +264,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         if (isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials"))
           return { ok: false, reason: "invalid_code", message: "That code didn't work." };
         if (isIdentityError(e, "rate_limited"))
-          return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+          return {
+            ok: false,
+            reason: "rate_limited",
+            message: "Too many attempts.",
+            retryAfter: e.retryAfter,
+          };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
         return {
           ok: false,
@@ -293,7 +311,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     signedIn,
     hasMe: me !== null,
     hasRole: Boolean(me?.consoleRole),
-    meFailed: meQuery.isError && !unauthenticated,
+    meFailed: meQuery.isError && !unauthenticated && !needsAcademy,
     path,
   });
 
@@ -307,11 +325,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       status,
       me: me?.consoleRole || (me && roleless(path)) ? me : null,
       ended,
+      needsAcademy,
       signIn,
       completeTwoFactor,
       signOut,
     }),
-    [status, me, path, ended, signIn, completeTwoFactor, signOut],
+    [status, me, path, ended, needsAcademy, signIn, completeTwoFactor, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -339,18 +358,5 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
-/** The one query string a post-sign-in destination may carry: the invite link's token. */
-const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
-/** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
-const CUSTOM_HOST_NEXT =
-  /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
-
-/** Only same-app dashboard paths are accepted as a post-sign-in destination. */
-export function safeNext(next: string | null | undefined): string {
-  return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || CUSTOM_HOST_NEXT.test(next)) &&
-    !next.startsWith("//") &&
-    next !== "/sign-in"
-    ? next
-    : "/";
-}
+// Kept here for the routes that import it with the session (lib/safe-next.ts is the rule).
+export { safeNext } from "./safe-next";

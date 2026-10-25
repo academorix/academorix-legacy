@@ -12,6 +12,7 @@ import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { getOrm } from "./orm";
+import { passwordRefusal } from "./password-policy";
 import {
   graceStart,
   securityStatusFrom,
@@ -94,6 +95,47 @@ export const mySecurity = api(
         backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
         now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
       });
+    }),
+);
+
+// --- set a first password (CON-015 / CON-030) ----------------------------------------------
+
+export const PASSWORD_ALREADY_SET = "this account already has a password; change it instead";
+
+/**
+ * `POST /identity/me/password/set` — a password for an account that has none (signed up or in
+ * by magic link, social or passkey; or one whose unverified password Better Auth dropped when a
+ * magic link proved the address). Better Auth's `setPassword` is server-only, so it runs here
+ * with the caller's own session; changing an existing password stays on `/auth/change-password`
+ * (current password required). Never inside an Impersonation Session.
+ */
+export const setMyPassword = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/me/password/set", sensitive: true },
+  async (req: { newPassword: string }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
+      if (!a.sessionID) throw APIError.failedPrecondition("sign in again to set a password");
+      const uid = fromPublicId("user", a.userID);
+      const row = await db.queryRow<{ token: string; email: string; hasPassword: boolean }>`
+        SELECT s.token, u.email,
+               EXISTS (SELECT 1 FROM account WHERE "userId" = u.id AND "providerId" = 'credential'
+                         AND password IS NOT NULL) AS "hasPassword"
+        FROM session s JOIN "user" u ON u.id = s."userId"
+        WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
+      if (!row) throw APIError.unauthenticated("the session has ended; sign in again");
+      if (row.hasPassword) throw APIError.failedPrecondition(PASSWORD_ALREADY_SET);
+      // The policy check here too: the plugin's hook can't see a bearer session before bearer() runs.
+      const refusal = await passwordRefusal(req.newPassword ?? "", {
+        userUuid: uid,
+        email: row.email,
+      });
+      if (refusal) throw APIError.invalidArgument(refusal.message);
+      await getAuth().api.setPassword({
+        headers: new Headers({ authorization: `Bearer ${row.token}` }),
+        body: { newPassword: req.newPassword },
+      });
+      return { ok: true };
     }),
 );
 

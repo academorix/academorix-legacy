@@ -3,6 +3,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import {
+  CoachNoteRow,
   DevAthleteRow,
   DevEnrollmentRow,
   DevGuardianRow,
@@ -274,5 +275,102 @@ export const syncAcademy = api(
         await em.flush();
       });
       return { ok: true };
+    }),
+);
+
+/** Pure: family-visible notes per recipient — each child's guardians and the athlete themself. */
+export function noteCountsByUser(
+  notes: readonly { athleteId: string }[],
+  guardians: readonly { userId: string; athleteId: string }[],
+  selfUsers: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const per = new Map<string, number>();
+  for (const n of notes) per.set(n.athleteId, (per.get(n.athleteId) ?? 0) + 1);
+  const out = new Map<string, number>();
+  const add = (userId: string, athleteId: string) =>
+    per.has(athleteId) && out.set(userId, (out.get(userId) ?? 0) + per.get(athleteId)!);
+  for (const g of guardians) add(g.userId, g.athleteId);
+  for (const [athleteId, userId] of selfUsers) add(userId, athleteId);
+  return out;
+}
+
+/** Pure: active placements per team with no assessment since `cutoff` (or never assessed). */
+export function assessmentsDueByTeam(
+  enrollments: readonly { id: string; teamId: string }[],
+  lastAssessed: ReadonlyMap<string, Date>,
+  cutoff: Date,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of enrollments) {
+    const last = lastAssessed.get(e.id);
+    if (!last || last < cutoff) out.set(e.teamId, (out.get(e.teamId) ?? 0) + 1);
+  }
+  return out;
+}
+
+/**
+ * Internal (the weekly digests, spec 057 V.42 G2 / C10): counts only — family-visible coach
+ * notes shared since `since` per recipient, and per team the active placements not assessed in
+ * the last `assessEveryDays` days (0 = skip). Never a note body, name or rating.
+ */
+export const digestCountsInternal = api(
+  { expose: false, method: "POST", path: "/internal/development/digest-counts" },
+  async (req: {
+    tenantId: string;
+    since: string;
+    assessEveryDays: number;
+  }): Promise<{
+    notes: { userId: string; count: number }[];
+    assessmentsDue: { teamId: string; due: number }[];
+  }> =>
+    guard(async () => {
+      const since = new Date(req.since);
+      if (Number.isNaN(since.getTime())) throw APIError.invalidArgument("since is not a date");
+      const tenant = fromPublicId("tenant", req.tenantId);
+      return inTenant(req.tenantId, async (em) => {
+        const notes = await em.find(
+          CoachNoteRow,
+          { visibility: "family", sharedAt: { $gte: since } },
+          { fields: ["athleteId"] },
+        );
+        const kids = [...new Set(notes.map((n) => n.athleteId as string))];
+        const guardians = kids.length
+          ? await em.find(DevGuardianRow, { athleteId: { $in: kids as never[] } })
+          : [];
+        const selves = kids.length
+          ? await em.find(DevAthleteRow, {
+              id: { $in: kids as never[] },
+              selfUserId: { $ne: null },
+            })
+          : [];
+        const noteCounts = noteCountsByUser(
+          notes.map((n) => ({ athleteId: n.athleteId as string })),
+          guardians.map((g) => ({ userId: g.userId as string, athleteId: g.athleteId as string })),
+          new Map(selves.map((a) => [a.id as string, a.selfUserId as string])),
+        );
+        let due = new Map<string, number>();
+        if (req.assessEveryDays > 0) {
+          const enrollments = await em.find(
+            DevEnrollmentRow,
+            { endedOn: null },
+            { filters: { scope: false }, fields: ["id", "teamId"] },
+          );
+          // One aggregate row per placement; the append-only history never loads into memory.
+          const last = await em.execute<{ enrollment_id: string; at: Date }[]>(
+            `SELECT enrollment_id::text AS enrollment_id, max(assessed_at) AS at
+               FROM assessments WHERE tenant_id = ? GROUP BY enrollment_id`,
+            [tenant],
+          );
+          due = assessmentsDueByTeam(
+            enrollments.map((e) => ({ id: e.id as string, teamId: e.teamId as string })),
+            new Map(last.map((r) => [toPublicId("enrollment", r.enrollment_id), new Date(r.at)])),
+            new Date(Date.now() - req.assessEveryDays * 86_400_000),
+          );
+        }
+        return {
+          notes: [...noteCounts].map(([userId, count]) => ({ userId, count })),
+          assessmentsDue: [...due].map(([teamId, n]) => ({ teamId, due: n })),
+        };
+      });
     }),
 );

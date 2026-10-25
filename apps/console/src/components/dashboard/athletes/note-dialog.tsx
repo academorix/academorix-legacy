@@ -77,7 +77,7 @@ export function NoteDialog({
             <AlertDialog.Heading>{spec?.title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
-            <div className="text-sm text-muted">{spec?.body}</div>
+            <div className="type-small text-muted">{spec?.body}</div>
             {spec?.note ? (
               <TextField
                 className="w-full"

@@ -23,6 +23,7 @@ import { useToast } from "@/lib/toast";
 import { CoachPanel } from "@/components/event/coach-panel";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
 import { FamilyPanel } from "@/components/event/family-panel";
+import { SessionBookingPanel } from "@/components/event/session-booking-panel";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
@@ -83,6 +84,7 @@ export function EventDetailBody({ detail: d }: { detail: EventDetail }) {
       <Details detail={d} />
       {d.coaches.length > 0 ? <Coaches detail={d} /> : null}
       {d.canManage ? <CoachPanel detail={d} /> : <FamilyPanel detail={d} />}
+      {d.canManage ? null : <SessionBookingPanel detail={d} />}
     </>
   );
 }

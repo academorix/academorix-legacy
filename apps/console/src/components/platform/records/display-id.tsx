@@ -208,7 +208,7 @@ function RevokeQr({ token }: { token: RecordQrToken }) {
               <AlertDialog.Heading>{t("console.records.qr.revokeTitle")}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
-              <p className="text-sm text-muted">{t("console.records.qr.revokeBody")}</p>
+              <p className="type-small text-muted">{t("console.records.qr.revokeBody")}</p>
             </AlertDialog.Body>
             <AlertDialog.Footer>
               <Button slot="close" variant="tertiary">

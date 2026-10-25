@@ -411,3 +411,48 @@ export interface OperatorTrailEntryWire {
   body: string;
   at: string;
 }
+
+/** One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression. */
+export interface OperatorCronWire {
+  name: string;
+  title: string;
+  schedule: string;
+  service: string;
+}
+
+/** A dead-lettered delivery: retries exhausted. No recipient, title or body. */
+export interface OperatorDeadLetterWire {
+  id: string;
+  tenantId: string;
+  tenantName: string | null;
+  channel: string;
+  kind: string;
+  category: string;
+  attempts: number;
+  error: string | null;
+  failedAt: string;
+}
+
+/** A background job (import, export…) running or finished in the last 24 h. No label. */
+export interface OperatorBackgroundJobWire {
+  id: string;
+  tenantId: string;
+  tenantName: string | null;
+  kind: string;
+  status: string;
+  done: number;
+  total: number | null;
+  step: string | null;
+  error: string | null;
+  startedAt: string;
+  updatedAt: string;
+}
+
+export interface OperatorJobsWire {
+  /** null when notifications could not be read (the crons still show). */
+  deadLetters: OperatorDeadLetterWire[] | null;
+  jobs: OperatorBackgroundJobWire[] | null;
+  crons: OperatorCronWire[];
+  /** Roster `support`: may retry a dead letter. */
+  canRetry: boolean;
+}

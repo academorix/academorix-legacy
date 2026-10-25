@@ -4,6 +4,7 @@ import {
   computeTax,
   discountAmount,
   discountBlocker,
+  eligibilityOf,
   MANUAL_ORDER_TRANSITIONS,
   nextOrderStatuses,
   normalizePromoCode,
@@ -106,6 +107,10 @@ export function discountDomain(d: DiscountE, redemptions: number): Discount {
 export const discountWire = (d: DiscountE, redemptions: number): DiscountWire => ({
   ...discountDomain(d, redemptions),
   appliesTo: [...d.appliesTo],
+  stacksWithSibling: d.stacksWithSibling,
+  sessionEligibility: eligibilityOf(
+    (d.sessionEligibility ?? {}) as Parameters<typeof eligibilityOf>[0],
+  ) as DiscountWire["sessionEligibility"],
 });
 
 export async function redemptionCount(em: EntityManager, discountId: string, payerUserId?: string) {

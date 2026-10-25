@@ -223,7 +223,7 @@ export function EptsCostDrawer({
               </p>
             </div>
             {q.alreadyFetched ? (
-              <p className="flex items-start gap-2 text-sm text-warning" role="alert">
+              <p className="flex items-start gap-2 type-small text-warning" role="alert">
                 <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <span>
                   <strong>{t("console.development.footbar.epts.alreadyFetched")}</strong>{" "}

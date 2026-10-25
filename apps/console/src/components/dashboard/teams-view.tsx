@@ -474,7 +474,7 @@ export function TeamsView() {
             {
               title: t("console.teams.nextSession"),
               content: selected.nextEvent ? (
-                <p className="text-sm">
+                <p className="type-small">
                   <span className="font-semibold">{selected.nextEvent.event.title}</span>
                   <span className="type-small block text-muted">
                     {formatShortDate(selected.nextEvent.event.startsAt)} ·{" "}

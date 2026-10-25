@@ -172,6 +172,78 @@ async function setFunding(
   );
 }
 
+/**
+ * A make-up lot of the funding's units for its payer (R-54, E.36), valid `creditExpiryDays` from
+ * today. The key makes it once per booking / absence, whatever the retries.
+ */
+async function grantMakeUp(
+  tx: Tx,
+  f: FundingRow,
+  grantKey: string,
+  policy: BookingPolicy,
+): Promise<boolean> {
+  const grantId = randomUUID();
+  const inserted = await tx.em.execute<{ id: string }[]>(
+    `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
+       units, valid_from, expires_on, granted_at)
+     VALUES (?, ${TENANT}, ?, ?, ?, 'make_up', ?, ?::date, ?::date + ?::int, ?)
+     ON CONFLICT (tenant_id, grant_key) DO NOTHING
+     RETURNING id::text AS id`,
+    [
+      grantId,
+      grantKey,
+      f.athlete_id,
+      f.payer_user_id,
+      f.units,
+      tx.today,
+      tx.today,
+      policy.creditExpiryDays,
+      tx.now.toISOString(),
+    ],
+  );
+  if (!inserted[0]) return false;
+  await postUnits(
+    tx,
+    { kind: "grant", key: `grant:${grantKey}`, athleteId: f.athlete_id, bookingId: f.booking_id },
+    unitMoves.grant(grantId, f.units),
+  );
+  return true;
+}
+
+/** Spec 058 E.36: one excused-absence make-up lot per athlete, session and register revision. */
+const excusedMakeUpPrefix = (athleteUuid: string, sessionUuid: string) =>
+  `make_up:excused:${athleteUuid}:${sessionUuid}:`;
+
+/**
+ * A correction away from "excused" takes the make-up lot back while it is still unused (a spent
+ * one stays: the family booked in good faith). Posted as a reverse of its grant, once.
+ */
+async function revokeExcusedMakeUp(tx: Tx, f: FundingRow, prefix: string) {
+  const lots = await tx.em.execute<
+    { id: string; grant_key: string; units: number; available: string }[]
+  >(
+    `SELECT g.id::text AS id, g.grant_key, g.units,
+            COALESCE((SELECT SUM(e.units) FROM entitlement_entries e
+                       WHERE e.tenant_id = g.tenant_id AND e.grant_id = g.id
+                         AND e.bucket = 'available'), 0)::text AS available
+       FROM entitlement_grants g
+      WHERE g.tenant_id = ${TENANT} AND starts_with(g.grant_key, ?)`,
+    [prefix],
+  );
+  for (const g of lots)
+    if (Number(g.available) >= g.units)
+      await postUnits(
+        tx,
+        {
+          kind: "reverse",
+          key: `reverse:${g.grant_key}`,
+          athleteId: f.athlete_id,
+          bookingId: f.booking_id,
+        },
+        reverseEntries(unitMoves.grant(g.id, g.units)),
+      );
+}
+
 // --- attendance (E.14) ------------------------------------------------------------------------
 
 export type AttendanceApplied =
@@ -254,6 +326,12 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
       )
     ).id;
   }
+  // E.36: an excused absence that gave the units back may also earn a make-up lot; a correction
+  // to another mark takes an unused one back. Keyed per athlete and session, so replays post once.
+  const makeUp = excusedMakeUpPrefix(athlete, session);
+  if (f.attendance_revision !== null) await revokeExcusedMakeUp(tx, f, makeUp);
+  if (msg.status === "excused" && move === "release" && policyOf(f).excusedMakeUp && f.draws.length)
+    await grantMakeUp(tx, f, `${makeUp}r${msg.revision}`, policyOf(f));
   await setFunding(
     tx.em,
     f.id,
@@ -333,7 +411,34 @@ export async function applyBookingCancelled(
   return status;
 }
 
+/**
+ * Scheduling committed the seat (spec 058 §5.3): a hold its direct `confirmFunding` call missed
+ * becomes a reservation here. Anything else (already reserved, expired, settled) is left alone.
+ */
+export async function applyBookingBooked(
+  tx: Tx,
+  msg: Pick<SessionBookingChangedV1, "bookingId">,
+): Promise<"confirmed" | "noop"> {
+  const booking = tryFromPublicId("sessionBooking", msg.bookingId);
+  if (!booking) return "noop";
+  const rows = await tx.em.execute<{ id: string }[]>(
+    `UPDATE booking_fundings SET status = 'reserved', hold_expires_at = NULL, updated_at = ?
+      WHERE tenant_id = ${TENANT} AND booking_id = ? AND status = 'held'
+      RETURNING id::text AS id`,
+    [tx.now.toISOString(), booking],
+  );
+  return rows.length ? "confirmed" : "noop";
+}
+
 export async function onSessionBookingChanged(msg: SessionBookingChangedV1): Promise<void> {
+  if (msg.kind === "booked") {
+    await writeOp(
+      systemActor(msg.tenantId, "Session booking"),
+      { op: "confirmBookingUnits", key: msg.dedupeKey, request: msg },
+      (tx) => applyBookingBooked(tx, msg),
+    );
+    return;
+  }
   if (msg.kind !== "cancelled") return;
   await writeOp(
     systemActor(msg.tenantId, "Session booking"),
@@ -387,41 +492,8 @@ export async function applySessionCancelled(
     await setFunding(tx.em, f.id, { status: "released" }, tx.now);
     released++;
     const policy = policyOf(f);
-    if (academyCancelOutcome(policy).makeUp && f.units > 0 && f.draws.length) {
-      const grantKey = `make_up:${f.booking_id}`;
-      const grantId = randomUUID();
-      const inserted = await tx.em.execute<{ id: string }[]>(
-        `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
-           units, valid_from, expires_on, granted_at)
-         VALUES (?, ${TENANT}, ?, ?, ?, 'make_up', ?, ?::date, ?::date + ?::int, ?)
-         ON CONFLICT (tenant_id, grant_key) DO NOTHING
-         RETURNING id::text AS id`,
-        [
-          grantId,
-          grantKey,
-          f.athlete_id,
-          f.payer_user_id,
-          f.units,
-          tx.today,
-          tx.today,
-          policy.creditExpiryDays,
-          tx.now.toISOString(),
-        ],
-      );
-      if (inserted[0]) {
-        await postUnits(
-          tx,
-          {
-            kind: "grant",
-            key: `grant:${grantKey}`,
-            athleteId: f.athlete_id,
-            bookingId: f.booking_id,
-          },
-          unitMoves.grant(grantId, f.units),
-        );
-        madeUp++;
-      }
-    }
+    if (academyCancelOutcome(policy).makeUp && f.units > 0 && f.draws.length)
+      if (await grantMakeUp(tx, f, `make_up:${f.booking_id}`, policy)) madeUp++;
   }
   return { released, madeUp };
 }

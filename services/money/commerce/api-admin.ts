@@ -84,6 +84,7 @@ import {
   paymentProvider,
 } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
+import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
 import {
   activityNames,
   activityWire,
@@ -1473,6 +1474,10 @@ interface UpsertDiscountRequest extends Idem {
   perPayerLimit: number | null;
   minSubtotalMinor: number;
   active: boolean;
+  /** Spec 058 E.35: the sessions a PAYG promotion funds (omitted = any session). */
+  sessionEligibility?: Partial<EligibilityWire>;
+  /** Spec 058 E.35: stacks on the sibling discount (default), else the larger one applies. */
+  stacksWithSibling?: boolean;
 }
 
 /** `POST /commerce/admin/discounts` — create or update a discount / promo code. */
@@ -1502,6 +1507,10 @@ export const upsertDiscount = api(
       };
       const errs = validateDiscount(draft);
       if (errs.length) throw APIError.invalidArgument(errs[0]!.message);
+      const sessionEligibility = eligibilityIn(a, req.sessionEligibility) as unknown as Record<
+        string,
+        unknown
+      >;
       return writeOp(
         userActor(a),
         { op: "upsertDiscount", key: req.idempotencyKey, request: req },
@@ -1513,7 +1522,12 @@ export const upsertDiscount = api(
           }
           let d = req.id ? await tx.em.findOne(DiscountRow, { id: req.id as never }) : null;
           if (req.id && !d) throw APIError.notFound("discount not found");
-          const fields = { ...draft, appliesTo: [...draft.appliesTo] as string[] };
+          const fields = {
+            ...draft,
+            appliesTo: [...draft.appliesTo] as string[],
+            sessionEligibility,
+            stacksWithSibling: req.stacksWithSibling ?? true,
+          };
           if (d) Object.assign(d, fields);
           else
             d = tx.em.create(DiscountRow, {

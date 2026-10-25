@@ -36,12 +36,15 @@ describe("review world", () => {
     for (const t of w.teams) expect(tree.some((n) => n.path === t.scopePath)).toBe(true);
   });
 
-  it("is small but populated: three teams, ~a dozen athletes with guardians and memberships", () => {
+  it("is small but populated: three teams, two athletes each, with guardians and memberships", () => {
     expect(w.teams.map((t) => t.name).sort()).toEqual(
       ["Advanced Swim Squad", "U10 Boys", "U12 Girls"].sort(),
     );
-    expect(w.athletes.length).toBeGreaterThanOrEqual(8);
-    expect(w.athletes.length).toBeLessThanOrEqual(12);
+    // Production's one 512 MiB instance (2026-10-25): every team populated, nothing more.
+    expect(w.athletes.length).toBeGreaterThanOrEqual(4);
+    expect(w.athletes.length).toBeLessThanOrEqual(6);
+    for (const t of w.teams)
+      expect(w.enrollments.some((e) => e.teamId === t.id && e.endedOn === null)).toBe(true);
     for (const a of w.athletes) {
       expect(w.guardians.some((g) => g.athleteId === a.id) || w.athleteLogins.size > 0).toBe(true);
       expect(a.personId).toBeNull(); // never linked to the cross-academy registry

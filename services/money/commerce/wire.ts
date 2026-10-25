@@ -311,6 +311,17 @@ export interface CaseWire {
   resolvedAt: string | null;
 }
 
+/** A promotion's session scope: lists empty / ages null = any session. */
+export interface DiscountEligibilityWire {
+  kinds: string[];
+  scopePaths: string[];
+  minAge: number | null;
+  maxAge: number | null;
+  resourceIds: string[];
+  coachIds: string[];
+  weekdays: number[];
+}
+
 export interface DiscountWire {
   id: string;
   name: string;
@@ -327,6 +338,10 @@ export interface DiscountWire {
   minSubtotalMinor: number;
   active: boolean;
   createdAt: string;
+  /** Spec 058 E.35: stacks on the sibling discount, else the larger one applies. */
+  stacksWithSibling?: boolean;
+  /** Spec 058 E.35: the PAYG sessions it funds (empty lists / nulls = any). */
+  sessionEligibility?: DiscountEligibilityWire;
 }
 
 export interface InstalmentWire {
@@ -515,7 +530,14 @@ export interface MembershipBoardRowWire {
   renewalOn: string | null;
   balance: Money | null;
   pendingPlan: { id: string; name: string } | null;
-  can: { pause: boolean; resume: boolean; cancel: boolean; changePlan: boolean };
+  can: {
+    pause: boolean;
+    resume: boolean;
+    cancel: boolean;
+    changePlan: boolean;
+    /** Spec 058 E.37: freeze dates or pause for an injury (the desk). */
+    freeze: boolean;
+  };
 }
 
 export interface MembershipsBoardWire {

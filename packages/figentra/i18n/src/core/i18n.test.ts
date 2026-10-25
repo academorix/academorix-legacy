@@ -211,9 +211,9 @@ describe("translator", () => {
   });
 
   it("resolves plurals without Intl.PluralRules (Hermes)", () => {
-    const real = Intl.PluralRules;
-    // @ts-expect-error simulate an engine without PluralRules
-    Intl.PluralRules = undefined;
+    const intl = Intl as { PluralRules?: typeof Intl.PluralRules };
+    const real = intl.PluralRules;
+    intl.PluralRules = undefined; // an engine without PluralRules
     try {
       const m = {
         inv: "{count, plural, =0 {none} one {# invoice open} other {# invoices open}}, {name}",
@@ -231,7 +231,7 @@ describe("translator", () => {
       expect(tAr("a.count", { count: 2 })).toBe("رياضيان");
       expect(tAr("a.count", { count: 5 })).toBe("5 رياضيين");
     } finally {
-      Intl.PluralRules = real;
+      intl.PluralRules = real;
     }
   });
 

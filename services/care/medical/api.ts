@@ -1,4 +1,5 @@
 import {
+  BLOOD_TYPES,
   type CLEARANCE_KINDS,
   defaultExpiry,
   eligibilityClearance,
@@ -7,6 +8,7 @@ import {
   injuryStatus,
   injuryTimeline,
   medicalProfileAccess,
+  normalizeBloodType,
   profileForScope,
   validateClearance,
   validateEmergencyPlan,
@@ -403,8 +405,16 @@ function cleanCard(c: CardInput): CardInput {
       relationship: x.relationship.trim(),
       phone: x.phone.trim(),
     })),
-    bloodType: c.bloodType?.trim() || null,
+    bloodType: bloodTypeOf(c.bloodType),
   };
+}
+
+/** Empty → null; otherwise one of the eight blood types ("0+" is read as "O+"). */
+function bloodTypeOf(raw: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const t = normalizeBloodType(raw);
+  if (!t) throw APIError.invalidArgument(`Choose a blood type: ${BLOOD_TYPES.join(", ")}`);
+  return t;
 }
 
 async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Promise<void> {

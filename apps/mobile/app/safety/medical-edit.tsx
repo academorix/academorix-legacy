@@ -1,5 +1,7 @@
 import { useMedicalCard, useUpdateMedicalCard } from "@academorix/api/react";
 import {
+  BLOOD_TYPES,
+  normalizeBloodType,
   validateMedicalCard,
   type Allergy,
   type EmergencyContact,
@@ -49,7 +51,8 @@ export default function MedicalEditSheet() {
     setContacts(
       c ? c.emergencyContacts.map((x) => ({ ...x })) : [{ name: "", relationship: "", phone: "" }],
     );
-    setBloodType(c?.bloodType ?? "");
+    // A legacy free-text value ("0+") is shown as its blood type when it reads as one.
+    setBloodType(c?.bloodType ? (normalizeBloodType(c.bloodType) ?? "") : "");
     setLoaded(true);
   }, [q.data, loaded]);
 
@@ -93,7 +96,7 @@ export default function MedicalEditSheet() {
           relationship: c.relationship.trim(),
           phone: c.phone.trim(),
         })),
-        bloodType: bloodType.trim() || null,
+        bloodType: bloodType || null,
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.safety.medicalEdit.saved") });
@@ -261,16 +264,25 @@ export default function MedicalEditSheet() {
           ))}
         </Group>
 
-        <TextField>
-          <Label>{t("mobile.safety.medicalEdit.bloodType")}</Label>
-          <Input
-            value={bloodType}
-            onChangeText={setBloodType}
-            placeholder={t("mobile.safety.medicalEdit.bloodPlaceholder")}
-            autoCapitalize="characters"
-            maxLength={4}
-          />
-        </TextField>
+        <View className="gap-2">
+          <Text className="font-body-medium text-sm text-foreground">
+            {t("mobile.safety.medicalEdit.bloodType")}
+          </Text>
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityLabel={t("mobile.safety.medicalEdit.bloodType")}
+          >
+            {BLOOD_TYPES.map((b) => (
+              <FilterChip
+                key={b}
+                label={b}
+                selected={bloodType === b}
+                // Optional: tapping the chosen type again clears it.
+                onPress={() => setBloodType(bloodType === b ? "" : b)}
+              />
+            ))}
+          </View>
+        </View>
 
         {shown ? (
           <TextField isInvalid>

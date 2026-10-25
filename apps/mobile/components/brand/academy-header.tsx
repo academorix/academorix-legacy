@@ -91,8 +91,10 @@ export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: s
         <NotificationBell />
         <ProfileButton />
       </View>
-      {/* Only for people with grants on more than one scope (e.g. a coach with two teams). */}
-      <ScopeChip onPress={() => router.push("/switch-scope")} />
+      {/* Only for staff / coaches with grants on more than one scope (e.g. two teams). */}
+      {persona === "coach" || persona === "staff" ? (
+        <ScopeChip onPress={() => router.push("/switch-scope")} />
+      ) : null}
       <View className="flex-row items-center gap-3">
         {energy === 3 ? <SpeedBar width={8} height={26} /> : null}
         <View className="flex-1 gap-1">

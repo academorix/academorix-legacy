@@ -119,6 +119,10 @@ async function ensureRootGrant(g: {
     authData: authAs({ tenantID: g.tenantId, name: g.system }),
   });
   const created = await withTenant(orm, { tenantID: g.tenantId }, async (em) => {
+    // Two deliveries with different dedupe keys may race; serialise the check-then-insert.
+    await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+      `grant:${g.tenantId}:${g.userId}:${g.role}`,
+    ]);
     const rows = await em.find(
       GrantRow,
       { subjectUserId: g.userId as never, role: g.role },

@@ -29,6 +29,13 @@ import { forgetInvite, invitePath, rememberInvite } from "@/lib/invite-flow";
  *                            are already cleared (9.4); a sign-in action.
  */
 
+/** Identity's own session (no academy needed): a brand-new invitee or a signed-out visitor. */
+const useIdentitySession = () =>
+  useQuery({
+    queryKey: ["identity-probe", "session"],
+    queryFn: () => identity.session().catch(() => null),
+    staleTime: 0,
+  });
 export function SessionExpiredPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -102,11 +109,7 @@ export function InviteAcceptPage() {
   // Kept while they sign in or create an account, so every way back lands here.
   useEffect(() => rememberInvite(token), [token]);
   // A brand-new invitee's session has no academy (no console `me`): ask identity directly.
-  const session = useQuery({
-    queryKey: ["invite-accept", "session"],
-    queryFn: () => identity.session().catch(() => null),
-    staleTime: 0,
-  });
+  const session = useIdentitySession();
   const signedIn = Boolean(session.data);
   const [error, setError] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
@@ -268,11 +271,7 @@ export function ConnectAssistantPage() {
   const [params] = useSearchParams();
   const request = params.get("request") ?? "";
   const back = `/connect/assistant?${new URLSearchParams({ request })}`;
-  const session = useQuery({
-    queryKey: ["connect-assistant", "session"],
-    queryFn: () => identity.session().catch(() => null),
-    staleTime: 0,
-  });
+  const session = useIdentitySession();
   const signedIn = Boolean(session.data);
   const consent = useAssistantConsent(request, signedIn);
   const decide = useDecideAssistantConsent();

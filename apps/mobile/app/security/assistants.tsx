@@ -4,7 +4,7 @@ import { Button, ListGroup } from "heroui-native";
 import { Bot, Share2, Trash2 } from "lucide-react-native";
 import { Alert, Pressable, Share, Text, View } from "react-native";
 
-import { toastSuccess } from "@/components/commerce/feedback";
+import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -41,7 +41,7 @@ export default function AssistantsScreen() {
               { id },
               {
                 onSuccess: () => toastSuccess(toast, t("assistantConnect.disconnected")),
-                onError: () => toast.show({ variant: "danger", label: t("auth.security.error") }),
+                onError: (e) => toastFailure(toast, t("auth.security.error"), e),
               },
             ),
         },

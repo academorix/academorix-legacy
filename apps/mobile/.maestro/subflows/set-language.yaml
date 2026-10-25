@@ -1,0 +1,35 @@
+# Put the signed-in persona's app language to LANG ("en" or "ar") from Me → Settings → Language.
+# The language is the member's server setting (appearance.locale), so it is set per persona and
+# the store flow puts it back to English afterwards. A no-op tap when LANG is already current.
+# Then relaunches so the app is on the persona's root tab in that language.
+# env: LANG (en|ar)
+appId: app.academorix.mobile
+---
+- tapOn: "Me|حسابي|Family|العائلة"
+- scrollUntilVisible:
+    element:
+      id: "me.settings"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "me.settings"
+- scrollUntilVisible:
+    element:
+      id: "settings.language.${LANG}"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.language.${LANG}"
+# The switch reloads the bundle (LTR ↔ RTL) and pushes the setting; give the push time to land.
+- extendedWaitUntil:
+    visible: "${LANG === 'ar' ? 'الرئيسية|اليوم|الإعدادات' : 'Home|Today|Settings'}"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "${LANG === 'ar' ? 'الرئيسية|اليوم' : 'Home|Today'}"
+    timeout: 60000
+    label: "App did not come back in the chosen language"

@@ -1,0 +1,104 @@
+# Google Play screenshot capture (Android emulator, staging Release build).
+# Six shots per locale, store order: 01 family home, 02 schedule, 03 payments (Sara),
+# 04 coach today, 05 register (Lina), 06 athlete progress (Zain).
+# No AI, Studio, Footbar, messaging or medical screens. Fictional staging demo world only.
+#
+# Run through scripts/store-screenshots-play.sh (boots the dedicated AVDs, installs the APK).
+# env: LOCALE (en|ar), OUT (folder), EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN, DEMO_PASSWORD (your shell only).
+# The language is each persona's server setting: it is set to LOCALE after sign-in and put back to
+# English before sign-out, so the staging demo accounts stay in English.
+appId: app.academorix.mobile
+name: Play store screenshots
+---
+# === Family (Sara): home, schedule, payments ===
+- runFlow:
+    file: subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: ${EMAIL_SARA}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: ${LOCALE}
+- tapOn: "Home|الرئيسية"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/01-home
+- tapOn: "Schedule|الجدول"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/02-schedule
+# The Payments tab list only, never a checkout or Pay screen
+- tapOn: "Payments|المدفوعات"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/03-payments
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: en
+- runFlow:
+    file: subflows/sign-out-persona.yaml
+
+# === Coach (Lina): today, register ===
+- runFlow:
+    file: subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: ${EMAIL_LINA}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: ${LOCALE}
+- tapOn: "Today|اليوم"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/04-coach-today
+- scrollUntilVisible:
+    element: "Take attendance for .*|تسجيل الحضور لـ.*"
+    direction: DOWN
+    timeout: 30000
+    label: "No register open for Lina today (seed expectation)"
+- tapOn: "Take attendance for .*|تسجيل الحضور لـ.*"
+- extendedWaitUntil:
+    visible: "Mark all present|تحديد الجميع حاضرين"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/05-register
+- back
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: en
+- runFlow:
+    file: subflows/sign-out-persona.yaml
+
+# === Athlete (Zain): progress ===
+- runFlow:
+    file: subflows/sign-in-persona.yaml
+    env:
+      NAME: Zain Rahman
+      EMAIL: ${EMAIL_ZAIN}
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: ${LOCALE}
+- tapOn: "Progress|التقدم"
+- extendedWaitUntil:
+    visible:
+      id: 'progress\.card\..*'
+    timeout: 20000
+    label: "Zain's player card is empty (seed expectation)"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${OUT}/06-athlete-progress
+- runFlow:
+    file: subflows/set-language.yaml
+    env:
+      LANG: en
+- runFlow:
+    file: subflows/sign-out-persona.yaml

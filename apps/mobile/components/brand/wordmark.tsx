@@ -16,7 +16,7 @@ export function Wordmark({ height = 32 }: { height?: number }) {
   const { theme } = useUniwind();
   const unit = height / 64;
   // Hex: the token is oklch, which react-native-svg on Android can't parse.
-  const fill = toHex(toOklch(SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark));
+  const fill = toHex(toOklch(SEMANTIC_TOKENS_BY_MODE[theme === "dark" ? "dark" : "light"].mark!));
 
   return (
     <View

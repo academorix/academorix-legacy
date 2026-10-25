@@ -20,7 +20,12 @@ for (const m of [
   "@expo-google-fonts/roboto-condensed",
   "@expo-google-fonts/tajawal",
 ])
-  vi.doMock(m, () => new Proxy({}, { get: (_, k) => (k === "then" ? undefined : 1) }));
+  // Every font export is a stub asset id (the real ones require .ttf files).
+  vi.doMock(
+    m,
+    () =>
+      new Proxy({}, { has: (_, k) => k !== "then", get: (_, k) => (k === "then" ? undefined : 1) }),
+  );
 
 const { applyScriptTypography } = await import("./typography");
 
@@ -42,8 +47,8 @@ describe("applyScriptTypography on native", () => {
 
   it("Arabic zeroes every tracking step", () => {
     applyScriptTypography("arabic");
-    expect(calls[0]["--tracking-wide"]).toBe(0);
-    expect(calls[0]["--tracking-tighter"]).toBe(0);
+    expect(calls[0]?.["--tracking-wide"]).toBe(0);
+    expect(calls[0]?.["--tracking-tighter"]).toBe(0);
   });
 });
 

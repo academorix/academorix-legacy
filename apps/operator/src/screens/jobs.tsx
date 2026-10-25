@@ -100,7 +100,7 @@ export function JobsScreen() {
     { id: "service", header: t("ops.jobs.col.service"), cell: (c) => c.service },
   ];
 
-  const grid = <T,>(
+  const grid = <T extends object>(
     label: string,
     columns: DataGridColumn<T>[],
     rows: readonly T[],

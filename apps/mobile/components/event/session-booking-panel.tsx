@@ -101,7 +101,7 @@ function ChildBooking({
   } | null;
 }) {
   const { t } = useI18n();
-  const toast = useToast();
+  const { toast } = useToast();
   const [payg, setPayg] = useState(false);
   const [code, setCode] = useState("");
   const offered = place?.status === "offered";

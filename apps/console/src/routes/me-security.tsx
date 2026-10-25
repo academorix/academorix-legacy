@@ -271,7 +271,7 @@ function PasswordCard() {
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">{t("auth.security.signOutOthersToo")}</span>
+                <span className="type-small">{t("auth.security.signOutOthersToo")}</span>
               </Checkbox.Content>
             </Checkbox>
           ) : null}

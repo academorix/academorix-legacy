@@ -938,6 +938,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
 
   // A 16-year-old with their own login: a minor with an account (QA: guardian copy, no peer
   // messaging, photo consent withheld). After the fills so the generated squads stay the same.
+  // In the open-age tennis group: at 16 he is outside U16 (15 or under on 31 Dec) for good.
   addAthlete(
     {
       id: "ath_tariq",
@@ -946,7 +947,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       dateOfBirth: `${year - 16}-09-14`,
       gender: "male",
     },
-    "tea_swim",
+    "tea_tennis",
     74,
   );
   guardians.push(
@@ -1114,7 +1115,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       nextBillOn: dateOnly(11),
     }),
     membership("ath_zain", "usr_nadia", "pln_swim_t", "active"),
-    membership("ath_tariq", "usr_nadia", "pln_swim_t", "active"),
+    membership("ath_tariq", "usr_nadia", "pln_tennis_m", "active"),
   ];
 
   // Every rostered athlete has a guardian account and a membership, so the console has

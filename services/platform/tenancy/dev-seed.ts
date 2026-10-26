@@ -19,7 +19,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
-import { seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
+import { relinkAthleteLogins, seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
 import { publishScope } from "./tree";
 
 /*
@@ -78,7 +78,14 @@ interface SeedRequest {
 }
 
 export interface SeedResult {
-  tenants: { slug: string; tenantId: string; created: boolean; nodes: number }[];
+  tenants: {
+    slug: string;
+    tenantId: string;
+    created: boolean;
+    nodes: number;
+    /** A finished academy on a re-run: athlete logins re-announced (MOB-034 backfill). */
+    relinked?: number;
+  }[];
   users: { email: string; userId: string }[];
   grants: number;
   /** Sign-in accounts that got an email + password credential on this run. */
@@ -265,7 +272,21 @@ export async function seedDemoTenancy(
       for (const n of createdNodes) await publishScope(tenantId, n, "created");
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
-    if (!created && !resume) continue;
+    if (!created && !resume) {
+      const relinked = await relinkAthleteLogins({
+        world,
+        seeder: authAs({
+          tenantID: tenantId,
+          grants: Object.keys(ACADEMORIX_ROLES).map((r) => grant(r, root.path)),
+          name: "Dev seed",
+        }),
+        userIds,
+      });
+      out.tenants.at(-1)!.relinked = relinked;
+      if (relinked)
+        info("demo seed: athlete logins re-announced", { slug: seedTenant.slug, relinked });
+      continue;
+    }
     if (resume) info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
     // 2. Memberships + grants.

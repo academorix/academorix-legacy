@@ -117,6 +117,40 @@ const STAFF_TITLES: Record<string, string> = {
   admin: "Admin",
 };
 
+/**
+ * A finished academy is skipped on a re-run, so re-announce each athlete's own login: people
+ * republishes athlete-updated and iam (re)gives the athlete role grant (MOB-034 backfill for
+ * logins linked before iam followed that event). Idempotent; returns how many were announced.
+ */
+export async function relinkAthleteLogins(opts: {
+  world: DemoWorld;
+  seeder: AuthData;
+  userIds: Map<string, string>;
+}): Promise<number> {
+  const as = { authData: opts.seeder };
+  const athleteIds = new Map<string, string>();
+  for (let cursor: string | undefined; ;) {
+    const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
+    for (const r of page.items)
+      athleteIds.set(
+        `${r.athlete.firstName}|${r.athlete.lastName}|${r.athlete.dateOfBirth}`,
+        r.athlete.id,
+      );
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  let n = 0;
+  for (const [login, seedAthleteId] of opts.world.athleteLogins) {
+    const x = opts.world.athletes.find((a) => a.id === seedAthleteId);
+    const athleteId = x && athleteIds.get(`${x.firstName}|${x.lastName}|${x.dateOfBirth}`);
+    const userId = opts.userIds.get(login);
+    if (!athleteId || !userId) continue;
+    await replayed(people.linkAthleteLogin({ athleteId, userId }, as));
+    n++;
+  }
+  return n;
+}
+
 export async function seedDemoWorld(opts: {
   world: DemoWorld;
   tenantId: string;

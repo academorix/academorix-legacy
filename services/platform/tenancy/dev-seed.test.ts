@@ -50,6 +50,8 @@ describe("dev seed", () => {
     for (const row of rows) expect(row.flags?.[DEMO_SEEDED_FLAG]).toBe(true);
     const again = await tenancy.seed({});
     expect(again.tenants.every((t) => !t.created)).toBe(true);
+    // ...bar the athlete logins, re-announced so iam (re)gives their role grant (MOB-034).
+    expect(again.tenants.find((t) => t.slug === "elite")?.relinked).toBe(3);
     expect(again.users.map((u) => u.userId).sort()).toEqual(
       first.users.map((u) => u.userId).sort(),
     );

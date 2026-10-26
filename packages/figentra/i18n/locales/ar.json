@@ -13090,7 +13090,7 @@
   "mobile.family.paymentMethod.expired": "انتهت الصلاحية {month}/{year}",
   "mobile.family.paymentMethod.expires": "تنتهي صلاحيتها {month}/{year}",
   "mobile.family.payments.allPaid": "كل المدفوعات مسددة",
-  "mobile.family.payments.dueNow": "مستحق الآن",
+  "mobile.family.payments.dueNow": "المبلغ المستحق",
   "mobile.family.payments.history": "السجل",
   "mobile.family.payments.manage": "إدارة",
   "mobile.family.payments.memberships": "العضويات",

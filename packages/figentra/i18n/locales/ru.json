@@ -13090,7 +13090,7 @@
   "mobile.family.paymentMethod.expired": "Срок истёк {month}/{year}",
   "mobile.family.paymentMethod.expires": "Действует до {month}/{year}",
   "mobile.family.payments.allPaid": "Всё оплачено",
-  "mobile.family.payments.dueNow": "К оплате сейчас",
+  "mobile.family.payments.dueNow": "К оплате",
   "mobile.family.payments.history": "История",
   "mobile.family.payments.manage": "Управлять",
   "mobile.family.payments.memberships": "Абонементы",

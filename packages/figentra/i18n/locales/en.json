@@ -13090,7 +13090,7 @@
   "mobile.family.paymentMethod.expired": "Expired {month}/{year}",
   "mobile.family.paymentMethod.expires": "Expires {month}/{year}",
   "mobile.family.payments.allPaid": "All paid up",
-  "mobile.family.payments.dueNow": "Due now",
+  "mobile.family.payments.dueNow": "To pay",
   "mobile.family.payments.history": "History",
   "mobile.family.payments.manage": "Manage",
   "mobile.family.payments.memberships": "Memberships",

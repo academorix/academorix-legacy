@@ -55,7 +55,12 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
                     </Text>
                   ) : null}
                 </View>
-                <Pill label={t(s.labelKey)} tone={s.tone} />
+                {/* Replies closed and never answered: "No reply", not a stale "Awaiting reply". */}
+                {!open && r.status === "pending" ? (
+                  <Pill label={t("mobile.studio.playerStatus.noReply")} tone="neutral" />
+                ) : (
+                  <Pill label={t(s.labelKey)} tone={s.tone} />
+                )}
               </View>
               {open ? (
                 <RsvpActions

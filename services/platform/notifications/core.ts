@@ -442,18 +442,17 @@ export async function emailRecipient(
   };
 }
 
-/** An intent's title and body in its recipient's language; the English on any lookup failure. */
+/**
+ * An intent's title and body for the in-app inbox (and push) in the language the user's app
+ * runs in; the English on any lookup failure. Email and WhatsApp keep `recipientLocale`.
+ */
 async function recipientCopy(
   tenantId: string,
   intent: Pick<NotificationIntent, "recipientUserId" | "title" | "body">,
 ): Promise<{ title: string; body: string }> {
   const english = { title: intent.title, body: intent.body };
   try {
-    const locale = await recipientLocale(
-      tenantId,
-      intent.recipientUserId,
-      await academyOf(tenantId),
-    );
+    const locale = await appLocale(tenantId, intent.recipientUserId, await academyOf(tenantId));
     return localizedCopy(english, locale);
   } catch {
     return english;
@@ -478,6 +477,25 @@ export async function recipientLocale(
         .then((r) => r.contacts[0]?.locale ?? null)
         .catch(() => null);
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
+}
+
+/**
+ * The app's language for one user: the account's own language → the guardian's contact
+ * language here → the academy's. A guardian who reads WhatsApp in Arabic but runs the app in
+ * English sees an English inbox (QA R2-09).
+ */
+async function appLocale(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<EmailLocale> {
+  const as = { authData: system(tenantId) };
+  const account = await identity
+    .contacts({ userIds: [userId] }, as)
+    .then((r) => r.contacts[0]?.locale ?? null)
+    .catch(() => null);
+  if (account) return emailLocale(account);
+  return recipientLocale(tenantId, userId, academy);
 }
 
 /** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */

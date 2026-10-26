@@ -136,33 +136,36 @@ export function EventCard({
               <RsvpBar rsvp={rsvp} legend={false} />
             ) : (
               <View className="flex-row flex-wrap gap-1.5">
-                {mine.map((r) => (
-                  <View key={r.athleteId} className="flex-row items-center gap-1">
-                    {/* Sibling view (G11): the child's colour + initial; the pill names them. */}
-                    {mode === "family" ? (
-                      <View
-                        importantForAccessibility="no-hide-descendants"
-                        accessibilityElementsHidden
-                        className={`size-5 items-center justify-center rounded-full ${siblingColour(r.athleteId)}`}
-                      >
-                        <Text
-                          maxFontSizeMultiplier={1.3}
-                          className="font-body-bold text-[11px] text-white"
+                {mine.map((r) => {
+                  // A session that has ended and was never answered says "No reply".
+                  const noReply = r.status === "pending" && Date.parse(event.endsAt) < Date.now();
+                  const label = noReply
+                    ? t("mobile.studio.playerStatus.noReply")
+                    : t(RSVP[r.status].labelKey);
+                  return (
+                    <View key={r.athleteId} className="flex-row items-center gap-1">
+                      {/* Sibling view (G11): the child's colour + initial; the pill names them. */}
+                      {mode === "family" ? (
+                        <View
+                          importantForAccessibility="no-hide-descendants"
+                          accessibilityElementsHidden
+                          className={`size-5 items-center justify-center rounded-full ${siblingColour(r.athleteId)}`}
                         >
-                          {siblingInitial(r.athlete.firstName)}
-                        </Text>
-                      </View>
-                    ) : null}
-                    <Pill
-                      label={
-                        mode === "family"
-                          ? `${r.athlete.firstName}: ${t(RSVP[r.status].labelKey)}`
-                          : t(RSVP[r.status].labelKey)
-                      }
-                      tone={RSVP[r.status].tone}
-                    />
-                  </View>
-                ))}
+                          <Text
+                            maxFontSizeMultiplier={1.3}
+                            className="font-body-bold text-[11px] text-white"
+                          >
+                            {siblingInitial(r.athlete.firstName)}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Pill
+                        label={mode === "family" ? `${r.athlete.firstName}: ${label}` : label}
+                        tone={noReply ? "neutral" : RSVP[r.status].tone}
+                      />
+                    </View>
+                  );
+                })}
               </View>
             )}
             {mode === "coach" && !cancelled && !event.result ? (

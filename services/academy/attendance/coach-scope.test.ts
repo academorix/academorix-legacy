@@ -69,6 +69,12 @@ describe("attendance · coach scoping", () => {
     }
   });
 
+  it("an unknown session is not_found (only a scheduling outage stays an internal error)", async () => {
+    await expect(
+      attendance.attendance({ eventId: newPublicId("event") }, { authData: w.coach }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("staff read every register in scope; a guardian reads none", async () => {
     const desk = await attendance.attendance({ eventId: u12Now }, { authData: w.frontDesk });
     expect(desk.eventId).toBe(u12Now);

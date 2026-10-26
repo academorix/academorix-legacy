@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header, type Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -85,8 +85,16 @@ function access(a: AuthData, s: Session) {
   return { take, view, confirm: confirm || (can(a, "events.manage", s.scopePath) && view) };
 }
 
+/** The session from scheduling; only a missing or malformed one is not_found — an outage stays an error. */
 async function session(eventId: string): Promise<Session> {
-  return scheduling.sessionInfo({ eventId });
+  return scheduling.sessionInfo({ eventId }).catch((e: unknown) => {
+    if (
+      e instanceof APIError &&
+      (e.code === ErrCode.NotFound || e.code === ErrCode.InvalidArgument)
+    )
+      throw APIError.notFound("session not found");
+    throw e;
+  });
 }
 
 /** The register before the first save; `def` is `attendance.defaultStatus` (declined stays excused). */
@@ -465,9 +473,7 @@ export const attendance = api(
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
@@ -492,9 +498,7 @@ export const saveAttendance = api(
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(req.eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
@@ -598,9 +602,7 @@ export const markAthlete = api(
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(req.eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
@@ -661,9 +663,7 @@ export const rejectAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(req.eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
@@ -744,9 +744,7 @@ export const lockAttendance = api(
   }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(req.eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
@@ -810,9 +808,7 @@ export const correctMark = api(
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
-      });
+      const s = await session(req.eventId);
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);

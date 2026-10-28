@@ -24,7 +24,9 @@ Read `README.md` and `REMAINING-TASKS.md` first.
 9. **Git:** agents are authorised by the owner to commit, push their branch and open PRs as part of
    any task; merges follow the risk policy (normal risk after an independent review and green ci-box
    tests; high risk gets the `ready-to-merge` label). Stage explicit paths. Never force-push, never
-   push to `encore`, never deploy prod.
+   push to `encore`. Agents deploy dev and staging through CI (`backend.yml`, `frontends.yml`) without
+   asking; production only via the GitHub Environment approval (the owner approves). Secret values stay
+   with the owner.
 10. **Tenant and scope come from the session, never from client input.** The active tenant is
     session state set by `identity.switchTenant` (`useSwitchTenant`); the tenant id it sends is
     only a _hint_, checked against the caller's memberships (anything else answers `not_found`,

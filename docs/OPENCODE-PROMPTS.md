@@ -8,7 +8,7 @@ They read **Linear live** (team ACA; projects **v1.0 Launch (pilot)**, **v1.1**,
 - Before every prompt, run `git pull --ff-only` in `~/Projects/academorix-opencode`, or ask the coordinator to.
 - The coordinator **never does the work itself** (see `.opencode/rules/coordination.md`). Every issue goes to **one subagent** with a self-contained brief, and the main session only plans, reviews and reports.
 - **Order:** finish v1.0 first. Within a project, take **In Review → In Progress → Todo/Backlog**.
-- **Stop for the owner** on anything owner-only: secrets, store consoles, deploys, the Apple and Google accounts, legal, money. Assign the issue to the owner, add the exact steps as a comment, and move on.
+- **Stop for the owner** on anything owner-only: secrets, store consoles, production approval, the Apple and Google accounts, legal, money. Assign the issue to the owner, add the exact steps as a comment, and move on.
 
 ---
 
@@ -108,7 +108,7 @@ Compare each with origin/main and list what's behind. Report in under 12 lines.
 3. P4 for v1.0, then P6 and P1.
 4. P5 for v1.0, repeated until there's no Todo left, then P6 and P1.
 5. P7, so the owner clears their steps.
-6. P8, then the owner deploys (HANDOVER §5.4).
+6. P8, then deploy through CI (HANDOVER §5.4); production waits for the owner's GitHub Environment approval.
 7. Repeat steps 1–6 for **v1.1**, then **v1.2**, then **Later**.
 
 Each prompt stops at 5–10 issues, so you stay in control and can check the cost between batches.

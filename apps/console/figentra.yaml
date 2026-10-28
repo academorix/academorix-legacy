@@ -57,7 +57,7 @@ deploy:
 
 environments:
   staging: { automatic: true, branch: main }
-  production: { automatic: false, branch: main, approval: two-person }
+  production: { automatic: false, branch: main, approval: reviewer } # one approver (single maintainer); the `production` GitHub Environment holds the gate
 
 secrets:
   # HEROUI_AUTH_TOKEN / UNIWIND_AUTH_TOKEN: licensed installs during `pnpm install` (workspace-wide, declared once here).

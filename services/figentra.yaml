@@ -24,7 +24,7 @@ deploy:
   rollback: redeploy-previous
 environments:
   staging: { automatic: true, branch: main, region: me-central-1 }
-  production: { automatic: false, branch: main, approval: two-person, region: me-central-1 }
+  production: { automatic: false, branch: main, approval: reviewer, region: me-central-1 }
 secrets:
   store-infisical: { path: /ci, names: [ENCORE_CLIENT_ID, ENCORE_CLIENT_SECRET] }
 operations:

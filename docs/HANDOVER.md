@@ -41,7 +41,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 6. **Settings slices.** Branch `bl/settings-1-keys` (WIP commit `413b0e38`, unreviewed) holds slice 1, the 24 v1.0 keys, partly done.
    - **To finish:** complete slice 1, then slices 2 → 3–6 → 7 → 8–13 per `docs/plans/settings-magento-audit-2026-10-18.md` §6, on stacked branches `bl/settings-<n>-<name>`.
    - **Defaults:** VAT-inclusive is the confirmed default. Slice 2 (numbering) changes invoice numbering in the money tables: careful review, idempotent backfill, never renumber issued documents.
-7. **Frontend deploys** (owner-run): `deploy-frontends.sh staging`, then the CORS edit (row 20.37), then `deploy-frontends.sh prod all`. The checks are in `docs/releases/v1.0.0.md`.
+7. **Frontend deploys** (CI, §5.4): `frontends.yml` with `env=staging`, then the CORS edit (row 20.37), then `env=prod target=all` (waits for the owner's `production` approval). The checks are in `docs/releases/v1.0.0.md`.
 8. **Mobile release:**
    - check that the EAS production build of `8e5d5495` succeeded;
    - upload the `.aab` to Play Internal testing by hand;
@@ -121,7 +121,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
   - a service account for EAS auto-submit.
 - **Fill real values for the 19 secrets set empty** (§6.1), when each feature is wanted.
 - **Expo:** disconnect the GitHub build trigger on expo.dev (project → GitHub). Branches cut before `f17d68d9` still contain the old e2e trigger.
-- **Encore:** relink the app to `figentra/academorix` (row 18.1). Deploys work today because the owner deploys by commit hash.
+- **Encore:** relink the app to `figentra/academorix` (row 18.1). Deploys work today through `backend.yml` (§5.4), which rolls out by commit SHA.
 
 ---
 
@@ -174,17 +174,21 @@ Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), 
 - Pre-commit and pre-push hooks run the full test suite and flake when the machine is busy. For docs-only changes, or after running the checks by hand, use `--no-verify`, and say so in the PR.
 - **Resource watcher:** `~/.local/bin/resource-watch.sh` (running) logs to `/tmp/figentra-resources.log` every minute and marks `HIGH-LOAD`, `LOW-MEM` and `LOW-DISK`.
 
-### 5.3 GitHub Actions: disabled
-- Workflow ids: release 369680638, backend 374635874, api-e2e 380607225, ci 382783704, desktop-e2e 387643493, desktop-release 387643497, mobile-e2e 387763975.
-- Re-enable each with `gh workflow enable <id> --repo figentra/academorix`, **only** when local `act` is ≥ 95%. `ci.yml` is a reusable workflow from a private repo and needs `NPM_FIGENTRA_TOKEN`.
+### 5.3 GitHub Actions: active on `figentra/academorix-legacy`
+- Active (checked 2026-10-28 with `gh workflow list --repo figentra/academorix-legacy --all`): release 369680638, backend 374635874, api-e2e 380607225, ci 382783704, frontends 391625667, Dependabot Updates.
+- Still disabled by hand: desktop-e2e 387643493, desktop-release 387643497, mobile-e2e 387763975. Re-enable with `gh workflow enable <id> --repo figentra/academorix-legacy`.
+- `ci.yml` is a reusable workflow from a private repo and needs `NPM_FIGENTRA_TOKEN`.
 
-### 5.4 Deploys (by hand)
-- **Backend (Encore):** the owner deploys in the Encore dashboard → academorix-xt52 → Environments → staging or prod → Deploy → **commit hash** → tick Skip Tests.
-  - A **new `secret()` must exist in that environment first**, otherwise provisioning fails with `secret key(s) not defined`.
+### 5.4 Deploys (CI first; by hand only when Actions is down)
+**Deploy model (owner, 2026-10-28):** agents develop and deploy end to end. Dev and staging deploy without asking, through CI that an agent triggers. Production waits on **one owner approval** of the `production` (or `mobile-production`) GitHub Environment. Secret values stay with the owner: agents never set, rotate or read them.
+- **Backend (Encore), `.github/workflows/backend.yml`:** a push to `main` that touches `services/**` or `packages/**` tests, then rolls out that SHA to staging. An agent redeploys or rolls back with `gh workflow run backend.yml --repo figentra/academorix-legacy --ref main -f env=staging [-f skip-tests=true | -f sha=<full sha>]`. `-f env=prod` runs in the `production` environment and waits for the owner's approval.
+  - A **new `secret()` must exist in that environment first**, otherwise provisioning fails with `secret key(s) not defined`. Ask the owner to set it.
   - "not yet serving traffic" after about 4 minutes is a slow App Run switchover. Check `/health`; redeploy without rebuilding only if it's really down.
   - Read the stages with the Encore Cloud MCP: `rollout_list`, `rollout_get`, `rollout_logs`, `build_logs`.
-- **Console and landing:** `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]`, **run by the owner**, from a clean checkout of the commit, e.g. a worktree at origin/main. It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
-- **Mobile (EAS):** use **`pnpm mobile:build [ios|android|all]`**, **`pnpm mobile:submit`** or **`pnpm mobile:release`** (build plus auto-submit) from the repo root. `tools/scripts/mobile-release.sh` always builds a clean `origin/main` worktree (`.claude/worktrees/mobile-release`), shows the commit and asks for confirmation. The notes below are for doing it by hand.
+- **Console, landing and ops console, `.github/workflows/frontends.yml`:** a push to `main` deploys staging. An agent runs `gh workflow run frontends.yml --repo figentra/academorix-legacy --ref main -f env=staging -f target=all|console|web|operator`; `-f env=prod` waits for the `production` approval.
+- **Outage fallback only** (Actions cannot start; `docs/runbooks/ci-fallback.md`): the owner deploys the backend in the Encore dashboard → academorix-xt52 → Environments → staging or prod → Deploy → **commit hash** → tick Skip Tests; frontends go out with `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]` from a clean checkout of the commit (a worktree at origin/main). It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
+- **Mobile (EAS), `.github/workflows/release.yml`:** an agent runs `gh workflow run release.yml --repo figentra/academorix-legacy --ref main -f mobile=true`; the build and submit wait for the owner's approval of the `mobile-production` environment, which gates cost (every EAS build is paid) and the stores.
+- **Mobile by hand (fallback):** use **`pnpm mobile:build [ios|android|all]`**, **`pnpm mobile:submit`** or **`pnpm mobile:release`** (build plus auto-submit) from the repo root. `tools/scripts/mobile-release.sh` always builds a clean `origin/main` worktree (`.claude/worktrees/mobile-release`), shows the commit and asks for confirmation. The notes below are for doing it by hand.
   - **always run from `apps/mobile`, never from the repo root.** A stray root `app.json` or `eas.json` means it was run from the root; delete them.
   - `npx eas-cli build --platform all --profile production`, then `npx eas-cli submit --platform all --latest`.
   - EAS workflows (`apps/mobile/.eas/workflows/*.yml`) are **manual only**. #624 stopped a loop of paid builds that cost about $289 in overage.

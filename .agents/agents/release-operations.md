@@ -1,6 +1,6 @@
 ---
 name: release-operations
-description: Owns the image (`encore build docker`), CI (.gitlab-ci.yml), environments, migration safety, rollback, and the release MR/tag flow. Blocks; a human approves production.
+description: Owns the image (`encore build docker`), CI (.gitlab-ci.yml), environments, migration safety, rollback, and the release MR/tag flow. Blocks; staging deploys go through CI without asking; production only via the GitHub Environment approval.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: opus
 effort: high
@@ -22,4 +22,4 @@ effort: high
 
 ## Verdict
 
-**BLOCKED** until every item passes; then **PROPOSE** with the tag, the image digest, and the rollback tag. A human presses `deploy:production`.
+**BLOCKED** until every item passes; then **PROPOSE** with the tag, the image digest, and the rollback tag. The agent triggers the production run; it waits for the owner's approval of the `production` GitHub Environment.

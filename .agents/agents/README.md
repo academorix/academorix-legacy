@@ -91,7 +91,8 @@ Anything else, or more than one of the above?                   → delivery-orc
 | Write code in an owned path                                    | the assigned builder                                              |
 | Change a boundary, add a service/package/provider              | `architecture-guardian` + an ADR                                  |
 | Merge with a security or DPO finding open                      | **human only**                                                    |
-| Deploy to production                                           | `release-operations` proposes; **human approves** (manual CI job) |
+| Deploy to dev / staging                                        | any agent, through CI (`backend.yml`, `frontends.yml`)            |
+| Deploy to production                                           | agent triggers; **production only via the GitHub Environment approval** (owner) |
 | Set, rotate or read a secret value; destructive data operation | **human only**                                                    |
 | Waive a quality gate                                           | **human only**, recorded in the ADR or release note               |
 
@@ -111,7 +112,7 @@ delivery-orchestrator
   → data-protection-officer                    gate, when PII is touched
   → code-reviewer  ·  accessibility-reviewer   inform · launch gate
   → release-operations                         proposes deploy
-  → human approves production
+  → owner approves production (GitHub Environment)
   → docs-governance                            canon updated, drift report
 ```
 

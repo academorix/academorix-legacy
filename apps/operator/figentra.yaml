@@ -40,7 +40,7 @@ deploy:
 
 environments:
   staging: { automatic: true, branch: main }
-  production: { automatic: false, branch: main, approval: two-person }
+  production: { automatic: false, branch: main, approval: reviewer }
 
 secrets:
   store-infisical:

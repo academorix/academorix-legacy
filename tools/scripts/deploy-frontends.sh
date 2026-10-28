@@ -79,7 +79,7 @@ sha="$(git rev-parse --short HEAD)"
 echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
 # In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.
 if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
-  read -r -p "Production needs two-person approval. Type the commit ($sha) to continue: " answer
+  read -r -p "Production needs the owner's approval. Type the commit ($sha) to continue: " answer
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
 

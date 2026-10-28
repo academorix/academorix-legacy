@@ -174,16 +174,20 @@ Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), 
 - Pre-commit and pre-push hooks run the full test suite and flake when the machine is busy. For docs-only changes, or after running the checks by hand, use `--no-verify`, and say so in the PR.
 - **Resource watcher:** `~/.local/bin/resource-watch.sh` (running) logs to `/tmp/figentra-resources.log` every minute and marks `HIGH-LOAD`, `LOW-MEM` and `LOW-DISK`.
 
-### 5.3 GitHub Actions: disabled
+### 5.3 GitHub Actions: disabled, backend.yml first
 - Workflow ids: release 369680638, backend 374635874, api-e2e 380607225, ci 382783704, desktop-e2e 387643493, desktop-release 387643497, mobile-e2e 387763975.
-- Re-enable each with `gh workflow enable <id> --repo figentra/academorix`, **only** when local `act` is ≥ 95%. `ci.yml` is a reusable workflow from a private repo and needs `NPM_FIGENTRA_TOKEN`.
+- Deploy model (owner 2026-10-28, Stackra ADR 0468): agents deploy dev and staging through CI without asking; prod waits on the owner's one approval of the GitHub `production` Environment; secret values stay with the owner.
+- Re-enable `backend.yml` (374635874) first, for staging: `gh workflow enable 374635874 --repo figentra/academorix`. Its deploy job runs in the `staging` Environment (no reviewer) and in `production` (one required reviewer, the owner) for `env=prod`, so re-enabling it opens no unapproved prod path.
+- Re-enable the others with `gh workflow enable <id> --repo figentra/academorix` when local `act` is ≥ 95%. `ci.yml` is a reusable workflow from a private repo and needs `NPM_FIGENTRA_TOKEN`.
 
-### 5.4 Deploys (by hand)
+### 5.4 Deploys
+- **Staging goes through CI.** An agent runs `backend.yml` (`workflow_dispatch`, `env=staging`) and `frontends.yml` for staging, and reads the result; no owner step. Prod is the same run with `env=prod`, held in the `production` Environment until the owner approves it once.
+- **By hand: outage fallback only** (Actions down: billing, `startup_failure`, a GitHub outage; `docs/runbooks/ci-fallback.md`). The steps below stay for that case.
 - **Backend (Encore):** the owner deploys in the Encore dashboard → academorix-xt52 → Environments → staging or prod → Deploy → **commit hash** → tick Skip Tests.
   - A **new `secret()` must exist in that environment first**, otherwise provisioning fails with `secret key(s) not defined`.
   - "not yet serving traffic" after about 4 minutes is a slow App Run switchover. Check `/health`; redeploy without rebuilding only if it's really down.
   - Read the stages with the Encore Cloud MCP: `rollout_list`, `rollout_get`, `rollout_logs`, `build_logs`.
-- **Console and landing:** `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]`, **run by the owner**, from a clean checkout of the commit, e.g. a worktree at origin/main. It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
+- **Console and landing:** `bash tools/scripts/deploy-frontends.sh staging|prod [console|web|all]` (staging: an agent may run it; prod: **the owner only**), from a clean checkout of the commit, e.g. a worktree at origin/main. It reads `CLOUDFLARE_*` and the optional public keys from Infisical `/ci`.
 - **Mobile (EAS):** use **`pnpm mobile:build [ios|android|all]`**, **`pnpm mobile:submit`** or **`pnpm mobile:release`** (build plus auto-submit) from the repo root. `tools/scripts/mobile-release.sh` always builds a clean `origin/main` worktree (`.claude/worktrees/mobile-release`), shows the commit and asks for confirmation. The notes below are for doing it by hand.
   - **always run from `apps/mobile`, never from the repo root.** A stray root `app.json` or `eas.json` means it was run from the root; delete them.
   - `npx eas-cli build --platform all --profile production`, then `npx eas-cli submit --platform all --latest`.

@@ -16958,6 +16958,7 @@
   "mobile.staff.athletes.emptyBody": "Проверьте написание или введите часть имени.",
   "mobile.staff.athletes.age": "Возраст {age}",
   "mobile.staff.athletes.more": "{count, plural, one {Ещё # совпадение. Уточните имя.} few {Ещё # совпадения. Уточните имя.} many {Ещё # совпадений. Уточните имя.} other {Ещё # совпадения. Уточните имя.}}",
+  "mobile.list.loadingMore": "Загрузка…",
   "mobile.staff.athlete.title": "Спортсмен",
   "mobile.staff.athlete.guardians": "Опекуны",
   "mobile.staff.inbox.emergency": "Экстренные",

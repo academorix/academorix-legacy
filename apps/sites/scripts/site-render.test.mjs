@@ -38,7 +38,7 @@ test("the site is looked up by Host only, through the public resolve endpoint", 
 
 test("every allow-listed section kind has a renderer", () => {
   const sections = read("components", "sections.tsx");
-  for (const kind of ["hero", "text", "features", "cta", "contact"])
+  for (const kind of ["hero", "text", "features", "cta", "contact", "events"])
     assert.match(sections, new RegExp(`case "${kind}":`));
 });
 

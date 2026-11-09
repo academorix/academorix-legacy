@@ -32,7 +32,8 @@ Spec 051 asks for a controlled, schema-driven page model — no raw HTML, no Wor
 `SiteDocument` (`@academorix/domain/site`): `defaultLocale`, `menus.header` / `menus.footer`
 (links to an existing page path, `https://`, `mailto:` or `tel:`), up to 20 `pages` (path, title,
 allow-listed sections, optional SEO) and site SEO (title, description, `https://` OG image,
-`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`. Text is
+`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`, `events`
+(row 11.4: sessions, camps and trials the academy advertises, in its own words). Text is
 per language (en / ar / ru); the default language is required. `validateSite` runs on save and
 again on publish. New section kinds are added to the union, never as HTML or scripts.
 

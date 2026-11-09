@@ -109,6 +109,21 @@ const REQUIRED = {
   Offer: ["url", "priceCurrency"],
   AggregateOffer: ["lowPrice", "highPrice", "priceCurrency", "offerCount"],
   UnitPriceSpecification: ["priceCurrency", "unitCode"],
+  // Academy sites (apps/sites/lib/ld.ts, row 11.4); the same rules as its site-ld.test.mjs.
+  SportsOrganization: ["name", "url"],
+  SportsActivityLocation: ["name", "address"],
+  LocalBusiness: ["name", "address"],
+  PostalAddress: ["streetAddress"],
+  SportsEvent: [
+    "name",
+    "startDate",
+    "endDate",
+    "eventStatus",
+    "eventAttendanceMode",
+    "location",
+    "organizer",
+  ],
+  Place: ["name", "address"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */

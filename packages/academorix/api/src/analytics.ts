@@ -128,9 +128,15 @@ export interface FinanceStats {
   ageing: readonly { id: AgeingBucket; label: string; amountMinor: number; count: number }[];
   /**
    * 0–1: invoices due in the last 30 days that were paid by their due date (vs the 30
-   * before). Card-level success needs the provider's attempts — phase 2.
+   * before).
    */
   onTimeRate: Metric;
+  /**
+   * 0–1: card payment attempts the provider settled in the last 30 days that succeeded (vs the
+   * 30 before); `null` with no attempts. From `payment_attempts` in commerce (ANALYTICS.md
+   * `fin.card_success_rate`).
+   */
+  cardSuccessRate: Metric;
   refunds: { count: Metric; amountMinor: Metric };
   /**
    * Money billed by branches in a currency other than `currency` (a second region), this month
@@ -182,8 +188,10 @@ export interface DevelopmentStats {
     behind: number;
     dueSoon: number;
     proposed: number;
-    /** Achieved, last 30 days vs the 30 before. */
+    /** Achieved, last 30 days vs the 30 before (by `achievedAt`). */
     achieved: Metric;
+    /** Missed (due date passed unmet), last 30 days vs the 30 before (by `missedAt`). */
+    missed: Metric;
   };
 }
 

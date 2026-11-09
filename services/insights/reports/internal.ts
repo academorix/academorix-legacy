@@ -2,7 +2,11 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import type { AttendanceSubmittedV1 } from "../../academy/attendance/events";
-import type { InvoiceChangedV1, RefundChangedV1 } from "../../money/commerce/events";
+import type {
+  InvoiceChangedV1,
+  PaymentAttemptRecordedV1,
+  RefundChangedV1,
+} from "../../money/commerce/events";
 import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../../academy/people/events";
 import type { SessionChangedV1 } from "../../academy/scheduling/events";
 import { guard } from "../../lib/errors";
@@ -13,6 +17,7 @@ import {
   RptInvoiceRow,
   RptLeadRow,
   RptMarkRow,
+  RptPaymentAttemptRow,
   RptPersonRow,
   RptRefundRow,
   RptSessionRow,
@@ -284,6 +289,25 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       reportingAmountMinor:
         fx && previousReportingDue !== null ? previousReportingDue - fx.amountDueMinor : null,
     });
+  await em.flush();
+}
+
+/** Upsert one payment attempt (keyed on its id — redelivery-safe; an attempt never changes). */
+export async function applyPaymentAttempt(em: Em, m: PaymentAttemptRecordedV1) {
+  await upsert(
+    em,
+    RptPaymentAttemptRow,
+    { attemptId: m.attemptId },
+    {
+      tenantId: m.tenantId,
+      invoiceId: m.invoiceId,
+      outcome: m.outcome,
+      declineCode: m.declineCode,
+      amountMinor: m.amount.amountMinor,
+      currency: m.amount.currency,
+      attemptedAt: new Date(m.occurredAt),
+    },
+  );
   await em.flush();
 }
 

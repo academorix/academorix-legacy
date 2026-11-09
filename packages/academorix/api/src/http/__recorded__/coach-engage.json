@@ -309,6 +309,10 @@
         "team": null,
         "dueSoon": 0,
         "recentlyAchieved": [],
+        "settled": {
+          "achieved": { "value": 0, "previous": 0 },
+          "missed": { "value": 0, "previous": 0 }
+        },
         "behindGoals": [],
         "proposals": [],
         "dueSoonGoals": [],

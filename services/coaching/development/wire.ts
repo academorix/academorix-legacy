@@ -620,6 +620,11 @@ export interface TeamGoalsOverviewWire {
   behindGoals: GoalViewWire[];
   dueSoonGoals: GoalViewWire[];
   recentlyAchieved: GoalViewWire[];
+  /** Goals achieved / missed in the last 30 days and in the 30 before (by their settled date). */
+  settled: {
+    achieved: { value: number; previous: number };
+    missed: { value: number; previous: number };
+  };
 }
 
 export interface GoalSettingsViewWire {

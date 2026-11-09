@@ -41,7 +41,8 @@ recipient (CSV only when they may export); `lastOutcome` / `nextRunAt` updated.
 
 **Dashboard analytics** (`analytics.ts`, `AnalyticsApi`): `branchScopeId` / `teamId` are view
 filters inside the caller's grants (outside → `not_found`). Invoices carry no paid date, so "paid"
-uses the last collection; refunds come from commerce `refund-changed` (`rpt_refunds`, processed only).
+uses the last collection; refunds come from commerce `refund-changed` (`rpt_refunds`, processed only); the card payment success
+rate comes from commerce `payment-attempt-recorded` (`rpt_payment_attempts`, in scope through the invoice's athlete).
 
 **Known gaps (owners' events):** `attendance-submitted` v1 has counts + unexcused absentees
 only, so late / excused / RSVP need `syncRegister` (or a `marks` field in the event);

@@ -403,6 +403,8 @@ export interface FinanceStatsWire {
   overdue: MetricWire;
   ageing: { id: string; label: string; amountMinor: number; count: number }[];
   onTimeRate: MetricWire;
+  /** 0–1: card payment attempts that succeeded, last 30 days vs the 30 before (null: none). */
+  cardSuccessRate: MetricWire;
   refunds: { count: MetricWire; amountMinor: MetricWire };
   /**
    * Month-to-date figures billed in other currencies (second-region branches) with no rate

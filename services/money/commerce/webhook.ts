@@ -7,6 +7,7 @@ import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academ
 
 import { applyPayment, invoiceEvent } from "./billing";
 import { post } from "./ledger";
+import { recordPaymentAttempt } from "./payment-attempts";
 import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -176,6 +177,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (pi) {
             pi.status = "succeeded";
             pi.updatedAt = tx.now;
+            await recordPaymentAttempt(tx, pi, event.id, "succeeded", amount, null);
           }
           await applyPayment(
             tx,
@@ -262,6 +264,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!inv) return "ignored";
           const code =
             obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
+          await recordPaymentAttempt(tx, pi, event.id, "failed", pi.amountMinor, code);
           await tx.emit({
             topic: "invoice-changed",
             message: await invoiceEvent(

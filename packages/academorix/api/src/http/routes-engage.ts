@@ -241,8 +241,9 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           behind: g.behind,
           dueSoon: g.dueSoon,
           proposed: g.counts["proposed"] ?? 0,
-          // Goals carry no achieved date yet, so there is no previous period (ANALYTICS.md).
-          achieved: { value: g.recentlyAchieved.length, previous: null },
+          // Goals keep their achieved / missed dates (ANALYTICS.md `dev.goals_achieved`).
+          achieved: { value: g.settled.achieved.value, previous: g.settled.achieved.previous },
+          missed: { value: g.settled.missed.value, previous: g.settled.missed.previous },
         },
       };
     },

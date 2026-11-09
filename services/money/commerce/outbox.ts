@@ -9,10 +9,12 @@ import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events
 import { recordChanged } from "../../platform/live/events";
 import {
   invoiceChanged,
+  paymentAttemptRecorded,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
   type InvoiceChangedV1,
+  type PaymentAttemptRecordedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
@@ -29,6 +31,7 @@ export type OutboxMessage =
   | { topic: "audit-recorded"; message: AuditRecordedV1 }
   | { topic: "invoice-changed"; message: InvoiceChangedV1 }
   | { topic: "refund-changed"; message: RefundChangedV1 }
+  | { topic: "payment-attempt-recorded"; message: PaymentAttemptRecordedV1 }
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
   | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 };
 
@@ -61,6 +64,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "refund-changed":
       await refundChanged.publish(m.message);
+      return;
+    case "payment-attempt-recorded":
+      await paymentAttemptRecorded.publish(m.message);
       return;
     case "wallet-credited":
       await walletCredited.publish(m.message);

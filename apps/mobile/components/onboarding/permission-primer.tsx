@@ -2,10 +2,10 @@ import * as Calendar from "expo-calendar";
 import { Camera, type PermissionResponse } from "expo-camera";
 import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
-import { Button } from "heroui-native";
+import { BottomSheet, Button } from "heroui-native";
 import { Check } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Modal, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -204,7 +204,7 @@ export function PermissionPrimer({
   );
 }
 
-/** The primer as a page sheet, for a gate in front of a first use ("Add to calendar"). */
+/** The primer as a bottom sheet (HeroUI `BottomSheet`, row 4.34 C), for a gate in front of a first use ("Add to calendar"). */
 export function PermissionPrimerModal({
   kind,
   visible,
@@ -217,22 +217,22 @@ export function PermissionPrimerModal({
   onGranted: () => void;
 }) {
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <PermissionPrimer
-        kind={kind}
-        variant="sheet"
-        onLater={onClose}
-        onResult={(r) => {
-          if (r !== "granted") return;
-          onClose();
-          onGranted();
-        }}
-      />
-    </Modal>
+    <BottomSheet isOpen={visible} onOpenChange={(open) => (open ? undefined : onClose())}>
+      <BottomSheet.Portal>
+        <BottomSheet.Overlay />
+        <BottomSheet.Content>
+          <PermissionPrimer
+            kind={kind}
+            variant="sheet"
+            onLater={onClose}
+            onResult={(r) => {
+              if (r !== "granted") return;
+              onClose();
+              onGranted();
+            }}
+          />
+        </BottomSheet.Content>
+      </BottomSheet.Portal>
+    </BottomSheet>
   );
 }

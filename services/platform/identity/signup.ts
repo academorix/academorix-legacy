@@ -17,6 +17,7 @@ import { PersonRow } from "./entities";
 import { passwordMessage, passwordRefusal } from "./password-policy";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
+import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
 
 /*
  * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
@@ -168,6 +169,17 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
   await sendAuthEmail({ to: email, kind: "account_exists", url: signIn });
 }
 
+export interface SignupAvailabilityResponse {
+  /** false: sign-up is invite-only (staging, production). */
+  open: boolean;
+}
+
+export const signupAvailability = api(
+  // Public on purpose: the sign-up screens show the invite-only message when closed.
+  { expose: true, auth: false, method: "GET", path: "/signup/availability" },
+  async (): Promise<SignupAvailabilityResponse> => ({ open: signupAllowed() }),
+);
+
 export const registerAccount = api(
   // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
   { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
@@ -182,6 +194,9 @@ export const registerAccount = api(
         throw APIError.invalidArgument("choose a password or a sign-in link");
       const callbackURL = checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
+      // Invite-only: the same refusal for every address (known or not), so it leaks nothing.
+      // Invited people already have an account (created by the invite) and sign in with a link.
+      if (!signupAllowed()) throw APIError.failedPrecondition(SIGNUP_CLOSED_MESSAGE);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which
       // addresses already have an account. Better Auth's hook repeats it on account creation.

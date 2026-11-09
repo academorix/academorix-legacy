@@ -74,6 +74,11 @@ export interface EnvConfig {
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
+   * Is public sign-up open? false (invite-only) in staging and production: no new account without
+   * an invitation, no academy without an operator-issued invite. Open locally and in tests.
+   */
+  readonly signupOpen: boolean;
+  /**
    * Stripe publishable key (`pk_test_…` / `pk_live_…`) — public by design, served to clients in
    * the Member Config (spec 042). "" = card payments not configured for clients here. Its pair,
    * `StripeSecretKey`, is a secret() and never appears in this file.
@@ -351,6 +356,7 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
+    signupOpen: sandbox,
     stripePublishableKey: sandbox
       ? ""
       : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],

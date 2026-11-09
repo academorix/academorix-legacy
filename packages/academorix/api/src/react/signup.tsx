@@ -21,6 +21,7 @@ import { useApi } from "./api-context";
  */
 
 export const signupKeys = {
+  availability: ["signup", "availability"] as const,
   slug: (slug: string) => ["signup", "slug", slug] as const,
   outbox: (email: string) => ["signup", "outbox", email] as const,
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
@@ -28,6 +29,17 @@ export const signupKeys = {
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
+};
+
+/** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
+export const useSignupAvailability = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.availability,
+    queryFn: () => api.signupAvailability(),
+    staleTime: 60_000,
+    retry: false,
+  });
 };
 
 export const useRegisterAccount = () => {

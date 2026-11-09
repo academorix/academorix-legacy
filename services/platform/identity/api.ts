@@ -19,6 +19,7 @@ import { MembershipRow, PersonRow } from "./entities";
 import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
+import { withSignupAllowed } from "./signup-gate";
 
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
 export const betterAuth = api.raw(
@@ -265,9 +266,10 @@ export const createUser = api(
         return { userId: toPublicId("user", found.id), personId: found.personId };
       let uuid = found?.id;
       if (!uuid && req.password) {
-        const r = await getAuth().api.signUpEmail({
-          body: { email, name: req.name, password: req.password },
-        });
+        // Internal (invites, dev seed): an invitation is the one way in while sign-up is closed.
+        const r = await withSignupAllowed(() =>
+          getAuth().api.signUpEmail({ body: { email, name: req.name, password: req.password } }),
+        );
         uuid = r.user.id;
       } else if (!uuid) {
         // Passwordless: the account signs in with a magic link or a passkey.

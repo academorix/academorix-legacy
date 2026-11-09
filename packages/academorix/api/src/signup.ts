@@ -103,6 +103,8 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
+  /** Operator-issued invitation code; required while sign-up is invite-only. */
+  inviteCode?: string;
 }
 
 export type ReadinessStepState = "not_started" | "in_progress" | "done" | "blocked";
@@ -300,6 +302,8 @@ export interface SignupApi {
    * `failed_precondition` there.
    */
   verifyAccount(input: { token: string }): Promise<{ token: string }>;
+  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only. */
+  signupAvailability(): Promise<{ open: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `POST /signup/academy` — a verified, signed-in account without an academy of this slug. */

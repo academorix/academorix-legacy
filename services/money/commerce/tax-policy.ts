@@ -43,7 +43,16 @@ export async function salesPolicyAtTenant(actor: Actor): Promise<SalesPolicy> {
   );
 }
 
-export const pdfTextAt = (actor: Actor, scopeId: string, lang: "en" | "ar"): Promise<PdfText> =>
+/** The academy-level payment-method switches (settings `payments.methods`): the Member Config. */
+export async function refundCancelPolicyAtTenant(actor: Actor): Promise<RefundCancelPolicy> {
+  const authData =
+    actor.auth ?? authAs({ tenantID: actor.tenantID, name: actor.system ?? "System" });
+  return refundCancelPolicyFrom(
+    (await settings.effectiveInternal({ scope: "tenant" }, { authData })).entries,
+  );
+}
+
+export const pdfTextAt =(actor: Actor, scopeId: string, lang: "en" | "ar"): Promise<PdfText> =>
   atBranch(actor, scopeId, (e) => pdfTextFrom(e, lang));
 
 export const refundCancelPolicyAt = (actor: Actor, scopeId: string): Promise<RefundCancelPolicy> =>

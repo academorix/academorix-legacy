@@ -45,7 +45,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const { state: cardPayments, key: publishableKey } = useCardPayments();
+  const { state: cardPayments, key: publishableKey, wallet } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -153,6 +153,7 @@ export default function PaySplit() {
         setSheetBusy(true);
         const done = await payWithSheet(secret, {
           publishableKey,
+          wallet,
           stripeAccountId: r.paymentIntent?.stripeAccountId,
         });
         setSheetBusy(false);

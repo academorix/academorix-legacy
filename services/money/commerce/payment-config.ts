@@ -7,7 +7,7 @@ import { tenantRoot, userActor } from "./op";
 import { loadSettings } from "./settings";
 import { me, read } from "./shared";
 import { isProduction, paymentProvider } from "./stripe";
-import { salesPolicyAtTenant } from "./tax-policy";
+import { refundCancelPolicyAtTenant, salesPolicyAtTenant } from "./tax-policy";
 
 /*
  * Internal (spec 042 remote-config): how families of the caller's academy can pay, for the
@@ -25,7 +25,7 @@ import { salesPolicyAtTenant } from "./tax-policy";
 export interface PaymentConfigWire {
   connect: "none" | "pending" | "active" | "restricted";
   currencies: string[];
-  methods: ("card" | "desk" | "wallet")[];
+  methods: ("card" | "applePay" | "desk" | "wallet")[];
   /** How catalogue prices are shown (settings `tax.display.prices` / `tax.priceEntry`, the
    * academy's invoicing entity's VAT rate); null when it can't be read (show prices as stored). */
   prices: PriceDisplayWire | null;
@@ -76,14 +76,23 @@ export const paymentConfig = api(
         }),
         () => null,
       );
+      const cardOn = cardConfigured() && (row?.charges_enabled || !isProduction());
+      // A failed settings read leaves the wallet off (card only); it never blocks the config.
+      const walletOn = cardOn
+        ? await refundCancelPolicyAtTenant(actor).then(
+            (p) => p.methods.includes("applePay"),
+            () => false,
+          )
+        : false;
       return {
         prices,
         connect: CONNECT[statusWire(row).state],
         currencies: [currency],
-        methods:
-          cardConfigured() && (row?.charges_enabled || !isProduction())
-            ? ["card", "desk", "wallet"]
-            : ["desk", "wallet"],
+        methods: cardOn
+          ? walletOn
+            ? ["card", "applePay", "desk", "wallet"]
+            : ["card", "desk", "wallet"]
+          : ["desk", "wallet"],
       };
     }),
 );

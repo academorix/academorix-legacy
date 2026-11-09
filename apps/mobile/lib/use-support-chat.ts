@@ -18,9 +18,9 @@ import {
  * is pinned, the route is not sensitive and the server answered with an identity. The server
  * re-checks the flag and the consent before it signs anything.
  *
- * shortcut: the native Intercom SDK is not a dependency yet (needs the workspace's mobile keys
- * and a dev-client rebuild); when it lands, boot it with `identity` only while `load` is true
- * and log out of it as soon as `load` turns false.
+ * `SupportChatRuntime` (lib/support-chat-runtime.tsx, mounted in the root layout) boots the
+ * native Intercom SDK with `identity` only while `load` is true and logs out of it as soon as
+ * `load` turns false.
  */
 export function useMobileSupportChat(): {
   load: boolean;

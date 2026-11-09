@@ -54,6 +54,7 @@ import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
+import { SupportChatRuntime } from "@/lib/support-chat-runtime";
 import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
@@ -866,6 +867,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      {signedIn ? <SupportChatRuntime /> : null}
       <MotionConfig />
       {children}
     </ThemeRuntime>

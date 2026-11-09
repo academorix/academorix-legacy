@@ -7,6 +7,7 @@ import { ChevronRight, MapPin } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { COACH_ROLE_KEY, LEVEL_KEY } from "@/components/coach/labels";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { TeamDetailPane } from "@/components/coach/team-detail";
@@ -130,10 +131,27 @@ export default function CoachRoster() {
   // Tablets (width ≥ 600): the team list and the selected team's page side by side.
   const wide = useIsWide();
   const [selectedId, setSelectedId] = useState<TeamSummary["team"]["id"] | null>(null);
+  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): which teams to list.
+  const [show, setShow] = useState<"all" | "active" | "archived">("all");
+  const options = [
+    { value: "all", label: t("mobile.coach.roster.filterAll") },
+    { value: "active", label: t("mobile.coach.roster.filterActive") },
+    { value: "archived", label: t("mobile.coach.roster.archived") },
+  ] as const;
   return (
+    <>
+    {filterToolbar({
+      title: t("mobile.coach.roster.filterA11y"),
+      options,
+      value: show,
+      onChange: setShow,
+    })}
     <QueryState query={q}>
-      {(teams) => {
-        if (!teams.length)
+      {(all) => {
+        const teams = all.filter(
+          (s) => show === "all" || (show === "archived") === (s.team.status === "archived"),
+        );
+        if (!all.length)
           return (
             <Empty
               illustration="team-pennant"
@@ -141,7 +159,7 @@ export default function CoachRoster() {
               description={t("mobile.coach.roster.emptyBody")}
             />
           );
-        const shownId = selectedId ?? teams[0]!.team.id;
+        const shownId = selectedId ?? teams[0]?.team.id ?? all[0]!.team.id;
         return (
           <MasterDetail
             master={
@@ -158,7 +176,19 @@ export default function CoachRoster() {
                   />
                 )}
                 // Goals across every team: proposals to decide, goals falling behind.
-                header={<TeamGoalsLink />}
+                header={
+                  <>
+                    <TeamGoalsLink />
+                    <FilterSegment options={options} value={show} onChange={setShow} />
+                  </>
+                }
+                empty={
+                  <Empty
+                    illustration="team-pennant"
+                    title={t("mobile.coach.roster.emptyTitle")}
+                    description={t("mobile.coach.roster.emptyBody")}
+                  />
+                }
               />
             }
             detail={<TeamDetailPane key={shownId} id={shownId} />}
@@ -166,5 +196,6 @@ export default function CoachRoster() {
         );
       }}
     </QueryState>
+    </>
   );
 }

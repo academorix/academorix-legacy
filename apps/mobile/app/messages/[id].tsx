@@ -30,18 +30,18 @@ import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
 import {
   ActionSheetIOS,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  type TextInput,
   View,
 } from "react-native";
+import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
 import { ThreadAiActions } from "@/components/ai/thread-ai-actions";
 import { pickFile } from "@/components/care/pick-file";
 import { headerAction } from "@/components/header-toolbar";
+import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -143,7 +143,12 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const [note, setNote] = useState("");
   const [cursor, setCursor] = useState(0);
-  const inputRef = useRef<TextInput>(null);
+  const keyboardUp = useKeyboardState((s) => s.isVisible);
+  const {
+    ref: inputRef,
+    apply: applyFormat,
+    inputProps,
+  } = useTextFormat(body, setBody, setCursor);
   const privateReply = t.canReplyPrivately;
   const canWrite = t.postBlocked === null || privateReply;
   const pending = send.isPending || reply.isPending;
@@ -286,13 +291,10 @@ function Conversation({ t }: { t: ThreadDetail }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={90}
-      className="flex-1 bg-background"
-    >
+    <View className="flex-1 bg-background">
       <ScrollView
         {...verticalScrollProps()}
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-3 px-4 pb-6 pt-2"
       >
@@ -348,7 +350,9 @@ function Conversation({ t }: { t: ThreadDetail }) {
           </View>
         </View>
       ) : canWrite ? (
+        <KeyboardStickyView>
         <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
+          {keyboardUp ? <FormatBar mention onAction={applyFormat} /> : null}
           {/* Typing indicator */}
           {typingNames.length > 0 ? (
             <Text className="font-body text-xs text-muted" accessibilityLiveRegion="polite">
@@ -420,7 +424,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 value={body}
                 onChangeText={handleBodyChange}
                 onBlur={handleBlur}
-                onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
+                {...inputProps}
                 placeholder={
                   privateReply
                     ? tr("mobile.messages.replyPlaceholder")
@@ -445,12 +449,13 @@ function Conversation({ t }: { t: ThreadDetail }) {
             </Button>
           </View>
         </View>
+        </KeyboardStickyView>
       ) : (
         <Text className="border-t border-border px-4 pb-8 pt-3 font-body text-sm text-muted">
           {t.postBlocked}
         </Text>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -4,6 +4,7 @@ import { Users } from "lucide-react-native";
 import { useDeferredValue, useState } from "react";
 import { Text, View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -19,7 +20,18 @@ export default function StaffAthletes() {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const q = useDeferredValue(text.trim());
-  const page = useAdminAthletePage({ q: q || undefined, limit: 50 });
+  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): everyone, or only those with a
+  // document expiring or expired (the server filters).
+  const [show, setShow] = useState<"all" | "documents">("all");
+  const options = [
+    { value: "all", label: t("mobile.staff.athletes.filterAll") },
+    { value: "documents", label: t("mobile.staff.athletes.filterDocuments") },
+  ] as const;
+  const page = useAdminAthletePage({
+    q: q || undefined,
+    ...(show === "documents" ? { documentAlert: "any" as const } : {}),
+    limit: 50,
+  });
   return (
     <>
       {/* Native header search under the large title, as in Messages (row 4.24). */}
@@ -28,7 +40,14 @@ export default function StaffAthletes() {
         onChangeText={(e) => setText(e.nativeEvent.text)}
         onCancelButtonPress={() => setText("")}
       />
+      {filterToolbar({
+        title: t("mobile.staff.athletes.filterA11y"),
+        options,
+        value: show,
+        onChange: setShow,
+      })}
       <Screen onRefresh={() => page.refetch()} keyboardShouldPersistTaps="handled">
+        <FilterSegment options={options} value={show} onChange={setShow} />
         <QueryState query={page}>
           {({ items, total }) =>
             items.length === 0 ? (

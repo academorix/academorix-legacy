@@ -1,8 +1,11 @@
 import { useMyEmergencyAlerts, useNotifications } from "@academorix/api/react";
 import { router } from "expo-router";
 import { Bell, Inbox } from "lucide-react-native";
+import { useState } from "react";
 import { View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
+import { CATEGORY_SHORT } from "@/components/notifications/labels";
 import { NotificationRow } from "@/components/notifications/notification-row";
 import { EmergencyAlertCard } from "@/components/safety/emergency-alert-card";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
@@ -22,6 +25,12 @@ export default function StaffInbox() {
   const { t } = useI18n();
   const emergency = useMyEmergencyAlerts();
   const [safeguarding, staff, account] = STAFF_ALERT_CATEGORIES;
+  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): narrow the alerts to one category.
+  const [show, setShow] = useState<"all" | (typeof STAFF_ALERT_CATEGORIES)[number]>("all");
+  const options = [
+    { value: "all" as const, label: t("mobile.orders.list.all") },
+    ...STAFF_ALERT_CATEGORIES.map((c) => ({ value: c, label: t(CATEGORY_SHORT[c]) })),
+  ];
   const pages = [
     useNotifications({ folder: "all", category: safeguarding, limit: 50 }),
     useNotifications({ folder: "all", category: staff, limit: 50 }),
@@ -33,6 +42,13 @@ export default function StaffInbox() {
   const refresh = () => Promise.all([emergency.refetch(), ...pages.map((q) => q.refetch())]);
 
   return (
+    <>
+    {filterToolbar({
+      title: t("mobile.staff.inbox.filterA11y"),
+      options,
+      value: show,
+      onChange: setShow,
+    })}
     <Screen onRefresh={refresh} contentClassName="gap-4" testID="staffInbox.screen">
       {open.length ? (
         <Section title={t("mobile.staff.inbox.emergency")}>
@@ -43,10 +59,13 @@ export default function StaffInbox() {
           </View>
         </Section>
       ) : null}
+      <FilterSegment options={options} value={show} onChange={setShow} />
       <Section title={t("mobile.staff.inbox.alerts")}>
         <QueryState query={gate}>
           {() => {
-            const alerts = mergeAlerts(pages.map((q) => q.data?.items));
+            const alerts = mergeAlerts(pages.map((q) => q.data?.items)).filter(
+              (n) => show === "all" || n.category === show,
+            );
             return alerts.length === 0 ? (
               <Empty
                 icon={Inbox}
@@ -74,5 +93,6 @@ export default function StaffInbox() {
         />
       </RowGroup>
     </Screen>
+    </>
   );
 }

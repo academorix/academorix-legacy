@@ -1,8 +1,10 @@
+import { useMessageInbox } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
+import { composeAccessory } from "@/components/compose-accessory";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { useSignedIn } from "@/lib/session";
@@ -19,6 +21,7 @@ export default function StaffTabs() {
   const t = useT();
   const script = useScript();
   const { me } = useSignedIn();
+  const canCompose = useMessageInbox().data?.canCompose ?? false;
   // Hooks, not callbacks: `staffTabs` asks only these two, so both are read up front.
   const clearance = useCan("medical.clearance.manage");
   const modules = {
@@ -62,6 +65,7 @@ export default function StaffTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.person} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.me")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      {composeAccessory(canCompose)}
     </NativeTabs>
   );
 }

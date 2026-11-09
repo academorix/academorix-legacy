@@ -12,9 +12,11 @@ import { router } from "expo-router";
 import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
 import { Megaphone, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -37,6 +39,8 @@ export default function NewMessage() {
   const [teamId, setTeamId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [bodyFocused, setBodyFocused] = useState(false);
+  const { ref: bodyRef, apply: applyFormat, inputProps: bodyInput } = useTextFormat(body, setBody);
   const [error, setError] = useState<string | null>(null);
   const contacts = useMessageContacts(q, mode === "direct");
   const preview = useThreadPreview(picked.map((p) => p.userId as Id<"user">));
@@ -71,11 +75,9 @@ export default function NewMessage() {
     (mode === "team" ? !!teamId : picked.length > 0 && preview.data?.ok !== false);
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
+    <View className="flex-1">
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
@@ -197,8 +199,12 @@ export default function NewMessage() {
         <TextField isRequired>
           <Label>{t("mobile.messages.message")}</Label>
           <TextArea
+            ref={bodyRef}
             value={body}
             onChangeText={setBody}
+            onFocus={() => setBodyFocused(true)}
+            onBlur={() => setBodyFocused(false)}
+            {...bodyInput}
             numberOfLines={5}
             testID="messagesNew.body"
             accessibilityLabel={t("mobile.messages.message")}
@@ -223,6 +229,16 @@ export default function NewMessage() {
           </Button.Label>
         </Button>
       </ScrollView>
-    </KeyboardAvoidingView>
+      {/* Formatting bar attached to the keyboard while the message body has focus (row 4.23). */}
+      {bodyFocused ? (
+        <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0">
+          <KeyboardStickyView>
+            <View className="px-3 pb-2">
+              <FormatBar onAction={applyFormat} />
+            </View>
+          </KeyboardStickyView>
+        </View>
+      ) : null}
+    </View>
   );
 }

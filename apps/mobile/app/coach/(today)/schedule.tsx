@@ -4,6 +4,7 @@ import type { Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import { bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { DayStrip, dayKey } from "@/components/schedule/day-strip";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
@@ -70,7 +71,22 @@ export default function CoachSchedule() {
         .filter(({ k }) => byDay.has(k) && (!day || k === day))
     : undefined;
 
+  // iOS: the team filter moves to the bottom toolbar (row 4.23); Android keeps the chips.
+  const multiTeam = !!teamsQ.data && teamsQ.data.length > 1;
+  const teamOptions = [
+    { value: "all", label: t("mobile.goals.team.all") },
+    ...(teamsQ.data ?? []).map((tm) => ({ value: tm.team.id as string, label: tm.team.name })),
+  ];
   return (
+    <>
+    {multiTeam
+      ? filterToolbar({
+          title: t("mobile.coach.schedule.filterTeamA11y"),
+          options: teamOptions,
+          value: teamId ?? "all",
+          onChange: (v) => setTeamId(v === "all" ? null : (v as Id<"team">)),
+        })
+      : null}
     <ListScreen
       data={days}
       keyExtractor={({ k }) => k}
@@ -94,7 +110,7 @@ export default function CoachSchedule() {
             countFor={(k) => byDay.get(k)?.length ?? 0}
             onSelect={setDay}
           />
-          {teamsQ.data && teamsQ.data.length > 1 ? (
+          {multiTeam && !bottomToolbarOn ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -135,5 +151,6 @@ export default function CoachSchedule() {
       }
       footer={<SubscribeRow />}
     />
+    </>
   );
 }

@@ -4,8 +4,8 @@
  * `GET /me/config` carries the member's appearance (`MemberConfig.appearance`, the same
  * `UserAppearanceWire`); the endpoints below remain the read / write path for each.
  * The appearance is stored as the user-scope settings keys `appearance.mode | .preset |
- * .textSize` behind the same endpoints. INTEGRATION(049): the academy theme becomes the settings
- * key `branding.theme`; the shape stays.
+ * .textSize` behind the same endpoints. The academy theme is stored by tenancy
+ * (`tenant_theme`) behind the same endpoints.
  */
 
 import type { MemberConfig } from "./config";

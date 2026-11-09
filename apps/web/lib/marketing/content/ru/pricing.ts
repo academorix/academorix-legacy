@@ -74,8 +74,8 @@ export const STRINGS: Record<string, string> = {
   "No setup fee": "Без платы за подключение",
   "Monthly plans cancel any time": "Помесячные тарифы можно отменить в любой момент",
   "Free for families to use": "Бесплатно для семей",
-  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
-    "НДС в настоящее время не взимается: Figentra Technologies FZ-LLC не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix за платежи.",
+  "VAT is not currently charged: Figentra Technologies L.L.C is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
+    "НДС в настоящее время не взимается: Figentra Technologies L.L.C не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix за платежи.",
   "Not sure yet?": "Ещё не уверены?",
   "Try every Pro feature free for 15 days. No card needed.":
     "Попробуйте все функции Pro бесплатно 15 дней. Карта не нужна.",
@@ -156,8 +156,8 @@ export const STRINGS: Record<string, string> = {
     "Спортсмен с активным абонементом в этом месяце. Архивные спортсмены и их история не учитываются в лимите.",
   "Which currency will we be billed in, and is VAT included?":
     "В какой валюте нам выставят счёт и включён ли НДС?",
-  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
-    "Академиям счета выставляются в местной валюте: в ОАЭ — в AED, в Саудовской Аравии — в SAR, в Катаре — в QAR, в Кувейте — в KWD, в Бахрейне — в BHD, в Омане — в OMR, в остальных странах — в USD. НДС в настоящее время не взимается: Figentra Technologies FZ-LLC не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо.",
+  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies L.L.C is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
+    "Академиям счета выставляются в местной валюте: в ОАЭ — в AED, в Саудовской Аравии — в SAR, в Катаре — в QAR, в Кувейте — в KWD, в Бахрейне — в BHD, в Омане — в OMR, в остальных странах — в USD. НДС в настоящее время не взимается: Figentra Technologies L.L.C не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо.",
   "Is there a setup fee?": "Есть ли плата за подключение?",
   "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
     "Нет. Каждый тариф включает самостоятельное подключение и справочный центр. Начиная с Pro — подключение с сопровождением, а в Enterprise — персональное подключение.",

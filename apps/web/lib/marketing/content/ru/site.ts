@@ -14,8 +14,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "Операционная система для спортивных академий. Расписание, составы, посещаемость, прогресс, защита детей и платежи — для любого вида спорта и каждого филиала.",
   "Train · Learn · Compete · Belong": "Тренируйся · Учись · Соревнуйся · Будь своим",
-  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
-    "© {year} Figentra Technologies FZ-LLC. Все права защищены.",
+  "© {year} Figentra Technologies L.L.C. All rights reserved.":
+    "© {year} Figentra Technologies L.L.C. Все права защищены.",
   "Skip to content": "Перейти к содержимому",
   "Academorix home": "Academorix — главная",
   Main: "Основное",
@@ -424,8 +424,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, компании свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ), лицензия на услуги № 47034892. Зарегистрированный адрес: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
+  "Academorix is a brand of Figentra Technologies L.L.C, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies L.L.C, компании свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ), лицензия на услуги № 47034892. Зарегистрированный адрес: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

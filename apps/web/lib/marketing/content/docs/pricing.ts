@@ -17,7 +17,7 @@
  * checks it). The
  * overage rate is a landing-only commercial term, authored here.
  *
- * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
+ * Figentra Technologies L.L.C is not VAT-registered: wherever prices are shown, the copy says
  * VAT is not currently charged (`VAT_NOTE`).
  */
 import {
@@ -120,7 +120,7 @@ const TRIAL_STAFF = count(TRIAL_LIMITS.staffLogins ?? 0, "staff login", "staff l
 
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE =
-  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
+  "VAT is not currently charged: Figentra Technologies L.L.C is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
 
 /** A comparison row: ✓ = "yes", — = "no", anything else is text. */
 const row = (feature: string, ...cells: (boolean | string)[]) => ({

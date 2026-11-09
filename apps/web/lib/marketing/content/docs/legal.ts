@@ -21,10 +21,10 @@ const REGION = "the European Union (Encore Cloud, Ireland region)";
 const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.";
+  "Academorix is a brand of Figentra Technologies L.L.C, a free zone limited liability company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) under Services Licence No. 47034892, with its registered address at VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.";
 
 const ADDRESS =
-  "Figentra Technologies FZ-LLC, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.";
+  "Figentra Technologies L.L.C, VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.";
 
 /** A paragraph, or a bullet list that belongs to the paragraph before it. */
 type Part = string | string[];
@@ -149,9 +149,9 @@ const TERMS = legal({
   slug: "terms",
   title: "Terms of service",
   summary:
-    "The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.",
+    "The agreement between Figentra Technologies L.L.C, which operates Academorix, and the academies that use it.",
   shortVersion: [
-    "These terms are a contract between your academy and Figentra Technologies FZ-LLC, which operates Academorix.",
+    "These terms are a contract between your academy and Figentra Technologies L.L.C, which operates Academorix.",
     "Your academy owns its data. We process athlete, family and staff data only to run the service for you.",
     "Families and athletes use the apps free of charge. The academy pays for its plan.",
     "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.",
@@ -165,7 +165,7 @@ const TERMS = legal({
       anchor: "about",
       heading: "About these terms",
       body: [
-        `These terms of service (the “Terms”) govern access to and use of Academorix. ${ENTITY} In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.`,
+        `These terms of service (the “Terms”) govern access to and use of Academorix. ${ENTITY} In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies L.L.C.`,
         "The Terms form a contract between us and the organisation that opens an Academorix account or signs an order form with us (the “Academy” or “you”). The person who accepts them confirms that they are authorised to bind the Academy.",
         "In these Terms:",
         [
@@ -207,7 +207,7 @@ const TERMS = legal({
         "Plan fees are billed in advance, monthly or yearly, in the currency shown on the pricing page or in your Order Form: AED for academies in the UAE, SAR in Saudi Arabia and USD elsewhere.",
         "Yearly plans are billed once a year at a lower per-month price. Monthly plans can be cancelled at any time, effective at the end of the current billing month. A yearly plan can be cancelled with effect from the end of its term. Fees already paid are not refunded, except where these Terms or the law say otherwise.",
         "On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.",
-        `Prices exclude VAT and other taxes. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.`,
+        `Prices exclude VAT and other taxes. Figentra Technologies L.L.C is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.`,
         "Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.",
         "If a payment is overdue, we will tell you. If it is still unpaid 14 days after that notice, we may suspend paid features under section 13.",
         "We may change our prices by giving at least 30 days' notice. A new price applies from your next renewal.",
@@ -415,9 +415,9 @@ const PRIVACY = legal({
   slug: "privacy",
   title: "Privacy policy",
   summary:
-    "How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.",
+    "How Figentra Technologies L.L.C, which operates Academorix, collects, uses and protects personal data, including children's data.",
   shortVersion: [
-    "Figentra Technologies FZ-LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.",
+    "Figentra Technologies L.L.C runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.",
     "For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.",
     "We collect what running an academy needs. Children's data never goes to analytics or advertising.",
     "Medical and safeguarding records are kept apart, restricted, and never used for analytics or AI.",
@@ -429,7 +429,7 @@ const PRIVACY = legal({
       anchor: "who-we-are",
       heading: "Who we are and what this policy covers",
       body: [
-        `${ENTITY} In this policy, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.`,
+        `${ENTITY} In this policy, “we”, “us” and “our” mean Figentra Technologies L.L.C.`,
         "This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.",
         "We follow the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data (the UAE PDPL) and, for academies and users in Saudi Arabia, the Saudi Personal Data Protection Law issued by Royal Decree No. M/19 of 1443H, as amended, and its implementing regulations (the Saudi PDPL), as well as other data protection laws that apply.",
       ],
@@ -643,9 +643,9 @@ const DPA = legal({
   slug: "dpa",
   title: "Data processing agreement",
   summary:
-    "The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).",
+    "The data processing terms between Figentra Technologies L.L.C (processor), which operates Academorix, and your academy (controller).",
   shortVersion: [
-    "Your academy is the controller of its data. Figentra Technologies FZ-LLC is the processor.",
+    "Your academy is the controller of its data. Figentra Technologies L.L.C is the processor.",
     "We process personal data only on your documented instructions: the Terms, this DPA and your use of the Service.",
     "Our sub-processors are listed. You get 30 days' notice before a change, and you can object.",
     "We notify you of a personal data breach without undue delay.",
@@ -657,7 +657,7 @@ const DPA = legal({
       anchor: "scope",
       heading: "Parties and scope",
       body: [
-        `This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies FZ-LLC (“Figentra”, “we”). ${ENTITY}`,
+        `This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies L.L.C (“Figentra”, “we”). ${ENTITY}`,
         "It applies whenever we process personal data on the Academy's behalf in providing the Service (“Customer Personal Data”).",
         "“Data Protection Law” means the UAE Federal Decree-Law No. 45 of 2021 on the Protection of Personal Data, the Saudi Personal Data Protection Law and its implementing regulations, and any other data protection law that applies to Customer Personal Data. Terms such as controller, processor, personal data, sensitive personal data and personal data breach have the meanings given in Data Protection Law. Capitalised terms not defined here have the meanings given in the Terms.",
         `Academies that need a countersigned copy can request one at ${CONTACT_EMAIL}.`,

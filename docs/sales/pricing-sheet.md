@@ -1,7 +1,7 @@
 # Academorix pricing — one page
 
 Prices as of 2026-10-17. Source: `ACADEMY_PLANS` (`@academorix/domain`) and the pricing page.
-VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it
+VAT is not currently charged: Figentra Technologies L.L.C is not registered for VAT. If it
 registers, VAT will be added to fees where applicable.
 
 ## Plans (per academy, per month)

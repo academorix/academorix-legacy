@@ -6,7 +6,7 @@ https://rakez.my.salesforce-sites.com/Auth with the document reference).
 
 | Fact | Value |
 |---|---|
-| Legal name | **Figentra Technologies FZ-LLC** |
+| Legal name | **Figentra Technologies L.L.C** |
 | Arabic legal name | فيجينترا تكنولوجيز ش.ح.م.ح - ذ.م.م |
 | Legal form | Free Zone Limited Liability Company (FZ-LLC) |
 | Licensing authority | Ras Al Khaimah Economic Zone Authority (RAKEZ) |

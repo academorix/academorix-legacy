@@ -16,8 +16,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "نظام التشغيل للأكاديميات الرياضية. الجداول والفرق والحضور والتقدّم والحماية والمدفوعات، لكل رياضة وفي كل فرع.",
   "Train · Learn · Compete · Belong": "تدرّب · تعلّم · نافِس · انتمِ",
-  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
-    "© {year} Figentra Technologies FZ-LLC. جميع الحقوق محفوظة.",
+  "© {year} Figentra Technologies L.L.C. All rights reserved.":
+    "© {year} Figentra Technologies L.L.C. جميع الحقوق محفوظة.",
   "Skip to content": "انتقل إلى المحتوى",
   "Academorix home": "الصفحة الرئيسية لـ Academorix",
   Main: "القائمة الرئيسية",
@@ -422,8 +422,8 @@ export const STRINGS: Record<string, string> = {
   Results: "النتائج",
   "More in {hub}": "المزيد في {hub}",
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة في المنطقة الحرة مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز)، رخصة الخدمات رقم 47034892. العنوان المسجّل: VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies L.L.C, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies L.L.C، وهي شركة في المنطقة الحرة مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز)، رخصة الخدمات رقم 47034892. العنوان المسجّل: VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

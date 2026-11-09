@@ -29,6 +29,7 @@ import { Link } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { EnumCombobox } from "../../pickers";
+import { useCapabilityUnlocked } from "../../settings/connectors/use-integration-states";
 import { AudienceCounts, AudienceFilterFields } from "../audience-builder";
 import {
   CHANNEL_ICON,
@@ -127,13 +128,13 @@ export function useChannelAvailability() {
   const t = useT();
   const overview = useMarketingOverview();
   const sms = useSmsProvider();
+  const { unlocked: smsOk } = useCapabilityUnlocked("sms_channel");
   return useMemo(() => {
     const out = {} as Record<MarketingChannel, { available: boolean; note: string | null }>;
     for (const c of MARKETING_CHANNELS) {
       const o = overview.data?.channels.find((x) => x.channel === c);
       out[c] = { available: o?.available ?? c !== "sms", note: o?.note ?? null };
     }
-    const smsOk = sms.data?.status === "verified";
     out.sms = smsOk
       ? { available: true, note: null }
       : {
@@ -144,7 +145,7 @@ export function useChannelAvailability() {
               : t("marketing.wizard.smsUnverified"),
         };
     return out;
-  }, [overview.data, sms.data, t]);
+  }, [overview.data, sms.data, smsOk, t]);
 }
 
 export function ChannelsStep({

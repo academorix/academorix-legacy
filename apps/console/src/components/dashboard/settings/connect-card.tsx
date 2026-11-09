@@ -5,7 +5,14 @@ import {
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  formatMinorPlain,
+  formatMoney,
+  isCapabilityUnlocked,
+  money,
+  stripeIntegrationState,
+} from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
 import { useLocation } from "react-router";
@@ -64,8 +71,9 @@ export function StripeConnectRows() {
     return <ErrorNote error={status.error} onRetry={() => void status.refetch()} />;
 
   const s = status.data;
+  const cardsOn = isCapabilityUnlocked({ stripe: stripeIntegrationState(s) }, "card_payments");
   const chip =
-    s.state === "active" ? (
+    cardsOn ? (
       <StatusChip
         icon={CircleCheck}
         label={t("console.settings.connect.state.active")}
@@ -101,7 +109,7 @@ export function StripeConnectRows() {
         description={
           inSandbox
             ? t("console.settings.connect.sandboxBody")
-            : s.state === "active"
+            : cardsOn
               ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
               : s.state === "not_started"
                 ? t("console.settings.connect.startBody")
@@ -111,7 +119,7 @@ export function StripeConnectRows() {
         trailing={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {chip}
-            {s.state === "active" || inSandbox ? null : (
+            {cardsOn || inSandbox ? null : (
               <Button
                 isPending={start.isPending}
                 size="sm"

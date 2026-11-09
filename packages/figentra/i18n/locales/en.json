@@ -14757,6 +14757,7 @@
   "mobile.safety.verify.verifyCode": "Verify code",
   "mobile.safety.verify.whoCollecting": "Who is collecting {name}?",
   "mobile.schedule.dayStrip.dayA11y": "{day}, {count, plural, one {# session} other {# sessions}}",
+  "mobile.schedule.dayStrip.groupA11y": "Days. Select a day to filter sessions.",
   "mobile.schedule.subscribe.body": "Sessions show up in your phone's calendar and stay up to date",
   "mobile.schedule.subscribe.hint": "Adds your sessions to Google, Apple or Outlook calendar",
   "mobile.schedule.subscribe.title": "Subscribe to calendar",

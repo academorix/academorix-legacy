@@ -14757,6 +14757,7 @@
   "mobile.safety.verify.verifyCode": "Проверить код",
   "mobile.safety.verify.whoCollecting": "Кто забирает ребёнка: {name}?",
   "mobile.schedule.dayStrip.dayA11y": "{day}, {count, plural, one {# занятие} few {# занятия} many {# занятий} other {# занятия}}",
+  "mobile.schedule.dayStrip.groupA11y": "Дни. Выберите день, чтобы отфильтровать занятия.",
   "mobile.schedule.subscribe.body": "Занятия появятся в календаре телефона и будут обновляться автоматически",
   "mobile.schedule.subscribe.hint": "Добавляет ваши занятия в календарь Google, Apple или Outlook",
   "mobile.schedule.subscribe.title": "Подписаться на календарь",

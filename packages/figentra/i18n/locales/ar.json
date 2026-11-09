@@ -14757,6 +14757,7 @@
   "mobile.safety.verify.verifyCode": "التحقق من الرمز",
   "mobile.safety.verify.whoCollecting": "من سيستلم {name}؟",
   "mobile.schedule.dayStrip.dayA11y": "{day}، {count, plural, zero {لا جلسات} one {جلسة واحدة} two {جلستان} few {# جلسات} many {# جلسة} other {# جلسة}}",
+  "mobile.schedule.dayStrip.groupA11y": "الأيام. اختر يومًا لتصفية الجلسات.",
   "mobile.schedule.subscribe.body": "تظهر الحصص في تقويم هاتفك وتبقى محدّثة",
   "mobile.schedule.subscribe.hint": "يضيف حصصك إلى تقويم Google أو Apple أو Outlook",
   "mobile.schedule.subscribe.title": "الاشتراك في التقويم",

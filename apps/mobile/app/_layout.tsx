@@ -292,6 +292,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="assess"
+            options={{
+              title: t("mobile.coach.assess.closeLabel"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="player-card/award-special"
             options={{
               title: t("mobile.ui.award.title"),

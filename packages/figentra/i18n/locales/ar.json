@@ -8358,6 +8358,7 @@
   "console.settings.privacy.close.codeHint": "أو أحد رموزك الاحتياطية. سجّلت الدخول بمفتاح مرور أو برمز خلال آخر 10 دقائق؟ يمكنك ترك هذا الحقل فارغًا.",
   "console.settings.privacy.close.confirmBody": "يفقد الجميع القدرة على إجراء التغييرات فورًا. بعد 30 يومًا تُمحى بيانات الأكاديمية ولا يمكن استعادتها.",
   "console.settings.privacy.close.confirmTitle": "إغلاق هذه الأكاديمية؟",
+  "console.settings.privacy.close.erased": "تم محو بيانات هذه الأكاديمية. لا يُحتفظ إلا بالسجلات التي يشترطها القانون حتى تنتهي مدتها.",
   "console.settings.privacy.close.erasing": "يجري محو بيانات هذه الأكاديمية. لا يمكن إيقاف ذلك.",
   "console.settings.privacy.close.loading": "جارٍ تحميل حالة الأكاديمية",
   "console.settings.privacy.close.ownerOnly": "مالك الأكاديمية وحده يمكنه إغلاقها.",

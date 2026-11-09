@@ -8358,6 +8358,7 @@
   "console.settings.privacy.close.codeHint": "Or one of your backup codes. Signed in with a passkey or a code in the last 10 minutes? You can leave this empty.",
   "console.settings.privacy.close.confirmBody": "Everyone loses the ability to make changes straight away. After 30 days the academy's data is erased and can't be brought back.",
   "console.settings.privacy.close.confirmTitle": "Close this academy?",
+  "console.settings.privacy.close.erased": "This academy's data has been erased. Only records the law requires are kept, until their period ends.",
   "console.settings.privacy.close.erasing": "This academy's data is being erased. This can't be stopped.",
   "console.settings.privacy.close.loading": "Loading the academy's status",
   "console.settings.privacy.close.ownerOnly": "Only the academy owner can close the academy.",

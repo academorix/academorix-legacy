@@ -2,6 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { info, warn } from "encore.dev/log";
 
+import { reportErasureHandled } from "../../lib/tenant-erasure";
 import { tenantErasureRequested, type TenantErasureRequestedV1 } from "../tenancy/events";
 import { getOrm } from "./orm";
 
@@ -42,6 +43,11 @@ export async function onTenantErasure(msg: TenantErasureRequestedV1): Promise<vo
     return out;
   });
   info("tenant-erasure: settings erased", { tenantId: msg.tenantId, ...counts });
+  await reportErasureHandled("settings", msg.tenantId, {
+    deleted: Object.values(counts).reduce((a, b) => a + b, 0),
+    anonymised: 0,
+    retained: [],
+  });
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "settings-tenant-erasure", {

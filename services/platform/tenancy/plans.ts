@@ -348,7 +348,7 @@ export const planState = api(
       );
       // A closing academy is read-only for its whole grace period, and stays so while erasing
       // (tenant-erasure policy).
-      const readOnly = ["closing", "erasing"].includes(status) || s?.status === "read_only";
+      const readOnly = ["closing", "erasing", "erased"].includes(status) || s?.status === "read_only";
       // An operator-suspended academy, or one unpaid past the suspend threshold (row 2.71): every
       // call is refused (lib/read-only.ts). An unpaid academy past the read-only threshold is
       // read-only for staff only — the authHandler applies `staffReadOnly` to staff grants, so

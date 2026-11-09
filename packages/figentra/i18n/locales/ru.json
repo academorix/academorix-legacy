@@ -8358,6 +8358,7 @@
   "console.settings.privacy.close.codeHint": "Или один из резервных кодов. Входили с ключом доступа или кодом в последние 10 минут? Поле можно оставить пустым.",
   "console.settings.privacy.close.confirmBody": "Вносить изменения станет невозможно сразу. Через 30 дней данные академии будут удалены без возможности восстановления.",
   "console.settings.privacy.close.confirmTitle": "Закрыть эту академию?",
+  "console.settings.privacy.close.erased": "Данные этой академии удалены. Сохраняются только записи, которые требует закон, до конца их срока.",
   "console.settings.privacy.close.erasing": "Данные этой академии удаляются. Остановить это нельзя.",
   "console.settings.privacy.close.loading": "Загружаем статус академии",
   "console.settings.privacy.close.ownerOnly": "Закрыть академию может только её владелец.",

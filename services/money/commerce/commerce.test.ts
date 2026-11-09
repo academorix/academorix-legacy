@@ -486,12 +486,14 @@ describe("promo codes, instalments, returns, dunning", () => {
 
   it("an instalment plan splits the amount due exactly", async () => {
     const o = await order([{ productId: pack, quantity: 1 }]); // 126,000
+    // Next year's 1 November: never in the past, and the third instalment still crosses a year.
+    const year = new Date().getUTCFullYear() + 1;
     const plan = await commerce.createPaymentPlan(
       {
         idempotencyKey: idem(),
         invoiceId: o.invoiceId!,
         count: 3,
-        firstDueOn: "2026-11-01",
+        firstDueOn: `${year}-11-01`,
         interval: "monthly",
         autopay: false,
       },
@@ -499,9 +501,9 @@ describe("promo codes, instalments, returns, dunning", () => {
     );
     expect(plan.instalments.map((i) => i.amount.amountMinor)).toEqual([42_000, 42_000, 42_000]);
     expect(plan.instalments.map((i) => i.dueOn)).toEqual([
-      "2026-11-01",
-      "2026-12-01",
-      "2027-01-01",
+      `${year}-11-01`,
+      `${year}-12-01`,
+      `${year + 1}-01-01`,
     ]);
   });
 

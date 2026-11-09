@@ -396,7 +396,7 @@ function TeamStrip({
                     {t.branchName} · {tr(LEVEL_KEY[t.level])}
                   </span>
                 </span>
-                <span className="type-data shrink-0 text-sm tabular-nums">
+                <span className="type-data shrink-0 type-data tabular-nums">
                   {t.players.length}/{t.capacity}
                 </span>
               </span>
@@ -433,7 +433,7 @@ function StaffLine({ team }: { team: RosterTeam }) {
   return (
     <section
       aria-label={t("console.athletes.rosters.teamStaff", { team: team.name })}
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 type-small"
     >
       <span className="type-label text-muted">{t("console.athletes.rosters.staff")}</span>
       {team.staff.length ? (

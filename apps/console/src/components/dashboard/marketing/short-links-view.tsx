@@ -90,7 +90,7 @@ export function ShortLinksView() {
       card: "subtitle",
       value: (r) => r.url,
       cell: (r) => (
-        <span className="font-mono text-xs" dir="ltr" translate="no">
+        <span className="font-mono type-caption" dir="ltr" translate="no">
           {r.url}
         </span>
       ),
@@ -337,12 +337,12 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                       fallback={<WorkspaceLogo size={48} workspace={tenant} />}
                       size={48}
                     />
-                    <span className="bidi-name text-xl font-semibold" dir="auto">
+                    <span className="bidi-name type-h3 font-semibold" dir="auto">
                       {tenant.name}
                     </span>
                   </div>
                 ) : null}
-                <p className="type-heading text-2xl" dir="auto">
+                <p className="type-heading type-h2" dir="auto">
                   {link.label}
                 </p>
                 {src ? (
@@ -356,7 +356,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                 )}
                 <figcaption className="space-y-1">
                   <span className="type-small block">{t("marketing.shortLinks.poster.scan")}</span>
-                  <span className="block font-mono text-sm" dir="ltr" translate="no">
+                  <span className="block font-mono type-small" dir="ltr" translate="no">
                     {link.url}
                   </span>
                 </figcaption>

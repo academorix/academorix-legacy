@@ -236,7 +236,7 @@ export function SeasonDetailView({ id }: { id: string }) {
                       </span>
                     </span>
                   </span>
-                  <span className="type-data text-sm">
+                  <span className="type-data type-small">
                     {athleteCount}/{team.capacity}
                   </span>
                 </li>
@@ -279,14 +279,14 @@ const WINDOWS_COLUMNS = (
       w.scope.kind === "programme" ? (
         <SportTag sportKey={w.scope.sportKey} />
       ) : (
-        <span className="text-sm">{w.scopeLabel}</span>
+        <span className="type-small">{w.scopeLabel}</span>
       ),
   },
   {
     id: "opens-closes",
     header: t("console.seasonDetail.opensCloses"),
     cell: (w) => (
-      <span className="type-data text-sm">
+      <span className="type-data type-small">
         {when(w.opensAt)} – {when(w.closesAt)}
       </span>
     ),
@@ -298,7 +298,7 @@ const WINDOWS_COLUMNS = (
       const pct = w.capacity ? Math.min(100, Math.round((w.registered / w.capacity) * 100)) : null;
       return (
         <>
-          <span className="type-data text-sm">
+          <span className="type-data type-small">
             <span className="font-semibold">{w.registered}</span>
             <span className="text-muted">
               {w.capacity !== null ? ` / ${w.capacity}` : ` · ${t("console.flows.m1.uncapped")}`}
@@ -405,7 +405,7 @@ const RULES_COLUMNS = (
   {
     id: "cutoff",
     header: t("console.seasonDetail.cutOff"),
-    cell: (r) => <span className="type-data text-sm">{formatDate(r.cutoff)}</span>,
+    cell: (r) => <span className="type-data type-small">{formatDate(r.cutoff)}</span>,
   },
   {
     id: "eligible",
@@ -609,7 +609,7 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                 {
                   id: "branch",
                   header: t("console.analytics.branches.branch"),
-                  cell: (i) => <span className="text-sm">{i.branchName}</span>,
+                  cell: (i) => <span className="type-small">{i.branchName}</span>,
                 },
                 {
                   id: "places",

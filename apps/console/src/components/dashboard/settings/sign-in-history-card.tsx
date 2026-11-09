@@ -165,7 +165,7 @@ function SecurityEvents() {
         </SettingsRows>
       )}
       <div className="border-t border-separator px-4 py-3 sm:px-5">
-        <Link className="text-link text-sm" to="/settings/audit">
+        <Link className="text-link type-small" to="/settings/audit">
           {t("settings.security.events.viewAll")}
         </Link>
       </div>

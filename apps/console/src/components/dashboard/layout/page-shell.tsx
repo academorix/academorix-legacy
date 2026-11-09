@@ -313,7 +313,7 @@ function ListLayout({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="me-auto min-w-0">
             <TitleWithHelp help={help}>
-              <h1 className="type-title truncate text-2xl leading-tight italic">{title}</h1>
+              <h1 className="type-title truncate type-h2 leading-tight italic">{title}</h1>
             </TitleWithHelp>
           </div>
           {search ? <ToolbarSearch className="order-last sm:order-none" search={search} /> : null}
@@ -369,7 +369,7 @@ function CanvasLayout({
             Narrow: title + actions, then date nav + filters, then the view switcher. */}
         <div className={clsx("flex min-w-0 items-baseline gap-2", !wide && "flex-1")}>
           {typeof title === "string" ? (
-            <h1 className="type-title truncate text-xl leading-tight italic">{title}</h1>
+            <h1 className="type-title truncate type-h3 leading-tight italic">{title}</h1>
           ) : (
             // A custom title (an editable name, a back link) brings its own heading.
             <div className="min-w-0">{title}</div>

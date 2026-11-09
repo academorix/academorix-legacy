@@ -158,7 +158,7 @@ export function StripeConnectRows() {
           label="Stripe" // i18n-ignore: product name
           trailing={
             <Link
-              className="shrink-0 text-sm"
+              className="shrink-0 type-small"
               href={STRIPE_DASHBOARD}
               rel="noopener noreferrer"
               target="_blank"

@@ -681,3 +681,75 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Polish passes (row 3.17), console-wide.
+ *
+ * Radii: `rounded-inherit` is for an overlay that must follow its parent's corner (a stretched
+ * link or press target inside a card); everything else uses the token scale. Concentric corners:
+ * a child inset by `p` inside a parent of radius `R` takes `R - p`; `rounded-concentric` does the
+ * sum from `--outer-radius` and `--inset` (set both on the child, or on the card).
+ */
+@utility rounded-inherit {
+  border-radius: inherit;
+}
+@utility rounded-concentric {
+  border-radius: max(0px, calc(var(--outer-radius, var(--radius-xl)) - var(--inset, 0.75rem)));
+}
+
+/* Optical alignment: an icon beside a label never shrinks when the label wraps and sits a hair
+   closer to the text than to the edge. */
+@layer base {
+  :is(.button, .chip, [role="menuitem"], [role="option"], [role="tab"]) > svg {
+    flex-shrink: 0;
+  }
+  :is(.chip, .button) > svg:first-child:not(:last-child) {
+    margin-inline-end: 0.125rem;
+  }
+}
+
+/* Surface depth, same order in light and dark: page < card (`bg-surface`) < raised row or field
+   (`bg-surface-secondary`) < overlay (`bg-overlay` + `shadow-overlay`: popover, drawer, modal,
+   menu, coach mark, install nudge). The console's own floating panels use that pair, never
+   `shadow-lg`. */
+
+/* Micro-interactions: one hover / press / focus language for every pressable. Colour and shadow
+   ease with the brand press curve, a press settles to 98%, and the console's own floating panels
+   (`motion-overlay`) ease in with the brand burst curve. The reduced-motion rule above flattens
+   all of it. */
+@layer base {
+  :where(button, [role="button"], a[href], [role="menuitem"], [role="option"], [role="tab"]) {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-press, ease-out);
+  }
+  :where(button, [role="button"]):where(:active:not(:disabled, [aria-disabled="true"])) {
+    transform: scale(0.98);
+  }
+  :where(button, [role="button"], a[href]):where(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}
+@keyframes overlay-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.motion-overlay {
+  animation: overlay-enter 200ms var(--ease-burst, ease-out) both;
+}
+
+/* Focus order is reading order (no positive tabindex anywhere in the console), and every field
+   in a form or drawer shows the ring, including ones HeroUI renders without its own. */
+@layer base {
+  :where([data-slot="drawer-body"], form)
+    :where(input, select, textarea, [role="combobox"]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}

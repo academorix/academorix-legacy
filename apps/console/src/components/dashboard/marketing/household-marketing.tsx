@@ -133,7 +133,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
         {view.channels.map((c) => {
           const I = VALUE_ICON[c.value];
           return (
-            <li key={c.channel} className="flex items-start gap-1.5 text-sm">
+            <li key={c.channel} className="flex items-start gap-1.5 type-small">
               <I
                 aria-hidden
                 className={`mt-0.5 size-4 shrink-0 ${c.value === "opt_in" ? "text-success" : c.value === "opt_out" ? "text-danger" : "text-muted"}`}
@@ -156,7 +156,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
 
       {capturing ? (
         <div className="space-y-3 rounded-md bg-surface-secondary p-3">
-          <blockquote className="text-sm whitespace-pre-line" lang={locale === "ar" ? "ar" : "en"}>
+          <blockquote className="type-small whitespace-pre-line" lang={locale === "ar" ? "ar" : "en"}>
             {text}
           </blockquote>
           <p className="type-small text-muted">
@@ -240,7 +240,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       )}
 
       {view.history.length ? (
-        <details className="text-sm">
+        <details className="type-small">
           <summary className="cursor-pointer font-medium">
             {t("marketing.consent.history", { count: view.history.length })}
           </summary>

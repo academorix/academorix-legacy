@@ -783,7 +783,7 @@ function WatchListCard({
         {w.entries.map((e) => (
           <li
             key={JSON.stringify(e.subject.subject)}
-            className="flex items-center gap-2 py-1.5 text-sm"
+            className="flex items-center gap-2 py-1.5 type-small"
           >
             <Link
               className="min-w-0 flex-1 truncate hover:underline"
@@ -885,7 +885,7 @@ export function ScoutingSubjectRoute() {
                   </Chip>
                   {n.context ? <span className="type-small text-muted">{n.context}</span> : null}
                 </p>
-                <p className={clsx("max-w-prose text-sm whitespace-pre-line")}>{n.body}</p>
+                <p className={clsx("max-w-prose type-small whitespace-pre-line")}>{n.body}</p>
                 {n.tags.length ? (
                   <p className="type-small text-muted">{n.tags.join(", ")}</p>
                 ) : null}

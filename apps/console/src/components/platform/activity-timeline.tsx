@@ -33,7 +33,7 @@ export function ActivityTimeline({
       {entries.map((e) => {
         const body = (
           <>
-            <p className="m-0 text-sm font-medium leading-tight">{e.title}</p>
+            <p className="m-0 type-small font-medium leading-tight">{e.title}</p>
             {e.meta ? <p className="type-small m-0 text-muted">{e.meta}</p> : null}
             {e.detail ? <div className="type-small m-0">{e.detail}</div> : null}
           </>

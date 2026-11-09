@@ -281,7 +281,7 @@ function BranchTable({
   const th = "type-small px-3 py-2 text-start font-medium text-muted";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-t border-separator text-sm">
+      <table className="w-full min-w-[760px] border-t border-separator type-small">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>

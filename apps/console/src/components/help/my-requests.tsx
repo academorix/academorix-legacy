@@ -67,12 +67,12 @@ export function MyRequests({
           >
             <span className="min-w-0 flex-1 space-y-1">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">
+                <span className="type-small font-semibold">
                   {t(`support.ticket.category.${r.category}`)}
                 </span>
                 <StatusChip status={r.status} />
               </span>
-              <span className="block truncate text-sm" dir="auto">
+              <span className="block truncate type-small" dir="auto">
                 {r.preview}
               </span>
               <span className="type-small block text-muted">

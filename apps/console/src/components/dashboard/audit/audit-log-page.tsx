@@ -52,7 +52,7 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
     card: "subtitle",
     value: (e) => e.occurredAt,
     cell: (e) => (
-      <time className="type-data text-sm whitespace-nowrap" dateTime={e.occurredAt}>
+      <time className="type-data type-small whitespace-nowrap" dateTime={e.occurredAt}>
         {formatWhen(e.occurredAt)}
       </time>
     ),

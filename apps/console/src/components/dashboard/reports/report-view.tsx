@@ -178,7 +178,7 @@ export function ReportView() {
             </KpiStrip>
             <Panel title={r.title}>
               <ReportChart currency={currency} data={r.data} />
-              <details className="mt-4 text-sm" open={r.data.key === "enrollment_funnel"}>
+              <details className="mt-4 type-small" open={r.data.key === "enrollment_funnel"}>
                 <summary className="type-small cursor-pointer text-muted select-none print:hidden">
                   {t("console.ops.reports.showAsTable")}
                 </summary>
@@ -293,7 +293,7 @@ function SaveButton({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">{t("console.ops.reports.view.share")}</span>
+                <span className="type-small">{t("console.ops.reports.view.share")}</span>
               </Checkbox.Content>
             </Checkbox>
             <Button isDisabled={!name.trim()} isPending={save.isPending} type="submit">

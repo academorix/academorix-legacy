@@ -237,7 +237,7 @@ function HelpHome({
             {data.articles.map((a) => (
               <li key={a.id}>
                 <a
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  className="flex min-h-11 items-center gap-2 rounded-md px-2 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
                   href={a.url}
                   rel={EXTERNAL}
                   target="_blank"
@@ -265,7 +265,7 @@ function HelpHome({
             <p className="type-small text-muted">{t("support.help.noArticles")}</p>
             {data ? (
               <a
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
                 href={data.searchUrl}
                 rel={EXTERNAL}
                 target="_blank"
@@ -278,7 +278,7 @@ function HelpHome({
         )}
         {data ? (
           <a
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
             href={data.helpCentreUrl}
             rel={EXTERNAL}
             target="_blank"
@@ -315,7 +315,7 @@ function HelpHome({
           {t("support.help.grantAccess")}
         </Button>
         <Link
-          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+          className="inline-flex min-h-11 items-center gap-2 px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
           to="/help/support-access"
           onClick={onClose}
         >

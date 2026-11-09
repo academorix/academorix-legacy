@@ -486,7 +486,7 @@ function NewBookingDrawer() {
                     <Checkbox.Control>
                       <Checkbox.Indicator />
                     </Checkbox.Control>
-                    <span className="text-sm">{t("console.facilities.bookings.bookAnyway")}</span>
+                    <span className="type-small">{t("console.facilities.bookings.bookAnyway")}</span>
                   </Checkbox.Content>
                 </Checkbox>
               ) : null}

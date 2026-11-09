@@ -113,7 +113,7 @@ export function Carousel({
               <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
                 {t(slide.title)}
               </h2>
-              <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+              <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
                 {t(slide.body)}
               </p>
             </div>
@@ -194,7 +194,7 @@ export function Carousel({
               </button>
             ))}
           </div>
-          <span aria-hidden className="ms-auto font-mono text-xs text-muted tabular-nums" dir="ltr">
+          <span aria-hidden className="ms-auto font-mono type-data text-muted tabular-nums" dir="ltr">
             {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </span>
         </div>

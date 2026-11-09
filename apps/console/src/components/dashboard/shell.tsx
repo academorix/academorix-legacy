@@ -318,7 +318,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
           {!academy ? (
             <Skeleton className="h-4 w-32 rounded-sm" />
           ) : (
-            <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+            <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
             </span>
           )}
@@ -354,7 +354,7 @@ function NavPanel({
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
-            <Wordmark className="h-5 text-xl" />
+            <Wordmark className="h-5 type-h3" />
             <AcademyHeader />
             <NavSearch onPress={onSearch} />
           </div>
@@ -423,7 +423,7 @@ function AccountBrandBanner({ role }: { role: string | null | undefined }) {
     >
       <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
       <span className="min-w-0 flex-1">
-        <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+        <span className="bidi-name block truncate type-body font-semibold" dir="auto">
           {academy.name}
         </span>
         {role ? (
@@ -589,8 +589,8 @@ function UserMenu({ phone }: { phone: boolean }) {
     >
       <RoleAvatar className="size-7" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
       <span className="hidden text-start lg:block">
-        <span className="block text-sm leading-tight font-semibold">{name}</span>
-        <span className="block text-xs leading-tight text-muted">
+        <span className="block type-small leading-tight font-semibold">{name}</span>
+        <span className="block type-caption leading-tight text-muted">
           {me.consoleRole
             ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
             : ""}
@@ -646,9 +646,9 @@ function UserMenu({ phone }: { phone: boolean }) {
             <div className="flex items-center gap-3">
               {avatar}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{name}</p>
-                <p className="truncate text-xs text-muted">{me.user.email}</p>
-                {role ? <p className="text-xs text-muted">{role}</p> : null}
+                <p className="truncate type-small font-semibold">{name}</p>
+                <p className="truncate type-caption text-muted">{me.user.email}</p>
+                {role ? <p className="type-caption text-muted">{role}</p> : null}
               </div>
             </div>
             <AccountQuickSettings />
@@ -913,11 +913,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     <>
                       <span className="flex h-6 shrink-0 items-center">
                         {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
-                        <Wordmark className="h-5 text-base" markOnly={!sm} />
+                        <Wordmark className="h-5 type-body" markOnly={!sm} />
                       </span>
                       {sm ? <AcademyHeader compact /> : null}
                       <p
-                        className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                        className="min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden"
                         data-testid="header-title"
                       >
                         {inSettings

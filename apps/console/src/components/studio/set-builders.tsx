@@ -134,7 +134,7 @@ export function SwimSetBuilder({
             <ul className="divide-y divide-border">
               {b.sets.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
-                  <span className="type-data min-w-48 flex-1 text-sm">{formatSwimSet(s)}</span>
+                  <span className="type-data min-w-48 flex-1 type-small">{formatSwimSet(s)}</span>
                   <SelectInput
                     hideLabel
                     className="w-40"
@@ -236,7 +236,7 @@ export function SwimSetBuilder({
       <aside className="space-y-3">
         <Card className="gap-1 p-3">
           <p className="type-label text-muted">{t("console.studio.sets.totals")}</p>
-          <p className="text-2xl font-semibold tabular-nums">{formatNumber(totals.distance)} m</p>
+          <p className="type-h2 font-semibold tabular-nums">{formatNumber(totals.distance)} m</p>
           <p className="type-small text-muted">
             {t("console.studio.sets.inWater", {
               time: formatSendOff(totals.seconds),
@@ -245,7 +245,7 @@ export function SwimSetBuilder({
           </p>
           <ul className="mt-2 space-y-1">
             {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
-              <li key={z} className="flex items-center gap-2 text-xs">
+              <li key={z} className="flex items-center gap-2 type-caption">
                 <span className="w-10 font-semibold">{z}</span>
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
                   <span
@@ -273,7 +273,7 @@ export function SwimSetBuilder({
           <p className="type-label text-muted">{t("console.studio.sets.lanes")}</p>
           {plan.lanes.map((l) => (
             <div key={l.id} className="space-y-1">
-              <p className="text-sm font-semibold">
+              <p className="type-small font-semibold">
                 {l.name}{" "}
                 <span className="type-small text-muted">
                   {t("console.studio.sets.sendOff", { sec: l.intervalOffsetSec })}
@@ -387,7 +387,7 @@ function SortableStep({
           <Grip aria-hidden className="size-4" />
         </button>
       ) : null}
-      <span className="type-data self-center text-sm text-muted tabular-nums">{index + 1}.</span>
+      <span className="type-data self-center type-data text-muted tabular-nums">{index + 1}.</span>
       <SelectInput
         className="min-w-52 flex-1"
         disabled={readOnly}

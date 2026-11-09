@@ -83,7 +83,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.teams.map((x) => x.name).join("; "),
     cell: (r) =>
       r.teams.length ? (
-        <span className="flex flex-col gap-0.5 text-sm">
+        <span className="flex flex-col gap-0.5 type-small">
           {r.teams.map((x) => (
             <span key={x.id}>
               <bdi dir="auto">{x.name}</bdi>
@@ -106,7 +106,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     sortable: true,
     value: (r) => r.email,
     cell: (r) => (
-      <a className="text-sm underline-offset-4 hover:underline" href={`mailto:${r.email}`}>
+      <a className="type-small underline-offset-4 hover:underline" href={`mailto:${r.email}`}>
         {r.email}
       </a>
     ),
@@ -118,7 +118,7 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.phone ?? "",
     cell: (r) =>
       r.phone ? (
-        <a className="type-data text-sm underline-offset-4 hover:underline" href={`tel:${r.phone}`}>
+        <a className="type-data type-small underline-offset-4 hover:underline" href={`tel:${r.phone}`}>
           <bdi dir="ltr">{r.phone}</bdi>
         </a>
       ) : (

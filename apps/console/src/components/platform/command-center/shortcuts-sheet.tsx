@@ -48,14 +48,14 @@ export function ShortcutsSheet({
             <dl className="divide-y divide-separator">
               {ROWS.map(([id, text]) => (
                 <div key={id} className="flex items-center justify-between gap-4 py-2.5">
-                  <dt className="text-sm">{t(text)}</dt>
+                  <dt className="type-small">{t(text)}</dt>
                   <dd className="bidi-ltr shrink-0">
                     <ShortcutKbd shortcut={SHORTCUTS[id]} />
                   </dd>
                 </div>
               ))}
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-sm">{t("console.shortcuts.goto")}</dt>
+                <dt className="type-small">{t("console.shortcuts.goto")}</dt>
                 <dd className="bidi-ltr inline-flex shrink-0 items-center gap-1">
                   <Kbd>
                     <Kbd.Content>G</Kbd.Content>
@@ -69,7 +69,7 @@ export function ShortcutsSheet({
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-sm">{t("console.shortcuts.rowOpen")}</dt>
+                <dt className="type-small">{t("console.shortcuts.rowOpen")}</dt>
                 <dd className="bidi-ltr shrink-0">
                   <Kbd>
                     <Kbd.Abbr keyValue="enter" />
@@ -77,13 +77,13 @@ export function ShortcutsSheet({
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-sm">{t("console.shortcuts.selectAll")}</dt>
+                <dt className="type-small">{t("console.shortcuts.selectAll")}</dt>
                 <dd className="bidi-ltr shrink-0">
                   <ShortcutKbd shortcut={{ mod: true, key: "A" }} />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-sm">{t("console.shortcuts.close")}</dt>
+                <dt className="type-small">{t("console.shortcuts.close")}</dt>
                 <dd className="bidi-ltr shrink-0">
                   <Kbd>
                     <Kbd.Abbr keyValue="escape" />

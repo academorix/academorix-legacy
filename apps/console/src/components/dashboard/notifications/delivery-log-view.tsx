@@ -110,7 +110,7 @@ export function DeliveryLogView() {
         header: t("console.ops.notifications.log.lastError"),
         value: (r) => r.lastError ?? "",
         cell: (r) =>
-          r.lastError ? <span className="text-sm text-muted">{r.lastError}</span> : "—",
+          r.lastError ? <span className="type-small text-muted">{r.lastError}</span> : "—",
       },
       {
         id: "next",

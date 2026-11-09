@@ -10,7 +10,7 @@ export function CopyId({ id }: { id: string }) {
   const t = useT();
   return (
     <span className="inline-flex items-center gap-1">
-      <code className="type-data text-xs" dir="ltr">
+      <code className="type-data type-caption" dir="ltr">
         {id}
       </code>
       <Button

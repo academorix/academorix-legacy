@@ -1625,7 +1625,7 @@ function BoardEditor({
         />
       ) : null}
       {!board.drillId ? (
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex items-start gap-2 type-small">
           <input
             checked={shared}
             className="mt-1 accent-(--accent)"
@@ -1645,7 +1645,7 @@ function BoardEditor({
         </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 type-small">
           <input
             checked={grid > 0}
             className="accent-(--accent)"
@@ -1714,7 +1714,7 @@ function BoardEditor({
             key={id}
             aria-selected={tab === id}
             className={clsx(
-              "rounded-full px-2.5 py-1 text-xs font-semibold",
+              "rounded-full px-2.5 py-1 type-caption font-semibold",
               tab === id
                 ? "bg-foreground text-background"
                 : "text-muted hover:bg-surface-secondary",
@@ -1985,7 +1985,7 @@ function BoardEditor({
           ) : null}
           {showKeys ? (
             <Card className="p-3">
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid gap-x-6 gap-y-1 type-small sm:grid-cols-2 lg:grid-cols-3">
                 {SHORTCUTS.map(([k, v]) => (
                   <div key={k} className="flex gap-2">
                     <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
@@ -2110,7 +2110,7 @@ function BoardEditor({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

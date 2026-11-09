@@ -256,7 +256,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                 {o.refunds.map((r) => (
                   <li
                     key={r.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 type-small"
                   >
                     <span className="type-data font-semibold">{money(r.amount)}</span>
                     <RefundStatusPill status={r.status} />
@@ -287,7 +287,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             {o.returns.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {o.returns.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm">
+                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 px-3 py-2 type-small">
                     <span className="font-medium">
                       {r.itemName} × {r.quantity}
                     </span>
@@ -316,7 +316,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             {o.cases.length ? (
               <ul className="divide-y divide-separator rounded-md border border-separator">
                 {o.cases.map((c) => (
-                  <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <li key={c.id} className="flex items-center gap-3 px-3 py-2 type-small">
                     <Link
                       className="font-medium underline-offset-2 hover:underline"
                       to={`/commerce/cases/${c.id}`}
@@ -375,7 +375,7 @@ function Timeline({ order }: { order: OrderView }) {
           >
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0">
-              <span className="block text-sm font-medium">{L.orderStatus(s.status)}</span>
+              <span className="block type-small font-medium">{L.orderStatus(s.status)}</span>
               <span className="type-small block text-muted">
                 {s.at
                   ? formatDateTime(s.at)

@@ -301,7 +301,7 @@ export function SettingField({
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>
-                <Label className="text-sm">
+                <Label className="type-small">
                   {t("settings.fw.override", {
                     source: sourceLabel(entry.source, entry.sourceRef),
                   })}
@@ -315,7 +315,7 @@ export function SettingField({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">{t("settings.fw.enforce")}</span>
+                <span className="type-small">{t("settings.fw.enforce")}</span>
               </Checkbox.Content>
             </Checkbox>
           ) : null}

@@ -62,7 +62,7 @@ export function SessionPanel({
           <Xmark aria-hidden className="size-4" />
         </Button>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 type-small">
         <dt className="text-muted">{t("console.ops.schedule.panel.when")}</dt>
         <dd className="type-data">
           {formatDay(session.start, tz)} {formatClockRange(session.start, session.end, tz)}

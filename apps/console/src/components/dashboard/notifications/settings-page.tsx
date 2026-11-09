@@ -146,12 +146,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         title={t("console.ops.notifications.settings.categoryDefaults")}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[560px] type-small">
             <caption className="sr-only">
               {t("console.ops.notifications.settings.tableCaption")}
             </caption>
             <thead>
-              <tr className="border-b border-separator text-start text-xs text-muted">
+              <tr className="border-b border-separator text-start type-caption text-muted">
                 <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">
                   {t("console.ops.notifications.log.category")}
                 </th>
@@ -214,7 +214,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                   })}
                   <td className="px-4 py-2.5">
                     {cat.mandatory ? (
-                      <span className="text-xs text-muted">
+                      <span className="type-caption text-muted">
                         {t("console.ops.notifications.settings.instant")}
                       </span>
                     ) : (

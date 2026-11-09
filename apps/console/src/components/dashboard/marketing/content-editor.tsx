@@ -312,7 +312,7 @@ export function ContentEditor({
         {problems.length && validateContent(value).length ? (
           <ul
             aria-label={t("marketing.content.problems")}
-            className="space-y-1 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
+            className="space-y-1 rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
             role="alert"
           >
             {problems.map((p) => (
@@ -448,7 +448,7 @@ export function ChannelPreviews({
                   <span className="min-w-0 flex-1">
                     <span className="type-small block text-muted">{academyName}</span>
                     <span className="block font-semibold">{fill(copy.title)}</span>
-                    <span className="line-clamp-3 block text-sm">{fill(copy.body)}</span>
+                    <span className="line-clamp-3 block type-small">{fill(copy.body)}</span>
                     <span className="type-small mt-1 block text-muted">
                       {preferenceLine(locale)}
                     </span>
@@ -493,7 +493,7 @@ function EmailFrame({
         <p className="font-semibold">{subject}</p>
       </div>
       <div className="px-4 py-4">
-        <p className="mb-3 text-lg font-semibold">{academy}</p>
+        <p className="mb-3 type-body-lg font-semibold">{academy}</p>
         <p className="type-small whitespace-pre-line">{body}</p>
       </div>
       <div className="type-small border-t border-separator px-4 py-3 text-muted">

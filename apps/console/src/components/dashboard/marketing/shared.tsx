@@ -241,7 +241,7 @@ export function Metric({
   return (
     <div className="min-w-0 rounded-md border border-separator px-3 py-2">
       <p className="type-small truncate text-muted">{label}</p>
-      <p className="type-data text-lg font-semibold tabular-nums">{value}</p>
+      <p className="type-data type-body-lg font-semibold tabular-nums">{value}</p>
       {hint ? <p className="type-small text-muted">{hint}</p> : null}
     </div>
   );

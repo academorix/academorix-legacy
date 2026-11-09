@@ -65,7 +65,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
       <NavLink
         className={({ isActive }) =>
           clsx(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
+            "flex items-center gap-3 rounded-md px-2.5 py-2 type-small",
             "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
             isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
           )
@@ -189,7 +189,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           <div className="mb-2 flex items-center gap-2.5 px-1.5">
             <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{scope.name}</span>
+              <span className="block truncate type-small font-semibold">{scope.name}</span>
               <span className="type-caption block text-muted tabular-nums">
                 {t("scope.count", {
                   count: branchCount,
@@ -252,7 +252,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             {hits.map((h) => (
               <li key={h.key}>
                 <Link
-                  className="block rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  className="block rounded-md px-2.5 py-1.5 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   to={`/settings/${settingsRouteOf(h.page)}#setting-${h.key}`}
                 >
                   <span className="block truncate">{h.label}</span>
@@ -286,7 +286,7 @@ function SettingsUser() {
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
       />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">
+        <span className="block truncate type-small font-semibold">
           {me.user.firstName} {me.user.lastName}
         </span>
         <span className="type-caption block truncate text-muted">{me.user.email}</span>

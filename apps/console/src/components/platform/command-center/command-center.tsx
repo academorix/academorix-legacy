@@ -374,7 +374,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       icon: <Sparkles aria-hidden className={`${catIcon} text-(--mark)`} />,
     },
   };
-  const heading = (c: PaletteCategory, title = category[c].title) => (
+  const catHeading = (c: PaletteCategory, title = category[c].title) => (
     <span className="flex items-center gap-2 text-muted">
       {category[c].icon}
       {title}
@@ -460,13 +460,18 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
               }
               onAction={(key) => run(String(key), lookup)}
             >
-              {group(heading("record"), "record", recordCommands, input)}
+              {group(catHeading("record"), "record", recordCommands, input)}
               {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
               {!input ? (
                 <>
-                  {group(heading("recent"), "recent", recents, `${t("console.palette.recent")} `)}
                   {group(
-                    heading("frequent"),
+                    catHeading("recent"),
+                    "recent",
+                    recents,
+                    `${t("console.palette.recent")} `,
+                  )}
+                  {group(
+                    catHeading("frequent"),
                     "frequent",
                     frequent,
                     `${t("console.palette.frequent")} `,
@@ -474,10 +479,10 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                 </>
               ) : null}
               {sections.map((sec) =>
-                group(heading(sec.category), `cat-${sec.category}`, sec.items, ""),
+                group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
               )}
               {assistantRow
-                ? group(heading("assistant"), "assistant", [assistantRow], ALWAYS)
+                ? group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)
                 : null}
             </CommandUi.List>
             <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">

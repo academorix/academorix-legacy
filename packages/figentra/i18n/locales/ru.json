@@ -18272,5 +18272,16 @@
   "console.palette.cat.people": "Люди",
   "console.palette.cat.assistant": "Ассистент",
   "console.palette.askAbout": "Спросить ассистента: «{text}»",
-  "console.palette.askAboutHint": "Передаёт ваш вопрос ассистенту Academorix"
+  "console.palette.askAboutHint": "Передаёт ваш вопрос ассистенту Academorix",
+  "console.workspace.switcher.search": "Поиск по вашим академиям",
+  "console.workspace.switchFailed": "Не удалось переключить академию. Попробуйте ещё раз.",
+  "console.workspace.switching": "Переключаем…",
+  "console.workspace.roleConsole": "Консоль",
+  "console.shell.menu.appearance": "Оформление",
+  "console.shell.menu.academy": "Академия",
+  "console.shell.menu.app": "Помощь и приложение",
+  "support.help.actions": "Получить помощь",
+  "support.help.contactHint": "Напишите команде Academorix. Мы ответим по почте.",
+  "support.help.requestsHint": "Ваши открытые обращения и ответы на них.",
+  "support.help.accessHint": "Дайте поддержке доступ к аккаунту или посмотрите, у кого он есть."
 }

@@ -18272,5 +18272,16 @@
   "console.palette.cat.people": "الأشخاص",
   "console.palette.cat.assistant": "المساعد",
   "console.palette.askAbout": "اسأل المساعد: «{text}»",
-  "console.palette.askAboutHint": "يمرّر سؤالك إلى مساعد أكاديموركس"
+  "console.palette.askAboutHint": "يمرّر سؤالك إلى مساعد أكاديموركس",
+  "console.workspace.switcher.search": "ابحث في أكاديمياتك",
+  "console.workspace.switchFailed": "تعذّر تبديل الأكاديمية. حاول مرة أخرى.",
+  "console.workspace.switching": "جارٍ التبديل…",
+  "console.workspace.roleConsole": "لوحة التحكم",
+  "console.shell.menu.appearance": "المظهر",
+  "console.shell.menu.academy": "الأكاديمية",
+  "console.shell.menu.app": "المساعدة والتطبيق",
+  "support.help.actions": "احصل على مساعدة",
+  "support.help.contactHint": "اكتب إلى فريق أكاديموركس. نردّ عبر البريد الإلكتروني.",
+  "support.help.requestsHint": "اطّلع على طلباتك المفتوحة والردود عليها.",
+  "support.help.accessHint": "اسمح للدعم بالاطلاع على حسابك، أو اعرف من لديه صلاحية الوصول."
 }

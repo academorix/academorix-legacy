@@ -18,14 +18,14 @@ import {
   Sliders,
   Sparkles,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Dropdown, Kbd, Label, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Dropdown, Header, Kbd, Label, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { useConsent, useTrack } from "@academorix/analytics/react";
+import { useConsent } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
@@ -83,19 +83,10 @@ import { InstallNudge } from "./install-nudge";
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "./drawer";
-import {
-  NAV,
-  NAV_ITEMS,
-  currentNavItem,
-  groupOf,
-  type NavEntry,
-  type NavGroup,
-  type NavItem,
-} from "./nav";
+import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
-import { Pictogram } from "./pictogram";
 import { rememberRoute } from "./settings/last-route";
 import { RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
@@ -328,15 +319,11 @@ function UserMenu({ phone }: { phone: boolean }) {
       label: t("console.shell.privacyChoices"),
       icon: <Shield aria-hidden className="size-4" />,
     },
-    ...(me.memberships.length > 1
-      ? [
-          {
-            id: "switch",
-            label: t("console.shell.switchAcademyItem"),
-            icon: <ArrowRightArrowLeft aria-hidden className="size-4" />,
-          },
-        ]
-      : []),
+    {
+      id: "switch",
+      label: t("console.shell.switchAcademyItem"),
+      icon: <ArrowRightArrowLeft aria-hidden className="size-4" />,
+    },
     {
       id: "help",
       label: t("console.shell.helpItem"),
@@ -385,9 +372,6 @@ function UserMenu({ phone }: { phone: boolean }) {
       icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
     },
   ];
-  const avatar = (
-    <RoleAvatar className="size-10" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
-  );
   const role = me.consoleRole
     ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
     : "";
@@ -450,54 +434,61 @@ function UserMenu({ phone }: { phone: boolean }) {
         {switcher}
       </>
     );
+  const item = (e: (typeof entries)[number]) => (
+    <Dropdown.Item
+      key={e.id}
+      className="min-h-11 gap-3 px-3"
+      id={e.id}
+      textValue={e.label}
+      variant={e.id === "sign-out" ? "danger" : undefined}
+    >
+      {e.icon}
+      <Label className="type-body">{e.label}</Label>
+    </Dropdown.Item>
+  );
+  const sectionIds: Record<string, readonly string[]> = {
+    account: ["profile", "security", "notifications", "preferences", "privacy"],
+    academy: ["switch", "operator"],
+    app: ["help", "shortcuts", "install", "push"],
+  };
+  const inSection = (section: string) => entries.filter((e) => sectionIds[section]!.includes(e.id));
+  const section = (id: string, title: string) =>
+    inSection(id).length ? (
+      <Dropdown.Section>
+        <Header className="type-label px-3 pt-2 pb-1 text-muted">{title}</Header>
+        {inSection(id).map(item)}
+      </Dropdown.Section>
+    ) : null;
   return (
     <>
       <Dropdown>
         {trigger}
-        <Dropdown.Popover className="min-w-72" placement="bottom end">
-          <div className="space-y-3 px-3 pt-2 pb-2">
-            <div className="flex items-center gap-3">
-              {avatar}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{name}</p>
-                <p className="truncate text-xs text-muted">{me.user.email}</p>
-                {role ? <p className="text-xs text-muted">{role}</p> : null}
-              </div>
+        <Dropdown.Popover className="w-88 max-w-[92vw]" placement="bottom end">
+          {/* Identity: who is signed in, and where. */}
+          <div className="flex items-center gap-3 px-4 pt-4 pb-3" data-testid="account-identity">
+            <RoleAvatar
+              className="size-12"
+              name={name}
+              role={avatarRoleFor(me.consoleRole ?? "viewer")}
+            />
+            <div className="min-w-0">
+              <p className="type-body-lg truncate font-semibold">{name}</p>
+              <p className="type-small truncate text-muted">{me.user.email}</p>
+              {role ? <p className="type-small text-muted">{role}</p> : null}
             </div>
+          </div>
+          <div className="border-t border-separator px-4 py-3">
             <AccountQuickSettings />
           </div>
           <Dropdown.Menu
             aria-label={t("console.shell.account")}
+            className="border-t border-separator p-1"
             onAction={(key) => run(String(key))}
           >
-            <Dropdown.Section>
-              {entries
-                .filter((e) => e.id !== "sign-out" && e.id !== "operator")
-                .map((e) => (
-                  <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
-                    {e.icon}
-                    <Label>{e.label}</Label>
-                  </Dropdown.Item>
-                ))}
-            </Dropdown.Section>
-            {operator ? (
-              <Dropdown.Section>
-                {entries
-                  .filter((e) => e.id === "operator")
-                  .map((e) => (
-                    <Dropdown.Item key={e.id} id={e.id} textValue={e.label}>
-                      {e.icon}
-                      <Label>{e.label}</Label>
-                    </Dropdown.Item>
-                  ))}
-              </Dropdown.Section>
-            ) : null}
-            <Dropdown.Section>
-              <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-                {entries[entries.length - 1]!.icon}
-                <Label>{t("console.shell.signOut")}</Label>
-              </Dropdown.Item>
-            </Dropdown.Section>
+            {section("account", t("console.shell.account"))}
+            {section("academy", t("console.shell.menu.academy"))}
+            {section("app", t("console.shell.menu.app"))}
+            <Dropdown.Section>{item(entries[entries.length - 1]!)}</Dropdown.Section>
           </Dropdown.Menu>
           <AccountVersion />
         </Dropdown.Popover>

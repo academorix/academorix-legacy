@@ -1,5 +1,5 @@
 import type { FixtureView } from "@academorix/api";
-import { useCompetitions, useFixtures } from "@academorix/api/react";
+import { useCompetitions, useFixtures, useLadders } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
@@ -24,11 +24,14 @@ export default function CompetitionHome() {
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });
   const comps = useCompetitions();
+  const ladders = useLadders({ status: "active" });
   return (
     <QueryState query={upcoming}>
       {(next) => (
         <Screen
-          onRefresh={() => Promise.all([upcoming.refetch(), results.refetch(), comps.refetch()])}
+          onRefresh={() =>
+            Promise.all([upcoming.refetch(), results.refetch(), comps.refetch(), ladders.refetch()])
+          }
         >
           <Stack.Screen options={{ title: t("mobile.competition.title") }} />
           <Section title={t("mobile.competition.comingUp")} pictogram="schedule">
@@ -53,6 +56,27 @@ export default function CompetitionHome() {
                   <FixtureRow key={f.id} f={f} first={i === 0} />
                 ))}
               </View>
+            </Section>
+          ) : null}
+          {ladders.data && ladders.data.length > 0 ? (
+            <Section title={t("mobile.ladders.title")} pictogram="report">
+              <PressableFeedback
+                accessibilityRole="button"
+                accessibilityLabel={t("mobile.ladders.linkA11y", { count: ladders.data.length })}
+                onPress={() => router.push("/competition/ladders")}
+              >
+                <Card className="flex-row items-center gap-3">
+                  <View className="flex-1 gap-0.5">
+                    <Text className="font-body-semibold text-base text-foreground">
+                      {t("mobile.ladders.link", { count: ladders.data.length })}
+                    </Text>
+                    <Text className="font-body text-xs text-muted" numberOfLines={1}>
+                      {ladders.data.map((l) => l.name).join(" · ")}
+                    </Text>
+                  </View>
+                  <Icon as={ChevronRight} mirror size={16} color="muted" />
+                </Card>
+              </PressableFeedback>
             </Section>
           ) : null}
           {comps.data && comps.data.length > 0 ? (

@@ -37,6 +37,7 @@ import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { dayLabel, relativeFromNow, time, timeRange, weekdayDayMonth } from "@/lib/format";
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
 import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
+import { CoachGradingsLink } from "@/components/development/coach-gradings-link";
 import { localizedSport } from "@/lib/domain-labels";
 import type { T } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -416,6 +417,7 @@ export default function CoachToday() {
 
             {/* Fixtures & results (Competition) — enter scores once a match has started. */}
             <CoachFixturesLink />
+            <CoachGradingsLink />
 
             {d.upcoming.length ? (
               <Section

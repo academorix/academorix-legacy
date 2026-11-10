@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
+import { Notice } from "@/components/platform/notice";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -41,16 +42,18 @@ export function FactorBanner() {
     new Date(s.graceEndsAt),
   );
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning-soft px-4 py-2 text-warning-soft-foreground sm:px-6"
+    <Notice
+      actions={
+        <Button size="sm" variant="primary" onPress={() => void navigate(SECURITY_PATH)}>
+          {t("auth.security.setUpNow")}
+        </Button>
+      }
       data-testid="factor-grace-banner"
-      role="status"
+      icon={ShieldCheck}
+      kind="warning"
+      layout="banner"
     >
-      <ShieldCheck aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1">{t("auth.security.requiredBy", { date })}</p>
-      <Button size="sm" variant="primary" onPress={() => void navigate(SECURITY_PATH)}>
-        {t("auth.security.setUpNow")}
-      </Button>
-    </div>
+      {t("auth.security.requiredBy", { date })}
+    </Notice>
   );
 }

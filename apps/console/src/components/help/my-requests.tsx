@@ -110,7 +110,7 @@ export function RequestThread({ id }: { id: string }) {
             <Card
               className={
                 m.authorKind === "operator"
-                  ? "gap-1 border-s-2 border-accent p-3"
+                  ? "gap-1 border-s-2 border-mark p-3"
                   : "gap-1 bg-surface-secondary p-3"
               }
             >

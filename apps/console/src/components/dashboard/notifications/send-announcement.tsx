@@ -177,7 +177,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             </label>
             <input
               type="text"
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
+              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-mark focus:outline-none"
               value={values.translations[tab].title}
               onChange={(e) => set(`translations.${tab}.title` as const, e.target.value)}
               placeholder={tab === "ar" ? "العنوان بالعربية" : "Заголовок на русском"}
@@ -190,7 +190,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
               {t("console.ops.notifications.announce.message")}
             </label>
             <textarea
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
+              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-mark focus:outline-none"
               rows={5}
               value={values.translations[tab].body}
               onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}

@@ -18283,5 +18283,6 @@
   "support.help.actions": "احصل على مساعدة",
   "support.help.contactHint": "اكتب إلى فريق أكاديموركس. نردّ عبر البريد الإلكتروني.",
   "support.help.requestsHint": "اطّلع على طلباتك المفتوحة والردود عليها.",
-  "support.help.accessHint": "اسمح للدعم بالاطلاع على حسابك، أو اعرف من لديه صلاحية الوصول."
+  "support.help.accessHint": "اسمح للدعم بالاطلاع على حسابك، أو اعرف من لديه صلاحية الوصول.",
+  "console.notice.dismiss": "إغلاق التنبيه"
 }

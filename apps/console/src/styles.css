@@ -20,6 +20,21 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Light-mode field borders (WCAG 1.4.11, 2026-11 colour audit). The shared theme's light fields are
+ * borderless fills 1.2:1 from the page, so on Paper an input reads as a faint grey patch (owner
+ * review of the light console). Same fix as dark: a 1px edge in the muted tone (about 4:1 against the
+ * field fill and 6:1 against the page), the foreground on hover, and the focus green (not Volt,
+ * which is 1.2:1 on white) on focus. Declared before the dark rule; the :not() keeps it from
+ * winning there. scripts/dark-field-borders.test.mjs gates both modes against the real palettes.
+ */
+:root:not(.dark):not([data-theme="dark"]) {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--focus);
+}
+
+/*
  * Dark-mode field borders (WCAG 1.4.11, row 3.7). The shared theme keeps fields borderless and
  * filled, and in dark mode the filled field barely separates from the page, so inputs, selects,
  * textareas, checkboxes and radios read as blank space. The console draws a 1px edge in the
@@ -458,6 +473,14 @@ body {
 :root[data-density="dense"] .sidebar__menu-item-content {
   min-height: calc(var(--spacing) * 9);
 }
+/* The current page is marked by more than a grey fill (a fill is 1.1:1 on Paper): a 3px bar in
+   the readable accent on the start edge, flipped in RTL. */
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--mark);
+}
 /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
 .sidebar .sidebar__content {
   overflow-x: hidden;
@@ -480,6 +503,39 @@ body {
 .command__group-heading {
   font-size: var(--text-sm);
   padding-block: calc(var(--spacing) * 2);
+}
+
+/*
+ * Colour audit guard (2026-11). On light surfaces Volt (--accent) is 1.2:1 and --warning is 3.4:1,
+ * so neither can be text, an icon or an edge. `--mark` is the brand's readable accent (the
+ * academy accent, AA-gated) and `--warning-text` the readable amber. Shared components use
+ * `text-mark` / `border-mark` / `text-warning-text`; this net maps the same intent for screens
+ * that still spell `text-accent`, `border-accent`, `ring-accent` or `text-warning`, in light mode
+ * only (dark already passes). Fills (`bg-accent`) are untouched: they carry `accent-foreground`.
+ */
+:root {
+  --warning-text: var(--warning-soft-foreground);
+}
+.dark,
+[data-theme="dark"] {
+  --warning-text: var(--warning);
+}
+@theme inline {
+  --color-warning-text: var(--warning-text);
+}
+:root:not(.dark):not([data-theme="dark"]) {
+  .text-accent {
+    color: var(--mark);
+  }
+  .text-warning {
+    color: var(--warning-text);
+  }
+  .border-accent {
+    border-color: var(--mark);
+  }
+  .ring-accent {
+    --tw-ring-color: var(--mark);
+  }
 }
 
 /* Agenda "today" date and the "now" time label: HeroUI Pro sets small white text on --danger,

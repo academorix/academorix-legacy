@@ -476,7 +476,7 @@ function ValidateStep({
                 </ul>
               ) : null}
               {row.warnings.length ? (
-                <ul className="type-small space-y-0.5 text-warning">
+                <ul className="type-small space-y-0.5 text-warning-text">
                   {row.warnings.map((w, i) => (
                     <li key={i} className="flex items-start gap-1">
                       <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />

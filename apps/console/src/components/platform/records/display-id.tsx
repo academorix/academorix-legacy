@@ -180,7 +180,7 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
       </figcaption>
       {src ? (
         <a
-          className="type-small font-medium text-accent underline-offset-2 hover:underline"
+          className="type-small font-medium text-mark underline-offset-2 hover:underline"
           download={`${displayId}-qr.png`}
           href={src}
         >

@@ -602,7 +602,7 @@ function FileRow({
       {openUrl ? (
         <a
           aria-label={t("files.action.openNamed", { name })}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-mark underline-offset-4 hover:underline sm:min-h-9"
           href={openUrl}
           rel="noopener noreferrer"
           target="_blank"
@@ -662,7 +662,7 @@ function FileCard({
     <div
       className={clsx(
         "flex flex-wrap items-center gap-3 rounded-lg border p-3",
-        over ? "border-accent bg-accent/10" : "border-separator bg-surface",
+        over ? "border-mark bg-accent/10" : "border-separator bg-surface",
       )}
       role="group"
       aria-label={name}

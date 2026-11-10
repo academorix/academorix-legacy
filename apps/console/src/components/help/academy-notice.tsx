@@ -1,8 +1,8 @@
 import { useDismissals, useSupportGrants } from "@academorix/api/react";
-import { LockOpen, Xmark } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { LockOpen } from "@gravity-ui/icons";
 import { Link } from "react-router";
 
+import { Notice } from "@/components/platform/notice";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,35 +34,27 @@ function AcademyNoticeInner() {
   const dismiss = () => void dismissals.dismiss(`support-notice:${grant.id}`);
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning-soft px-4 py-2 text-warning-soft-foreground sm:px-6"
+    <Notice
+      actions={
+        <Link
+          className="type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8"
+          to="/help/support-access"
+        >
+          {t("support.notice.manage")}
+        </Link>
+      }
       data-testid="support-academy-notice"
-      role="status"
+      dismissLabel={t("support.notice.dismiss")}
+      icon={LockOpen}
+      kind="warning"
+      layout="banner"
+      onDismiss={dismiss}
     >
-      <LockOpen aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1">
-        {t("support.notice.academy", {
-          grantor: grant.grantor.name,
-          expiresAt: format.dateTime(grant.expiresAt),
-          reason: grant.reason,
-        })}
-      </p>
-      <Link
-        className="type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8"
-        to="/help/support-access"
-      >
-        {t("support.notice.manage")}
-      </Link>
-      <Button
-        isIconOnly
-        aria-label={t("support.notice.dismiss")}
-        className="size-11 shrink-0 sm:size-8"
-        size="sm"
-        variant="ghost"
-        onPress={dismiss}
-      >
-        <Xmark aria-hidden className="size-4" />
-      </Button>
-    </div>
+      {t("support.notice.academy", {
+        grantor: grant.grantor.name,
+        expiresAt: format.dateTime(grant.expiresAt),
+        reason: grant.reason,
+      })}
+    </Notice>
   );
 }

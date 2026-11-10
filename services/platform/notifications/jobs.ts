@@ -7,7 +7,7 @@ import {
   type BackgroundJobStatus,
   type NotificationIntent,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError } from "encore.dev/api";
 
@@ -24,7 +24,9 @@ import { getOrm } from "./orm";
  *                                         day — the notification centre's "Running" group
  *   startBackgroundJob   (internal)       a service queued long work for the calling member
  *   updateBackgroundJob  (internal)       progress, or the finish — which drops a done / failed
- *                                         notification into the member's inbox, once
+ *                                         notification into the member's inbox, once; an export's
+ *                                         finish names its file (`fileId`), an import's the page
+ *                                         its rows are on (`link`)
  *
  * Tenant and member come from AuthData (the worker passes the starter's on); a job is only ever
  * read or updated by the member who started it. A job silent for `JOB_STALE_MS` reads as failed.
@@ -43,6 +45,7 @@ function toWire(r: BackgroundJobE, now = new Date()): BackgroundJob {
     total: r.total ?? null,
     step: r.step ?? null,
     link: r.link ?? null,
+    fileId: r.fileId ?? null,
     error: stale ? "It stopped responding. Try again." : (r.error ?? null),
     startedAt: r.startedAt.toISOString(),
     finishedAt: r.finishedAt?.toISOString() ?? (stale ? r.updatedAt.toISOString() : null),
@@ -99,6 +102,7 @@ export const startBackgroundJob = api(
           total: req.total,
           step: null,
           link: req.link,
+          fileId: null,
           error: null,
           startedAt: now,
           updatedAt: now,
@@ -117,6 +121,10 @@ interface UpdateJobRequest {
   step?: string | null;
   status?: BackgroundJobStatus;
   error?: string | null;
+  /** Where the result is (a console path); replaces the link given at the start. */
+  link?: string | null;
+  /** The file an export made (platform/files); set with the finish. */
+  fileId?: string | null;
 }
 
 export const updateBackgroundJob = api(
@@ -133,6 +141,8 @@ export const updateBackgroundJob = api(
           { lockMode: LockMode.PESSIMISTIC_WRITE },
         );
         if (!job) throw APIError.notFound("job not found");
+        if (req.fileId != null) fromPublicId("file", req.fileId);
+        const running = job.status === "running";
         const next = applyJobPatch(
           {
             status: job.status as BackgroundJobStatus,
@@ -148,6 +158,10 @@ export const updateBackgroundJob = api(
         job.total = next.total;
         job.step = next.step;
         job.error = next.error;
+        // The result's link / file are set while the job still runs (with the finish at the
+        // latest); a finished job is final.
+        if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
+        if (running && req.fileId !== undefined) job.fileId = req.fileId;
         job.updatedAt = now;
         if (next.finished) job.finishedAt = now;
         await em.flush();
@@ -166,7 +180,7 @@ export const updateBackgroundJob = api(
             : (row.error ?? "Something went wrong. Try again."),
           createdAt: now.toISOString(),
           channels: ["in_app"],
-          data: { jobId: row.id, link: row.link ?? null },
+          data: { jobId: row.id, link: row.link ?? null, fileId: row.fileId ?? null },
         } as unknown as NotificationIntent);
       }
       return toWire(row, now);

@@ -56,7 +56,7 @@ import { notify } from "../notify";
  * Timeline of its comments and its audit history, newest first. Comments take one level of
  * replies, mentions (picked from the people who can read Activity), attachments (private files),
  * reactions, edit / delete / resolve / pin. Mounted on athlete, team, session, document,
- * invoice, order, staff and coach records. Readers without access get a quiet note.
+ * invoice, order, staff, coach and guardian records. Readers without access get a quiet note.
  */
 
 const TOKEN = /@\[([^\]\n]{1,80})\]\((usr_[A-Za-z0-9]+)\)/g;

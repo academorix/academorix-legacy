@@ -648,27 +648,25 @@ function HouseholdGuardians({
   initialOpen: string | null;
 }) {
   const t = useT();
-  const stack = useStackedOverlay();
+  const { setIsOpen } = useStackedOverlay();
   const coach = useIsTeamScoped();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [pending, setPending] = useState<string | null>(initialOpen);
+  // The guardian picked here; until one is, the one the link named.
+  const [picked, setPicked] = useState<string | null>(null);
+  const openId = picked ?? initialOpen;
   const detailOf = (userId: string) =>
     athletes.find((d) => d.guardians.some((x) => x.userId === userId)) ?? null;
   const canOpen = (userId: string) => detailOf(userId) !== null;
   const open = (userId: string) => {
-    setOpenId(userId);
-    stack.setIsOpen(GUARDIAN_STACK_ID, true);
+    setPicked(userId);
+    setIsOpen(GUARDIAN_STACK_ID, true);
   };
 
+  // A linked guardian opens once a child's detail naming them has loaded.
+  const linkedReady =
+    initialOpen !== null && athletes.some((d) => d.guardians.some((x) => x.userId === initialOpen));
   useEffect(() => {
-    if (!pending) return;
-    const found = athletes.some((d) => d.guardians.some((x) => x.userId === pending));
-    if (found) {
-      setPending(null);
-      setOpenId(pending);
-      stack.setIsOpen(GUARDIAN_STACK_ID, true);
-    } else if (athletes.length >= h.children.length) setPending(null);
-  }, [pending, athletes, h.children.length, stack]);
+    if (linkedReady) setIsOpen(GUARDIAN_STACK_ID, true);
+  }, [linkedReady, setIsOpen]);
 
   const detail = openId ? detailOf(openId) : null;
   const guardian = detail?.guardians.find((x) => x.userId === openId) ?? null;

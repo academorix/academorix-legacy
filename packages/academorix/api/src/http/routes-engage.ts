@@ -228,6 +228,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /reports/analytics/enrollment",
     impl: (c) => (q) => wire(c.enc.reports.enrollmentStats(viewQuery(q))),
   },
+  engagementStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/engagement",
+    impl: (c) => () => wire(c.enc.reports.engagementStats()),
+  },
   developmentStats: {
     service: "development",
     endpoint: "GET /development/goals-overview",

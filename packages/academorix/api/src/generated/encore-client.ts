@@ -17225,6 +17225,62 @@ export namespace reports {
         lastAttendedAt: string | null
     }
 
+    export interface ChannelDeliveryWire {
+        /**
+         * `push`, `email`, `sms` or `whatsapp`.
+         */
+        channel: string
+
+        /**
+         * Delivered plus failed in the last 30 days (queued and skipped don't count).
+         */
+        attempted: number
+
+        failed: number
+
+        /**
+         * delivered ÷ attempted, last 30 days vs the 30 before (null: no attempts).
+         */
+        rate: MetricWire
+    }
+
+    export interface EngagementStatsWire {
+        asOf: string
+
+        /**
+         * Median seconds from a family message to the first staff reply (null: none answered).
+         */
+        responseTime: MetricWire
+
+        /**
+         * Family messages still waiting for a staff reply, opened in the last 30 days.
+         */
+        waitingForReply: number
+
+        /**
+         * Median seconds from a staff message to the first family read.
+         */
+        messageReadTime: MetricWire
+
+        /**
+         * 0–1: recipients who read an announcement sent in the last 30 days (vs the 30 before).
+         */
+        announcementReadRate: MetricWire
+
+        /**
+         * 0–1: guardians with an app session in the last 30 days (vs the 30 before).
+         */
+        appActiveFamilies: MetricWire
+
+        /**
+         * All channels together, then one entry per channel with attempts.
+         */
+        notificationDelivery: {
+            overall: ChannelDeliveryWire
+            channels: ChannelDeliveryWire[]
+        }
+    }
+
     export interface EnrollmentStatsWire {
         asOf: string
         funnel: FunnelWire
@@ -17612,6 +17668,7 @@ export namespace reports {
             this.athleteAttendance = this.athleteAttendance.bind(this)
             this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
             this.attendanceStats = this.attendanceStats.bind(this)
+            this.engagementStats = this.engagementStats.bind(this)
             this.enrollmentStats = this.enrollmentStats.bind(this)
             this.exportReport = this.exportReport.bind(this)
             this.financeStats = this.financeStats.bind(this)
@@ -17689,6 +17746,15 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/attendance`, undefined, {query})
             return await resp.json() as AttendanceStatsWire
+        }
+
+        /**
+         * `GET /reports/analytics/engagement` — `reports.view`.
+         */
+        public async engagementStats(): Promise<EngagementStatsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/engagement`)
+            return await resp.json() as EngagementStatsWire
         }
 
         /**
@@ -23610,6 +23676,7 @@ export namespace activity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addComment = this.addComment.bind(this)
+            this.appPing = this.appPing.bind(this)
             this.editComment = this.editComment.bind(this)
             this.issueRecordQr = this.issueRecordQr.bind(this)
             this.mentionable = this.mentionable.bind(this)
@@ -23621,6 +23688,26 @@ export namespace activity {
             this.revokeRecordQr = this.revokeRecordQr.bind(this)
             this.setCommentState = this.setCommentState.bind(this)
             this.setReaction = this.setReaction.bind(this)
+        }
+
+        /**
+         * `POST /activity/app-ping` — record that the caller is using the app now.
+         */
+        public async appPing(params: {
+    surface: "mobile" | "console" | "web"
+}): Promise<{
+    ok: true
+}> {
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                surface: params.surface,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/activity/app-ping`, JSON.stringify(body))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         public async addComment(entityType: string, entityId: string, params: {
@@ -26429,6 +26516,7 @@ export namespace notifications {
             this.createShortLink = this.createShortLink.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
+            this.markAnnouncementRead = this.markAnnouncementRead.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
             this.notificationCounts = this.notificationCounts.bind(this)
@@ -26606,6 +26694,19 @@ export namespace notifications {
          */
         public async goRedirect(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/go/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * Marks one announcement read by the caller (first read wins; repeats change nothing).
+         */
+        public async markAnnouncementRead(announcementId: string): Promise<{
+    recorded: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/announcements/${encodeURIComponent(announcementId)}/read`)
+            return await resp.json() as {
+    recorded: boolean
+}
         }
 
         /**

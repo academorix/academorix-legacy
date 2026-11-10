@@ -1,4 +1,4 @@
-import { useAnnouncements } from "@academorix/api/react";
+import { useAnnouncements, useReportAnnouncementsSeen } from "@academorix/api/react";
 import { useMemo } from "react";
 import { View } from "react-native";
 
@@ -12,6 +12,8 @@ import { useI18n } from "@/lib/i18n";
 export default function Announcements() {
   const { t } = useI18n();
   const query = useAnnouncements();
+  // Opening the feed is a read receipt for what it shows (the announcement read rate).
+  useReportAnnouncementsSeen(query.data);
   const sorted = useMemo(() => {
     const list = [...(query.data ?? [])];
     list.sort(

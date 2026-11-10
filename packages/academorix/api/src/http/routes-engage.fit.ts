@@ -65,6 +65,7 @@ export const ENGAGE_ROUTE_SERVES = {
   attendanceStats: fits<Serves<Wire<"reports", "attendanceStats">, Out<"attendanceStats">>>(true),
   financeStats: fits<Serves<Wire<"reports", "financeStats">, Out<"financeStats">>>(true),
   enrollmentStats: fits<Serves<Wire<"reports", "enrollmentStats">, Out<"enrollmentStats">>>(true),
+  engagementStats: fits<Serves<Wire<"reports", "engagementStats">, Out<"engagementStats">>>(true),
   reportCatalog: fits<Serves<Wire<"reports", "reportCatalog">, Out<"reportCatalog">>>(true),
   attendanceAnalytics:
     fits<Serves<Wire<"reports", "attendanceAnalytics">, Out<"attendanceAnalytics">>>(true),

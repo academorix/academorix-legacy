@@ -104,6 +104,13 @@
           ]
         }
       }
+    },
+    "trials": {
+      "resources": ["trials"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "people.convertTrialCandidate": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
+      }
     }
   }
 }

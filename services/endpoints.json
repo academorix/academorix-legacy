@@ -60,6 +60,15 @@
     "permission": "athletes.status",
     "audit": "athlete.status_changed"
   },
+  "people.convertTrialCandidate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/trials/candidates/:candidateId/convert",
+    "resource": "trials",
+    "invalidates": ["trials"],
+    "idempotent": true
+  },
   "people.createAthlete": {
     "expose": true,
     "auth": true,
@@ -70,6 +79,24 @@
     "idempotent": true,
     "permission": "athletes.create",
     "audit": "athlete.created"
+  },
+  "people.createTrialSlot": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/trials/slots",
+    "resource": "trials",
+    "invalidates": ["trials"],
+    "idempotent": true
+  },
+  "people.decideTrialCandidate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/trials/candidates/:candidateId/decision",
+    "resource": "trials",
+    "invalidates": ["trials"],
+    "idempotent": true
   },
   "people.getAthlete": {
     "expose": true,
@@ -90,6 +117,15 @@
     "permission": "athletes.import",
     "audit": "athlete.imported"
   },
+  "people.inviteTrialCandidate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/trials/candidates",
+    "resource": "trials",
+    "invalidates": ["trials"],
+    "idempotent": true
+  },
   "people.listAthletes": {
     "expose": true,
     "auth": true,
@@ -109,6 +145,15 @@
     "permission": "athletes.create",
     "audit": "athlete.created"
   },
+  "people.recordTrialAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/trials/candidates/:candidateId/attendance",
+    "resource": "trials",
+    "invalidates": ["trials"],
+    "idempotent": true
+  },
   "people.search": {
     "expose": true,
     "auth": true,
@@ -126,6 +171,13 @@
     "idempotent": true,
     "permission": "athletes.status",
     "audit": "athlete.status_changed"
+  },
+  "people.trialBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/trials",
+    "resource": "trials"
   },
   "people.updateAthlete": {
     "expose": true,

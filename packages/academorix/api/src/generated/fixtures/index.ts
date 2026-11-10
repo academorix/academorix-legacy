@@ -6,4 +6,5 @@
 export * from "./athletes";
 export * from "./memberships";
 export * from "./search";
+export * from "./trials";
 export * from "./wallet-passes";

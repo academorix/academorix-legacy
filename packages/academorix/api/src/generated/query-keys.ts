@@ -228,6 +228,59 @@ export const endpointSpecs = {
       params: ["limit", "q"],
     },
   },
+  trials: {
+    /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
+    convertTrialCandidate: {
+      resource: "trials",
+      op: "action",
+      method: "PUT",
+      params: ["candidateId"],
+      invalidates: ["trials", "admin", "audit", "enrollment"],
+      idempotent: true,
+    },
+    /** `POST /people/trials/slots` (people.createTrialSlot) */
+    createTrialSlot: {
+      resource: "trials",
+      op: "action",
+      method: "POST",
+      params: ["capacity", "durationMinutes", "startsAt", "teamId", "venue"],
+      invalidates: ["trials", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/trials/candidates/:candidateId/decision` (people.decideTrialCandidate) */
+    decideTrialCandidate: {
+      resource: "trials",
+      op: "action",
+      method: "PUT",
+      params: ["candidateId", "decision", "note"],
+      invalidates: ["trials", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /people/trials/candidates` (people.inviteTrialCandidate) */
+    inviteTrialCandidate: {
+      resource: "trials",
+      op: "action",
+      method: "POST",
+      params: ["child", "guardian", "slotId", "source"],
+      invalidates: ["trials", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/trials/candidates/:candidateId/attendance` (people.recordTrialAttendance) */
+    recordTrialAttendance: {
+      resource: "trials",
+      op: "action",
+      method: "PUT",
+      params: ["candidateId", "attended"],
+      invalidates: ["trials", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/trials` (people.trialBoard) */
+    trialBoard: {
+      resource: "trials",
+      op: "list",
+      method: "GET",
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -271,6 +324,9 @@ export const endpointKeys = {
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
+  trials: {
+    trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
@@ -281,5 +337,6 @@ export const resourceRoots = {
   athletes: ["admin", "athlete"],
   memberships: ["memberships"],
   search: ["search"],
+  trials: ["trials"],
   walletPasses: ["walletPasses"],
 } as const;

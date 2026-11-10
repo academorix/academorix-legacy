@@ -10,6 +10,7 @@ import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";
 import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
+import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
@@ -36,4 +37,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   attendance,
   notifications,
   facilities,
+  safety,
 ];

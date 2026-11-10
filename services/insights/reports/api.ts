@@ -11,7 +11,7 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { iam } from "~encore/clients";
+import { iam, identity } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
@@ -19,6 +19,7 @@ import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { coversPath } from "../../lib/relations";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -243,6 +244,8 @@ export const exportReport = api(
       needReport(a, req.key);
       if (!can(a, "reports.export", null))
         throw APIError.permissionDenied("Your role can't export reports");
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "exportReport", key: req.idempotencyKey },

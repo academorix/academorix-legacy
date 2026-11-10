@@ -1,9 +1,10 @@
 import { isWithin, ledgerJournalCsv } from "@academorix/domain";
 import { api, APIError, type Query } from "encore.dev/api";
-import { commerce, tenancy } from "~encore/clients";
+import { commerce, identity, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import type { PayrollExportFileWire } from "./wire";
 
@@ -35,6 +36,8 @@ export const exportLedgerJournal = api(
       const a = tenantCaller();
       if (!can(a, "reports.finance", null) && !can(a, "finance.manage", null))
         throw APIError.permissionDenied("missing permission reports.finance");
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       if ((req.format ?? "csv") !== "csv") throw APIError.invalidArgument("format is csv");
       if (!DAY.test(req.from) || !DAY.test(req.to) || req.from > req.to)
         throw APIError.invalidArgument("Pick a valid period");

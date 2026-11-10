@@ -30,11 +30,12 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, files, scheduling, tenancy } from "~encore/clients";
+import { commerce, files, identity, scheduling, tenancy } from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import {
   CategoryRow,
   ExpenseRow,
@@ -1388,6 +1389,8 @@ export const exportPayRun = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.export", null);
+      // Row 20.7: a payroll export (bank details) needs a passkey or two-step verification.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       fromPublicId("payRun", req.id);
       if (req.format !== "bank_csv" && req.format !== "wps_sif")
         throw APIError.invalidArgument("format is bank_csv or wps_sif");

@@ -11,11 +11,13 @@ import {
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { identity } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -600,6 +602,8 @@ export const marketingReportCsv = api(
     guard(async () => {
       const a = me();
       view(a);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const r = range(q);
       const rows = await inTenant(a, (em) => reportRows(em, r));
       const head = [

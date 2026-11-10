@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "mdg4ce";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -60,6 +60,7 @@ export type SettingKey =
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
+  | "frontDesk.pickup.offlineFallback"
   | "frontDesk.scanner.feedback"
   | "frontDesk.sharedDesk.allowedActions"
   | "frontDesk.sharedDesk.devices"
@@ -266,6 +267,7 @@ export interface SettingValues {
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
+  "frontDesk.pickup.offlineFallback": string;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
   "frontDesk.sharedDesk.allowedActions": ("checkIn" | "pickupRelease" | "payments" | "visitors" | "incidents")[];
   "frontDesk.sharedDesk.devices": unknown;
@@ -2394,6 +2396,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": "setting.unit.minutes",
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.pickup.offlineFallback": {
+    "key": "frontDesk.pickup.offlineFallback",
+    "module": "frontdesk",
+    "type": "string",
+    "default": "Pickup can't be checked without a connection. Do not release the child. Ask the collector to wait, confirm them with the coach and the child's guardian by phone, and follow the academy's pickup policy.",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.pickup.offlineFallback",
+    "description": "setting.frontDesk.pickup.offlineFallback.description",
+    "keywords": [
+      "pickup",
+      "offline",
+      "collection",
+      "fallback",
+      "instruction"
+    ],
+    "page": "frontDesk",
+    "group": "pickup",
+    "order": 2,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -8444,7 +8483,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "pickup",
         "keys": [
-          "frontDesk.pickup.lateAlertMinutes"
+          "frontDesk.pickup.lateAlertMinutes",
+          "frontDesk.pickup.offlineFallback"
         ]
       },
       {
@@ -9035,6 +9075,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.kiosk.autoSignOutMinutes.description",
   "setting.frontDesk.pickup.lateAlertMinutes",
   "setting.frontDesk.pickup.lateAlertMinutes.description",
+  "setting.frontDesk.pickup.offlineFallback",
+  "setting.frontDesk.pickup.offlineFallback.description",
   "setting.frontDesk.scanner.feedback",
   "setting.frontDesk.scanner.feedback.description",
   "setting.frontDesk.sharedDesk.allowedActions",

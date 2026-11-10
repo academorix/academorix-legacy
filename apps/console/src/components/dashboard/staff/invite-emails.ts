@@ -36,3 +36,37 @@ export function parseInviteEmails(text: string): ParsedInviteEmails {
   }
   return { emails, invalid };
 }
+
+export interface InviteOutcome {
+  sent: number;
+  failed: { email: string; error: unknown }[];
+}
+
+/** A stable idempotency suffix per address (case-insensitive), so editing the list never shifts keys. */
+export function inviteKey(formKey: string, email: string): string {
+  let h = 5381;
+  for (const c of email.trim().toLowerCase()) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0;
+  return `${formKey}-${h.toString(36)}`;
+}
+
+/**
+ * What to throw after a run of invites, or `null` when all went through.
+ * - Nothing sent: rethrow the first original error, so the form shows the server's own words and
+ *   the plan-limit / read-only prompts (they read the original error).
+ * - Partly sent: a precondition error with the summary text, carrying the first failure's
+ *   `planLimit` / `readOnly` flags.
+ */
+export function inviteFailure(
+  outcome: InviteOutcome,
+  summary: (reason: string) => string,
+): unknown {
+  const first = outcome.failed[0];
+  if (!first) return null;
+  if (outcome.sent === 0) return first.error;
+  const src = (first.error ?? {}) as { message?: unknown; planLimit?: unknown; readOnly?: unknown };
+  const reason = typeof src.message === "string" ? src.message : "";
+  const flags: Record<string, unknown> = {};
+  if (src.planLimit !== undefined) flags.planLimit = src.planLimit;
+  if (src.readOnly !== undefined) flags.readOnly = src.readOnly;
+  return Object.assign(new Error(summary(reason)), { code: "failed_precondition" }, flags);
+}

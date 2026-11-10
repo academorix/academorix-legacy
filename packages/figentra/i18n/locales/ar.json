@@ -18404,7 +18404,7 @@
   "console.settings.connect.group.capabilities": "ما يسمح به Stripe",
   "console.settings.connect.opensNewTab": "(يفتح في علامة تبويب جديدة)",
   "console.settings.specs.locations.add": "إضافة موقع",
-  "console.settings.specs.locations.venuesHelper": "كل موقع هو فرع من فروع الأكاديمية. أضف موقعًا من هنا، وتُعدَّل مرافقه وسعته في صفحته.",
+  "console.settings.specs.locations.venuesHelper": "أضف موقعًا من هنا، وتُعدَّل مرافقه وسعته في صفحته.",
   "console.settings.specs.locations.facilitiesTitle": "المرافق والحجوزات",
   "console.settings.specs.locations.facilitiesRow": "إدارة المرافق",
   "console.settings.specs.locations.facilitiesDescription": "الملاعب والمسابح ومن قام بحجزها.",

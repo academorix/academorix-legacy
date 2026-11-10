@@ -38,3 +38,30 @@ describe("parseInviteEmails", () => {
     assert.ok(MAX_INVITE_ADDRESSES >= 5 && MAX_INVITE_ADDRESSES <= 50);
   });
 });
+
+import { inviteFailure, inviteKey } from "../src/components/dashboard/staff/invite-emails.ts";
+
+describe("inviteFailure", () => {
+  const summary = (r) => `partial: ${r}`;
+  it("returns null when nothing failed", () => {
+    assert.equal(inviteFailure({ sent: 2, failed: [] }, summary), null);
+  });
+  it("rethrows the original error when nothing was sent", () => {
+    const error = Object.assign(new Error("already"), { code: "already_exists" });
+    assert.equal(inviteFailure({ sent: 0, failed: [{ email: "a@x.com", error }] }, summary), error);
+  });
+  it("wraps a partial failure as a precondition error with the flags", () => {
+    const error = Object.assign(new Error("limit"), { planLimit: { kind: "staff" } });
+    const out = inviteFailure({ sent: 1, failed: [{ email: "a@x.com", error }] }, summary);
+    assert.equal(out.message, "partial: limit");
+    assert.equal(out.code, "failed_precondition");
+    assert.deepEqual(out.planLimit, { kind: "staff" });
+  });
+});
+
+describe("inviteKey", () => {
+  it("is stable per address, ignoring case and position", () => {
+    assert.equal(inviteKey("k", "A@x.com"), inviteKey("k", "a@x.com"));
+    assert.notEqual(inviteKey("k", "a@x.com"), inviteKey("k", "b@x.com"));
+  });
+});

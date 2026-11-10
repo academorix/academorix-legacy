@@ -18404,7 +18404,7 @@
   "console.settings.connect.group.capabilities": "Что разрешает Stripe",
   "console.settings.connect.opensNewTab": "(откроется в новой вкладке)",
   "console.settings.specs.locations.add": "Добавить площадку",
-  "console.settings.specs.locations.venuesHelper": "Каждая площадка — филиал академии. Добавьте её здесь; объекты и вместимость меняются на её странице.",
+  "console.settings.specs.locations.venuesHelper": "Добавьте площадку здесь; объекты и вместимость меняются на её странице.",
   "console.settings.specs.locations.facilitiesTitle": "Объекты и бронирования",
   "console.settings.specs.locations.facilitiesRow": "Управление объектами",
   "console.settings.specs.locations.facilitiesDescription": "Поля, корты и бассейны и кто их забронировал.",

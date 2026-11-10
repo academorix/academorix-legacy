@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { fieldHelp } from "../help/registry";
-import { MAX_INVITE_ADDRESSES, parseInviteEmails } from "./invite-emails";
+import { inviteFailure, inviteKey, MAX_INVITE_ADDRESSES, parseInviteEmails } from "./invite-emails";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -22,7 +22,7 @@ type Translate = ReturnType<typeof useT>;
  *
  * Backlog E18: email addresses (one or more), role and teams; the name is optional. Several
  * addresses make several invites through the same endpoint, one call each with its own
- * idempotency key (the form's key plus the address's position), so a retry after a partial
+ * idempotency key (the form's key plus a hash of the address), so a retry after a partial
  * failure replays the ones that went through. The CSV import (`/people/staff/import`) is the
  * route for a long list with a name per row.
  */
@@ -146,12 +146,12 @@ export function StaffInviteRoute({
         if (!role) throw new Error(t("console.staff.invite.roleError"));
         const { emails } = parseInviteEmails(v.emails);
         const name = v.name.trim();
-        const failed: { email: string; reason: string }[] = [];
+        const failed: { email: string; error: unknown }[] = [];
         let sent = 0;
-        for (const [i, email] of emails.entries()) {
+        for (const email of emails) {
           try {
             await invite.mutateAsync({
-              idempotencyKey: `${v.idempotencyKey}-${i}`,
+              idempotencyKey: inviteKey(v.idempotencyKey, email),
               email,
               // One address: the optional name goes with it. Several: people set their own.
               ...(name && emails.length === 1 ? { name } : {}),
@@ -160,20 +160,21 @@ export function StaffInviteRoute({
             });
             sent += 1;
           } catch (e) {
-            failed.push({ email, reason: e instanceof Error ? e.message : "" });
+            failed.push({ email, error: e });
           }
         }
-        if (failed.length > 0) {
+        const failure = inviteFailure({ sent, failed }, (reason) =>
+          t("console.staff.invite.someFailed", {
+            sent,
+            total: emails.length,
+            list: failed.map((f) => f.email).join(", "),
+            reason,
+          }),
+        );
+        if (failure) {
           if (sent > 0) notify.success(t("console.staff.invite.sentMany", { count: sent }));
           // Stay in the drawer: submitting again replays the sent ones and retries the rest.
-          throw new Error(
-            t("console.staff.invite.someFailed", {
-              sent,
-              total: emails.length,
-              list: failed.map((f) => f.email).join(", "),
-              reason: failed[0]?.reason ?? "",
-            }),
-          );
+          throw failure;
         }
         notify.success(
           sent === 1

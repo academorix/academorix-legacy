@@ -18404,7 +18404,7 @@
   "console.settings.connect.group.capabilities": "What Stripe allows",
   "console.settings.connect.opensNewTab": "(opens in a new tab)",
   "console.settings.specs.locations.add": "Add a venue",
-  "console.settings.specs.locations.venuesHelper": "Each venue is a branch of the academy. Add one here; its facilities and capacity are edited on its own page.",
+  "console.settings.specs.locations.venuesHelper": "Add a venue here; its facilities and capacity are edited on its own page.",
   "console.settings.specs.locations.facilitiesTitle": "Facilities and bookings",
   "console.settings.specs.locations.facilitiesRow": "Manage facilities",
   "console.settings.specs.locations.facilitiesDescription": "Pitches, courts and pools, and who has booked them.",

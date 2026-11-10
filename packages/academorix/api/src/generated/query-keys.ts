@@ -683,6 +683,33 @@ export const endpointSpecs = {
       params: ["limit", "q"],
     },
   },
+  security: {
+    /** `GET /identity/security/sign-ins` (identity.academySignIns) */
+    academySignInsPage: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit"],
+      paginated: "cursor",
+      key: ["security", "signIns"],
+    },
+    /** `GET /identity/me/security` (identity.mySecurity) */
+    mySecurity: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      key: ["security", "mine"],
+    },
+    /** `GET /identity/me/security/history` (identity.mySignInHistory) */
+    mySignInHistoryPage: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit"],
+      paginated: "cursor",
+      key: ["security", "history"],
+    },
+  },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
     convertTrialCandidate: {
@@ -882,6 +909,13 @@ export const endpointKeys = {
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
+  security: {
+    academySignInsPage: (params: object = {}) => endpointKey(endpointSpecs.security.academySignInsPage, params),
+    infiniteAcademySignInsPage: (params: object = {}) => infiniteKey(endpointSpecs.security.academySignInsPage, params),
+    mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
+    mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
+    infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+  },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
@@ -911,6 +945,7 @@ export const resourceRoots = {
   registers: ["registers"],
   rosters: ["rosters"],
   search: ["search"],
+  security: ["security"],
   trials: ["trials"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],

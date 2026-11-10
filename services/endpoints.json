@@ -113,6 +113,27 @@
     "invalidates": ["forms"],
     "idempotent": true
   },
+  "identity.academySignIns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/security/sign-ins",
+    "resource": "security"
+  },
+  "identity.mySecurity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/security",
+    "resource": "security"
+  },
+  "identity.mySignInHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/security/history",
+    "resource": "security"
+  },
   "ocr.confirmJob": {
     "expose": true,
     "auth": true,

@@ -324,6 +324,40 @@
         "people.acceptFamilyInvite": { "hooks": [{ "refreshAll": true }] },
         "people.declineFamilyInvite": { "hooks": [{ "refreshAll": true }] }
       }
+    },
+    "security": {
+      "resources": ["security"],
+      "endpoints": {
+        "identity.mySecurity": {
+          "hooks": [
+            {
+              "name": "useMySecurity",
+              "key": ["security", "mine"],
+              "gate": true,
+              "staleTime": 30000
+            }
+          ]
+        },
+        "identity.mySignInHistory": {
+          "hooks": [
+            {
+              "name": "useMySignInHistoryPage",
+              "call": "mySignInHistory",
+              "key": ["security", "history"]
+            }
+          ]
+        },
+        "identity.academySignIns": {
+          "hooks": [
+            {
+              "name": "useAcademySignInsPage",
+              "call": "academySignIns",
+              "key": ["security", "signIns"],
+              "gate": true
+            }
+          ]
+        }
+      }
     }
   }
 }

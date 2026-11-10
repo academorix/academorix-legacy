@@ -28,8 +28,8 @@ export const useWebhookDeliveries = (params?: In<"webhookDeliveries">, enabled =
   useEndpointQuery<NonNullable<In<"webhookDeliveries">>, Out<"webhookDeliveries">>(E.webhookDeliveries, params ?? {}, (api, p) => api.webhookDeliveries(p), { enabled });
 
 /** `GET /webhooks/deliveries` (webhooks.listDeliveries), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
-export const useInfiniteWebhookDeliveries = (params?: Omit<NonNullable<In<"webhookDeliveries">>, "cursor">) =>
-  useEndpointInfiniteQuery<NonNullable<In<"webhookDeliveries">>, Out<"webhookDeliveries">>(E.webhookDeliveries, params ?? {}, (api, p) => api.webhookDeliveries(p));
+export const useInfiniteWebhookDeliveries = (params?: Omit<NonNullable<In<"webhookDeliveries">>, "cursor">, enabled = true) =>
+  useEndpointInfiniteQuery<NonNullable<In<"webhookDeliveries">>, Out<"webhookDeliveries">>(E.webhookDeliveries, params ?? {}, (api, p) => api.webhookDeliveries(p), { enabled });
 
 /** `GET /webhooks/endpoints` (webhooks.listEndpoints). Idle while `enabled` is false. */
 export const useWebhookEndpoints = (enabled = true) =>

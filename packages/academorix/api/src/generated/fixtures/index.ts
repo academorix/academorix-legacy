@@ -16,6 +16,7 @@ export * from "./regions";
 export * from "./registers";
 export * from "./rosters";
 export * from "./search";
+export * from "./security";
 export * from "./trials";
 export * from "./wallet-passes";
 export * from "./webhooks";

@@ -905,10 +905,15 @@ function emitHooks(d, paths) {
       used.add("useEndpointInfiniteQuery");
       const q = h.arg.optional ? "?" : "";
       const value = h.arg.optional ? "params ?? {}" : "params";
+      const pageOpts = [
+        ...(h.gate ? ["enabled"] : []),
+        ...(h.staleTime !== undefined ? [`staleTime: ${JSON.stringify(h.staleTime)}`] : []),
+      ];
+      const pageOptArg = pageOpts.length ? `, { ${pageOpts.join(", ")} }` : "";
       body.push(
         `${doc}, page by page: \`fetchNextPage()\` sends the last \`nextCursor\`; limit ≤ 100. */`,
-        `export const useInfinite${h.hookName.slice(3)} = (params${q}: Omit<NonNullable<${In}>, "cursor">) =>`,
-        `  useEndpointInfiniteQuery<NonNullable<${In}>, ${Out}>(${spec}, ${value}, (api, p) => api.${h.call}(p));`,
+        `export const useInfinite${h.hookName.slice(3)} = (params${q}: Omit<NonNullable<${In}>, "cursor">${gate}) =>`,
+        `  useEndpointInfiniteQuery<NonNullable<${In}>, ${Out}>(${spec}, ${value}, (api, p) => api.${h.call}(p)${pageOptArg});`,
         "",
       );
     }

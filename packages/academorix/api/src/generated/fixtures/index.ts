@@ -10,6 +10,7 @@ export * from "./custom-attributes";
 export * from "./family-invites";
 export * from "./forms";
 export * from "./gate-credentials";
+export * from "./identity";
 export * from "./invites";
 export * from "./memberships";
 export * from "./ocr";

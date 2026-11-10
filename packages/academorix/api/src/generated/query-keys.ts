@@ -415,6 +415,48 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  identity: {
+    /** `GET /identity/me/data-export` (identity.dataExportStatus) */
+    dataExportStatus: {
+      resource: "dataExport",
+      op: "get",
+      method: "GET",
+    },
+    /** `POST /identity/me/data-export` (identity.requestDataExport) */
+    requestDataExport: {
+      resource: "dataExport",
+      op: "action",
+      method: "POST",
+      invalidates: ["dataExport"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/deletion` (identity.requestDeletion) */
+    requestAccountDeletion: {
+      resource: "me",
+      op: "action",
+      method: "POST",
+      invalidates: ["me"],
+      idempotent: true,
+    },
+    /** `PATCH /identity/me/profile` (identity.saveMyProfile) */
+    saveMyProfile: {
+      resource: "me",
+      op: "update",
+      method: "PATCH",
+      params: ["preferredName"],
+      invalidates: ["me"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/step-up` (identity.stepUp) */
+    confirmSecondFactor: {
+      resource: "me",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["me"],
+      idempotent: true,
+    },
+  },
   invites: {
     /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper) */
     confirmFamilyInviteOnPaper: {
@@ -1000,6 +1042,9 @@ export const endpointKeys = {
   gateCredentials: {
     accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
   },
+  identity: {
+    dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
+  },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
@@ -1055,6 +1100,7 @@ export const resourceRoots = {
   athletes: ["admin", "athlete"],
   coachNotes: ["coachNotes"],
   "custom-attributes": ["custom-attributes"],
+  dataExport: ["dataExport"],
   "family-invites": ["family-invites"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],

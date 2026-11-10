@@ -202,6 +202,13 @@
     "path": "/identity/security/sign-ins",
     "resource": "security"
   },
+  "identity.dataExportStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/data-export",
+    "resource": "dataExport"
+  },
   "identity.mySecurity": {
     "expose": true,
     "auth": true,
@@ -215,6 +222,42 @@
     "method": "GET",
     "path": "/identity/me/security/history",
     "resource": "security"
+  },
+  "identity.requestDataExport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/data-export",
+    "resource": "dataExport",
+    "invalidates": ["dataExport"],
+    "idempotent": true
+  },
+  "identity.requestDeletion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/deletion",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
+  },
+  "identity.saveMyProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/identity/me/profile",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
+  },
+  "identity.stepUp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/step-up",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
   },
   "ocr.confirmJob": {
     "expose": true,

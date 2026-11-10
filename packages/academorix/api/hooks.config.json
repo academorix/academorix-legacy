@@ -385,6 +385,24 @@
         },
         "development.coachNotes": { "hooks": [{ "key": ["coachNotes", "feed"] }] }
       }
+    },
+    "identity": {
+      "resources": ["me", "dataExport"],
+      "endpoints": {
+        "identity.requestDeletion": {
+          "op": "action",
+          "hooks": [
+            { "name": "useRequestAccountDeletionMutation", "call": "requestAccountDeletion" }
+          ]
+        },
+        "identity.stepUp": {
+          "op": "action",
+          "hooks": [{ "name": "useConfirmSecondFactorMutation", "call": "confirmSecondFactor" }]
+        },
+        "identity.saveMyProfile": { "op": "update", "hooks": [{}] },
+        "identity.dataExportStatus": { "op": "get", "hooks": [{}] },
+        "identity.requestDataExport": { "op": "action", "hooks": [{}] }
+      }
     }
   }
 }

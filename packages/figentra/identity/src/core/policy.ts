@@ -113,14 +113,12 @@ export function isConsoleOnly(account: { personas: readonly unknown[] }): boolea
 
 /** Mobile refuses console-only staff accounts; they use the web console. */
 export function refuseOnMobile(consoleOnly: boolean): void {
-  if (consoleOnly)
-    throw new IdentityError("console_only", "This account uses the Academorix web dashboard.");
+  if (consoleOnly) throw new IdentityError("console_only", "This account uses the web dashboard.");
 }
 
 /** The console refuses accounts without a console role; they use the mobile app. */
 export function refuseOnConsole(hasConsoleRole: boolean): void {
-  if (!hasConsoleRole)
-    throw new IdentityError("app_only", "This account uses the Academorix mobile app.");
+  if (!hasConsoleRole) throw new IdentityError("app_only", "This account uses the mobile app.");
 }
 
 /** Normalise an identifier the same way on every surface. */

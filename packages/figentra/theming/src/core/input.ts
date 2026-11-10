@@ -21,7 +21,7 @@ export interface TenantThemeInput {
   logo: { light: string | null; dark: string | null };
   /** The browser-tab icon: a file ref (`fil_…`) or https URL; null = the product icon. */
   favicon: string | null;
-  /** Hex or oklch; null → the Academorix accent. */
+  /** Hex or oklch; null → the product's accent. */
   primary: string | null;
   /** Hex or oklch; null → derived from primary. */
   accent: string | null;
@@ -56,7 +56,7 @@ export const DEFAULT_APPEARANCE: AppearancePreference = {
   textSize: "md",
 };
 
-/** True when the input changes nothing about the Academorix baseline (1.6). */
+/** True when the input changes nothing about the product's baseline (1.6). */
 export function isBaselineInput(input: TenantThemeInput | null): boolean {
   if (!input) return true;
   return (

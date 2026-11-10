@@ -35,7 +35,7 @@ import type {
  */
 
 export interface BetterAuthIdentityOptions {
-  /** Better Auth's mount point, e.g. `https://api.academorix.com/auth`. */
+  /** Better Auth's mount point, e.g. `https://api.example.com/auth`. */
   baseURL: string;
   /** The identity service base for `lookup` / `switch-tenant`. Defaults to `baseURL`'s origin. */
   apiBaseURL?: string;

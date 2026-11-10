@@ -1,6 +1,6 @@
 # @academorix/identity
 
-Authentication for every Academorix app. It holds the session types, the `IdentityClient` contract,
+Authentication for a product's apps. It holds the session types, the `IdentityClient` contract,
 the error codes, the identifier-first sign-in policy (which methods a lookup offers, and which surfaces
 may use them), the password policy, a Better Auth client adapter (cookie sessions on the web, bearer
 tokens on native), the token store interface and the `BiometricGate` interface. Authentication only.

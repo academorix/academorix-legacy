@@ -1,5 +1,5 @@
 /*
- * @academorix/identity — authentication for every Academorix app.
+ * @academorix/identity — authentication for a product's apps.
  *
  *   "@academorix/identity"              platform-agnostic core: session types, IdentityClient,
  *                                       error codes, sign-in policy, BiometricGate
@@ -49,7 +49,7 @@ export {
 } from "./core/biometric";
 export { UAE_PASS, uaePassHost, uaePassLogoutUrl } from "./core/uae-pass";
 export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
-export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
+export { addCommonPasswords, COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {
   ACADEMY_MIN_LENGTH_CEILING,
   ACADEMY_SESSION_MIN_HOURS,

@@ -9,7 +9,7 @@ import type { TokenStore } from "../core/client";
  * native modules and the package keeps no copy of react-native / expo.
  *
  *   import * as SecureStore from "expo-secure-store";
- *   const store = secureTokenStore(SecureStore, "academorix.session");
+ *   const store = secureTokenStore(SecureStore, "<product>.session");
  *   // live (Better Auth, bearer) — a separate subpath so fixture builds don't bundle better-auth:
  *   import { createNativeIdentityClient } from "@academorix/identity/native/live";
  *   const identity = createNativeIdentityClient({ baseURL, storage: store });

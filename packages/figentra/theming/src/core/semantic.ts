@@ -1,5 +1,5 @@
 /*
- * THE single source of truth for the semantic theme tokens (light + dark) of every Academorix
+ * THE single source of truth for the semantic theme tokens (light + dark) of every product
  * surface — console and landing (HeroUI v3 CSS variables) and mobile (Uniwind + HeroUI Native).
  *
  *   semantic.ts ──► computeTheme() baseline (tenant themes and presets layer on top)

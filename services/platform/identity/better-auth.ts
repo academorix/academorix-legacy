@@ -1,6 +1,5 @@
 import { dash } from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
-import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "../../lib/db";
 import { betterAuth } from "better-auth";
 import { getSessionFromCtx } from "better-auth/api";
@@ -10,6 +9,7 @@ import pg from "pg";
 
 import { envConfig } from "../../lib/env-config";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
+import { ACADEMORIX_AUTH_SERVER } from "./auth-server-plan";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";

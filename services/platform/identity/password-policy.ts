@@ -1,4 +1,10 @@
-import { firstPasswordProblem, normalizeEmail, type PasswordPolicy } from "@academorix/identity";
+import { PRODUCT_PASSWORD_WORDS } from "@academorix/domain";
+import {
+  addCommonPasswords,
+  firstPasswordProblem,
+  normalizeEmail,
+  type PasswordPolicy,
+} from "@academorix/identity";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { api, APIError as EncoreError } from "encore.dev/api";
@@ -23,6 +29,9 @@ import { passwordPolicyFor } from "./security-settings";
  * The hook runs BEFORE the handler, so a refused password never consumes a reset token. New
  * passwords only: an existing password stays valid until it is next changed (5.6).
  */
+
+// The shared deny-list names no product; the product's own name is refused from here on.
+addCommonPasswords(PRODUCT_PASSWORD_WORDS);
 
 export type PasswordRefusalCode =
   | "PASSWORD_TOO_SHORT"

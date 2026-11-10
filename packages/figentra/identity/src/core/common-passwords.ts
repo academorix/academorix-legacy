@@ -4,9 +4,10 @@
  * Only entries of 8+ characters are kept: anything shorter is already refused by the minimum
  * length, so it would never be consulted. The entries are the long tail of the widely published
  * "most common passwords" lists (keyboard walks, digit runs, names + years, sports, "welcome",
- * "password" variants) plus context words for this product (NIST SP 800-63B §3.1.1.2 asks for
- * service-specific words). Matching is case-insensitive and exact; the Breached-Password Check
- * catches the rest of the public corpus.
+ * "password" variants) plus context words for a sports academy. NIST SP 800-63B §3.1.1.2 also asks
+ * for service-specific words (the product's own name): the product adds those at start-up with
+ * `addCommonPasswords()`, so this file names no product. Matching is case-insensitive and exact;
+ * the Breached-Password Check catches the rest of the public corpus.
  */
 const LIST = `
 password password1 password12 password123 password1234 password! passw0rd p@ssw0rd p@ssword
@@ -40,7 +41,7 @@ slipknot nirvana1 eminem123 justinbieber onedirection beyonce1 rockstar rockyou1
 cristiano messi10 neymar11 zinedine mohamed1 mohammed mohammed1 ahmed123 ali12345 omar1234
 bismillah allahakbar alhamdulillah mashallah inshallah 786786786 pakistan1 india123 dubai123
 riyadh123 bahrain1 kuwait123 qatar123 cairo123 jeddah123 abudhabi emirates1
-academy1 academy123 academorix academorix1 academorix123 coach123 coaching player123 training1
+academy1 academy123 coach123 coaching player123 training1
 trainer1 football2024 football2025 soccer12 goalkeeper striker9 champion champions champion1
 winner123 teamwork1 parents1 family123 children kids1234 school123 student1 teacher1
 `;
@@ -52,7 +53,22 @@ export const COMMON_PASSWORDS: ReadonlySet<string> = new Set(
     .filter((s) => s.length >= 8),
 );
 
+const productWords = new Set<string>();
+
+/**
+ * Adds a product's own words (its name and obvious variants) to the deny-list. Call it once
+ * where the process or the app starts, before any password is checked; calling it again with
+ * the same words changes nothing.
+ */
+export function addCommonPasswords(words: readonly string[]): void {
+  for (const w of words) {
+    const v = w.trim().toLowerCase();
+    if (v) productWords.add(v);
+  }
+}
+
 /** Whether `candidate` is on the deny-list (case-insensitive, surrounding spaces ignored). */
 export function isCommonPassword(candidate: string): boolean {
-  return COMMON_PASSWORDS.has(candidate.trim().toLowerCase());
+  const v = candidate.trim().toLowerCase();
+  return COMMON_PASSWORDS.has(v) || productWords.has(v);
 }

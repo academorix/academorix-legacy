@@ -21,6 +21,8 @@ import "@fontsource/roboto-condensed/900.css";
 import "@fontsource/roboto-condensed/900-italic.css";
 import "./styles.css";
 
+import { PRODUCT_PASSWORD_WORDS } from "@academorix/domain";
+import { addCommonPasswords } from "@academorix/identity";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
@@ -42,6 +44,8 @@ function boot() {
   captureInstallPrompt();
   installBackend();
   installIdentity();
+  // The shared deny-list names no product: the password checklists refuse the product's name too.
+  addCommonPasswords(PRODUCT_PASSWORD_WORDS);
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <Providers>

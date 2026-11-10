@@ -56,11 +56,11 @@ export interface ThemeOutput {
   /** Each mode's logo; `*Derived` = that mode borrows the other slot's logo (#16: render it on a
    *  tile of the background it was made for). */
   logo: { light: string | null; dark: string | null; darkDerived: boolean; lightDerived: boolean };
-  /** The surface and colours the "Powered by Academorix" mark sits on (4.4), per mode. */
+  /** The surface and colours the "Powered by" mark sits on (4.4), per mode. */
   poweredBy: Record<ColorMode, { background: string; foreground: string; mark: string }>;
   findings: Finding[];
   statusRequiresIconAndLabel: true;
-  /** No academy colour, radius, font or user preset: the Academorix baseline. */
+  /** No academy colour, radius, font or user preset: the product's baseline. */
   isBaseline: boolean;
   /** Stable hash of everything a renderer applies (pre-paint equality, Property 7). */
   hash: string;

@@ -267,7 +267,7 @@ describe("Better Auth adapter", () => {
     });
     const o = await id.signInSocial({
       provider: "apple",
-      callbackURL: "academorix://",
+      callbackURL: "product://",
       idToken: { token: "good", nonce: "n" },
     });
     expect(o.status).toBe("signed_in");
@@ -275,7 +275,7 @@ describe("Better Auth adapter", () => {
     await expect(
       id.signInSocial({
         provider: "google",
-        callbackURL: "academorix://",
+        callbackURL: "product://",
         idToken: { token: "x" },
       }),
     ).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));

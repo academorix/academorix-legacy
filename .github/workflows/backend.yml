@@ -80,6 +80,9 @@ jobs:
         run: |
           command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      - name: pnpm install as Encore runs it (shows the error Encore hides)
+        working-directory: services
+        run: pnpm install 2>&1 | grep -v '^Progress' | tail -60
       - name: encore test (all services)
         working-directory: services
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from

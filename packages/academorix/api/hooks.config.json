@@ -1,0 +1,75 @@
+{
+  "$comment": [
+    "Input of tools/scripts/hooks-generator.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "endpoint registry cannot say yet. Paths are relative to this file.",
+    "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
+    "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
+    "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
+    "ready), \"keepPrevious\", \"staleTime\", \"retry\", \"infinite\": false, \"arg\" (override the derived",
+    "argument), \"open\" (a stream's realtime adapter: { module, name }).",
+    "Transition only, removed as domains move (row 14.4): \"key\" keeps a read under the [root, name]",
+    "that hand-written hooks still invalidate; \"legacyInvalidates\" are hand-written roots a write",
+    "still refreshes (\"audit\": every write records an audit event)."
+  ],
+  "registry": "../../../services/endpoints.json",
+  "encoreClient": "src/generated/encore-client.ts",
+  "outDir": "src/generated",
+  "client": { "type": "AcademorixClient", "module": "src/client.ts" },
+  "runtime": {
+    "hooks": "src/react/endpoint-hooks.ts",
+    "rules": "src/endpoint-registry.ts"
+  },
+  "domains": {
+    "athletes": {
+      "resources": ["athletes"],
+      "legacyInvalidates": ["family", "team", "myTeams", "coachToday", "events", "audit"],
+      "endpoints": {
+        "people.listAthletes": {
+          "hooks": [
+            {
+              "name": "useAdminAthletePage",
+              "call": "adminAthletePage",
+              "key": ["admin", "athletePage"],
+              "keepPrevious": true
+            },
+            {
+              "name": "useAdminAthletes",
+              "call": "adminAthletes",
+              "key": ["admin", "athletes"],
+              "infinite": false
+            }
+          ]
+        },
+        "people.getAthlete": {
+          "hooks": [
+            {
+              "name": "useAdminAthlete",
+              "call": "adminAthlete",
+              "key": ["admin", "athlete"],
+              "nullable": true
+            }
+          ]
+        },
+        "people.athleteProfile": {
+          "op": "get",
+          "hooks": [{ "name": "useAthlete", "call": "athlete", "key": ["athlete", "profile"] }]
+        },
+        "people.athleteTimeline": {
+          "hooks": [
+            {
+              "name": "useAthleteTimeline",
+              "call": "athleteTimeline",
+              "key": ["athlete", "timeline"]
+            }
+          ]
+        },
+        "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
+        "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
+        "people.archiveAthletes": {
+          "hooks": [],
+          "why": "one branch of the hand-written archiveRecords call (useArchiveRecords), which archives several resources."
+        }
+      }
+    }
+  }
+}

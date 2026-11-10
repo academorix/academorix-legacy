@@ -228,6 +228,35 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  familyInvites: {
+    /** `PUT /people/invites/:id/accept` (people.acceptFamilyInvite) */
+    acceptFamilyInvite: {
+      resource: "family-invites",
+      op: "action",
+      method: "PUT",
+      params: ["id", "dateOfBirth"],
+      invalidates: ["family-invites"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `PUT /people/invites/:id/decline` (people.declineFamilyInvite) */
+    declineFamilyInvite: {
+      resource: "family-invites",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["family-invites"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `GET /people/invites/preview/:token` (people.previewFamilyInvite) */
+    familyInvitePreview: {
+      resource: "family-invites",
+      op: "get",
+      method: "GET",
+      params: ["token"],
+    },
+  },
   forms: {
     /** `PUT /forms/targets/:target` (forms.assignForm) */
     assignForm: {
@@ -817,6 +846,9 @@ export const endpointKeys = {
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
+  familyInvites: {
+    familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
+  },
   forms: {
     formDraft: (key: unknown) => endpointKey(endpointSpecs.forms.formDraft, { key }),
     publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
@@ -868,6 +900,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
   "custom-attributes": ["custom-attributes"],
+  "family-invites": ["family-invites"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   invites: ["invites"],

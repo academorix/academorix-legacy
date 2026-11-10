@@ -314,6 +314,16 @@
           "hooks": [{ "legacyInvalidates": ["schedule"] }]
         }
       }
+    },
+    "family-invites": {
+      "resources": ["family-invites"],
+      "endpoints": {
+        "people.previewFamilyInvite": {
+          "hooks": [{ "name": "useFamilyInvitePreview", "nullable": true, "retry": false }]
+        },
+        "people.acceptFamilyInvite": { "hooks": [{ "refreshAll": true }] },
+        "people.declineFamilyInvite": { "hooks": [{ "refreshAll": true }] }
+      }
     }
   }
 }

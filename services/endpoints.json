@@ -166,6 +166,15 @@
     "invalidates": ["ocr"],
     "idempotent": true
   },
+  "people.acceptFamilyInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/invites/:id/accept",
+    "resource": "family-invites",
+    "invalidates": ["family-invites"],
+    "idempotent": true
+  },
   "people.addToRoster": {
     "expose": true,
     "auth": true,
@@ -265,6 +274,15 @@
     "invalidates": ["trials"],
     "idempotent": true
   },
+  "people.declineFamilyInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/invites/:id/decline",
+    "resource": "family-invites",
+    "invalidates": ["family-invites"],
+    "idempotent": true
+  },
   "people.familiesToChase": {
     "expose": true,
     "auth": true,
@@ -307,6 +325,13 @@
     "path": "/people/athletes",
     "resource": "athletes",
     "permission": "athletes.view"
+  },
+  "people.previewFamilyInvite": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/people/invites/preview/:token",
+    "resource": "family-invites"
   },
   "people.quickAddAthlete": {
     "expose": true,

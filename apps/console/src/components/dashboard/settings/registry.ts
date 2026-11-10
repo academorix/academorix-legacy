@@ -285,9 +285,29 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     label: "Membership plans & discounts", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Ticket,
-    description: "Plans, sibling discounts and proration.", // i18n-ignore: English fallback, catalog key by id
+    description: "Sibling discounts, freezes, dunning and proration.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["plans", "discounts", "siblings"],
     href: "/finance/memberships/plans",
+  },
+  {
+    id: "pricing",
+    group: "money",
+    label: "Pricing", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Plan, pack and pay-as-you-go prices with their versions.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["price", "pack", "pay as you go", "credit rule", "schedule"],
+    href: "/finance/pricing",
+  },
+  {
+    id: "booking-policies",
+    group: "money",
+    label: "Booking policies", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Cancellation, no-show, extras and funding rules, versioned.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["cancellation", "no-show", "extras", "override", "policy"],
+    href: "/finance/booking-policies",
   },
   {
     id: "notifications",

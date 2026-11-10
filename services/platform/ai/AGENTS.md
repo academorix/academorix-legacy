@@ -16,5 +16,5 @@
 | Data                                        | Table / place  | Class    | Notes                                              |
 | ------------------------------------------- | -------------- | -------- | -------------------------------------------------- |
 | Caller's user id per call                   | `ai_usage`     | internal | counts + capability + model only; RLS ENABLE+FORCE |
-| Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
+| Who changed the AI settings                 | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |

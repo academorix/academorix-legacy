@@ -18208,5 +18208,13 @@
   "ops.jobs.status.failed": "Failed",
   "ops.jobs.retry": "Retry now",
   "ops.jobs.retryOf": "Retry a delivery for {academy}",
-  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log."
+  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log.",
+  "setting.ai.enabled": "Academorix AI",
+  "setting.ai.enabled.description": "Turns the AI assistant on or off for the whole academy.",
+  "setting.ai.provider": "AI provider",
+  "setting.ai.provider.description": "The service that answers AI requests. Its secret must be set by the platform team.",
+  "setting.ai.monthlyCap": "Monthly AI call cap",
+  "setting.ai.monthlyCap.description": "The most AI calls the academy may make each calendar month. Use -1 for no cap.",
+  "setting.option.aiProvider.bedrock": "Amazon Bedrock",
+  "setting.option.aiProvider.anthropic": "Anthropic"
 }

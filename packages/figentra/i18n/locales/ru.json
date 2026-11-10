@@ -18208,5 +18208,13 @@
   "ops.jobs.status.failed": "Сбой",
   "ops.jobs.retry": "Повторить сейчас",
   "ops.jobs.retryOf": "Повторить отправку для {academy}",
-  "ops.jobs.retryBody": "Отправляет это сообщение ещё раз прямо сейчас. Делайте это после устранения проблемы у провайдера. Повтор записывается в журнал операторов и журнал аудита академии."
+  "ops.jobs.retryBody": "Отправляет это сообщение ещё раз прямо сейчас. Делайте это после устранения проблемы у провайдера. Повтор записывается в журнал операторов и журнал аудита академии.",
+  "setting.ai.enabled": "ИИ Academorix",
+  "setting.ai.enabled.description": "Включает или выключает ИИ-помощника для всей академии.",
+  "setting.ai.provider": "Поставщик ИИ",
+  "setting.ai.provider.description": "Сервис, который отвечает на запросы к ИИ. Его секрет задаёт команда платформы.",
+  "setting.ai.monthlyCap": "Месячный лимит запросов к ИИ",
+  "setting.ai.monthlyCap.description": "Наибольшее число запросов к ИИ в календарный месяц. Укажите -1, чтобы не ограничивать.",
+  "setting.option.aiProvider.bedrock": "Amazon Bedrock",
+  "setting.option.aiProvider.anthropic": "Anthropic"
 }

@@ -36,7 +36,7 @@ env:
 
 jobs:
   version:
-    runs-on: [self-hosted, academorix-box] # hosted minutes are billed on this private repo
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       contents: write
@@ -48,6 +48,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - id: changesets
         uses: changesets/action@v1
         with:
@@ -59,7 +62,7 @@ jobs:
 
   mobile-build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
-    runs-on: [self-hosted, academorix-box] # hosted minutes are billed on this private repo
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
     environment: mobile-production # required reviewers = manual approval gate
     permissions:
@@ -78,6 +81,9 @@ jobs:
           else echo "::warning::EXPO_TOKEN not in the vault — EAS Build/Submit skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true'
         uses: expo/expo-github-action@v8
         with:

@@ -53,6 +53,9 @@ jobs:
             test -n "${!name}" || { echo "::error::$name missing from the vault /ci"; exit 1; }
           done
       - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
 
       - name: Prebuild iOS
         working-directory: apps/mobile

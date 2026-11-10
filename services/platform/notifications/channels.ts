@@ -90,19 +90,24 @@ export function overrideEmailSender(impl: EmailSender | null) {
  * emails) and its inbox id is the provider ref, so a replayed Resend event finds the delivery.
  */
 async function recordEmail(input: EmailInput): Promise<SendOutcome> {
-  const id = await recordOutbox(outboxTenant(input.tags?.tenant), {
-    provider: "resend",
-    channel: "email",
-    recipient: input.to,
-    body: input.text,
-    metadata: {
-      subject: input.subject,
-      fromName: input.fromName ?? null,
-      idempotencyKey: input.idempotencyKey,
-      attachments: input.attachments?.length ?? 0,
-    },
-  });
-  return { status: "sent", providerRef: id };
+  try {
+    const id = await recordOutbox(outboxTenant(input.tags?.tenant), {
+      provider: "resend",
+      channel: "email",
+      recipient: input.to,
+      body: input.text,
+      metadata: {
+        subject: input.subject,
+        fromName: input.fromName ?? null,
+        idempotencyKey: input.idempotencyKey,
+        attachments: input.attachments?.length ?? 0,
+      },
+    });
+    return { status: "sent", providerRef: id };
+  } catch {
+    // Like a provider outage: retried on the normal policy, never thrown at the caller.
+    return { status: "failed", error: "outbox:unavailable" };
+  }
 }
 
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
@@ -254,14 +259,18 @@ export async function sendPush(input: PushInput): Promise<PushOutcome> {
     return { status: "skipped", error: "no registered device", deadTokens: [] };
   if (fakeProviders()) {
     // A preview records the push (title + body) instead of reaching Expo or a browser.
-    const id = await recordOutbox(outboxTenant(input.inbox?.tenantId), {
-      provider: "expo",
-      channel: "push",
-      recipient: input.inbox?.userId ?? pushRecipient(input.tokens),
-      body: `${input.title}\n${input.body}`,
-      metadata: { devices: input.tokens.length, academyLabel: input.academyLabel ?? null },
-    });
-    return { status: "sent", providerRef: id, deadTokens: [] };
+    try {
+      const id = await recordOutbox(outboxTenant(input.inbox?.tenantId), {
+        provider: "expo",
+        channel: "push",
+        recipient: input.inbox?.userId ?? pushRecipient(input.tokens),
+        body: `${input.title}\n${input.body}`,
+        metadata: { devices: input.tokens.length, academyLabel: input.academyLabel ?? null },
+      });
+      return { status: "sent", providerRef: id, deadTokens: [] };
+    } catch {
+      return { status: "failed", error: "outbox:unavailable", deadTokens: [] };
+    }
   }
   if (isTest())
     return {

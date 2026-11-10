@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { outboxTenant, recordOutbox } from "../test-outbox";
-import type { SmsProvider } from "./sms";
+import { ProviderError, type SmsProvider } from "./sms";
 import type { WhatsAppProvider, WhatsAppSendInput } from "./whatsapp";
 
 /*
@@ -47,6 +47,8 @@ export function previewSms(real: SmsProvider): SmsProvider {
         recipient: input.to,
         body: input.body,
         metadata: { from: input.from, idempotencyKey: input.idempotencyKey },
+      }).catch(() => {
+        throw new ProviderError("UNKNOWN", "outbox:unavailable");
       });
       return { providerMessageId: id, units: smsSegments(input.body) };
     },
@@ -68,6 +70,8 @@ export const previewWhatsApp: Pick<WhatsAppProvider, "send"> = {
         input.message.kind === "template"
           ? { template: input.message.name, language: input.message.language }
           : { template: null },
+    }).catch(() => {
+      throw new ProviderError("UNKNOWN", "outbox:unavailable");
     });
     return { providerMessageId: id };
   },

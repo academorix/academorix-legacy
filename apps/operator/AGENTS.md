@@ -16,7 +16,11 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    Worker's cookie proxy). The roster and second-factor decisions stay server-side (`lib/access.ts` only
    presents `GET /support/session`). Never store, log or put a password, code, token or invite code in
    storage, a URL or a query key.
-8. The dashboard shows only what the operator API returns; a number it does not give is not invented.
+8. Second-factor enrolment (`components/two-step-setup.tsx`) uses the identity client only
+   (`/api/auth/two-factor/*`, `/api/auth/passkey/*`). The TOTP secret, its link and the backup codes stay
+   in component state: never storage, a URL, a log, a query key or an analytics event. The QR code is drawn
+   locally (`lib/qr.ts`, no dependency); it is never requested from a service.
+9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
 
 ## PII
 

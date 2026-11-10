@@ -1,14 +1,16 @@
-import { securityLink } from "@/lib/access";
 import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 
 import { AuthFrame } from "@/components/auth-frame";
+import { TwoStepSetup } from "@/components/two-step-setup";
 import { useT } from "@/lib/i18n";
 
 /*
  * Signed in, but not allowed in: the server said "not on the operator roster", or the sign-in did
- * not use a passkey or two-step verification. Either way the page says what to do next; the
- * server refuses every operator route regardless. No navigation is shown here.
+ * not use a passkey or two-step verification. The first says what to do next; the second lets the
+ * operator set up a second factor right here (an operator usually belongs to no academy, so the
+ * console's security page is out of reach). The server refuses every operator route regardless.
+ * No navigation is shown here.
  */
 export function AccessScreen({
   access,
@@ -18,7 +20,6 @@ export function AccessScreen({
   onSignOut: () => void;
 }) {
   const t = useT();
-  const link = securityLink(window.location.hostname);
   const factor = access === "factor_required";
   return (
     <AuthFrame wide>
@@ -39,33 +40,28 @@ export function AccessScreen({
           </div>
         </div>
         {factor ? (
-          <ol className="list-decimal space-y-1 ps-9 text-sm">
-            <li>{t("ops.access.step1")}</li>
-            <li>{t("ops.access.step2")}</li>
-            <li>{t("ops.access.step3")}</li>
-          </ol>
+          <>
+            <TwoStepSetup onSignOut={onSignOut} />
+            <div className="space-y-2 border-t border-separator pt-4">
+              <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
+              <Button size="sm" variant="secondary" onPress={onSignOut}>
+                {t("ops.access.signOutAgain")}
+              </Button>
+            </div>
+          </>
         ) : (
-          <ul className="list-disc space-y-1 ps-9 text-sm">
-            <li>{t("ops.access.notOperatorWrong")}</li>
-            <li>{t("ops.access.notOperatorAsk")}</li>
-          </ul>
+          <>
+            <ul className="list-disc space-y-1 ps-9 text-sm">
+              <li>{t("ops.access.notOperatorWrong")}</li>
+              <li>{t("ops.access.notOperatorAsk")}</li>
+            </ul>
+            <div className="pt-1">
+              <Button variant="primary" onPress={onSignOut}>
+                {t("ops.signOut")}
+              </Button>
+            </div>
+          </>
         )}
-        <div className="flex flex-wrap gap-2 pt-1">
-          {factor && link ? (
-            <a
-              className="button button--secondary"
-              href={link}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {t("ops.access.openSecurity")}
-              <span className="sr-only">{t("ops.access.newTab")}</span>
-            </a>
-          ) : null}
-          <Button variant="primary" onPress={onSignOut}>
-            {t(factor ? "ops.access.signOutAgain" : "ops.signOut")}
-          </Button>
-        </div>
       </Card>
     </AuthFrame>
   );

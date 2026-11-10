@@ -29,9 +29,17 @@ Email first, then:
    `/reset-password`); `/reset-password` on this host also works for a `?token=` link that lands here and
    drops the token from the address bar. After a reset the operator signs in again with the second factor.
 5. **Signed in but not allowed.** `GET /support/session` decides: not on the roster → "not on the operator
-   roster" (sign out, or ask a roster admin); on the roster without a second factor → numbered steps and a
-   link to the console's account security page (`/me/security`, host-mapped in `lib/invites.ts`), then "sign
-   out and sign in again".
+   roster" (sign out, or ask a roster admin); on the roster without a second factor → the operator sets one
+   up **on this screen** (an operator usually belongs to no academy, so the console's `/me/security` is out
+   of reach): "Use an authenticator app" (confirm password → `enrollTwoFactor` → QR code drawn in the page by
+   `lib/qr.ts` + the setup key → six-digit code → `confirmTwoFactor` → backup codes shown once with copy /
+   download and an "I saved these codes" step) or "Add a passkey" (`registerPasskey`; the relying-party id
+   is `academorix.com` and Better Auth takes the request's `Origin`, which the Worker forwards, so `ops.` and
+   `staging.ops.` work; the button is off when the browser has no WebAuthn). Both go through this origin's
+   `/api/auth/*` proxy and the operator's own session, which need no academy. The server counts a second
+   factor only when it is used at sign-in (`second-factor.ts`), so the last step signs the operator out to
+   sign in with it, then lands on the dashboard. The secret, link and backup codes live in component state
+   only.
 6. **Session ended.** A session that disappears mid-use shows "Your session expired" on the sign-in; an
    explicit sign-out shows "You signed out". A failed sign-out is reported (toast), never ignored.
 

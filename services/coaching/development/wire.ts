@@ -495,6 +495,8 @@ export interface GoalCanWire {
   approve: boolean;
   decline: boolean;
   checkIn: boolean;
+  /** A check-in may carry photos: `checkIn` and the minors photo-consent rule both allow it. */
+  attachPhoto: boolean;
   cheer: boolean;
   confirmMilestone: boolean;
   extend: boolean;
@@ -541,11 +543,21 @@ export interface GoalHistoryPointWire {
   source: string;
 }
 
+/** A check-in photo: a signed download URL (5 minutes), null while the virus scan runs. */
+export interface GoalCheckInPhotoWire {
+  fileId: string;
+  url: string | null;
+}
+
 export interface GoalCheckInViewWire {
   id: string;
   date: string;
   value: number | null;
   note: string | null;
+  /** Empty when there are none, or while photo consent is missing for a minor. */
+  photos: GoalCheckInPhotoWire[];
+  /** The check-in has photos that the minors photo-consent rule keeps unseen for now. */
+  photosWithheld: boolean;
   byName: string;
   byRole: string;
   createdAt: string;

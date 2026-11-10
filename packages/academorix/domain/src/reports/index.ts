@@ -4,3 +4,4 @@ export * from "./retention";
 export * from "./capacity";
 export * from "./funnel";
 export * from "./catalog";
+export * from "./term-review";

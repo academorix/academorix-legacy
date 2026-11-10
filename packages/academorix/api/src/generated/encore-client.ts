@@ -10720,6 +10720,11 @@ export namespace development {
         date: string
         value?: number | null
         note?: string | null
+        /**
+         * Up to 3 of the caller's own `goal_photo` uploads (platform/files). A minor's check-in takes
+         * a photo only while a guardian's photo consent stands.
+         */
+        photoFileIds?: string[]
     }
 
     export interface CheerRequest {
@@ -10853,10 +10858,22 @@ export namespace development {
         approve: boolean
         decline: boolean
         checkIn: boolean
+        /**
+         * A check-in may carry photos: `checkIn` and the minors photo-consent rule both allow it.
+         */
+        attachPhoto: boolean
         cheer: boolean
         confirmMilestone: boolean
         extend: boolean
         drop: boolean
+    }
+
+    /**
+     * A check-in photo: a signed download URL (5 minutes), null while the virus scan runs.
+     */
+    export interface GoalCheckInPhotoWire {
+        fileId: string
+        url: string | null
     }
 
     export interface GoalCheckInViewWire {
@@ -10864,6 +10881,16 @@ export namespace development {
         date: string
         value: number | null
         note: string | null
+        /**
+         * Empty when there are none, or while photo consent is missing for a minor.
+         */
+        photos: GoalCheckInPhotoWire[]
+
+        /**
+         * The check-in has photos that the minors photo-consent rule keeps unseen for now.
+         */
+        photosWithheld: boolean
+
         byName: string
         byRole: string
         createdAt: string
@@ -17372,6 +17399,16 @@ export namespace reports {
             available: boolean
             reason: string | null
         }[]
+
+        /**
+         * Per-athlete reports (the term review): one athlete and a date range, never saved.
+         */
+        athleteReports: {
+            key: string
+            title: string
+            description: string
+        }[]
+
         can: {
             export: boolean
             finance: boolean
@@ -17421,6 +17458,95 @@ export namespace reports {
         filename: string
         csv: string
         rows: number
+    }
+
+    export interface TermReviewAthletesWire {
+        athletes: {
+            id: string
+            name: string
+            teams: string[]
+        }[]
+    }
+
+    export interface TermReviewWire {
+        athlete: {
+            id: string
+            name: string
+        }
+        teams: string[]
+
+        /**
+         * staff | family.
+         */
+        audience: string
+
+        range: RangeWire
+        generatedAt: string
+        attendance: {
+            sessions: number
+            present: number
+            late: number
+            absent: number
+            excused: number
+            rate: number | null
+        }
+
+        /**
+         * Card numbers are left out of this copy (family audience under the academy's age limit).
+         */
+        numbersHidden: boolean
+
+        card: {
+            count: number
+            lastAssessedOn: string | null
+            startOverall: number | null
+            endOverall: number | null
+            change: number | null
+            changed: string[]
+        }
+        goals: {
+            set: number
+            achieved: number
+            items: {
+                title: string
+                status: string
+                setOn: string
+                achievedOn: string | null
+            }[]
+        }
+        awards: {
+            name: string
+            level: string | null
+            period: string | null
+            issuedOn: string
+        }[]
+
+        /**
+         * Coach notes shared with the family only.
+         */
+        notes: {
+            authorName: string
+            body: string
+            period: string | null
+            sharedOn: string
+        }[]
+    }
+
+    export interface TermReviewExportWire {
+        filename: string
+
+        /**
+         * csv | pdf.
+         */
+        format: string
+
+        /**
+         * RFC 4180; null for a PDF (the client prints `review`).
+         */
+        csv: string | null
+
+        rows: number
+        review: TermReviewWire
     }
 
     export interface ReportFiltersWire {
@@ -17599,6 +17725,7 @@ export namespace reports {
             this.attendanceStats = this.attendanceStats.bind(this)
             this.enrollmentStats = this.enrollmentStats.bind(this)
             this.exportReport = this.exportReport.bind(this)
+            this.exportTermReview = this.exportTermReview.bind(this)
             this.financeStats = this.financeStats.bind(this)
             this.ownerSnapshot = this.ownerSnapshot.bind(this)
             this.previewReportDigest = this.previewReportDigest.bind(this)
@@ -17610,6 +17737,8 @@ export namespace reports {
             this.saveReport = this.saveReport.bind(this)
             this.saveReportSchedule = this.saveReportSchedule.bind(this)
             this.savedReports = this.savedReports.bind(this)
+            this.termReview = this.termReview.bind(this)
+            this.termReviewAthletes = this.termReviewAthletes.bind(this)
         }
 
         /**
@@ -17715,6 +17844,65 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
             return await resp.json() as ReportExportWire
+        }
+
+        /**
+         * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
+         * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
+         */
+        public async exportTermReview(athleteId: string, params: {
+    period: string
+    from?: string
+    to?: string
+    audience?: string
+    format: string
+    idempotencyKey: string
+}): Promise<TermReviewExportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience: params.audience,
+                format:   params.format,
+                from:     params.from,
+                period:   params.period,
+                to:       params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review/export`, JSON.stringify(body), {headers})
+            return await resp.json() as TermReviewExportWire
+        }
+
+        public async termReview(athleteId: string, params: {
+    period: string
+    from?: string
+    to?: string
+    audience?: string
+}): Promise<TermReviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                audience: params.audience,
+                from:     params.from,
+                period:   params.period,
+                to:       params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/term-review`, undefined, {query})
+            return await resp.json() as TermReviewWire
+        }
+
+        /**
+         * Athletes the caller may open a term review for: on a team under their grants, by name.
+         */
+        public async termReviewAthletes(): Promise<TermReviewAthletesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/term-review/athletes`)
+            return await resp.json() as TermReviewAthletesWire
         }
 
         /**

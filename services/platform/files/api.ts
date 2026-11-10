@@ -63,6 +63,9 @@ const PURPOSES = [
   "entity_document",
   // medical: an injury's scan / photo on its recovery timeline (row 12.5), special category.
   "medical_media",
+  // development: a photo on a goal check-in (row 2.33). Development attaches it to the check-in
+  // and signs it per read (`ownedFileUrl`) for whoever may see the goal, while photo consent stands.
+  "goal_photo",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -545,7 +548,8 @@ export const storeGenerated = api(
 /**
  * A signed URL for a file its owner service vouches for: the row must carry this `ownerId` and
  * `purpose`. Tenancy calls it as the uploading academy so a sibling academy of the same account
- * can read a business entity's legal papers (row 12.33); the caller's own check happens there.
+ * can read a business entity's legal papers (row 12.33); development signs a goal check-in's
+ * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
@@ -553,10 +557,17 @@ export const ownedFileUrl = api(
     fileId: string;
     ownerId: string;
     purpose: string;
+    /**
+     * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
+     * original is signed while it has none.
+     */
+    variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
+      if (req.variant != null && !isVariant(req.variant))
+        throw APIError.invalidArgument("unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -566,7 +577,11 @@ export const ownedFileUrl = api(
       );
       if (!f) throw APIError.notFound("file not found");
       if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      const key =
+        req.variant != null && f.variants.includes(req.variant)
+          ? variantKey(f.objectKey, req.variant)
+          : f.objectKey;
+      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),

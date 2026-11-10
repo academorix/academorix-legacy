@@ -33,6 +33,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "profile_photo",
   "brand_logo",
   "activity_attachment",
+  // A goal check-in photo (row 2.33): often a child, so the shown copy carries no EXIF / GPS.
+  "goal_photo",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

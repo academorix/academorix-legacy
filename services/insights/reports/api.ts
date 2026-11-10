@@ -1,4 +1,5 @@
 import {
+  ATHLETE_REPORTS,
   checkReportSchedule,
   describeSchedule,
   isReportKey,
@@ -61,14 +62,14 @@ import type {
  * caller's reports cover the teams under their grants — a branch manager sees their branch.
  */
 
-type Caller = AuthData & { tenantID: string };
+export type Caller = AuthData & { tenantID: string };
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 export const CONSOLE = "https://console.academorix.com";
 
-const rootOf = (a: Caller) =>
+export const rootOf = (a: Caller) =>
   [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";
 
-function needView(a: Caller) {
+export function needView(a: Caller) {
   if (!can(a, "reports.view", null)) throw APIError.permissionDenied("Your role can't see reports");
 }
 
@@ -79,7 +80,7 @@ function needReport(a: Caller, key: string) {
     throw APIError.permissionDenied("Finance reports are for owners, admins and finance");
 }
 
-async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
+export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
   return loadStore(em, (path) => coversPath(a, path));
 }
 
@@ -125,6 +126,8 @@ export const reportCatalog = api(
                 ? "Finance reports are for owners, admins and finance"
                 : null,
           })),
+          // Per-athlete reports (the term review): opened for one athlete, never saved or scheduled.
+          athleteReports: ATHLETE_REPORTS.map((r) => ({ ...r })),
           can: {
             export: can(a, "reports.export", null),
             finance: fin,

@@ -300,6 +300,39 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  termReviewAthletes: {
+    service: "reports",
+    endpoint: "GET /reports/term-review/athletes",
+    impl: (c) => async () => wire((await c.enc.reports.termReviewAthletes()).athletes),
+  },
+  termReview: {
+    service: "reports",
+    endpoint: "GET /reports/athletes/:athleteId/term-review",
+    impl: (c) => (athleteId, q) =>
+      wire(
+        c.enc.reports.termReview(athleteId, {
+          period: q.period,
+          ...(q.from ? { from: q.from } : {}),
+          ...(q.to ? { to: q.to } : {}),
+          ...(q.audience ? { audience: q.audience } : {}),
+        }),
+      ),
+  },
+  exportTermReview: {
+    service: "reports",
+    endpoint: "POST /reports/athletes/:athleteId/term-review/export",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.exportTermReview(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          period: i.period,
+          ...(i.from ? { from: i.from } : {}),
+          ...(i.to ? { to: i.to } : {}),
+          ...(i.audience ? { audience: i.audience } : {}),
+          format: i.format,
+        }),
+      ),
+  },
   savedReports: {
     service: "reports",
     endpoint: "GET /reports/saved",

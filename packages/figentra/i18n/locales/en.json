@@ -18600,5 +18600,7 @@
   "mobile.ladders.status.open": "To play",
   "mobile.ladders.status.played": "Played",
   "mobile.ladders.status.forfeited": "Walkover",
-  "mobile.ladders.status.withdrawn": "Withdrawn"
+  "mobile.ladders.status.withdrawn": "Withdrawn",
+  "console.gradings.history": "Gradings",
+  "mobile.development.gradings": "Gradings"
 }

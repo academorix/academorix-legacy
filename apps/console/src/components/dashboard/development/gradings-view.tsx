@@ -8,6 +8,7 @@ import type {
 } from "@academorix/api";
 import {
   useAdminTeams,
+  useAthleteGradings,
   useCancelGrading,
   useCompleteGrading,
   useCreateGrading,
@@ -687,6 +688,42 @@ function EnterStudents({
           ))}
         </ul>
       )}
+    </DrawerSection>
+  );
+}
+
+/** An athlete's gradings (newest first) — shown on their development page. Empty → nothing. */
+export function GradingHistory({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
+  const q = useAthleteGradings(athleteId);
+  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data || q.data.length === 0) return null;
+  return (
+    <DrawerSection title={t("console.gradings.history")}>
+      <SummaryTable
+        caption={t("console.gradings.history")}
+        columns={[
+          {
+            id: "date",
+            header: t("console.gradings.col.date"),
+            cell: (g) => <span className="type-data">{formatDate(g.heldOn)}</span>,
+          },
+          { id: "title", header: t("console.gradings.col.grading"), cell: (g) => g.title },
+          {
+            id: "grade",
+            header: t("console.gradings.col.grade"),
+            cell: (g) => (g.toGrade ? `${g.fromGrade} → ${g.toGrade}` : g.fromGrade),
+          },
+          {
+            id: "result",
+            header: t("console.gradings.col.result"),
+            cell: (g) => <GradingOutcomeChip outcome={g.outcome} />,
+          },
+          { id: "note", header: t("console.gradings.note"), cell: (g) => g.note ?? "" },
+        ]}
+        getRowId={(g) => g.candidateId}
+        rows={q.data}
+      />
     </DrawerSection>
   );
 }

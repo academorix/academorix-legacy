@@ -18600,5 +18600,7 @@
   "mobile.ladders.status.open": "Не сыгран",
   "mobile.ladders.status.played": "Сыгран",
   "mobile.ladders.status.forfeited": "Неявка",
-  "mobile.ladders.status.withdrawn": "Отозван"
+  "mobile.ladders.status.withdrawn": "Отозван",
+  "console.gradings.history": "Аттестации",
+  "mobile.development.gradings": "Аттестации"
 }

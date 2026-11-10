@@ -18600,5 +18600,7 @@
   "mobile.ladders.status.open": "بانتظار اللعب",
   "mobile.ladders.status.played": "لُعبت",
   "mobile.ladders.status.forfeited": "انسحاب",
-  "mobile.ladders.status.withdrawn": "مسحوب"
+  "mobile.ladders.status.withdrawn": "مسحوب",
+  "console.gradings.history": "اختبارات الترقية",
+  "mobile.development.gradings": "اختبارات الترقية"
 }

@@ -288,6 +288,33 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  gateCredentials: {
+    /** `GET /attendance/credentials` (attendance.listCredentials) */
+    accessCredentials: {
+      resource: "gateCredentials",
+      op: "list",
+      method: "GET",
+      params: ["holderId"],
+    },
+    /** `PUT /attendance/credentials/:id/report-lost` (attendance.reportCredentialLost) */
+    reportAccessCredentialLost: {
+      resource: "gateCredentials",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["gateCredentials"],
+      idempotent: true,
+    },
+    /** `PUT /attendance/credentials/:id/revoke` (attendance.revokeCredential) */
+    revokeAccessCredential: {
+      resource: "gateCredentials",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["gateCredentials"],
+      idempotent: true,
+    },
+  },
   invites: {
     /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper) */
     confirmFamilyInviteOnPaper: {
@@ -610,6 +637,9 @@ export const endpointKeys = {
     publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
     forms: () => endpointKey(endpointSpecs.forms.forms),
   },
+  gateCredentials: {
+    accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
+  },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
@@ -644,6 +674,7 @@ export const resourceRoots = {
   athletes: ["admin", "athlete"],
   "custom-attributes": ["custom-attributes"],
   forms: ["forms"],
+  gateCredentials: ["gateCredentials"],
   invites: ["invites"],
   memberships: ["memberships"],
   ocr: ["ocr"],

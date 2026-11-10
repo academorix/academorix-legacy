@@ -217,6 +217,27 @@
         },
         "forms.assignForm": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
       }
+    },
+    "gate-credentials": {
+      "resources": ["gateCredentials"],
+      "endpoints": {
+        "attendance.listCredentials": {
+          "hooks": [{ "name": "useAccessCredentials", "call": "accessCredentials", "gate": true }]
+        },
+        "attendance.reportCredentialLost": {
+          "hooks": [
+            {
+              "name": "useReportAccessCredentialLostMutation",
+              "call": "reportAccessCredentialLost"
+            }
+          ]
+        },
+        "attendance.revokeCredential": {
+          "hooks": [
+            { "name": "useRevokeAccessCredentialMutation", "call": "revokeAccessCredential" }
+          ]
+        }
+      }
     }
   }
 }

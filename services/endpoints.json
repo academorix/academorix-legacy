@@ -1,10 +1,35 @@
 {
+  "attendance.listCredentials": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/credentials",
+    "resource": "gateCredentials"
+  },
   "attendance.registerSummaries": {
     "expose": true,
     "auth": true,
     "method": "GET",
     "path": "/attendance/registers",
     "resource": "registers"
+  },
+  "attendance.reportCredentialLost": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/credentials/:id/report-lost",
+    "resource": "gateCredentials",
+    "invalidates": ["gateCredentials"],
+    "idempotent": true
+  },
+  "attendance.revokeCredential": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/credentials/:id/revoke",
+    "resource": "gateCredentials",
+    "invalidates": ["gateCredentials"],
+    "idempotent": true
   },
   "commerce.adminMemberships": {
     "expose": true,

@@ -47,6 +47,13 @@ export function useNotificationLabels() {
         t.dynamic(`console.ops.notifications.channel.${c}`, CHANNEL_INFO[c].label),
       status: (s: DeliveryStatus) =>
         t.dynamic(`console.ops.notifications.status.${s}`, STATUS[s].label),
+      // Row 15.12: staff kinds carry kind-only copy, read in the UI language; the rest as written.
+      title: (n: { category: NotificationCategory; kind: string; title: string }) =>
+        n.category === "staff"
+          ? t.dynamic(`notifications.staff.${n.kind}.title`, n.title)
+          : n.title,
+      body: (n: { category: NotificationCategory; kind: string; body: string }) =>
+        n.category === "staff" ? t.dynamic(`notifications.staff.${n.kind}.body`, n.body) : n.body,
       relative(iso: string, now = Date.now()): string {
         const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
         const abs = Math.abs(mins);

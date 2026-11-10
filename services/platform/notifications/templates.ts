@@ -1,6 +1,10 @@
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailTemplateName } from "@academorix/emails";
-import type { AnnouncementPersona } from "@academorix/domain";
+import type { EmailLocale, EmailTemplateName } from "@academorix/emails";
+import {
+  STAFF_PUSH_COPY,
+  type AnnouncementPersona,
+  type StaffNotificationKind,
+} from "@academorix/domain";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -182,6 +186,46 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "incident-report",
   },
   {
+    key: "staff.approval_requested",
+    category: "staff",
+    name: "Approval needed",
+    description: "Staff: a request in your scope is waiting for your decision",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
+    key: "staff.expense_submitted",
+    category: "staff",
+    name: "Expense to review",
+    description: "Staff: an expense claim in your scope was submitted",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
+    key: "staff.registration_submitted",
+    category: "staff",
+    name: "New registration",
+    description: "Staff: a family asked for a place in your scope",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
+    key: "staff.clearance_due",
+    category: "staff",
+    name: "Clearance due",
+    description: "Medical staff: an athlete's clearance needs recording",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
+    key: "staff.incident_reported_staff",
+    category: "staff",
+    name: "Incident reported",
+    description: "Staff: an incident was reported in your scope (always sent)",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
     key: "account.new_sign_in",
     category: "account",
     name: "New sign-in",
@@ -214,6 +258,54 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "digest",
   },
 ];
+
+/**
+ * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
+ * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
+ * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
+ * email carries the same words. An academy's published override (2.47) still wins.
+ */
+export const STAFF_TEMPLATE_COPY: Record<
+  EmailLocale,
+  Record<StaffNotificationKind, { title: string; body: string }>
+> = {
+  en: STAFF_PUSH_COPY,
+  ar: {
+    approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
+    expense_submitted: { title: "مصروف للمراجعة", body: "هناك مطالبة مصروفات بانتظارك." },
+    registration_submitted: { title: "تسجيل جديد", body: "هناك طلب تسجيل بانتظار المراجعة." },
+    clearance_due: { title: "تصريح طبي مستحق", body: "يلزم تسجيل التصريح الطبي لأحد الرياضيين." },
+    incident_reported_staff: { title: "تم الإبلاغ عن حادثة", body: "افتح التطبيق لقراءة التقرير." },
+  },
+  ru: {
+    approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
+    expense_submitted: { title: "Расход на проверку", body: "Заявка на расход ожидает вас." },
+    registration_submitted: {
+      title: "Новая регистрация",
+      body: "Заявка на регистрацию ожидает проверки.",
+    },
+    clearance_due: { title: "Нужен допуск", body: "Нужно оформить медицинский допуск спортсмена." },
+    incident_reported_staff: {
+      title: "Сообщение об инциденте",
+      body: "Откройте приложение, чтобы прочитать отчёт.",
+    },
+  },
+};
+
+const STAFF_KINDS = new Set<string>(Object.keys(STAFF_PUSH_COPY));
+
+/**
+ * The kind-only staff copy in `locale`, or null when `category.kind` isn't a staff kind (every
+ * other notification keeps its producer's text).
+ */
+export function staffCopy(
+  category: string,
+  kind: string,
+  locale: EmailLocale,
+): { title: string; body: string } | null {
+  if (category !== "staff" || !STAFF_KINDS.has(kind)) return null;
+  return (STAFF_TEMPLATE_COPY[locale] ?? STAFF_TEMPLATE_COPY.en)[kind as StaffNotificationKind];
+}
 
 /** Audience personas for announcements (labels shown in the console composer). */
 export const ANNOUNCEMENT_PERSONA_LABELS: Record<

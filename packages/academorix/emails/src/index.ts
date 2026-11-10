@@ -112,6 +112,11 @@ import StaffInviteEmail, {
   type StaffInviteEmailProps,
   type StaffInviteRole,
 } from "./emails/staff-invite";
+import StaffTaskEmail, {
+  subject as staffTaskSubject,
+  type StaffTaskEmailProps,
+  type StaffTaskKind,
+} from "./emails/staff-task";
 import TrialReminderEmail, {
   subject as trialReminderSubject,
   type TrialReminderEmailProps,
@@ -153,6 +158,8 @@ export type {
   SignInAttemptsEmailProps,
   StaffInviteEmailProps,
   StaffInviteRole,
+  StaffTaskEmailProps,
+  StaffTaskKind,
   TrialReminderEmailProps,
   VerifyEmailProps,
 };
@@ -180,6 +187,7 @@ export {
   SessionChangeEmail,
   SignInAttemptsEmail,
   StaffInviteEmail,
+  StaffTaskEmail,
   TrialReminderEmail,
   VerifyEmail,
 };
@@ -197,6 +205,7 @@ export interface EmailTemplates {
   digest: DigestEmailProps;
   "report-digest": ReportDigestEmailProps;
   "staff-invite": StaffInviteEmailProps;
+  "staff-task": StaffTaskEmailProps;
   "family-invite": FamilyInviteEmailProps;
   "lead-message": LeadMessageEmailProps;
   "marketing-campaign": MarketingCampaignEmailProps;
@@ -233,6 +242,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   digest: DigestEmail,
   "report-digest": ReportDigestEmail,
   "staff-invite": StaffInviteEmail,
+  "staff-task": StaffTaskEmail,
   "family-invite": FamilyInviteEmail,
   "lead-message": LeadMessageEmail,
   "marketing-campaign": MarketingCampaignEmail,
@@ -264,6 +274,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   digest: digestSubject,
   "report-digest": reportDigestSubject,
   "staff-invite": staffInviteSubject,
+  "staff-task": staffTaskSubject,
   "family-invite": familyInviteSubject,
   "lead-message": leadMessageSubject,
   "marketing-campaign": marketingCampaignSubject,

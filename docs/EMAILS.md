@@ -83,6 +83,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 | `document-request` | academy | `emailFor()` ← `documents.document_expiring` / `document_rejected` / `signature_requested` | documents & forms |
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
+| `staff-task` | academy | `emailFor()` ← `staff.*` (spec 054 B5: approval, expense, registration, clearance, incident) | kind-only staff task — **no child name, amount or detail**; incident is mandatory |
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |

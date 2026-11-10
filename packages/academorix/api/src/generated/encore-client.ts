@@ -28372,7 +28372,7 @@ export namespace support {
         idempotencyKey: string
         scope: GrantScope
         /**
-         * 1, 4, 24 or 72.
+         * 1, 4, 24, 72 or 168 (7 days, the most); the apps start at 24 (owner decision P-11).
          */
         hours: number
 

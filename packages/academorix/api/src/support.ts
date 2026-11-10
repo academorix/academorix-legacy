@@ -2,7 +2,8 @@
  * Support access and in-app help (spec 046) — the contract. Served by `services/platform/support`.
  *
  *   - Support Grants: a member lets Academorix support into their account (`account`), or an
- *     Academy Owner into the academy (`academy`), for 1, 4, 24 or 72 hours with a reason;
+ *     Academy Owner into the academy (`academy`), for 1, 4, 24 or 72 hours or 7 days (24 hours
+ *     by default) with a reason;
  *     revocable at any time; special-category data (medical, safeguarding, clinical messages)
  *     stays closed unless the grant's Special Allowance opens it.
  *   - Impersonation Sessions: an operator enters an active grant from the Operator Console; every
@@ -17,9 +18,23 @@ import type { Iso } from "@academorix/domain";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
-/** Allowed grant durations, hours (criterion 1.1). */
-export const SUPPORT_GRANT_HOURS = [1, 4, 24, 72] as const;
+/**
+ * Allowed grant durations, hours (criterion 1.1). Owner decision P-11 (2026-11-10): 24 hours by
+ * default, 7 days (168 hours) at most.
+ */
+export const SUPPORT_GRANT_HOURS = [1, 4, 24, 72, 168] as const;
 export type SupportGrantHours = (typeof SUPPORT_GRANT_HOURS)[number];
+/** The duration a new grant starts with (P-11). */
+export const SUPPORT_GRANT_DEFAULT_HOURS: SupportGrantHours = 24;
+/** The longest grant (P-11): 7 days. */
+export const SUPPORT_GRANT_MAX_HOURS: SupportGrantHours = 168;
+
+/** How a duration reads in the picker: whole days past one day (72 → 3 days), else hours. */
+export function supportGrantSpan(hours: number): { unit: "hours" | "days"; count: number } {
+  return hours > 24 && hours % 24 === 0
+    ? { unit: "days", count: hours / 24 }
+    : { unit: "hours", count: hours };
+}
 export const SUPPORT_REASON_MIN = 10;
 export const SUPPORT_REASON_MAX = 500;
 

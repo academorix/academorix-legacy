@@ -6,9 +6,11 @@ import { chatAudience, INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt 
 import jwt from "jsonwebtoken";
 import { grantNotice } from "./notify";
 import {
+  DEFAULT_GRANT_HOURS,
   effectiveStatus,
   isAcademyOwner,
   isGrantHours,
+  MAX_GRANT_HOURS,
   isSpecialRoute,
   operatorFactorSatisfied,
   requireOperatorFlag,
@@ -18,9 +20,13 @@ import {
 } from "./policy";
 
 describe("support policy (spec 046)", () => {
-  it("durations are 1, 4, 24 or 72 hours; reasons 10–500 characters", () => {
-    expect([1, 4, 24, 72].every(isGrantHours)).toBe(true);
-    expect([0, 2, 48, 73].some(isGrantHours)).toBe(false);
+  it("durations are 1, 4, 24, 72 hours or 7 days; reasons 10–500 characters", () => {
+    expect([1, 4, 24, 72, 168].every(isGrantHours)).toBe(true);
+    expect([0, 2, 48, 73, 169, 336].some(isGrantHours)).toBe(false);
+    // Owner decision P-11 (2026-11-10): 24 hours by default, 7 days at most.
+    expect(DEFAULT_GRANT_HOURS).toBe(24);
+    expect(MAX_GRANT_HOURS).toBe(168);
+    expect(isGrantHours(DEFAULT_GRANT_HOURS)).toBe(true);
     expect(validReason("  Calendar sync broken  ")).toBe("Calendar sync broken");
     expect(() => validReason("too short")).toThrow(/10–500/);
     expect(() => validReason("x".repeat(501))).toThrow(/10–500/);

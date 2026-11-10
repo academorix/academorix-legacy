@@ -6,8 +6,9 @@
  *   "@academorix/tenancy/web"     TenantSwitcher + ScopeSwitcher for the console (React DOM)
  *   "@academorix/tenancy/native"  TenantList, ScopeChip, ScopeList for the app (React Native)
  *
- * The scope-type factory lives in @academorix/domain (the backend needs it too) and is
- * re-exported here; product presets are imported from the product's own package.
+ * The scope-type factory (`defineScopeTypes`) and the level resolution live here; a product keeps
+ * its preset in its own package and registers its snapshot type through `TenancyRegister`
+ * (`export *` below, so a `declare module` augmentation reaches the interface).
  */
 export {
   TenantProvider,
@@ -32,9 +33,22 @@ export {
   type TenancyModel,
   type TenantBranding,
 } from "./core/model";
+export * from "./core/register";
 export {
   defineScopeTypes,
+  isWithin,
+  levelLabel,
+  MAX_SCOPE_DEPTH,
+  resolveScopeLevels,
+  ScopeTypeError,
+  visibleScopeLevels,
+  type ScopeLabelOverride,
+  type ScopeLevel,
+  type ScopeLevels,
+  type ScopeNodeShape,
+  type ScopeRole,
+  type ScopeType,
   type ScopeTypeInput,
   type ScopeTypeSet,
   type TenantScopeConfig,
-} from "@academorix/domain";
+} from "./core/scopes";

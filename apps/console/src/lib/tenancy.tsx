@@ -1,3 +1,4 @@
+import type { TenancySnapshot } from "@academorix/api";
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type ScopeNode } from "@academorix/domain";
 import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/access";
@@ -18,6 +19,14 @@ import { useCallback, useEffect, type ReactNode } from "react";
  * The active scope is also published to `activeScope` (below) so Refine's data provider can
  * filter every list to it without each page passing `meta.scopePath` itself.
  */
+
+// The shared tenancy package names no product: the console registers Academorix's snapshot type so
+// `useTenant()`, `useActiveScope()` and `useCan()` hand back the domain's own types.
+declare module "@academorix/tenancy" {
+  interface TenancyRegister {
+    snapshot: TenancySnapshot;
+  }
+}
 
 // --- the active scope, readable outside React (the data provider) ------------------------
 let currentPath: string | null = null;

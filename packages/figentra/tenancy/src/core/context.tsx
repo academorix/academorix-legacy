@@ -1,5 +1,3 @@
-import type { TenancySnapshot } from "@academorix/api";
-import { levelLabel, type ScopeNode, type ScopeTypeSet } from "@academorix/domain";
 import {
   createContext,
   useCallback,
@@ -11,6 +9,8 @@ import {
 } from "react";
 
 import { buildTenancyModel, resolveActiveScope, type TenancyModel } from "./model";
+import type { ScopeNode, TenancySnapshot } from "./register";
+import { levelLabel, type ScopeTypeSet } from "./scopes";
 
 /*
  * TenantProvider — the active tenant, the active scope, the tenant's scope levels, branding

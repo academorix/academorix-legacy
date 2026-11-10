@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tenant context for Academorix apps: TenantProvider + hooks (platform-agnostic core), tenant and scope switchers for web (console) and native (mobile).",
+  "description": "Tenant context for a product's apps: TenantProvider + hooks (platform-agnostic core), tenant and scope switchers for web (console) and native (mobile).",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -18,10 +18,6 @@
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
-  },
-  "dependencies": {
-    "@academorix/api": "workspace:^",
-    "@academorix/domain": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=19",

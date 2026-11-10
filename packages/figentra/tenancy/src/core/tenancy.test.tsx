@@ -1,12 +1,3 @@
-import type { TenancySnapshot } from "@academorix/api";
-import {
-  ACADEMORIX_SCOPE_TYPES,
-  type Persona,
-  type Role,
-  type ScopeNode,
-  type Tenant,
-  type TenantMembership,
-} from "@academorix/domain";
 import { useEffect } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -23,6 +14,58 @@ import {
   useTenancyContext,
 } from "./context";
 import { buildTenancyModel, inActiveScope, resolveActiveScope } from "./model";
+import type { TenancySnapshot, TenantMembershipShape, TenantShape } from "./register";
+import { defineScopeTypes, type ScopeNodeShape } from "./scopes";
+
+// A product's preset, defined here so the package's tests name no product package:
+// academy (root) → organization? → region? → branch? → team (leaf).
+const SCOPE_TYPES = defineScopeTypes([
+  { key: "academy", label: "Academy", pluralLabel: "Academies", allowedParents: [], icon: "house" },
+  {
+    key: "organization",
+    label: "Organization",
+    pluralLabel: "Organizations",
+    allowedParents: ["academy"],
+    icon: "briefcase",
+    optional: true,
+  },
+  {
+    key: "region",
+    label: "Region",
+    pluralLabel: "Regions",
+    allowedParents: ["academy", "organization"],
+    icon: "globe",
+    optional: true,
+  },
+  {
+    key: "branch",
+    label: "Branch",
+    pluralLabel: "Branches",
+    allowedParents: ["academy", "organization", "region"],
+    icon: "map-pin",
+    optional: true,
+  },
+  {
+    key: "team",
+    label: "Team",
+    pluralLabel: "Teams",
+    allowedParents: ["academy", "organization", "region", "branch"],
+    icon: "persons",
+  },
+]);
+
+// A product's tenant carries more than the shape; the provider passes it through.
+interface Tenant extends TenantShape {
+  accountId: string;
+  slug: string;
+  businessType: string;
+  reportingCurrency: string;
+  sports: readonly { sportKey: string; enabled: boolean }[];
+}
+type ScopeNode = ScopeNodeShape & { tenantId: string };
+type TenantMembership = TenantMembershipShape & { tenant: { slug: string } };
+type Persona = string;
+type Role = string;
 
 /*
  * Tenancy snapshots as `GET /tenancy/context` answers them (domain-level test data): two
@@ -201,7 +244,7 @@ const frontDeskAtElite = eliteSnapshot({
 
 describe("tenancy model", () => {
   it("Elite owner: branding, flags, a tenant switcher and 'All branches' options", () => {
-    const m = buildTenancyModel(ownerAtElite, ACADEMORIX_SCOPE_TYPES);
+    const m = buildTenancyModel(ownerAtElite, SCOPE_TYPES);
     expect(m.branding).toEqual({ name: "Elite Sports Academy", logoUrl: null, color: "#0E7C66" });
     expect(m.canSwitchTenant).toBe(true);
     expect(m.multiScope).toBe(false);
@@ -223,7 +266,7 @@ describe("tenancy model", () => {
   });
 
   it("Ace (academy → team) uses the tenant's 'Squad' label for its options", () => {
-    const m = buildTenancyModel(ownerAtAce, ACADEMORIX_SCOPE_TYPES);
+    const m = buildTenancyModel(ownerAtAce, SCOPE_TYPES);
     expect(m.levels.enabled.map((l) => l.key)).toEqual(["academy", "team"]);
     expect(m.scopeOptions.map((o) => o.label)).toEqual([
       "All squads",
@@ -234,25 +277,25 @@ describe("tenancy model", () => {
   });
 
   it("a coach with two teams gets the multi-scope chip; a parent does not", () => {
-    const coach = buildTenancyModel(coachAtAce, ACADEMORIX_SCOPE_TYPES);
+    const coach = buildTenancyModel(coachAtAce, SCOPE_TYPES);
     expect(coach.multiScope).toBe(true);
     expect(coach.scopeOptions.map((o) => o.label)).toEqual([
       "All squads",
       "Mini tennis",
       "Performance squad",
     ]);
-    const parent = buildTenancyModel(parentAtElite, ACADEMORIX_SCOPE_TYPES);
+    const parent = buildTenancyModel(parentAtElite, SCOPE_TYPES);
     expect(parent.multiScope).toBe(false);
     expect(parent.canSwitchTenant).toBe(true);
   });
 
   it("a single-membership user has no tenant switcher", () => {
-    const m = buildTenancyModel(frontDeskAtElite, ACADEMORIX_SCOPE_TYPES);
+    const m = buildTenancyModel(frontDeskAtElite, SCOPE_TYPES);
     expect(m.canSwitchTenant).toBe(false);
   });
 
   it("only honours an active scope inside the caller's grants", () => {
-    const coach = buildTenancyModel(coachAtAce, ACADEMORIX_SCOPE_TYPES);
+    const coach = buildTenancyModel(coachAtAce, SCOPE_TYPES);
     expect(resolveActiveScope(coach, "scp_ace_mini")?.id).toBe("scp_ace_mini");
     expect(resolveActiveScope(coach, "scp_ace")).toBeNull(); // an ancestor is context, not a grant
     expect(resolveActiveScope(coach, "scp_ace_adults")).toBeNull(); // not granted
@@ -282,7 +325,7 @@ describe("TenantProvider + hooks", () => {
     }
     expect(
       render(
-        <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={undefined}>
+        <TenantProvider scopeTypes={SCOPE_TYPES} snapshot={undefined}>
           <Probe />
         </TenantProvider>,
       ),
@@ -299,7 +342,7 @@ describe("TenantProvider + hooks", () => {
     }
     render(
       <TenantProvider
-        scopeTypes={ACADEMORIX_SCOPE_TYPES}
+        scopeTypes={SCOPE_TYPES}
         error={boom}
         snapshot={undefined}
         onRetry={() => {}}
@@ -328,7 +371,7 @@ describe("TenantProvider + hooks", () => {
     }
     const html = render(
       <TenantProvider
-        scopeTypes={ACADEMORIX_SCOPE_TYPES}
+        scopeTypes={SCOPE_TYPES}
         can={roleCheck({ "structure.edit": ["owner", "admin"] })}
         snapshot={snapshot}
       >
@@ -352,7 +395,7 @@ describe("TenantProvider + hooks", () => {
       return <span>{api.scope?.name ?? "all"}</span>;
     }
     const html = render(
-      <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={snapshot} storage={storage}>
+      <TenantProvider scopeTypes={SCOPE_TYPES} snapshot={snapshot} storage={storage}>
         <Probe />
       </TenantProvider>,
     );
@@ -363,7 +406,7 @@ describe("TenantProvider + hooks", () => {
   });
 
   it("roleCheck denies a scope outside the grants", () => {
-    const m = buildTenancyModel(ownerAtElite, ACADEMORIX_SCOPE_TYPES);
+    const m = buildTenancyModel(ownerAtElite, SCOPE_TYPES);
     const check = roleCheck({ "athletes.create": ["owner", "front_desk"] });
     const riyadh = m.scopes.find((n) => n.id === "scp_riyadh")!;
     expect(check("athletes.create", riyadh, m)).toBe(true);

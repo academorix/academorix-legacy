@@ -1,3 +1,4 @@
+import type { TenancySnapshot } from "@academorix/api";
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES } from "@academorix/domain";
 import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/access";
@@ -15,6 +16,14 @@ import { useSession } from "./session";
  * The tenant never comes from the app: switching sends a hint the server checks against the
  * person's memberships, and every later request carries only the session.
  */
+
+// The shared tenancy package names no product: the app registers Academorix's snapshot type so
+// `useTenant()`, `useActiveScope()` and `useCan()` hand back the domain's own types.
+declare module "@academorix/tenancy" {
+  interface TenancyRegister {
+    snapshot: TenancySnapshot;
+  }
+}
 
 // The product namespace lives here, not in @academorix/tenancy (keeps `academorix.scope.<tenant>`).
 const secureKey = (key: string) => `academorix.${key}`.replace(/[^\w.-]/g, "_");

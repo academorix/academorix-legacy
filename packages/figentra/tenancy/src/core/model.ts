@@ -1,4 +1,4 @@
-import type { TenancySnapshot } from "@academorix/api";
+import type { ScopeNode, TenancySnapshot } from "./register";
 import {
   isWithin,
   levelLabel,
@@ -6,10 +6,8 @@ import {
   visibleScopeLevels,
   type ScopeLevel,
   type ScopeLevels,
-  type ScopeNode,
   type ScopeTypeSet,
-  type TenantMembership,
-} from "@academorix/domain";
+} from "./scopes";
 
 /*
  * The platform-agnostic tenancy model: everything the provider, the hooks and both sets of
@@ -39,7 +37,7 @@ export interface ScopeOption {
 export interface TenancyModel {
   tenant: TenancySnapshot["tenant"];
   account: TenancySnapshot["account"];
-  memberships: readonly TenantMembership[];
+  memberships: TenancySnapshot["memberships"];
   branding: TenantBranding;
   flags: Readonly<Record<string, boolean>>;
   consoleRole: TenancySnapshot["consoleRole"];

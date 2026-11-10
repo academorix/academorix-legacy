@@ -1256,12 +1256,6 @@ importers:
 
   packages/figentra/tenancy:
     dependencies:
-      '@academorix/api':
-        specifier: workspace:^
-        version: link:../../academorix/api
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
       react-native:
         specifier: '*'
         version: 0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.2.3)

@@ -117,7 +117,9 @@ export const VerificationPartyRow = defineEntity({
     ...tenantColumns(),
     caseId: publicIdRef("verificationCase"),
     role: p.text(),
-    subjectUserId: publicIdRef("user"),
+    subjectUserId: publicIdRef("user").nullable(),
+    /** Opaque keyed hash of a provider-named person (registry / document sources); never a name. */
+    personRef: p.text().nullable(),
     required: p.boolean(),
     linkedCaseId: publicIdRef("verificationCase").nullable(),
     source: p.text(),

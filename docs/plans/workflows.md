@@ -182,9 +182,17 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 ## First adopters (in order)
 
 1. Messaging fallback (13.2): WhatsApp → wait 10 min for `delivered` (async step) → SMS → email.
-2. Scope-node provisioning: replaces the hand-written `provisioning` state + sweeper.
+   **Built** (`services/platform/notifications/workflows.ts`, `message-fallback`).
+2. Scope-node provisioning: replaces the hand-written `provisioning` state + sweeper. **Built**
+   (`services/platform/tenancy/workflows.ts`, `provision-scope-node`; the reconcile cron is gone).
 3. Enrolment → invoice → payment (async step on the Stripe webhook), with compensation on payment failure.
+   Open: needs the owner's call on what a failed or voided first payment undoes (the membership?
+   the placement?) and how long the payment step waits before dunning owns it.
 4. Journeys (12.14) and onboarding runs on top.
+
+The console's Settings → Background processes (`/settings/workflows`) lists stuck runs (failed,
+or running / compensating and not moved for 15 minutes) from every adopting service, with the
+step timeline and cancel (`workflows.view` / `workflows.manage`; system runs for operators).
 
 ## Delivery
 

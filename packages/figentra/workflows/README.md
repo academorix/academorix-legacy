@@ -29,11 +29,20 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
 
 1. Paste `workflowTablesSql()` into the next `migrations/<n>_workflows.up.sql`; allow-list
    `WORKFLOW_GLOBAL_TABLES` (`workflow_queue`: ids and times only) in `migrations.test.ts`.
-2. `events.ts`: a literal `workflow-tick` Topic; its Subscription calls `engine.tickUntilIdle()`.
-3. `jobs.ts`: a literal CronJob every minute → an internal endpoint that calls `engine.tickUntilIdle()` —
-   retries, timers, async-step timeouts, crashed-worker leases and outbox leftovers.
-4. Operator / `workflows.view` endpoints call `engine.listRuns(scope, { states, updatedBefore })`,
-   `getRun`, `cancel`. A tenant scope comes from `AuthData`; `"system"` only for platform operators.
+2. `events.ts`: a literal `<service>-workflow-tick` Topic (topic names are app-wide, so the
+   service prefixes it; payload `{ version: 1, at }`, JSDoc `@internal-job`). Its Subscription
+   (with the cron, in `jobs.ts`) calls `engine.tickUntilIdle()`; `poke` publishes to it.
+3. `jobs.ts`: a literal `<service>-workflows` CronJob every minute → an internal endpoint that calls
+   `engine.tickUntilIdle()` — retries, timers, async-step timeouts, crashed-worker leases and
+   outbox leftovers. Add the cron to `services/platform/support/cron-catalogue.ts`.
+4. The runs view: three literal endpoints (`GET /<service>/workflow-runs`, `GET …/:id`,
+   `POST …/:id/cancel`) over `services/lib/workflow-runs.ts` — tenant scope from `AuthData`
+   (`workflows.view`, `workflows.manage` to cancel), `system=true` for platform operators only —
+   then add the service to `WORKFLOW_SERVICES` in `@academorix/api` (the console's Settings →
+   Background processes lists every service's stuck runs).
+
+Adopters: `services/platform/notifications/workflows.ts` (`message-fallback`, the reference) and
+`services/platform/tenancy/workflows.ts` (`provision-scope-node`).
 
 ## Branches, parallel steps, sub-workflows, hooks
 

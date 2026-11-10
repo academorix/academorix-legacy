@@ -1,6 +1,7 @@
 import type {
   CoachRole,
   Id,
+  ImportJobFields,
   SportKey,
   Staff,
   StaffTitle,
@@ -86,7 +87,7 @@ export interface BranchStaffView extends BranchNotes {
   }[];
 }
 
-export interface TeamImportResult {
+export interface TeamImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -98,7 +99,7 @@ export interface TeamImportResult {
     raw: Readonly<Record<string, string>>;
     errors: readonly { field: string; message: string }[];
   }[];
-  /** Teams created (empty on a dry run). */
+  /** Teams created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly string[];
 }
 

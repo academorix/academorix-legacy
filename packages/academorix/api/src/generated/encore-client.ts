@@ -3495,9 +3495,19 @@ export namespace people {
         ignoredColumns: string[]
         rows: GuardianImportRowWire[]
         /**
-         * `athleteId:userId` of each link a commit made (empty on a dry run).
+         * `athleteId:userId` of each link a commit made inside the request (empty on a dry run or when queued).
          */
         created: string[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface GuardianImportRowWire {
@@ -3594,7 +3604,20 @@ export namespace people {
             invalid: number
         }
         dryRun: boolean
+        /**
+         * Public athlete ids a commit created inside the request (empty on a dry run or when queued).
+         */
         created: string[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface ImportRowWire {
@@ -5166,7 +5189,9 @@ export namespace people {
         }
 
         /**
-         * `importAthletes` — dry run = the validation report only; otherwise creates every valid row.
+         * `importAthletes` — dry run = the validation report only; a commit creates every valid row as a
+         * background job (row 20.14): a small file finishes inside the request, a larger one is queued
+         * and the response carries `queued: true` and the job to follow in the notification centre.
          */
         public async importAthletes(params: ImportRequest): Promise<ImportResultWire> {
             // Convert our params into the objects we need for the request
@@ -15405,12 +15430,11 @@ export namespace marketing {
         }
 
         /**
-         * `GET /marketing/reports/export` — the same rows as CSV (no personal data).
+         * `GET /marketing/reports/export` — the same rows as CSV (no personal data). Row 20.14: a
+         * background job — the request answers the job at once; the worker below builds the file as the
+         * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
          */
-        public async marketingReportCsv(params: ReportQueryWire): Promise<{
-    filename: string
-    csv: string
-}> {
+        public async marketingReportCsv(params: ReportQueryWire): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 from: params.from,
@@ -15419,10 +15443,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/reports/export`, undefined, {query})
-            return await resp.json() as {
-    filename: string
-    csv: string
-}
+            return await resp.json() as src.QueuedJob
         }
 
         /**
@@ -17693,13 +17714,16 @@ export namespace reports {
 
         /**
          * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+         * Row 20.14: the export is a background job — the request answers the job at once; the worker
+         * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
+         * and finishes the job with it. The notification centre shows it running, then the download.
          */
         public async exportReport(params: {
     key: string
     filters: ReportFiltersWire
     groupBy?: string
     idempotencyKey: string
-}): Promise<ReportExportWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -17714,7 +17738,7 @@ export namespace reports {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
-            return await resp.json() as ReportExportWire
+            return await resp.json() as src.QueuedJob
         }
 
         /**
@@ -18815,11 +18839,20 @@ export namespace commerce {
         ignoredColumns: string[]
         rows: OpeningBalanceRowWire[]
         /**
-         * Posted on a commit (0 on a dry run).
+         * Posted by a commit inside the request (0 on a dry run or when queued).
          */
         invoices: number
 
         credits: number
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: the counts are 0 and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface OrderLineOutWire {
@@ -20577,7 +20610,10 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage).
+         * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage). A
+         * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
+         * request; a larger one is queued, runs on the worker below as the same member and reports in
+         * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
          */
         public async importOpeningBalances(params: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> {
             // Convert our params into the objects we need for the request
@@ -22277,12 +22313,6 @@ export namespace finance {
         name: string
     }
 
-    export interface PayrollExportFileWire {
-        filename: string
-        contentType: string
-        content: string
-    }
-
     export interface PayslipCostShareWire {
         branch: FinanceRefWire
         ratio: number
@@ -22875,7 +22905,7 @@ export namespace finance {
     from: string
     to: string
     format?: string
-}): Promise<PayrollExportFileWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 format: params.format,
@@ -22885,19 +22915,21 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/finance/ledger/export`, undefined, {query})
-            return await resp.json() as PayrollExportFileWire
+            return await resp.json() as src.QueuedJob
         }
 
         /**
          * `POST /finance/pay-runs/:id/export` — the bank transfer CSV or the UAE WPS SIF. The only place
-         * full IBANs / MOL ids leave the service. The file is built in memory and returned — never stored
-         * (not even in the idempotency table); the audit records who, format and headcount only.
-         * Moves an approved run to exported.
+         * full IBANs / MOL ids leave the service. Row 20.14: a background job — the request checks the
+         * run and answers the job at once; finance's worker (`jobs.ts`) builds the file as the same
+         * member, stores it in platform/files (purpose `export`: downloadable by that member alone,
+         * removed after one day — never in the idempotency table) and moves an approved run to exported.
+         * The audit records who, format and headcount only.
          */
         public async exportPayRun(id: string, params: {
     idempotencyKey: string
     format: "bank_csv" | "wps_sif"
-}): Promise<PayrollExportFileWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -22910,7 +22942,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/pay-runs/${encodeURIComponent(id)}/export`, JSON.stringify(body), {headers})
-            return await resp.json() as PayrollExportFileWire
+            return await resp.json() as src.QueuedJob
         }
 
         public async financeOverview(params: {
@@ -24623,9 +24655,19 @@ export namespace iam {
         ignoredColumns: string[]
         rows: StaffImportRowWire[]
         /**
-         * Public invite ids created by a commit (empty on a dry run).
+         * Public invite ids a commit created inside the request (empty on a dry run or when queued).
          */
         created: string[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface StaffImportRowWire {
@@ -31267,9 +31309,19 @@ export namespace tenancy {
         ignoredColumns: string[]
         rows: TeamImportRowWire[]
         /**
-         * Public team ids created by a commit (empty on a dry run).
+         * Public team ids a commit created inside the request (empty on a dry run or when queued).
          */
         created: string[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface TeamImportRowWire {
@@ -35832,6 +35884,12 @@ export namespace src {
          */
         link: string | null
 
+        /**
+         * The file an export made (platform/files), or null. Only the member who started the job can
+         * download it: the console asks files for a freshly signed link when they click. Kept one day.
+         */
+        fileId: string | null
+
         error: string | null
         startedAt: string
         finishedAt: string | null
@@ -36035,6 +36093,14 @@ export namespace src {
     }
 
     export type PriceBookId = "high" | "low"
+
+    /**
+     * What an import or export endpoint answers when the work was queued: the job to follow in the
+     * notification centre's "Running" group.
+     */
+    export interface QueuedJob {
+        jobId: string
+    }
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 

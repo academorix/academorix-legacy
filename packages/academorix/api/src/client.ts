@@ -9,6 +9,7 @@ import type {
   Enrollment,
   EventKind,
   Id,
+  ImportJobFields,
   Invoice,
   InvoiceStatus,
   Me,
@@ -684,7 +685,11 @@ export interface AcademorixClient
         | { kind: "enroll"; teamId: Id<"team"> };
     },
   ): Promise<BulkResult>;
-  /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
+  /**
+   * `dryRun: true` → the validation report only; `false` → creates every valid row as a
+   * background job (row 20.14): a small file finishes inside the request, a larger one answers
+   * `queued: true` at once and the job reports progress in the notification centre.
+   */
   importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
   /** `POST /people/guardians/import` — guardian CSV (row 12.28); dry run = the report only. */
   importGuardians(
@@ -1215,15 +1220,18 @@ export interface BulkResult {
   failed: readonly { athleteId: Id<"athlete">; reason: string }[];
 }
 
-export interface ImportResult {
+export interface ImportResult extends ImportJobFields {
   report: ImportReport;
   dryRun: boolean;
-  /** Athletes created (empty on a dry run). */
+  /** Athletes created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly Id<"athlete">[];
 }
 
-/** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
-export interface GuardianImportResult {
+/**
+ * Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run or when
+ * the commit was queued (row 20.14).
+ */
+export interface GuardianImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;

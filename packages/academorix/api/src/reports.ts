@@ -22,6 +22,7 @@ import type {
   ReportSchedule,
   ReportScheduleId,
   ReportTable,
+  QueuedJob,
   RetentionCohort,
   RevenueMonth,
   RsvpStatus,
@@ -298,8 +299,11 @@ export interface ReportsApi extends AnalyticsApi {
   attendanceAnalytics(q: AttendanceAnalyticsQuery): Promise<AttendanceAnalytics>;
   athleteAttendance(athleteId: Id<"athlete">, q: ReportFilters): Promise<AthleteAttendance>;
   runReport(input: RunReportInput): Promise<ReportRun>;
-  /** Needs `reports.export`; audited as `report.exported`. */
-  exportReport(input: Idempotent & RunReportInput): Promise<ReportExport>;
+  /**
+   * Needs `reports.export`; audited as `report.exported`. A background job (row 20.14): answers
+   * the job at once; the finished job carries the CSV as a file only the caller can download.
+   */
+  exportReport(input: Idempotent & RunReportInput): Promise<QueuedJob>;
 
   savedReports(): Promise<readonly SavedReportView[]>;
   saveReport(input: SaveReportInput): Promise<SavedReportView>;

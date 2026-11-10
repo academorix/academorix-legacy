@@ -48,6 +48,16 @@ export interface QueuedJob {
 }
 
 /**
+ * What an import commit answers beside its report: the job it ran as (null on a dry run, or when
+ * the job couldn't be opened for a small file) and whether it was queued — then the created ids /
+ * counts are empty and the job in the notification centre reports the rest.
+ */
+export interface ImportJobFields {
+  jobId: string | null;
+  queued: boolean;
+}
+
+/**
  * Imports with more valid rows than this run on a background worker; smaller ones finish inside
  * the request (still recorded as a job, so both read the same in the notification centre).
  */

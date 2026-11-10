@@ -14,7 +14,7 @@ consent; entering secret values; merges and production deploys; contracts with o
 | --- | --- | --- |
 | L-1 | Production security patch | Mon 11-16. Merge order: CI on hosted runners (#806), better-auth 1.7.7 (#781), the other dependency bumps (#778, lockfile refreshed after #781), invite-only sign-up (#779), the instalment test date (#793). Deploy, check with a real browser render and zero console errors, then refresh the review academy. |
 | L-2 | Public sign-up in production | Closed (invite-only) for the whole pilot. Academies are created from operator invites only. |
-| L-3 | iOS public release | Start the Apple team transfer (row 4.9) now. Version 1.0.0 is submitted with manual release; press Release only after the transfer completes. Until then pilot families use TestFlight. |
+| L-3 | iOS public release | Release on the current Apple team (X9L33G82W3, AL ALMIYA AL HURAH GENERAL TRADING L.L.C) for now (owner, 2026-11-10, replacing "transfer first"); the team transfer (row 4.9) follows later. Version 1.0.0 is submitted with manual release; press Release after the 11-16 patched deploy. Clause 2.2 of the pilot agreement draft (app not in the stores during the pilot) must then be updated with counsel. |
 | L-4 | Android production | After 11-16: real screenshots (en, ar; phone, 7-inch, 10-inch), a fresh build from the patched main, then a staged rollout from 20 percent. |
 | L-5 | Go / no-go | Fri 11-20. Oryx is onboarded on 11-23 only if the paper is signed on 11-18. |
 

@@ -95,6 +95,34 @@ describe("staff invites", () => {
     expect(await code(invite("coach"))).toBe("ok");
   });
 
+  it("invites admin, branch manager and finance academy-wide; medical stays restricted (J5)", async () => {
+    const R = await academy("invroles", "pro");
+    const invite = (role: string) =>
+      iam.createStaffInvite(
+        { idempotencyKey: idem(), email: `${testSlug(role)}@example.test`, role },
+        { authData: R.owner },
+      );
+    for (const role of ["admin", "branch_manager", "finance"]) {
+      const inv = await invite(role);
+      expect(inv).toMatchObject({ role, status: "pending", scopeIds: [R.rootScopeId] });
+    }
+    // Medical staff hold restricted permissions that an owner doesn't hold: no escalation.
+    expect(await code(invite("medical"))).toBe("permission_denied");
+    expect(await code(invite("viewer"))).toBe("invalid_argument");
+    // The same rule shapes the CSV import: the medical row is reported, the others pass.
+    const file = [
+      "email,name,role",
+      ...["admin", "finance", "medical"].map(
+        (r) => `${testSlug(`csv${r}`)}@example.test,Sam Person,${r}`,
+      ),
+    ].join("\n");
+    const dry = await iam.importStaffInvites(
+      { idempotencyKey: idem(), csv: file, dryRun: true },
+      { authData: R.owner },
+    );
+    expect(dry).toMatchObject({ total: 3, valid: 2, invalid: 1 });
+  });
+
   it("invite → accept gives the membership, the team grant and a staff record", async () => {
     const email = `${testSlug("coach")}@example.test`;
     const inv = await iam.createStaffInvite(

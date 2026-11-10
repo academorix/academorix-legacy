@@ -3,7 +3,14 @@ import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
-export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
+export type StaffInviteRole =
+  | "coach"
+  | "head_coach"
+  | "front_desk"
+  | "admin"
+  | "branch_manager"
+  | "finance"
+  | "medical";
 
 /** An academy invites a staff member (iam `createStaffInvite`). From the academy, powered by us. */
 export interface StaffInviteEmailProps {
@@ -72,9 +79,33 @@ const copy = bilingual({
 });
 
 const roleWord: Record<EmailLocale, Record<StaffInviteRole, string>> = {
-  en: { coach: "a coach", head_coach: "a head coach", front_desk: "front desk" },
-  ar: { coach: "مدرّب", head_coach: "مدرّب رئيسي", front_desk: "موظف استقبال" },
-  ru: { coach: "тренер", head_coach: "главный тренер", front_desk: "ресепешн" },
+  en: {
+    coach: "a coach",
+    head_coach: "a head coach",
+    front_desk: "front desk",
+    admin: "an admin",
+    branch_manager: "a branch manager",
+    finance: "finance staff",
+    medical: "medical staff",
+  },
+  ar: {
+    coach: "مدرّب",
+    head_coach: "مدرّب رئيسي",
+    front_desk: "موظف استقبال",
+    admin: "مسؤول",
+    branch_manager: "مدير فرع",
+    finance: "موظف مالية",
+    medical: "طاقم طبي",
+  },
+  ru: {
+    coach: "тренер",
+    head_coach: "главный тренер",
+    front_desk: "ресепшн",
+    admin: "администратор",
+    branch_manager: "управляющий филиалом",
+    finance: "сотрудник финансов",
+    medical: "медицинский сотрудник",
+  },
 };
 
 export const subject = (p: StaffInviteEmailProps) => copy(p.locale).subject(p);

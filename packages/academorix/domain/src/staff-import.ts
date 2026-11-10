@@ -11,7 +11,15 @@ import { parseCsv, type FieldError } from "./athlete-drafts";
 export const STAFF_IMPORT_COLUMNS = ["email", "name", "role"] as const;
 export type StaffImportColumn = (typeof STAFF_IMPORT_COLUMNS)[number];
 export const REQUIRED_STAFF_IMPORT_COLUMNS: readonly StaffImportColumn[] = ["email", "role"];
-export const STAFF_IMPORT_ROLES = ["coach", "head_coach", "front_desk"] as const;
+export const STAFF_IMPORT_ROLES = [
+  "coach",
+  "head_coach",
+  "front_desk",
+  "admin",
+  "branch_manager",
+  "finance",
+  "medical",
+] as const;
 export type StaffImportRole = (typeof STAFF_IMPORT_ROLES)[number];
 export const MAX_STAFF_IMPORT_ROWS = 100;
 

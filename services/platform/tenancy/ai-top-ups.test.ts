@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 

@@ -1,5 +1,5 @@
 import { convertMinor, ecbCrossRate, parseEcbDaily } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 

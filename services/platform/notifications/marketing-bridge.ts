@@ -4,7 +4,7 @@ import {
   type NotificationIntent,
 } from "@academorix/domain";
 import { renderEmail, type EmailLocale } from "@academorix/emails";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 import { people } from "~encore/clients";
 

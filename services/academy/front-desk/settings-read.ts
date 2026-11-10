@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "../../lib/db";
 import { TILL_REVIEW_THRESHOLD_MINOR } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";

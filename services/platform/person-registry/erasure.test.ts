@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal } from "../../lib/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 

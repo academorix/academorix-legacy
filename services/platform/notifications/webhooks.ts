@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 
 import { isSmsProvider, isStopKeyword, stopConfirmation } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 

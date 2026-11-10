@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 

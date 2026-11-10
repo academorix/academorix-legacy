@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";

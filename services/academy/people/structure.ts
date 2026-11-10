@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 import { info } from "encore.dev/log";
 

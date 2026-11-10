@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { ageOn } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { settings } from "~encore/clients";

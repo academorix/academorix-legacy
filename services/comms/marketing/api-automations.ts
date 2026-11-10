@@ -6,7 +6,7 @@ import {
   type AutomationStatus,
   type MarketingContent,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 

@@ -8,7 +8,7 @@ import {
   sport,
   type ReportKey,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { resolvePermissions } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { iam } from "~encore/clients";

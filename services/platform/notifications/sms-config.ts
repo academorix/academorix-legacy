@@ -1,5 +1,5 @@
 import { isSmsProvider, type AccountModel, type SmsProviderId } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";

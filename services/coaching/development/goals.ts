@@ -17,7 +17,7 @@ import {
   type GoalTarget,
   type GoalType,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { APIError } from "encore.dev/api";
 
 import { auditRecorded } from "../../platform/audit/events";

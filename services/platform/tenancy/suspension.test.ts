@@ -1,5 +1,5 @@
 import { SUSPENDED_REASON, TENANT_STATUS_FIELD } from "@academorix/domain";
-import { newPublicId, withGlobal } from "@academorix/db";
+import { newPublicId, withGlobal } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy, wallet } from "~encore/clients";
 

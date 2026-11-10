@@ -1,5 +1,5 @@
 import { ageOn, orderGuardians } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";

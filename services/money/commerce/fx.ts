@@ -5,7 +5,7 @@ import {
   parseEcbHistory,
   type EcbDaily,
 } from "@academorix/domain";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { warn } from "encore.dev/log";

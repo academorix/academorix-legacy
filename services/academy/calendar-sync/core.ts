@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { Topic } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";

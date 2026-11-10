@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { people, person_registry } from "~encore/clients";
 

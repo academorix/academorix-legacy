@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 
 import {

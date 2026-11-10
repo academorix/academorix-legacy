@@ -1,5 +1,5 @@
 import type { AcademorixPermission } from "@academorix/iam";
-import { withScope, withTenant } from "@academorix/db";
+import { withScope, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";

@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";

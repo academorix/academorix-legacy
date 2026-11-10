@@ -1,5 +1,5 @@
 import { academiesInReach, orgIamRole, type OrgReach, type OrgRole } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, identity } from "~encore/clients";

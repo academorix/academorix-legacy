@@ -8,7 +8,7 @@ import {
   type AcademyPlanId,
   type PriceBookId,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";

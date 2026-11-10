@@ -1,4 +1,4 @@
-import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
+import { newPublicId, toPublicId, uuidv7 } from "../../lib/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "../../lib/testing";

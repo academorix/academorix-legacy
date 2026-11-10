@@ -1,5 +1,5 @@
 import { academorixIam, grantStatus, type AcademorixGrant } from "@academorix/iam";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { GrantData } from "../../lib/auth-data";

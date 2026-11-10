@@ -1,5 +1,5 @@
 import { withCardValues, type SportKey } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";

@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";

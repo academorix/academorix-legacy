@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";

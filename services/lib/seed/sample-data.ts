@@ -1,5 +1,5 @@
 import { ID_PREFIX } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 

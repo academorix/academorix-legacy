@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import {
   CUSTOM_ATTRIBUTE_TYPES,
   isBreakingCustomAttributeChange,

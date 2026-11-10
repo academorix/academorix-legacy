@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";

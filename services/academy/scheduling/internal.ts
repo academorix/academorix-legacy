@@ -5,7 +5,7 @@ import {
   type Id,
   type RatioRule,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";

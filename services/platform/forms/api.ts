@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import type { StoredForm } from "@academorix/forms/stored";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 

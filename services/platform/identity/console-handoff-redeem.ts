@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { toPublicId, uuidv7 } from "@academorix/db";
+import { toPublicId, uuidv7 } from "../../lib/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError as AuthAPIError, createAuthEndpoint, getSessionFromCtx } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";

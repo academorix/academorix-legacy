@@ -1,5 +1,5 @@
 import type { DraftEnvelope, StepAnswers, StepId } from "@academorix/domain";
-import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /* onboarding's tables (see migrations/1_onboarding.up.sql). */

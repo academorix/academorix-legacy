@@ -10,7 +10,7 @@ import {
   type StaffTransfer,
   type TransferStatus,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";

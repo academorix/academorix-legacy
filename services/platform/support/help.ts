@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";

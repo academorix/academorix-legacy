@@ -1,5 +1,5 @@
 import { keyringFrom } from "@academorix/backend-kit/token-crypto";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";

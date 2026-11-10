@@ -11,7 +11,7 @@ import {
   type AccessLogEntry,
   type EmergencyBroadcast,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "../../lib/db";
 import { files } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 

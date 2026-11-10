@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { scheduling } from "~encore/clients";

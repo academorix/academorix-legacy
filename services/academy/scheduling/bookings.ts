@@ -4,7 +4,7 @@ import {
   seatsLeft,
   type SessionBookingRefusal,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";

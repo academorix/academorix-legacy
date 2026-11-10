@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { api } from "encore.dev/api";

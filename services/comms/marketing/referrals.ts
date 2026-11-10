@@ -7,7 +7,7 @@ import {
   type ReferralProgramme,
   type ReferralQualify,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";

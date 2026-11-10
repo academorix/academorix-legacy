@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 

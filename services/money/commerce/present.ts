@@ -16,7 +16,7 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { APIError } from "encore.dev/api";
 
 import { CaseRow, InvoiceRow, OrderRow, RefundRow, ReturnRow } from "./entities";

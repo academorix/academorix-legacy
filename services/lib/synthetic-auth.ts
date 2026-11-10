@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "./db";
 
 import type { AuthData, GrantData } from "./auth-data";
 

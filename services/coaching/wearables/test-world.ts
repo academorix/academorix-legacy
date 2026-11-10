@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { createFootbarClient, type FootbarClient } from "@academorix/footbar";
 
 import {

@@ -5,7 +5,7 @@ import {
   type AccountModel,
   type SmsProviderId,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";

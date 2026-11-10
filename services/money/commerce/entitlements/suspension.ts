@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../../lib/db";
 import { scheduling } from "~encore/clients";
 
 import { systemActor, writeOp } from "../op";

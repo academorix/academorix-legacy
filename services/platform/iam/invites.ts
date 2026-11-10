@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { businessTypeOf } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "../../lib/db";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";

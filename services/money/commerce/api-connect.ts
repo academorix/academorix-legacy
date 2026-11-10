@@ -1,5 +1,5 @@
 import { academorixPayFee, isSignupCountry, payFeeBpsFor } from "@academorix/domain";
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, withGlobal } from "../../lib/db";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";

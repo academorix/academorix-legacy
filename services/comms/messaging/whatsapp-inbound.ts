@@ -4,7 +4,7 @@ import {
   validateMessage,
   type ParticipantKind,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 

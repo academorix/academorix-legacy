@@ -4,7 +4,7 @@ import {
   scopedColumns,
   scopedFilters,
   tenantFilters,
-} from "@academorix/db";
+} from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 const ts = () => p.datetime().columnType("timestamptz");

@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import {

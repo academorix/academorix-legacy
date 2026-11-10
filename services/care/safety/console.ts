@@ -22,7 +22,7 @@ import {
   pageLimit,
   toPublicId,
   withTenant,
-} from "@academorix/db";
+} from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, scheduling } from "~encore/clients";
 

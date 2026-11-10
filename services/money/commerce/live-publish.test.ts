@@ -1,5 +1,5 @@
 import type { Mock } from "vitest";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flushOutbox, stage } from "./outbox";

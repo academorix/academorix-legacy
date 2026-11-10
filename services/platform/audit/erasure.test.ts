@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";

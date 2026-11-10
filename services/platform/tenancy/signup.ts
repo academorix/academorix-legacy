@@ -9,7 +9,7 @@ import {
   workspaceSlugProblem,
   type SignupCountry,
 } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
 import { iam, identity } from "~encore/clients";

@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal } from "../../lib/db";
 import {
   effectiveLinkStatus,
   formatAcademorixId,

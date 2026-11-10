@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";

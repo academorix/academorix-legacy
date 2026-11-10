@@ -1,7 +1,7 @@
 import { dash } from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
-import { toPublicId, uuidv7 } from "@academorix/db";
+import { toPublicId, uuidv7 } from "../../lib/db";
 import { betterAuth } from "better-auth";
 import { getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";

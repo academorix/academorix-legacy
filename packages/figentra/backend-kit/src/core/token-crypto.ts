@@ -32,7 +32,11 @@ export interface Keyring {
   activeKeyId: string;
 }
 
-const DEV_KEY = createHash("sha256").update("academorix-local-dev-token-key-not-a-secret").digest();
+// SHA-256 of a fixed phrase that names itself as a non-secret local development key.
+const DEV_KEY = Buffer.from(
+  "f5781939f706bdec656f2352f88847507c46753a4d9f1649510ced0f7218359a",
+  "hex",
+);
 
 export function parseKeyring(value: string): Map<string, Buffer> {
   const ring = new Map<string, Buffer>();

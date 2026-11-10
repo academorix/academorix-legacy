@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 

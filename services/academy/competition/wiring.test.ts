@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { describe, expect, it, vi } from "vitest";
 import { competition } from "~encore/clients";
 

@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 

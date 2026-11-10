@@ -4,7 +4,7 @@ import {
   validatePolicy,
   type MarketingPolicy,
 } from "@academorix/domain";
-import { toPublicId, withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 

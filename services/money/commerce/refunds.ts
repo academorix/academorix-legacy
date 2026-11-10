@@ -16,7 +16,7 @@ import {
   canTransitionOrder,
   type OrderStatus,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";

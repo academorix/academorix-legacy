@@ -40,7 +40,7 @@ import {
   parseIsoDateTime,
   requireMaxLength,
 } from "@academorix/domain";
-import { newPublicId, withScope, withTenant } from "@academorix/db";
+import { newPublicId, withScope, withTenant } from "../../lib/db";
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";

@@ -1,5 +1,5 @@
 import { expenseVat, vatReclaim, type FileRef } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { ExpenseRow, type Category, type Expense, type Vendor } from "./entities";

@@ -1,5 +1,5 @@
 import { dueOccurrences, validateExpenseDraft, type RecurrenceCadence } from "@academorix/domain";
-import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withScope, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";

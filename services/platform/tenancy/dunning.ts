@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, settings } from "~encore/clients";

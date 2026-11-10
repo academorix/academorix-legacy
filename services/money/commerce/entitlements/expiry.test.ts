@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { systemActor, writeOp } from "../op";

@@ -7,7 +7,7 @@ import {
   type EventMapConfig,
   type MapEvent,
 } from "@academorix/domain";
-import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { people } from "~encore/clients";
 

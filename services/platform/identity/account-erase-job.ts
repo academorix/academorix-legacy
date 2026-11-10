@@ -1,4 +1,4 @@
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 

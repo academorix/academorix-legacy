@@ -6,7 +6,7 @@ import {
   quoteOnBook,
   quotedPeriodMinor,
 } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";

@@ -1,7 +1,7 @@
 import { planCapabilities } from "@academorix/api";
-import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
 import type { EmailPalette } from "@academorix/theming/email";
-import { withGlobal, withTenant } from "@academorix/db";
+import { academyEmailPalette } from "../../lib/academy-email-palette";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { config, files, settings } from "~encore/clients";

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../../lib/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";

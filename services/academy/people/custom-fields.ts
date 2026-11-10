@@ -7,7 +7,7 @@ import {
   type CustomAttributeValue,
   type SportKey,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { structure } from "~encore/clients";
 

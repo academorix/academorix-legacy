@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";

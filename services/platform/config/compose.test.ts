@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE, layerFlags, planModules, type EffectiveFlags } from "@academorix/api";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { describe, expect, it } from "vitest";
 
 import {

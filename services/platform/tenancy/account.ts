@@ -1,5 +1,5 @@
 import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";

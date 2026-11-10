@@ -1,5 +1,5 @@
 import { rollupStale } from "@academorix/domain";
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";

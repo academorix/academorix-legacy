@@ -9,7 +9,7 @@ import {
   pageLimit,
   withScope,
   withTenant,
-} from "@academorix/db";
+} from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, tenancy } from "~encore/clients";

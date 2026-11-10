@@ -1,5 +1,5 @@
 import { planChangeTiming, prorate, upgradeAllowanceUnits } from "@academorix/domain";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 
 import { issueInvoice } from "./billing";
 import type { Membership, Plan } from "./entities";

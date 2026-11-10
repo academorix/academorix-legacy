@@ -19,7 +19,7 @@ import {
   type Occurrence,
   type SessionSeries,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 

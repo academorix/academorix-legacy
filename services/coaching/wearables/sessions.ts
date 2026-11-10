@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import {
   checkEptsEligible,
   matchWearableSession,

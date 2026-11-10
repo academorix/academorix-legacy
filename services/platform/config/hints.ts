@@ -1,5 +1,5 @@
 import type { AcademyBranding } from "@academorix/api";
-import { tryFromPublicId } from "@academorix/db";
+import { tryFromPublicId } from "../../lib/db";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";

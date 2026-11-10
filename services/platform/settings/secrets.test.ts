@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 

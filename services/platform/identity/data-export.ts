@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";

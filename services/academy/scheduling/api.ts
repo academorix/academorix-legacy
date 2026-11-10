@@ -11,7 +11,7 @@ import {
   type Id,
   type RsvpStatus,
 } from "@academorix/domain";
-import { newPublicId, withScope, withTenant } from "@academorix/db";
+import { newPublicId, withScope, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { safety, tenancy } from "~encore/clients";
 

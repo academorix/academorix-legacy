@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 

@@ -7,7 +7,7 @@ import {
   trialBalance,
   type LedgerTransaction,
 } from "@academorix/domain";
-import { withScope } from "@academorix/db";
+import { withScope } from "../../lib/db";
 import { api, APIError, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 

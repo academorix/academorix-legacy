@@ -1,4 +1,4 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";

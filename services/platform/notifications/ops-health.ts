@@ -1,5 +1,5 @@
 import { JOB_STALE_MS } from "@academorix/domain";
-import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";

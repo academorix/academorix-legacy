@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { definePublicIds } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { backoffMs, createEngine, stepKey, toJson } from "./engine";
@@ -6,6 +6,8 @@ import { workflowTablesSql } from "./migration";
 import { createStep, StepResponse } from "./step";
 import { drain, fakeClock, memoryStore } from "./testing";
 import { createWorkflow } from "./workflow";
+
+const { newPublicId } = definePublicIds({ tenant: "ten" });
 
 const A = newPublicId("tenant");
 const B = newPublicId("tenant");

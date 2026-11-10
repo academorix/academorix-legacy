@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";

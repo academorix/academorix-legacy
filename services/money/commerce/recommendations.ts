@@ -5,7 +5,7 @@ import {
   type PlanRecommendation,
   type RecommendationOffer,
 } from "@academorix/domain";
-import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, tryFromPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";

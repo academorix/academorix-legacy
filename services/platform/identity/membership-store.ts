@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { error } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

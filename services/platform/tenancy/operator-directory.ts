@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";

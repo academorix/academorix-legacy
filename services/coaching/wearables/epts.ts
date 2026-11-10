@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { checkEptsEligible, EPTS_PRICE_MINOR, type WearableActivity } from "@academorix/domain";
 import {
   aggregateTracking,

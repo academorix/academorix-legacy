@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { IncomingMessage } from "node:http";
 
 import { isAuditAction } from "@academorix/audit";

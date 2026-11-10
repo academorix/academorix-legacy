@@ -13,7 +13,7 @@ import {
   parseIsoDate,
   type PaymentMethodBrand,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

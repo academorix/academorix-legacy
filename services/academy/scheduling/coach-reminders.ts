@@ -1,4 +1,4 @@
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { localTimeOf } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";

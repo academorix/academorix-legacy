@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
 import {
   exchangeCode,

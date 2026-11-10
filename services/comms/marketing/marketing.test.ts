@@ -1,5 +1,5 @@
 import { emptyAudience, type AudienceFilters, type MarketingContent } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 

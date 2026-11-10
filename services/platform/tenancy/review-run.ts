@@ -1,4 +1,4 @@
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, withGlobal } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";

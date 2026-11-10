@@ -1,5 +1,5 @@
 import { PLAN_LIMIT_FIELD } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 

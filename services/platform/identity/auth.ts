@@ -1,6 +1,6 @@
 import { isWithin } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
-import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
+import { isLtreePath, toPublicId, tryFromPublicId } from "../../lib/db";
 import { APIError, Gateway, type Header } from "encore.dev/api";
 import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";

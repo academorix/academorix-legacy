@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";

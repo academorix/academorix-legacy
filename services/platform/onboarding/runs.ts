@@ -17,7 +17,7 @@ import {
   type StepAnswers,
   type StepId,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/core";
 import { LockMode } from "@mikro-orm/core";
 import { APIError } from "encore.dev/api";

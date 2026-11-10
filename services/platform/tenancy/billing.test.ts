@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { priceBookVersionAt } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";

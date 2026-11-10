@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";

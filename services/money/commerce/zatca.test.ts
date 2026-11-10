@@ -1,5 +1,5 @@
 import { buildZatcaInvoice, parseZatcaQr, ZATCA_FIRST_PIH } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { createPublicKey, verify } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";

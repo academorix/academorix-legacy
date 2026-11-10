@@ -4,7 +4,7 @@ import {
   type NotificationChannel,
   type NotificationIntent,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 import { scheduling, settings } from "~encore/clients";
 

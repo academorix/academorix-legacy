@@ -14,7 +14,7 @@ import {
   type LostReason,
   type TrialBookingStatus,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withScope, withTenant } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";

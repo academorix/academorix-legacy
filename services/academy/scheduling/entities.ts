@@ -5,7 +5,7 @@ import {
   scopedFilters,
   tenantColumns,
   tenantFilters,
-} from "@academorix/db";
+} from "../../lib/db";
 import type {
   CalendarBreak,
   OccurrenceException,

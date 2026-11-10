@@ -1,4 +1,4 @@
-import { fromPublicId, NoTenantError, TENANT_FILTER, type TenantFilterArgs } from "@academorix/db";
+import { fromPublicId, NoTenantError, TENANT_FILTER, type TenantFilterArgs } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 /*

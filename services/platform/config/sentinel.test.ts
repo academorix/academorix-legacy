@@ -10,7 +10,7 @@ import { toBranding } from "./hints";
 import { DECLARED_SECRET_NAMES, SecretLeakError, assertNoSecret, findSecret } from "./sentinel";
 import { servicesDir } from "./test-world";
 import { authAs } from "../../lib/testing";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 
 /* Property 6: no secret-shaped value is ever served (Requirements 3.6, 7.1, 7.2, 7.3). */
 

@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 

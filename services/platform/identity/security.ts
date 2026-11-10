@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";

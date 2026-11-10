@@ -7,7 +7,7 @@ import {
   type BackgroundJobStatus,
   type NotificationIntent,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError } from "encore.dev/api";
 

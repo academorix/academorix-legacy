@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 

@@ -1,10 +1,10 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, finance } from "~encore/clients";
 
 import { onFileUploaded } from "../../platform/files/scan";
 import { careFiles } from "../../platform/files/bucket";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../../lib/testing";
 

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId, isLtreePath, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { fromPublicId, isLtreePath, toPublicId, uuidv7, withTenant } from "../../lib/db";
 import {
   aboveCeiling,
   apiKeyCeiling,

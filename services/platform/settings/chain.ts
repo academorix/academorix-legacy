@@ -1,5 +1,5 @@
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@academorix/domain";
-import { confinedRole, fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { confinedRole, fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { Layer, LayerValue, ScopeRef } from "@academorix/settings";
 import { APIError } from "encore.dev/api";
 import type { Transaction } from "encore.dev/storage/sqldb";

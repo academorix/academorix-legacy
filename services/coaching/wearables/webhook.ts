@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import { parseWebhook, type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { toPublicId, uuidv7 } from "@academorix/db";
+import { toPublicId, uuidv7 } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { tenancy } from "~encore/clients";

@@ -3,7 +3,7 @@ import {
   ACADEMORIX_VETTED_FONTS,
 } from "@academorix/brand/theme-definitions";
 import { planCapabilities } from "@academorix/api";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import {
   defineFonts,
   isBaselineInput,

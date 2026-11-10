@@ -11,7 +11,7 @@ import {
   type VisitorEntry,
   type VisitorPurpose,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";

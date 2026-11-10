@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
 import { sessionDetailSchema, type FootbarSessionDetail } from "@academorix/footbar";
 import { api, APIError } from "encore.dev/api";

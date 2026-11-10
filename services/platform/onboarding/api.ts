@@ -6,7 +6,7 @@ import {
   type StepType,
   type JourneyId,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";

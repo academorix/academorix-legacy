@@ -1,5 +1,5 @@
 import type { CommunicationChannel, ConsentKind, Relationship } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { api, APIError, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";

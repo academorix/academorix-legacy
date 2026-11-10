@@ -4,7 +4,7 @@ import {
   type AcademySecurityValues,
   type PasswordPolicy,
 } from "@academorix/identity";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 

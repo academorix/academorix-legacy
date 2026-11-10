@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
-import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";

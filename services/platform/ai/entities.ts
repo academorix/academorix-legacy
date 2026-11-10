@@ -1,4 +1,4 @@
-import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
 /* ai's tables (see migrations/1_ai.up.sql). Neither ever holds a prompt or an output. */

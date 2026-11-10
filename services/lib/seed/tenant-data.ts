@@ -1,4 +1,4 @@
-import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "../db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";

@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { info } from "encore.dev/log";
 
 import type { SeasonRefV1, SeasonRolloverV1 } from "../../platform/tenancy/events";

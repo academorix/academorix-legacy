@@ -22,7 +22,7 @@ import {
   type MedicalProfile,
   type MedicalProfileAccess,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, safety, scheduling } from "~encore/clients";

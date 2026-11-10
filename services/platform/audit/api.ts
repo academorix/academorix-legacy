@@ -11,7 +11,7 @@ import {
   type RevealGrant,
 } from "@academorix/audit";
 import { parseIsoDateTime } from "@academorix/domain";
-import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";

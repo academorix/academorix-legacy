@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "../../lib/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, people } from "~encore/clients";

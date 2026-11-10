@@ -1,4 +1,4 @@
-import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "@academorix/db";
+import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "../../lib/db";
 import type {
   FacilityPricing,
   FacilityQuote,

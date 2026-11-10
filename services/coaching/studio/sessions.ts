@@ -4,7 +4,7 @@ import {
   type BoardContent,
   type Lineup,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { people, scheduling } from "~encore/clients";

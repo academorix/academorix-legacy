@@ -1,5 +1,5 @@
 import { parseIsoDate } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../../lib/db";
 import { api, APIError, type Query } from "encore.dev/api";
 import { scheduling, tenancy } from "~encore/clients";
 

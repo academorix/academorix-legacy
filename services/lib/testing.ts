@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "./db";
 
 /*
  * Test helpers. Endpoint tests call services through `~encore/clients` with an explicit

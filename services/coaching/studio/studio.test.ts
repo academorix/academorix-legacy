@@ -1,5 +1,5 @@
 import { emptyBoardContent, type BoardContent } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, scheduling, studio, tenancy } from "~encore/clients";
 

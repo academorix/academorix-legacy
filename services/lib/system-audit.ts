@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "./db";
 
 import type { AuditRecordedV1 } from "../platform/audit/events";
 import type { AuditInput } from "./audit";

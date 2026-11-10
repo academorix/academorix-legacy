@@ -5,7 +5,7 @@ import {
   scopedFilters,
   tenantColumns,
   tenantFilters,
-} from "@academorix/db";
+} from "../../lib/db";
 import type { FixtureResult, GalaSwim, Scorer } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 

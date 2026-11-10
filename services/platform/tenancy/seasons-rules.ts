@@ -13,7 +13,7 @@ import {
   type WindowScope,
   type TeamLevel,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";

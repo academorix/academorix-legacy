@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal } from "../../lib/db";
 import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";

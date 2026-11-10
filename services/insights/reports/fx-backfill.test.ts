@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 
 import { onRefundChanged } from "./subscriptions";
 import { isoDay, reportsWorld } from "./test-world";

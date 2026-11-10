@@ -1,5 +1,5 @@
 import { workspaceSlugProblem } from "@academorix/domain";
-import { toPublicId, withGlobal } from "@academorix/db";
+import { toPublicId, withGlobal } from "../../lib/db";
 
 import { envConfig } from "../../lib/env-config";
 import { normaliseHostname } from "./domains";

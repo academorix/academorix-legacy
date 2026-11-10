@@ -1,4 +1,4 @@
-import { withScope } from "@academorix/db";
+import { withScope } from "../../../lib/db";
 import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { raw } from "@mikro-orm/core";
 import { api, APIError, type Query } from "encore.dev/api";

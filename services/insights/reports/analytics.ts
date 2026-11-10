@@ -5,7 +5,7 @@ import {
   summariseAttendance,
   type ReportFilters,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { isTeamScopedConsoleRole } from "@academorix/iam";
 import { api, APIError, type Query } from "encore.dev/api";
 

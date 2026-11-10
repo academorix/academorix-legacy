@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards, the academy email palette.",
+  "description": "Pure server helpers shared by two or more Encore services (no Encore import): retries, token crypto, Stripe signatures, schema checks, dev-only guards.",
   "sideEffects": false,
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
@@ -38,9 +38,7 @@
     "vitest": "^4.1.11"
   },
   "dependencies": {
-    "@academorix/brand": "workspace:^",
     "@academorix/db": "workspace:^",
-    "@academorix/theming": "workspace:^",
     "@mikro-orm/core": "6.6.16",
     "@mikro-orm/postgresql": "6.6.16"
   }

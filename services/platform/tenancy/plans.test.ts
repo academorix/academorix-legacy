@@ -1,5 +1,5 @@
 import { ACADEMY_PLANS, PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 

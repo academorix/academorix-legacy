@@ -22,7 +22,7 @@ import {
   type CreditSource,
   type DiscountTarget,
 } from "@academorix/domain";
-import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
+import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";

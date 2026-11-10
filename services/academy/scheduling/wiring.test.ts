@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { fixtureEventFields } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition, scheduling } from "~encore/clients";

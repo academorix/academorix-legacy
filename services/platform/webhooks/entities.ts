@@ -1,4 +1,4 @@
-import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /* webhooks' entities (BL 20.29). Both tenant-owned: tenant filter + RLS (migrations/1_webhooks.up.sql). */

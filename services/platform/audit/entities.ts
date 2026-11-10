@@ -1,5 +1,5 @@
 import type { AuditEvent } from "@academorix/audit";
-import { ltree, publicIdPk, scopedFilters, tenantColumns, tenantFilters } from "@academorix/db";
+import { ltree, publicIdPk, scopedFilters, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /** One sealed event. The full event (as hashed) is kept in `event`; the columns index it. */

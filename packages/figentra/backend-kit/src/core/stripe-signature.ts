@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 /*
  * Stripe webhook signatures (Stripe-Signature `t=…,v1=…`, HMAC-SHA256 over `${t}.${rawBody}`,
  * 5-minute tolerance, constant-time compare). Shared by every endpoint Stripe calls: commerce
- * (payments, Connect) and tenancy (Academorix's own subscription billing).
+ * (payments, Connect) and tenancy (the product's own subscription billing).
  */
 
 export const SIGNATURE_TOLERANCE_SECONDS = 300;

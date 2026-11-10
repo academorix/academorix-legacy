@@ -1,4 +1,4 @@
-import { publicIdPk, tenantColumns, tenantFilters } from "@academorix/db";
+import { publicIdPk, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*

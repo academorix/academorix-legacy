@@ -1,4 +1,4 @@
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, withGlobal } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";

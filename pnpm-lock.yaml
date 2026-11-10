@@ -1006,15 +1006,9 @@ importers:
 
   packages/figentra/backend-kit:
     dependencies:
-      '@academorix/brand':
-        specifier: workspace:^
-        version: link:../../academorix/brand
       '@academorix/db':
         specifier: workspace:^
         version: link:../db
-      '@academorix/theming':
-        specifier: workspace:^
-        version: link:../theming
       '@mikro-orm/core':
         specifier: 6.6.16
         version: 6.6.16
@@ -1050,9 +1044,6 @@ importers:
 
   packages/figentra/db:
     dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
       '@mikro-orm/core':
         specifier: 6.6.16
         version: 6.6.16

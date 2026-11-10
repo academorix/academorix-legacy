@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 

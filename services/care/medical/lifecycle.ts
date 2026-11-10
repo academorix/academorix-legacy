@@ -4,7 +4,7 @@ import {
   type ClearanceStep,
   type NotificationIntent,
 } from "@academorix/domain";
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager as Em } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";

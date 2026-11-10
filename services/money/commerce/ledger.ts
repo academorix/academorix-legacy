@@ -7,7 +7,7 @@ import {
   type LedgerEntry,
   type LedgerTxnKind,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 

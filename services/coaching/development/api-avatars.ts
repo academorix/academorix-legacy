@@ -7,7 +7,7 @@ import {
   type Id,
   type StoredAvatar,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";

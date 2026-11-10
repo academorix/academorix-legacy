@@ -18,7 +18,7 @@ import {
   type PriceBookId,
   type PriceQuote,
 } from "@academorix/domain";
-import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
+import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";

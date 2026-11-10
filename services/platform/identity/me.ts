@@ -1,5 +1,5 @@
 import { CONSOLE_ROLE_KEYS, STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";

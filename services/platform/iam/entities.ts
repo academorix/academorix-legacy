@@ -4,7 +4,7 @@ import {
   scopedColumns,
   scopedFilters,
   tenantFilters,
-} from "@academorix/db";
+} from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /** A role or a single permission given to a user on a scope path (covers every descendant). */

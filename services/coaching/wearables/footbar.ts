@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "../../lib/db";
 import { WEEKLY_REQUEST_CAP } from "@academorix/domain";
 import {
   budgetStatus,

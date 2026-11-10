@@ -6,7 +6,7 @@ import {
   isAiTopUpPack,
   type AiTopUpPackId,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 

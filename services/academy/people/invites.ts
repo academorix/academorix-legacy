@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { isEmail, isIsoDate } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";

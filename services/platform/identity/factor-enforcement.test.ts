@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { iam, identity, settings, tenancy } from "~encore/clients";
 

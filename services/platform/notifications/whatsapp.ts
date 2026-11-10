@@ -1,5 +1,5 @@
 import { isStopKeyword, stopConfirmation } from "@academorix/domain";
-import { toPublicId, withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 

@@ -1,5 +1,5 @@
 import { parseId } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 

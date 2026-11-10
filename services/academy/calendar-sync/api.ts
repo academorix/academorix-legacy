@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
 import { api, APIError, type Header } from "encore.dev/api";

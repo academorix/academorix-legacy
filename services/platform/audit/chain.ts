@@ -10,7 +10,7 @@ import {
   type FieldChange,
   type FieldClass,
 } from "@academorix/audit";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { AuditEventRow, AuditHead } from "./entities";

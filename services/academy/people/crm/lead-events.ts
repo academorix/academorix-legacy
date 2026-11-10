@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../../lib/db";
 
 import { LeadRow, TrialBookingRow } from "../entities";
 import { leadChanged } from "../events";

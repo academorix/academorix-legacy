@@ -15,8 +15,9 @@ export const fallback = createWorkflow<Msg>("message-fallback")
   .returns(() => null);
 
 export const engine = createEngine({
-  store: postgresStore(orm),
+  store: postgresStore(orm, { tenantPrefix: ID_PREFIX.tenant }), // the product's tenant id prefix
   workflows: [fallback],
+  newRunId: () => newPublicId("workflowRun"), // the product's run id; a UUIDv7 when left out
   publish: (topic, payload, { eventId }) => topics[topic].publish({ ...payload, eventId }),
   poke: () => workflowTick.publish({}),
 });

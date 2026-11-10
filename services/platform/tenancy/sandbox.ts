@@ -1,5 +1,5 @@
 import { workspaceSlugProblem, WORKSPACE_SLUG_MAX } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import type { TenantThemeInput } from "@academorix/theming";
 import { api, APIError, type Header } from "encore.dev/api";
 import { iam, identity } from "~encore/clients";

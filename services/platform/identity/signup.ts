@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { normalizeEmail } from "@academorix/identity";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";

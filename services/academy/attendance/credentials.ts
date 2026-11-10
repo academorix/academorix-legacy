@@ -1,5 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 import { people, scheduling, tenancy } from "~encore/clients";

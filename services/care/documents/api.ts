@@ -14,7 +14,7 @@ import {
   type NotificationIntent,
 } from "@academorix/domain";
 import { requestLog } from "@academorix/backend-kit/request-log";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import { UniqueConstraintViolationException, type EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";

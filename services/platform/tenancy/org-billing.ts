@@ -9,7 +9,7 @@ import {
   quotedPeriodMinor,
   type OrganizationAcademy,
 } from "@academorix/domain";
-import { withGlobal, withTenant } from "@academorix/db";
+import { withGlobal, withTenant } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";

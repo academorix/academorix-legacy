@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "./db";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { currentRequest } from "encore.dev";
 

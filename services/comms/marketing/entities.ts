@@ -1,4 +1,4 @@
-import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "../../lib/db";
 import type {
   AudienceFilters,
   CampaignSchedule,

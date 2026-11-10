@@ -14,7 +14,7 @@ import {
   type Id,
   type SportKey,
 } from "@academorix/domain";
-import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 

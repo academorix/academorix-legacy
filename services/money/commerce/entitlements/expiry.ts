@@ -5,7 +5,7 @@ import {
   entitlementKeys,
   unitMoves,
 } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../../lib/db";
 
 import { tenantRoot, type Tx } from "../op";
 import { lockAthleteUnits, postUnits } from "./consumption";

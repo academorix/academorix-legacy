@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 
-import { fromPublicId, newPublicId, toPublicId, uuidv7, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, uuidv7, withGlobal } from "../../lib/db";
 import {
   createLinkRequest,
   decideLink,

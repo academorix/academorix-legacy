@@ -1,5 +1,5 @@
 import { fakeAvatarProvider, type AvatarProvider } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { development, files } from "~encore/clients";
 

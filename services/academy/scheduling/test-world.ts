@@ -1,5 +1,5 @@
 import { localDateOf, utcToLocal, zonedWallToUtc } from "@academorix/domain";
-import { newPublicId, toPublicId, fromPublicId } from "@academorix/db";
+import { newPublicId, toPublicId, fromPublicId } from "../../lib/db";
 import { scheduling, tenancy } from "~encore/clients";
 
 import { clearStaff } from "../../care/safety/testing";

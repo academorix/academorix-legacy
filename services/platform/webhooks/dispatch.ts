@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 import { lookup } from "node:dns";
 import { request as httpsRequest } from "node:https";

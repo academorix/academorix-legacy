@@ -1,5 +1,5 @@
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
-import { newPublicId, withGlobal } from "@academorix/db";
+import { newPublicId, withGlobal } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { commerce, identity, tenancy } from "~encore/clients";

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { isIsoDate } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";

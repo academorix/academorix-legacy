@@ -9,7 +9,7 @@ import {
   type WaitlistEntry,
   type WaitlistPriority,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withScope, withTenant } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { iam, people, scheduling, tenancy } from "~encore/clients";
 
-import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "../../lib/db";
 
 import { authAs, grant } from "../../lib/testing";
 import { alreadyDone } from "./dev-seed-world";

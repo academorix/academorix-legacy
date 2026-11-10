@@ -10,7 +10,7 @@ import {
   type OrgReach,
   type OrgRole,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { identity } from "~encore/clients";

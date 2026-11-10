@@ -31,7 +31,7 @@ import {
   type ReportTable,
   type StaffTitle,
 } from "@academorix/domain";
-import type { withTenant } from "@academorix/db";
+import type { withTenant } from "../../lib/db";
 import { APIError } from "encore.dev/api";
 
 import {

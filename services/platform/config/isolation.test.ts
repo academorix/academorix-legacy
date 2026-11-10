@@ -1,5 +1,5 @@
 import type { MemberConfig } from "@academorix/api";
-import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 

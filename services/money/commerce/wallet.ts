@@ -7,7 +7,7 @@ import {
   walletAccount,
   type CreditSource,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { money } from "./billing";

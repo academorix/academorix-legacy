@@ -4,7 +4,7 @@ import {
   sport,
   type RegistrationState,
 } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 /*

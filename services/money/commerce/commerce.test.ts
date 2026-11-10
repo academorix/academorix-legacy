@@ -1,5 +1,5 @@
 import { parseZatcaQr } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
@@ -199,7 +199,7 @@ describe("paying: wallet credit first (FIFO by expiry), the rest by card via a s
     const posted = await sql<{ n: string }>(
       W,
       `SELECT COUNT(*)::text AS n FROM ledger_transactions WHERE invoice_id = ? AND kind = 'card_payment'`,
-      [(await import("@academorix/db")).fromPublicId("invoice", paid.invoice.id)],
+      [(await import("../../lib/db")).fromPublicId("invoice", paid.invoice.id)],
     );
     expect(posted[0]!.n).toBe("1");
   });

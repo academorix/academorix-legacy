@@ -1,5 +1,5 @@
 import { normalizeEmail } from "@academorix/identity";
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";

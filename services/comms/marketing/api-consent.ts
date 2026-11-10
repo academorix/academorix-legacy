@@ -4,7 +4,7 @@ import {
   MARKETING_CHANNELS,
   type MarketingChannel,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error } from "encore.dev/log";

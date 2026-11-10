@@ -5,7 +5,7 @@ import {
   scopePredicate,
   toPublicId,
   withTenant,
-} from "@academorix/db";
+} from "../../lib/db";
 import { check, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";

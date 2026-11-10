@@ -1,4 +1,4 @@
-import { newPublicId, uuidv7 } from "@academorix/db";
+import { uuidv7 } from "@academorix/db";
 
 import { toMs } from "./duration";
 import type { StepContext, StepOptions } from "./step";
@@ -36,6 +36,8 @@ export interface EngineOptions {
   /** Wake a tick now (publish to the service's workflow-tick topic). The cron covers a miss. */
   poke?: () => Promise<void>;
   now?: () => Date;
+  /** Mints a run id (the product's public id for a workflow run). Default: a UUIDv7. */
+  newRunId?: () => string;
   /** How long a claimed row is held before another worker may take it (default 5 min). */
   leaseMs?: number;
 }
@@ -186,7 +188,7 @@ export function createEngine(o: EngineOptions) {
     parentRunId: string | null = null,
   ): Promise<StartResult> {
     if (registry.get(wf.name) !== wf) throw new Error(`Workflow "${wf.name}" is not registered`);
-    const id = runId ?? newPublicId("workflowRun");
+    const id = runId ?? (o.newRunId ?? uuidv7)();
     if (!RUN_ID.test(id)) throw new Error("Bad workflow run id");
     const t = now();
     const res = await o.store.inTenant(tenantId, async (tx): Promise<StartResult> => {

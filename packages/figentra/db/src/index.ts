@@ -1,13 +1,6 @@
+/*
+ * The whole package is product-free: id kinds arrive as a prefix map. A product binds the id-aware
+ * helpers once (`definePublicIds`, `defineEntityIds`, `defineTenantContext`) in its own code and
+ * imports them from there.
+ */
 export * from "./core";
-export {
-  toPublicId,
-  fromPublicId,
-  tryFromPublicId,
-  newPublicId,
-  publicIdPk,
-  publicIdRef,
-  tenantColumns,
-  scopedColumns,
-  withTenant,
-  withScope,
-} from "./academorix";

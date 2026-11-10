@@ -10,7 +10,7 @@ import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../sche
 import { VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactVisitors } from "./visitors";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 
 /* Ported from the retired fixture adapter's front-desk tests, against the real services. */
 

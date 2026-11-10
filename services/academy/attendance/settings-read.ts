@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 

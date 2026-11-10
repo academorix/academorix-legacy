@@ -30,5 +30,5 @@ export type {
   StoreTx,
   WorkflowStore,
 } from "./store";
-export { postgresStore } from "./postgres-store";
+export { postgresStore, type PostgresStoreOptions } from "./postgres-store";
 export { workflowTablesSql, WORKFLOW_GLOBAL_TABLES } from "./migration";

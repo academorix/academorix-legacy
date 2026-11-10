@@ -10,7 +10,7 @@ import {
   type OcrFieldIssue,
   type OcrJobStatus,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 

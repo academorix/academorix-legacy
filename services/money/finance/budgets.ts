@@ -1,5 +1,5 @@
 import { BUDGET_PERIOD, expenseAccount } from "@academorix/domain";
-import { fromPublicId, newPublicId, withScope } from "@academorix/db";
+import { fromPublicId, newPublicId, withScope } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";

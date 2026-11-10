@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 
 import type { RefundChangedV1 } from "../../money/commerce/events";
 import { authAs, grant } from "../../lib/testing";

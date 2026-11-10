@@ -8,7 +8,7 @@ import {
   type ArrivalState,
   type SessionStage,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { people, safety, scheduling } from "~encore/clients";

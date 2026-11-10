@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import { parseId } from "@academorix/domain";
 import { api } from "encore.dev/api";
 

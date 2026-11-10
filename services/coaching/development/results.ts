@@ -13,7 +13,7 @@ import {
   type AttributeValues,
   type SportKey,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { APIError } from "encore.dev/api";
 
 import {

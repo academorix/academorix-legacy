@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, uuidv7, withGlobal, withTenant } from "../../lib/db";
 import {
   checkValue,
   describeBound,

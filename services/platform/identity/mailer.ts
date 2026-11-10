@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { toPublicId } from "@academorix/db";
+import { toPublicId } from "../../lib/db";
 import {
   emailLocale,
   renderEmail,

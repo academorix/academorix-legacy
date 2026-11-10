@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import {
   BRANDING_PREVIEW_TEMPLATES,
   emailLocale,

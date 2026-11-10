@@ -1,5 +1,5 @@
 import type { DocumentExtractionProvider, ExtractedField } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, ocr, tenancy } from "~encore/clients";
 

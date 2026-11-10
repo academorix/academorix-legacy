@@ -1,4 +1,4 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "./db";
 import { describe, expect, it } from "vitest";
 
 import { getOrm as peopleOrm } from "../academy/people/orm";

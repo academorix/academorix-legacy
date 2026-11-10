@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import {
   MAX_BATCH_SUMMARIES,
   MAX_SUMMARY_ELEMENT_IDS,

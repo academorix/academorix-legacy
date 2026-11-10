@@ -18,7 +18,7 @@ import {
   type ShareLocaleKey,
   type SportKey,
 } from "@academorix/domain";
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";

@@ -10,7 +10,7 @@ import {
   type PlatformStatus,
   type ReleasePolicy,
 } from "@academorix/api";
-import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 

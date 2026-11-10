@@ -7,7 +7,7 @@ import {
   parseIsoDate,
   suggestInjuryPause,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { medical, scheduling } from "~encore/clients";
 

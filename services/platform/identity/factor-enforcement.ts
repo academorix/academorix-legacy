@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId } from "../../lib/db";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
 import { warn } from "encore.dev/log";

@@ -5,7 +5,7 @@ import {
   uuidv7,
   withGlobal,
   withTenant,
-} from "@academorix/db";
+} from "../../lib/db";
 import { checkValue } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 

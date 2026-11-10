@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "../../lib/db";
 import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { support } from "~encore/clients";

@@ -1,5 +1,5 @@
 import { parseZatcaQr } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, notifications } from "~encore/clients";

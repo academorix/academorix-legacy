@@ -1,6 +1,6 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
 import { maskAccount } from "@academorix/domain";
-import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withGlobal } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";

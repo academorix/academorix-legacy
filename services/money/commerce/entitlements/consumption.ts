@@ -13,7 +13,7 @@ import {
   type EntitlementTxnKind,
   type UnitEntry,
 } from "@academorix/domain";
-import { tryFromPublicId } from "@academorix/db";
+import { tryFromPublicId } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 

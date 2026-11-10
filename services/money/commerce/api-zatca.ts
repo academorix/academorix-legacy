@@ -7,7 +7,7 @@ import {
   type TaxRegime,
   type ZatcaAddress,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "../../lib/db";
 import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";

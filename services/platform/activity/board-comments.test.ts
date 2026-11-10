@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { emptyBoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { activity, studio } from "~encore/clients";

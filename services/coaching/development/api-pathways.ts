@@ -8,7 +8,7 @@ import {
   type PathwayStage,
   type SportKey,
 } from "@academorix/domain";
-import { newPublicId, uuidv7, withTenant } from "@academorix/db";
+import { newPublicId, uuidv7, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { people } from "~encore/clients";
 

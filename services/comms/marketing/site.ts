@@ -1,5 +1,5 @@
 import { emptySite, validateSite, type SiteDocument, type SiteLocale } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";

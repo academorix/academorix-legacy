@@ -1,6 +1,6 @@
 import { notificationIntent } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import {

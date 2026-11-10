@@ -1,6 +1,6 @@
 # @academorix/db
 
-Database helpers for the Academorix backend. It holds the MikroORM configuration factory over the
+Database helpers for an Encore backend. It holds the MikroORM configuration factory over the
 Encore `SQLDatabase` connection (`createOrmConfig`, `serviceOrm`), UUIDv7 keys and prefixed public ids,
 the tenant and scope entity columns and filters, the two-layer isolation helpers `withTenant`,
 `withScope` and `withGlobal` (a transaction plus `set_config('app.tenant_id', …)` plus the scope
@@ -22,11 +22,13 @@ Everything is exported from the root `@academorix/db`:
 | RLS         | `tenantTableSql`, `appendOnlySql`, `tenantPolicyExpression`, `TENANT_SETTING`, `RLS_STATE_SQL`             |
 | Pagination  | `encodeCursor`, `decodeCursor`, `pageLimit`                                                               |
 
-The id-aware helpers above are bound to Academorix's `ID_PREFIX` in `src/academorix.ts`, the only
-file that imports `@academorix/domain`. `@academorix/db/core` is the product-free surface: the same
-helpers minus that binding, plus the factories a product calls with its own prefix map —
-`definePublicIds(prefixes)` (public ids), `defineEntityIds(prefixes, { tenant, scope })` (id, tenant
-and scope columns) and `defineTenantContext(tenantPrefix)` (`withTenant`, `withScope`).
+The package names no product's id kinds. The id-aware helpers come from three factories a product
+calls once with its own prefix map, in its own code: `definePublicIds(prefixes)` gives `toPublicId`,
+`fromPublicId`, `tryFromPublicId` and `newPublicId`; `defineEntityIds(prefixes, { tenant, scope })`
+gives `publicIdPk`, `publicIdRef`, `tenantColumns` and `scopedColumns`; and
+`defineTenantContext(tenantPrefix)` gives `withTenant` and `withScope`. In this repository that
+binding is `services/lib/db.ts`, which also re-exports this package, so services import everything
+from there. `@academorix/db/core` is the same surface as the root.
 
 Tenant and scope values come from `AuthData`, never from request input. The package does not read a
 request.

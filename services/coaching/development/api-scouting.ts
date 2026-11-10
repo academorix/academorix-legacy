@@ -6,7 +6,7 @@ import {
   validateScoutingNote,
   type ScoutingViewer,
 } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { people } from "~encore/clients";
 

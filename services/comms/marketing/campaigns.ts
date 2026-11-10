@@ -17,7 +17,7 @@ import {
   type MarketingContent,
   type MarketingLocale,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";

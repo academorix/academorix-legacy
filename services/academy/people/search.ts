@@ -1,4 +1,4 @@
-import { scopeCondition, withTenant } from "@academorix/db";
+import { scopeCondition, withTenant } from "../../lib/db";
 import {
   DOCUMENT_TYPES,
   likePattern,

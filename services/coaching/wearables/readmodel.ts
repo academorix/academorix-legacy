@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { enrollmentChanged, type EnrollmentChangedV1 } from "../../academy/people/events";

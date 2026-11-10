@@ -4,7 +4,7 @@ import {
   type ZatcaInvoiceData,
   type ZatcaParty,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import log from "encore.dev/log";

@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";

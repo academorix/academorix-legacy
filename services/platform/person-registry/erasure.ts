@@ -1,4 +1,4 @@
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, withGlobal } from "../../lib/db";
 import { Subscription } from "encore.dev/pubsub";
 import { info, warn } from "encore.dev/log";
 

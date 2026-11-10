@@ -1,4 +1,4 @@
-import { ltree, publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { ltree, publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "../../lib/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /** The paying customer above academies. Global registry (no tenant_id). */

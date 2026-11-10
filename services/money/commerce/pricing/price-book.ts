@@ -5,7 +5,7 @@ import {
   type Eligibility,
   type OfferKind,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "../../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 

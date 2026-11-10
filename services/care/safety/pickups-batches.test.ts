@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from "vitest";
-import { encodeCursor, newPublicId, withTenant } from "@academorix/db";
+import { encodeCursor, newPublicId, withTenant } from "../../lib/db";
 import { safety } from "~encore/clients";
 
 import { getOrm } from "./orm";

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 

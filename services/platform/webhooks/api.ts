@@ -5,7 +5,7 @@ import {
   newPublicId,
   pageLimit,
   withTenant,
-} from "@academorix/db";
+} from "../../lib/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";

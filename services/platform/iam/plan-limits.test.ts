@@ -1,5 +1,5 @@
 import { PLAN_LIMIT_FIELD } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId } from "../../lib/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 

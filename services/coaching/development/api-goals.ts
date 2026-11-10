@@ -21,7 +21,7 @@ import {
   type GoalTarget,
   type GoalType,
 } from "@academorix/domain";
-import { newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { newPublicId, toPublicId, withTenant } from "../../lib/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";

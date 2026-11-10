@@ -20,7 +20,7 @@ import {
   newPublicId,
   pageLimit,
   toPublicId,
-} from "@academorix/db";
+} from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";

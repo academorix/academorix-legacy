@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "../../lib/db";
 import { createTokenManager, refreshTokens, toStoredTokens } from "@academorix/footbar";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";

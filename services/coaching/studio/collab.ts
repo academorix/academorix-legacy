@@ -13,7 +13,7 @@ import {
   writeJson,
 } from "@academorix/collaboration";
 import type { BoardContent } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";

@@ -22,6 +22,7 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
+import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
@@ -79,6 +80,8 @@ function ConfiguredRoot() {
         <ConfigGate>
           <ConsoleSessionProvider>
             <Outlet />
+            {/* Row 20.7: the enrolment prompt a refused money moment opens. */}
+            <SecondFactorPromptHost />
           </ConsoleSessionProvider>
         </ConfigGate>
       </ConsoleAnalytics>

@@ -126,6 +126,7 @@ import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { isSecondFactorRequired } from "@/components/platform/errors";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
@@ -1665,7 +1666,13 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       const r = await startConnect.mutateAsync({ returnUrl: back, refreshUrl: back, country });
       window.location.assign(r.url);
     } catch (e) {
-      throw new Error(errorText(e, t("console.onb.fees.connectUnavailable")), { cause: e });
+      // Row 20.7: skipped security — say what to set up (the enrolment prompt opens too).
+      throw new Error(
+        isSecondFactorRequired(e)
+          ? t("console.error.secondFactor.body")
+          : errorText(e, t("console.onb.fees.connectUnavailable")),
+        { cause: e },
+      );
     }
   }
   const [connectError, setConnectError] = useState<string | null>(null);

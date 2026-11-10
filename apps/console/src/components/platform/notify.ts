@@ -1,7 +1,14 @@
 import { toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { classifyError, serverMessage, unavailableService, type ErrorCategory } from "./errors";
+import {
+  classifyError,
+  isSecondFactorRequired,
+  serverMessage,
+  unavailableService,
+  type ErrorCategory,
+} from "./errors";
+import { promptSecurityFor } from "./security-prompt";
 
 /*
  * The console's one toast helper (spec 051 D11, plan §82), over HeroUI's toast queue.
@@ -73,6 +80,15 @@ export const notify = {
   danger: (message: ReactNode, o?: NotifyOptions) => toast.danger(message, options("danger", o)),
   /** A failed request: the category's sentence (or the server's, for validation / permission). */
   apiError: (e: unknown, o?: NotifyOptions) => {
+    // Row 20.7: a money moment refused for want of a second factor opens the enrolment prompt.
+    if (promptSecurityFor(e))
+      return toast.info(
+        translate(
+          "console.error.secondFactor.title",
+          "Protect your account before payments and exports",
+        ),
+        options("info"),
+      );
     const category = classifyError(e);
     const message = sentence(e, category);
     const action =
@@ -90,5 +106,10 @@ export const notify = {
 
 /** The sentence `notify.apiError` would show, for inline use (form-level errors). */
 export function errorSentence(e: unknown): string {
+  if (isSecondFactorRequired(e))
+    return translate(
+      "console.error.secondFactor.body",
+      "Connecting Stripe, payouts and exports need a passkey or two-step verification on your account. Set one up, then try again.",
+    );
   return sentence(e, classifyError(e));
 }

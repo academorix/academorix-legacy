@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 import { SummaryTable } from "@/components/platform";
+import { isSecondFactorRequired } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";
 
 import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
@@ -63,7 +64,9 @@ export function MarketingReportsView() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
+      // Row 20.7: no second factor yet — the security enrolment prompt, not a generic error.
+      if (isSecondFactorRequired(e)) notify.apiError(e);
+      else notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }
   };
 

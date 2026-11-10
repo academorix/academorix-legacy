@@ -47,7 +47,7 @@ export function SubscriptionsScreen() {
       header: t("ops.subs.col.academy"),
       isRowHeader: true,
       cell: (s) => (
-        <Link className="font-medium text-accent hover:underline" to={`/tenants/${s.tenantId}`}>
+        <Link className="font-medium text-link hover:underline" to={`/tenants/${s.tenantId}`}>
           {s.name}
         </Link>
       ),

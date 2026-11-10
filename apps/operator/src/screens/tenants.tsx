@@ -57,7 +57,7 @@ export function TenantsScreen() {
       header: t("ops.tenants.col.name"),
       isRowHeader: true,
       cell: (a) => (
-        <Link className="font-medium text-accent hover:underline" to={`/tenants/${a.id}`}>
+        <Link className="font-medium text-link hover:underline" to={`/tenants/${a.id}`}>
           {a.name}
         </Link>
       ),

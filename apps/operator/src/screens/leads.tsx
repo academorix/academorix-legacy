@@ -28,7 +28,7 @@ export function LeadsScreen() {
       header: t("ops.tenants.col.name"),
       isRowHeader: true,
       cell: (l) => (
-        <Link className="font-medium text-accent hover:underline" to={`/tenants/${l.tenantId}`}>
+        <Link className="font-medium text-link hover:underline" to={`/tenants/${l.tenantId}`}>
           {l.name}
         </Link>
       ),

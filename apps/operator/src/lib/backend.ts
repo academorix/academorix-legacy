@@ -11,7 +11,9 @@ const base = `${window.location.origin}/api`;
 export const api = createHttpClient({
   baseURL: base,
   auth: { kind: "cookie" },
-  services: ["support", "verification"],
+  // `identity`: the public password-reset endpoints (forgot / reset); the page never calls anything
+  // else there, and the sign-in itself goes through the identity client below.
+  services: ["support", "verification", "identity"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

@@ -203,7 +203,7 @@ export function TrailScreen() {
       header: t("ops.tenants.col.name"),
       cell: (e) =>
         e.tenantId ? (
-          <Link className="text-accent hover:underline" to={`/tenants/${e.tenantId}`}>
+          <Link className="text-link hover:underline" to={`/tenants/${e.tenantId}`}>
             {e.tenantName ?? e.tenantId}
           </Link>
         ) : (

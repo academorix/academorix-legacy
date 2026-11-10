@@ -103,6 +103,26 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
+  /** Ad attribution from the sign-up page; the server ignores it without `advertising: true`. */
+  attribution?: SignupAttribution;
+}
+
+/**
+ * What the sign-up page forwards for the server-side ad conversion (row 20.16). Sent only after
+ * the visitor's Advertising yes; every field is the visitor's own browser cookie, never a name,
+ * an email or an id of ours.
+ */
+export interface SignupAttribution {
+  /** The visitor's Advertising consent answer. Only `true` counts. */
+  advertising?: boolean;
+  /** Meta browser id cookie `_fbp`. */
+  fbp?: string;
+  /** Meta click id cookie `_fbc`. */
+  fbc?: string;
+  /** GA4 client id from the `_ga` cookie. */
+  gaClientId?: string;
+  /** Google Ads click id (`gclid`). */
+  gclid?: string;
 }
 
 export type ReadinessStepState = "not_started" | "in_progress" | "done" | "blocked";
@@ -257,6 +277,11 @@ export interface CreatedAcademy {
   slug: string;
   name: string;
   plan: AcademyPlanView;
+  /**
+   * The dedupe id of the server-side ad conversion, only when `attribution.advertising` was
+   * true: fire the sign-up pixel with this id so the ad platform counts it once. Null otherwise.
+   */
+  conversionEventId: string | null;
 }
 
 export interface SignupApi {

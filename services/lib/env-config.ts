@@ -119,8 +119,20 @@ export interface EnvConfig {
    * Server-side ad conversions (row 20.16; marketing `ad-conversions.ts`): the Meta pixel id and
    * the GA4 measurement id (`G-…`), both public. Pairs: secrets `MetaConversionsApiToken` and
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
+   *
+   * Google Ads offline conversions: the customer id that owns the sign-up conversion action,
+   * that action's numeric id, the manager account the OAuth user works through ("" = none) and
+   * the OAuth client id (public). Pairs: secrets `GoogleAdsDeveloperToken`,
+   * `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken`. Any of them missing = Google Ads off.
    */
-  readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
+  readonly adConversions: {
+    readonly metaPixelId: string;
+    readonly ga4MeasurementId: string;
+    readonly googleAdsCustomerId: string;
+    readonly googleAdsConversionActionId: string;
+    readonly googleAdsLoginCustomerId: string;
+    readonly googleAdsOAuthClientId: string;
+  };
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -250,9 +262,17 @@ const SITES = {
 const SHORT_LINK_ORIGIN = { staging: "", production: "https://go.academorix.com" } as const;
 
 /** Landing ad accounts (owner fills them; the same ids as the landing's NEXT_PUBLIC_ values). */
+const AD_CONVERSIONS_OFF = {
+  metaPixelId: "",
+  ga4MeasurementId: "",
+  googleAdsCustomerId: "",
+  googleAdsConversionActionId: "",
+  googleAdsLoginCustomerId: "",
+  googleAdsOAuthClientId: "",
+} as const;
 const AD_CONVERSIONS = {
-  staging: { metaPixelId: "", ga4MeasurementId: "" },
-  production: { metaPixelId: "", ga4MeasurementId: "" },
+  staging: AD_CONVERSIONS_OFF,
+  production: AD_CONVERSIONS_OFF,
 } as const;
 
 const ORIGINS = {
@@ -372,7 +392,7 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
-      ? { metaPixelId: "", ga4MeasurementId: "" }
+      ? AD_CONVERSIONS_OFF
       : AD_CONVERSIONS[name === "production" ? "production" : "staging"],
   };
 }

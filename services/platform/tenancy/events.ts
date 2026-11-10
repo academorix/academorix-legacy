@@ -313,8 +313,9 @@ export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-doma
 /**
  * `tenancy.academy-signed-up` v1 — a self-serve sign-up whose visitor said yes to Advertising
  * (row 20.16). Published only with that yes (`signupConversion`); marketing's ad-conversions
- * worker relays it to Meta CAPI / GA4 Measurement Protocol. No tenant id, no plain email: the
- * email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant id.
+ * worker relays it to Meta CAPI / GA4 Measurement Protocol / Google Ads. No tenant id, no plain
+ * email: the email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant
+ * id.
  */
 export interface AcademySignedUpV1 {
   version: 1;
@@ -327,6 +328,8 @@ export interface AcademySignedUpV1 {
   fbp: string | null;
   fbc: string | null;
   gaClientId: string | null;
+  /** Google Ads click id; absent on messages published before the Google Ads provider. */
+  gclid?: string | null;
   userAgent: string | null;
 }
 

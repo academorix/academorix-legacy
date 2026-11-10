@@ -202811,13 +202811,18 @@
        "pricing"
       ],
       "name": "AcademyPlanWire"
+     },
+     "conversionEventId": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
      "tenantId",
      "slug",
      "name",
-     "plan"
+     "plan",
+     "conversionEventId"
     ],
     "name": "CreatedAcademyWire"
    },
@@ -210498,13 +210503,18 @@
        "pricing"
       ],
       "name": "AcademyPlanWire"
+     },
+     "conversionEventId": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
      "tenantId",
      "slug",
      "name",
-     "plan"
+     "plan",
+     "conversionEventId"
     ],
     "name": "CreatedAcademyWire"
    },
@@ -211783,6 +211793,9 @@
        },
        "gaClientId": {
         "type": "string"
+       },
+       "gclid": {
+        "type": "string"
        }
       },
       "name": "SignupAttribution"
@@ -211951,17 +211964,22 @@
        "pricing"
       ],
       "name": "AcademyPlanWire"
+     },
+     "conversionEventId": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
      "tenantId",
      "slug",
      "name",
-     "plan"
+     "plan",
+     "conversionEventId"
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:133"
+   "source": "services/platform/tenancy/signup.ts:139"
   },
   {
    "service": "tenancy",

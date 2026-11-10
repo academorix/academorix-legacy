@@ -128,6 +128,12 @@ export interface CreatedAcademyWire {
   slug: string;
   name: string;
   plan: AcademyPlanWire;
+  /**
+   * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
+   * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
+   * platform counts the browser and the server event once. Null otherwise.
+   */
+  conversionEventId: string | null;
 }
 
 export const createAcademy = api(
@@ -321,5 +327,11 @@ export async function foundAcademy(
       .catch(() => log.warn("academy-signed-up not published"));
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
-  return { tenantId: t.tenantId, slug, name, plan };
+  return {
+    tenantId: t.tenantId,
+    slug,
+    name,
+    plan,
+    conversionEventId: conversion?.eventId ?? null,
+  };
 }

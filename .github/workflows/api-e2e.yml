@@ -44,6 +44,9 @@ jobs:
     env:
       CI: "1"
       API_URL: http://localhost:4000
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
     steps:
       - uses: actions/checkout@v4
       # No licence tokens here: the backend needs neither Pro package, and without a token the

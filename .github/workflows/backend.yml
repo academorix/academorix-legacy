@@ -80,11 +80,19 @@ jobs:
         run: |
           command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
-      - name: pnpm install as Encore runs it (shows the error Encore hides)
-        working-directory: services
-        run: pnpm install 2>&1 | grep -v '^Progress' | tail -60
+      - name: Log the pnpm install that Encore runs
+        # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
+        # PATH records Encore's arguments and the full output, shown in the next step on failure.
+        run: |
+          shim="$RUNNER_TEMP/pnpm-shim"; mkdir -p "$shim"
+          real="$(command -v pnpm)"
+          printf '#!/usr/bin/env bash\necho "pnpm $* (cwd: $PWD)" >> "%s/encore-pnpm.log"\n"%s" "$@" 2>&1 | tee -a "%s/encore-pnpm.log"\nexit ${PIPESTATUS[0]}\n' "$RUNNER_TEMP" "$real" "$RUNNER_TEMP" > "$shim/pnpm"
+          chmod +x "$shim/pnpm"; echo "$shim" >> "$GITHUB_PATH"
       - name: encore test (all services)
         working-directory: services
+        env:
+          # pnpm asks before it rebuilds node_modules, and fails without a terminal in CI.
+          npm_config_confirm_modules_purge: "false"
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
         # The seed-coverage suite runs on its own afterwards: it wipes every app table
@@ -94,6 +102,9 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           encore test
           SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
+      - name: The pnpm install Encore ran
+        if: failure()
+        run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
 
   deploy:
     name: deploy staging (Encore, skip_tests)

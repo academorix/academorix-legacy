@@ -1,9 +1,9 @@
 import type { TeamSummary } from "@academorix/api";
 import { useMyTeams } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
-import { ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight, MapPin, SearchX } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -130,10 +130,48 @@ export default function CoachRoster() {
   // Tablets (width ≥ 600): the team list and the selected team's page side by side.
   const wide = useIsWide();
   const [selectedId, setSelectedId] = useState<TeamSummary["team"]["id"] | null>(null);
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  return (
+    <>
+      {/* Native header search under the large title, as in Messages and Athletes (row 4.24). */}
+      <Stack.SearchBar
+        placeholder={t("mobile.coach.roster.search")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
+      <RosterBody
+        q={q}
+        needle={needle}
+        wide={wide}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+    </>
+  );
+}
+
+function RosterBody({
+  q,
+  needle,
+  wide,
+  selectedId,
+  onSelect,
+}: {
+  q: ReturnType<typeof useMyTeams>;
+  needle: string;
+  wide: boolean;
+  selectedId: TeamSummary["team"]["id"] | null;
+  onSelect: (id: TeamSummary["team"]["id"]) => void;
+}) {
+  const { t } = useI18n();
   return (
     <QueryState query={q}>
-      {(teams) => {
-        if (!teams.length)
+      {(all) => {
+        const teams = needle
+          ? all.filter((s) => `${s.team.name} ${s.team.ageGroup}`.toLowerCase().includes(needle))
+          : all;
+        if (!all.length)
           return (
             <Empty
               illustration="team-pennant"
@@ -141,6 +179,8 @@ export default function CoachRoster() {
               description={t("mobile.coach.roster.emptyBody")}
             />
           );
+        if (!teams.length)
+          return <Empty compact icon={SearchX} title={t("mobile.coach.roster.noMatch")} />;
         const shownId = selectedId ?? teams[0]!.team.id;
         return (
           <MasterDetail
@@ -153,7 +193,7 @@ export default function CoachRoster() {
                 renderItem={(s) => (
                   <TeamCard
                     s={s}
-                    onPress={wide ? () => setSelectedId(s.team.id) : undefined}
+                    onPress={wide ? () => onSelect(s.team.id) : undefined}
                     selected={wide && s.team.id === shownId}
                   />
                 )}

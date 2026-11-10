@@ -32,3 +32,10 @@ export type {
 } from "./store";
 export { postgresStore } from "./postgres-store";
 export { workflowTablesSql, WORKFLOW_GLOBAL_TABLES } from "./migration";
+export {
+  createOutbox,
+  outboxTableSql,
+  adoptLegacyOutboxSql,
+  type Outbox,
+  type OutboxOptions,
+} from "./outbox";

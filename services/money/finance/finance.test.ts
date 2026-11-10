@@ -366,7 +366,7 @@ describe("payroll", () => {
     const leaked = await withTenant(await getOrm(), W.owner, (em) =>
       em.execute<{ n: string }[]>(
         `SELECT ((SELECT COUNT(*) FROM financial_idempotency WHERE response::text LIKE ?) +
-                 (SELECT COUNT(*) FROM outbox WHERE message::text LIKE ?))::text AS n`,
+                 (SELECT COUNT(*) FROM event_outbox WHERE payload::text LIKE ?))::text AS n`,
         [`%${IBAN}%`, `%${IBAN}%`],
       ),
     );

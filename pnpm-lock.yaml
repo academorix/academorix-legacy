@@ -1359,6 +1359,9 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../packages/figentra/theming
+      '@academorix/workflows':
+        specifier: workspace:^
+        version: link:../packages/figentra/workflows
       '@ai-sdk/anthropic':
         specifier: 4.0.65
         version: 4.0.65(zod@4.6.5)

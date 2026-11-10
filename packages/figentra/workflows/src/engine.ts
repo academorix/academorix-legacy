@@ -689,6 +689,22 @@ export function createEngine(o: EngineOptions) {
       return handled;
     },
 
+    /**
+     * Runs one run's due work now, in this request, until nothing of it is due (or `max` rows):
+     * a caller that started a short run (`startIn`) returns its result without waiting for a
+     * tick. Work it leaves (a timer, an async step, a retry) is the tick's as usual.
+     */
+    async drive(runId: string, max = 20): Promise<number> {
+      let handled = 0;
+      while (handled < max) {
+        const rows = await o.store.claim(now(), leaseMs, Math.min(10, max - handled), runId);
+        if (!rows.length) break;
+        for (const q of rows) await process(q);
+        handled += rows.length;
+      }
+      return handled;
+    },
+
     /** Completes an async step; false when it is not waiting (already completed / timed out). */
     async completeStep(key: string, output: unknown): Promise<boolean> {
       const { runId, step } = parseKey(key);

@@ -127,8 +127,9 @@ export function memoryStore() {
     inEm(_em, tenantId) {
       return tx(tenantId);
     },
-    async claim(now, leaseMs, limit) {
+    async claim(now, leaseMs, limit, runId) {
       const due = [...s.queue.values()]
+        .filter((q) => runId === undefined || q.runId === runId)
         .filter((q) => q.dueAt <= now && (!q.leaseUntil || q.leaseUntil <= now))
         .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())
         .slice(0, limit);

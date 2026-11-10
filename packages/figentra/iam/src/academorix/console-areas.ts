@@ -358,6 +358,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["audit.view"],
   },
   {
+    id: "settings-workflows",
+    what: "background processes",
+    paths: ["/settings/workflows"],
+    anyOf: ["workflows.view"],
+  },
+  {
     id: "settings-invoicing",
     what: "invoicing and tax",
     paths: ["/settings/invoicing"],

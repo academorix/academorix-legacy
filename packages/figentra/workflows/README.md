@@ -53,7 +53,9 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
 
 `engine.startIn(em, wf, input, { tenantID, actor })` inserts the run in the transaction the caller
 already holds (its own `withTenant`), so the run exists if and only if the caller's writes commit.
-Call `engine.poke()` after the commit; the cron tick covers a missed poke.
+Call `engine.poke()` after the commit; the cron tick covers a missed poke. `engine.drive(runId)`
+runs that one run's due work in the current request (a short run returns its result at once;
+what it leaves — a timer, an async step, a retry — is the tick's).
 
 ## Guarantees
 

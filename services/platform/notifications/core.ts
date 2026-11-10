@@ -57,6 +57,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -850,9 +851,10 @@ async function continueFallback(
 }
 
 /**
- * Meta reported "not on WhatsApp" (or another undeliverable error) after the send returned
- * `sent`: run the SMS → email chain for that delivery now. Only for a transactional delivery
- * still `sent`; the caller keeps the final-failure path otherwise.
+ * A WhatsApp send that returned `sent` was not delivered — Meta reported "not on WhatsApp" (or
+ * another undeliverable error), or no receipt came within 10 minutes: run the SMS → email chain
+ * for that delivery now. Called only by the `message-fallback` workflow's `fallback` step
+ * (workflows.ts, BL 14.15), inside the run's transaction, for a transactional delivery.
  */
 export async function fallbackAfterAsyncFailure(
   em: EntityManager,
@@ -881,6 +883,8 @@ export async function fallbackAfterAsyncFailure(
   applyOutcome(dl, out, now);
   return out;
 }
+
+registerFallbackHops(fallbackAfterAsyncFailure);
 
 const attempt = async (
   em: EntityManager,
@@ -1246,7 +1250,8 @@ export async function dispatchDue(
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const fallbacks: string[] = [];
+  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const where: Record<string, unknown> = opts.deliveryId
       ? { id: opts.deliveryId }
       : {
@@ -1273,6 +1278,12 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min,
+      // then SMS / email) — started in this transaction, so it exists iff the send is recorded.
+      if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
+        await startFallbackIn(em, tenantId, dl.id);
+        fallbacks.push(dl.id);
+      }
       await publishDelivery(
         tenantId,
         dl,
@@ -1286,6 +1297,9 @@ export async function dispatchDue(
     await em.flush();
     return n;
   });
+  // Park each new run on its receipt now, so the 10 minutes count from the send.
+  if (fallbacks.length) await driveFallbacks(fallbacks);
+  return sent;
 }
 
 /** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */

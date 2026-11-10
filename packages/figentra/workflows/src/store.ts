@@ -121,8 +121,11 @@ export interface WorkflowStore {
    * `tenantId`), so a run starts in the same commit as the caller's writes (`engine.startIn`).
    */
   inEm(em: EntityManager, tenantId: string | null): StoreTx;
-  /** Claims due, unleased queue rows across tenants: `claims + 1`, lease until now + leaseMs. */
-  claim(now: Date, leaseMs: number, limit: number): Promise<QueueRow[]>;
+  /**
+   * Claims due, unleased queue rows across tenants: `claims + 1`, lease until now + leaseMs.
+   * With `runId`, only that run's rows (`engine.drive`).
+   */
+  claim(now: Date, leaseMs: number, limit: number, runId?: string): Promise<QueueRow[]>;
   /** The wait row of an async step (to find its tenant from a webhook). */
   findWait(runId: string, step: string): Promise<QueueRow | null>;
 }

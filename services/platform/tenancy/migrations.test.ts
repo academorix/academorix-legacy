@@ -26,6 +26,7 @@ describe("tenancy migrations", () => {
       "staff_transfers",
       "academy_rollups",
       "rollup_concerns",
+      "reply_to_verifications",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

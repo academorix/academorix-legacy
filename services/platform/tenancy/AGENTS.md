@@ -22,6 +22,9 @@
   and rules are `readiness-rules.ts` (pure, tested); `GET /tenancy/readiness` gathers the facts
   (other services answer as the caller) and `POST /tenancy/go-live` refuses while a required step
   is open. Sample data never ticks a step (its records are subtracted).
+- Reply-To (spec 057 V.7, `reply-to.ts`): `branding.email.replyTo` reaches mail only through
+  `brandingFor`, and only when `reply_to_verifications` says `verified` for the same address.
+  Never read the setting directly for a Reply-To header. Rules are `reply-to-rules.ts` (pure).
 - Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
   keyed on the caller's own user id or an organization they belong to; anything else is
   `not_found`. An organization role reaches an academy only as that academy's grant
@@ -42,7 +45,7 @@
 | Safeguarding concern alerts (alert dedupe key + time) | `rollup_concerns` | internal | ids and time only — no child, case or detail; only counted |
 | Academorix subscription: Stripe customer / subscription ids, status, period and trial dates, last payment failure time | `tenant_subscriptions` | internal | ids and dates only — no card or bank data (the card lives on Stripe, changed in its hosted portal); owners / `settings.billing.manage` |
 | Academy theme (logo refs, colours, radius, font id, default mode) — spec 043 | `tenants.theme` | public | any member reads (`GET /tenancy/theme`); `settings.tenant.edit` writes; audited; no personal data |
-| Academy email Reply-To address (row 2.36) | settings `branding.email.replyTo` (settings service); cached in `brandingFor` | pii | `settings.tenant.edit` writes; masked in the settings audit; sent only as the Reply-To header of academy mail |
+| Academy email Reply-To address (row 2.36; verified by code, row 15.20) | settings `branding.email.replyTo` (settings service); `reply_to_verifications.address` (RLS; the address the code went to, salted code hash, send / attempt counters, who verified); cached in `brandingFor` only once verified | pii | `settings.tenant.edit` writes, asks for a code and enters it; other members read the status only (never the address); masked in the settings audit; the code is mailed in an Academorix-framed mail, never stored, logged or audited; sent only as the Reply-To header of academy mail, and only after verification; clearing the setting blanks the stored address |
 | Academy country, starting language, plan        | `tenants.country`, `tenants.default_locale`, `tenant_plans` | internal                                                              | owners / admins; the plan is tenant-owned (RLS)                              |
 | Custom domains: hostname, TXT token, DNS / certificate status, Cloudflare hostname id (rows 20.15 / 20.27) | `custom_domains` (RLS), `custom_domain_index` (global: hostname → tenant only) | public / internal | owners / admins (`settings.tenant.edit`) manage; the index answers signed-out branding by host and the 10-min re-check; `CloudflareApiToken` value set by a human |
 | Academy data region (row 20.35; `primary` until decision 6.1) | `tenants.data_region` | internal | set at provisioning only; no personal data |

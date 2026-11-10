@@ -13,9 +13,7 @@
  */
 import type { ActivityReaction, Iso, RecordType } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface RecordRef {
   type: RecordType;

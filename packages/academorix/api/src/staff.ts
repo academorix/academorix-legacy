@@ -8,6 +8,8 @@ import type {
   TeamLevel,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Staff + team setup for the pilot console (BE-2, 2026-09-30):
  *
@@ -19,10 +21,6 @@ import type {
  *   staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).
  *   The accept link is `/invite/accept?token=…` on the console.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
 export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";

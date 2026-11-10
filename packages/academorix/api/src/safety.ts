@@ -42,6 +42,8 @@ import type {
   AuthorisationState,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Guardian safety & compliance — the API surface (`services/academorix/safety`
  * later). Family screens read their own children only; coaches read the
@@ -49,10 +51,6 @@ import type {
  * safeguarding case log only for the DSL rota. Tenant, actor and role always
  * come from the session.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Console roles that manage safety settings, credentials and broadcasts. */
 /** Derived from @academorix/iam (`safety.manage`). */

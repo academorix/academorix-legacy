@@ -40,10 +40,7 @@ import type {
 } from "@academorix/domain";
 
 import type { FormDocument } from "./forms";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 // --- trials -----------------------------------------------------------------------------------
 

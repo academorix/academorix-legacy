@@ -84,6 +84,12 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
   `time pnpm turbo run typecheck --force` on `main` and on this change, per workspace (console, mobile,
   operator, web, sites, services). Note `typecheck` depends on `^build`, so the "after" run includes the
   tsdown builds of the packages a workspace depends on.
+- tsdown builds: all 19 packages build, and every `main` / `types` / export target exists afterwards. Three
+  declaration builds needed a type annotation (TS7056: the inferred type is too large to serialise):
+  `ACADEMORIX_CATALOGS` in `@academorix/i18n/definitions` (typed as `typeof en` etc.),
+  `createBetterAuthClient` in `@academorix/identity/better-auth` (returns `BetterAuthClientLike`, the surface
+  the adapter uses), and `@academorix/api`'s 40 module-private `Idempotent` interfaces, now one exported type in
+  `src/idempotency.ts` (TS4023: the react hooks' types could not name it).
 - Not run for this step: typecheck, Vitest, `encore run`, the Next builds.
 
 ## Rules (all waves)

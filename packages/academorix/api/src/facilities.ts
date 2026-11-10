@@ -30,9 +30,7 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface FacilitySettings {
   /** Families may book lanes / courts in the app (each space still opts in). */

@@ -58,6 +58,7 @@ import type {
 } from "@academorix/domain";
 
 import type { AdminInvoiceRow } from "./client";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
@@ -69,10 +70,6 @@ import type { AdminInvoiceRow } from "./client";
  * console staff are gated per operation by `COMMERCE_PERMISSIONS` from the domain, and
  * every read carries a `can` block so screens hide what the server would refuse.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 // --- shared read models -----------------------------------------------------------------------
 

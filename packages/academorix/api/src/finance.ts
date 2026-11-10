@@ -38,10 +38,7 @@ import type {
 } from "@academorix/domain";
 
 import type { CommerceBulkResult } from "./commerce";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface FinanceRef {
   id: string;

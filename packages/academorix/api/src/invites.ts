@@ -4,9 +4,7 @@
  * accept, decline) belongs to the join flow, not this interface.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type FamilyInviteStatus = "sent" | "accepted" | "revoked" | "expired";
 

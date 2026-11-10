@@ -19,16 +19,14 @@ import type {
   QuietHours,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Notification center — the API surface (`services/academorix/notifications` later).
  * Inbox and preferences belong to the signed-in user; the console reads the academy's
  * defaults, templates and delivery log, and sends announcements. Tenant and recipient
  * always come from the session.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Roles that may send announcements and edit the academy's notification defaults. */
 /** Derived from @academorix/iam (`announcements.send`). */

@@ -114,17 +114,19 @@ jobs:
       always() &&
       (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
-    env:
-      ENCORE_APP: academorix-xt52
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     environment: ${{ (inputs.env == 'prod' || inputs.env == 'prod-aws') && 'production' || 'staging' }}
+    env:
+      ENCORE_APP: academorix-xt52
+      # From this job's GitHub Environment secrets (values set by a human; names only here).
+      ENCORE_CLIENT_ID: ${{ secrets.ENCORE_CLIENT_ID }}
+      ENCORE_CLIENT_SECRET: ${{ secrets.ENCORE_CLIENT_SECRET }}
     concurrency:
       group: encore-rollout-${{ inputs.env || 'staging' }}
       cancel-in-progress: false # never cancel a half-done rollout
     permissions:
       contents: read
-      id-token: write # OIDC → vault
     steps:
       - uses: actions/checkout@v4
         with:
@@ -136,18 +138,12 @@ jobs:
         run: |
           [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character commit SHA"; exit 1; }
           git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          # The Encore OAuth client is app-wide (one client deploys every env); it lives in /ci staging.
-          env-slug: staging
       - id: guard
         run: |
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not in the vault — backend deploy skipped."
+            echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set in this GitHub Environment — backend deploy skipped."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.guard.outputs.ok == 'true'

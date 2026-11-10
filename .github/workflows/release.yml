@@ -8,9 +8,8 @@
 #   Console + landing: frontends.yml (staging on main, production by hand). Backend: backend.yml.
 #   EAS never runs on push or pull_request.
 #
-# Secrets are referenced by NAME only: EXPO_TOKEN, TURBO_TOKEN. Their values come from the Infisical
-# vault (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
-# Nothing is stored as a GitHub secret. The EAS jobs are skipped while EXPO_TOKEN is absent.
+# Secrets are referenced by NAME only: EXPO_TOKEN, TURBO_TOKEN. Their values are GitHub secrets of the
+# mobile-production environment; a human sets each one. The EAS jobs are skipped while EXPO_TOKEN is absent.
 name: release
 
 on:
@@ -65,16 +64,14 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
     environment: mobile-production # required reviewers = manual approval gate
+    env:
+      # From this job's GitHub Environment secrets (values set by a human; names only here).
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: prod
       - id: guard
         run: |
           if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"

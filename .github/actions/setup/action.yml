@@ -17,6 +17,14 @@ runs:
       with:
         node-version: 24
         cache: pnpm
+    # The Pro installers keep their verified download here and re-check it on restore. Without this
+    # every hosted run downloads again and the licences' download limits are reached within a day.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.heroui/cache
+          ~/.uniwind/cache/pro
+        key: pro-payloads-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
     - name: Install (frozen lockfile)
       shell: bash
       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install

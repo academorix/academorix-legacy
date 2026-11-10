@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDisplayId, mentionedUserIds, parseDisplayId, recordTypeOf } from "./records";
+import {
+  formatDisplayId,
+  isRecordType,
+  mentionedUserIds,
+  parseDisplayId,
+  RECORD_TYPES,
+  recordTypeOf,
+} from "./records";
 
 describe("record display ids", () => {
   it("formats and parses round-trip, case- and space-insensitively", () => {
@@ -9,6 +16,8 @@ describe("record display ids", () => {
     expect(parseDisplayId(" ath-000123 ")).toEqual({ type: "athlete", seq: 123 });
     expect(parseDisplayId("SES-7")).toEqual({ type: "session", seq: 7 });
     expect(parseDisplayId("BRD-000042")).toEqual({ type: "board", seq: 42 });
+    expect(formatDisplayId("guardian", 7)).toBe("GRD-000007");
+    expect(parseDisplayId("grd-000007")).toEqual({ type: "guardian", seq: 7 });
   });
 
   it("rejects anything else", () => {
@@ -21,7 +30,16 @@ describe("record display ids", () => {
     expect(recordTypeOf("evt_01abc")).toBe("session");
     expect(recordTypeOf("stf_01abc")).toBe("staff");
     expect(recordTypeOf("brd_01abc")).toBe("board");
-    expect(recordTypeOf("usr_01abc")).toBeNull();
+    // A guardian's record is their user id (12.28).
+    expect(recordTypeOf("usr_01abc")).toBe("guardian");
+    expect(recordTypeOf("per_01abc")).toBeNull();
+    expect(recordTypeOf("sgr_01abc")).toBeNull();
+  });
+
+  it("knows the guardian record type", () => {
+    expect(isRecordType("guardian")).toBe(true);
+    expect(RECORD_TYPES.guardian).toEqual({ kind: "user", code: "GRD" });
+    expect(isRecordType("guardian_link")).toBe(false);
   });
 });
 

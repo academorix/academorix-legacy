@@ -1160,6 +1160,7 @@ async function setLinkStatus(
           id: `${athlete.id}:${req.userId}`,
           label: null,
           athleteId: athlete.id,
+          parent: { type: "guardian", id: req.userId },
         },
         changes: [{ field: "status", before: from, after: to, class: "public" }],
         reason: req.reason?.trim() || null,

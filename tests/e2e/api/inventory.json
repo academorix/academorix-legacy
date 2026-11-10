@@ -59776,7 +59776,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/api.ts:525"
+   "source": "services/care/documents/api.ts:532"
   },
   {
    "service": "documents",
@@ -60010,7 +60010,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/api.ts:454"
+   "source": "services/care/documents/api.ts:461"
   },
   {
    "service": "documents",
@@ -60376,7 +60376,7 @@
      "actionCount"
     ]
    },
-   "source": "services/care/documents/api.ts:1333"
+   "source": "services/care/documents/api.ts:1349"
   },
   {
    "service": "documents",
@@ -60414,6 +60414,15 @@
     {
      "name": "athleteId",
      "wireName": "athleteId",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "uploadedBy",
+     "wireName": "uploadedBy",
      "in": "query",
      "required": false,
      "schema": {
@@ -60652,7 +60661,7 @@
     ],
     "name": "DocumentQueueWire"
    },
-   "source": "services/care/documents/api.ts:408"
+   "source": "services/care/documents/api.ts:412"
   },
   {
    "service": "documents",
@@ -60694,7 +60703,7 @@
      "documents"
     ]
    },
-   "source": "services/care/documents/api.ts:622"
+   "source": "services/care/documents/api.ts:629"
   },
   {
    "service": "documents",
@@ -60872,7 +60881,7 @@
     ],
     "name": "SignableDocumentWire"
    },
-   "source": "services/care/documents/api.ts:1108"
+   "source": "services/care/documents/api.ts:1124"
   },
   {
    "service": "documents",
@@ -61034,7 +61043,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1280"
+   "source": "services/care/documents/api.ts:1296"
   },
   {
    "service": "documents",
@@ -61205,7 +61214,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1220"
+   "source": "services/care/documents/api.ts:1236"
   },
   {
    "service": "documents",
@@ -61404,7 +61413,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/api.ts:1119"
+   "source": "services/care/documents/api.ts:1135"
   },
   {
    "service": "documents",
@@ -61442,6 +61451,15 @@
     {
      "name": "templateId",
      "wireName": "templateId",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "signerUserId",
+     "wireName": "signerUserId",
      "in": "query",
      "required": false,
      "schema": {
@@ -61584,7 +61602,7 @@
      "requests"
     ]
    },
-   "source": "services/care/documents/api.ts:1045"
+   "source": "services/care/documents/api.ts:1056"
   },
   {
    "service": "documents",
@@ -61796,7 +61814,7 @@
      "skipped"
     ]
    },
-   "source": "services/care/documents/api.ts:933"
+   "source": "services/care/documents/api.ts:940"
   },
   {
    "service": "documents",
@@ -61877,7 +61895,7 @@
      "versions"
     ]
    },
-   "source": "services/care/documents/api.ts:839"
+   "source": "services/care/documents/api.ts:846"
   },
   {
    "service": "documents",
@@ -61992,7 +62010,7 @@
      "templates"
     ]
    },
-   "source": "services/care/documents/api.ts:709"
+   "source": "services/care/documents/api.ts:716"
   },
   {
    "service": "documents",
@@ -62160,7 +62178,7 @@
     ],
     "name": "TemplateWire"
    },
-   "source": "services/care/documents/api.ts:728"
+   "source": "services/care/documents/api.ts:735"
   },
   {
    "service": "documents",
@@ -62387,7 +62405,7 @@
      "counts"
     ]
    },
-   "source": "services/care/documents/api.ts:1381"
+   "source": "services/care/documents/api.ts:1397"
   },
   {
    "service": "documents",
@@ -62419,7 +62437,7 @@
      "sent"
     ]
    },
-   "source": "services/care/documents/api.ts:638"
+   "source": "services/care/documents/api.ts:645"
   },
   {
    "service": "documents",
@@ -138090,7 +138108,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:278"
+   "source": "services/academy/people/guardians.ts:281"
   },
   {
    "service": "people",
@@ -138364,7 +138382,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1187"
+   "source": "services/academy/people/invites.ts:1188"
   },
   {
    "service": "people",
@@ -138432,7 +138450,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1175"
+   "source": "services/academy/people/invites.ts:1176"
   },
   {
    "service": "people",
@@ -138491,7 +138509,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/people/guardians.ts:211"
+   "source": "services/academy/people/guardians.ts:213"
   },
   {
    "service": "people",
@@ -139125,7 +139143,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:351"
+   "source": "services/academy/people/guardians.ts:355"
   },
   {
    "service": "people",

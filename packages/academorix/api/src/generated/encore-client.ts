@@ -8445,16 +8445,22 @@ export namespace documents {
             return await resp.json() as SignatureRequestWire
         }
 
+        /**
+         * The review queue. `uploadedBy` narrows it to the records one person added (a guardian's
+         * Documents tab, 12.28) — a filter inside what the caller may already review, never a wider read.
+         */
         public async documentQueue(params: {
     state?: string
     expiring?: boolean
     athleteId?: string
+    uploadedBy?: string
 }): Promise<DocumentQueueWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId: params.athleteId,
-                expiring:  params.expiring === undefined ? undefined : String(params.expiring),
-                state:     params.state,
+                athleteId:  params.athleteId,
+                expiring:   params.expiring === undefined ? undefined : String(params.expiring),
+                state:      params.state,
+                uploadedBy: params.uploadedBy,
             })
 
             // Now make the actual call to the API
@@ -8654,19 +8660,23 @@ export namespace documents {
 
         /**
          * Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them.
+         * `signerUserId` narrows the list to one signer (a guardian's Documents tab, 12.28); a caller
+         * who is not staff still reads only the requests addressed to themselves.
          */
         public async signatureRequests(params: {
     status?: string
     athleteId?: string
     templateId?: string
+    signerUserId?: string
 }): Promise<{
     requests: SignatureRequestWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId:  params.athleteId,
-                status:     params.status,
-                templateId: params.templateId,
+                athleteId:    params.athleteId,
+                signerUserId: params.signerUserId,
+                status:       params.status,
+                templateId:   params.templateId,
             })
 
             // Now make the actual call to the API

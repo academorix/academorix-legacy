@@ -17,6 +17,7 @@ import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./
 import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
 import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
+import { demoAccountAllowed } from "./demo-accounts";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
@@ -177,6 +178,18 @@ interface AddMembershipRequest {
    * signed-in owner/staff, the dev seed).
    */
   requireVerified?: boolean;
+  /**
+   * The demo / review seed only: restart the member's second-factor grace period (BL 3.1) so the
+   * demo staff don't lock themselves out every 14 days. Honoured only for an address of the demo
+   * world (`demoAccountAllowed`, which also applies the seed policy); ignored for anyone else.
+   */
+  restartFactorGrace?: boolean;
+}
+
+/** Whether the user's email is one of the demo / review world's accounts in this environment. */
+async function isDemoWorldUser(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ email: string }>`SELECT email FROM "user" WHERE id = ${userUuid}`;
+  return !!row && demoAccountAllowed(normalizeEmail(row.email));
 }
 
 /** Internal: make a user a member of an academy (invites, onboarding, the dev seed). Idempotent. */
@@ -191,6 +204,9 @@ export const addMembership = api(
             SELECT "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`
         : null;
       const pending = mustVerify && !u?.emailVerified;
+      const restartGrace =
+        req.restartFactorGrace === true &&
+        (await isDemoWorldUser(fromPublicId("user", req.userId)));
       return withUser(req.userId, async (em) => {
         await em.execute("select set_config('app.tenant_id', ?, true)", [
           fromPublicId("tenant", req.tenantId),
@@ -202,6 +218,8 @@ export const addMembership = api(
         if (existing) {
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
           if (!pending) existing.status = "active";
+          // Cleared, not stamped: the next check that finds the policy applying starts a fresh one.
+          if (restartGrace) existing.factorGraceStartedAt = null;
           await em.flush();
           return { id: existing.id, active: existing.status === "active" };
         }

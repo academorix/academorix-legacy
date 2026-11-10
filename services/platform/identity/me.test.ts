@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "../../lib/testing";
-import { consoleRoleOf, domainRole, staffPersona } from "./me";
+import { consoleRoleOf, domainRole, meConsoleRole, staffPersona } from "./me";
 
 describe("GET /identity/me", () => {
   it("returns the user, memberships with academy summaries, the active tenant, personas, grants and console role", async () => {
@@ -71,6 +71,19 @@ describe("GET /identity/me", () => {
     expect(consoleRoleOf(["coach", "finance", "owner"])).toBe("owner");
     expect(consoleRoleOf(["coach", "guardian"])).toBe("coach");
     expect(consoleRoleOf(["guardian"])).toBeNull();
+  });
+
+  it("keeps the console role while a second factor is due, and only then (BL 3.1)", () => {
+    // Grants are emptied by the auth handler; the kept role name is what `me` answers.
+    const due = { grants: [], factorEnrolmentDue: true, factorEnrolmentConsoleRole: "owner" };
+    expect(meConsoleRole(due)).toBe("owner");
+    // A guardian never has a kept role, so they stay without a console role.
+    expect(meConsoleRole({ grants: [], factorEnrolmentDue: true })).toBeNull();
+    expect(meConsoleRole({ grants: [{ role: "guardian" }] })).toBeNull();
+    // Not due: the grants decide, and a stray kept role is ignored.
+    expect(
+      meConsoleRole({ grants: [{ role: "coach" }], factorEnrolmentConsoleRole: "owner" }),
+    ).toBe("coach");
   });
 
   it("derives the staff persona from staff mode roles only (spec 054 D1, OD-10)", () => {

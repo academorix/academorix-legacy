@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
+
+import { testSlug } from "../../lib/testing";
 
 import { getAuth } from "./better-auth";
 import { db } from "./db";
@@ -109,5 +111,65 @@ describe("ensureDemoAccount", () => {
         identity.ensureDemoAccount({ ...MAYA, password: "short", useDemoPasswordSecret: false }),
       ),
     ).toBe("invalid_argument");
+  });
+});
+
+describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
+  const graceOf = async (email: string, tenantId: string) =>
+    (
+      await db.queryRow<{ at: Date | null }>`
+        SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
+        WHERE u.email = ${email} AND m.tenant_id = ${tenantId}::uuid`
+    )?.at ?? null;
+
+  it("restarts the grace period of a demo-world account, and of nobody else", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Grace group",
+      slug: testSlug("grace"),
+      name: "Grace academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "team"] },
+    });
+    const maya = await identity.ensureDemoAccount({
+      ...MAYA,
+      password: null,
+      useDemoPasswordSecret: false,
+    });
+    const other = await identity.createUser({
+      email: `${testSlug("grace")}@example.test`,
+      name: "Not Demo",
+      password: null,
+      givenName: "Not",
+      familyName: "Demo",
+    });
+    const join = (userId: string, restartFactorGrace: boolean) =>
+      identity.addMembership({
+        userId,
+        tenantId: t.tenantId,
+        personas: [],
+        requireVerified: false,
+        restartFactorGrace,
+      });
+    await join(maya.userId, false);
+    await join(other.userId, false);
+    const stale = "2020-01-01T00:00:00Z";
+    await db.exec`UPDATE memberships SET factor_grace_started_at = ${stale}::timestamptz
+                  WHERE tenant_id = ${t.tenantId}::uuid`;
+
+    await join(maya.userId, true);
+    await join(other.userId, true);
+    expect(await graceOf(MAYA.email, t.tenantId)).toBeNull();
+    expect(
+      (
+        await db.queryRow<{ at: Date | null }>`
+      SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
+      WHERE u.email LIKE ${"%@example.test"} AND m.tenant_id = ${t.tenantId}::uuid`
+      )?.at,
+    ).not.toBeNull();
   });
 });

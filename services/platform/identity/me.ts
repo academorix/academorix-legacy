@@ -1,4 +1,4 @@
-import { CONSOLE_ROLE_KEYS, STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
+import { STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -6,6 +6,7 @@ import { people, tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { consoleRoleOf, domainRole, type DomainRole } from "./console-role";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
 import { verifiedIdentitiesOf } from "./uae-pass-verification";
@@ -18,58 +19,6 @@ import { verifiedIdentitiesOf } from "./uae-pass-verification";
  * relationships, tenancy's staff directory) — nothing from the request.
  */
 
-type DomainRole =
-  | "owner"
-  | "admin"
-  | "branch_manager"
-  | "head_coach"
-  | "coach"
-  | "parent_guardian"
-  | "athlete"
-  | "front_desk"
-  | "finance"
-  | "medical"
-  | "viewer";
-
-const DOMAIN_ROLES = new Set<string>([
-  "owner",
-  "admin",
-  "branch_manager",
-  "head_coach",
-  "coach",
-  "parent_guardian",
-  "athlete",
-  "front_desk",
-  "finance",
-  "medical",
-  "viewer",
-]);
-
-/** iam role → the apps' domain role (`guardian` is `parent_guardian` there); iam-only roles drop. */
-export function domainRole(role: string | null): DomainRole | null {
-  if (!role) return null;
-  const r = role === "guardian" ? "parent_guardian" : role;
-  return DOMAIN_ROLES.has(r) ? (r as DomainRole) : null;
-}
-
-/**
- * Roles that open the console under another console role's name. A head coach is a coach with
- * cancel / reschedule rights on their teams: the console's coach workspace (team-scoped) is
- * theirs too — without this, staff who are only head coaches got no console at all.
- */
-const CONSOLE_ROLE_ALIASES: Readonly<Record<string, (typeof CONSOLE_ROLE_KEYS)[number]>> = {
-  head_coach: "coach",
-};
-
-/** The console role: the first console role (in console order) the caller holds anywhere. */
-export function consoleRoleOf(roles: readonly (string | null)[]): DomainRole | null {
-  const held = new Set(
-    roles.filter((r): r is string => !!r).map((r) => CONSOLE_ROLE_ALIASES[r] ?? r),
-  );
-  const key = CONSOLE_ROLE_KEYS.find((k) => held.has(k));
-  return key ? domainRole(key) : null;
-}
-
 /**
  * The mobile staff persona (spec 054 D1): held iff a grant in the active tenant carries a staff
  * mode role. Derived on every `me`, never written to `memberships.personas`, so revoking the role
@@ -78,6 +27,18 @@ export function consoleRoleOf(roles: readonly (string | null)[]): DomainRole | n
 export function staffPersona(grants: readonly { role: string | null }[]): boolean {
   const keys: readonly string[] = STAFF_MODE_ROLE_KEYS;
   return grants.some((g) => !!g.role && keys.includes(g.role));
+}
+
+export { consoleRoleOf, domainRole };
+
+/** The console role of the request: from the grants, or — while enrolment is due — the kept one. */
+export function meConsoleRole(a: {
+  grants: readonly { role: string | null }[];
+  factorEnrolmentDue?: boolean;
+  factorEnrolmentConsoleRole?: string | null;
+}): DomainRole | null {
+  if (a.factorEnrolmentDue) return domainRole(a.factorEnrolmentConsoleRole ?? null);
+  return consoleRoleOf(a.grants.map((g) => g.role));
 }
 
 export interface MeWire {
@@ -111,6 +72,12 @@ export interface MeWire {
   athleteId: string | null;
   staffId: string | null;
   consoleRole: string | null;
+  /**
+   * BL 3.1: the academy requires a second factor, the grace period is over and the member has
+   * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
+   * console keeps the session and sends them to the security page.
+   */
+  factorEnrolmentDue: boolean;
   /** A platform operator suspended the active academy: the apps show the "Suspended" screen. */
   academySuspended: boolean;
 }
@@ -208,7 +175,8 @@ export const me = api(
         grants,
         athleteId,
         staffId,
-        consoleRole: consoleRoleOf(a.grants.map((g) => g.role)),
+        consoleRole: meConsoleRole(a),
+        factorEnrolmentDue: a.factorEnrolmentDue === true,
         academySuspended: a.tenantStatus === "suspended",
       };
     }),

@@ -61,6 +61,12 @@ export interface AuthData {
    */
   factorEnrolmentDue?: boolean;
   /**
+   * With `factorEnrolmentDue`: the console role the member's real grants give them in the active
+   * academy (a role name only, never a grant or permission), so `GET /identity/me` can keep
+   * telling the console they are staff while they enrol. Set only by the authHandler.
+   */
+  factorEnrolmentConsoleRole?: string | null;
+  /**
    * Present only for an academy API key (method `api_key`): `read` keys have every write
    * refused by lib/read-only.ts. Set only by the authHandler from the key's row.
    */

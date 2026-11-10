@@ -17,3 +17,15 @@ export function sessionStatus(i: {
   if (i.hasRole || (i.hasMe && roleless(i.path))) return "ready";
   return i.meFailed ? "ready" : "loading";
 }
+
+/**
+ * Whether this `me` may hold a console session. Console staff do — including one whose academy
+ * requires a second factor and whose grace period is over (`factorEnrolmentDue`): the server
+ * empties their grants but keeps their console role, and the dashboard's FactorGate sends them
+ * to Sign-in & security to enrol. A guardian or athlete (no console role) never does.
+ */
+export function holdsConsoleSession(
+  me: { consoleRole?: string | null; factorEnrolmentDue?: boolean } | null | undefined,
+): boolean {
+  return Boolean(me?.consoleRole);
+}

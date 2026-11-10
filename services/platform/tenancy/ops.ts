@@ -312,6 +312,28 @@ export const opsChangePlan = api(
     }),
 );
 
+/**
+ * Mark an academy live (leave setup mode) without the readiness steps: the pilot, where the plan
+ * step (still on the trial) can't be met. The Support Service gates the operator, requires the
+ * reason and audits. Idempotent: an academy that is already live (or a sandbox) is unchanged.
+ */
+export const opsMarkLive = api(
+  { expose: false, method: "PUT", path: "/internal/ops/tenancy/:id/live" },
+  async (req: { id: string }): Promise<{ liveAt: string; changed: boolean }> =>
+    guard(async () =>
+      withGlobal(await getOrm(), async (em) => {
+        const t = await em.findOne(TenantRow, { id: req.id as never });
+        if (!t) throw APIError.notFound("academy not found");
+        if (t.sandboxOf != null)
+          throw APIError.failedPrecondition("A sandbox is always live; there is nothing to do");
+        if (t.liveAt) return { liveAt: t.liveAt.toISOString(), changed: false };
+        t.liveAt = new Date();
+        await em.flush();
+        return { liveAt: t.liveAt.toISOString(), changed: true };
+      }),
+    ),
+);
+
 export const MAX_CREDIT_MINOR = 10_000_000;
 
 export const opsApplyCredit = api(

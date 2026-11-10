@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { support } from "~encore/clients";
+import { support, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { idem, testSlug } from "../../lib/testing";
 import { leadStage } from "./operator-console";
 import { supportWorld, type SupportWorld } from "./test-world";
 
@@ -107,6 +107,77 @@ describe("ops console (operator-console.ts)", () => {
     );
     const d = await support.operatorTenant({ id: W.tenantId }, as);
     expect(d.log[0]).toMatchObject({ kind: "note", body: "Called the owner about onboarding" });
+  });
+
+  it("an academy invite needs the founder's email and creates their account", async () => {
+    const as = { authData: W.operator };
+    await expect(support.issueAcademyInvite({ email: "  " }, as)).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    await expect(
+      support.issueAcademyInvite(
+        { email: `${testSlug("fdr")}@example.test` },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const r = await support.issueAcademyInvite({ email: `${testSlug("fdr")}@example.test` }, as);
+    expect(r.invite.status).toBe("open");
+    expect(r.code.length).toBeGreaterThanOrEqual(22);
+  });
+
+  it("mark live: operator only, needs a reason, ends setup mode, audited in the trail, idempotent", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "pilot group",
+      slug: testSlug("pilot"),
+      name: "Pilot academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: { onlinePayments: false },
+      scopeConfig: { enabled: ["academy", "team"] },
+      setupMode: true,
+    });
+    const setupMode = async () =>
+      (await tenancy.tenantSummaries({ ids: [t.tenantId] })).tenants[0]?.setupMode;
+    expect(await setupMode()).toBe(true);
+    // Not an operator (an academy's own owner): not_found, nothing changes.
+    await expect(
+      support.markAcademyLive(
+        { id: t.tenantId, idempotencyKey: idem(), reason: "Pilot go-live approved" },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const as = { authData: W.operator };
+    await expect(
+      support.markAcademyLive({ id: t.tenantId, idempotencyKey: idem(), reason: "short" }, as),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      support.markAcademyLive(
+        { id: "ten_nope", idempotencyKey: idem(), reason: "Pilot go-live approved" },
+        as,
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(await setupMode()).toBe(true);
+
+    const r = await support.markAcademyLive(
+      { id: t.tenantId, idempotencyKey: idem(), reason: "Pilot go-live approved" },
+      as,
+    );
+    expect(r.changed).toBe(true);
+    expect(Date.parse(r.liveAt)).toBeLessThanOrEqual(Date.now());
+    expect(await setupMode()).toBe(false);
+    const d = await support.operatorTenant({ id: t.tenantId }, as);
+    expect(d.log.filter((e) => e.action === "academy.went_live")).toHaveLength(1);
+    // Again (a new key): unchanged, the first moment stands, no second trail entry.
+    const again = await support.markAcademyLive(
+      { id: t.tenantId, idempotencyKey: idem(), reason: "Pilot go-live approved" },
+      as,
+    );
+    expect(again).toEqual({ liveAt: r.liveAt, changed: false });
+    const d2 = await support.operatorTenant({ id: t.tenantId }, as);
+    expect(d2.log.filter((e) => e.action === "academy.went_live")).toHaveLength(1);
   });
 
   it("a support-access request only notifies the owners and is recorded", async () => {

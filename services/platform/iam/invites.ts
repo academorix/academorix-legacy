@@ -221,6 +221,19 @@ export async function inviteStaffAs(
             );
       if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
         throw APIError.invalidArgument("That isn't a team");
+      // Invite-only sign-up: the invitee needs an account to accept. Create one for the address
+      // (passwordless, unverified, and no email of its own: the invite email is the one that
+      // matters; they sign in with a link to this address). An existing account is reused.
+      const [first, ...restName] = name.split(/\s+/);
+      await identity.createUser({
+        email,
+        name,
+        password: null,
+        givenName: first || name,
+        familyName: restName.join(" "),
+        verified: false,
+        sendVerification: false,
+      });
       const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
       const now = new Date();
       const row = await withTenant(await getOrm(), a, async (em) => {

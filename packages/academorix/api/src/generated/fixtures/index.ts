@@ -24,5 +24,6 @@ export * from "./search";
 export * from "./security";
 export * from "./shares";
 export * from "./trials";
+export * from "./verification";
 export * from "./wallet-passes";
 export * from "./webhooks";

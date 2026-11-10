@@ -465,6 +465,97 @@
         },
         "medical.updateMedicalProfile": { "op": "update", "hooks": [{}] }
       }
+    },
+    "verification": {
+      "resources": ["verification"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "verification.badges": {
+          "hooks": [],
+          "why": "react/verification.tsx's useVerifiedBadge reads one member's badge and answers a boolean (display only, never a gate)."
+        },
+        "verification.requestCheck": {
+          "op": "create",
+          "hooks": [{ "name": "useRequestVerificationMutation", "call": "requestVerification" }]
+        },
+        "verification.myCases": {
+          "hooks": [
+            {
+              "name": "useMyVerificationChecks",
+              "call": "myVerificationChecks",
+              "key": ["verification", "mine"]
+            }
+          ]
+        },
+        "verification.getBusinessCase": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useBusinessVerification",
+              "call": "businessVerification",
+              "key": ["verification", "business"],
+              "gate": true
+            }
+          ]
+        },
+        "verification.openBusinessCase": {
+          "op": "action",
+          "hooks": [
+            { "name": "useOpenBusinessVerificationMutation", "call": "openBusinessVerification" }
+          ]
+        },
+        "verification.addBusinessParty": {
+          "hooks": [
+            {
+              "name": "useAddBusinessVerificationPartyMutation",
+              "call": "addBusinessVerificationParty"
+            }
+          ]
+        },
+        "verification.recordConsent": {
+          "hooks": [
+            { "name": "useStartVerificationCheckMutation", "call": "startVerificationCheck" }
+          ]
+        },
+        "verification.appealCase": {
+          "hooks": [
+            { "name": "useAppealVerificationCaseMutation", "call": "appealVerificationCase" }
+          ]
+        },
+        "verification.reviewQueue": {
+          "hooks": [
+            {
+              "name": "useVerificationReviewQueue",
+              "call": "verificationReviewQueue",
+              "key": ["verification", "queue"]
+            }
+          ]
+        },
+        "verification.reviewUsage": {
+          "hooks": [
+            {
+              "name": "useVerificationUsage",
+              "call": "verificationUsage",
+              "key": ["verification", "usage"]
+            }
+          ]
+        },
+        "verification.reviewCase": {
+          "hooks": [
+            {
+              "name": "useVerificationReviewCase",
+              "call": "verificationReviewCase",
+              "key": ["verification", "case"],
+              "nullable": true
+            }
+          ]
+        },
+        "verification.decideCase": {
+          "hooks": [
+            { "name": "useDecideVerificationCaseMutation", "call": "decideVerificationCase" }
+          ]
+        }
+      }
     }
   }
 }

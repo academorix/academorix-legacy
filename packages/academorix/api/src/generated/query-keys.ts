@@ -1036,6 +1036,100 @@ export const endpointSpecs = {
       method: "GET",
     },
   },
+  verification: {
+    /** `POST /verification/business/parties` (verification.addBusinessParty) */
+    addBusinessVerificationParty: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["role", "subjectUserId"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /verification/cases/:id/appeal` (verification.appealCase) */
+    appealVerificationCase: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /verification/review/cases/:id/decision` (verification.decideCase) */
+    decideVerificationCase: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "action", "notes", "reasonCode"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /verification/business` (verification.getBusinessCase) */
+    businessVerification: {
+      resource: "verification",
+      op: "get",
+      method: "GET",
+      key: ["verification", "business"],
+    },
+    /** `GET /verification/mine` (verification.myCases) */
+    myVerificationChecks: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "mine"],
+    },
+    /** `POST /verification/business` (verification.openBusinessCase) */
+    openBusinessVerification: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
+    startVerificationCheck: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "locale", "noticeVersion"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /verification/requests` (verification.requestCheck) */
+    requestVerification: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["purpose", "subjectUserId"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /verification/review/cases/:id` (verification.reviewCase) */
+    verificationReviewCase: {
+      resource: "verification",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["verification", "case"],
+    },
+    /** `GET /verification/review/queue` (verification.reviewQueue) */
+    verificationReviewQueue: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["country", "cursor", "escalated", "limit", "purpose"],
+      paginated: "cursor",
+      key: ["verification", "queue"],
+    },
+    /** `GET /verification/review/usage` (verification.reviewUsage) */
+    verificationUsage: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "usage"],
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -1215,6 +1309,14 @@ export const endpointKeys = {
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
+  verification: {
+    businessVerification: () => endpointKey(endpointSpecs.verification.businessVerification),
+    myVerificationChecks: () => endpointKey(endpointSpecs.verification.myVerificationChecks),
+    verificationReviewCase: (id: unknown) => endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
+    verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
+    infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
+    verificationUsage: () => endpointKey(endpointSpecs.verification.verificationUsage),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
@@ -1249,6 +1351,7 @@ export const resourceRoots = {
   security: ["security"],
   shares: ["shares"],
   trials: ["trials"],
+  verification: ["verification"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],
 } as const;

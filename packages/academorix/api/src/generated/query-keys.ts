@@ -995,6 +995,59 @@ export const endpointSpecs = {
       key: ["personLinks", "shared"],
     },
   },
+  playerCard: {
+    /** `POST /development/athletes/:athleteId/card-specials` (development.awardSpecialCard) */
+    awardSpecialCard: {
+      resource: "playerCard",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "kind", "sportKey", "title"],
+      invalidates: ["playerCard"],
+      idempotent: true,
+    },
+    /** `PUT /development/athletes/:athleteId/card-avatar` (development.createCardAvatar) */
+    createCardAvatar: {
+      resource: "playerCard",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "photoFileId"],
+      invalidates: ["playerCard"],
+      idempotent: true,
+    },
+    /** `GET /development/athletes/:athleteId/card-extras` (development.playerCardExtras) */
+    playerCardExtras: {
+      resource: "playerCard",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["playerCard", "extras"],
+    },
+    /** `GET /development/player-card/settings` (development.playerCardSettings) */
+    playerCardSettings: {
+      resource: "playerCard",
+      op: "get",
+      method: "GET",
+      key: ["playerCard", "settings"],
+    },
+    /** `PUT /development/player-card/settings` (development.savePlayerCardSettings) */
+    savePlayerCardSettings: {
+      resource: "playerCard",
+      op: "update",
+      method: "PUT",
+      params: ["settings"],
+      invalidates: ["playerCard"],
+      idempotent: true,
+    },
+    /** `PUT /development/athletes/:athleteId/card-photo` (development.setCardPhoto) */
+    setCardPhoto: {
+      resource: "playerCard",
+      op: "update",
+      method: "PUT",
+      params: ["athleteId", "cutoutUri", "photoUri"],
+      invalidates: ["playerCard"],
+      idempotent: true,
+    },
+  },
   privateSessions: {
     /** `PUT /private-sessions/bookings/:id/accept` (scheduling.acceptPrivateSession) */
     acceptPrivateSession: {
@@ -1591,6 +1644,10 @@ export const endpointKeys = {
     myAcademorixIds: () => endpointKey(endpointSpecs.personLinks.myAcademorixIds),
     sharedPersonRecord: (id: unknown) => endpointKey(endpointSpecs.personLinks.sharedPersonRecord, { id }),
   },
+  playerCard: {
+    playerCardExtras: (athleteId: unknown) => endpointKey(endpointSpecs.playerCard.playerCardExtras, { athleteId }),
+    playerCardSettings: () => endpointKey(endpointSpecs.playerCard.playerCardSettings),
+  },
   privateSessions: {
     availabilityExceptions: (params: object = {}) => endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
     privateSessions: () => endpointKey(endpointSpecs.privateSessions.privateSessions),
@@ -1656,6 +1713,7 @@ export const resourceRoots = {
   memberships: ["memberships"],
   ocr: ["ocr"],
   personLinks: ["personLinks"],
+  playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],

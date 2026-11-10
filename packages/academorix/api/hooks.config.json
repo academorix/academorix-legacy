@@ -596,6 +596,19 @@
         "development.goalSettings": { "op": "get", "hooks": [{ "key": ["goals", "settings"] }] },
         "development.saveGoalSettings": { "op": "update", "hooks": [{}] }
       }
+    },
+    "player-card": {
+      "resources": ["playerCard"],
+      "endpoints": {
+        "development.playerCardSettings": {
+          "op": "get",
+          "hooks": [{ "key": ["playerCard", "settings"] }]
+        },
+        "development.savePlayerCardSettings": { "op": "update", "hooks": [{}] },
+        "development.playerCardExtras": { "hooks": [{ "key": ["playerCard", "extras"] }] },
+        "development.setCardPhoto": { "op": "update", "hooks": [{}] },
+        "development.createCardAvatar": { "op": "action", "hooks": [{}] }
+      }
     }
   }
 }

@@ -18,6 +18,7 @@ export * from "./medical";
 export * from "./memberships";
 export * from "./ocr";
 export * from "./person-links";
+export * from "./player-card";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";

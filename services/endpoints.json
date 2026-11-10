@@ -195,6 +195,15 @@
     "path": "/development/athletes/:athleteId/notes",
     "resource": "coachNotes"
   },
+  "development.awardSpecialCard": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/athletes/:athleteId/card-specials",
+    "resource": "playerCard",
+    "invalidates": ["playerCard"],
+    "idempotent": true
+  },
   "development.checkInGoal": {
     "expose": true,
     "auth": true,
@@ -227,6 +236,15 @@
     "path": "/development/goals/:goalId/confirm",
     "resource": "goals",
     "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.createCardAvatar": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/athletes/:athleteId/card-avatar",
+    "resource": "playerCard",
+    "invalidates": ["playerCard"],
     "idempotent": true
   },
   "development.createGoal": {
@@ -295,6 +313,20 @@
     "path": "/development/settings/goals",
     "resource": "goals"
   },
+  "development.playerCardExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/card-extras",
+    "resource": "playerCard"
+  },
+  "development.playerCardSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/player-card/settings",
+    "resource": "playerCard"
+  },
   "development.publicShare": {
     "expose": true,
     "auth": false,
@@ -318,6 +350,24 @@
     "path": "/development/settings/goals",
     "resource": "goals",
     "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.savePlayerCardSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/player-card/settings",
+    "resource": "playerCard",
+    "invalidates": ["playerCard"],
+    "idempotent": true
+  },
+  "development.setCardPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/athletes/:athleteId/card-photo",
+    "resource": "playerCard",
+    "invalidates": ["playerCard"],
     "idempotent": true
   },
   "development.setCoachNoteVisibility": {

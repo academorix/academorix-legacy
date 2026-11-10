@@ -10,6 +10,13 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    (Operator Flag + second factor + roster capability `verification_review`, else `not_found`).
 4. Writes (later modules) carry an idempotency key and a reason, and are audited server-side.
 5. Every string through `@academorix/i18n` (`ops.*`, en / ar / ru); logical `ms-`/`pe-` classes.
+6. Navigation lives in `src/lib/nav.ts` (sections, items, the roster capability that shows each). A new
+   module is one entry there plus its screen in `app.tsx`; never hard-code a link list in the shell.
+7. Sign-in has no sign-up, magic link or social buttons (they cannot give an `ops.` session through the
+   Worker's cookie proxy). The roster and second-factor decisions stay server-side (`lib/access.ts` only
+   presents `GET /support/session`). Never store, log or put a password, code, token or invite code in
+   storage, a URL or a query key.
+8. The dashboard shows only what the operator API returns; a number it does not give is not invented.
 
 ## PII
 
@@ -19,7 +26,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Academy owners (academy page) | support → iam / identity (read) | name + masked email only (`o•••@domain`); used for "resend invite" |
 | Operator notes, action reasons | support `operator_tenant_log` | operators only; free text — never paste member or child data |
 | Verification review cases (17.5): case / academy ids, purpose, country, status, reason codes, attempts, decisions + reviewer notes | verification (read + decide) | `verification_review` reviewers only; ids and codes, never a name, document or image; each case read is audited; notes reviewer-only, never audited; not cached (`gcTime: 0`) |
-| Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token |
+| Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token; the only browser storage is the language and light / dark choice |
 | Support inbox (ACA-505): ticket preview, thread bodies (member free text), academy id, app version, locale | support (read + reply / resolve) | roster `support` only; the member is notified by id, never the body; thread not cached (`gcTime: 0`) |
 | Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |
 | Academy invites (invite-only sign-up): founder email, operator note, issuing operator id, state, expiry | support → tenancy `academy_invites` (read, issue, revoke) | roster `support` only; the code is shown once on issue and never stored, logged, cached (`gcTime: 0`) or put in a URL; the note is free text — never paste member or child data |

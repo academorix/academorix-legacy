@@ -578,6 +578,24 @@
           "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
         }
       }
+    },
+    "goals": {
+      "resources": ["goals"],
+      "legacyInvalidates": ["development"],
+      "endpoints": {
+        "development.athleteGoals": {
+          "op": "list",
+          "hooks": [{ "key": ["goals", "athlete"], "nullable": true }]
+        },
+        "development.goal": { "hooks": [{ "key": ["goals", "goal"], "nullable": true }] },
+        "development.goalOptions": {
+          "op": "list",
+          "hooks": [{ "key": ["goals", "options"], "nullable": true }]
+        },
+        "development.teamGoals": { "hooks": [{ "key": ["goals", "team"], "gate": true }] },
+        "development.goalSettings": { "op": "get", "hooks": [{ "key": ["goals", "settings"] }] },
+        "development.saveGoalSettings": { "op": "update", "hooks": [{}] }
+      }
     }
   }
 }

@@ -591,6 +591,128 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  goals: {
+    /** `GET /development/athletes/:athleteId/goals` (development.athleteGoals) */
+    athleteGoals: {
+      resource: "goals",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["goals", "athlete"],
+    },
+    /** `POST /development/goals/:goalId/check-ins` (development.checkInGoal) */
+    checkInGoal: {
+      resource: "goals",
+      op: "action",
+      method: "POST",
+      params: ["goalId", "date", "note", "value"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `POST /development/goals/:goalId/cheers` (development.cheerGoal) */
+    cheerGoal: {
+      resource: "goals",
+      op: "action",
+      method: "POST",
+      params: ["goalId", "message"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `PUT /development/goals/:goalId/confirm` (development.confirmMilestone) */
+    confirmMilestone: {
+      resource: "goals",
+      op: "action",
+      method: "PUT",
+      params: ["goalId"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `POST /development/goals` (development.createGoal) */
+    createGoal: {
+      resource: "goals",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "description",
+        "dueDate",
+        "source",
+        "target",
+        "teamId",
+        "title",
+        "type",
+      ],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `PUT /development/goals/:goalId/decision` (development.decideGoal) */
+    decideGoal: {
+      resource: "goals",
+      op: "action",
+      method: "PUT",
+      params: ["goalId", "decision", "reason"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `PUT /development/goals/:goalId/drop` (development.dropGoal) */
+    dropGoal: {
+      resource: "goals",
+      op: "action",
+      method: "PUT",
+      params: ["goalId", "reason"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `PUT /development/goals/:goalId/extend` (development.extendGoal) */
+    extendGoal: {
+      resource: "goals",
+      op: "action",
+      method: "PUT",
+      params: ["goalId", "dueDate", "reason"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `GET /development/goals/:goalId` (development.goal) */
+    goal: {
+      resource: "goals",
+      op: "get",
+      method: "GET",
+      params: ["goalId"],
+      key: ["goals", "goal"],
+    },
+    /** `GET /development/athletes/:athleteId/goal-options` (development.goalOptions) */
+    goalOptions: {
+      resource: "goals",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["goals", "options"],
+    },
+    /** `GET /development/settings/goals` (development.goalSettings) */
+    goalSettings: {
+      resource: "goals",
+      op: "get",
+      method: "GET",
+      key: ["goals", "settings"],
+    },
+    /** `PUT /development/settings/goals` (development.saveGoalSettings) */
+    saveGoalSettings: {
+      resource: "goals",
+      op: "update",
+      method: "PUT",
+      params: ["goalLimit"],
+      invalidates: ["goals", "athletes", "athlete", "admin", "development"],
+      idempotent: true,
+    },
+    /** `GET /development/goals-overview` (development.teamGoals) */
+    teamGoals: {
+      resource: "goals",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["goals", "team"],
+    },
+  },
   identity: {
     /** `GET /identity/me/data-export` (identity.dataExportStatus) */
     dataExportStatus: {
@@ -1441,6 +1563,13 @@ export const endpointKeys = {
   gateCredentials: {
     accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
   },
+  goals: {
+    athleteGoals: (athleteId: unknown) => endpointKey(endpointSpecs.goals.athleteGoals, { athleteId }),
+    goal: (goalId: unknown) => endpointKey(endpointSpecs.goals.goal, { goalId }),
+    goalOptions: (athleteId: unknown) => endpointKey(endpointSpecs.goals.goalOptions, { athleteId }),
+    goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
+    teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
+  },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
   },
@@ -1521,6 +1650,7 @@ export const resourceRoots = {
   "family-invites": ["family-invites"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
+  goals: ["goals"],
   invites: ["invites"],
   medical: ["medical"],
   memberships: ["memberships"],

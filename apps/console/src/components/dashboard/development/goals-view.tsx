@@ -29,7 +29,7 @@ export function GoalsView() {
   const [params, setParams] = useSearchParams();
   const teamId = (params.get("team") ?? null) as Id<"team"> | null;
   const teams = useAdminTeams();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const [openId, setOpenId] = useState<GoalView["id"] | null>(null);
   // A strip tile narrows the page to its list; "Active" (or a second press) shows them all.
   const [focus, setFocus] = useState<string>(ALL);

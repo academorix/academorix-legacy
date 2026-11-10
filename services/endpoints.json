@@ -181,6 +181,13 @@
     "invalidates": ["coachNotes"],
     "idempotent": true
   },
+  "development.athleteGoals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/goals",
+    "resource": "goals"
+  },
   "development.athleteNotes": {
     "expose": true,
     "auth": true,
@@ -188,12 +195,48 @@
     "path": "/development/athletes/:athleteId/notes",
     "resource": "coachNotes"
   },
+  "development.checkInGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/goals/:goalId/check-ins",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.cheerGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/goals/:goalId/cheers",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
   "development.coachNotes": {
     "expose": true,
     "auth": true,
     "method": "GET",
     "path": "/development/notes",
     "resource": "coachNotes"
+  },
+  "development.confirmMilestone": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/goals/:goalId/confirm",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.createGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/goals",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
   },
   "development.createShareLink": {
     "expose": true,
@@ -203,6 +246,54 @@
     "resource": "shares",
     "invalidates": ["shares"],
     "idempotent": true
+  },
+  "development.decideGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/goals/:goalId/decision",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.dropGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/goals/:goalId/drop",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.extendGoal": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/goals/:goalId/extend",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
+  "development.goal": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/goals/:goalId",
+    "resource": "goals"
+  },
+  "development.goalOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/goal-options",
+    "resource": "goals"
+  },
+  "development.goalSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/settings/goals",
+    "resource": "goals"
   },
   "development.publicShare": {
     "expose": true,
@@ -220,6 +311,15 @@
     "invalidates": ["shares"],
     "idempotent": true
   },
+  "development.saveGoalSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/settings/goals",
+    "resource": "goals",
+    "invalidates": ["goals", "athletes"],
+    "idempotent": true
+  },
   "development.setCoachNoteVisibility": {
     "expose": true,
     "auth": true,
@@ -228,6 +328,13 @@
     "resource": "coachNotes",
     "invalidates": ["coachNotes"],
     "idempotent": true
+  },
+  "development.teamGoals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/goals-overview",
+    "resource": "goals"
   },
   "forms.assignForm": {
     "expose": true,

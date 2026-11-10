@@ -92,6 +92,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "./nav";
+import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
@@ -102,185 +103,6 @@ import { Wordmark } from "./wordmark";
 
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
-
-// --- navigation tree ------------------------------------------------------------------
-
-/** The collapsed rail's hover/focus card for a group: each item's title + one-line description. */
-function GroupPeek({ group }: { group: NavGroup }) {
-  const t = useT();
-  const label = useLabel();
-  return (
-    <div className="flex max-w-72 flex-col gap-2 py-1 text-start">
-      <p className="type-small font-semibold">{label("nav.group", group.id, group.label)}</p>
-      <ul className="flex flex-col gap-2">
-        {group.items.map((i) => (
-          <li key={i.id} className="flex items-start gap-2">
-            <Pictogram name={i.pictogram} size={16} />
-            <span className="min-w-0">
-              <span className="type-small block font-medium">
-                {label("nav.item", i.id, i.label)}
-              </span>
-              <span className="type-caption block text-muted">
-                {t.dynamic(`nav.desc.${i.id}`, "")}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function NavTree({ rail = false }: { rail?: boolean }) {
-  const track = useTrack();
-  const navigate = useNavigate();
-  const wide = useMediaQuery(WIDE);
-  const { pathname, search } = useLocation();
-  const current = currentNavItem(pathname, search);
-  const t = useT();
-  const label = useLabel();
-  const canOpen = useCanOpen();
-
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    const g = current ? groupOf(current.id) : null;
-    return new Set(g ? [g] : []);
-  });
-
-  // Follow navigation: open the group that holds the current page.
-  useEffect(() => {
-    const g = current ? groupOf(current.id) : null;
-    if (g) setExpanded((s) => (s.has(g) ? s : new Set(s).add(g)));
-  }, [current]);
-
-  const entries = useMemo<NavEntry[]>(
-    () =>
-      NAV.flatMap<NavEntry>((e) => {
-        // A role sees only the areas it may open (a coach: their teams' areas).
-        if (e.kind === "link") return canOpen(e.href) ? [e] : [];
-        const items = e.items.filter((i) => canOpen(i.href));
-        return items.length ? [{ ...e, items }] : [];
-      }),
-    [canOpen],
-  );
-
-  // Wide sidebar: a group header opens its group and its first page (owner ask 2026-10-17 §9);
-  // the chevron still toggles it. The phone sheet closes on navigation, so there it only toggles.
-  const openGroup = (id: string, first: NavItem) => {
-    if (!wide)
-      return setExpanded((s) => {
-        const n = new Set(s);
-        if (n.has(id)) n.delete(id);
-        else n.add(id);
-        return n;
-      });
-    setExpanded((s) => (s.has(id) ? s : new Set(s).add(id)));
-    track("click", { target: `nav.${first.id}`, area: "sidebar", href: first.href });
-    void navigate(first.href);
-  };
-
-  if (entries.length === 0) return null;
-
-  // The collapsed rail hides Sidebar.MenuLabel (display: none), which leaves the item's tooltip
-  // trigger (role="button") without a name (axe aria-command-name): name it for assistive tech.
-  const railName = (text: string) => (rail ? <span className="sr-only">{text}</span> : null);
-
-  const leaf = (item: NavItem) => (
-    <Sidebar.MenuItem
-      key={item.id}
-      href={item.href}
-      id={item.id}
-      isCurrent={current?.id === item.id}
-      onAction={() =>
-        track("click", { target: `nav.${item.id}`, area: "sidebar", href: item.href })
-      }
-      textValue={label("nav.item", item.id, item.label)}
-    >
-      <Sidebar.MenuIcon>
-        <Pictogram name={item.pictogram} size={16} />
-        {railName(label("nav.item", item.id, item.label))}
-      </Sidebar.MenuIcon>
-      <Sidebar.MenuLabel>{label("nav.item", item.id, item.label)}</Sidebar.MenuLabel>
-    </Sidebar.MenuItem>
-  );
-
-  return (
-    <Sidebar.Menu
-      aria-label={t("console.shell.consoleSections")}
-      expandedKeys={expanded}
-      showGuideLines="hover"
-      onExpandedChange={(keys) => setExpanded(new Set([...keys].map(String)))}
-    >
-      {entries.map((e) =>
-        e.kind === "link" ? (
-          leaf(e)
-        ) : rail ? (
-          // Icon rail: the group is a link to its first page; hover/focus shows its items.
-          <Sidebar.MenuItem
-            key={e.id}
-            href={e.items[0]!.href}
-            id={e.id}
-            isCurrent={e.items.some((i) => i.id === current?.id)}
-            onAction={() =>
-              track("click", {
-                target: `nav.${e.items[0]!.id}`,
-                area: "sidebar",
-                href: e.items[0]!.href,
-              })
-            }
-            textValue={label("nav.group", e.id, e.label)}
-            tooltip={<GroupPeek group={e} />}
-          >
-            <Sidebar.MenuIcon>
-              <Pictogram name={e.pictogram} size={16} />
-              {railName(label("nav.group", e.id, e.label))}
-            </Sidebar.MenuIcon>
-            <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
-          </Sidebar.MenuItem>
-        ) : (
-          <Sidebar.MenuItem
-            key={e.id}
-            id={e.id}
-            textValue={label("nav.group", e.id, e.label)}
-            onAction={() => openGroup(e.id, e.items[0]!)}
-          >
-            <Sidebar.MenuIcon>
-              <Pictogram name={e.pictogram} size={16} />
-            </Sidebar.MenuIcon>
-            <Sidebar.MenuLabel>{label("nav.group", e.id, e.label)}</Sidebar.MenuLabel>
-            <Sidebar.MenuTrigger>
-              <Sidebar.MenuIndicator />
-            </Sidebar.MenuTrigger>
-            <Sidebar.Submenu>{e.items.map(leaf)}</Sidebar.Submenu>
-          </Sidebar.MenuItem>
-        ),
-      )}
-    </Sidebar.Menu>
-  );
-}
-
-/**
- * The sidebar's search field opens the command center (spec 051 2.4): one search for sections,
- * commands and records (athletes, guardians, staff, teams, invoices) instead of a nav-only filter.
- */
-function NavSearch({ onPress }: { onPress: () => void }) {
-  const t = useT();
-  return (
-    <Button
-      aria-label={t("console.shell.jumpLabel")}
-      className="w-full justify-start text-muted"
-      size="sm"
-      variant="secondary"
-      onPress={onPress}
-    >
-      <Magnifier aria-hidden className="size-4" />
-      <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-      <Kbd className="ms-auto">
-        <Kbd.Abbr keyValue="command" />
-        <Kbd.Content>K</Kbd.Content>
-      </Kbd>
-    </Button>
-  );
-}
 
 function AcademyHeader({ compact = false }: { compact?: boolean }) {
   const ctx = useTenantContext();
@@ -335,15 +157,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function NavPanel({
-  onSearch,
-  rail = false,
-}: {
-  /** Opens the command center. */
-  onSearch: () => void;
-  /** Icon rail (inside Settings): icons + tooltips only. */
-  rail?: boolean;
-}) {
+function NavPanel({ rail = false }: { rail?: boolean }) {
   const t = useT();
   return (
     <>
@@ -356,7 +170,6 @@ function NavPanel({
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
             <Wordmark className="h-5 text-xl" />
             <AcademyHeader />
-            <NavSearch onPress={onSearch} />
           </div>
         )}
       </Sidebar.Header>
@@ -980,7 +793,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 aria-label={t("console.shell.consoleNavigation")}
                 className="max-[899px]:!hidden"
               >
-                <NavPanel rail={railed} onSearch={() => setPaletteOpen(true)} />
+                <NavPanel rail={railed} />
               </Sidebar>
             }
             sidebarCollapsible="icon"
@@ -1053,12 +866,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </div>
                       ) : null}
                       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                        <NavPanel
-                          onSearch={() => {
-                            setSheetOpen(false);
-                            setPaletteOpen(true);
-                          }}
-                        />
+                        <NavPanel />
                       </div>
                     </Sheet.Body>
                   </Sheet.Dialog>

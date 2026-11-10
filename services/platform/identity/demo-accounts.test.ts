@@ -8,6 +8,7 @@ import { testSlug } from "../../lib/testing";
 
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { withUser } from "./membership-store";
 
 /*
  * The demo accounts' credential (identity/demo-accounts.ts): only demo-world addresses, an email
@@ -116,12 +117,25 @@ describe("ensureDemoAccount", () => {
 });
 
 describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
-  const graceOf = async (email: string, tenantId: string) =>
-    (
-      await db.queryRow<{ at: Date | null }>`
-        SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
-        WHERE u.email = ${email} AND m.tenant_id = ${fromPublicId("tenant", tenantId)}::uuid`
-    )?.at ?? null;
+  // memberships is under FORCE row level security: read and write it as the member, the way
+  // graceStart does. user_id and tenant_id are uuid columns; the API ids are public ids.
+  const graceOf = (userId: string, tenantId: string) =>
+    withUser(userId, async (em) => {
+      const rows = await em.execute<{ at: Date | null }[]>(
+        `SELECT factor_grace_started_at AS at FROM memberships
+         WHERE user_id = ?::uuid AND tenant_id = ?::uuid`,
+        [fromPublicId("user", userId), fromPublicId("tenant", tenantId)],
+      );
+      return (rows as { at: Date | null }[])[0]?.at ?? null;
+    });
+  const setGrace = (userId: string, tenantId: string, at: string) =>
+    withUser(userId, (em) =>
+      em.execute(
+        `UPDATE memberships SET factor_grace_started_at = ?::timestamptz
+         WHERE user_id = ?::uuid AND tenant_id = ?::uuid`,
+        [at, fromPublicId("user", userId), fromPublicId("tenant", tenantId)],
+      ),
+    );
 
   it("restarts the grace period of a demo-world account, and of nobody else", async () => {
     const t = await tenancy.provisionTenant({
@@ -159,18 +173,12 @@ describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
     await join(maya.userId, false);
     await join(other.userId, false);
     const stale = "2020-01-01T00:00:00Z";
-    await db.exec`UPDATE memberships SET factor_grace_started_at = ${stale}::timestamptz
-                  WHERE tenant_id = ${fromPublicId("tenant", t.tenantId)}::uuid`;
+    await setGrace(maya.userId, t.tenantId, stale);
+    await setGrace(other.userId, t.tenantId, stale);
 
     await join(maya.userId, true);
     await join(other.userId, true);
-    expect(await graceOf(MAYA.email, t.tenantId)).toBeNull();
-    expect(
-      (
-        await db.queryRow<{ at: Date | null }>`
-      SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
-      WHERE u.email LIKE ${"%@example.test"} AND m.tenant_id = ${fromPublicId("tenant", t.tenantId)}::uuid`
-      )?.at,
-    ).not.toBeNull();
+    expect(await graceOf(maya.userId, t.tenantId)).toBeNull();
+    expect(await graceOf(other.userId, t.tenantId)).not.toBeNull();
   });
 });

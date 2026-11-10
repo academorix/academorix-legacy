@@ -26,6 +26,7 @@ A caller's reports cover the teams under their grants (a branch manager sees the
 | `attendanceStats`     | GET    | `/reports/analytics/attendance`           | yes      | `reports.view`, or a coach (own teams from grants)                       |
 | `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds from the `refund-changed` read model          |
 | `enrollmentStats`     | GET    | `/reports/analytics/enrollment`           | yes      | `reports.view` + `leads.manage`                                          |
+| `engagementStats`     | GET    | `/reports/analytics/engagement`           | yes      | `reports.view`; message response / read times, delivery by channel, announcement reads, app-active guardians — read from messaging, notifications, activity and people through `/internal/*/reports/*` (row 2.20) |
 | `runDueDigests`       | POST   | `/internal/reports/digests/cron`          | internal | cron `reports-digests`, every 15 min                                     |
 | `runDueDigestsAt`     | POST   | `/internal/reports/digests/run`           | internal | the same at a given instant (tests, catch-up)                            |
 | `sync*` / `ingest*`   | POST   | `/internal/reports/...`                   | internal | read-model backfill + the owners' event payloads (no auth; tenant named) |

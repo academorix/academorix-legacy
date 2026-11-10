@@ -27,6 +27,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { recordAnnouncementReads } from "./engagement";
 import { idempotencyStore } from "./cache";
 import {
   academyOf,
@@ -254,6 +255,17 @@ export const markNotifications = api(
               if (req.action === "unarchive") n.archivedAt = null;
             }
             await em.flush();
+            // Row 2.20: reading an announcement's inbox item is a read receipt for the announcement.
+            if (req.action === "read")
+              await recordAnnouncementReads(
+                em,
+                a.tenantID,
+                a.userID,
+                rows.flatMap((n) =>
+                  typeof n.data?.["announcementId"] === "string" ? [n.data["announcementId"]] : [],
+                ),
+                now,
+              );
             return { updated: rows.length };
           }),
       );

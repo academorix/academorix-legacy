@@ -442,3 +442,30 @@ export interface EnrollmentStatsWire {
   newRegistrations: MetricWire;
   bySource: { source: string; leads: number; won: number }[];
 }
+
+/** One delivery channel's outcomes (row 2.20, `comm.notification_delivery`). */
+export interface ChannelDeliveryWire {
+  /** `push`, `email`, `sms` or `whatsapp`. */
+  channel: string;
+  /** Delivered plus failed in the last 30 days (queued and skipped don't count). */
+  attempted: number;
+  failed: number;
+  /** delivered ÷ attempted, last 30 days vs the 30 before (null: no attempts). */
+  rate: MetricWire;
+}
+
+export interface EngagementStatsWire {
+  asOf: string;
+  /** Median seconds from a family message to the first staff reply (null: none answered). */
+  responseTime: MetricWire;
+  /** Family messages still waiting for a staff reply, opened in the last 30 days. */
+  waitingForReply: number;
+  /** Median seconds from a staff message to the first family read. */
+  messageReadTime: MetricWire;
+  /** 0–1: recipients who read an announcement sent in the last 30 days (vs the 30 before). */
+  announcementReadRate: MetricWire;
+  /** 0–1: guardians with an app session in the last 30 days (vs the 30 before). */
+  appActiveFamilies: MetricWire;
+  /** All channels together, then one entry per channel with attempts. */
+  notificationDelivery: { overall: ChannelDeliveryWire; channels: ChannelDeliveryWire[] };
+}

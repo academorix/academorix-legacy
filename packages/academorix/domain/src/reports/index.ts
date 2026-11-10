@@ -6,3 +6,4 @@ export * from "./funnel";
 export * from "./catalog";
 export * from "./payments";
 export * from "./goals-settled";
+export * from "./engagement";

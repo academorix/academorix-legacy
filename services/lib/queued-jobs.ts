@@ -250,6 +250,8 @@ export async function runQueuedJob(o: {
   await runJob(o.jobs, o.jobId, (progress) => handler(body, progress));
 }
 
+/** platform/files' cap for an export file (`storeGenerated`). */
+const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 const SCAN_POLL_MS = 2_000;
 const SCAN_WAIT_MS = 3 * 60_000;
 
@@ -264,12 +266,15 @@ export async function storeExportFile(
   jobId: string,
   file: { filename: string; contentType: string; content: string },
 ): Promise<string> {
+  const bytes = Buffer.from(file.content, "utf8");
+  if (bytes.length > EXPORT_MAX_BYTES)
+    throw new JobFailure("The file is too large. Pick a shorter period or fewer rows.");
   const stored = await files.storeGenerated({
     purpose: "export",
     ownerId: jobId,
     name: file.filename,
     mime: file.contentType,
-    base64: Buffer.from(file.content, "utf8").toString("base64"),
+    base64: bytes.toString("base64"),
   });
   const fileId = stored.file.id;
   let status = stored.file.status;

@@ -6,21 +6,25 @@ import {
   REPORTS,
   reportDefinition,
   sport,
+  type QueuedJob,
   type ReportKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { iam } from "~encore/clients";
+import { Subscription } from "encore.dev/pubsub";
+import { files, iam, notifications, reports } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
 import { coversPath } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, jobInputs } from "./cache";
+import { reportsJobRequested } from "./events";
 import {
   attendanceAnalytics as analytics,
   athleteAttendance as athleteReport,
@@ -47,7 +51,6 @@ import type {
   OwnerSnapshotWire,
   ReportCatalogWire,
   ReportDigestWire,
-  ReportExportWire,
   ReportFiltersWire,
   ReportRecipientWire,
   ReportRunWire,
@@ -232,46 +235,114 @@ export const runReport = api(
     }),
 );
 
-/** CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`. */
+function needExport(a: Caller, key: string) {
+  needReport(a, key);
+  if (!can(a, "reports.export", null))
+    throw APIError.permissionDenied("Your role can't export reports");
+}
+
+/**
+ * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+ * Row 20.14: the export is a background job — the request answers the job at once; the worker
+ * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
+ * and finishes the job with it. The notification centre shows it running, then the download.
+ */
 export const exportReport = api(
   { expose: true, auth: true, method: "POST", path: "/reports/export" },
   async (
     req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
-  ): Promise<ReportExportWire> =>
+  ): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
-      needReport(a, req.key);
-      if (!can(a, "reports.export", null))
-        throw APIError.permissionDenied("Your role can't export reports");
+      needExport(a, req.key);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "exportReport", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const { r, out } = await withTenant(orm, a, async (em) => {
-            const s = await storeFor(em, a);
-            const report = run(s, req, new Date());
-            return { r: report, out: exportOf(s, report) };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "report.exported",
-            scopePath: rootOf(a),
-            target: {
-              type: "report",
-              id: `${r.key}:${r.range.from}:${r.range.to}`,
-              label: r.title,
+        async () => ({
+          jobId: await queueJob({
+            jobs: notifications,
+            store: jobInputs,
+            actor: a,
+            kind: "export",
+            label: `${reportDefinition(req.key as ReportKey).title} export`,
+            total: null,
+            link: null,
+            op: "exportReport",
+            input: {
+              key: req.key,
+              filters: req.filters,
+              groupBy: req.groupBy,
+              idempotencyKey: req.idempotencyKey,
             },
-            changes: [
-              { field: "filters", after: r.filters, class: "internal" },
-              { field: "rows", after: out.rows, class: "internal" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return out;
-        },
+            publish: (m) => reportsJobRequested.publish(m),
+          }),
+        }),
       );
     }),
 );
+
+/** The background run of a queued report export, as the member who started it. */
+async function runReportExport(
+  a: Caller,
+  jobId: string,
+  input: RunReportRequest & { idempotencyKey: string },
+): Promise<JobOutcome> {
+  // Checked again: the member's role may have changed since the request.
+  needExport(a, input.key);
+  const { r, out } = await withTenant(await getOrm(), a, async (em) => {
+    const s = await storeFor(em, a);
+    const report = run(s, input, new Date());
+    return { r: report, out: exportOf(s, report) };
+  });
+  const fileId = await storeExportFile(files, jobId, {
+    filename: out.filename,
+    contentType: "text/csv",
+    content: out.csv,
+  });
+  await recordAudit(a, a.tenantID, {
+    action: "report.exported",
+    scopePath: rootOf(a),
+    target: {
+      type: "report",
+      id: `${r.key}:${r.range.from}:${r.range.to}`,
+      label: r.title,
+    },
+    changes: [
+      { field: "filters", after: r.filters, class: "internal" },
+      { field: "rows", after: out.rows, class: "internal" },
+    ],
+    idempotencyKey: input.idempotencyKey,
+  });
+  return { fileId };
+}
+
+/** Run one queued reports job as its starter. Internal: only reports' own worker calls it. */
+export const runReportsJob = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/reports/jobs/run" },
+  async (req: { jobId: string }): Promise<void> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await runQueuedJob({
+        jobs: notifications,
+        store: jobInputs,
+        actor: a,
+        jobId: req.jobId,
+        handlers: {
+          exportReport: (body) => runReportExport(a, req.jobId, JSON.parse(body)),
+        },
+      });
+    }),
+);
+
+export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", {
+  handler: async (msg) => {
+    await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
+  },
+  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
+  // shows as a failed (stale) job and the member exports again.
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
 
 export const ownerSnapshot = api(
   { expose: true, auth: true, method: "GET", path: "/reports/snapshot" },

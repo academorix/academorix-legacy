@@ -20,6 +20,13 @@ import {
   parseDayPassQr,
 } from "./day-passes";
 import {
+  deskBranches,
+  inDeskBranch,
+  kioskAutoSignOutMinutes,
+  kioskIdleState,
+  resolveDeskBranch,
+} from "./desk-settings";
+import {
   arrivalState,
   countArrivals,
   isDeskStage,

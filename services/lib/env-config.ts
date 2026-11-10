@@ -1,6 +1,8 @@
 import type { ProviderTier } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
+import { isPreview } from "./seed/policy";
+
 /*
  * Per-environment configuration — NON-secret values only, in code.
  *
@@ -300,11 +302,20 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
 /**
  * The configuration for an environment name and API origin (pure; `envConfig()` calls it).
  * `encoreEnvName` is the Encore environment's own name (`staging-aws`, …); it only matters for
- * OWN_API_ORIGIN_ENVS.
+ * OWN_API_ORIGIN_ENVS. `ownOrigin`: the environment serves its API on its own origin whatever
+ * its configuration — a preview (one per pull request, row 14.25) mints links, OAuth callbacks and
+ * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's.
  */
-export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = ""): EnvConfig {
+export function configFor(
+  name: EnvName,
+  apiBaseUrl: string,
+  encoreEnvName = "",
+  ownOrigin = false,
+): EnvConfig {
   const custom =
-    (name === "staging" || name === "production") && !OWN_API_ORIGIN_ENVS.has(encoreEnvName)
+    (name === "staging" || name === "production") &&
+    !OWN_API_ORIGIN_ENVS.has(encoreEnvName) &&
+    !ownOrigin
       ? PUBLIC_API_ORIGIN[name]
       : "";
   const api = (custom || apiBaseUrl).replace(/\/+$/, "");
@@ -385,5 +396,10 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 /** The running environment's configuration. */
 export function envConfig(): EnvConfig {
   const meta = appMeta();
-  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl, meta.environment.name);
+  return configFor(
+    selectEnvName(meta.environment),
+    meta.apiBaseUrl,
+    meta.environment.name,
+    isPreview(meta.environment),
+  );
 }

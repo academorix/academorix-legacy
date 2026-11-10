@@ -1,4 +1,4 @@
-import { useStartJourney } from "@academorix/api/react";
+import { useSignupAvailability, useStartJourney } from "@academorix/api/react";
 import { isAcademyPlanId, isSelfServePlan } from "@academorix/domain";
 import { ArrowLeft, CircleCheck, Rocket } from "@gravity-ui/icons";
 import { Button, Card, Link, Spinner } from "@heroui/react";
@@ -67,6 +67,9 @@ export default function SignUpPage() {
     resumeAcademy ? "academy" : verified || readPending() ? "verify" : "account",
   );
   const [created, setCreated] = useState<string | null>(null);
+  // Invite-only (staging, production): no account form; invited people sign in instead.
+  const availability = useSignupAvailability();
+  const closed = availability.data?.open === false;
   // The password chosen in step 1, kept in memory only (never storage, a URL or a log) so this
   // tab can sign itself in once the address is verified on another device. Cleared once used.
   const password = useRef<string | null>(null);
@@ -86,13 +89,17 @@ export default function SignUpPage() {
       {step === "account" ? (
         <>
           <AlreadySignedIn />
-          <AccountStep
-            onRegistered={(p, pw) => {
-              password.current = pw;
-              remember(p);
-              setStep("verify");
-            }}
-          />
+          {closed ? (
+            <InviteOnly />
+          ) : (
+            <AccountStep
+              onRegistered={(p, pw) => {
+                password.current = pw;
+                remember(p);
+                setStep("verify");
+              }}
+            />
+          )}
         </>
       ) : step === "verify" ? (
         verified ? (
@@ -128,6 +135,27 @@ export default function SignUpPage() {
         <Done name={created ?? ""} />
       )}
     </SignupShell>
+  );
+}
+
+/** Sign-up is closed: say so, point invited people to sign in, and offer the demo. */
+function InviteOnly() {
+  const { t } = useI18n();
+  return (
+    <Card className="space-y-4 p-5" data-testid="signup-invite-only">
+      <div className="space-y-2" role="status">
+        <h1 className="type-h3">{t("console.signup.closed.title")}</h1>
+        <p className="type-small text-muted">{t("console.signup.closed.body")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <RouterLink className="button button--primary" to="/sign-in">
+          {t("console.signup.closed.signIn")}
+        </RouterLink>
+        <a className="button button--secondary" href={landingUrl("/demo")}>
+          {t("console.signup.closed.demo")}
+        </a>
+      </div>
+    </Card>
   );
 }
 

@@ -1,0 +1,145 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { normalizeEmail } from "@academorix/identity";
+import { uuidv7 } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+
+import { guard } from "../../lib/errors";
+import { db } from "./db";
+
+/*
+ * Operator-issued academy invites (invite-only sign-up). While `envConfig().signupOpen` is false
+ * an academy is founded only with a valid, unused, unexpired invite code (`foundAcademy`). The
+ * Support Service checks the Operator Flag + second factor before calling the internal endpoints
+ * below; they are not exposed. Only the code's SHA-256 is stored; the code is returned once.
+ */
+
+export const INVITE_TTL_DAYS_DEFAULT = 14;
+export const INVITE_TTL_DAYS_MAX = 90;
+const CODE_SHAPE = /^[A-Za-z0-9_-]{22,64}$/;
+
+const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
+
+export const INVITE_REQUIRED_MESSAGE =
+  "Creating an academy needs an invitation code from Academorix. Enter the code you were sent, or contact us for one.";
+export const INVITE_REFUSED_MESSAGE =
+  "That invitation code can't be used. It may be expired, already used, or meant for another email address.";
+
+/**
+ * Consume a code for `userId` / `email` atomically (one winner). The same refusal for unknown,
+ * used, revoked, expired or someone else's code: nothing says which.
+ */
+export async function redeemAcademyInvite(
+  code: string | undefined,
+  userId: string,
+  email: string,
+): Promise<string> {
+  if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
+    throw APIError.failedPrecondition(INVITE_REQUIRED_MESSAGE);
+  const row = await db.queryRow<{ id: string }>`
+    UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
+    WHERE code_hash = ${hashCode(code.trim())}
+      AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+      AND (email IS NULL OR email = ${normalizeEmail(email)})
+    RETURNING id`;
+  if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+  return row.id;
+}
+
+/** Give a consumed code back (founding failed before an academy existed). */
+export async function releaseAcademyInvite(id: string): Promise<void> {
+  await db.exec`UPDATE academy_invites SET redeemed_at = NULL, redeemed_by = NULL WHERE id = ${id}`;
+}
+
+export interface AcademyInviteWire {
+  id: string;
+  /** Bound address, or null for "anyone with the code". */
+  email: string | null;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  status: "open" | "redeemed" | "revoked" | "expired";
+}
+
+interface InviteRow {
+  id: string;
+  email: string | null;
+  note: string;
+  created_by: string;
+  created_at: Date;
+  expires_at: Date;
+  redeemed_at: Date | null;
+  revoked_at: Date | null;
+}
+
+const wire = (r: InviteRow, now = new Date()): AcademyInviteWire => ({
+  id: r.id,
+  email: r.email,
+  note: r.note,
+  createdBy: r.created_by,
+  createdAt: new Date(r.created_at).toISOString(),
+  expiresAt: new Date(r.expires_at).toISOString(),
+  status: r.revoked_at
+    ? "revoked"
+    : r.redeemed_at
+      ? "redeemed"
+      : new Date(r.expires_at) <= now
+        ? "expired"
+        : "open",
+});
+
+interface IssueRequest {
+  /** The operator (`usr_…`), set by the Support Service from its own session. */
+  operatorId: string;
+  email?: string | null;
+  note?: string;
+  ttlDays?: number;
+}
+
+export const opsIssueAcademyInvite = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites" },
+  async (req: IssueRequest): Promise<{ invite: AcademyInviteWire; code: string }> =>
+    guard(async () => {
+      const email = req.email ? normalizeEmail(req.email) : null;
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw APIError.invalidArgument("enter a valid email address, or leave it empty");
+      const note = (req.note ?? "").trim();
+      if (note.length > 200) throw APIError.invalidArgument("keep the note under 200 characters");
+      const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
+      if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
+        throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
+      const code = randomBytes(24).toString("base64url");
+      const expires = new Date(Date.now() + days * 86_400_000);
+      const row = await db.queryRow<InviteRow>`
+        INSERT INTO academy_invites (id, code_hash, email, note, created_by, expires_at)
+        VALUES (${uuidv7()}, ${hashCode(code)}, ${email}, ${note}, ${req.operatorId}, ${expires})
+        RETURNING id, email, note, created_by, created_at, expires_at, redeemed_at, revoked_at`;
+      return { invite: wire(row!), code };
+    }),
+);
+
+export const opsListAcademyInvites = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites/list" },
+  async (): Promise<{ invites: AcademyInviteWire[] }> =>
+    guard(async () => {
+      const invites: AcademyInviteWire[] = [];
+      for await (const r of db.query<InviteRow>`
+        SELECT id, email, note, created_by, created_at, expires_at, redeemed_at, revoked_at
+        FROM academy_invites ORDER BY created_at DESC LIMIT 200`)
+        invites.push(wire(r));
+      return { invites };
+    }),
+);
+
+export const opsRevokeAcademyInvite = api(
+  { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites/revoke" },
+  async (req: { id: string }): Promise<{ revoked: boolean }> =>
+    guard(async () => {
+      const row = await db.queryRow<{ id: string }>`
+        UPDATE academy_invites SET revoked_at = now()
+        WHERE id = ${req.id} AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING id`;
+      if (!row) throw APIError.notFound("no open invitation with that id");
+      return { revoked: true };
+    }),
+);

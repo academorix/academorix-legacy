@@ -1,6 +1,10 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError, newIdempotencyKey, type WorkspaceSlugAvailability } from "@academorix/api";
-import { useCreateAcademy, useWorkspaceSlugAvailability } from "@academorix/api/react";
+import {
+  useCreateAcademy,
+  useSignupAvailability,
+  useWorkspaceSlugAvailability,
+} from "@academorix/api/react";
 import {
   normalizeWorkspaceSlug,
   SIGNUP_COUNTRIES,
@@ -56,6 +60,9 @@ export function useDebounced<T>(value: T, ms: number): T {
 export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }) {
   const { t, locale } = useI18n();
   const create = useCreateAcademy();
+  // Invite-only: the operator-issued code is part of the form.
+  const needsInvite = useSignupAvailability().data?.open === false;
+  const [inviteCode, setInviteCode] = useState("");
   const track = useTrack();
   const [name, setName] = useState("");
   const [sports, setSports] = useState<SportKey[]>([]);
@@ -111,12 +118,17 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     setServerError(null);
     if (problems.length || !country) return;
     if (taken) return;
+    if (needsInvite && !inviteCode.trim()) {
+      setServerError(t("console.signup.academy.error.invite"));
+      return;
+    }
     const input = {
       name: name.trim(),
       sports,
       country,
       language,
       slug: effectiveSlug,
+      ...(needsInvite ? { inviteCode: inviteCode.trim() } : {}),
     };
     const sig = JSON.stringify(input);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
@@ -161,6 +173,20 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
       </div>
 
       <form noValidate className="space-y-5" onSubmit={(e) => void submit(e)}>
+        {needsInvite ? (
+          <TextField
+            fullWidth
+            isRequired
+            name="inviteCode"
+            value={inviteCode}
+            onChange={setInviteCode}
+          >
+            <Label>{t("console.signup.academy.inviteCode")}</Label>
+            <Input autoCapitalize="none" autoCorrect="off" dir="ltr" spellCheck={false} />
+            <Description>{t("console.signup.academy.inviteCodeHint")}</Description>
+          </TextField>
+        ) : null}
+
         <TextField
           fullWidth
           isInvalid={Boolean(show("name"))}

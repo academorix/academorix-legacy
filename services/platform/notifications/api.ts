@@ -27,7 +27,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { heartbeats, idempotencyStore } from "./cache";
 import {
   academyOf,
   channelAvailability,
@@ -1296,6 +1296,8 @@ export const runDeliveries = api(
       }
       return dispatchDue(t);
     });
+    // Heartbeat for GET /health/deep: best effort, never fails the run.
+    await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);
     return { attempted, announcements };
   },
 );

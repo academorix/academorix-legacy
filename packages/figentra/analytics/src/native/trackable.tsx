@@ -1,10 +1,10 @@
 import { cloneElement, useEffect, useRef, type ReactElement } from "react";
 
 import type { EventProps } from "../core/catalog";
-import type { AcademorixEvents } from "../core/events";
+import type { RegisteredCatalog } from "../core/register";
 import { useAnalytics } from "../react/context";
 
-type Events = AcademorixEvents;
+type Events = RegisteredCatalog;
 type Handler = (...args: unknown[]) => unknown;
 
 export interface NativeTrackableProps<K extends keyof Events & string> {

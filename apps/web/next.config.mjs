@@ -74,6 +74,7 @@ const nextConfig = {
     "@academorix/brand",
     "@academorix/forms",
     "@academorix/analytics",
+    "@academorix/definitions",
     "@academorix/emails",
   ],
   // @academorix/api has its own dev copy of react-query; force one instance so its hooks

@@ -8,7 +8,7 @@ import {
   registrationRequestForm,
   type RegistrationRequestContext,
   type RegistrationRequestValues,
-} from "@academorix/forms/schemas";
+} from "@academorix/definitions/forms";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";

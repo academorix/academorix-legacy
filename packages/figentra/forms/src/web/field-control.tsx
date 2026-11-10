@@ -1,4 +1,3 @@
-import { currencyExponent } from "@academorix/domain";
 import {
   Calendar,
   DateField,
@@ -21,6 +20,7 @@ import { parseDate } from "@internationalized/date";
 import type { ReactNode } from "react";
 
 import type { FieldDef, FieldOption } from "../core/fields";
+import { currencyExponent } from "../core/money";
 
 /** A value a web control edits. Money is integer minor units; a file is a storage ref. */
 export type WebFieldValue = string | number | boolean | readonly string[] | null;

@@ -1,10 +1,10 @@
 import {
-  ACADEMORIX_EVENTS,
   createAnalytics,
   createConsentStore,
   debugAdapter,
   normalizePath,
 } from "@academorix/analytics";
+import { ACADEMORIX_EVENTS } from "@academorix/definitions";
 import {
   AnalyticsProvider,
   posthogNativeAdapter,

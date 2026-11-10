@@ -33,7 +33,7 @@ import {
   SCOUTING_NOTE_EMPTY,
   toScoutingNote,
   type ScoutingNoteValues,
-} from "@academorix/forms/schemas";
+} from "@academorix/definitions/forms";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   ArrowUpRightFromSquare,

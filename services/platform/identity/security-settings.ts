@@ -1,4 +1,6 @@
+import { PRODUCT_PASSWORD_WORDS } from "@academorix/domain";
 import {
+  addCommonPasswords,
   effectivePasswordPolicy,
   effectiveSessionMaxAgeHours,
   type AcademySecurityValues,
@@ -9,6 +11,10 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { activeMembershipsOf } from "./membership-store";
+
+// The shared common-password list names no product. This module is where the password rule is
+// resolved (`password-policy.ts` imports it), so the product's own name is refused from load on.
+addCommonPasswords(PRODUCT_PASSWORD_WORDS);
 
 /*
  * The member's academies' security values (spec 044 Requirement 5.8 / 7.5): the strictest

@@ -1,4 +1,4 @@
-import { marketingChannelSet } from "@academorix/analytics";
+import { marketingChannelSet } from "@academorix/definitions";
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
 import { useMarketingSettings } from "@academorix/api/react";

@@ -11,7 +11,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { Plus, TrashBin } from "@gravity-ui/icons";
-import { branchForm } from "@academorix/forms/schemas";
+import { branchForm } from "@academorix/definitions/forms";
 import { Button } from "@heroui/react";
 
 import { Field } from "../crud/resource-form";

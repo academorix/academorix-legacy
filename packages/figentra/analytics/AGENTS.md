@@ -6,8 +6,9 @@
 - Redaction is the last line of defence and runs in `sanitizeProps`. Do not bypass it or add a
   path that sends raw props to a provider.
 - Keys are never here. Apps read their own env var names and fall back to the debug adapter.
-- No product literal in the core: event names that belong to Academorix live in `ACADEMORIX_EVENTS`,
-  and new shared behaviour takes a `define*()` factory.
+- No product literal anywhere in the package: a product keeps its event catalog in its own package
+  (here `@academorix/definitions`), registers its type through `AnalyticsRegister`, and passes the
+  catalog to `createAnalytics`.
 - Never import from `services/` or `apps/`.
 - Replay stays masked and off on medical and safeguarding routes (`REPLAY_BLOCKED_ROUTES`).
 

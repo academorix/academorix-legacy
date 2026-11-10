@@ -18,12 +18,84 @@ import {
   memoryConsentStorage,
   readStoredConsent,
 } from "./consent";
-import { ACADEMORIX_EVENTS, MARKETING_CHANNEL_SETS, marketingChannelSet } from "./events";
 import { normalizePath, REDACTED, sanitizeProps, scrubLabel } from "./redact";
 import { replayAllowedOn } from "./replay";
 import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tracker";
 
 const NOW = new Date("2026-09-28T12:00:00.000Z");
+
+// A product-shaped catalog for these tests: the package itself ships none.
+const TEST_EVENTS = defineEvents({
+  page_view: { path: p.path(), referrer_path: p.path().optional() },
+  screen_view: { screen: p.label(), path: p.path().optional() },
+  click: { target: p.label(), area: p.label().optional(), href: p.path().optional() },
+  impression: { target: p.label(), area: p.label().optional() },
+  form_step_completed: { form_id: p.label(), step_id: p.label(), step_index: p.number() },
+  funnel_step: {
+    step: p.enum([
+      "sign_up_started",
+      "sign_up",
+      "email_verified",
+      "academy_created",
+      "checkout_started",
+    ]),
+    surface: p.enum(["landing", "console", "mobile"]),
+  },
+  rsvp_answered: {
+    event_id: p.id(),
+    response: p.enum(["going", "not_going", "maybe"]),
+    event_kind: p.label(),
+    persona: p.enum(["coach", "family", "athlete", "staff"]),
+  },
+  invoice_paid: {
+    invoice_id: p.id(),
+    currency: p.label(),
+    amount_minor: p.number(),
+    method: p.enum(["card", "apple_pay", "google_pay", "wallet", "bank_transfer", "cash", "other"]),
+  },
+  athlete_registered: {
+    sport: p.label(),
+    source: p.enum(["console", "family", "import"]),
+  },
+  staff_task_completed: {
+    task: p.enum([
+      "check_in",
+      "pickup_verified",
+      "pickup_blocked",
+      "payment_recorded",
+      "athlete_registered",
+      "approval_decided",
+      "expense_decided",
+      "clearance_recorded",
+      "incident_reported",
+    ]),
+    profile: p.enum(["manager", "desk", "back_office"]),
+    offline: p.boolean(),
+    duration_ms: p.number(),
+  },
+  staff_console_handoff: {
+    target_kind: p.enum([
+      "athlete",
+      "family",
+      "invoice",
+      "order",
+      "refund",
+      "expense",
+      "incident",
+      "medical",
+      "registration",
+      "approval",
+      "transfer",
+      "event",
+    ]),
+    from: p.path(),
+  },
+  desk_queue_replayed: { sent: p.number(), conflicts: p.number() },
+  help_opened: {
+    route: p.path(),
+    category: p.enum(["panel", "settings", "profile", "story"]),
+  },
+});
 
 function recorder(category: "local" | "analytics" = "analytics") {
   const events: TrackedEvent[] = [];
@@ -42,7 +114,7 @@ function setup(consentRaw: string | null = null) {
   const local = recorder("local");
   const consent = createConsentStore({ storage: memoryConsentStorage(consentRaw), now: () => NOW });
   const analytics = createAnalytics({
-    catalog: ACADEMORIX_EVENTS,
+    catalog: TEST_EVENTS,
     adapters: [local.adapter, provider.adapter],
     consent,
     context: { surface: "console" },
@@ -68,22 +140,14 @@ describe("no child PII — catalog", () => {
     expect(() => defineEvents({ BadName: {} })).toThrow(CatalogError);
   });
 
-  it("the standard catalog passes its own check", () => {
-    expect(() => defineEvents(ACADEMORIX_EVENTS)).not.toThrow();
-  });
-
-  it("a marketing channel list is one closed enum value, in canonical order", () => {
-    expect(marketingChannelSet(["sms", "email"])).toBe("email,sms");
-    expect(marketingChannelSet(["in_app", "push", "email", "sms"])).toBe("email,push,in_app,sms");
-    expect(marketingChannelSet([])).toBeNull();
-    expect(marketingChannelSet(["whatsapp"])).toBeNull();
-    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(15);
+  it("the test catalog passes its own check", () => {
+    expect(() => defineEvents(TEST_EVENTS)).not.toThrow();
   });
 });
 
 describe("no child PII — redaction", () => {
   it("drops undeclared keys and ill-typed values", () => {
-    const r = sanitizeProps(ACADEMORIX_EVENTS.rsvp_answered, {
+    const r = sanitizeProps(TEST_EVENTS.rsvp_answered, {
       event_id: "evt_42",
       response: "going",
       event_kind: "training",
@@ -100,12 +164,12 @@ describe("no child PII — redaction", () => {
     });
     expect(r.dropped.sort()).toEqual(["athlete_name", "dob", "guardian_email"]);
     expect(
-      sanitizeProps(ACADEMORIX_EVENTS.rsvp_answered, { response: "yes please" }).props,
+      sanitizeProps(TEST_EVENTS.rsvp_answered, { response: "yes please" }).props,
     ).toEqual({});
   });
 
   it("staff mode events keep enums and counts only (spec 054 Req 11)", () => {
-    const task = sanitizeProps(ACADEMORIX_EVENTS.staff_task_completed, {
+    const task = sanitizeProps(TEST_EVENTS.staff_task_completed, {
       task: "pickup_verified",
       profile: "desk",
       offline: true,
@@ -121,23 +185,23 @@ describe("no child PII — redaction", () => {
     });
     expect(task.dropped.sort()).toEqual(["athlete_id", "guardian_name"]);
     expect(
-      sanitizeProps(ACADEMORIX_EVENTS.staff_task_completed, { task: "released Adam" }).props,
+      sanitizeProps(TEST_EVENTS.staff_task_completed, { task: "released Adam" }).props,
     ).toEqual({});
 
-    const handoff = sanitizeProps(ACADEMORIX_EVENTS.staff_console_handoff, {
+    const handoff = sanitizeProps(TEST_EVENTS.staff_console_handoff, {
       target_kind: "invoice",
       from: "/staff/athletes/ath_adam?invoice=inv_77",
     });
     expect(handoff.props).toEqual({ target_kind: "invoice", from: "/staff/athletes/:id" });
 
     expect(
-      sanitizeProps(ACADEMORIX_EVENTS.desk_queue_replayed, { sent: 3, conflicts: 1, ids: "x" })
+      sanitizeProps(TEST_EVENTS.desk_queue_replayed, { sent: 3, conflicts: 1, ids: "x" })
         .props,
     ).toEqual({ sent: 3, conflicts: 1 });
   });
 
   it("domain events (row 20.16): a public invoice id, a sport key and an amount; never who", () => {
-    const paid = sanitizeProps(ACADEMORIX_EVENTS.invoice_paid, {
+    const paid = sanitizeProps(TEST_EVENTS.invoice_paid, {
       invoice_id: "inv_2026_001",
       currency: "AED",
       amount_minor: 45000,
@@ -153,18 +217,18 @@ describe("no child PII — redaction", () => {
     });
     expect(paid.dropped.sort()).toEqual(["athlete_id", "payer_name"]);
     // A person id smuggled into the invoice id is redacted, not sent.
-    expect(sanitizeProps(ACADEMORIX_EVENTS.invoice_paid, { invoice_id: "per_9" }).props).toEqual({
+    expect(sanitizeProps(TEST_EVENTS.invoice_paid, { invoice_id: "per_9" }).props).toEqual({
       invoice_id: REDACTED,
     });
 
-    const reg = sanitizeProps(ACADEMORIX_EVENTS.athlete_registered, {
+    const reg = sanitizeProps(TEST_EVENTS.athlete_registered, {
       sport: "football",
       source: "import",
       first_name: "Adam",
     });
     expect(reg.props).toEqual({ sport: "football", source: "import" });
     expect(
-      sanitizeProps(ACADEMORIX_EVENTS.athlete_registered, { sport: "ath_adam" }).props.sport,
+      sanitizeProps(TEST_EVENTS.athlete_registered, { sport: "ath_adam" }).props.sport,
     ).toBe(REDACTED);
   });
 
@@ -217,7 +281,7 @@ describe("no child PII — redaction", () => {
     const consent = createConsentStore();
     consent.dispatch({ type: "accept_all" });
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [{ id: "x", category: "analytics", track: () => undefined, identify }],
       consent,
     });
@@ -234,7 +298,7 @@ describe("children and consent gate", () => {
     const local = recorder("local");
     const consent = createConsentStore(); // unset
     const analytics = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [provider.adapter, local.adapter],
       consent,
     });
@@ -250,7 +314,7 @@ describe("children and consent gate", () => {
     const consent = createConsentStore();
     consent.dispatch({ type: "accept_all" });
     const analytics = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [{ id: "x", category: "analytics", track, identify }],
       consent,
     });
@@ -273,7 +337,7 @@ describe("children and consent gate", () => {
     const consent = createConsentStore();
     consent.dispatch({ type: "accept_all" });
     const analytics = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [{ id: "x", category: "analytics", track: () => undefined, identify }],
       consent,
     });
@@ -295,7 +359,7 @@ describe("children and consent gate", () => {
     const consent = createConsentStore();
     consent.dispatch({ type: "accept_all" });
     const analytics = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [provider.adapter],
       consent,
     });
@@ -413,7 +477,7 @@ describe("consent gating", () => {
     const consent = createConsentStore();
     const local = recorder("local");
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [local.adapter],
       consent,
       onUnknownEvent,
@@ -482,7 +546,7 @@ describe("adapters", () => {
     const log = vi.fn();
     const debug = debugAdapter({ log });
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [debug],
       consent: createConsentStore(),
     });
@@ -507,7 +571,7 @@ describe("adapters", () => {
     const load = vi.fn(async () => ph as never);
     const consent = createConsentStore();
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [posthogWebAdapter({ apiKey: "test-project", load })],
       consent,
     });
@@ -569,7 +633,7 @@ describe("adapters", () => {
     };
     const consent = createConsentStore();
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [posthogNativeAdapter({ client })],
       consent,
     });
@@ -585,7 +649,7 @@ describe("adapters", () => {
     const win = {} as Window & { dataLayer?: unknown[] };
     const consent = createConsentStore();
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [ga4Adapter({ measurementId: "G-TEST", win, loadScript: false })],
       consent,
     });
@@ -617,7 +681,7 @@ describe("advertising consent + ad pixels (row 20.16)", () => {
     const ads = recorder("analytics");
     const adAdapter: AnalyticsAdapter = { ...ads.adapter, id: "ad", category: "advertising" };
     const consent = createConsentStore();
-    const a = createAnalytics({ catalog: ACADEMORIX_EVENTS, adapters: [adAdapter], consent });
+    const a = createAnalytics({ catalog: TEST_EVENTS, adapters: [adAdapter], consent });
     consent.dispatch({ type: "save", analytics: true, replay: false });
     a.track("funnel_step", { step: "sign_up_started", surface: "landing" });
     expect(ads.events).toHaveLength(0);
@@ -646,7 +710,7 @@ describe("advertising consent + ad pixels (row 20.16)", () => {
     const win = {} as Window & { fbq?: ((...a: unknown[]) => void) & { queue?: unknown[] } };
     const consent = createConsentStore();
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [
         metaPixelAdapter({ pixelId: "123", conversion: signUpLead, win, loadScript: false }),
       ],
@@ -671,7 +735,7 @@ describe("advertising consent + ad pixels (row 20.16)", () => {
     const win = {} as Window & { dataLayer?: unknown[] };
     const consent = createConsentStore();
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [
         googleAdsAdapter({
           conversionId: "AW-1",
@@ -704,7 +768,7 @@ describe("<Trackable> (web)", () => {
   it("wraps onPress for React Aria children and keeps the original handler", () => {
     const local = recorder("local");
     const a = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
+      catalog: TEST_EVENTS,
       adapters: [local.adapter],
       consent: createConsentStore(),
     });

@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * M4 "Request a place" — the family app's registration request (a formSheet). The rules are

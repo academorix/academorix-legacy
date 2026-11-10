@@ -107,7 +107,7 @@ Plan: `docs/plans/structure-v2.md`. Where this section conflicts with the Decisi
   (analytics, audit, backend-kit, collaboration, db, forms, i18n, iam, identity, settings, tenancy, theming);
   `packages/academorix/*` holds product packages (api, brand, domain, emails, footbar). Package names stay
   `@academorix/*` until something is published. `figentra` never imports `academorix` and holds no product
-  literal; `pnpm structure:check` reports both (report-only until the move lands).
+  literal; `pnpm structure:check` reports both; they block under `--strict` since row 14.10.
 - **Domain packages (replaces decision 3's eight `domain-*` packages as the end state):** later, one package
   per domain under `packages/academorix/<domain>`, holding the service logic and a `figentra.yaml`
   (`kind-encore-service`, not `cloud.yaml`).

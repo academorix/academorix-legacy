@@ -88,6 +88,9 @@ importers:
       '@academorix/collaboration':
         specifier: workspace:^
         version: link:../../packages/figentra/collaboration
+      '@academorix/definitions':
+        specifier: workspace:^
+        version: link:../../packages/academorix/definitions
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -281,6 +284,9 @@ importers:
       '@academorix/collaboration':
         specifier: workspace:^
         version: link:../../packages/figentra/collaboration
+      '@academorix/definitions':
+        specifier: workspace:^
+        version: link:../../packages/academorix/definitions
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -708,6 +714,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/definitions':
+        specifier: workspace:^
+        version: link:../../packages/academorix/definitions
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -922,6 +931,28 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  packages/academorix/definitions:
+    dependencies:
+      '@academorix/analytics':
+        specifier: workspace:^
+        version: link:../../figentra/analytics
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../domain
+      '@academorix/forms':
+        specifier: workspace:^
+        version: link:../../figentra/forms
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.12(@types/node@26.6.3)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   packages/academorix/domain:
     dependencies:
       rrule:
@@ -1096,9 +1127,6 @@ importers:
 
   packages/figentra/forms:
     dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
       heroui-native:
         specifier: '>=1.0.0'
         version: 1.0.10(23dbad7715309b1d64649181d8d3fd0f)

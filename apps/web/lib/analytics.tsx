@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  ACADEMORIX_EVENTS,
   createAnalytics,
   createConsentStore,
   debugAdapter,
   type AnalyticsAdapter,
   type TrackedEvent,
 } from "@academorix/analytics";
+import { ACADEMORIX_EVENTS } from "@academorix/definitions";
 import {
   AnalyticsProvider,
   ConsentBanner,

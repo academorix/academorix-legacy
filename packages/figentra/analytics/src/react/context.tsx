@@ -11,7 +11,7 @@ import {
 
 import type { Catalog, EventProps } from "../core/catalog";
 import type { ConsentState } from "../core/consent";
-import type { AcademorixEvents } from "../core/events";
+import type { RegisteredCatalog } from "../core/register";
 import type { Analytics } from "../core/tracker";
 
 /*
@@ -43,12 +43,12 @@ export function AnalyticsProvider({
 }
 
 /** The tracker, or null outside a provider (components then track nothing — never throw). */
-export function useAnalytics<C extends Catalog = AcademorixEvents>(): Analytics<C> | null {
+export function useAnalytics<C extends Catalog = RegisteredCatalog>(): Analytics<C> | null {
   return (useContext(AnalyticsContext)?.analytics as Analytics<C> | undefined) ?? null;
 }
 
-/** A stable `track(name, props)` for the standard catalog (a no-op outside a provider). */
-export function useTrack<C extends Catalog = AcademorixEvents>() {
+/** A stable `track(name, props)` for the registered catalog (a no-op outside a provider). */
+export function useTrack<C extends Catalog = RegisteredCatalog>() {
   const a = useAnalytics<C>();
   return useCallback(
     <K extends keyof C & string>(name: K, props: EventProps<C[K]>) => a?.track(name, props),

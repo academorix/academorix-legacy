@@ -1,4 +1,4 @@
-import { defineEvents, p } from "./catalog";
+import { defineEvents, p } from "@academorix/analytics";
 
 /** Marketing channels in canonical order (spec 048: email, push, in_app, sms). */
 const MARKETING_CHANNEL_ORDER = ["email", "push", "in_app", "sms"] as const;
@@ -357,3 +357,11 @@ function presenceProps() {
 }
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;
+
+// The shared analytics package names no product: registering the catalog here types `useTrack()`
+// and `<Trackable>` against it in every app that imports this package.
+declare module "@academorix/analytics" {
+  interface AnalyticsRegister {
+    catalog: AcademorixEvents;
+  }
+}

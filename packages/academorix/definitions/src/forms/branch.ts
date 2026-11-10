@@ -1,7 +1,7 @@
 import { REGISTRY_SPORTS, sport } from "@academorix/domain";
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Console "New branch" (M1): three steps — details, region & currency, sports & facilities.

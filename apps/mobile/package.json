@@ -29,6 +29,7 @@
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
     "@academorix/collaboration": "workspace:^",
+    "@academorix/definitions": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",

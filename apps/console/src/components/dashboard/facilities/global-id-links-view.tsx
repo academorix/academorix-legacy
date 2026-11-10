@@ -9,7 +9,7 @@ import {
   useWithdrawPersonLink,
 } from "@academorix/api/react";
 import { SHARE_FIELD_LABEL, type Id } from "@academorix/domain";
-import { personLinkRequestForm, type PersonLinkRequestValues } from "@academorix/forms/schemas";
+import { personLinkRequestForm, type PersonLinkRequestValues } from "@academorix/definitions/forms";
 import { Button, Card } from "@heroui/react";
 import { CircleCheck, CircleXmark, ShieldCheck } from "@gravity-ui/icons";
 import { useState } from "react";

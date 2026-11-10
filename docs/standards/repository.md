@@ -21,7 +21,7 @@ Until Wave B merges, packages are still flat (`packages/<name>`); the family of 
 ## Rules
 
 - `packages/figentra/*` never imports `packages/academorix/*` and holds no product literal (`academorix`,
-  brand URLs). `pnpm structure:check` reports violations (report-only until Wave B).
+  brand URLs). `pnpm structure:check` reports violations, and `--strict` fails on them (row 14.10).
 - Packages never import `services/` or `apps/`; no deep `src/` imports across packages.
 - One `exports` map; runtime subpaths are `./react`, `./native`, `./node`, `./testing`.
 - Packages declare config schema and defaults; apps and services inject values. Packages never read

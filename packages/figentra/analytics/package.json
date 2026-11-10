@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Academorix product analytics: a typed event catalog (defineEvents) with a property allowlist and child-PII redaction, track(), a consent state machine (necessary / analytics / replay), <Trackable> for web and native, and provider adapters (PostHog web + RN, GA4 for the landing, a console debug adapter). Keys are read by env NAME in each app; none live here.",
+  "description": "Product analytics: a typed event catalog (defineEvents) with a property allowlist and child-PII redaction, track(), a consent state machine (necessary / analytics / replay), <Trackable> for web and native, and provider adapters (PostHog web + RN, GA4 for the landing, a console debug adapter). Keys are read by env NAME in each app; none live here.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

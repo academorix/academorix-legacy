@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Landing forms (apps/web): waitlist (/ai), book-a-demo (/demo) and DPA request (/trust).

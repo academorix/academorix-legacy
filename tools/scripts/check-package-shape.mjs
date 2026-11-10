@@ -7,8 +7,8 @@
 // complies. Checks: required files, package.json fields and scripts, exports pointing at files that exist,
 // src/index.ts as the public surface, no imports from services/ or apps/, no deep import into another
 // package's src/, and the domain direction (a domain-<group> package imports only domain-core).
-// Family rules (REPORT-ONLY until packages move into packages/figentra|academorix, structure-v2 Wave B; they
-// never fail --strict): the figentra family never imports the academorix family and holds no product literal.
+// Family rules (they fail --strict like every other rule since row 14.10 cleared the findings): the figentra
+// family never imports the academorix family and holds no product literal.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,7 +55,8 @@ function sources(dir) {
   return out;
 }
 
-const REPORT_ONLY = new Set(["family-direction", "family-literal"]);
+// Rules that only warn under --strict. Empty: every rule blocks.
+const REPORT_ONLY = new Set();
 const findings = [];
 for (const dir of packageDirs()) {
   const rel = relative(root, dir);

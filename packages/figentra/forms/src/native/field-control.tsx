@@ -1,9 +1,9 @@
-import { currencyExponent } from "@academorix/domain";
 import { Description, FieldError, Input, Label, Switch, TextArea, TextField } from "heroui-native";
 import type { ComponentType, ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { FieldDef } from "../core/fields";
+import { currencyExponent } from "../core/money";
 
 const LTR_VALUE = { writingDirection: "ltr" } as const;
 

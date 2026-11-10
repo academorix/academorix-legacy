@@ -1,7 +1,10 @@
 import type { ConsentStorage } from "../core/consent";
 
-/** Consent remembered in localStorage (per origin). Falls back to memory when blocked. */
-export function localStorageConsent(key = "academorix.consent"): ConsentStorage {
+/**
+ * Consent remembered in localStorage (per origin) under `key`, which the app namespaces
+ * (`<product>.<surface>.consent`). Falls back to memory when blocked.
+ */
+export function localStorageConsent(key: string): ConsentStorage {
   let memory: string | null = null;
   return {
     get() {

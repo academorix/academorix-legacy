@@ -11,7 +11,7 @@ import {
   useFacilityBookings,
 } from "@academorix/api/react";
 import type { FacilityBookingStatus, Id } from "@academorix/domain";
-import { facilityBookingForm, type FacilityBookingValues } from "@academorix/forms/schemas";
+import { facilityBookingForm, type FacilityBookingValues } from "@academorix/definitions/forms";
 import { Button, Checkbox } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";

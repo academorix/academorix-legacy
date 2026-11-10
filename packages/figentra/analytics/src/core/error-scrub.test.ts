@@ -29,8 +29,8 @@ describe("scrubMessage", () => {
 
 describe("scrubUrl", () => {
   it("keeps the origin, normalises the path, drops query and fragment", () => {
-    expect(scrubUrl("https://console.academorix.com/players/ath_1/edit?name=Sam#top")).toBe(
-      "https://console.academorix.com/players/:id/edit",
+    expect(scrubUrl("https://console.example.com/players/ath_1/edit?name=Sam#top")).toBe(
+      "https://console.example.com/players/:id/edit",
     );
   });
 

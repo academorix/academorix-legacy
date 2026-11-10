@@ -3,7 +3,6 @@
  *
  *   "@academorix/forms"          platform-agnostic core: defineForm, field kinds, error mapping
  *                                (zod issues + server ApiError.details), the react-hook-form resolver
- *   "@academorix/forms/schemas"  shared schemas: landing (waitlist / demo / DPA), branch, pickup person
  *   "@academorix/forms/web"      HeroUI v3 adapter (React DOM) + react-hook-form bindings
  *   "@academorix/forms/native"   HeroUI Native adapter (React Native) + react-hook-form bindings
  */

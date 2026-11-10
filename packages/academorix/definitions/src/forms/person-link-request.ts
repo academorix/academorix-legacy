@@ -1,7 +1,7 @@
 import { NEVER_SHARED, SHARE_FIELD_LABEL, SHARE_FIELDS, type ShareField } from "@academorix/domain";
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Console "Request a link" (People → Global ID links). The academy enters an Academorix ID

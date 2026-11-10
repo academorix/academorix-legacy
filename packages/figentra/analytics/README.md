@@ -11,7 +11,7 @@ environment variable name and falls back to the debug adapter when it is unset.
 
 | Entry                           | What it gives                                                                                                 |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@academorix/analytics`         | `defineEvents`, `p`, `mergeCatalogs`, `ACADEMORIX_EVENTS`, `createAnalytics`, consent store and reducer, `sanitizeProps`, `normalizePath`, `scrubLabel`, replay config, `debugAdapter` |
+| `@academorix/analytics`         | `defineEvents`, `p`, `mergeCatalogs`, `AnalyticsRegister` (the product registers its catalog type; here `@academorix/definitions`), `createAnalytics`, consent store and reducer, `sanitizeProps`, `normalizePath`, `scrubLabel`, replay config, `debugAdapter` |
 | `@academorix/analytics/react`   | `AnalyticsProvider`, `useTrack`, `useTrackPage` / `useTrackScreen`, `useConsent`                              |
 | `@academorix/analytics/web`     | `<Trackable>`, `<ConsentBanner>`, PostHog web adapter, GA4 adapter (landing)                                  |
 | `@academorix/analytics/native`  | `<Trackable>` and the PostHog React Native seam                                                                |

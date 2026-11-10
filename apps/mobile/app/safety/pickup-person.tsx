@@ -6,7 +6,7 @@ import {
   pickupPersonForm,
   type PickupPersonContext,
   type PickupPersonValues,
-} from "@academorix/forms/schemas";
+} from "@academorix/definitions/forms";
 import * as Haptics from "@/lib/haptics";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";

@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Mobile "Add / edit a person" (safety → pickup people), a formSheet. The one rule set is the

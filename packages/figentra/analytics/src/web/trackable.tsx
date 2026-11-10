@@ -1,11 +1,11 @@
 import { cloneElement, useEffect, useRef, type ReactElement } from "react";
 
 import type { EventProps } from "../core/catalog";
-import type { AcademorixEvents } from "../core/events";
+import type { RegisteredCatalog } from "../core/register";
 import { useAnalytics } from "../react/context";
 
 type Handler = (...args: unknown[]) => unknown;
-type Events = AcademorixEvents;
+type Events = RegisteredCatalog;
 
 export interface TrackableProps<K extends keyof Events & string> {
   /** The event a press sends (default `click`). */

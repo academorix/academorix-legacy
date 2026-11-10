@@ -1,7 +1,7 @@
 /*
  * @academorix/analytics — product analytics without child PII.
  *
- *   "@academorix/analytics"         core: defineEvents / p, the standard catalog, createAnalytics,
+ *   "@academorix/analytics"         core: defineEvents / p, createAnalytics, the catalog registration,
  *                                   consent machine, redaction, replay rules, the debug adapter
  *   "@academorix/analytics/react"   AnalyticsProvider, useTrack, useTrackPage / useTrackScreen, useConsent
  *   "@academorix/analytics/web"     <Trackable>, <ConsentBanner>, PostHog web, GA4 (landing only)
@@ -21,13 +21,8 @@ export {
   type EventSpec,
   type PropSpec,
 } from "./core/catalog";
-export {
-  ACADEMORIX_EVENTS,
-  MARKETING_CHANNEL_SETS,
-  marketingChannelSet,
-  type AcademorixEvents,
-  type MarketingChannelSet,
-} from "./core/events";
+// `export *` so a product's `declare module` augmentation reaches the interface.
+export * from "./core/register";
 export {
   allows,
   consentReducer,

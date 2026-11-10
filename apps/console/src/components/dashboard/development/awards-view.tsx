@@ -19,7 +19,7 @@ import {
   type CertificateView,
   type Id,
 } from "@academorix/domain";
-import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
+import { awardIssueForm, type AwardIssueValues } from "@academorix/definitions/forms";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip, TextArea, TextField } from "@heroui/react";

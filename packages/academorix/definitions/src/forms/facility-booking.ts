@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Console "New booking" (Facilities → Bookings): an internal hold or a hire. Times are

@@ -1,7 +1,7 @@
 import { SCOUTING_VISIBILITY_LABEL, type ScoutingVisibility } from "@academorix/domain";
 import { z } from "zod";
 
-import { defineForm } from "../core/define-form";
+import { defineForm } from "@academorix/forms";
 
 /*
  * Development forms: a scouting note (console + mobile) and issuing an award. Rules mirror

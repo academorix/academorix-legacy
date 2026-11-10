@@ -21,6 +21,7 @@
     "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/definitions": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/emails": "workspace:^",
     "@academorix/forms": "workspace:^",

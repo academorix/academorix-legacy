@@ -18208,5 +18208,9 @@
   "ops.jobs.status.failed": "Failed",
   "ops.jobs.retry": "Retry now",
   "ops.jobs.retryOf": "Retry a delivery for {academy}",
-  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log."
+  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log.",
+  "setting.development.goalLimit": "Active goals per athlete",
+  "setting.development.goalLimit.description": "The most goals an athlete can have active at once. Use a number from 1 to 10.",
+  "setting.development.hideNumbersUnderAge": "Hide card numbers under age",
+  "setting.development.hideNumbersUnderAge.description": "Athletes and families under this age see a card and goals without numbers. Use -1 to never hide them, or an age from 5 to 18."
 }

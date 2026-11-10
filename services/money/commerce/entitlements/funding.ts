@@ -7,6 +7,8 @@ import {
   entitlementKeys,
   holdExpiresAt,
   normalizePromoCode,
+  paygBookingAllowed,
+  paygInvoiceMoment,
   priceFundedOffer,
   promotionBlocker,
   resolveRate,
@@ -37,6 +39,9 @@ import { discountDomain, redemptionCount } from "../orders";
 import { knownTenants } from "../outbox";
 import { loadSettings } from "../settings";
 import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
+import { recogniseDraws } from "./deferred";
+import { paygOrderRef, raisePaygInvoice, settlePaygOnCancel } from "./payg";
+import { voidExternalOrder } from "../external-orders";
 import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
 
 /*
@@ -55,10 +60,11 @@ import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect 
  * A hold nobody confirms is expired by the sweeper cron (every minute) and its units released.
  * Tenant comes from the caller's AuthData; scheduling has already checked the athlete and seat.
  *
- * shortcut: PAYG funds a booking only when the policy permits unpaid PAYG (`payg.unpaid =
- * permit`, charged after attendance); paying at booking (invoice line + wallet / card in the same
- * transaction) comes with the booking sheet (E.24). An allowance always reserves (plan
- * `reserveOnBooking = false` → consume on attendance comes with E.14).
+ * PAYG (spec 058 E.22) funds a booking when the family authorised it and the policy allows it:
+ * `payg.mode = online` raises the invoice with the funding (the family pays it in the booking
+ * sheet), the other modes need `payg.unpaid = permit` and invoice at attendance (`payg.ts`).
+ * shortcut: an allowance always reserves (plan `reserveOnBooking = false` → consume on attendance
+ * comes with E.14).
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -218,7 +224,7 @@ async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<nu
 }
 
 /** The most specific active PAYG rate with a price version in effect on the session date. */
-async function sessionPaygRate(
+export async function sessionPaygRate(
   em: EntityManager,
   f: SessionFacts,
 ): Promise<{ rateId: string; amountMinor: number; currency: string } | null> {
@@ -349,7 +355,7 @@ async function quoteWith(
     grants,
     creditUnits,
     payg,
-    paygAllowed: req.paygAuthorized === true && policy.paygUnpaid === "permit",
+    paygAllowed: req.paygAuthorized === true && paygBookingAllowed(policy),
     parentOverride: policy.parentOverride,
     prefer,
   });
@@ -441,12 +447,16 @@ interface FundingRow {
   cancel_deadline: string | Date;
   hold_expires_at: string | Date | null;
   parent_override: boolean;
+  payer_user_id: string;
+  session_scope_path: string | null;
   policy_terms: Record<string, unknown>;
 }
 
 const FUNDING_SELECT = `SELECT f.id::text AS id, f.booking_id::text AS booking_id,
        f.athlete_id::text AS athlete_id, f.status, f.source, f.draws, f.units, f.amount_minor,
-       f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override, p.terms AS policy_terms
+       f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override,
+       f.payer_user_id::text AS payer_user_id, f.session_scope_path::text AS session_scope_path,
+       p.terms AS policy_terms
   FROM booking_fundings f
   JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
  WHERE f.tenant_id = ${T}`;
@@ -667,6 +677,16 @@ export const reserveFunding = api(
               bookingUuid,
               entries: draws.flatMap((d) => unitMoves.reserve(d.grantId, d.units)),
             });
+          // E.22 online: the invoice exists with the funding, for the family to pay now.
+          if (c.source === "payg" && paygInvoiceMoment(policy) === "booking")
+            await raisePaygInvoice(tx, {
+              bookingId: bookingUuid,
+              athleteId: athleteUuid,
+              payerUserId: payerUuid,
+              amountMinor: q.price?.amountMinor ?? c.amountMinor,
+              currency: c.currency,
+              sessionScopePath: q.facts.scopePath,
+            });
           return fundingWire((await fundingOf(tx.em, bookingUuid))!);
         },
       );
@@ -718,17 +738,32 @@ export const releaseFunding = api(
           if (!r) throw APIError.notFound("booking funding not found");
           if (r.status === "held") {
             await releaseUnits(tx, r);
+            if (r.source === "payg")
+              await settlePaygOnCancel(tx, r.booking_id, "family", "release");
             return fundingWire(await setStatus(tx, r, "released"));
           }
           if (r.status !== "reserved") return fundingWire(r);
-          const out = cancellationOutcome(
-            iso(r.cancel_deadline)!,
-            tx.now.toISOString(),
-            bookingPolicy(r.policy_terms),
-          );
+          const policy = bookingPolicy(r.policy_terms);
+          const out = cancellationOutcome(iso(r.cancel_deadline)!, tx.now.toISOString(), policy);
           if (out.units === "release") {
             await releaseUnits(tx, r);
+            if (r.source === "payg")
+              await settlePaygOnCancel(tx, r.booking_id, "family", "release");
             return fundingWire(await setStatus(tx, r, "released"));
+          }
+          // A forfeit uses the session up: its pack revenue is earned, its PAYG money is kept.
+          if (r.draws.length) await recogniseDraws(tx, r.draws, `recognise:forfeit:${bookingUuid}`);
+          if (r.source === "payg") {
+            if (paygInvoiceMoment(policy) === "attendance")
+              await raisePaygInvoice(tx, {
+                bookingId: r.booking_id,
+                athleteId: r.athlete_id,
+                payerUserId: r.payer_user_id,
+                amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+                currency: r.currency,
+                sessionScopePath: r.session_scope_path,
+              });
+            await settlePaygOnCancel(tx, r.booking_id, "family", "forfeit");
           }
           if (r.draws.length)
             await postUnits(tx, {
@@ -765,6 +800,9 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
         // Confirmed (or settled) since the scan: nothing to do.
         if (!r || r.status !== "held") return;
         await releaseUnits(tx, r);
+        // An unpaid online PAYG invoice dies with its hold.
+        if (r.source === "payg")
+          await voidExternalOrder(tx, paygOrderRef(booking_id), "booking hold expired");
         await setStatus(tx, r, "expired");
         n++;
       },

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "15d7z7w";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -161,6 +161,7 @@ export type SettingKey =
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
+  | "payg.mode"
   | "payg.unpaid"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
@@ -367,6 +368,7 @@ export interface SettingValues {
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+  "payg.mode": "online" | "on_arrival" | "invoice_after";
   "payg.unpaid": "block" | "permit";
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
@@ -6262,6 +6264,55 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "payg.mode": {
+    "key": "payg.mode",
+    "module": "commerce",
+    "type": "enum",
+    "default": "invoice_after",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payg.mode",
+    "description": "setting.payg.mode.description",
+    "keywords": [
+      "pay as you go",
+      "online",
+      "arrival",
+      "invoice",
+      "booking"
+    ],
+    "page": "payments",
+    "group": "booking",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "online",
+        "i18n": "setting.option.paygMode.online"
+      },
+      {
+        "id": "on_arrival",
+        "i18n": "setting.option.paygMode.on_arrival"
+      },
+      {
+        "id": "invoice_after",
+        "i18n": "setting.option.paygMode.invoice_after"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payg.unpaid": {
     "key": "payg.unpaid",
     "module": "commerce",
@@ -8687,7 +8738,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "booking.holdMinutes",
           "extras.mode",
           "payg.unpaid",
-          "booking.waitlist.offerMinutes"
+          "booking.waitlist.offerMinutes",
+          "payg.mode"
         ]
       },
       {
@@ -9217,6 +9269,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.numberingSequence.entity",
   "setting.option.numberingSequence.node",
   "setting.option.numberingSequence.tenant",
+  "setting.option.paygMode.invoice_after",
+  "setting.option.paygMode.on_arrival",
+  "setting.option.paygMode.online",
   "setting.option.paygUnpaid.block",
   "setting.option.paygUnpaid.permit",
   "setting.option.paymentMethod.applePay",
@@ -9280,6 +9335,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekday.tue",
   "setting.option.weekday.wed",
   "setting.option.weeklyDigest.off",
+  "setting.payg.mode",
+  "setting.payg.mode.description",
   "setting.payg.unpaid",
   "setting.payg.unpaid.description",
   "setting.payments.autopay.allowed",

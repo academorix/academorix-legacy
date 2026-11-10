@@ -285,6 +285,45 @@ export interface OperatorPaymentsSummary {
   fees30d: readonly OperatorFeeTotal[];
 }
 
+/** One currency of an academy's Stripe balance, as Stripe reports it now. */
+export interface OperatorBalanceLine {
+  currency: string;
+  /** Ready to pay out. */
+  availableMinor: number;
+  /** Charged, not yet settled. */
+  pendingMinor: number;
+}
+
+/** One payout to the academy's bank: amount, status and dates only. */
+export interface OperatorPayout {
+  /** `po_…1234` (last 4 only). */
+  ref: string;
+  amountMinor: number;
+  currency: string;
+  /** Stripe's payout status: paid · pending · in_transit · canceled · failed. */
+  status: string;
+  /** `YYYY-MM-DD`: the day the bank should have it. */
+  arrivalDate: string;
+  createdAt: Iso;
+}
+
+/**
+ * One academy's live Stripe balance and recent payouts (ops console, row 20.19). Read-only;
+ * no bank detail. Each read is recorded in the operator trail.
+ */
+export interface OperatorTenantPayments {
+  tenantId: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  accountRef: string | null;
+  payoutsEnabled: boolean;
+  /** False when there is no connected account or Stripe could not be read just now. */
+  live: boolean;
+  balances: readonly OperatorBalanceLine[];
+  /** Newest first, at most 25. */
+  payouts: readonly OperatorPayout[];
+  fetchedAt: Iso;
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -535,6 +574,11 @@ export interface SupportApi {
   }): Promise<{ status: string }>;
   /** `GET /support/operator/tenants/:id` — one academy's ops page. */
   operatorTenant(id: string): Promise<OperatorTenantDetail>;
+  /**
+   * `GET /support/operator/tenants/:id/payments` — the academy's live Stripe balance and recent
+   * payouts. Needs the roster's `support` capability; each read lands in the operator trail.
+   */
+  operatorTenantPayments(id: string): Promise<OperatorTenantPayments>;
   addOperatorNote(input: {
     idempotencyKey: string;
     id: string;

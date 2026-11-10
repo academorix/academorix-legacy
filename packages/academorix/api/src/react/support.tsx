@@ -24,6 +24,7 @@ export const supportKeys = {
   operatorPayments: ["support", "operator", "payments"] as const,
   operatorGrants: ["support", "operator", "grants"] as const,
   operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
+  operatorTenantPayments: (id: string) => ["support", "operator", "tenant-payments", id] as const,
   operatorLeads: ["support", "operator", "leads"] as const,
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
@@ -247,6 +248,32 @@ export const useOperatorTenant = (id: string | null) => {
     queryFn: () => api.operatorTenant(id!),
     enabled: !!id,
     staleTime: 0,
+  });
+};
+
+/**
+ * One academy's live Stripe balance and recent payouts (row 20.19). Every fetch is recorded in
+ * the operator trail, so it runs only once the operator asks (`enabled`), never on focus or
+ * reconnect, and is not kept after the page closes; `refetch()` is the explicit "refresh".
+ */
+export const useOperatorTenantPayments = (id: string | null, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: supportKeys.operatorTenantPayments(id ?? ""),
+    queryFn: async () => {
+      const r = await api.operatorTenantPayments(id!);
+      // The read added a trail row: the academy page's trail is now out of date.
+      void qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(id!) });
+      return r;
+    },
+    enabled: !!id && (opts.enabled ?? true),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
 };
 

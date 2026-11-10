@@ -105,5 +105,30 @@
     "idempotent": true,
     "permission": "athletes.edit",
     "audit": "athlete.updated"
+  },
+  "wallet.issuePass": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wallet/passes",
+    "resource": "walletPasses",
+    "invalidates": ["walletPasses"],
+    "idempotent": true
+  },
+  "wallet.listPasses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wallet/passes",
+    "resource": "walletPasses"
+  },
+  "wallet.revokePass": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/wallet/passes/:id/revoke",
+    "resource": "walletPasses",
+    "invalidates": ["walletPasses"],
+    "idempotent": true
   }
 }

@@ -192,6 +192,32 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  walletPasses: {
+    /** `POST /wallet/passes` (wallet.issuePass) */
+    issueWalletPass: {
+      resource: "walletPasses",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "locale"],
+      invalidates: ["walletPasses", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /wallet/passes` (wallet.listPasses) */
+    walletPasses: {
+      resource: "walletPasses",
+      op: "list",
+      method: "GET",
+    },
+    /** `PUT /wallet/passes/:id/revoke` (wallet.revokePass) */
+    revokeWalletPass: {
+      resource: "walletPasses",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["walletPasses", "admin", "audit"],
+      idempotent: true,
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -203,9 +229,13 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  walletPasses: {
+    walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
+  walletPasses: ["walletPasses"],
 } as const;

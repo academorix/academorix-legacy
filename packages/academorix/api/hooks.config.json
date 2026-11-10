@@ -70,6 +70,19 @@
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
         }
       }
+    },
+    "wallet-passes": {
+      "resources": ["walletPasses"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "wallet.listPasses": { "hooks": [{ "name": "useWalletPasses", "call": "walletPasses" }] },
+        "wallet.issuePass": {
+          "hooks": [{ "name": "useIssueWalletPassMutation", "call": "issueWalletPass" }]
+        },
+        "wallet.revokePass": {
+          "hooks": [{ "name": "useRevokeWalletPassMutation", "call": "revokeWalletPass" }]
+        }
+      }
     }
   }
 }

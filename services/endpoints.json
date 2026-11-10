@@ -1,0 +1,109 @@
+{
+  "people.archiveAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/archive/athletes",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.status",
+    "audit": "athlete.status_changed"
+  },
+  "people.athleteProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/athletes/:id/profile",
+    "resource": "athletes"
+  },
+  "people.athleteTimeline": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/athletes/:id/timeline",
+    "resource": "athletes"
+  },
+  "people.bulkUpdateAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/bulk",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.status",
+    "audit": "athlete.status_changed"
+  },
+  "people.createAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.create",
+    "audit": "athlete.created"
+  },
+  "people.getAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/athletes/:id",
+    "resource": "athletes",
+    "permission": "athletes.view"
+  },
+  "people.importAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/import",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.import",
+    "audit": "athlete.imported"
+  },
+  "people.listAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/athletes",
+    "resource": "athletes",
+    "permission": "athletes.view"
+  },
+  "people.quickAddAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/quick-add",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.create",
+    "audit": "athlete.created"
+  },
+  "people.setAthleteStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:id/status",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.status",
+    "audit": "athlete.status_changed"
+  },
+  "people.updateAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/athletes/:id",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.edit",
+    "audit": "athlete.updated"
+  }
+}

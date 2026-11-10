@@ -376,6 +376,14 @@ function RootStack() {
             options={{ title: t("mobile.header.gateCheckIn") }}
           />
           <Stack.Screen
+            name="front-desk/visitors"
+            options={{ title: t("mobile.header.visitors") }}
+          />
+          <Stack.Screen
+            name="front-desk/credentials"
+            options={{ title: t("mobile.header.credentials") }}
+          />
+          <Stack.Screen
             name="enrollment/index"
             options={{ title: t("mobile.header.enrollment") }}
           />

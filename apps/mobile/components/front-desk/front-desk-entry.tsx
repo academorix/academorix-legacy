@@ -1,7 +1,7 @@
 import { useReceptionBoard } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { router } from "expo-router";
-import { DoorOpen, Nfc } from "lucide-react-native";
+import { DoorOpen, Nfc, UserCheck } from "lucide-react-native";
 
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Section } from "@/components/ui/section";
@@ -21,13 +21,19 @@ export function FrontDeskEntry() {
 function FrontDeskEntryBody() {
   const { t } = useI18n();
   const allowed = useCan("reception.checkin");
+  const canDesk = useCan("reception.use");
+  const canVisitors = useCan("visitors.manage");
   const board = useReceptionBoard(undefined, allowed);
-  if (!allowed) return null;
+  const showVisitors = canDesk || canVisitors;
+  const showCredentials = canDesk || allowed;
+  if (!allowed && !showVisitors && !showCredentials) return null;
   const totals = board.data?.totals;
   const sessions = board.data?.sessions.filter((s) => s.canCheckIn && !s.cancelled).length ?? 0;
   return (
     <Section title={t("mobile.header.frontDesk")}>
       <RowGroup>
+        {allowed ? (
+          <>
         <LinkRow
           first
           icon={DoorOpen}
@@ -51,6 +57,28 @@ function FrontDeskEntryBody() {
           detail={t("mobile.frontDesk.entry.gate")}
           onPress={() => router.push("/front-desk/gate")}
         />
+          </>
+        ) : null}
+        {showVisitors ? (
+          <LinkRow
+            testID="frontDesk.entry.visitors"
+            first={!allowed}
+            icon={UserCheck}
+            title={t("mobile.header.visitors")}
+            detail={t("mobile.visitors.entry")}
+            onPress={() => router.push("/front-desk/visitors")}
+          />
+        ) : null}
+        {showCredentials ? (
+          <LinkRow
+            testID="frontDesk.entry.credentials"
+            first={!allowed && !showVisitors}
+            icon={Nfc}
+            title={t("mobile.header.credentials")}
+            detail={t("mobile.credentials.entry")}
+            onPress={() => router.push("/front-desk/credentials")}
+          />
+        ) : null}
       </RowGroup>
     </Section>
   );

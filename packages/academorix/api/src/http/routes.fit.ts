@@ -178,6 +178,32 @@ export const ROUTE_FITS = {
   updateCase: fits<Fits<Out<"updateCase">, Wire<"commerce", "updateCase">>>(true),
   updateDocument: fits<Fits<Out<"updateDocument">, Wire<"people", "updateDocument">>>(true),
   updateFacility: fits<Fits<Out<"updateFacility">, Wire<"facilities", "updateFacility">>>(true),
+  // Recurring hires and deposits (row 2.34).
+  facilityHireSeries:
+    fits<
+      Fits<
+        ElementOf<Out<"facilityHireSeries">>,
+        Wire<"facilities", "facilityHireSeries">["items"][number]
+      >
+    >(true),
+  previewFacilityHireSeries:
+    fits<Fits<Out<"previewFacilityHireSeries">, Wire<"facilities", "previewFacilityHireSeries">>>(
+      true,
+    ),
+  createFacilityHireSeries:
+    fits<Fits<Out<"createFacilityHireSeries">, Wire<"facilities", "createFacilityHireSeries">>>(
+      true,
+    ),
+  skipFacilityHireOccurrence:
+    fits<Fits<Out<"skipFacilityHireOccurrence">, Wire<"facilities", "skipFacilityHireOccurrence">>>(
+      true,
+    ),
+  cancelFacilityHireSeries:
+    fits<Fits<Out<"cancelFacilityHireSeries">, Wire<"facilities", "cancelFacilityHireSeries">>>(
+      true,
+    ),
+  settleFacilityDeposit:
+    fits<Fits<Out<"settleFacilityDeposit">, Wire<"facilities", "settleFacilityDeposit">>>(true),
   updateLead: fits<Fits<Out<"updateLead">, Wire<"people", "updateLead">>>(true),
   upsertDiscount: fits<Fits<Out<"upsertDiscount">, Wire<"commerce", "upsertDiscount">>>(true),
   upsertGuardianLink:

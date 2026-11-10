@@ -1,6 +1,8 @@
 /**
- * Default role avatars (ACA-503): a person without a photo gets a branded squircle in their
- * role's colour with the role's brand pictogram and the leaning slash, never initials.
+ * Default role avatars (ACA-503): a person without a photo gets a branded squircle with the
+ * role's brand pictogram and the leaning slash. This file is the role table (which figure, and
+ * the colours a role wears when there is no id to pick a tint from); `default-avatars.ts` adds
+ * the sport art, the per-person tint and the optional initials.
  *
  * The colours are brand marks and stay the same in light and dark; the apps add a hairline
  * `border` token so chalk still reads on a light surface. Pictogram names are keys of

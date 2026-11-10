@@ -157,7 +157,13 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
       src={row.athlete.photoUrl}
     />
   ) : (
-    <RoleAvatar className={size} name={fullName(row.athlete)} role="athlete" />
+    <RoleAvatar
+      className={size}
+      name={fullName(row.athlete)}
+      role="athlete"
+      seed={row.athlete.id}
+      sportKey={row.sports[0]}
+    />
   );
 }
 

@@ -75,6 +75,7 @@ function ChildRow({ child }: { child: ChildSummary }) {
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}
         seed={athlete.id}
+        sportKey={sports[0]}
       />
       <View className="flex-1 gap-1">
         <Text className="font-body-semibold text-base text-foreground">

@@ -68410,7 +68410,7 @@
      "categories"
     ]
    },
-   "source": "services/money/finance/api.ts:227"
+   "source": "services/money/finance/api.ts:228"
   },
   {
    "service": "finance",
@@ -68510,7 +68510,7 @@
     ],
     "name": "ExpenseCategoryWire"
    },
-   "source": "services/money/finance/api.ts:242"
+   "source": "services/money/finance/api.ts:243"
   },
   {
    "service": "finance",
@@ -68802,7 +68802,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:446"
+   "source": "services/money/finance/api.ts:447"
   },
   {
    "service": "finance",
@@ -68894,7 +68894,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:610"
+   "source": "services/money/finance/api.ts:635"
   },
   {
    "service": "finance",
@@ -68969,7 +68969,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:687"
+   "source": "services/money/finance/api.ts:712"
   },
   {
    "service": "finance",
@@ -69279,7 +69279,7 @@
      "expenses"
     ]
    },
-   "source": "services/money/finance/api.ts:415"
+   "source": "services/money/finance/api.ts:416"
   },
   {
    "service": "finance",
@@ -69728,7 +69728,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:479"
+   "source": "services/money/finance/api.ts:480"
   },
   {
    "service": "finance",
@@ -70303,7 +70303,7 @@
      "profiles"
     ]
    },
-   "source": "services/money/finance/api.ts:757"
+   "source": "services/money/finance/api.ts:782"
   },
   {
    "service": "finance",
@@ -70711,7 +70711,7 @@
     ],
     "name": "PayProfileViewWire"
    },
-   "source": "services/money/finance/api.ts:800"
+   "source": "services/money/finance/api.ts:825"
   },
   {
    "service": "finance",
@@ -71376,7 +71376,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1156"
+   "source": "services/money/finance/api.ts:1181"
   },
   {
    "service": "finance",
@@ -72003,7 +72003,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1257"
+   "source": "services/money/finance/api.ts:1282"
   },
   {
    "service": "finance",
@@ -72076,7 +72076,7 @@
     ],
     "name": "PayrollExportFileWire"
    },
-   "source": "services/money/finance/api.ts:1377"
+   "source": "services/money/finance/api.ts:1402"
   },
   {
    "service": "finance",
@@ -72703,7 +72703,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1449"
+   "source": "services/money/finance/api.ts:1474"
   },
   {
    "service": "finance",
@@ -73319,7 +73319,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1071"
+   "source": "services/money/finance/api.ts:1096"
   },
   {
    "service": "finance",
@@ -73457,7 +73457,7 @@
      "runs"
     ]
    },
-   "source": "services/money/finance/api.ts:1056"
+   "source": "services/money/finance/api.ts:1081"
   },
   {
    "service": "finance",
@@ -74091,7 +74091,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1083"
+   "source": "services/money/finance/api.ts:1108"
   },
   {
    "service": "finance",
@@ -74480,7 +74480,7 @@
      "payslips"
     ]
    },
-   "source": "services/money/finance/api.ts:1037"
+   "source": "services/money/finance/api.ts:1062"
   },
   {
    "service": "finance",
@@ -74672,7 +74672,7 @@
      "expensesByCategory"
     ]
    },
-   "source": "services/money/finance/api.ts:1520"
+   "source": "services/money/finance/api.ts:1545"
   },
   {
    "service": "finance",
@@ -75225,7 +75225,7 @@
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:111"
+   "source": "services/money/finance/api.ts:112"
   },
   {
    "service": "finance",
@@ -75303,7 +75303,7 @@
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:122"
+   "source": "services/money/finance/api.ts:123"
   },
   {
    "service": "finance",
@@ -75557,7 +75557,7 @@
     ],
     "name": "FinanceSetupWire"
    },
-   "source": "services/money/finance/api.ts:166"
+   "source": "services/money/finance/api.ts:167"
   },
   {
    "service": "finance",
@@ -77155,7 +77155,7 @@
      "vendors"
     ]
    },
-   "source": "services/money/finance/api.ts:314"
+   "source": "services/money/finance/api.ts:315"
   },
   {
    "service": "finance",
@@ -77297,7 +77297,7 @@
     ],
     "name": "VendorViewWire"
    },
-   "source": "services/money/finance/api.ts:333"
+   "source": "services/money/finance/api.ts:334"
   },
   {
    "service": "finance",
@@ -86213,6 +86213,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "scopePath",
+     "wireName": "scopePath",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -86242,7 +86251,7 @@
      "holders"
     ]
    },
-   "source": "services/platform/iam/holders.ts:24"
+   "source": "services/platform/iam/holders.ts:25"
   },
   {
    "service": "iam",
@@ -86413,7 +86422,7 @@
      "holders"
     ]
    },
-   "source": "services/platform/iam/holders.ts:63"
+   "source": "services/platform/iam/holders.ts:79"
   },
   {
    "service": "iam",
@@ -151865,7 +151874,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:175"
+   "source": "services/academy/people/crm/registrations.ts:177"
   },
   {
    "service": "people",
@@ -152083,7 +152092,7 @@
      "id"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:424"
+   "source": "services/academy/people/crm/registrations.ts:451"
   },
   {
    "service": "people",
@@ -152205,7 +152214,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:162"
+   "source": "services/academy/people/crm/registrations.ts:164"
   },
   {
    "service": "people",
@@ -152521,7 +152530,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:569"
+   "source": "services/academy/people/crm/registrations.ts:597"
   },
   {
    "service": "people",
@@ -152939,7 +152948,7 @@
     ],
     "name": "RegistrationDetailWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:492"
+   "source": "services/academy/people/crm/registrations.ts:520"
   },
   {
    "service": "people",
@@ -153219,7 +153228,7 @@
      "registrations"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:469"
+   "source": "services/academy/people/crm/registrations.ts:497"
   },
   {
    "service": "people",
@@ -153639,7 +153648,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:393"
+   "source": "services/academy/people/crm/registrations.ts:395"
   },
   {
    "service": "people",
@@ -169976,7 +169985,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:782"
+   "source": "services/care/safety/coach.ts:786"
   },
   {
    "service": "safety",
@@ -171218,7 +171227,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:895"
+   "source": "services/care/safety/coach.ts:899"
   },
   {
    "service": "safety",
@@ -172836,7 +172845,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:740"
+   "source": "services/care/safety/coach.ts:744"
   },
   {
    "service": "safety",
@@ -173722,7 +173731,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:631"
+   "source": "services/care/safety/coach.ts:632"
   },
   {
    "service": "safety",
@@ -174679,7 +174688,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:406"
+   "source": "services/care/safety/coach.ts:407"
   },
   {
    "service": "safety",
@@ -175311,7 +175320,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:233"
+   "source": "services/care/safety/coach.ts:234"
   },
   {
    "service": "safety",
@@ -175721,7 +175730,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:315"
+   "source": "services/care/safety/coach.ts:316"
   },
   {
    "service": "safety",
@@ -176092,7 +176101,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:217"
+   "source": "services/care/safety/coach.ts:218"
   },
   {
    "service": "safety",

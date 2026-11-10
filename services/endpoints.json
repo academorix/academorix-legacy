@@ -81,6 +81,29 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "development.addCoachNote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/athletes/:athleteId/notes",
+    "resource": "coachNotes",
+    "invalidates": ["coachNotes"],
+    "idempotent": true
+  },
+  "development.athleteNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/notes",
+    "resource": "coachNotes"
+  },
+  "development.coachNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/notes",
+    "resource": "coachNotes"
+  },
   "development.createShareLink": {
     "expose": true,
     "auth": true,
@@ -104,6 +127,15 @@
     "path": "/development/shares/:token/revoke",
     "resource": "shares",
     "invalidates": ["shares"],
+    "idempotent": true
+  },
+  "development.setCoachNoteVisibility": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/notes/:noteId/visibility",
+    "resource": "coachNotes",
+    "invalidates": ["coachNotes"],
     "idempotent": true
   },
   "forms.assignForm": {

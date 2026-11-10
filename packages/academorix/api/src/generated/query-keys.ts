@@ -226,6 +226,43 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  coachNotes: {
+    /** `POST /development/athletes/:athleteId/notes` (development.addCoachNote) */
+    addCoachNote: {
+      resource: "coachNotes",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "body", "period", "teamId", "visibility"],
+      invalidates: ["coachNotes"],
+      idempotent: true,
+    },
+    /** `GET /development/athletes/:athleteId/notes` (development.athleteNotes) */
+    athleteNotes: {
+      resource: "coachNotes",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "cursor", "limit"],
+      key: ["coachNotes", "athlete"],
+    },
+    /** `GET /development/notes` (development.coachNotes) */
+    coachNotes: {
+      resource: "coachNotes",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "teamId"],
+      paginated: "cursor",
+      key: ["coachNotes", "feed"],
+    },
+    /** `PUT /development/notes/:noteId/visibility` (development.setCoachNoteVisibility) */
+    setCoachNoteVisibility: {
+      resource: "coachNotes",
+      op: "action",
+      method: "PUT",
+      params: ["noteId", "visibility"],
+      invalidates: ["coachNotes"],
+      idempotent: true,
+    },
+  },
   customAttributes: {
     /** `PUT /structure/custom-attributes/:id/archive` (structure.archiveCustomAttribute) */
     archiveCustomAttribute: {
@@ -944,6 +981,11 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  coachNotes: {
+    athleteNotes: (athleteId: unknown) => endpointKey(endpointSpecs.coachNotes.athleteNotes, { athleteId }),
+    coachNotes: (params: object = {}) => endpointKey(endpointSpecs.coachNotes.coachNotes, params),
+    infiniteCoachNotes: (params: object = {}) => infiniteKey(endpointSpecs.coachNotes.coachNotes, params),
+  },
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
@@ -1011,6 +1053,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
+  coachNotes: ["coachNotes"],
   "custom-attributes": ["custom-attributes"],
   "family-invites": ["family-invites"],
   forms: ["forms"],

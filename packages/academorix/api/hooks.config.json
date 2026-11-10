@@ -370,6 +370,21 @@
         "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
         "assistant.assistantRun": { "op": "action", "hooks": [{}] }
       }
+    },
+    "coach-notes": {
+      "resources": ["coachNotes"],
+      "endpoints": {
+        "development.athleteNotes": {
+          "hooks": [
+            {
+              "key": ["coachNotes", "athlete"],
+              "arg": { "kind": "scalar", "name": "athleteId" },
+              "nullable": true
+            }
+          ]
+        },
+        "development.coachNotes": { "hooks": [{ "key": ["coachNotes", "feed"] }] }
+      }
     }
   }
 }

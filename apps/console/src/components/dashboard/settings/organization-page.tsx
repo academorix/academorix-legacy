@@ -261,7 +261,6 @@ function EntitiesTable({
       getRowId={(e) => e.id}
       resource={resource}
       searchPlaceholder={t("console.settings.organization.entitySearch")}
-      selectable={false}
       onView={(e) => onOpen(e.id)}
     />
   );

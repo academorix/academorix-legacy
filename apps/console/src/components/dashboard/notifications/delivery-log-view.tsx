@@ -16,8 +16,10 @@ import { useT } from "@/lib/i18n";
 
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
+  bulkConfirm,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   runWithToast,
   useResource,
   type ResourceColumn,
@@ -223,7 +225,27 @@ export function DeliveryLogView() {
         }
         search={(r) => `${r.title} ${r.recipientName} ${r.lastError ?? ""}`}
         searchPlaceholder={t("console.ops.notifications.log.search")}
-        selectable={false}
+        bulkActions={
+          canRetry.data?.can
+            ? [
+                {
+                  id: "retry",
+                  label: t("console.ops.notifications.log.retryNow"),
+                  icon: <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />,
+                  confirm: (picked) =>
+                    bulkConfirm(
+                      t,
+                      t("console.ops.notifications.log.retryNow"),
+                      picked.filter((r) => r.canRetry).length,
+                    ),
+                  onAction: (picked) =>
+                    runBulk(t, picked, (r) => retry.mutateAsync({ deliveryId: r.id }), {
+                      applies: (r) => r.canRetry,
+                    }),
+                },
+              ]
+            : []
+        }
       />
     </div>
   );

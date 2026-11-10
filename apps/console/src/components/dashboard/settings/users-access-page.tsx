@@ -36,7 +36,8 @@ import { useT } from "@/lib/i18n";
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
 import { ResourceTable } from "../crud/resource-table";
-import type { FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
+import { runBulk } from "../crud/run-bulk";
+import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useConsoleList, type StaffRecord } from "../refine";
@@ -292,6 +293,40 @@ function MembersPanel() {
   );
   const canManage = useAllowed("users-access", "create");
   const [drawer, setDrawer] = useState<Drawer | null>(null);
+  // Bulk "remove access": revoke every grant the selected members hold. Your own row is skipped
+  // so you can't lock yourself out here; iam re-checks each revoke (and refuses the last owner).
+  const revoke = useRevokeAccessGrant();
+  const removable = (r: MemberRow) =>
+    r.grants.length > 0 && r.person.userId !== (me?.user.id as string | undefined);
+  const bulkActions: readonly BulkAction<MemberRow>[] = canManage
+    ? [
+        {
+          id: "revoke",
+          label: t("console.settings.users.bulkRevoke"),
+          tone: "danger",
+          confirm: (picked) => ({
+            title: t("console.settings.users.bulkRevokeTitle", {
+              count: picked.filter(removable).length,
+            }),
+            body: t("console.settings.users.bulkRevokeBody"),
+            confirmLabel: t("console.settings.users.bulkRevoke"),
+            tone: "danger",
+          }),
+          onAction: (picked) =>
+            runBulk(
+              t,
+              picked,
+              async (r) => {
+                for (const g of r.grants) await revoke.mutateAsync(g.id);
+              },
+              {
+                applies: removable,
+                done: (count) => t("console.settings.users.bulkRevoked", { count }),
+              },
+            ),
+        },
+      ]
+    : [];
 
   const resource = useResource<MemberRow>({
     noun: t("console.settings.users.member"),
@@ -436,7 +471,7 @@ function MembersPanel() {
           },
         ]}
         search={(r) => `${r.person.name} ${r.person.email ?? ""} ${roleNames(r)} ${scopeNames(r)}`}
-        selectable={false}
+        bulkActions={bulkActions}
         onView={(r) => setDrawer({ kind: "member", person: r.person })}
       />
 

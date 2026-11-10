@@ -5,7 +5,7 @@ import {
   useFixtures,
   useStudioLineups,
 } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { CircleCheck, Clock } from "@gravity-ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";

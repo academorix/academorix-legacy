@@ -17,33 +17,28 @@ authority.
 ## API
 
 ```ts
-import { check, explain, resolvePermissions, roleCan } from "@academorix/iam";
+import { createIam, defineConditions, definePermissions, defineRoles } from "@academorix/iam";
 
-check(grants, subject, "athletes.edit", athlete); // boolean
-explain(grants, subject, "athletes.edit", athlete).summary; // "Denied: Coach allows this only for their own teams."
-resolvePermissions(grants, "elite.fc.jbr").list(); // what the grants give at a node
-roleCan("finance", "wallet.adjust"); // role-level (fixtures, legacy callers)
+const iam = createIam({ permissions, roles, conditions }); // the product's definitions
+iam.check(grants, subject, "athletes.edit", athlete); // boolean
+iam.explain(grants, subject, "athletes.edit", athlete).summary; // why / why not
+iam.resolvePermissions(grants, "elite.fc.jbr").list(); // what the grants give at a node
 ```
 
 - **Factory:** `definePermissions`, `defineRole` / `defineRoles`, `defineConditions` and
-  `createIam` live in `src/core`.
-- **Academorix definitions:** these live in `src/academorix/*`. They cover the catalog, the
-  roles (owner, admin, branch_manager, front_desk, finance, head_coach, coach, dsl, guardian,
-  athlete, medical and viewer), the conditions, and the console's resource map.
-- **Refine (`@academorix/iam/refine`):** `createIamAccessControl` is the generic factory.
-  `createConsoleAccessControl` is the console preset.
-- **React (`@academorix/iam/react`):** `IamProvider`, `useCan`, `useCanFn`, `useExplain` and
-  `<Can I="…" on={…}>`. They use no DOM, so the same code runs on web and native.
-- **Tenancy bridge:** `tenancyPermissionCheck` backs `useCan` from `@academorix/tenancy`.
+  `createIam` live in `src/core`. The package names no product: no permission, role, condition
+  or id kind. A product keeps its catalog in its own package and binds it here (in this
+  repository: `@academorix/access`).
+- **Refine (`@academorix/iam/refine`, also exported from the root):** `createIamAccessControl`
+  is the generic factory over a product's resource policies.
+- **React (`@academorix/iam/react`):** `createIamReact(iam)` returns `IamProvider`, `useCan`,
+  `useCanFn`, `useExplain` and `<Can I="…" on={…}>` for that catalog. They use no DOM, so the
+  same code runs on web and native.
 
 ## Tests
 
 - `core.test.ts` covers the engine. That includes inheritance down the tree, conditions,
   expiry and scheduled grants, restricted wildcards, and the explanations.
-- `academorix.test.ts` checks the role bundles against the role constants they replaced and
-  against `COMMERCE_PERMISSIONS`.
-- `console-resources.test.ts` is the **parity test**. It covers every resource × action ×
-  console role, compared with the frozen legacy matrix.
 
 ```bash
 pnpm --filter @academorix/iam test

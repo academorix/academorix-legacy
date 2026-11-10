@@ -1,6 +1,6 @@
 import type { AcademyPlanView } from "@academorix/api";
 import { useAcademyPlan } from "@academorix/api/react";
-import { roleMayHave } from "@academorix/iam";
+import { roleMayHave } from "@academorix/access";
 import { Clock, CreditCard, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";

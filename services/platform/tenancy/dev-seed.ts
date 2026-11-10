@@ -1,4 +1,4 @@
-import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
+import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/access";
 import { newPublicId, withGlobal, withTenant } from "../../lib/db";
 import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";

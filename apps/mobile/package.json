@@ -24,6 +24,7 @@
     "i18n:literals": "node scripts/check-i18n-literals.mjs"
   },
   "dependencies": {
+    "@academorix/access": "workspace:^",
     "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
@@ -31,7 +32,6 @@
     "@academorix/domain": "workspace:^",
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",
-    "@academorix/iam": "workspace:^",
     "@academorix/identity": "workspace:^",
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",

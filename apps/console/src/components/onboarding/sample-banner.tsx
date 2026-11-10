@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
 import { useBackgroundJobs, useRemoveSampleData, useSampleData } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { Flask } from "@gravity-ui/icons";
 import { AlertDialog, Button } from "@heroui/react";
 import { useState } from "react";

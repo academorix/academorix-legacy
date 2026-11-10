@@ -7,7 +7,7 @@ import {
 } from "@academorix/api";
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from "@academorix/api/react";
 import { isWithin } from "@academorix/domain";
-import { API_KEY_GROUPS, apiKeyCeiling, grantsFromMe } from "@academorix/iam";
+import { API_KEY_GROUPS, apiKeyCeiling, grantsFromMe } from "@academorix/access";
 import { useTenancyContext } from "@academorix/tenancy";
 import { Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";

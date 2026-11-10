@@ -1,7 +1,7 @@
 import type { ModuleKey } from "@academorix/api";
 import type { Story } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import type { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import type { CONSOLE_ROLE_KEYS } from "@academorix/access";
 
 /** A console section = a top-level nav entry (group or link): the id `groupOf` / `currentNavItem` give. */
 export type ConsoleSurface =

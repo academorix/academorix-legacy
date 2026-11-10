@@ -6,7 +6,7 @@ import {
   toPublicId,
   withTenant,
 } from "../../lib/db";
-import { check, type AcademorixPermission } from "@academorix/iam";
+import { check, type AcademorixPermission } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 

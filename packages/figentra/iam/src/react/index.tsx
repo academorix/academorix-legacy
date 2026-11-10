@@ -1,12 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import {
-  academorixIam,
-  type AcademorixCondition,
-  type AcademorixPermission,
-  type AcademorixRole,
-  type AcademorixSubject,
-} from "../academorix";
 import type { IamObject, IamSubject } from "../core/conditions";
 import type { Grant } from "../core/grants";
 import type { Authorizer, Explanation, Iam } from "../core/iam";
@@ -20,7 +13,7 @@ import type { Authorizer, Explanation, Iam } from "../core/iam";
  *   <Can I="invoices.refund" on={invoice} fallback={…}>…</Can>
  *   useExplain("athletes.edit", athlete)      why / why not (Access UI)
  *
- * `createIamReact(iam)` binds them to any catalog; the default exports are Academorix's.
+ * `createIamReact(iam)` binds them to a product's catalog; the product exports the result.
  */
 
 /** A full object, or just a place in the tree ("can I create teams here?"). */
@@ -124,18 +117,3 @@ export function createIamReact<
 
   return { IamProvider, useCan, useCanFn, useExplain, Can, useIamState };
 }
-
-const academorix = createIamReact(academorixIam);
-
-export const IamProvider = academorix.IamProvider;
-export const useCan = academorix.useCan;
-export const useCanFn = academorix.useCanFn;
-export const useExplain = academorix.useExplain;
-export const Can = academorix.Can;
-
-export type AcademorixIamProviderProps = IamProviderProps<
-  AcademorixRole,
-  AcademorixPermission,
-  AcademorixCondition,
-  AcademorixSubject
->;

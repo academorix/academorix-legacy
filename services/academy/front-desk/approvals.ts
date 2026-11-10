@@ -19,7 +19,7 @@ import {
   type DocumentType,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "../../lib/db";
-import type { AcademorixPermission } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";

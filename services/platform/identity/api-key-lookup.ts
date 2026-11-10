@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { apiKeyGrants, type ApiKeyPermissions } from "@academorix/iam";
+import { apiKeyGrants, type ApiKeyPermissions } from "@academorix/access";
 
 import type { GrantData } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";

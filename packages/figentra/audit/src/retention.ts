@@ -6,7 +6,8 @@
  * the purged tail's last hash as `anchor`, so a sweep never reads as tampering.
  * The periods are defaults for UAE / KSA; a tenant may lengthen, never shorten.
  */
-import type { Iso } from "@academorix/domain";
+/** An ISO 8601 instant (`2026-09-01T10:00:00.000Z`). */
+export type Iso = string;
 
 export type RetentionClass = "standard" | "financial" | "safeguarding" | "security" | "access";
 

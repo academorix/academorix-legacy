@@ -1,4 +1,4 @@
-import { defineRoles } from "../core/roles";
+import { defineRoles } from "@academorix/iam";
 import { ACADEMORIX_CONDITIONS } from "./conditions";
 import { ACADEMORIX_PERMISSIONS } from "./permissions";
 

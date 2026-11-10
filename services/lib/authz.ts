@@ -1,5 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/access";
 import { APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 

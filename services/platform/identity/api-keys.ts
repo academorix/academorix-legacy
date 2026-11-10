@@ -6,7 +6,7 @@ import {
   apiKeyCeiling,
   validateApiKeyPermissions,
   type ApiKeyPermissions,
-} from "@academorix/iam";
+} from "@academorix/access";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";

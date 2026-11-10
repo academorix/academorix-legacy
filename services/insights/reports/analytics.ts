@@ -6,7 +6,7 @@ import {
   type ReportFilters,
 } from "@academorix/domain";
 import { withTenant } from "../../lib/db";
-import { isTeamScopedConsoleRole } from "@academorix/iam";
+import { isTeamScopedConsoleRole } from "@academorix/access";
 import { api, APIError, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";

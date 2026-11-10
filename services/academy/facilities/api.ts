@@ -41,7 +41,7 @@ import {
   requireMaxLength,
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "../../lib/db";
-import { resolvePermissions } from "@academorix/iam";
+import { resolvePermissions } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";

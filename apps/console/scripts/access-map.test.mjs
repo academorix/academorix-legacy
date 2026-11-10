@@ -38,7 +38,7 @@ before(async () => {
     optimizeDeps: { noDiscovery: true, include: [] },
     ssr: { noExternal: ["@gravity-ui/icons"] },
   });
-  const { consoleRoleCanOpen } = await server.ssrLoadModule("@academorix/iam");
+  const { consoleRoleCanOpen } = await server.ssrLoadModule("@academorix/access");
   const { NAV_ITEMS } = await server.ssrLoadModule("/src/components/dashboard/nav.ts");
   const { SETTINGS_ITEMS } = await server.ssrLoadModule(
     "/src/components/dashboard/settings/registry.ts",

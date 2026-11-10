@@ -6,7 +6,7 @@ import {
   useOnboardingSummary,
   useReadiness,
 } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { ArrowRight, Circle, CircleCheckFill, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";

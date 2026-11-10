@@ -11,7 +11,7 @@ import {
   type SquadRole,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "../../lib/db";
-import type { AcademorixPermission } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { identity, tenancy } from "~encore/clients";

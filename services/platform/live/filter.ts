@@ -1,5 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import { STAFF_ROLE_KEYS } from "@academorix/iam";
+import { STAFF_ROLE_KEYS } from "@academorix/access";
 
 import type { RecordChangedV1 } from "./events";
 

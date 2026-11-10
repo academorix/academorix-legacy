@@ -1,5 +1,5 @@
 import { defineStories } from "@academorix/domain";
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS } from "@academorix/access";
 
 import { NAV } from "@/components/dashboard/nav";
 

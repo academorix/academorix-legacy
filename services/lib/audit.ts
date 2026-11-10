@@ -1,5 +1,5 @@
 import { newPublicId } from "./db";
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS } from "@academorix/access";
 import { currentRequest } from "encore.dev";
 
 import type { AuditFieldChangeV1, AuditRecordedV1, AuditTargetV1 } from "../platform/audit/events";

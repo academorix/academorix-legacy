@@ -1,4 +1,4 @@
-import { consoleRolesWith } from "@academorix/iam";
+import { consoleRolesWith } from "@academorix/access";
 /**
  * Scheduling read models and inputs (agenda board, recurrence, conflict preview,
  * resources, ICS feeds, staff calendar sync). The methods live on

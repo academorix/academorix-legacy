@@ -8,7 +8,7 @@ import {
   type MedicalClearance,
   type SignatureRequestStatus,
 } from "@academorix/domain";
-import { roleCan, type AcademorixPermission } from "@academorix/iam";
+import { roleCan, type AcademorixPermission } from "@academorix/access";
 import {
   CircleCheck,
   CircleExclamation,

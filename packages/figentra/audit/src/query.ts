@@ -3,11 +3,9 @@
  * the client); results are newest first with an opaque cursor. The backend maps
  * the same filter onto SQL; the fixture adapter and tests use `queryAudit()`.
  */
-import type { Iso } from "@academorix/domain";
-
 import { AUDIT_ACTIONS, type AuditAction, type AuditModule, type AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
-import type { RetentionClass } from "./retention";
+import type { Iso, RetentionClass } from "./retention";
 
 export interface AuditQuery {
   actorUserId?: string;

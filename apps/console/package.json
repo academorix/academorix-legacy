@@ -29,6 +29,7 @@
     "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "dependencies": {
+    "@academorix/access": "workspace:^",
     "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
     "@academorix/audit": "workspace:^",

@@ -3,7 +3,7 @@ import {
   CONSOLE_RESOURCE_POLICIES,
   createConsoleAccessControl,
   type AcademorixPermission,
-} from "@academorix/iam";
+} from "@academorix/access";
 import type { ResourcePolicy } from "@academorix/iam/refine";
 import type { AccessControlProvider, CanParams, CanReturnType } from "@refinedev/core";
 

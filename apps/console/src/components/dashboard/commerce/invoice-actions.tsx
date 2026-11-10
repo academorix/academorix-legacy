@@ -9,7 +9,7 @@ import {
   useVoidInvoices,
 } from "@academorix/api/react";
 import type { Id, InvoiceStatus, ManualPaymentMethod } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { useMemo, useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";

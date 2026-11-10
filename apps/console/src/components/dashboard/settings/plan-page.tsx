@@ -17,7 +17,7 @@ import {
   type AcademyPlanId,
   type BillingInterval,
 } from "@academorix/domain";
-import { roleMayHave } from "@academorix/iam";
+import { roleMayHave } from "@academorix/access";
 import { Button, Chip, Link } from "@heroui/react";
 import { useState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";

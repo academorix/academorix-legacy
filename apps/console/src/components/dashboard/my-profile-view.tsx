@@ -4,7 +4,7 @@ import { useConsent } from "@academorix/analytics/react";
 import { Button } from "@heroui/react";
 import { useMyTeams } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
-import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
+import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/access";
 import { Link } from "react-router";
 
 import { useCanOpen, useIsTeamScoped } from "@/lib/access";

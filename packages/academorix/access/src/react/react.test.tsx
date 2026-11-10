@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { AcademorixGrant } from "../academorix";
+import type { AcademorixGrant } from "../iam";
 import { Can, IamProvider, useCan, useCanFn, useExplain } from "./index";
 
 const NOW = new Date("2026-09-28T09:00:00Z");

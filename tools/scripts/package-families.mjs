@@ -14,7 +14,7 @@ export const FIGENTRA = [
   "tenancy",
   "theming",
 ];
-export const ACADEMORIX = ["api", "brand", "domain", "emails", "footbar"];
+export const ACADEMORIX = ["access", "api", "brand", "domain", "emails", "footbar"];
 
 /** "figentra" | "academorix" | null for a repo-relative package dir like packages/iam or packages/figentra/iam. */
 export function familyOf(relDir) {

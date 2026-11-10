@@ -1,5 +1,5 @@
 import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
-import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
+import { check as iamCheck, type AcademorixPermission } from "@academorix/access";
 import {
   assertLtreePath,
   decodeCursor,

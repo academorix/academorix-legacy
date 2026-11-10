@@ -9,7 +9,7 @@ import {
   type ReportFilters,
   type ReportTable,
 } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { ArrowDownToLine, Printer } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";

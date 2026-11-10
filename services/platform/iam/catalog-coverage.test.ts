@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { ACADEMORIX_PERMISSIONS } from "@academorix/iam";
+import { ACADEMORIX_PERMISSIONS } from "@academorix/access";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -146,11 +146,11 @@ describe("IAM permission catalog coverage", () => {
     const SERVICES = join(__dirname, "../..");
     const servicesFiles = sources(SERVICES);
 
-    // Scan packages/ (excluding figentra/iam/src/academorix/permissions.ts and roles.ts)
+    // Scan packages/ (excluding academorix/access/src/iam/permissions.ts and roles.ts)
     const PACKAGES = join(__dirname, "../../../packages");
     const skipIamCatalog = [
-      /packages\/figentra\/iam\/src\/academorix\/permissions\.ts$/,
-      /packages\/figentra\/iam\/src\/academorix\/roles\.ts$/,
+      /packages\/academorix\/access\/src\/iam\/permissions\.ts$/,
+      /packages\/academorix\/access\/src\/iam\/roles\.ts$/,
     ];
     const packagesFiles = sources(PACKAGES, skipIamCatalog);
 

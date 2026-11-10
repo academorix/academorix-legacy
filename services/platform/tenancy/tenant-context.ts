@@ -10,7 +10,7 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "../../lib/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { resolvePermissions } from "@academorix/iam";
+import { resolvePermissions } from "@academorix/access";
 
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard } from "../../lib/errors";

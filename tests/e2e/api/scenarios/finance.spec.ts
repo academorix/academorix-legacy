@@ -18,7 +18,7 @@ import { PERSONAS, type PersonaKey } from "../support/personas";
  * recurring), finance settings, payroll (pay profiles, pay runs: prepare, adjust, approve, export,
  * mark paid), overview and P&L invariants, role matrix, idempotency and tenant isolation.
  *
- * Roles (packages/figentra/iam roles.ts): finance holds expenses.* (not approve_large) and payroll.view /
+ * Roles (packages/academorix/access roles.ts): finance holds expenses.* (not approve_large) and payroll.view /
  * prepare / export / manage but NOT payroll.approve; owner and admin hold everything; front desk and
  * branch manager can submit expenses; coach, guardian, athlete and medical hold nothing here.
  * Four-eyes rules: nobody approves what they submitted; the preparer of a pay run does not approve it.

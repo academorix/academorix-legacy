@@ -13,7 +13,7 @@ import {
   useAdminWalletActivity,
   useAdminWallets,
 } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip, Tooltip } from "@heroui/react";

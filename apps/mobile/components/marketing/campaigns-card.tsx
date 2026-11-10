@@ -1,5 +1,5 @@
 import { useMarketingOverview } from "@academorix/api/react";
-import { roleMayHave } from "@academorix/iam";
+import { roleMayHave } from "@academorix/access";
 import { Text, View } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";

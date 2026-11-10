@@ -1,4 +1,4 @@
-import { ACADEMORIX_ROLES } from "@academorix/iam";
+import { ACADEMORIX_ROLES } from "@academorix/access";
 
 import type { AuthData } from "../../lib/auth-data";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";

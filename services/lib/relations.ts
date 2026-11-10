@@ -1,5 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import { check, type AcademorixPermission } from "@academorix/iam";
+import { check, type AcademorixPermission } from "@academorix/access";
 import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "./auth-data";

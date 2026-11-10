@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Authorization for Academorix: a typed permission catalog (definePermissions), role bundles (defineRole), grants on scope paths with conditions and expiry, resolvePermissions, a Zanzibar-shaped check(subject, relation, object) with an explain mode, and adapters for Refine access control and React (web + native).",
+  "description": "Authorization engine: a typed permission catalog (definePermissions), role bundles (defineRole), grants on scope paths with conditions and expiry, resolvePermissions, a Zanzibar-shaped check(subject, relation, object) with an explain mode, and adapters for Refine access control and React (web + native).",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -18,9 +18,6 @@
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
-  },
-  "dependencies": {
-    "@academorix/domain": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=19"

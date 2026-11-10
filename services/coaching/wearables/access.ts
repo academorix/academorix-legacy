@@ -1,4 +1,4 @@
-import type { AcademorixPermission } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { people } from "~encore/clients";

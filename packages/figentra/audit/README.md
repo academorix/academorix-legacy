@@ -2,9 +2,11 @@
 
 The audit trail core: the typed action catalog, the `AuditEvent` schema, field classification
 (`public`, `internal`, `pii`, `special`), redaction of before and after values, structured diffs, a
-SHA-256 hash chain with `verifyChain()`, the query model, retention classes, and the "who viewed my
-child's data" access-log projection. It is pure TypeScript, so the backend, the console and the app
-share the same rules. The writer takes tenant, scope and actor from the session. Nothing here touches
+SHA-256 hash chain with `verifyChain()`, the query model and retention classes. It is pure
+TypeScript with no workspace dependency, so the backend, the console and the app share the same
+rules. Ids are typed structurally (`AuditId<K>`) and an actor's role is the product's role key as a
+string. A projection that needs product types (the family-facing access log) lives in the product's
+package (`@academorix/access`). The writer takes tenant, scope and actor from the session. Nothing here touches
 a database; the owning service stores the events.
 
 ## Public surface
@@ -21,7 +23,6 @@ Everything is exported from the root `@academorix/audit`:
 | `chain.ts`, `sha256.ts` | The hash chain and `verifyChain()`                                                 |
 | `query.ts`, `store.ts`  | The query model and the store interface the services implement                     |
 | `retention.ts`      | Retention classes                                                                      |
-| `access-log.ts`     | The family-facing access-log projection                                                |
 
 ## Test
 

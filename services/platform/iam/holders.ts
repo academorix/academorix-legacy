@@ -1,4 +1,4 @@
-import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/iam";
+import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/access";
 import { assertLtreePath, withTenant } from "../../lib/db";
 import { raw } from "@mikro-orm/core";
 import { api, APIError } from "encore.dev/api";

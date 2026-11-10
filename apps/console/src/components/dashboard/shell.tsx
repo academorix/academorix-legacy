@@ -26,7 +26,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useConsent, useTrack } from "@academorix/analytics/react";
-import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
+import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/access";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";

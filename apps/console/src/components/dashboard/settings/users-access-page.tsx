@@ -21,7 +21,7 @@ import {
   type AcademorixGrant,
   type AcademorixPermission,
   type AcademorixRole,
-} from "@academorix/iam";
+} from "@academorix/access";
 import { useTenancyContext } from "@academorix/tenancy";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Chip, Tabs } from "@heroui/react";

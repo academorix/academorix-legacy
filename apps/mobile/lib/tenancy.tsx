@@ -1,6 +1,6 @@
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES } from "@academorix/domain";
-import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/iam";
+import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/access";
 import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import { useMemo, type ReactNode } from "react";

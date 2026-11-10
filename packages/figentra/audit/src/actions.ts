@@ -1,6 +1,6 @@
 /**
  * The typed audit action catalog. `defineAuditActions()` is the factory; the
- * Academorix catalog below is its one definition. An action names what happened
+ * catalog below is its one definition. An action names what happened
  * (`invoice.refunded`), the kind of record it touches and how long its events
  * are kept — so a writer cannot invent an action string the viewer, the
  * retention sweep or the redaction rules don't know about.
@@ -116,7 +116,7 @@ export type AuditTargetType =
   | "session_plan"
   | "lineup"
   | "studio_formation"
-  // integrations + Academorix ID registry (agent-be-integrations)
+  // integrations + global ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
   | "calendar_connection"
@@ -221,7 +221,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   session_units: "Session units",
   pickup_event: "Pickup",
   file: "File",
-  person_link: "Academorix ID link",
+  person_link: "Global ID link",
   test_session: "Performance-test session",
   pb_suggestion: "Personal-best card suggestion",
   pathway: "Pathway",
@@ -251,7 +251,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   epts_request: "EPTS timeline request",
   calendar_connection: "Calendar connection",
   connect_account: "Payout account",
-  global_person: "Academorix ID",
+  global_person: "Global ID",
   membership: "Membership",
   announcement: "Announcement",
   campaign: "Campaign",
@@ -785,7 +785,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
-  // self-serve sign-up: the founder creates the academy; its Academorix plan
+  // self-serve sign-up: the founder creates the academy; its platform plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
@@ -913,23 +913,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
-  // Academorix ID links (cross-academy)
-  "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
-  "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
+  // global ID links (cross-academy)
+  "person.looked_up": a("Global ID looked up", "access", "person_link", "view", "access"),
+  "person_link.requested": a("Global ID link requested", "athletes", "person_link", "create"),
   "person_link.decided": a(
-    "Academorix ID link approved / declined",
+    "Global ID link approved / declined",
     "athletes",
     "person_link",
     "transition",
   ),
   "person_link.ended": a(
-    "Academorix ID link revoked / withdrawn",
+    "Global ID link revoked / withdrawn",
     "athletes",
     "person_link",
     "transition",
   ),
   "person_link.shared_read": a(
-    "Shared Academorix ID record viewed",
+    "Shared global ID record viewed",
     "access",
     "person_link",
     "view",
@@ -1240,7 +1240,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "calendar_connection",
     "transition",
   ),
-  "global_person.registered": a("Academorix ID issued", "athletes", "global_person", "create"),
+  "global_person.registered": a("Global ID issued", "athletes", "global_person", "create"),
   // support access (spec 046): grants, operator sessions and every request served in one
   "support_grant.created": a(
     "Support access granted",

@@ -1,6 +1,6 @@
 import { useLabel, useT } from "@/lib/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
-import { roleMayHave } from "@academorix/iam";
+import { roleMayHave } from "@academorix/access";
 import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";

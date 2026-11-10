@@ -1,5 +1,5 @@
-import type { AcademorixPermission } from "@academorix/iam";
-import { roleCan } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/access";
+import { roleCan } from "@academorix/access";
 import {
   formatMinutes,
   formatMoney,

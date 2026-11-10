@@ -1,0 +1,43 @@
+{
+  "name": "@academorix/access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Academorix's authorization definitions: the permission catalog, role bundles, conditions, console areas and resource policies, and API key levels, bound to the @academorix/iam factory; plus the access-log projection over audit events and the bound React hooks.",
+  "main": "./src/index.ts",
+  "sideEffects": false,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/audit": "workspace:^",
+    "@academorix/domain": "workspace:^",
+    "@academorix/iam": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

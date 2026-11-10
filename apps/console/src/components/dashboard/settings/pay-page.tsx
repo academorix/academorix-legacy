@@ -1,7 +1,7 @@
 import { useConnectBalance, useConnectStatus } from "@academorix/api/react";
 import type { ConnectStatus } from "@academorix/api";
 import { ACADEMY_PLANS } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import {
   CircleCheck,
   CircleExclamation,

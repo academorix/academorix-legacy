@@ -1,4 +1,4 @@
-import type { AcademorixPermission } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/access";
 import { withScope, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

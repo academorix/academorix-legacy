@@ -1,4 +1,4 @@
-import { resolvePermissions, type AcademorixGrant } from "@academorix/iam";
+import { resolvePermissions, type AcademorixGrant } from "@academorix/access";
 import { describe, expect, it } from "vitest";
 
 import type { ActingFor } from "./auth-data";

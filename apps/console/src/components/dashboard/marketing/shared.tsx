@@ -12,7 +12,7 @@ import {
   type MarketingPolicy,
   type ProviderStatus,
 } from "@academorix/domain";
-import { roleMayHave } from "@academorix/iam";
+import { roleMayHave } from "@academorix/access";
 import {
   Bell,
   CircleCheck,

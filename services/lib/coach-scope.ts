@@ -1,5 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/access";
 
 import type { AuthData } from "./auth-data";
 import { toIamGrants } from "./grants";

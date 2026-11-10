@@ -21,10 +21,10 @@
     "smoke:http": "node --no-warnings --experimental-transform-types --import ../../../tools/scripts/ts-resolve.mjs scripts/smoke-http.ts"
   },
   "dependencies": {
+    "@academorix/access": "workspace:^",
     "@academorix/audit": "workspace:^",
     "@academorix/collaboration": "workspace:^",
-    "@academorix/domain": "workspace:^",
-    "@academorix/iam": "workspace:^"
+    "@academorix/domain": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",

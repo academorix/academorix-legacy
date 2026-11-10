@@ -1,4 +1,4 @@
-import type { AcademorixGrant } from "@academorix/iam";
+import type { AcademorixGrant } from "@academorix/access";
 
 import type { AuthData, GrantData } from "./auth-data";
 import { mustStrip, stripSpecialGrants } from "./support-access";

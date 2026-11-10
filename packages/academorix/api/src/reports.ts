@@ -1,4 +1,4 @@
-import { consoleRolesWith } from "@academorix/iam";
+import { consoleRolesWith } from "@academorix/access";
 import type {
   AgeingBucket,
   ArrearsAgeing,

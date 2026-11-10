@@ -1,4 +1,4 @@
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS } from "@academorix/access";
 import {
   EMPTY_DASHBOARD_LAYOUTS,
   APP_ICON_VARIANTS,

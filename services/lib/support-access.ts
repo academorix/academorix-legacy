@@ -1,4 +1,4 @@
-import { ACADEMORIX_ROLES, type AcademorixGrant } from "@academorix/iam";
+import { ACADEMORIX_ROLES, type AcademorixGrant } from "@academorix/access";
 
 import type { ActingFor, AuthData } from "./auth-data";
 

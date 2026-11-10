@@ -1,5 +1,5 @@
 import { useReadiness } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { useTenant } from "@academorix/tenancy";
 import { Flask } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";

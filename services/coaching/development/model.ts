@@ -14,7 +14,7 @@ import {
   type PerformanceTestDef,
   type SportKey,
 } from "@academorix/domain";
-import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 

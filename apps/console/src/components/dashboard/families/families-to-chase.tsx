@@ -5,7 +5,7 @@ import {
   useRevokeFamilyInvite,
 } from "@academorix/api/react";
 import type { FamilyInviteView } from "@academorix/api";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 

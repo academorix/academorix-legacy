@@ -70,6 +70,9 @@ importers:
 
   apps/console:
     dependencies:
+      '@academorix/access':
+        specifier: workspace:^
+        version: link:../../packages/academorix/access
       '@academorix/analytics':
         specifier: workspace:^
         version: link:../../packages/figentra/analytics
@@ -263,6 +266,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@academorix/access':
+        specifier: workspace:^
+        version: link:../../packages/academorix/access
       '@academorix/analytics':
         specifier: workspace:^
         version: link:../../packages/figentra/analytics
@@ -284,9 +290,6 @@ importers:
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../packages/figentra/i18n
-      '@academorix/iam':
-        specifier: workspace:^
-        version: link:../../packages/figentra/iam
       '@academorix/identity':
         specifier: workspace:^
         version: link:../../packages/figentra/identity
@@ -848,8 +851,42 @@ importers:
         specifier: ^4.151.0
         version: 4.151.0(@types/node@20.19.43)
 
+  packages/academorix/access:
+    dependencies:
+      '@academorix/audit':
+        specifier: workspace:^
+        version: link:../../figentra/audit
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../domain
+      '@academorix/iam':
+        specifier: workspace:^
+        version: link:../../figentra/iam
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-dom:
+        specifier: 19.2.3
+        version: 19.2.3(react@19.2.3)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.12(@types/node@26.6.3)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   packages/academorix/api:
     dependencies:
+      '@academorix/access':
+        specifier: workspace:^
+        version: link:../access
       '@academorix/audit':
         specifier: workspace:^
         version: link:../../figentra/audit
@@ -859,9 +896,6 @@ importers:
       '@academorix/domain':
         specifier: workspace:^
         version: link:../domain
-      '@academorix/iam':
-        specifier: workspace:^
-        version: link:../../figentra/iam
     devDependencies:
       '@tanstack/react-query':
         specifier: ^5.90.0
@@ -992,10 +1026,6 @@ importers:
         version: 4.1.12(@types/node@26.6.3)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/figentra/audit:
-    dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
     devDependencies:
       typescript:
         specifier: ~6.0.3
@@ -1142,10 +1172,6 @@ importers:
         version: 4.1.12(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/figentra/iam:
-    dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
     devDependencies:
       '@types/react':
         specifier: 19.3.0
@@ -1305,6 +1331,9 @@ importers:
 
   services:
     dependencies:
+      '@academorix/access':
+        specifier: workspace:^
+        version: link:../packages/academorix/access
       '@academorix/api':
         specifier: workspace:^
         version: link:../packages/academorix/api
@@ -1335,9 +1364,6 @@ importers:
       '@academorix/forms':
         specifier: workspace:^
         version: link:../packages/figentra/forms
-      '@academorix/iam':
-        specifier: workspace:^
-        version: link:../packages/figentra/iam
       '@academorix/identity':
         specifier: workspace:^
         version: link:../packages/figentra/identity

@@ -1,5 +1,5 @@
-import type { Grant as CoreGrant } from "../core/grants";
-import { createIam } from "../core/iam";
+import type { Grant as CoreGrant } from "@academorix/iam";
+import { createIam } from "@academorix/iam";
 import { ACADEMORIX_CONDITIONS, type AcademorixCondition } from "./conditions";
 import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
 import { ACADEMORIX_ROLES, type AcademorixRole } from "./roles";

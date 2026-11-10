@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useOnboardingAnalytics } from "@academorix/api/react";
 import { JOURNEYS, type JourneyId, type StepFunnel } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { useSearchParams } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";

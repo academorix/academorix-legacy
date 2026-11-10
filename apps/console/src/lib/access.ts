@@ -7,7 +7,7 @@ import {
   roleMayHave,
   type AcademorixGrant,
   type AcademorixPermission,
-} from "@academorix/iam";
+} from "@academorix/access";
 import { useTenancyContext } from "@academorix/tenancy";
 import { useCallback, useMemo } from "react";
 

@@ -1,4 +1,4 @@
-import { API_KEY_GROUPS } from "@academorix/iam";
+import { API_KEY_GROUPS } from "@academorix/access";
 import {
   assistant,
   iam,

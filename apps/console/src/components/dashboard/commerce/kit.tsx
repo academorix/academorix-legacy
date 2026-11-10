@@ -34,7 +34,7 @@ import {
   Clock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { Button, Chip, Tooltip } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 

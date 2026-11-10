@@ -1,6 +1,6 @@
 import { formatBps } from "@/components/dashboard/format";
 import type { ExpenseStatus, FinanceOpsPermission, PayRunStatus } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
 import { useCallback } from "react";
 

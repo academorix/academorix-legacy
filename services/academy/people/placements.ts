@@ -18,7 +18,7 @@ import { fromPublicId, newPublicId, withScope, withTenant } from "../../lib/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
-import { consoleRolesWith } from "@academorix/iam";
+import { consoleRolesWith } from "@academorix/access";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";

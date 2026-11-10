@@ -1,6 +1,6 @@
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type ScopeNode } from "@academorix/domain";
-import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/iam";
+import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/access";
 import {
   TenantProvider,
   useActiveScope,

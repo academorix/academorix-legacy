@@ -1,5 +1,5 @@
 import { fromPublicId } from "../../lib/db";
-import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
+import { CONSOLE_ROLE_KEYS } from "@academorix/access";
 import { DEFAULT_GRACE_DAYS } from "@academorix/identity";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";

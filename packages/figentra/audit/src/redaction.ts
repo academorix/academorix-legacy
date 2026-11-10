@@ -20,7 +20,7 @@ import type { AuditValue, FieldChange } from "./diff";
 
 /** Permission keys (checked by IAM; the audit package only names them). */
 export const AUDIT_PERMISSIONS = {
-  /** Matches `@academorix/iam`'s catalog. */
+  /** Matches the keys in the product's permission catalog. */
   view: "audit.view",
   revealPii: "audit.reveal_pii",
   revealSpecial: "audit.reveal_special",

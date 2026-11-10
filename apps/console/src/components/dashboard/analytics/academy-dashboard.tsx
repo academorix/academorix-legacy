@@ -2,7 +2,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";

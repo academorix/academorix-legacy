@@ -6,8 +6,9 @@
   them explicitly to a role.
 - Conditions (`own-teams`, `own-children`, `self`, `own-records`) are pure predicates over subject and
   object. Keep them pure: no I/O.
-- The Academorix definitions in `src/academorix/` are the product's catalog and roles. A new role or
-  permission is added there in a reviewed change, with a test.
+- This package is the engine only. It names no product: a permission catalog, role bundle or
+  condition set belongs to the product's own package (here `@academorix/access`), which binds it with
+  `createIam`. Do not import a product package.
 - Never import from `services/` or `apps/`.
 
 ## PII

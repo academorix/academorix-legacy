@@ -4,6 +4,7 @@
     "types": ["node"],
     // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
     "paths": {
+      "@academorix/access": ["../access/src/index.ts"],
       "@academorix/audit": ["../../figentra/audit/src/index.ts"],
       "@academorix/collaboration": ["../../figentra/collaboration/src/index.ts"],
       "@academorix/domain": ["../domain/src/index.ts"],

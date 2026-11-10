@@ -4,6 +4,7 @@
  * safety module's existing `AccessLogEntry` shape — the one type the family app
  * and the console access log already render — instead of a second log.
  */
+import type { AuditEvent, AuditTargetType } from "@academorix/audit";
 import {
   guardianAccessView,
   type AccessLogEntry,
@@ -11,9 +12,6 @@ import {
   type Id,
   type Role,
 } from "@academorix/domain";
-
-import type { AuditTargetType } from "./actions";
-import type { AuditEvent } from "./event";
 
 /** Audit target types that map onto an access-log resource. */
 export const ACCESS_RESOURCE_BY_TARGET: Partial<Record<AuditTargetType, AccessResource>> = {
@@ -57,7 +55,7 @@ export function toAccessLogEntry(e: AuditEvent): AccessLogEntry | null {
   return {
     id: e.id,
     athleteId: athleteId as Id<"athlete">,
-    actorUserId: e.actor.userId,
+    actorUserId: e.actor.userId as Id<"user">,
     actorName: e.actor.name,
     actorRole: e.actor.role as Role,
     resource,

@@ -10,7 +10,7 @@ import {
   TIE_BREAKER_LABEL,
   type FixtureResult,
 } from "@academorix/domain";
-import { resolvePermissions } from "@academorix/iam";
+import { resolvePermissions } from "@academorix/access";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 

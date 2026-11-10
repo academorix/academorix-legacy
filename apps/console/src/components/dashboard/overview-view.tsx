@@ -1,4 +1,4 @@
-import { roleCan } from "@academorix/iam";
+import { roleCan } from "@academorix/access";
 
 import { useIsTeamScoped } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";

@@ -8,7 +8,7 @@ import {
   type ArrivalState,
   type VisitorFlag,
 } from "@academorix/domain";
-import { roleCan, type AcademorixPermission } from "@academorix/iam";
+import { roleCan, type AcademorixPermission } from "@academorix/access";
 import {
   ArrowRightFromSquare,
   Check,

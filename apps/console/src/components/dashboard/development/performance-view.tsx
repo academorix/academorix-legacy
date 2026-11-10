@@ -338,7 +338,6 @@ function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
         description: t("console.development.performance.noSessionsBody"),
       }}
       resource={sessions}
-      selectable={false}
       search={false}
       onView={(s) => void navigate(`sessions/${s.id}`)}
     />

@@ -31,7 +31,8 @@ import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
-import { ResourceColumn, ResourceTable, useResource } from "../crud";
+import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import {
   DrawerFacts,
@@ -358,22 +359,53 @@ function IssuedTable({
     module: "M11",
     list,
   });
+  const revoke = useRevokeAward();
+  // Revoke needs a reason, like the drawer; each award's own `can.revoke` decides.
+  const [revoking, setRevoking] = useState<readonly AwardView[] | null>(null);
+  const bulkActions: readonly BulkAction<AwardView>[] = [
+    {
+      id: "revoke",
+      label: t("console.development.awards.revoke"),
+      tone: "danger",
+      onAction: (picked) => {
+        const eligible = picked.filter((a) => a.can.revoke && !a.revokedAt);
+        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+        else setRevoking(eligible);
+      },
+    },
+  ];
 
   return (
-    <ResourceTable
-      ariaLabel={t("console.development.awards.issuedAwards")}
-      columns={columns}
-      csvFilename="awards"
-      empty={{
-        title: t("console.empty.awards.title"),
-        description: t("console.empty.awards.body"),
-        illustration: "pennant-win",
-      }}
-      getRowId={(r) => r.id}
-      resource={resource}
-      selectable={false}
-      onView={(a) => void navigate(a.id)}
-    />
+    <>
+      <ReasonDialog
+        body={t("console.development.awards.revokeBulkBody")}
+        confirmLabel={t("console.development.awards.revokeAward")}
+        isOpen={revoking !== null}
+        reasonLabel={t("console.development.awards.revokeReasonLabel")}
+        title={t("console.development.awards.revokeBulkTitle", { count: revoking?.length ?? 0 })}
+        onConfirm={async (reason) => {
+          if (!revoking?.length) return;
+          await runBulk(t, revoking, (a) => revoke.mutateAsync({ awardId: a.id, reason }), {
+            done: (count) => t("console.development.awards.revokedBulk", { count }),
+          });
+        }}
+        onOpenChange={(o) => !o && setRevoking(null)}
+      />
+      <ResourceTable
+        ariaLabel={t("console.development.awards.issuedAwards")}
+        bulkActions={bulkActions}
+        columns={columns}
+        csvFilename="awards"
+        empty={{
+          title: t("console.empty.awards.title"),
+          description: t("console.empty.awards.body"),
+          illustration: "pennant-win",
+        }}
+        getRowId={(r) => r.id}
+        resource={resource}
+        onView={(a) => void navigate(a.id)}
+      />
+    </>
   );
 }
 

@@ -142,6 +142,15 @@
     "rosters": {
       "resources": ["rosters"],
       "legacyInvalidates": ["data", "team", "admin", "audit"]
+    },
+    "custom-attributes": {
+      "resources": ["custom-attributes"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "structure.listCustomAttributes": {
+          "hooks": [{ "name": "useCustomAttributes", "call": "customAttributes" }]
+        }
+      }
     }
   }
 }

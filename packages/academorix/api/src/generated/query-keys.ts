@@ -192,6 +192,42 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  customAttributes: {
+    /** `PUT /structure/custom-attributes/:id/archive` (structure.archiveCustomAttribute) */
+    archiveCustomAttribute: {
+      resource: "custom-attributes",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["custom-attributes", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /structure/custom-attributes` (structure.createCustomAttribute) */
+    createCustomAttribute: {
+      resource: "custom-attributes",
+      op: "create",
+      method: "POST",
+      params: ["entityType", "key", "label", "sportKey", "type", "validation"],
+      invalidates: ["custom-attributes", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /structure/custom-attributes` (structure.listCustomAttributes) */
+    customAttributes: {
+      resource: "custom-attributes",
+      op: "list",
+      method: "GET",
+      params: ["entityType", "includeArchived"],
+    },
+    /** `PATCH /structure/custom-attributes/:id` (structure.updateCustomAttribute) */
+    updateCustomAttribute: {
+      resource: "custom-attributes",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "label", "type", "validation"],
+      invalidates: ["custom-attributes", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   invites: {
     /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper) */
     confirmFamilyInviteOnPaper: {
@@ -451,6 +487,9 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  customAttributes: {
+    customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
+  },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
@@ -480,6 +519,7 @@ export const endpointKeys = {
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
+  "custom-attributes": ["custom-attributes"],
   invites: ["invites"],
   memberships: ["memberships"],
   regions: ["regions"],

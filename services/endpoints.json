@@ -265,6 +265,40 @@
     "invalidates": ["rosters"],
     "idempotent": true
   },
+  "structure.archiveCustomAttribute": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/structure/custom-attributes/:id/archive",
+    "resource": "custom-attributes",
+    "invalidates": ["custom-attributes"],
+    "idempotent": true
+  },
+  "structure.createCustomAttribute": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/structure/custom-attributes",
+    "resource": "custom-attributes",
+    "invalidates": ["custom-attributes"],
+    "idempotent": true
+  },
+  "structure.listCustomAttributes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/structure/custom-attributes",
+    "resource": "custom-attributes"
+  },
+  "structure.updateCustomAttribute": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/structure/custom-attributes/:id",
+    "resource": "custom-attributes",
+    "invalidates": ["custom-attributes"],
+    "idempotent": true
+  },
   "tenancy.adminRegions": {
     "expose": true,
     "auth": true,

@@ -9,6 +9,12 @@ import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
+import { envConfig } from "../../lib/env-config";
+import {
+  expireLegacySessionCookies,
+  isSessionRoute,
+  legacyCookieExpiries,
+} from "./legacy-session-cookie";
 import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth } from "./better-auth";
@@ -34,6 +40,9 @@ export const betterAuth = api.raw(
     }
     stampClientIp(req.headers);
     mirrorRetryAfter(resp);
+    // A host-only cookie from before the domain-wide one would be read first (see the file).
+    if (isSessionRoute(req.url ?? ""))
+      expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },

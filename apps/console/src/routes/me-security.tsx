@@ -6,7 +6,7 @@ import {
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import { Display, Fingerprint, Globe, ShieldCheck, Smartphone, TrashBin } from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -14,9 +14,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
+import {
+  deviceName,
+  parseUserAgent,
+  relativeTime,
+  type DeviceKind,
+} from "@/components/auth/session-device";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
+import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
@@ -87,7 +94,7 @@ function RequirementBanner() {
   if (!s || s.requirement !== "required") return null;
   const enrolled = s.passkeys > 0 || s.totp;
   const text = enrolled
-    ? t("auth.security.requiredMet")
+    ? t(s.passkeys > 0 ? "auth.security.requiredMetPasskey" : "auth.security.requiredMet")
     : s.enrolmentDue
       ? t("auth.security.requiredNow")
       : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
@@ -259,7 +266,10 @@ export function TwoFactorCard() {
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
-  const left = useMySecurity().data?.backupCodesRemaining;
+  const mine = useMySecurity().data;
+  const left = mine?.backupCodesRemaining;
+  // A passkey already is a second factor (something you have + your fingerprint, face or PIN).
+  const hasPasskey = (mine?.passkeys ?? 0) > 0;
   const refreshStatus = useRefreshMySecurity();
   const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
   const [password, setPassword] = useState("");
@@ -374,7 +384,7 @@ export function TwoFactorCard() {
           </div>
         ) : null
       }
-      body={t("auth.security.twoFactorBody")}
+      body={t(hasPasskey ? "auth.security.twoFactorBodyPasskey" : "auth.security.twoFactorBody")}
       icon={<ShieldCheck aria-hidden className="size-5" />}
       title={t("auth.security.twoFactor")}
     >
@@ -449,12 +459,37 @@ export function TwoFactorCard() {
   );
 }
 
+function DeviceIcon({ kind }: { kind: DeviceKind }) {
+  const cls = "size-5";
+  if (kind === "mobile" || kind === "tablet") return <Smartphone aria-hidden className={cls} />;
+  if (kind === "desktop") return <Display aria-hidden className={cls} />;
+  return <Globe aria-hidden className={cls} />;
+}
+
+/** The row's name: "Chrome on macOS", or "Unknown device" when the user agent says nothing. */
+function describeSession(s: SessionSummary, t: ReturnType<typeof useI18n>["t"]) {
+  const parsed = parseUserAgent(s.device);
+  const name =
+    deviceName(parsed, (browser, os) => t("auth.security.deviceName", { browser, os })) ??
+    t("auth.security.unknownDevice");
+  return { parsed, name, kind: parsed.kind };
+}
+
+const fmtDateTime = (iso: string | null, locale: string) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+        new Date(iso),
+      )
+    : "";
+
 function SessionsCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.sessions, queryFn: () => identity.listSessions() });
 
   const [pending, setPending] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const detail = (list.data ?? []).find((s) => s.sessionId === selected) ?? null;
 
   async function revoke(s: SessionSummary) {
     setPending(s.sessionId);
@@ -504,34 +539,108 @@ function SessionsCard() {
         <Spinner size="sm" />
       ) : (
         <ul className="divide-y divide-separator">
-          {(list.data ?? []).map((s) => (
-            <li key={s.sessionId} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate font-medium">
-                  {s.current
-                    ? t("auth.security.thisDevice")
-                    : (s.device ?? t("auth.security.unknownDevice"))}
-                </span>
-                <span className="type-small text-muted">
-                  {t("auth.security.lastActive", {
-                    date: fmtDate(s.lastActiveAt ?? s.createdAt, locale),
-                  })}
-                </span>
-              </span>
-              {s.current ? null : (
-                <Button
-                  isPending={pending === s.sessionId}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void revoke(s)}
+          {(list.data ?? []).map((s) => {
+            const d = describeSession(s, t);
+            return (
+              <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
+                <button
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  type="button"
+                  onClick={() => setSelected(s.sessionId)}
                 >
-                  {t("auth.security.signOutDevice")}
-                </Button>
-              )}
-            </li>
-          ))}
+                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary text-muted">
+                    <DeviceIcon kind={d.kind} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-medium">{d.name}</span>
+                      {s.current ? (
+                        <Chip color="accent" size="sm" variant="soft">
+                          <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                        </Chip>
+                      ) : null}
+                    </span>
+                    <span className="type-small block text-muted">
+                      {t("auth.security.lastActive", {
+                        date: relativeTime(s.lastActiveAt ?? s.createdAt, locale),
+                      })}
+                      <span className="sr-only">{`. ${t("auth.security.sessionDetails")}`}</span>
+                    </span>
+                  </span>
+                </button>
+                {s.current ? null : (
+                  <Button
+                    aria-label={`${t("auth.security.signOutDevice")}: ${d.name}`}
+                    isPending={pending === s.sessionId}
+                    size="sm"
+                    variant="danger-soft"
+                    onPress={() => void revoke(s)}
+                  >
+                    {t("auth.security.signOutDevice")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {detail ? (
+        <OverlaySheet
+          ariaLabel={t("auth.security.sessionDetails")}
+          isOpen
+          size="sm"
+          onOpenChange={(open) => {
+            if (!open) setSelected(null);
+          }}
+        >
+          <ResourceDrawer
+            meta={
+              detail.current ? (
+                <Chip color="accent" size="sm" variant="soft">
+                  <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                </Chip>
+              ) : null
+            }
+            secondary={
+              detail.current
+                ? []
+                : [
+                    {
+                      label: t("auth.security.signOutDevice"),
+                      variant: "danger",
+                      isPending: pending === detail.sessionId,
+                      onPress: () => void revoke(detail).then(() => setSelected(null)),
+                    },
+                  ]
+            }
+            subtitle={t("auth.security.sessionDetailsBody")}
+            title={describeSession(detail, t).name}
+          >
+            <DrawerFacts
+              items={[
+                {
+                  label: t("auth.security.detail.browser"),
+                  value:
+                    describeSession(detail, t).parsed.browser ?? t("auth.security.detail.unknown"),
+                },
+                {
+                  label: t("auth.security.detail.system"),
+                  value: describeSession(detail, t).parsed.os ?? t("auth.security.detail.unknown"),
+                },
+                {
+                  label: t("auth.security.detail.lastActive"),
+                  value: fmtDateTime(detail.lastActiveAt ?? detail.createdAt, locale),
+                },
+                {
+                  label: t("auth.security.detail.signedIn"),
+                  value: fmtDateTime(detail.createdAt, locale),
+                },
+              ]}
+            />
+            <p className="type-small mt-4 text-muted">{t("auth.security.detail.noLocation")}</p>
+          </ResourceDrawer>
+        </OverlaySheet>
+      ) : null}
     </Section>
   );
 }

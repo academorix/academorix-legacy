@@ -3,7 +3,7 @@ import { useTenant } from "@academorix/tenancy";
 import * as Notifications from "expo-notifications";
 import { Redirect, usePathname, useRouter, type Href } from "expo-router";
 import { LockKeyhole } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -42,24 +42,33 @@ export function NotificationTaps({ status }: { status: Status }) {
 function NotificationTapsNative({ status }: { status: Status }) {
   const response = Notifications.useLastNotificationResponse();
   const open = useOpenNotificationTarget();
+  // The opener changes with the session (persona, academy); a tap is handled once, by the latest.
+  const openRef = useRef(open);
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
   useEffect(() => {
     if (!response || status === "loading") return;
     if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const id = response.notification.request.identifier;
+    if (handled.current === id) return;
+    handled.current = id;
     Notifications.clearLastNotificationResponse();
     const target = notificationTarget(response.notification.request.content.data);
-    if (status === "signedIn") void open(target);
+    if (status === "signedIn") void openRef.current(target);
     else {
       // The path resumes after sign-in (`HomeRedirect`); the academy and persona with it.
       rememberLink(target.path);
       rememberTap(target);
     }
-  }, [response, status, open]);
+  }, [response, status]);
   // A tap kept while signed out: once signed in, switch academy / persona if it asks for one.
   useEffect(() => {
     if (status !== "signedIn") return;
     const kept = takePendingTap();
-    if (kept) void open(kept, { onlyWhenSwitching: true });
-  }, [status, open]);
+    if (kept) void openRef.current(kept, { onlyWhenSwitching: true });
+  }, [status]);
   return null;
 }
 

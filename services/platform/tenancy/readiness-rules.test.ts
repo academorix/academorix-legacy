@@ -21,6 +21,26 @@ describe("go-live readiness rules", () => {
     expect(goLiveBlocker(computeSteps(ready))).toBeNull();
   });
 
+  it("online payments off (pilot): the Stripe steps are not required, the rest still are", () => {
+    const off: ReadinessFacts = { ...ready, onlinePayments: false, pay: null, teams: 0 };
+    expect(get(off, "payments").required).toBe(false);
+    expect(get(off, "payouts").required).toBe(false);
+    // Only the team step is left; payments / payouts never appear as the blocker.
+    expect(goLiveBlocker(computeSteps(off))).toMatch(
+      /1 required step left. Start with: Create your first team/,
+    );
+    expect(goLiveBlocker(computeSteps({ ...off, teams: 1 }))).toBeNull();
+  });
+
+  it("online payments on (or unset) keeps the Stripe steps required", () => {
+    for (const onlinePayments of [true, undefined]) {
+      const f: ReadinessFacts = { ...ready, onlinePayments, pay: null };
+      expect(get(f, "payments").required).toBe(true);
+      expect(get(f, "payouts").required).toBe(true);
+      expect(goLiveBlocker(computeSteps(f))).toMatch(/2 required steps left/);
+    }
+  });
+
   it("a coach invite sent is in progress, not done; an accepted one is done (#53)", () => {
     const sent = { ...ready, coach: { pending: 1, accepted: 0, staffLogins: 1 } };
     expect(get(sent, "coach")).toMatchObject({ state: "in_progress", count: 1 });

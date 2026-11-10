@@ -38,6 +38,7 @@
   "auth.invite.accept": "Accept invitation",
   "auth.invite.bodyIn": "Accept to join with the role you were invited for.",
   "auth.invite.bodyOut": "Sign in with the email address the invitation was sent to, or create an account with it, to accept.",
+  "auth.invite.bodyOutClosed": "Sign-up is by invitation. Sign in with the email address this invitation was sent to: choose \"Email me a link\", open it, and come back here to accept.",
   "auth.invite.docTitle": "Invitation · Academorix Console",
   "auth.invite.error": "This invitation can't be accepted. It may have expired, been used, or been sent to a different email address.",
   "auth.invite.signIn": "Sign in to accept",

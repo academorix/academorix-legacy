@@ -50,6 +50,12 @@ export interface ReadinessFacts {
   pay: PayFacts | null;
   sampleRecords: number;
   domainVerified: boolean;
+  /**
+   * The academy takes card payments (`tenants.flags.onlinePayments`). False (the pilot, owner
+   * decision C-2: fees are paid at the desk or by bank transfer) → the payments and payouts steps
+   * are not required. Omitted counts as on, so nothing weakens by accident.
+   */
+  onlinePayments?: boolean;
 }
 
 const step = (
@@ -71,6 +77,7 @@ const step = (
 export function computeSteps(f: ReadinessFacts): ReadinessStep[] {
   const payBlocked = !f.pay;
   const payActive = f.pay?.state === "active";
+  const payRequired = f.onlinePayments !== false;
   return [
     step(
       "companyInfo",
@@ -160,7 +167,7 @@ export function computeSteps(f: ReadinessFacts): ReadinessStep[] {
           : f.pay!.state === "not_started"
             ? "not_started"
             : "in_progress",
-      true,
+      payRequired,
       "/settings/pay",
       payBlocked
         ? "Payment status isn't available to you. Ask an owner or finance manager."
@@ -176,7 +183,7 @@ export function computeSteps(f: ReadinessFacts): ReadinessStep[] {
         : !f.pay || f.pay.state === "not_started"
           ? "blocked"
           : "in_progress",
-      true,
+      payRequired,
       "/settings/pay",
       "Finish Stripe verification, then add the bank account payouts go to.",
     ),

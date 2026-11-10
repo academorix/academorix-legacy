@@ -127,6 +127,8 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
       pay: payFacts,
       sampleRecords: local.sampleAll,
       domainVerified: local.domain > 0,
+      // Only an explicit false (set when an academy is founded) switches the Stripe steps off.
+      onlinePayments: t.flags?.onlinePayments !== false,
     },
   };
 }

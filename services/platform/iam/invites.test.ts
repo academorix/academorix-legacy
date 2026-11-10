@@ -10,6 +10,12 @@ import { getOrm } from "./orm";
 import { onInviteeVerified } from "./subscriptions";
 
 /** The token of the verification email identity's dev outbox holds for `email`. */
+/** Prove an invited address (the invite created the account unverified): the verification link. */
+const verifyAccount = async (userId: string, email: string) => {
+  await identity.opsResendVerification({ userId });
+  await getAuth().api.verifyEmail({ query: { token: await verifyToken(email) } });
+};
+
 const verifyToken = async (email: string) => {
   const { entry } = await identity.signupOutbox({ email });
   return new URL(entry!.url).searchParams.get("token")!;
@@ -107,6 +113,9 @@ describe("staff invites", () => {
       null,
     );
 
+    // Invite-only sign-up: the invite created the account (passwordless, unverified, no email
+    // of its own); the invitee proves the address by the link they sign in with.
+    expect((await identity.signupOutbox({ email })).entry).toBeNull();
     const invitee = await identity.createUser({
       email,
       name: "Daniel Coach",
@@ -114,6 +123,10 @@ describe("staff invites", () => {
       givenName: "Daniel",
       familyName: "Coach",
     });
+    expect((await identity.userDirectory({ userIds: [invitee.userId] })).users[0]).toMatchObject({
+      emailVerified: false,
+    });
+    await verifyAccount(invitee.userId, email);
     const stranger = await identity.createUser({
       email: `${testSlug("x")}@example.test`,
       name: "Someone Else",
@@ -166,7 +179,7 @@ describe("staff invites", () => {
       { authData: A.owner },
     );
     const token = devInviteToken(email)!;
-    // A password sign-up: the account exists, its address isn't proven yet.
+    // The invite created the account; its address isn't proven yet.
     const invitee = await identity.createUser({
       email,
       name: "Nadia New",
@@ -191,6 +204,7 @@ describe("staff invites", () => {
     ).toBe("accepted");
 
     // The verification link: Better Auth's hook publishes email-verified; iam activates.
+    await identity.opsResendVerification({ userId: invitee.userId });
     await getAuth().api.verifyEmail({
       query: { token: await verifyToken(email) },
     });
@@ -299,6 +313,7 @@ describe("staff invites", () => {
       givenName: "Una",
       familyName: "Verified",
     });
+    await verifyAccount(invitee.userId, email);
     const e = await iam
       .acceptStaffInvite(
         { idempotencyKey: idem(), token },

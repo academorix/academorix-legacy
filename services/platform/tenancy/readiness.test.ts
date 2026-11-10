@@ -10,7 +10,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
  * readiness-rules.test.ts.
  */
 
-const provision = (setupMode: boolean, tag: string) =>
+const provision = (setupMode: boolean, tag: string, flags: Record<string, boolean> = {}) =>
   tenancy.provisionTenant({
     accountId: null,
     accountName: `${tag} group`,
@@ -20,7 +20,7 @@ const provision = (setupMode: boolean, tag: string) =>
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [{ sportKey: "football", enabled: true }],
-    flags: {},
+    flags,
     scopeConfig: { enabled: ["academy", "team"] },
     setupMode,
   });
@@ -50,6 +50,20 @@ describe("go-live readiness endpoints", () => {
     expect(by.payments).toMatchObject({ state: "not_started", link: "/settings/pay" });
     expect(by.coach?.required).toBe(false);
     expect(r.total).toBe(r.steps.length);
+  });
+
+  it("an academy with online payments off does not need the Stripe steps", async () => {
+    const off = await provision(true, "rdyoff", { onlinePayments: false });
+    const as = {
+      authData: authAs({ tenantID: off.tenantId, grants: [grant("owner", off.rootPath)] }),
+    };
+    const by = Object.fromEntries((await tenancy.getReadiness(as)).steps.map((s) => [s.id, s]));
+    expect(by.payments?.required).toBe(false);
+    expect(by.payouts?.required).toBe(false);
+    // The academy above (flag unset) still requires them.
+    const on = Object.fromEntries((await tenancy.getReadiness(owner)).steps.map((s) => [s.id, s]));
+    expect(on.payments?.required).toBe(true);
+    expect(on.payouts?.required).toBe(true);
   });
 
   it("holds external notifications for non-staff while in setup mode", async () => {

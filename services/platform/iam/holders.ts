@@ -12,7 +12,8 @@ import { getOrm } from "./orm";
  * Internal (OPS, 2026-10-03): the console users who hold a permission through a console role,
  * anywhere in the caller's tenant — e.g. who a resolution case can be assigned to
  * (`cases.manage`). Ids and role keys only; the caller resolves names. Active grants only
- * (started, not expired, not revoked). The caller gates who may ask.
+ * (started, not expired, not revoked). The caller gates who may ask. With `scopePath`, only the
+ * grants covering that record: staff push recipients come from the record's scope (spec 054 B5).
  */
 
 export interface PermissionHolderWire {
@@ -23,7 +24,15 @@ export interface PermissionHolderWire {
 
 export const permissionHolders = api(
   { expose: false, auth: true, method: "POST", path: "/internal/iam/holders" },
-  async (req: { permission: string }): Promise<{ holders: PermissionHolderWire[] }> =>
+  async (req: {
+    permission: string;
+    /**
+     * Spec 054 B5: only grants covering this record path (given at it or at an ancestor), so a
+     * branch's expense reaches that branch's approvers and the academy-wide ones, never a
+     * sibling branch's. Omitted = anywhere in the tenant.
+     */
+    scopePath?: string;
+  }): Promise<{ holders: PermissionHolderWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const permission = req.permission;
@@ -31,11 +40,18 @@ export const permissionHolders = api(
         throw APIError.invalidArgument(`unknown permission "${permission}"`);
       const roles = consoleRolesWith(permission);
       if (!roles.length) return { holders: [] };
+      const path = req.scopePath ? assertLtreePath(req.scopePath) : null;
       const now = new Date();
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.find(
           GrantRow,
-          { role: { $in: [...roles] }, revokedAt: null },
+          {
+            role: { $in: [...roles] },
+            revokedAt: null,
+            ...(path
+              ? { $and: [{ [raw((al) => `${al}.scope_path @> ?::ltree`, [path])]: [] }] }
+              : {}),
+          },
           { filters: { scope: false } },
         ),
       );

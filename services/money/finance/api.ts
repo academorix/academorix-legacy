@@ -30,11 +30,12 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, files, scheduling, tenancy } from "~encore/clients";
+import { commerce, files, iam, notifications, scheduling, tenancy } from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { pushToStaff } from "../../lib/staff-push";
 import {
   CategoryRow,
   ExpenseRow,
@@ -577,9 +578,33 @@ export const submitExpense = api(
       await announce(
         recordChanged.publish(recordChange(a.tenantID, e.scopePath, "expense", e.id, "create")),
       );
-      return (await presentExpenses(a, [e]))[0]!;
+      const view = (await presentExpenses(a, [e]))[0]!;
+      if (e.status === "submitted") await notifyApprovers(e, view.overThreshold);
+      return view;
     }),
 );
+
+/**
+ * Spec 054 B5: a submitted expense pushes `staff.expense_submitted` to the people who can decide
+ * it — `expenses.approve` holders in its branch's scope, or `expenses.approve_large` over the
+ * academy's threshold — never the submitter or the payee. Kind-only copy: no amount, no payee.
+ */
+async function notifyApprovers(e: Expense, overThreshold: boolean): Promise<void> {
+  await pushToStaff(
+    {
+      holders: (req) => iam.permissionHolders(req),
+      emit: (req) => notifications.emitIntents(req),
+    },
+    {
+      kind: "expense_submitted",
+      recordId: e.id,
+      data: { expenseId: e.id },
+      permissions: [overThreshold ? "expenses.approve_large" : "expenses.approve"],
+      scopePath: e.scopePath,
+      exceptUserIds: [e.submittedBy as string, (e.payeeUserId as string | null) ?? null],
+    },
+  );
+}
 
 async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BulkResultWire> {
   if (ids.length === 0) throw APIError.invalidArgument("Select at least one expense");

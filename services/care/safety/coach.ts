@@ -48,6 +48,7 @@ import {
   loadSettings,
   localTime,
   notify,
+  notifyStaffOfIncident,
   ownUploads,
   primaryRole,
   publishAlert,
@@ -637,6 +638,7 @@ export const reportIncident = api(
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let staffPush: Parameters<typeof notifyStaffOfIncident>[0] | null = null;
       const out = await write(a, "reportIncident", req.idempotencyKey, async (em) => {
         const x = await athleteOr404(em, req.athleteId);
         if (!(await coachesAthlete(em, a, x.id))) throw APIError.notFound("athlete not found");
@@ -712,6 +714,7 @@ export const reportIncident = api(
           severity: req.suspectedConcussion ? "suspected_concussion" : null,
           recipientUserIds: guardians,
         };
+        staffPush = { incidentId: i.id, scopePath: x.scopePath, reportedBy: a.userID };
         await recordAudit(a, a.tenantID, {
           action: "incident.reported",
           scopePath: x.scopePath,
@@ -733,6 +736,7 @@ export const reportIncident = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      if (staffPush) await notifyStaffOfIncident(staffPush);
       return out;
     }),
 );

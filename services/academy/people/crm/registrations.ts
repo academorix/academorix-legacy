@@ -15,11 +15,13 @@ import {
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { forms, identity, tenancy } from "~encore/clients";
+import { forms, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
 import { guard } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
+import { pushToStaff } from "../../../lib/staff-push";
+import { authAs } from "../../../lib/synthetic-auth";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit, recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -411,11 +413,36 @@ export const submitRegistration = api(
             ...submittedAudit(r),
             idempotencyKey: req.idempotencyKey,
           });
+          await notifyReviewers(a.tenantID, r);
           return view;
         },
       );
     }),
 );
+
+/**
+ * Spec 054 B5: a family's request pushes `staff.registration_submitted` to `registrations.review`
+ * holders whose grant covers the request's scope (its team's branch, else the academy). Ids only
+ * and kind-only copy: the child's name stays in the record. Spoken as the academy, not the
+ * family (a public request has no caller). Best effort.
+ */
+async function notifyReviewers(tenantId: string, r: RegistrationEntity): Promise<void> {
+  const as = { authData: authAs({ tenantID: tenantId, name: "Registrations" }) };
+  await pushToStaff(
+    {
+      holders: (req) => iam.permissionHolders(req, as),
+      emit: (req) => notifications.emitIntents(req, as),
+    },
+    {
+      kind: "registration_submitted",
+      recordId: r.id,
+      data: { registrationId: r.id },
+      permissions: ["registrations.review"],
+      scopePath: r.scopePath,
+      exceptUserIds: [r.guardian.userId],
+    },
+  );
+}
 
 /**
  * The academy's public link. Public: no sign-in by design — the guardian's account is made
@@ -450,6 +477,7 @@ export const submitPublicRegistration = api(
             ...submittedAudit(r),
             idempotencyKey: req.idempotencyKey,
           });
+          await notifyReviewers(req.tenantId, r);
           return { id: r.id };
         },
       );

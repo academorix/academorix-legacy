@@ -111,6 +111,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `listExtraAuthorizations` / `giveExtraAuthorization` / `revokeExtraAuthorization` | GET / POST / PUT | `/commerce/extras/authorizations[/:id/revoke]` | the payer (their own child) or desk staff with extras.decide; consent text version recorded; a revoke never rewrites charges already made |
 | `adjustEntitlement` / `grantException` | POST | `/commerce/admin/entitlements/{adjust,exception}` | entitlements.adjust / entitlements.exception (+ wallet.adjust to credit an invoice); reason mandatory, audited, athlete lock, idempotent (E.19) |
 | `deferredRevenueSummary` | GET | `/commerce/admin/entitlements/deferred` | entitlements.view; the pack money still deferred, per currency |
+| `listEntitlementPlayers` / `playerEntitlements` | GET | `/commerce/admin/entitlements/players[/:athleteId]` | entitlements.view; Finance › Entitlements (E.27): per player available / reserved / this cycle / expiring / open queue, and one player's lots, reservations and unit history across payers |
+| `listEntitlementExceptions` / `resolveEntitlementException` / `resolveEntitlementExceptions` | GET / POST | `/commerce/admin/exceptions[/:id/resolve]`, `/commerce/admin/exceptions/resolve` | entitlements.view / entitlements.adjust; the exceptions queue (E.28, E.31, migration 32): offline attendance conflicts (keep / corrected) and reservations unresolved 24 h after the session (release / forfeit); reason mandatory, audited; batch ≤ 50 all-or-none |
+| `myExtras` | GET | `/commerce/extras/mine` | the payer: their extra sessions (open + 90 days); `giveExtraAuthorization` takes `extraId` to answer a pending one (invoiced in the same write, E.25) |
+| `packCatalogue` / `buyPack` | GET / POST | `/commerce/packs`, `/commerce/packs/:id/buy` | any member reads; a guardian of the child buys (E.25): price, credits and validity from the pack's price version in effect, the order's invoice paid in the app's split sheet; the lot is granted when it is paid (AC-08 / AC-12) |
 | `fxRates` / `setFxRate`                                                             | GET / POST         | `/commerce/admin/fx/rates`                               | finance.manage; entered rates (source `manual`, append-only) for a currency the ECB lacks, plus what is still unconverted; a POST runs the backfill for it. Console: Settings › Invoicing & tax › Exchange rates |
 | `adminDiscounts` / `upsertDiscount` / `setDiscountsActive`                          | GET / POST / PUT   | `/commerce/admin/discounts…`                             | discounts.manage                                                                                          |
 | `adminPaymentPlans` / `createPaymentPlan` / `cancelPaymentPlans`                    | GET / POST         | `/commerce/admin/payment-plans…`                         | payment_plans.manage                                                                                      |
@@ -166,7 +170,10 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
-`session-units-expiring` v1, `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`session-units-expiring` v1, `entitlement-notice` v1 (spec 058 E.29: booking confirmed / cancelled /
+changed, low units at `credits.lowBalanceAt`, allowance renewed, extra approval and charge receipt —
+staged in the fact's own write, keyed on the fact), `extra-session-changed` v1 (E.28: front desk's
+approvals inbox), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /
@@ -174,10 +181,16 @@ Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance
 applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
 cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
 cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
+`attendance-conflict-detected` (spec 058 E.31, `entitlements/exceptions.ts`): an offline mark that
+lost to the register raises ONE `attendance_conflict` per athlete and session (a second device or a
+replay only counts an occurrence); the register kept one mark, so units move once (AC-09).
 
 ## Crons
 
-`commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
+`commerce-outbox-relay` (1 min), `commerce-unresolved-reservations` (hourly, spec 058 E.28,
+`entitlements/exceptions.ts`: reservations still reserved 24 h after their session ended with no
+attendance outcome go to the exceptions queue, `unresolved:<booking>`; never forfeited silently),
+`commerce-dunning` (05:00 UTC: membership billing, overdue,
 reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
 `commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit),
 `commerce-unit-expiry` (00:20 UTC, spec 058 E.18, `entitlements/expiry.ts`: available units of lots past

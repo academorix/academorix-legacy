@@ -3,7 +3,7 @@ import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
-import { getSessionFromCtx } from "better-auth/api";
+import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { info } from "encore.dev/log";
 import pg from "pg";
@@ -11,6 +11,7 @@ import pg from "pg";
 import { envConfig } from "../../lib/env-config";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
+import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
@@ -224,9 +225,13 @@ function create() {
       // The account's email language: the sign-up's (identity/signup.ts `rememberLocale`).
       user: {
         create: {
-          before: async (user) => ({
-            data: { ...user, locale: pendingLocaleOf(user.email) },
-          }),
+          before: async (user) => {
+            // Invite-only (identity/signup-gate.ts): no new account from any route (email
+            // sign-up, magic link, social, UAE PASS) while sign-up is closed.
+            if (!signupAllowed())
+              throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
+            return { data: { ...user, locale: pendingLocaleOf(user.email) } };
+          },
         },
         // The address was proven (verification link, magic link): release the invites held back.
         update: {
@@ -337,6 +342,9 @@ function create() {
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          // Invite-only: an unknown address gets no link (and no account); the caller still sees
+          // the neutral "sent" answer, so nothing says whether the address has an account.
+          if (!signupAllowed() && !(await accountExists(email))) return;
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

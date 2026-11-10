@@ -36,14 +36,14 @@
     "@academorix/theming": "workspace:^",
     "@ai-sdk/anthropic": "4.0.65",
     "@better-auth/infra": "0.4.14",
-    "@better-auth/passkey": "^1.7.6",
+    "@better-auth/passkey": "^1.7.7",
     "@mikro-orm/core": "6.6.16",
     "@mikro-orm/postgresql": "6.6.16",
     "@react-email/components": "^1.0.12",
     "@react-pdf/renderer": "4.9.0",
     "ai": "7.0.116",
-    "better-auth": "^1.7.6",
-    "encore.dev": "^1.58.6",
+    "better-auth": "^1.7.7",
+    "encore.dev": "^1.58.8",
     "heic-decode": "2.1.0",
     "jose": "^6.2.12",
     "jsonwebtoken": "^9.0.3",
@@ -55,7 +55,7 @@
     "rrule": "^2.8.1",
     "sharp": "0.35.5",
     "yjs": "^13.6.33",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",

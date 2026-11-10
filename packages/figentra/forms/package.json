@@ -24,7 +24,7 @@
   "dependencies": {
     "@academorix/domain": "workspace:^",
     "react-hook-form": "^7.62.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "@heroui/react": ">=3.2.0",

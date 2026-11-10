@@ -25393,6 +25393,13 @@ export namespace identity {
         callbackURL: string
     }
 
+    export interface SignupAvailabilityResponse {
+        /**
+         * false: sign-up is invite-only (staging, production).
+         */
+        open: boolean
+    }
+
     export interface RegisterAccountResponse {
         status: "verification_sent"
         email: string
@@ -25554,6 +25561,7 @@ export namespace identity {
             this.nativePasskeyVerify = this.nativePasskeyVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
+            this.signupAvailability = this.signupAvailability.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
@@ -25788,6 +25796,12 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/policy`, JSON.stringify(params))
             return await resp.json() as PasswordPolicyResponse
+        }
+
+        public async signupAvailability(): Promise<SignupAvailabilityResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/signup/availability`)
+            return await resp.json() as SignupAvailabilityResponse
         }
 
         public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
@@ -30420,6 +30434,10 @@ export namespace tenancy {
          * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
          */
         attribution?: SignupAttribution
+        /**
+         * Operator-issued invitation code; required while sign-up is invite-only.
+         */
+        inviteCode?: string
 
         userAgent?: string
     }

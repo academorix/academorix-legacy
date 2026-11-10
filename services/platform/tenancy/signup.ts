@@ -20,6 +20,8 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { authAs, grant } from "../../lib/synthetic-auth";
+import { envConfig } from "../../lib/env-config";
+import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
@@ -120,6 +122,8 @@ interface CreateAcademyRequest {
   slug: string;
   /** Optional ad attribution from the sign-up page; ignored without `advertising: true`. */
   attribution?: SignupAttribution;
+  /** Operator-issued invitation code; required while sign-up is invite-only. */
+  inviteCode?: string;
   userAgent?: Header<"User-Agent">;
 }
 
@@ -155,6 +159,8 @@ export interface FoundAcademyInput {
   language: string;
   slug: string;
   attribution?: SignupAttribution;
+  /** Operator-issued invitation code; required while sign-up is invite-only. */
+  inviteCode?: string;
   userAgent?: string;
 }
 
@@ -197,6 +203,12 @@ export async function foundAcademy(
 
   const country = req.country as SignupCountry;
   const name = req.name.trim();
+  // Invite-only: the code is consumed once, atomically, before anything is created; it is given
+  // back if provisioning fails (nothing exists yet, so a retry with the same code works).
+  const inviteId = envConfig().signupOpen
+    ? null
+    : await redeemAcademyInvite(req.inviteCode, a.userID, account.email);
+
   let t;
   try {
     t = await provisionTenant({
@@ -215,6 +227,7 @@ export async function foundAcademy(
       setupMode: true,
     });
   } catch (e) {
+    if (inviteId) await releaseAcademyInvite(inviteId);
     // Two founders racing for one slug: the unique index answers for the loser.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
       throw APIError.alreadyExists("that address is taken");

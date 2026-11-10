@@ -323,6 +323,11 @@ export const HTTP_ROUTES: HttpRoutes = {
       throw new ApiError("failed_precondition", "Open the link from your email to continue");
     },
   },
+  signupAvailability: {
+    service: "identity",
+    endpoint: "GET /signup/availability",
+    impl: (c) => () => wire(c.enc.identity.signupAvailability()),
+  },
   workspaceSlugAvailability: {
     service: "tenancy",
     endpoint: "GET /signup/slug-availability",
@@ -340,6 +345,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           country: input.country,
           language: input.language,
           slug: input.slug,
+          inviteCode: input.inviteCode,
         }),
       ),
   },

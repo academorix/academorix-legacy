@@ -291,6 +291,8 @@ interface CreateAcademyBody extends Idem {
   country: string;
   language: string;
   slug: string;
+  /** Operator-issued invitation code; required while sign-up is invite-only. */
+  inviteCode?: string;
 }
 
 function validated(req: CreateAcademyBody) {

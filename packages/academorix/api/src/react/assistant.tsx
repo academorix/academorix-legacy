@@ -1,52 +1,25 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import type { AssistantRunInput, UpdateAiSettingsInput } from "../assistant";
-import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./api-context";
+import { endpointKeys } from "../generated/query-keys";
 import { useRealtime } from "./collaboration";
 
 /*
- * Assistant hooks (services/insights/assistant over services/platform/ai). A capability run is a draft — it
- * writes nothing, so nothing is invalidated but this month's usage. Chat is a socket per
- * question (`Realtime.assistantChat`), null where no realtime connection exists.
+ * Assistant hooks (services/insights/assistant over services/platform/ai). A capability run is a
+ * draft — it writes nothing, so it refreshes only this month's usage (the AI settings read).
+ *
+ * Generated (row 14.4): `useAiSettings(enabled)` (whether AI is on for this academy and, for
+ * staff, provider, secrets and usage; fresh for 60 s), `useUpdateAiSettings` and `useAssistantRun`
+ * come from `generated/hooks/assistant.ts` (`pnpm gen:hooks`). Chat stays here: it is a socket
+ * per question (`Realtime.assistantChat`), null where no realtime connection exists.
  */
 
-export const assistantKeys = {
-  aiSettings: ["assistant", "ai-settings"] as const,
-};
+export {
+  useAiSettings,
+  useAssistantRunMutation as useAssistantRun,
+  useUpdateAiSettingsMutation as useUpdateAiSettings,
+} from "../generated/hooks/assistant";
 
-/** Whether AI is on for this academy (and, for staff, provider, secrets and usage). */
-export function useAiSettings(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: assistantKeys.aiSettings,
-    queryFn: () => api.aiSettings(),
-    enabled,
-    staleTime: 60_000,
-  });
-}
-
-export function useUpdateAiSettings() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Omit<UpdateAiSettingsInput, "idempotencyKey">) =>
-      api.updateAiSettings({ ...input, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: (s) => qc.setQueryData(assistantKeys.aiSettings, s),
-  });
-}
-
-/** Run one AI capability; the result is an AI-labelled draft the person edits before use. */
-export function useAssistantRun() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Omit<AssistantRunInput, "idempotencyKey">) =>
-      api.assistantRun({ ...input, idempotencyKey: newIdempotencyKey() }),
-    onSettled: () => qc.invalidateQueries({ queryKey: assistantKeys.aiSettings }),
-  });
-}
+export const assistantKeys = { aiSettings: endpointKeys.assistant.aiSettings() };
 
 /** The streaming chat, or null without a realtime connection. */
 export function useAssistantChat() {

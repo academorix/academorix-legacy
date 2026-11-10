@@ -11,6 +11,40 @@ import { endpointKey, infiniteKey, type EndpointSpec } from "../endpoint-registr
  */
 
 export const endpointSpecs = {
+  assistant: {
+    /** `GET /ai/settings` (ai.aiSettings) */
+    aiSettings: {
+      resource: "assistant",
+      op: "get",
+      method: "GET",
+    },
+    /** `PUT /ai/settings` (ai.updateAiSettings) */
+    updateAiSettings: {
+      resource: "assistant",
+      op: "update",
+      method: "PUT",
+      params: ["enabled", "monthlyCap", "provider"],
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
+    /** `POST /assistant/run` (assistant.assistantRun) */
+    assistantRun: {
+      resource: "assistant",
+      op: "action",
+      method: "POST",
+      params: [
+        "capability",
+        "enrollmentId",
+        "locale",
+        "subjectId",
+        "subjectKind",
+        "targetLocale",
+        "text",
+      ],
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
+  },
   athletes: {
     /** `GET /people/athletes/:id/profile` (people.athleteProfile) */
     athlete: {
@@ -899,6 +933,9 @@ export const endpointSpecs = {
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
+  assistant: {
+    aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+  },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
     athleteTimeline: (id: unknown) => endpointKey(endpointSpecs.athletes.athleteTimeline, { id }),
@@ -972,6 +1009,7 @@ export const endpointKeys = {
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
+  assistant: ["assistant"],
   athletes: ["admin", "athlete"],
   "custom-attributes": ["custom-attributes"],
   "family-invites": ["family-invites"],

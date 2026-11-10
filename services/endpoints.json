@@ -1,4 +1,29 @@
 {
+  "ai.aiSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/settings",
+    "resource": "assistant"
+  },
+  "ai.updateAiSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ai/settings",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.assistantRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/run",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
   "attendance.listCredentials": {
     "expose": true,
     "auth": true,

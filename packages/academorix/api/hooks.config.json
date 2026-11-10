@@ -362,6 +362,14 @@
     "shares": {
       "resources": ["shares"],
       "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
+    },
+    "assistant": {
+      "resources": ["assistant"],
+      "endpoints": {
+        "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
+        "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
+        "assistant.assistantRun": { "op": "action", "hooks": [{}] }
+      }
     }
   }
 }

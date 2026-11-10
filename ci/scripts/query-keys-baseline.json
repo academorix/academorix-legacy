@@ -45,7 +45,6 @@
   "packages/academorix/api/src/react/academy-admin.tsx": 9,
   "packages/academorix/api/src/react/access.tsx": 3,
   "packages/academorix/api/src/react/activity.tsx": 5,
-  "packages/academorix/api/src/react/assistant.tsx": 2,
   "packages/academorix/api/src/react/audit.tsx": 4,
   "packages/academorix/api/src/react/batched-refresh.ts": 1,
   "packages/academorix/api/src/react/commerce.tsx": 3,

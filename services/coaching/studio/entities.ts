@@ -193,6 +193,29 @@ export const MapEventRow = defineEntity({
   },
 });
 
+/**
+ * A prop asset (row 12.25): a kit, ball, cones or trophy made by an image→3D provider from a
+ * reference image of the object. Both files are platform/files slots owned by the prop's id.
+ */
+export const StudioPropRow = defineEntity({
+  name: "StudioPropRow",
+  tableName: "studio_props",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("studioProp"),
+    ...tenantColumns(),
+    kind: p.text(),
+    name: p.text(),
+    provider: p.text(),
+    providerRef: p.text(),
+    imageFileId: publicIdRef("file"),
+    modelFileId: publicIdRef("file"),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   BoardRow,
   DrillRow,
@@ -202,7 +225,9 @@ export const ENTITIES = [
   BoardDocumentRow,
   FormationRow,
   MapEventRow,
+  StudioPropRow,
 ];
+export type StudioPropEntity = InferEntity<typeof StudioPropRow>;
 export type FormationEntity = InferEntity<typeof FormationRow>;
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;

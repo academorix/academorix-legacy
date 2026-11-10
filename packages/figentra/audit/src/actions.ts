@@ -116,6 +116,7 @@ export type AuditTargetType =
   | "session_plan"
   | "lineup"
   | "studio_formation"
+  | "studio_prop"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -247,6 +248,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   session_plan: "Session plan",
   lineup: "Lineup",
   studio_formation: "Formation",
+  studio_prop: "Studio prop",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   calendar_connection: "Calendar connection",
@@ -1118,6 +1120,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
   "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
+  /** A prop asset (kit, ball, cones, trophy) made from a reference image (row 12.25). */
+  "studio_prop.created": a("Studio prop created", "development", "studio_prop", "create"),
+  "studio_prop.archived": a("Studio prop archived", "development", "studio_prop", "delete"),
   // care services (agent-be-care): safety, files, messaging retention
   "pickup_code.issued": a(
     "Pickup code issued",

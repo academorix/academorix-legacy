@@ -65,6 +65,8 @@ export const ID_PREFIX = {
   studioFormation: "fmn",
   /** Coach Studio: one tagged shot / event on an event map (row 12.24). */
   mapEvent: "mev",
+  /** Coach Studio: a prop asset (kit, ball, cones, trophy) made from a reference image (row 12.25). */
+  studioProp: "prp",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */

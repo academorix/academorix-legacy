@@ -13,10 +13,9 @@ import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native"
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { QueryState } from "@/components/ui/screen";
+import { QueryState, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
@@ -29,6 +28,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 export default function CalendarSubscribe() {
   const { t } = useI18n();
   const feeds = useCalendarFeeds();
+  const refresh = usePullRefresh(() => feeds.refetch());
   const create = useCreateCalendarFeed();
   const revoke = useRevokeCalendarFeed();
   const { toast } = useToast();
@@ -52,7 +52,7 @@ export default function CalendarSubscribe() {
 
   return (
     <ScrollView
-      {...verticalScrollProps()}
+      {...refresh}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >

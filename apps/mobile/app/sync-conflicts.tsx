@@ -3,7 +3,7 @@ import { useI18n } from "@/lib/i18n";
 import { useQueue } from "@/lib/queue-runtime";
 import { Empty } from "@/components/ui/empty";
 import { Screen } from "@/components/ui/screen";
-import { View, ScrollView } from "react-native";
+import { View } from "react-native";
 import { ConflictRow } from "@/components/sync/conflict-row";
 import type { QueueEntry } from "@/lib/mutation-queue";
 
@@ -36,7 +36,7 @@ export default function SyncConflictsScreen() {
             description=""
           />
         ) : (
-          <ScrollView contentContainerClassName="gap-4">
+          <View className="gap-4">
             {conflicts.map((entry) => (
               <ConflictRow
                 key={entry.key}
@@ -47,7 +47,7 @@ export default function SyncConflictsScreen() {
                 }}
               />
             ))}
-          </ScrollView>
+          </View>
         )}
       </Screen>
     </View>

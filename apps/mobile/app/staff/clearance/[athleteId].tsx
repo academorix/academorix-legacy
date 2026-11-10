@@ -60,7 +60,7 @@ export default function RecordClearanceScreen() {
           sheetGrabberVisible: true,
         }}
       />
-      <Screen>
+      <Screen onRefresh={() => q.refetch()}>
         <QueryState query={q}>
           {(p) => (
             <>

@@ -18,12 +18,11 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Empty } from "@/components/ui/empty";
-import { ListSkeleton, QueryState } from "@/components/ui/screen";
+import { ListSkeleton, QueryState, usePullRefresh } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { NEVER_SHARED_KEY, PERSON_LINK_STATUS_KEY, SHARE_FIELD_KEY } from "@/lib/link-case-labels";
-import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * The approval sheet (a native formSheet): another academy asks to link a child's
@@ -40,6 +39,7 @@ export default function LinkApprovalSheet() {
   const revoke = useRevokePersonLink();
   const { toast } = useToast();
   const [fields, setFields] = useState<ShareField[] | null>(null);
+  const refresh = usePullRefresh(() => q.refetch());
 
   if (!r)
     return q.data ? (
@@ -116,7 +116,7 @@ export default function LinkApprovalSheet() {
   const busy = decide.isPending || revoke.isPending;
 
   return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>{r.requesterTenantName}</Title>
         <Text className="font-body text-sm text-muted">

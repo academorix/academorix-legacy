@@ -13,6 +13,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
 /*
@@ -20,7 +21,8 @@ import { tid } from "./tenant-sql";
  *
  *   GET /marketing/site            the draft + what is live (`site.content.edit`)
  *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
- *   PUT /marketing/site/publish    make the current draft live (idempotent; audited)
+ *   PUT /marketing/site/publish    make the current draft live (idempotent; audited), then
+ *                                  purge the academy's hosts from the apps/sites cache (site-purge.ts)
  *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
  *
  * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
@@ -161,7 +163,7 @@ export const publishSite = api(
   async (req: Idem & { version: number }): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
-      return idempotent(
+      const view = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "publishSite", key: req.idempotencyKey },
         () =>
@@ -198,6 +200,9 @@ export const publishSite = api(
             return editorView(r, r.draft, a);
           }),
       );
+      // After the commit, and on a repeat too (it retries a purge that failed). Best effort.
+      await purgeSiteCache(a.tenantID);
+      return view;
     }),
 );
 

@@ -107,8 +107,14 @@ export interface EnvConfig {
   /**
    * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
+   * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
    */
-  readonly sites: { readonly apex: string; readonly domainTarget: string };
+  readonly sites: {
+    readonly apex: string;
+    readonly domainTarget: string;
+    readonly purgeOrigin: string;
+  };
   /**
    * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
    * marketing), e.g. `https://go.academorix.com`. A Cloudflare rewrite sends
@@ -237,9 +243,15 @@ const CLOUDFLARE_ZONE_ID = {
  * then, so only verified website custom domains resolve outside local.
  */
 const SITES = {
-  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
-  staging: { apex: "", domainTarget: "" },
-  production: { apex: "", domainTarget: "" },
+  local: {
+    apex: "sites.academorix.test",
+    domainTarget: "sites.academorix.test",
+    purgeOrigin: "http://localhost:3010",
+  },
+  // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
+  // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
+  staging: { apex: "", domainTarget: "", purgeOrigin: "" },
+  production: { apex: "", domainTarget: "", purgeOrigin: "" },
 } as const;
 
 /**

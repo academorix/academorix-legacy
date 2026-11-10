@@ -79546,6 +79546,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "branchScopeId",
+     "wireName": "branchScopeId",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -79553,6 +79562,10 @@
     "properties": {
      "date": {
       "type": "string"
+     },
+     "branchId": {
+      "type": "string",
+      "nullable": true
      },
      "sessions": {
       "type": "array",
@@ -79753,6 +79766,7 @@
     },
     "required": [
      "date",
+     "branchId",
      "sessions",
      "totals",
      "visitorsOnSite",

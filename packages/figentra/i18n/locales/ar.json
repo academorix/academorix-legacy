@@ -11294,6 +11294,8 @@
   "help.related.wallets.desc": "الأرصدة المدفوعة مسبقًا للعائلات.",
   "help.related.wallets.label": "المحافظ",
   "identity.uaePass.consent": "ستتلقى Academorix اسمك وبريدك الإلكتروني ورقم هاتفك المتحرك ومستوى التحقق من UAE PASS. لا نخزّن رقم هويتك الإماراتية بصيغة مقروءة.",
+  "identity.uaePass.sop1.title": "حسابك في UAE PASS غير موثّق بعد.",
+  "identity.uaePass.sop1.body": "لتسجيل الدخول به أو ربطه، رقِّه إلى حساب موثّق في تطبيق UAE PASS (بالتحقق من هويتك الإماراتية)، ثم حاول مرة أخرى. لا يزال بإمكانك تسجيل الدخول ببريدك الإلكتروني.",
   "marketing.audience.allBranches": "عند عدم الاختيار: الأكاديمية كلها.",
   "marketing.audience.approvalRequired": "تتجاوز حدّ الموافقة: يجب أن يوافق عضو آخر قبل الإرسال.",
   "marketing.audience.archive": "أرشفة",

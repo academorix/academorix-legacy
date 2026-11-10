@@ -1,12 +1,14 @@
 import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
+  isUaePassSop1Error,
   passkeyErrorName,
   UAE_PASS,
+  uaePassAuthorizationParams,
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import { Display, Fingerprint, ShieldCheck, ShieldExclamation, TrashBin } from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -540,6 +542,8 @@ function SessionsCard() {
  * UAE PASS link / unlink. Shown where the server offers UAE PASS (the identifier lookup says so)
  * or the account already has it linked. Linking runs from this signed-in session only and comes
  * back here with `?uaepass=linked|error`; the server refuses unlinking the last sign-in method.
+ * An unverified (SOP1) UAE PASS account is never linked: it comes back with
+ * `error=uaepass_sop1` and the card asks the person to upgrade it (row 16.4, ADR 0011 §4).
  */
 function UaePassCard() {
   const { t, locale } = useI18n();
@@ -558,21 +562,27 @@ function UaePassCard() {
     queryFn: () => identity.listLinkedAccounts(),
   });
   const [busy, setBusy] = useState(false);
+  /** The last link attempt came back as an unverified (SOP1) UAE PASS account. */
+  const [upgrade, setUpgrade] = useState(false);
 
-  // The provider sends the browser back here: say how it went once, then drop the marker.
+  // The provider sends the browser back here: say how it went once, then drop the markers.
   const outcome = params.get("uaepass");
+  const refusal = params.get("error");
   useEffect(() => {
     if (outcome !== "linked" && outcome !== "error") return;
     if (outcome === "linked") notify.success(t("auth.uaePass.linked"));
+    else if (isUaePassSop1Error(refusal)) setUpgrade(true);
     else notify.danger(t("auth.uaePass.linkFailed"));
     setParams(
       (p) => {
         p.delete("uaepass");
+        p.delete("error");
+        p.delete("error_description");
         return p;
       },
       { replace: true },
     );
-  }, [outcome, setParams, t]);
+  }, [outcome, refusal, setParams, t]);
 
   const linked = accounts.data?.find((a) => a.provider === UAE_PASS);
   if (!linked && offered.data !== true) return null;
@@ -580,12 +590,15 @@ function UaePassCard() {
 
   async function link() {
     setBusy(true);
+    setUpgrade(false);
     const here = `${window.location.origin}/me/security`;
     try {
       const { url } = await identity.linkSocial({
         provider: UAE_PASS,
         callbackURL: `${here}?uaepass=linked`,
         errorCallbackURL: `${here}?uaepass=error`,
+        // UAE PASS pages in this page's language (EN / AR), the web login level.
+        authorizationParams: uaePassAuthorizationParams(locale),
       });
       window.location.assign(url);
     } catch {
@@ -661,6 +674,18 @@ function UaePassCard() {
         </div>
       ) : (
         <div className="space-y-2">
+          {upgrade ? (
+            <div
+              className="flex gap-3 rounded-md bg-warning-soft p-3 text-warning-soft-foreground"
+              role="alert"
+            >
+              <ShieldExclamation aria-hidden className="mt-0.5 size-5 shrink-0" />
+              <p className="type-small">
+                <span className="font-semibold">{t("identity.uaePass.sop1.title")}</span>{" "}
+                {t("identity.uaePass.sop1.body")}
+              </p>
+            </div>
+          ) : null}
           <p className="type-small text-muted">{t("auth.uaePass.notLinked")}</p>
           <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
           <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />

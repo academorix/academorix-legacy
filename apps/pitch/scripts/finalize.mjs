@@ -17,7 +17,7 @@ const LANGS = {
     locale: "en_AE",
     title: "Academorix — one system for the whole academy",
     description:
-      "Schedule, attendance, player progress, fees and safe pickup for sports academies — one console for staff and one app for coaches, families and athletes. English and Arabic. Start a 15-day Pro trial.",
+      "Schedule, attendance, player progress, fees and safe pickup for sports academies — one console for staff and one app for coaches, families and athletes. English and Arabic. Founding pilot: 90 days free, then AED 249 a month.",
     ogAlt: "Academorix — one system for the whole academy",
   },
   ar: {
@@ -26,7 +26,7 @@ const LANGS = {
     locale: "ar_AE",
     title: "أكاديموريكس — نظام واحد للأكاديمية بأكملها",
     description:
-      "الجداول والحضور وتقدّم اللاعبين والرسوم والاستلام الآمن للأكاديميات الرياضية — لوحة واحدة للإدارة وتطبيق واحد للمدربين والعائلات واللاعبين. بالعربية والإنجليزية. ابدأ تجربة Pro لمدة 15 يومًا.",
+      "الجداول والحضور وتقدّم اللاعبين والرسوم والاستلام الآمن للأكاديميات الرياضية — لوحة واحدة للإدارة وتطبيق واحد للمدربين والعائلات واللاعبين. بالعربية والإنجليزية. التجربة التأسيسية: 90 يومًا مجانًا، ثم 249 درهمًا شهريًا.",
     ogAlt: "أكاديموريكس — نظام واحد للأكاديمية بأكملها",
   },
   ru: {
@@ -35,7 +35,7 @@ const LANGS = {
     locale: "ru_RU",
     title: "Academorix — одна система для всей академии",
     description:
-      "Расписание, посещаемость, прогресс игроков, оплаты и безопасная передача детей для спортивных академий. Попробуйте Pro бесплатно 15 дней.",
+      "Расписание, посещаемость, прогресс игроков, оплаты и безопасная передача детей для спортивных академий. Пилот для основателей: 90 дней бесплатно, затем AED 249 в месяц.",
     ogAlt: "Academorix — одна система для всей академии",
   },
 };
@@ -88,9 +88,9 @@ ${ogAlternates}
 // Public cover: no template placeholders ("Presented to [Academy]", "[Date]") and no internal
 // "draft for native review" flag — those belong to the sales-team deck, not the public link.
 const COVER = {
-  en: `<div class="cover-meta"><p>academorix.com</p><p>15-day Pro trial · no card</p><p>Academorix · endorsed by Figentra</p></div>`,
-  ar: `<div class="cover-meta"><p><bdi>academorix.com</bdi></p><p>تجربة Pro لمدة 15 يومًا · دون بطاقة</p><p>أكاديموريكس · بدعم من <bdi>Figentra</bdi></p></div>`,
-  ru: `<div class="cover-meta"><p>academorix.com</p><p>15 дней Pro бесплатно · без карты</p><p>Academorix · при поддержке Figentra</p></div>`,
+  en: `<div class="cover-meta"><p>academorix.com</p><p>Founding pilot · 90 days free, no card</p><p>Academorix · a Figentra product</p></div>`,
+  ar: `<div class="cover-meta"><p><bdi>academorix.com</bdi></p><p>التجربة التأسيسية · 90 يومًا مجانًا، دون بطاقة</p><p>أكاديموريكس · من منتجات <bdi>Figentra</bdi></p></div>`,
+  ru: `<div class="cover-meta"><p>academorix.com</p><p>Пилот для основателей · 90 дней бесплатно, без карты</p><p>Academorix · продукт Figentra</p></div>`,
 };
 for (const [code, l] of present) {
   const file = join(pub, l.file);
@@ -117,7 +117,10 @@ for (const [code, l] of present) {
 const require = createRequire(join(root, "../../tests/e2e/package.json")); // playwright lives in the e2e workspace;
 const { chromium } = require("@playwright/test");
 mkdirSync(join(pub, "og"), { recursive: true });
-const browser = await chromium.launch();
+// PITCH_CHROME: an installed Chrome to render with when Playwright's own browser is not downloaded.
+const browser = await chromium.launch(
+  process.env.PITCH_CHROME ? { executablePath: process.env.PITCH_CHROME } : {},
+);
 try {
   for (const [code, l] of present) {
     const page = await browser.newPage({

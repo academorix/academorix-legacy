@@ -1,5 +1,14 @@
 name: Setup workspace
 description: pnpm (version from package.json#packageManager) + Node 24 + pnpm store cache + frozen install + Turbo local cache.
+inputs:
+  heroui-token:
+    description: HeroUI Pro licence token (pass secrets.HEROUI_AUTH_TOKEN). Empty keeps a value already in the environment.
+    required: false
+    default: ""
+  uniwind-token:
+    description: Uniwind Pro licence token (pass secrets.UNIWIND_AUTH_TOKEN). Empty keeps a value already in the environment.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -8,11 +17,42 @@ runs:
       with:
         node-version: 24
         cache: pnpm
+    # The Pro installers keep their verified download here and re-check it on restore. Without this
+    # every hosted run downloads again and the licences' download limits are reached within a day.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.heroui/cache
+          ~/.uniwind/cache/pro
+        key: pro-payloads-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
+    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
+    # when the Actions cache missed. The installer still checks the file against Uniwind's published
+    # checksum, and a cache hit spends none of the licence's monthly downloads.
+    - name: Uniwind Pro cache from the repo's CI release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version="$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
+          || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)"
+        dir="$HOME/.uniwind/cache/pro/$version"
+        if [ -n "$version" ] && [ ! -f "$dir/uniwind-pro-$version.tgz" ]; then
+          mkdir -p "$dir"
+          gh release download "ci-cache-uniwind-pro-$version" --repo "$GITHUB_REPOSITORY" \
+            --pattern "uniwind-pro-$version.tgz*" --dir "$dir" \
+            && echo "Uniwind Pro $version cache seeded from the CI release" \
+            || echo "::notice::No ci-cache-uniwind-pro-$version release; the installer will download"
+        fi
     - name: Install (frozen lockfile)
       shell: bash
       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install
       # script only when the licence token is set. A cached store from a token-less run would
       # replay the stub's result and skip the download ("Can't resolve '@heroui-pro/react/css'").
+      # The tokens come from the caller's secrets; a value the vault step already exported wins
+      # only when the secret is unset.
+      env:
+        HEROUI_AUTH_TOKEN: ${{ inputs.heroui-token || env.HEROUI_AUTH_TOKEN }}
+        UNIWIND_AUTH_TOKEN: ${{ inputs.uniwind-token || env.UNIWIND_AUTH_TOKEN }}
       run: pnpm install --frozen-lockfile --config.side-effects-cache=false
     # Local Turbo cache fallback. With TURBO_TOKEN + TURBO_TEAM set the remote cache is used too.
     - uses: actions/cache@v4

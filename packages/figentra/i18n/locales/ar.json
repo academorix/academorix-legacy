@@ -13023,6 +13023,8 @@
   "mobile.forms.stored.check": "التحقق من الإجابات",
   "mobile.forms.stored.valid": "تم ملء كل الحقول المطلوبة",
   "mobile.forms.stored.version": "الإصدار {version}",
+  "mobile.frontDesk.branch.chipLabel": "فتح مكتب الاستقبال على {name}",
+  "mobile.frontDesk.branch.saveFailed": "تعذّر حفظ موقعك الافتراضي",
   "mobile.frontDesk.checkIn": "تسجيل الحضور",
   "mobile.frontDesk.checkInFailed": "تعذّر تسجيل الحضور",
   "mobile.frontDesk.checkInLabel": "تسجيل حضور {name}",

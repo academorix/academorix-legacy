@@ -13023,6 +13023,8 @@
   "mobile.forms.stored.check": "Check answers",
   "mobile.forms.stored.valid": "Everything required is filled in",
   "mobile.forms.stored.version": "Version {version}",
+  "mobile.frontDesk.branch.chipLabel": "Open the desk on {name}",
+  "mobile.frontDesk.branch.saveFailed": "Couldn't save your default location",
   "mobile.frontDesk.checkIn": "Check in",
   "mobile.frontDesk.checkInFailed": "Couldn't check in",
   "mobile.frontDesk.checkInLabel": "Check in {name}",

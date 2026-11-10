@@ -13023,6 +13023,8 @@
   "mobile.forms.stored.check": "Проверить ответы",
   "mobile.forms.stored.valid": "Все обязательные поля заполнены",
   "mobile.forms.stored.version": "Версия {version}",
+  "mobile.frontDesk.branch.chipLabel": "Открыть стойку для: {name}",
+  "mobile.frontDesk.branch.saveFailed": "Не удалось сохранить локацию по умолчанию",
   "mobile.frontDesk.checkIn": "Отметить приход",
   "mobile.frontDesk.checkInFailed": "Не удалось отметить приход",
   "mobile.frontDesk.checkInLabel": "Отметить приход: {name}",

@@ -1,5 +1,5 @@
-import { useReceptionBoard } from "@academorix/api/react";
-import { useCan } from "@academorix/tenancy";
+import { useDeskBranch, useReceptionBoard } from "@academorix/api/react";
+import { useActiveScope, useCan } from "@academorix/tenancy";
 import { router } from "expo-router";
 import { DoorOpen, Nfc } from "lucide-react-native";
 
@@ -21,7 +21,10 @@ export function FrontDeskEntry() {
 function FrontDeskEntryBody() {
   const { t } = useI18n();
   const allowed = useCan("reception.checkin");
-  const board = useReceptionBoard(undefined, allowed);
+  // The same branch the desk opens on (`frontDesk.defaultBranch`), so the counts match it.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed);
+  const board = useReceptionBoard(undefined, allowed && desk.ready, desk.branchId);
   if (!allowed) return null;
   const totals = board.data?.totals;
   const sessions = board.data?.sessions.filter((s) => s.canCheckIn && !s.cancelled).length ?? 0;

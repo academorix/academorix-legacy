@@ -6,7 +6,7 @@
  * ADR 0019) and the generated Encore client, and writes, per domain of the product's config:
  *
  *   <outDir>/hooks/<domain>.ts      useX · useInfiniteX (cursor lists) · useXMutation · useXStream
- *   <outDir>/fixtures/<domain>.ts   one typed fake response per endpoint
+ *   <outDir>/fixtures/<domain>.ts   one typed fake response per endpoint (+ fixtures/index.ts)
  *   <outDir>/query-keys.ts          the endpoint specs and the query keys built from them
  *
  * Every hook is one call into the runtime helpers (`useEndpointQuery`, `useEndpointInfiniteQuery`,
@@ -544,7 +544,11 @@ export function buildModel({ registry, client, config }) {
       const base = upper(exportName);
       const hookName =
         h.name ??
-        (kind === "mutation" ? `use${base}Mutation` : kind === "stream" ? `use${base}Stream` : `use${base}`);
+        (kind === "mutation"
+          ? `use${base}Mutation`
+          : kind === "stream"
+            ? `use${base.replace(/Stream$/, "")}Stream`
+            : `use${base}`);
       if (!/^use[A-Z]\w*$/.test(hookName)) fail(`${name}: "${hookName}" is not a hook name`);
       if (kind === "mutation" && !hookName.endsWith("Mutation"))
         fail(`${name}: a write hook is named useXMutation (got ${hookName})`);
@@ -934,6 +938,15 @@ export function generate(configPath) {
   };
   const files = [emitQueryKeys(model, paths)];
   for (const d of model.domains) files.push(emitHooks(d, paths), emitFixtures(d, client, paths));
+  files.push({
+    file: join(paths.outDir, "fixtures", "index.ts"),
+    text: [
+      header([paths.registryLabel, paths.clientLabel]),
+      "// Typed fake responses, one module per domain. For tests only: never import from app code.",
+      ...model.domains.map((d) => `export * from "./${d.name}";`),
+      "",
+    ].join("\n"),
+  });
   return { files, model, paths, label };
 }
 

@@ -32,6 +32,8 @@
     "settings:gen:check": "pnpm --filter @academorix/backend settings:gen:check",
     "api:coverage": "pnpm --filter @academorix/api coverage",
     "api:inventory": "node tools/scripts/api-inventory.mjs",
+    "gen:hooks": "pnpm --filter @academorix/api gen:hooks",
+    "gen:hooks:check": "pnpm --filter @academorix/api gen:hooks:check",
     "api:registry:check": "node tools/scripts/endpoint-registry.mjs",
     "api:registry:test": "node tools/scripts/endpoint-registry.test.mjs",
     "api:e2e": "pnpm --filter @academorix/e2e api:e2e",

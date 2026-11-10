@@ -9,7 +9,7 @@ import { endpointSpecs } from "../query-keys";
 /*
  * athletes: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
- * No hook for people.archiveAthletes: one branch of the hand-written archiveRecords call (useArchiveRecords), which archives several resources.
+ * No hook for people.archiveAthletes: one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5).
  */
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;

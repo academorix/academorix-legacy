@@ -1,7 +1,10 @@
 import type { Me, Role as DomainRole } from "@academorix/domain";
 
-import type { EvalOptions } from "@academorix/iam";
-import { createIamAccessControl, type IamAccessControl } from "@academorix/iam";
+import {
+  createIamAccessControl,
+  type EvalOptions,
+  type IamAccessControl,
+} from "@academorix/iam";
 import { academorixIam, type AcademorixGrant } from "./bound";
 import type { AcademorixSubject } from "./conditions";
 import { canOpenConsolePath } from "./console-areas";

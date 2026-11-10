@@ -152,3 +152,19 @@ export const useIssueAcademyInvite = () =>
 
 export const useRevokeAcademyInvite = () =>
   useAcademyInviteWrite((api, id: string) => api.revokeAcademyInvite(id));
+
+/*
+ * Mark an academy live (pilot go-live, roster `support`): a reason and an idempotency key, audited
+ * server-side. The academy page, the lists and the trail live under `support` / `opsTrail`.
+ */
+const opsMarkLive: EndpointSpec = {
+  resource: "opsAcademyLive",
+  op: "action",
+  method: "POST",
+  invalidates: ["support", "opsTrail"],
+};
+
+export const useMarkAcademyLive = () =>
+  useEndpointMutation(opsMarkLive, (api, i: Parameters<typeof api.markAcademyLive>[0]) =>
+    api.markAcademyLive(i),
+  );

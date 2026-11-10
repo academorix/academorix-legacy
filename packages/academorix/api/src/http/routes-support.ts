@@ -292,6 +292,17 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  markAcademyLive: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/go-live",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.markAcademyLive(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorAcademyInvites: {
     service: "support",
     endpoint: "GET /support/operator/academy-invites",

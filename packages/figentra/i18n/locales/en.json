@@ -18258,5 +18258,11 @@
   "ops.invites.anyone": "Anyone with the code",
   "ops.invites.revoke": "Revoke",
   "ops.invites.revokeOf": "Revoke the invite for {email}",
-  "ops.invites.revokeBody": "The code stops working at once. This can't be undone. Issue a new invite if the founder still needs one."
+  "ops.invites.revokeBody": "The code stops working at once. This can't be undone. Issue a new invite if the founder still needs one.",
+  "ops.detail.action.live": "Mark live",
+  "ops.detail.dialog.live.title": "Mark {name} live",
+  "ops.detail.dialog.live.body": "Ends setup mode: families start receiving push and email. For an academy founded from an invite that runs on the trial plan with online payments off. This can't be undone here. If the academy is already live, nothing changes.",
+  "ops.detail.dialog.live.confirm": "Mark live",
+  "ops.detail.live.marked": "{name} is live since {at}. Families now receive push and email.",
+  "ops.detail.live.already": "{name} was already live, since {at}. Nothing changed."
 }

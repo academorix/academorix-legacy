@@ -619,6 +619,12 @@ export interface SupportApi {
   }): Promise<{ removed: boolean }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
+  /**
+   * Roster `support`; a reason (10–500) is required and lands in the operator trail. Ends setup
+   * mode (families start receiving push and email). `changed` is false when it was live already;
+   * a sandbox is refused (`failed_precondition`).
+   */
+  markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
   /** Roster `support`: academy invites, newest first (at most 200). */
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
   /**

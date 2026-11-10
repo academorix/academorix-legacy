@@ -18277,7 +18277,7 @@
   "auth.security.detail.unknown": "Unknown",
   "auth.security.detail.lastActive": "Last active",
   "auth.security.detail.signedIn": "Signed in",
-  "auth.security.detail.noLocation": "No location is shown. We keep only a salted hash of the network address, never the address itself, so we can't tell where a sign-in came from.",
+  "auth.security.detail.noLocation": "This list doesn't show where a sign-in came from.",
   "auth.signIn.inviteOnlyTitle": "You need an invitation.",
   "auth.signIn.inviteOnlyBody": "New academies aren't open yet, and that account isn't linked to one. Ask your academy for an invitation, then sign in with the same email.",
   "settings.security.viewAll.open": "View all",

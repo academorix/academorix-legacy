@@ -18277,7 +18277,7 @@
   "auth.security.detail.unknown": "غير معروف",
   "auth.security.detail.lastActive": "آخر نشاط",
   "auth.security.detail.signedIn": "وقت الدخول",
-  "auth.security.detail.noLocation": "لا يظهر الموقع. نحتفظ فقط بتجزئة مملّحة لعنوان الشبكة، وليس العنوان نفسه، لذا لا نعرف من أين جاء تسجيل الدخول.",
+  "auth.security.detail.noLocation": "لا تعرض هذه القائمة المكان الذي تم منه تسجيل الدخول.",
   "auth.signIn.inviteOnlyTitle": "تحتاج إلى دعوة.",
   "auth.signIn.inviteOnlyBody": "إنشاء الأكاديميات الجديدة غير متاح بعد، وهذا الحساب غير مرتبط بأكاديمية. اطلب دعوة من أكاديميتك ثم سجّل الدخول بالبريد نفسه.",
   "settings.security.viewAll.open": "عرض الكل",

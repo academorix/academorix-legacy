@@ -105,6 +105,7 @@ import type { FrontDeskApi } from "./front-desk";
 import type { GateCredentialsApi } from "./gate-credentials";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
+import type { SessionUnitsApi } from "./session-units";
 import type { SafetyApi } from "./safety";
 import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
@@ -351,6 +352,7 @@ export interface AcademorixClient
     FamilyInvitesApi,
     SafetyApi,
     CommerceApi,
+    SessionUnitsApi,
     WearablesClient,
     StudioApi,
     AuditApi,
@@ -453,9 +455,13 @@ export interface AcademorixClient
   rejectAttendance(
     input: Idempotent & { eventId: Id<"event">; reason: string },
   ): Promise<AttendanceSheet>;
-  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  /**
+   * One athlete's mark; no version, last write wins. The offline queue's unit: `recordedAt` is the
+   * tap time on the device — a mark that lost to a newer one (or to a confirmed register) is kept
+   * out of the register and goes to the exceptions queue instead (spec 058 E.31).
+   */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark; recordedAt?: string },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },

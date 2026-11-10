@@ -76,6 +76,8 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
           method: payload.method,
           note: payload.note,
         },
+        // Spec 058 E.31: when the coach tapped, so a mark another device beat goes to review.
+        recordedAt: new Date(entry.createdAt).toISOString(),
       });
     } else if (payload.kind === "rsvp.respond") {
       await api.respondRsvp({

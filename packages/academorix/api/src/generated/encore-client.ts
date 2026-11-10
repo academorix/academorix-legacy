@@ -261,6 +261,10 @@ export namespace attendance {
         method?: string
         note?: string | null
         minutesLate?: number | null
+        /**
+         * Spec 058 E.31: an offline mark's tap time on the device (ISO).
+         */
+        recordedAt?: string | null
     }
 
     export interface MarkWire {
@@ -564,6 +568,7 @@ export namespace attendance {
                 method:      params.method,
                 minutesLate: params.minutesLate,
                 note:        params.note,
+                recordedAt:  params.recordedAt,
                 status:      params.status,
             }
 
@@ -6394,6 +6399,30 @@ export namespace scheduling {
          * Why a typed promotion code doesn't apply; null when it does (or none was typed).
          */
         promotionMessage: string | null
+
+        /**
+         * The academy lets the family pick the source (`funding.parentOverride`).
+         */
+        parentOverride: boolean
+
+        /**
+         * The eligible sources, in the funding order; empty unless `parentOverride`.
+         */
+        options: BookingFundingOptionWire[]
+    }
+
+    /**
+     * One source the family may pick when the academy allows it (spec 058 E.24).
+     */
+    export interface BookingFundingOptionWire {
+        prefer: string
+        source: "allowance" | "credits" | "payg"
+        grantSource: string | null
+        units: number
+        available: number
+        expiresOn: string | null
+        amountMinor: number | null
+        currency: string | null
     }
 
     export interface BookingSettingsRequest {
@@ -18003,7 +18032,14 @@ export namespace commerce {
          * `payg.unpaid`: book PAYG before it is paid, or not.
          */
         paygUnpaid: "block" | "permit"
+
+        /**
+         * `payg.mode`: when pay-as-you-go money is taken.
+         */
+        paygMode: PaygMode
     }
+
+    export type PaygMode = "online" | "on_arrival" | "invoice_after"
 
     export interface BulkResultWire {
         ok: string[]
@@ -18352,6 +18388,16 @@ export namespace commerce {
     export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
 
     export type ExtrasMode = "preauthorized" | "review" | "strict"
+
+    export type ExtraDecision = "approve" | "waive" | "void"
+
+    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected"
+
+    export type ExtraStatus = "pending_authorization" | "pending_review" | "invoiced" | "charged" | "waived" | "blocked" | "voided"
+
+    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation"
+
+    export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit"
 
     /**
      * The commerce half of the family home (`GET /family` = people's half + this).
@@ -19519,7 +19565,24 @@ export namespace commerce {
             this.acceptDisputes = this.acceptDisputes.bind(this)
             this.addDisputeEvidence = this.addDisputeEvidence.bind(this)
             this.addPaymentMethod = this.addPaymentMethod.bind(this)
+            this.adjustEntitlement = this.adjustEntitlement.bind(this)
             this.adjustWallet = this.adjustWallet.bind(this)
+            this.buyPack = this.buyPack.bind(this)
+            this.decideExtraSession = this.decideExtraSession.bind(this)
+            this.decideExtraSessions = this.decideExtraSessions.bind(this)
+            this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
+            this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
+            this.grantException = this.grantException.bind(this)
+            this.listEntitlementExceptions = this.listEntitlementExceptions.bind(this)
+            this.listEntitlementPlayers = this.listEntitlementPlayers.bind(this)
+            this.listExtraAuthorizations = this.listExtraAuthorizations.bind(this)
+            this.listExtras = this.listExtras.bind(this)
+            this.myExtras = this.myExtras.bind(this)
+            this.packCatalogue = this.packCatalogue.bind(this)
+            this.playerEntitlements = this.playerEntitlements.bind(this)
+            this.resolveEntitlementException = this.resolveEntitlementException.bind(this)
+            this.resolveEntitlementExceptions = this.resolveEntitlementExceptions.bind(this)
+            this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
             this.adminAssignees = this.adminAssignees.bind(this)
             this.adminCases = this.adminCases.bind(this)
             this.adminDiscounts = this.adminDiscounts.bind(this)
@@ -21968,6 +22031,297 @@ export namespace commerce {
             return await resp.json() as {
     submissions: ZatcaSubmissionWire[]
 }
+        }
+
+        /**
+         * `POST /commerce/admin/entitlements/adjust` — entitlements.adjust.
+         */
+        public async adjustEntitlement(params: entitlements.AdjustEntitlementRequest): Promise<entitlements.EntitlementChangeWire> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                reason:    params.reason,
+                units:     params.units,
+                validDays: params.validDays,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/adjust`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.EntitlementChangeWire
+        }
+
+        /**
+         * `POST /commerce/packs/:id/buy` — a guardian orders one pack for their child.
+         */
+        public async buyPack(id: string, params: entitlements.BuyPackRequest): Promise<entitlements.BuyPackResult> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/packs/${encodeURIComponent(id)}/buy`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.BuyPackResult
+        }
+
+        /**
+         * `POST /commerce/admin/extras/:id/decide` — extras.decide.
+         */
+        public async decideExtraSession(id: string, params: entitlements.DecideExtraRequest): Promise<{
+    id: string
+    status: commerce.ExtraStatus
+}> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                decision:    params.decision,
+                reason:      params.reason,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/extras/${encodeURIComponent(id)}/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    status: commerce.ExtraStatus
+}
+        }
+
+        /**
+         * `POST /commerce/admin/extras/decide` — extras.decide; up to 50 rows, all or none.
+         */
+        public async decideExtraSessions(params: entitlements.DecideExtrasRequest): Promise<{
+    results: {
+        id: string
+        status: commerce.ExtraStatus
+    }[]
+}> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                decision: params.decision,
+                ids:      params.ids,
+                reason:   params.reason,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/extras/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    results: {
+        id: string
+        status: commerce.ExtraStatus
+    }[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/entitlements/deferred` — entitlements.view: the liability still deferred.
+         */
+        public async deferredRevenueSummary(): Promise<{
+    liabilities: {
+        currency: string
+        minor: number
+    }[]
+}> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/deferred`)
+            return await resp.json() as {
+    liabilities: {
+        currency: string
+        minor: number
+    }[]
+}
+        }
+
+        /**
+         * `POST /commerce/extras/authorizations` — a guardian agrees to pay for extra sessions.
+         */
+        public async giveExtraAuthorization(params: entitlements.GiveAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                athleteId:      params.athleteId,
+                capMinor:       params.capMinor,
+                consentVersion: params.consentVersion,
+                eventId:        params.eventId,
+                extraId:        params.extraId,
+                maxPerMonth:    params.maxPerMonth,
+                payerUserId:    params.payerUserId,
+                scope:          params.scope,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/extras/authorizations`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.ExtraAuthorizationWire
+        }
+
+        /**
+         * `POST /commerce/admin/entitlements/exception` — entitlements.exception (owner / admin).
+         */
+        public async grantException(params: entitlements.GrantExceptionRequest): Promise<entitlements.EntitlementChangeWire> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                athleteId:       params.athleteId,
+                creditInvoiceId: params.creditInvoiceId,
+                creditMinor:     params.creditMinor,
+                reason:          params.reason,
+                units:           params.units,
+                validDays:       params.validDays,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/exception`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.EntitlementChangeWire
+        }
+
+        /**
+         * `GET /commerce/admin/exceptions` — entitlements.view; open first, 200 at most.
+         */
+        public async listEntitlementExceptions(params: entitlements.ListExceptionsRequest): Promise<{
+    exceptions: entitlements.EntitlementExceptionWire[]
+    open: number
+}> {
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                kind:      params.kind,
+                status:    params.status,
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/exceptions`, undefined, {query})
+            return await resp.json() as {
+    exceptions: entitlements.EntitlementExceptionWire[]
+    open: number
+}
+        }
+
+        /**
+         * `GET /commerce/admin/entitlements/players` — every athlete with units, latest activity first.
+         */
+        public async listEntitlementPlayers(params: entitlements.ListPlayersRequest): Promise<{
+    players: entitlements.EntitlementPlayerRowWire[]
+}> {
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players`, undefined, {query})
+            return await resp.json() as {
+    players: entitlements.EntitlementPlayerRowWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/extras/authorizations?athleteId=` — a guardian's own, or staff's.
+         */
+        public async listExtraAuthorizations(params: entitlements.ListAuthorizationsRequest): Promise<{
+    authorizations: entitlements.ExtraAuthorizationWire[]
+}> {
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/extras/authorizations`, undefined, {query})
+            return await resp.json() as {
+    authorizations: entitlements.ExtraAuthorizationWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most.
+         */
+        public async listExtras(params: entitlements.ListExtrasRequest): Promise<{
+    extras: entitlements.ExtraWire[]
+    open: number
+}> {
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                status:    params.status,
+            })
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/extras`, undefined, {query})
+            return await resp.json() as {
+    extras: entitlements.ExtraWire[]
+    open: number
+}
+        }
+
+        /**
+         * `GET /commerce/extras/mine` — the extra sessions the caller pays for.
+         */
+        public async myExtras(): Promise<{
+    extras: entitlements.FamilyExtraWire[]
+}> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/extras/mine`)
+            return await resp.json() as {
+    extras: entitlements.FamilyExtraWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/packs` — every session pack on sale today, priced from the price book.
+         */
+        public async packCatalogue(): Promise<entitlements.PackCatalogueWire> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/packs`)
+            return await resp.json() as entitlements.PackCatalogueWire
+        }
+
+        /**
+         * `GET /commerce/admin/entitlements/players/:athleteId` — one player's units, every payer's lots.
+         */
+        public async playerEntitlements(athleteId: string): Promise<entitlements.PlayerEntitlementsWire> {
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as entitlements.PlayerEntitlementsWire
+        }
+
+        /**
+         * `POST /commerce/admin/exceptions/:id/resolve` — entitlements.adjust.
+         */
+        public async resolveEntitlementException(id: string, params: entitlements.ResolveExceptionRequest): Promise<{
+    id: string
+    resolution: commerce.EntitlementExceptionResolution
+}> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                reason:     params.reason,
+                resolution: params.resolution,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/exceptions/${encodeURIComponent(id)}/resolve`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    resolution: commerce.EntitlementExceptionResolution
+}
+        }
+
+        /**
+         * `POST /commerce/admin/exceptions/resolve` — entitlements.adjust; up to 50, all or none.
+         */
+        public async resolveEntitlementExceptions(params: entitlements.ResolveExceptionsRequest): Promise<{
+    results: {
+        id: string
+        resolution: commerce.EntitlementExceptionResolution
+    }[]
+}> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const body: Record<string, any> = {
+                ids:        params.ids,
+                reason:     params.reason,
+                resolution: params.resolution,
+            }
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/exceptions/resolve`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    results: {
+        id: string
+        resolution: commerce.EntitlementExceptionResolution
+    }[]
+}
+        }
+
+        /**
+         * `PUT /commerce/extras/authorizations/:id/revoke` — withdraw it; past charges stay authorized.
+         */
+        public async revokeExtraAuthorization(id: string, params: entitlements.RevokeAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/extras/authorizations/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as entitlements.ExtraAuthorizationWire
         }
     }
 }
@@ -34917,6 +35271,246 @@ export namespace crm {
 }
 
 export namespace entitlements {
+    export interface AdjustEntitlementRequest {
+        idempotencyKey: string
+        athleteId: string
+        /**
+         * > 0 adds a lot, < 0 removes available units.
+         */
+        units: number
+
+        reason: string
+        /**
+         * For an added lot: days it stays valid (default: the academy's credit expiry).
+         */
+        validDays?: number
+    }
+
+    export interface BuyPackRequest {
+        idempotencyKey: string
+        /**
+         * The child the credits are for (ath_…).
+         */
+        athleteId: string
+    }
+
+    export interface BuyPackResult {
+        orderId: string
+        invoiceId: string | null
+        amountMinor: number
+        currency: string
+    }
+
+    export interface DecideExtraRequest {
+        idempotencyKey: string
+        decision: commerce.ExtraDecision
+        /**
+         * Mandatory for waive and void (at least 5 characters): it goes to the audit log.
+         */
+        reason?: string
+
+        /**
+         * Approve only: the price when the extra has none (before VAT, minor units).
+         */
+        amountMinor?: number
+    }
+
+    export interface DecideExtrasRequest {
+        idempotencyKey: string
+        ids: string[]
+        decision: commerce.ExtraDecision
+        reason?: string
+    }
+
+    export interface EntitlementChangeWire {
+        athleteId: string
+        kind: "adjust" | "exception"
+        units: number
+        grantId: string | null
+        availableAfter: number
+        creditedMinor: number
+    }
+
+    export interface EntitlementExceptionWire {
+        id: string
+        kind: commerce.EntitlementExceptionKind
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        bookingId: string | null
+        keptStatus: "present" | "late" | "absent" | "excused" | null
+        incomingStatus: "present" | "late" | "absent" | "excused" | null
+        occurrences: number
+        status: "open" | "resolved"
+        resolution: commerce.EntitlementExceptionResolution | null
+        resolvedAt: string | null
+        resolutionReason: string | null
+        firstSeenAt: string
+        lastSeenAt: string
+    }
+
+    export interface EntitlementPlayerRowWire {
+        athleteId: string
+        athleteName: string
+        available: number
+        reserved: number
+        cycleIncluded: number | null
+        cycleUsed: number | null
+        expiringSoon: number
+        openExtras: number
+        openExceptions: number
+        lastActivityAt: string | null
+    }
+
+    export interface ExtraAuthorizationWire {
+        id: string
+        athleteId: string
+        payerUserId: string
+        scope: "session" | "standing"
+        eventId: string | null
+        maxPerMonth: number | null
+        capMinor: number | null
+        consentVersion: string
+        channel: "app" | "desk" | "web"
+        authorizedAt: string
+        revokedAt: string | null
+    }
+
+    export interface ExtraWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        attendedOn: string
+        payerUserId: string | null
+        payerName: string | null
+        status: commerce.ExtraStatus
+        flag: commerce.ExtraFlag | null
+        mode: commerce.ExtrasMode
+        authorizationId: string | null
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+        invoiceId: string | null
+        decidedAt: string | null
+        decisionReason: string | null
+        createdAt: string
+    }
+
+    export interface FamilyExtraWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        attendedOn: string
+        status: commerce.ExtraStatus
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+        invoiceId: string | null
+        needsAuthorization: boolean
+        createdAt: string
+    }
+
+    export interface GiveAuthorizationRequest {
+        idempotencyKey: string
+        athleteId: string
+        scope: "session" | "standing"
+        eventId?: string | null
+        maxPerMonth?: number | null
+        capMinor?: number | null
+        consentVersion: string
+        payerUserId?: string | null
+        extraId?: string | null
+    }
+
+    export interface GrantExceptionRequest {
+        idempotencyKey: string
+        athleteId: string
+        units: number
+        reason: string
+        validDays?: number
+        creditInvoiceId?: string | null
+        creditMinor?: number | null
+    }
+
+    export interface ListAuthorizationsRequest {
+        athleteId: string
+    }
+
+    export interface ListExceptionsRequest {
+        status?: string
+        kind?: string
+        athleteId?: string
+    }
+
+    export interface ListExtrasRequest {
+        status?: string
+        athleteId?: string
+        limit?: number
+    }
+
+    export interface ListPlayersRequest {
+        athleteId?: string
+    }
+
+    export interface PackCatalogueWire {
+        packs: PackOfferWire[]
+        policy: {
+            cancelWindowHours: number
+            lateCancel: "release" | "forfeit"
+            noShow: "release" | "forfeit"
+        }
+    }
+
+    export interface PackEligibilityWire {
+        kinds: string[]
+        scopePaths: string[]
+        minAge: number | null
+        maxAge: number | null
+        weekdays: number[]
+        limitedVenues: boolean
+        limitedCoaches: boolean
+    }
+
+    export interface PackOfferWire {
+        id: string
+        name: string
+        description: string
+        priceMinor: number
+        currency: string
+        credits: number
+        validityDays: number
+        eligibility: PackEligibilityWire
+        priceVersionId: string | null
+    }
+
+    export interface PlayerEntitlementsWire {
+        child: ChildEntitlementsWire
+        openExtras: number
+        openExceptions: number
+        extrasThisMonth: number
+    }
+
+    export interface ResolveExceptionRequest {
+        idempotencyKey: string
+        resolution: string
+        reason: string
+    }
+
+    export interface ResolveExceptionsRequest {
+        idempotencyKey: string
+        ids: string[]
+        resolution: string
+        reason: string
+    }
+
+    export interface RevokeAuthorizationRequest {
+        idempotencyKey: string
+    }
+
     export interface AdminPauseRequest {
         idempotencyKey: string
         from: string
@@ -35057,6 +35651,11 @@ export namespace entitlements {
          * Cancel before this to get the units back; after it the late-cancel rule applies.
          */
         cancelDeadline: string
+
+        /**
+         * Spec 058 E.24: what a cancel after the deadline does under the policy locked on this booking.
+         */
+        lateCancel: "release" | "forfeit"
     }
 
     export interface ReportRequest {
@@ -35629,6 +36228,7 @@ export namespace pricing {
         parentOverride?: boolean
         extrasMode?: commerce.ExtrasMode
         paygUnpaid?: "block" | "permit"
+        paygMode?: commerce.PaygMode
     }
 
     export interface PolicyVersionWire {

@@ -21,6 +21,7 @@ export * from "./invites";
 export * from "./scheduling";
 export * from "./safety";
 export * from "./commerce";
+export * from "./session-units";
 export * from "./wearables";
 export * from "./studio";
 export * from "./audit";

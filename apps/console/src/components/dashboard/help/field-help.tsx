@@ -1,7 +1,7 @@
 import { CircleInfo } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 import { clsx } from "clsx";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useI18n } from "@/lib/i18n";
 
@@ -66,9 +66,11 @@ export function FieldHelp({
 }
 
 /**
- * Wraps a rendered field so its help button sits on the label row's end. The label itself
- * is rendered by the shared field control, so the button is placed over that row (and
- * the label gets end padding so long labels never run under it).
+ * Wraps a rendered field so its help button sits inline, right after the label text (backlog
+ * E2). The label itself is rendered by the shared field control, so the button is placed over
+ * the label row at the label's measured end (logical side, so it follows RTL) and re-placed
+ * when the label or the field resizes. A hidden label (a field whose label is screen-reader
+ * only) puts the button at the end of the row instead.
  */
 export function WithFieldHelp({
   help,
@@ -81,10 +83,60 @@ export function WithFieldHelp({
 }) {
   if (!help) return children;
   return (
-    <div className="relative [&_label]:pe-7">
+    <LabelAdornment adornment={<FieldHelp help={help} label={label} />}>{children}</LabelAdornment>
+  );
+}
+
+/**
+ * Puts a small control (an ⓘ) inline after the label of the field it wraps. The label is the
+ * wrapped field's first `<label>` (or an element marked `data-field-label`).
+ */
+export function LabelAdornment({
+  adornment,
+  children,
+}: {
+  adornment: ReactNode;
+  children: ReactNode;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; start: number | null } | null>(null);
+  const on = Boolean(adornment);
+  useLayoutEffect(() => {
+    const box = root.current;
+    const el = box?.querySelector("label, [data-field-label]");
+    if (!on || !box || !el) return;
+    const place = () => {
+      const b = box.getBoundingClientRect();
+      const l = el.getBoundingClientRect();
+      if (getComputedStyle(el).position === "absolute" || l.width === 0)
+        return setPos({ top: -2, start: null });
+      const rtl = getComputedStyle(box).direction === "rtl";
+      const end = rtl ? b.right - l.left : l.right - b.left;
+      const line = Math.min(l.height, 20);
+      setPos({ top: l.top - b.top + (line - 24) / 2, start: end + 2 });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [on]);
+  if (!adornment) return children;
+  return (
+    <div
+      ref={root}
+      className="relative [&_[data-field-label]]:w-fit [&_[data-field-label]]:max-w-[calc(100%-1.75rem)] [&_label]:w-fit [&_label]:max-w-[calc(100%-1.75rem)]"
+    >
       {children}
-      <div className="absolute -top-0.5 end-0">
-        <FieldHelp help={help} label={label} />
+      <div
+        className={clsx("absolute", pos ? null : "invisible", pos?.start === null && "end-0")}
+        style={
+          pos
+            ? { top: pos.top, ...(pos.start === null ? {} : { insetInlineStart: pos.start }) }
+            : { top: 0, insetInlineStart: 0 }
+        }
+      >
+        {adornment}
       </div>
     </div>
   );

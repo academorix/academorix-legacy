@@ -14,9 +14,16 @@ import { StatusChip } from "@/components/platform/status";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
-import { ErrorNote, FormSkeleton } from "../ui";
+import { FormSkeleton } from "../ui";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows, useFeeLabel } from "./connect-card";
-import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import {
+  ReadOnlyNote,
+  SettingsCard,
+  SettingsErrorNote,
+  SettingsPage,
+  SettingsRow,
+  SettingsRows,
+} from "./kit";
 
 /*
  * Academorix Pay (feedback #49): one page for taking card payments — a status hero (Not started ·
@@ -50,20 +57,26 @@ export function PayPage() {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const allowed = roleCan(role, "finance.manage");
   const status = useConnectStatus(allowed);
+  // A sub-page of Payments: the sidebar keeps Payments selected, and this goes back to it.
+  const back = { to: "/settings/payments", label: t("settings.item.payments") };
 
   if (!allowed)
     return (
-      <SettingsPage title={t("console.pay.title")}>
+      <SettingsPage back={back} title={t("console.pay.title")}>
         <ReadOnlyNote>{t("console.pay.financeOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
 
   return (
-    <SettingsPage description={t("console.pay.description")} title={t("console.pay.title")}>
+    <SettingsPage
+      back={back}
+      description={t("console.pay.description")}
+      title={t("console.pay.title")}
+    >
       {status.isPending ? (
         <FormSkeleton label={t("console.settings.connect.loading")} rows={4} />
       ) : status.isError ? (
-        <ErrorNote error={status.error} onRetry={() => void status.refetch()} />
+        <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />
       ) : (
         <PayBody status={status.data} />
       )}

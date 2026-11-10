@@ -1,5 +1,12 @@
-import { isApiError, newIdempotencyKey, type AccessGrantView } from "@academorix/api";
 import {
+  isApiError,
+  newIdempotencyKey,
+  type AccessGrantView,
+  type AcademySignIn,
+  type StaffInviteView,
+} from "@academorix/api";
+import {
+  useAcademySignIns,
   useAccessGrants,
   useAdminStructure,
   useChangeAccessGrant,
@@ -22,7 +29,7 @@ import {
   type AcademorixPermission,
   type AcademorixRole,
 } from "@academorix/iam";
-import { useTenancyContext } from "@academorix/tenancy";
+import { useCan, useTenancyContext } from "@academorix/tenancy";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Chip, Tabs } from "@heroui/react";
 import { LifecycleChip } from "@/components/platform";
@@ -31,7 +38,7 @@ import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
@@ -68,6 +75,8 @@ interface AccessPerson {
   userId: string;
   name: string;
   email: string | null;
+  /** Teams from the staff record (names), when the person has one. */
+  teams?: readonly string[];
 }
 
 /** A server grant as `@academorix/iam` reads it. */
@@ -259,9 +268,11 @@ function MembersPanel() {
         userId: s.staff.userId as string,
         name: s.staff.displayName,
         email: s.email,
+        teams: s.teams.map((x) => x.name),
       });
     if (me)
       known.set(me.user.id as string, {
+        ...known.get(me.user.id as string),
         userId: me.user.id as string,
         name: `${me.user.firstName} ${me.user.lastName}`.trim(),
         email: me.user.email,
@@ -292,6 +303,11 @@ function MembersPanel() {
   );
   const canManage = useAllowed("users-access", "create");
   const [drawer, setDrawer] = useState<Drawer | null>(null);
+  // The member drawer's extras come from hooks this page already uses: the invites list, and
+  // (for people who may read the audit log) the academy's recent sign-ins.
+  const invitesQ = useStaffInvites();
+  const canAudit = useCan("audit.view", null);
+  const signIns = useAcademySignIns(canAudit);
 
   const resource = useResource<MemberRow>({
     noun: t("console.settings.users.member"),
@@ -468,6 +484,18 @@ function MembersPanel() {
           <MemberDrawer
             canManage={canManage}
             grants={grants.filter((g) => g.subjectId === drawer.person.userId)}
+            invites={(invitesQ.data?.invites ?? []).filter(
+              (i) =>
+                !!drawer.person.email &&
+                i.email.toLowerCase() === drawer.person.email.toLowerCase(),
+            )}
+            lastSignIn={
+              !canAudit
+                ? "hidden"
+                : (signIns.data?.pages
+                    .flatMap((pg) => pg.items)
+                    .find((i) => i.userId === drawer.person.userId) ?? null)
+            }
             now={now}
             person={drawer.person}
             scopes={scopes}
@@ -481,10 +509,30 @@ function MembersPanel() {
   );
 }
 
-/** The assignment drawer: a member's grants (role @ scope, end date), add / edit, explain. */
+/** What a person can do, from their current roles: the highest level per permission group. */
+export function permissionSummary(grants: readonly AcademorixGrant[], now: Date) {
+  const best = new Map<string, { group: (typeof API_KEY_GROUPS)[number]; level: string }>();
+  for (const g of grants) {
+    if (!g.role || grantStatus(g, now) !== "active") continue;
+    for (const [group, level] of roleGroups(g.role)) {
+      const cur = best.get(group.id);
+      if (!cur || level === "full") best.set(group.id, { group, level });
+    }
+  }
+  return [...best.values()];
+}
+
+/**
+ * The member drawer (backlog E17): who they are, their roles and where each applies, what those
+ * roles let them do, the teams they belong to, their last sign-in and the invites sent to their
+ * address; add / edit a grant and "Explain access" stay one press away. Everything comes from
+ * hooks the page already holds (grants, staff list, invites, the academy's sign-ins).
+ */
 function MemberDrawer({
   person,
   grants,
+  invites,
+  lastSignIn,
   scopes,
   now,
   canManage,
@@ -494,6 +542,9 @@ function MemberDrawer({
 }: {
   person: AccessPerson;
   grants: readonly AcademorixGrant[];
+  invites: readonly StaffInviteView[];
+  /** `hidden`: the caller may not read sign-ins; `null`: none in the recent list. */
+  lastSignIn: AcademySignIn | "hidden" | null;
   scopes: readonly ScopeNode[];
   now: Date;
   canManage: boolean;
@@ -501,7 +552,12 @@ function MemberDrawer({
   onEdit: (g: AcademorixGrant) => void;
   onExplain: () => void;
 }) {
-  const t = useT();
+  const { t, formatLocale } = useI18n();
+  const when = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
+  const permissions = permissionSummary(grants, now);
+  const section = "space-y-2";
+  const heading = "type-label text-muted";
   return (
     <ResourceDrawer
       primary={
@@ -511,24 +567,118 @@ function MemberDrawer({
       subtitle={person.email ?? undefined}
       title={person.name}
     >
-      <div className="space-y-3">
-        <h3 className="type-label text-muted">{t("console.settings.users.assignments")}</h3>
-        {grants.length === 0 ? (
-          <p className="type-small text-muted">{t("console.settings.users.noAccess")}</p>
-        ) : (
-          <span className="flex flex-wrap gap-1.5">
-            {grants.map((g) => (
-              <GrantChip
-                key={g.id}
-                disabled={!canManage}
-                grant={g}
-                now={now}
-                scopes={scopes}
-                onPress={() => onEdit(g)}
-              />
-            ))}
-          </span>
-        )}
+      <div className="space-y-6">
+        <section aria-label={t("console.settings.users.assignments")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.assignments")}</h3>
+          {grants.length === 0 ? (
+            <p className="type-small text-muted">{t("console.settings.users.noAccess")}</p>
+          ) : (
+            <span className="flex flex-wrap gap-1.5">
+              {grants.map((g) => (
+                <GrantChip
+                  key={g.id}
+                  disabled={!canManage}
+                  grant={g}
+                  now={now}
+                  scopes={scopes}
+                  onPress={() => onEdit(g)}
+                />
+              ))}
+            </span>
+          )}
+        </section>
+
+        <section aria-label={t("console.settings.users.drawer.permissions")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.permissions")}</h3>
+          {permissions.length === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.settings.users.drawer.permissionsNone")}
+            </p>
+          ) : (
+            <>
+              <span className="flex flex-wrap gap-1.5">
+                {permissions.map(({ group, level }) => (
+                  <Chip key={group.id} size="sm" variant="soft">
+                    <Chip.Label>
+                      {t("console.settings.users.roleCan", {
+                        group: t.dynamic(`console.settings.apiKeys.group.${group.id}`, group.label),
+                        level: t(
+                          level === "full"
+                            ? "console.settings.users.roleLevel.manage"
+                            : "console.settings.users.roleLevel.view",
+                        ),
+                      })}
+                    </Chip.Label>
+                  </Chip>
+                ))}
+              </span>
+              <p className="type-small text-muted">
+                {t("console.settings.users.drawer.permissionsHelp")}
+              </p>
+            </>
+          )}
+        </section>
+
+        {person.teams && person.teams.length > 0 ? (
+          <section aria-label={t("console.settings.users.drawer.teams")} className={section}>
+            <h3 className={heading}>{t("console.settings.users.drawer.teams")}</h3>
+            <span className="flex flex-wrap gap-1.5">
+              {person.teams.map((name) => (
+                <Chip key={name} size="sm" variant="soft">
+                  <Chip.Label>{name}</Chip.Label>
+                </Chip>
+              ))}
+            </span>
+          </section>
+        ) : null}
+
+        <section aria-label={t("console.settings.users.drawer.signIn")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.signIn")}</h3>
+          <p className="type-small">
+            {lastSignIn === "hidden" ? (
+              <span className="text-muted">{t("console.settings.users.drawer.signInHidden")}</span>
+            ) : lastSignIn === null ? (
+              <span className="text-muted">{t("console.settings.users.drawer.signInNone")}</span>
+            ) : (
+              <>
+                {when.format(new Date(lastSignIn.at))}
+                {[lastSignIn.browser, lastSignIn.os].filter(Boolean).length > 0 ? (
+                  <span className="text-muted">
+                    {" · "}
+                    {[lastSignIn.browser, lastSignIn.os].filter(Boolean).join(" · ")}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </p>
+        </section>
+
+        <section aria-label={t("console.settings.users.drawer.invites")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.invites")}</h3>
+          {invites.length === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.settings.users.drawer.invitesNone")}
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {invites.map((i) => (
+                <li key={i.id} className="type-small">
+                  <span className="font-medium">
+                    {t.dynamic(`console.settings.users.drawer.inviteStatus.${i.status}`, i.status)}
+                  </span>
+                  <span className="text-muted">
+                    {" · "}
+                    {t("console.settings.users.drawer.inviteRow", {
+                      role: t.dynamic(`console.onb.staff.role.${i.role}`, i.role),
+                      by: i.invitedByName,
+                      date: day.format(new Date(i.createdAt)),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </ResourceDrawer>
   );

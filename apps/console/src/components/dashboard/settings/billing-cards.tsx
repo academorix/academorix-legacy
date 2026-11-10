@@ -15,6 +15,7 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Label, Link, ProgressBar } from "@heroui/react";
+import { useLocation } from "react-router";
 
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
@@ -58,6 +59,10 @@ export function SubscriptionRows() {
   const plan = useAcademyPlan();
   const billing = useAcademyBilling();
   const portal = useAcademyBillingPortal();
+  // The Plan and Subscription rows open the plan page; on that page they are plain rows (no
+  // chevron that goes nowhere).
+  const onPlanPage = useLocation().pathname.startsWith("/settings/plan");
+  const planLink = onPlanPage ? undefined : "/settings/plan";
   useCheckoutReturn(() => {
     void plan.refetch();
     void billing.refetch();
@@ -106,7 +111,7 @@ export function SubscriptionRows() {
       <SettingsRow
         description={v.plan === null ? t("console.plan.page.customBody") : undefined}
         label={t("console.plan.page.plan")}
-        to="/settings/plan"
+        to={planLink}
         value={v.plan === null ? t("console.plan.page.custom") : v.name}
       />
       {price ? (
@@ -198,7 +203,7 @@ export function SubscriptionRows() {
         <SettingsRow
           description={t("console.settings.billing.noSubscriptionBody")}
           label={t("console.settings.billing.subscription")}
-          to="/settings/plan"
+          to={planLink}
           value={t("console.settings.billing.noSubscription")}
         />
       )}

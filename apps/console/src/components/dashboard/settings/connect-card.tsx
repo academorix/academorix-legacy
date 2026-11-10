@@ -6,8 +6,13 @@ import {
   useStartConnectOnboarding,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
-import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Button, Link } from "@heroui/react";
+import {
+  ArrowUpRightFromSquare,
+  CircleCheck,
+  CircleExclamation,
+  CircleInfo,
+} from "@gravity-ui/icons";
+import { Button, buttonVariants } from "@heroui/react";
 import { useLocation } from "react-router";
 
 import { notify } from "@/components/platform/notify";
@@ -15,9 +20,9 @@ import { StatusChip } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { downloadCsv, toCsv } from "../crud/csv";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
-import { SettingsRow, SettingsRows } from "./kit";
+import { SettingsErrorNote, SettingsRow, SettingsRows } from "./kit";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state
@@ -61,7 +66,7 @@ export function StripeConnectRows() {
       </div>
     );
   if (status.isError)
-    return <ErrorNote error={status.error} onRetry={() => void status.refetch()} />;
+    return <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />;
 
   const s = status.data;
   const chip =
@@ -96,79 +101,99 @@ export function StripeConnectRows() {
   };
 
   return (
-    <SettingsRows>
-      <SettingsRow
-        description={
-          inSandbox
-            ? t("console.settings.connect.sandboxBody")
-            : s.state === "active"
-              ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
-              : s.state === "not_started"
-                ? t("console.settings.connect.startBody")
-                : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
-        }
-        label={t("console.settings.specs.payments.stripeAccount")}
-        trailing={
-          <span className="flex flex-wrap items-center justify-end gap-2">
-            {chip}
-            {s.state === "active" || inSandbox ? null : (
-              <Button
-                isPending={start.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void open()}
-              >
-                {s.state === "not_started"
-                  ? t("console.settings.connect.start")
-                  : t("console.settings.connect.continue")}
-              </Button>
-            )}
-            {s.state === "not_started" ? (
-              <Button
-                isPending={existing.isPending}
-                size="sm"
-                variant="tertiary"
-                onPress={() => void existing.open()}
-              >
-                {t("console.settings.connect.haveAccount")}
-              </Button>
-            ) : null}
-          </span>
-        }
-      />
-      <SettingsRow
-        description={t("console.settings.connect.sellerBody", { fee })}
-        label={t("console.settings.connect.sellerTitle")}
-      />
-      <SettingsRow
-        label={t("console.settings.connect.charges")}
-        value={
-          s.chargesEnabled ? t("console.settings.connect.on") : t("console.settings.connect.off")
-        }
-      />
-      <SettingsRow
-        label={t("console.settings.connect.payouts")}
-        value={
-          s.payoutsEnabled ? t("console.settings.connect.on") : t("console.settings.connect.off")
-        }
-      />
-      {s.connected ? (
-        <SettingsRow
-          description={t("console.settings.connect.dashboardHint")}
-          label="Stripe" // i18n-ignore: product name
-          trailing={
-            <Link
-              className="shrink-0 text-sm"
-              href={STRIPE_DASHBOARD}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {t("console.settings.connect.dashboard")}
-            </Link>
-          }
-        />
-      ) : null}
-    </SettingsRows>
+    <>
+      <section aria-label={t("console.settings.connect.group.account")}>
+        <h3 className="type-caption px-4 pt-3 pb-1 font-semibold text-muted sm:px-5">
+          {t("console.settings.connect.group.account")}
+        </h3>
+        <SettingsRows>
+          <SettingsRow
+            description={
+              inSandbox
+                ? t("console.settings.connect.sandboxBody")
+                : s.state === "active"
+                  ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
+                  : s.state === "not_started"
+                    ? t("console.settings.connect.startBody")
+                    : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
+            }
+            label={t("console.settings.specs.payments.stripeAccount")}
+            trailing={
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                {chip}
+                {s.state === "active" || inSandbox ? null : (
+                  <Button
+                    isPending={start.isPending}
+                    size="sm"
+                    variant="primary"
+                    onPress={() => void open()}
+                  >
+                    {s.state === "not_started"
+                      ? t("console.settings.connect.start")
+                      : t("console.settings.connect.continue")}
+                  </Button>
+                )}
+                {s.state === "not_started" ? (
+                  <Button
+                    isPending={existing.isPending}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => void existing.open()}
+                  >
+                    {t("console.settings.connect.haveAccount")}
+                  </Button>
+                ) : null}
+              </span>
+            }
+          />
+          {s.connected ? (
+            <SettingsRow
+              description={t("console.settings.connect.dashboardHint")}
+              label="Stripe" // i18n-ignore: product name
+              trailing={
+                <a
+                  className={buttonVariants({ size: "sm", variant: "secondary" })}
+                  href={STRIPE_DASHBOARD}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {t("console.settings.connect.dashboard")}
+                  <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
+                  <span className="sr-only">{t("console.settings.connect.opensNewTab")}</span>
+                </a>
+              }
+            />
+          ) : null}
+        </SettingsRows>
+      </section>
+      <section aria-label={t("console.settings.connect.group.capabilities")}>
+        <h3 className="type-caption border-t border-separator px-4 pt-3 pb-1 font-semibold text-muted sm:px-5">
+          {t("console.settings.connect.group.capabilities")}
+        </h3>
+        <SettingsRows>
+          <SettingsRow
+            description={t("console.settings.connect.sellerBody", { fee })}
+            label={t("console.settings.connect.sellerTitle")}
+          />
+          <SettingsRow
+            label={t("console.settings.connect.charges")}
+            value={
+              s.chargesEnabled
+                ? t("console.settings.connect.on")
+                : t("console.settings.connect.off")
+            }
+          />
+          <SettingsRow
+            label={t("console.settings.connect.payouts")}
+            value={
+              s.payoutsEnabled
+                ? t("console.settings.connect.on")
+                : t("console.settings.connect.off")
+            }
+          />
+        </SettingsRows>
+      </section>
+    </>
   );
 }
 
@@ -183,7 +208,7 @@ export function MerchantWalletRows() {
       </div>
     );
   if (balance.isError)
-    return <ErrorNote error={balance.error} onRetry={() => void balance.refetch()} />;
+    return <SettingsErrorNote error={balance.error} onRetry={() => void balance.refetch()} />;
   const { balances } = balance.data;
   if (!balances.length)
     return (
@@ -308,7 +333,7 @@ export function PayoutRows() {
       </div>
     );
   if (payouts.isError)
-    return <ErrorNote error={payouts.error} onRetry={() => void payouts.refetch()} />;
+    return <SettingsErrorNote error={payouts.error} onRetry={() => void payouts.refetch()} />;
   const list = payouts.data.payouts;
   if (!list.length)
     return (

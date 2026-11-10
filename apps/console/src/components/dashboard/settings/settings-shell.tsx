@@ -5,7 +5,7 @@ import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
@@ -25,6 +25,7 @@ import {
   type SettingsItem,
 } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
+import { settingsItemIdOf } from "./settings-page-header";
 import { EnumCombobox } from "../pickers";
 import {
   FRAMEWORK_PAGES,
@@ -41,6 +42,9 @@ import { lastRoute } from "./last-route";
  * user. Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
  * index page and each item pushes its own page.
  */
+
+/** Router state for a section that lives in another domain: its page shows "Back to settings". */
+const FROM_SETTINGS = { fromSettings: true } as const;
 
 /** Matches translated and English label/description + keywords. */
 const matches = (
@@ -60,24 +64,29 @@ const matches = (
 function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () => void }) {
   const Icon = item.icon;
   const label = useLabel();
+  const { pathname } = useLocation();
+  // A sub-page (Academorix Pay under Payments) keeps its section selected.
+  const href = settingsHref(item);
+  const active =
+    pathname === href || pathname.startsWith(`${href}/`) || settingsItemIdOf(pathname) === item.id;
   return (
     <li>
-      <NavLink
-        className={({ isActive }) =>
-          clsx(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
-            "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
-            isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
-          )
-        }
-        to={settingsHref(item)}
+      <Link
+        aria-current={active ? "page" : undefined}
+        className={clsx(
+          "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
+          "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
+          active ? "bg-surface-secondary font-semibold" : "text-foreground/90",
+        )}
+        state={item.href ? FROM_SETTINGS : undefined}
+        to={href}
         onClick={onNavigate}
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">
           {label("settings.item", item.id, item.label)}
         </span>
-      </NavLink>
+      </Link>
     </li>
   );
 }
@@ -90,6 +99,7 @@ function IndexRow({ item }: { item: SettingsItem }) {
     <li className="border-t border-separator first:border-t-0">
       <Link
         className="flex items-center gap-3 px-4 py-3 hover:bg-surface-secondary"
+        state={item.href ? FROM_SETTINGS : undefined}
         to={settingsHref(item)}
       >
         <Icon aria-hidden className="size-5 shrink-0 text-muted" />

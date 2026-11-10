@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { fieldHelp } from "../help/registry";
+import { MAX_INVITE_ADDRESSES, parseInviteEmails } from "./invite-emails";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -18,11 +19,18 @@ type Translate = ReturnType<typeof useT>;
  * membership, the role and their staff record. Open invites count against the plan's staff
  * logins — the server answers the plan limit, shown as the error. Writes go through
  * `useCreateStaffInvite`. Teams are picked with the TeamPicker (avatar, sport, age group).
+ *
+ * Backlog E18: email addresses (one or more), role and teams; the name is optional. Several
+ * addresses make several invites through the same endpoint, one call each with its own
+ * idempotency key (the form's key plus the address's position), so a retry after a partial
+ * failure replays the ones that went through. The CSV import (`/people/staff/import`) is the
+ * route for a long list with a name per row.
  */
 
 interface InviteValues extends Record<string, unknown> {
   name: string;
-  email: string;
+  /** One or more addresses, as typed. */
+  emails: string;
   role: string;
   teamIds: string[];
   idempotencyKey: string;
@@ -50,8 +58,8 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
     review: false,
     draft: false,
     initialValues: () => ({
+      emails: "",
       name: "",
-      email: "",
       role: "coach",
       teamIds: [],
       idempotencyKey: crypto.randomUUID(),
@@ -61,8 +69,13 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
         id: "person",
         title: t("console.staff.invite.step"),
         fields: (teams) => [
-          { name: "name", label: t("console.staff.invite.name"), kind: "text", required: true },
-          { name: "email", label: t("console.staff.invite.email"), kind: "email", required: true },
+          {
+            name: "emails",
+            label: t("console.staff.invite.emails"),
+            kind: "textarea",
+            required: true,
+            description: t("console.staff.invite.emailsHint", { max: MAX_INVITE_ADDRESSES }),
+          },
           {
             name: "role",
             help: fieldHelp("inviteStaff", "role"),
@@ -86,12 +99,21 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
             })),
             hidden: (v) => v.role !== "coach" && v.role !== "head_coach",
           },
+          {
+            name: "name",
+            label: t("console.staff.invite.nameOptional"),
+            kind: "text",
+            description: t("console.staff.invite.nameHint"),
+          },
         ],
         validate: (v): Record<string, string> => {
           const e: Record<string, string> = {};
-          if (!v.name.trim()) e.name = t("console.staff.invite.nameError");
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))
-            e.email = t("console.staff.invite.emailError");
+          const { emails, invalid } = parseInviteEmails(v.emails);
+          if (invalid.length > 0)
+            e.emails = t("console.staff.invite.emailsInvalid", { list: invalid.join(", ") });
+          else if (emails.length === 0) e.emails = t("console.staff.invite.emailError");
+          else if (emails.length > MAX_INVITE_ADDRESSES)
+            e.emails = t("console.staff.invite.emailsTooMany", { max: MAX_INVITE_ADDRESSES });
           if (!asRole(v.role)) e.role = t("console.staff.invite.roleError");
           if (coachRole(v.role) && v.teamIds.length === 0)
             e.teamIds = t("console.staff.invite.teamsError");
@@ -122,14 +144,43 @@ export function StaffInviteRoute({
       onSubmit={async (v) => {
         const role = asRole(v.role);
         if (!role) throw new Error(t("console.staff.invite.roleError"));
-        const sent = await invite.mutateAsync({
-          idempotencyKey: v.idempotencyKey,
-          name: v.name.trim(),
-          email: v.email.trim(),
-          role,
-          ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
-        });
-        notify.success(t("console.staff.invite.sent"), { description: sent.email });
+        const { emails } = parseInviteEmails(v.emails);
+        const name = v.name.trim();
+        const failed: { email: string; reason: string }[] = [];
+        let sent = 0;
+        for (const [i, email] of emails.entries()) {
+          try {
+            await invite.mutateAsync({
+              idempotencyKey: `${v.idempotencyKey}-${i}`,
+              email,
+              // One address: the optional name goes with it. Several: people set their own.
+              ...(name && emails.length === 1 ? { name } : {}),
+              role,
+              ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
+            });
+            sent += 1;
+          } catch (e) {
+            failed.push({ email, reason: e instanceof Error ? e.message : "" });
+          }
+        }
+        if (failed.length > 0) {
+          if (sent > 0) notify.success(t("console.staff.invite.sentMany", { count: sent }));
+          // Stay in the drawer: submitting again replays the sent ones and retries the rest.
+          throw new Error(
+            t("console.staff.invite.someFailed", {
+              sent,
+              total: emails.length,
+              list: failed.map((f) => f.email).join(", "),
+              reason: failed[0]?.reason ?? "",
+            }),
+          );
+        }
+        notify.success(
+          sent === 1
+            ? t("console.staff.invite.sent")
+            : t("console.staff.invite.sentMany", { count: sent }),
+          sent === 1 ? { description: emails[0] } : undefined,
+        );
         return { to: returnTo ?? (coaches ? "/people/coaches" : "/people/staff") };
       }}
     />

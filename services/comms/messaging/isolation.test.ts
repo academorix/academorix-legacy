@@ -69,7 +69,14 @@ describe("messaging isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["threads", "thread_members", "messages", "message_hidden", "message_reports"])
+    for (const t of [
+      "threads",
+      "thread_members",
+      "messages",
+      "message_hidden",
+      "message_reports",
+      "message_links",
+    ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
         n: 0,

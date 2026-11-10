@@ -28,7 +28,14 @@ Uploads / downloads for the care services through a **private Encore object-stor
 - Not configured (`ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` unset): nothing is marked clean; files
   stay `scanning`, the log names the two secrets, and the overdue alert fires.
 
-**Image variants** (`derive.ts`, row 2.64): a `clean` profile photo, academy logo or activity image
+**Voice notes** (row 2.70): `requestUpload` with `purpose: "message"` also admits audio (M4A / AAC /
+MP3 / WebM / Ogg) up to 5 MB with a declared `durationSeconds` of 1 to 300 (`files.duration_seconds`);
+any other purpose refuses audio, and a non-audio file refuses a duration. Same scan gate as every
+upload. **Link preview images** (`link_preview`) are stored by messaging through `storeGenerated`
+(JPEG / PNG / WebP), never uploaded by a client.
+
+**Image variants** (`derive.ts`, row 2.64; message images and link preview images since 2.70): a
+`clean` profile photo, academy logo, activity image, message image or link preview image
 publishes the internal `file-derive` job; `files-derive` writes WebP copies bounded to 256 px and
 1024 px (orientation applied, EXIF / GPS stripped, never enlarged) to `<objectKey>/v/<size>` and lists
 them in `files.variants`. An attached logo's variants go to `brand-assets` with it. HEIC (an iPhone

@@ -66,7 +66,13 @@ export const ENGAGE_ROUTES: HttpRoutes = {
   previewThread: {
     service: "messaging",
     endpoint: "POST /messages/preview",
-    impl: (c) => (i) => wire(c.enc.messaging.previewThread({ userIds: [...i.userIds] })),
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.previewThread({
+          userIds: [...i.userIds],
+          ...(i.group ? { group: true } : {}),
+        }),
+      ),
   },
   startThread: {
     service: "messaging",
@@ -101,6 +107,31 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       );
     },
+  },
+  startGroup: {
+    service: "messaging",
+    endpoint: "POST /messages/groups",
+    impl: (c) => async (i) => {
+      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
+      return wire(
+        c.enc.messaging.startGroup({
+          idempotencyKey: i.idempotencyKey,
+          subject: i.subject,
+          ...(i.teamId ? { teamId: i.teamId } : {}),
+          ...(i.userIds?.length ? { userIds: [...i.userIds] } : {}),
+          athleteId: i.athleteId ?? null,
+          body: i.body,
+          ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+        }),
+      );
+    },
+  },
+  markDelivered: {
+    service: "messaging",
+    endpoint: "PUT /messages/delivered",
+    impl: (c) => (i) =>
+      wire(c.enc.messaging.markDelivered(i?.threadId ? { threadId: i.threadId } : {})),
   },
   sendMessage: {
     service: "messaging",

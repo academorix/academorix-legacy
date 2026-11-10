@@ -24,6 +24,29 @@ export const relaySeq = new IntKeyspace<RelayKey>(cluster, {
   defaultExpiry: expireInHours(24 * 7),
 });
 
+/**
+ * Link preview text per academy and link (2.70): a page shared twice in a day is fetched once.
+ * `found: false` remembers a page with nothing to preview. Holds the page's own public text and
+ * the link (which came from a message body), never who shared it; empty strings stand for "none".
+ */
+export interface UnfurlCacheEntry {
+  found: boolean;
+  url: string;
+  host: string;
+  title: string;
+  description: string;
+  siteName: string;
+  image: string;
+}
+
+export const unfurlCache = new StructKeyspace<{ tenant: string; hash: string }, UnfurlCacheEntry>(
+  cluster,
+  {
+    keyPattern: "messaging/unfurl/:tenant/:hash",
+    defaultExpiry: expireInHours(24),
+  },
+);
+
 /** Fan-out log: one entry per messaging event, read by every instance tailing the tenant. */
 export const relayLog = new StructKeyspace<RelayLogKey, RelayEntry>(cluster, {
   keyPattern: "messaging/log/:room/:seq",

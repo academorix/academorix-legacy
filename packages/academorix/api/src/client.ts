@@ -94,55 +94,6 @@ import type {
   SessionMoveResult,
 } from "./scheduling";
 
-import type { AuditApi } from "./audit";
-import type { EnrollmentApi } from "./enrollment";
-import type { DevelopmentApi } from "./development";
-import type { CoachNotesApi } from "./coach-notes";
-import type { GoalsApi } from "./goals";
-import type { MarketingApi } from "./marketing";
-import type { CompetitionApi } from "./competition";
-import type { FrontDeskApi } from "./front-desk";
-import type { GateCredentialsApi } from "./gate-credentials";
-import type { NotificationsApi } from "./notifications";
-import type { CommerceApi } from "./commerce";
-import type { SafetyApi } from "./safety";
-import type { StudioApi } from "./studio";
-import type { FinanceApi } from "./finance";
-import type { ArchiveApi } from "./archive";
-import type { HouseholdsApi } from "./households";
-import type { FamilyInvitesApi } from "./invites";
-import type { SettingsApi } from "./settings";
-import type { SettingsFrameworkApi } from "./settings-fw";
-import type { AcademyAdminApi } from "./academy-admin";
-import type { TenancyApi } from "./tenancy";
-import type { FacilitiesApi } from "./facilities";
-import type { ActivityApi } from "./activity";
-import type { AssistantApi } from "./assistant";
-import type { SupportApi } from "./support";
-import type { PersonLinksApi } from "./person-links";
-import type { MessagingApi } from "./messaging";
-import type { DocumentsApi } from "./documents";
-import type { FilesApi } from "./files";
-import type { SearchApi } from "./search";
-import type { MedicalApi } from "./medical";
-import type { PlayerCardApi } from "./player-card";
-import type { FamilyInviteeApi } from "./family-invites";
-import type { SharesApi } from "./shares";
-import type { WearablesClient } from "./wearables";
-import type { ReportsApi } from "./reports";
-import type { ConsolePagesApi } from "./console-pages";
-import type { SignupApi } from "./signup";
-import type { ConfigApi } from "./config";
-import type { OnboardingApi } from "./onboarding";
-import type { AccessApi } from "./access";
-import type { SecurityApi } from "./security";
-import type { VerificationApi } from "./verification";
-import type { OcrApi } from "./ocr";
-import type { WalletPassesApi } from "./wallet-passes";
-import type { WebhooksApi } from "./webhooks";
-import type { FormsApi } from "./forms";
-import type { ThemingApi } from "./theming";
-
 /*
  * Read models are shaped for screens (one request per screen), the way the
  * Encore endpoints will return them. Tenant and scope are never parameters —
@@ -339,56 +290,17 @@ export interface OnboardingStructureResult {
   teamsSkipped: number;
 }
 
-export interface AcademorixClient
-  extends
-    NotificationsApi,
-    TenancyApi,
-    SettingsApi,
-    SettingsFrameworkApi,
-    AcademyAdminApi,
-    ArchiveApi,
-    HouseholdsApi,
-    FamilyInvitesApi,
-    SafetyApi,
-    CommerceApi,
-    WearablesClient,
-    StudioApi,
-    AuditApi,
-    FrontDeskApi,
-    GateCredentialsApi,
-    EnrollmentApi,
-    DevelopmentApi,
-    GoalsApi,
-    CoachNotesApi,
-    MarketingApi,
-    CompetitionApi,
-    FinanceApi,
-    FacilitiesApi,
-    PersonLinksApi,
-    ReportsApi,
-    MessagingApi,
-    DocumentsApi,
-    FilesApi,
-    SearchApi,
-    MedicalApi,
-    PlayerCardApi,
-    SharesApi,
-    FamilyInviteeApi,
-    ConsolePagesApi,
-    AssistantApi,
-    ActivityApi,
-    SupportApi,
-    AccessApi,
-    SignupApi,
-    ConfigApi,
-    ThemingApi,
-    SecurityApi,
-    VerificationApi,
-    OcrApi,
-    WalletPassesApi,
-    WebhooksApi,
-    FormsApi,
-    OnboardingApi {
+/*
+ * `AcademorixClient` is generated: `generated/academorix-client.ts` composes this file's
+ * `CoreApi` with every per-domain `*Api` contract and carries the method table
+ * (`CONTRACT_METHODS`: the Encore endpoint behind each method). After adding a contract
+ * interface or a method, run `pnpm --filter @academorix/api gen:contract`; never list the
+ * parts by hand.
+ */
+export type { AcademorixClient } from "./generated/academorix-client";
+
+/** Session, tenant, schedule, coach, family and console methods that have no domain file. */
+export interface CoreApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

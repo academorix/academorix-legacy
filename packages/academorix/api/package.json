@@ -8,12 +8,15 @@
   "exports": {
     ".": "./src/index.ts",
     "./http": "./src/http/index.ts",
-    "./react": "./src/react/index.tsx"
+    "./react": "./src/react/index.tsx",
+    "./fixtures": "./src/generated/fixture-client.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node ../../../ci/scripts/check-query-keys.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src && node ../../../ci/scripts/check-query-keys.mjs src && node scripts/gen-contract.mjs --check --quiet",
+    "gen:contract": "node scripts/gen-contract.mjs",
+    "gen:contract:check": "node scripts/gen-contract.mjs --check",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check .",

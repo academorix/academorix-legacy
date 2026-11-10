@@ -12,7 +12,7 @@ import {
 import type { Catalog, EventProps } from "../core/catalog";
 import type { ConsentState } from "../core/consent";
 import type { AcademorixEvents } from "../core/events";
-import type { Analytics } from "../core/tracker";
+import type { Analytics, TrackOptions } from "../core/tracker";
 
 /*
  * React bindings shared by web and native. The tracker is created once per app (outside
@@ -47,11 +47,12 @@ export function useAnalytics<C extends Catalog = AcademorixEvents>(): Analytics<
   return (useContext(AnalyticsContext)?.analytics as Analytics<C> | undefined) ?? null;
 }
 
-/** A stable `track(name, props)` for the standard catalog (a no-op outside a provider). */
+/** A stable `track(name, props, options?)` for the standard catalog (no-op outside a provider). */
 export function useTrack<C extends Catalog = AcademorixEvents>() {
   const a = useAnalytics<C>();
   return useCallback(
-    <K extends keyof C & string>(name: K, props: EventProps<C[K]>) => a?.track(name, props),
+    <K extends keyof C & string>(name: K, props: EventProps<C[K]>, options?: TrackOptions) =>
+      a?.track(name, props, options),
     [a],
   );
 }

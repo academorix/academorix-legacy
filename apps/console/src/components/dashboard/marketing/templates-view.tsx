@@ -128,7 +128,6 @@ export function TemplatesView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={templates}
-        selectable={false}
         onView={(r) => void navigate(`/marketing/templates/${r.id}`)}
       />
     </div>

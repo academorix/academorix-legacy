@@ -17,6 +17,7 @@ import {
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   runWithToast,
   useResource,
   type ResourceColumn,
@@ -37,7 +38,8 @@ export function WaitlistView() {
   const run = useRunWaitlist();
   const offer = useSendOffer();
   const remove = useRemoveFromWaitlist();
-  const [removing, setRemoving] = useState<WaitlistEntryView | null>(null);
+  /** Entries being taken off the list: one from its row, several from the bulk bar. */
+  const [removing, setRemoving] = useState<readonly WaitlistEntryView[] | null>(null);
   const [skipping, setSkipping] = useState<WaitlistEntryView | null>(null);
 
   const teams = q.data?.teams ?? [];
@@ -131,7 +133,14 @@ export function WaitlistView() {
                 manage={manage}
                 team={x}
                 onOffer={(e) => (e.position === 1 ? void offerNow(e) : setSkipping(e))}
-                onRemove={setRemoving}
+                onRemove={(entries) => {
+                  // Only waiting or offered entries can come off the list.
+                  const live = entries.filter(
+                    (e) => e.status === "waiting" || e.status === "offered",
+                  );
+                  if (live.length === 0) notify.warning(t("console.bulk.result.none"));
+                  else setRemoving(live);
+                }}
               />
             ))
           )}
@@ -143,16 +152,27 @@ export function WaitlistView() {
         description={t("console.enrollment.waitlist.removeHint")}
         isOpen={removing !== null}
         label={t("console.enrollment.waitlist.why")}
-        title={t("console.enrollment.waitlist.removeTitle", {
-          child: removing?.child.firstName ?? "",
-        })}
+        title={
+          removing && removing.length > 1
+            ? t("console.enrollment.waitlist.removeBulkTitle", { count: removing.length })
+            : t("console.enrollment.waitlist.removeTitle", {
+                child: removing?.[0]?.child.firstName ?? "",
+              })
+        }
         tone="danger"
         onOpenChange={(v) => !v && setRemoving(null)}
         onSubmit={(reason) =>
-          runWithToast(
-            () => remove.mutateAsync({ entryId: removing!.id as WaitlistEntryId, reason }),
-            t("console.enrollment.waitlist.removed"),
-          )
+          removing && removing.length > 1
+            ? runBulk(
+                t,
+                removing,
+                (e) => remove.mutateAsync({ entryId: e.id as WaitlistEntryId, reason }),
+                { done: (count) => t("console.enrollment.waitlist.removedBulk", { count }) },
+              )
+            : runWithToast(
+                () => remove.mutateAsync({ entryId: removing![0]!.id as WaitlistEntryId, reason }),
+                t("console.enrollment.waitlist.removed"),
+              )
         }
       />
       <NotePrompt
@@ -181,7 +201,7 @@ function TeamQueue({
   team: WaitlistTeamView;
   manage: boolean;
   onOffer: (e: WaitlistEntryView) => void;
-  onRemove: (e: WaitlistEntryView) => void;
+  onRemove: (entries: readonly WaitlistEntryView[]) => void;
 }) {
   const { t: tr } = useI18n();
   const labels = useEnrollmentLabels();
@@ -283,7 +303,12 @@ function TeamQueue({
                   </Button>
                 ) : null}
                 {e.status === "waiting" || e.status === "offered" ? (
-                  <Button className="ms-1.5" size="sm" variant="ghost" onPress={() => onRemove(e)}>
+                  <Button
+                    className="ms-1.5"
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => onRemove([e])}
+                  >
                     {tr("console.enrollment.waitlist.remove")}
                   </Button>
                 ) : null}
@@ -322,6 +347,18 @@ function TeamQueue({
     >
       <ResourceTable
         ariaLabel={tr("console.enrollment.waitlist.caption", { team: t.team.name })}
+        bulkActions={
+          manage
+            ? [
+                {
+                  id: "remove",
+                  label: tr("console.enrollment.waitlist.remove"),
+                  tone: "danger",
+                  onAction: onRemove,
+                },
+              ]
+            : []
+        }
         columns={columns}
         csvFilename={`waitlist-${t.team.name}`}
         empty={{ title: tr("console.enrollment.waitlist.empty") }}
@@ -329,7 +366,6 @@ function TeamQueue({
         initialSort={{ column: "position", direction: "ascending" }}
         pageSize={10}
         resource={resource}
-        selectable={false}
         tableId="waitlist"
       />
       {history.length ? (

@@ -123,7 +123,6 @@ export function AudiencesView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={audiences}
-        selectable={false}
         onView={(r) => void navigate(`/marketing/audiences/${r.id}`)}
       />
     </div>

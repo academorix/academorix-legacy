@@ -31,6 +31,59 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "ocr.confirmJob": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ocr/jobs/:id/confirm",
+    "resource": "ocr",
+    "invalidates": ["ocr"],
+    "idempotent": true
+  },
+  "ocr.discardJob": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ocr/jobs/:id/discard",
+    "resource": "ocr",
+    "invalidates": ["ocr"],
+    "idempotent": true
+  },
+  "ocr.editField": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/ocr/jobs/:id/fields/:key",
+    "resource": "ocr",
+    "invalidates": ["ocr"],
+    "idempotent": true
+  },
+  "ocr.getJob": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ocr/jobs/:id",
+    "resource": "ocr",
+    "sensitive": true
+  },
+  "ocr.retryJob": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ocr/jobs/:id/retry",
+    "resource": "ocr",
+    "invalidates": ["ocr"],
+    "idempotent": true
+  },
+  "ocr.submitJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/ocr/jobs",
+    "resource": "ocr",
+    "invalidates": ["ocr"],
+    "idempotent": true
+  },
   "people.addToRoster": {
     "expose": true,
     "auth": true,

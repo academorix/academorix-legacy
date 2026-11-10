@@ -6,11 +6,13 @@
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
     "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
     "ready), \"keepPrevious\", \"staleTime\", \"retry\", \"infinite\": false, \"arg\" (override the derived",
-    "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a read without",
-    "input that a screen holds off: useX(enabled = true)).",
-    "Transition only, removed as domains move (row 14.4): \"key\" keeps a read under the [root, name]",
-    "that hand-written hooks still invalidate; \"legacyInvalidates\" are hand-written roots a write",
-    "still refreshes (\"audit\": every write records an audit event)."
+    "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
+    "`enabled = true` argument), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
+    "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
+    "[resource, op] is another read's; two reads never share one).",
+    "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
+    "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
+    "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
   ],
   "registry": "../../../services/endpoints.json",
   "encoreClient": "src/generated/encore-client.ts",
@@ -150,6 +152,35 @@
         "structure.listCustomAttributes": {
           "hooks": [{ "name": "useCustomAttributes", "call": "customAttributes" }]
         }
+      }
+    },
+    "ocr": {
+      "resources": ["ocr"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "ocr.getJob": {
+          "hooks": [
+            {
+              "name": "useOcrJob",
+              "call": "ocrJob",
+              "nullable": true,
+              "pollWhile": { "module": "src/ocr.ts", "name": "ocrReading", "ms": 2000 }
+            }
+          ]
+        },
+        "ocr.submitJob": {
+          "hooks": [{ "name": "useSubmitOcrJobMutation", "call": "submitOcrJob" }]
+        },
+        "ocr.editField": {
+          "hooks": [{ "name": "useEditOcrFieldMutation", "call": "editOcrField" }]
+        },
+        "ocr.confirmJob": {
+          "hooks": [{ "name": "useConfirmOcrJobMutation", "call": "confirmOcrJob" }]
+        },
+        "ocr.discardJob": {
+          "hooks": [{ "name": "useDiscardOcrJobMutation", "call": "discardOcrJob" }]
+        },
+        "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
       }
     }
   }

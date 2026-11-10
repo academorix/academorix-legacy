@@ -7,6 +7,7 @@ export * from "./athletes";
 export * from "./custom-attributes";
 export * from "./invites";
 export * from "./memberships";
+export * from "./ocr";
 export * from "./regions";
 export * from "./registers";
 export * from "./rosters";

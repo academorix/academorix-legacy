@@ -290,6 +290,61 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  ocr: {
+    /** `PUT /ocr/jobs/:id/confirm` (ocr.confirmJob) */
+    confirmOcrJob: {
+      resource: "ocr",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /ocr/jobs/:id/discard` (ocr.discardJob) */
+    discardOcrJob: {
+      resource: "ocr",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /ocr/jobs/:id/fields/:key` (ocr.editField) */
+    editOcrField: {
+      resource: "ocr",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "key", "value"],
+      invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /ocr/jobs/:id` (ocr.getJob) */
+    ocrJob: {
+      resource: "ocr",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+    },
+    /** `PUT /ocr/jobs/:id/retry` (ocr.retryJob) */
+    retryOcrJob: {
+      resource: "ocr",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /ocr/jobs` (ocr.submitJob) */
+    submitOcrJob: {
+      resource: "ocr",
+      op: "action",
+      method: "POST",
+      params: ["fileId", "kind"],
+      invalidates: ["ocr", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   regions: {
     /** `GET /tenancy/regions` (tenancy.adminRegions) */
     adminRegions: {
@@ -496,6 +551,9 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  ocr: {
+    ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
+  },
   regions: {
     adminRegions: () => endpointKey(endpointSpecs.regions.adminRegions),
   },
@@ -522,6 +580,7 @@ export const resourceRoots = {
   "custom-attributes": ["custom-attributes"],
   invites: ["invites"],
   memberships: ["memberships"],
+  ocr: ["ocr"],
   regions: ["regions"],
   registers: ["registers"],
   rosters: ["rosters"],

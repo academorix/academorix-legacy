@@ -598,8 +598,12 @@ export function buildModel({ registry, client, config }) {
         if (arg.kind === "scalar" && !ident(arg.name ?? ""))
           fail(`${name}: a scalar argument needs a name`);
         if (arg.kind === "none" && arg.nullable) fail(`${name}: nothing to make nullable`);
-        if (h.gate && arg.kind !== "none")
-          fail(`${name}: "gate" is for a read without input (use "nullable")`);
+        if (h.pollWhile && !(h.pollWhile.module && h.pollWhile.name && h.pollWhile.ms > 0))
+          fail(
+            `${name}: "pollWhile" is { "module", "name", "ms" } (a predicate on the last result)`,
+          );
+      } else if (h.gate || h.pollWhile || h.refetchInterval !== undefined) {
+        fail(`${name}: "gate", "pollWhile" and "refetchInterval" are for reads`);
       }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
@@ -616,6 +620,8 @@ export function buildModel({ registry, client, config }) {
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
         gate: Boolean(h.gate),
+        refetchInterval: h.refetchInterval,
+        pollWhile: h.pollWhile ?? null,
         staleTime: h.staleTime,
         retry: h.retry,
         infinite: kind === "query" && paginated && h.infinite !== false && arg?.kind === "object",
@@ -637,6 +643,20 @@ export function buildModel({ registry, client, config }) {
       const roots = rootsOf.get(h.entry.resource) ?? new Set();
       if (h.key) roots.add(h.key[0]);
       rootsOf.set(h.entry.resource, roots);
+    }
+  }
+  // Two reads under one `[root, name]` would share a cache entry whenever their params match
+  // (a draft and a published version of the same key): each read needs its own prefix.
+  const prefixes = new Map();
+  for (const d of Object.values(domains)) {
+    for (const h of d.hooks) {
+      if (h.kind !== "query") continue;
+      const prefix = JSON.stringify(h.key ?? [h.entry.resource, h.op]);
+      if (prefixes.has(prefix))
+        fail(
+          `${h.hookName}: its key ${prefix} is also ${prefixes.get(prefix)}'s — give one a "key"`,
+        );
+      else prefixes.set(prefix, h.hookName);
     }
   }
   for (const d of Object.values(domains)) {
@@ -826,43 +846,52 @@ function emitHooks(d, paths) {
     }
     used.add("useEndpointQuery");
     const opts = [];
-    if (h.arg.nullable)
-      opts.push(`enabled: ${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
-    if (h.gate) opts.push("enabled");
+    const ready = [];
+    if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
+    if (h.gate) ready.push("enabled");
+    if (ready.length)
+      opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
     if (h.keepPrevious) opts.push("keepPrevious: true");
     if (h.staleTime !== undefined) opts.push(`staleTime: ${JSON.stringify(h.staleTime)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
+    if (h.refetchInterval !== undefined)
+      opts.push(`refetchInterval: ${JSON.stringify(h.refetchInterval)}`);
+    if (h.pollWhile)
+      opts.push(
+        `refetchInterval: (data) => (${h.pollWhile.name}(data) ? ${JSON.stringify(h.pollWhile.ms)} : false)`,
+      );
+    const gate = h.gate ? ", enabled = true" : "";
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
     body.push(
-      `${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""} */`,
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
     );
     if (h.arg.kind === "none") {
       body.push(
-        `export const ${h.hookName} = (${h.gate ? "enabled = true" : ""}) =>`,
+        `export const ${h.hookName} = (${gate.slice(2)}) =>`,
         `  useEndpointQuery(${spec}, {}, (api) => api.${h.call}()${optArg});`,
       );
     } else if (h.arg.kind === "scalar") {
       const a = h.arg.name;
       body.push(
-        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null" : ""}) =>`,
+        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null" : ""}${gate}) =>`,
         h.arg.nullable
           ? `  useEndpointQuery(${spec}, { ${a} }, (api) => api.${h.call}(${a} as ${In})${optArg});`
           : `  useEndpointQuery(${spec}, { ${a} }, (api, p) => api.${h.call}(p.${a})${optArg});`,
       );
     } else if (h.arg.nullable) {
       body.push(
-        `export const ${h.hookName} = (params: NonNullable<${In}> | null) =>`,
+        `export const ${h.hookName} = (params: NonNullable<${In}> | null${gate}) =>`,
         `  useEndpointQuery<object, ${Out}>(${spec}, params ?? {}, (api) => api.${h.call}(params as ${In})${optArg});`,
       );
     } else if (h.arg.optional) {
       body.push(
-        `export const ${h.hookName} = (params?: ${In}) =>`,
+        `export const ${h.hookName} = (params?: ${In}${gate}) =>`,
         `  useEndpointQuery<NonNullable<${In}>, ${Out}>(${spec}, params ?? {}, (api, p) => api.${h.call}(p)${optArg});`,
       );
     } else {
       body.push(
-        `export const ${h.hookName} = (params: ${In}) =>`,
+        `export const ${h.hookName} = (params: ${In}${gate}) =>`,
         `  useEndpointQuery<${In}, ${Out}>(${spec}, params, (api, p) => api.${h.call}(p)${optArg});`,
       );
     }
@@ -881,9 +910,11 @@ function emitHooks(d, paths) {
   }
 
   const opens = new Map();
-  for (const h of d.hooks.filter((x) => x.kind === "stream")) {
-    const mod = importPath(file, resolve(paths.configDir, h.open.module));
-    opens.set(mod, [...(opens.get(mod) ?? []), h.open.name]);
+  for (const h of d.hooks) {
+    const ref = h.kind === "stream" ? h.open : h.pollWhile;
+    if (!ref) continue;
+    const mod = importPath(file, resolve(paths.configDir, ref.module));
+    opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
   }
   const out = [header([paths.registryLabel, paths.clientLabel, paths.configLabel])];
   out.push(`import type { ${C} } from "${importPath(file, paths.clientModule)}";`);

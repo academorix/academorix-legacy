@@ -1,5 +1,5 @@
 import type { AthleteDetail } from "@academorix/api";
-import { useAthlete } from "@academorix/api/react";
+import { useAthlete, useAthleteAvatarUrl } from "@academorix/api/react";
 import { type Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, PressableFeedback } from "heroui-native";
@@ -167,13 +167,15 @@ export default function PlayerDetail() {
 function Header({ d }: { d: AthleteDetail }) {
   const { t } = useI18n();
   const { athlete } = d;
+  // The stylised avatar (row 12.25) while photo consent stands; the usual photo otherwise.
+  const avatarUrl = useAthleteAvatarUrl(athlete.id);
   return (
     <View className="items-center gap-3 pt-2">
       <Avatar
         role="athlete"
         firstName={athlete.firstName}
         lastName={athlete.lastName}
-        photoUrl={athlete.photoUrl}
+        photoUrl={avatarUrl ?? athlete.photoUrl}
         seed={athlete.id}
         size="xl"
       />

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "9lkim8";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -43,6 +43,8 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
+  | "branding.theme"
+  | "calendar.overlay.enabled"
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
@@ -249,6 +251,8 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
+  "branding.theme": unknown;
+  "calendar.overlay.enabled": boolean;
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
@@ -1748,6 +1752,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "branding.theme": {
+    "key": "branding.theme",
+    "module": "tenancy",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.theme",
+    "description": "setting.branding.theme.description",
+    "keywords": [
+      "branding",
+      "theme",
+      "logo",
+      "colour",
+      "color",
+      "font",
+      "radius"
+    ],
+    "page": "branding",
+    "group": "theme",
+    "order": 0,
+    "control": "custom",
+    "customPage": "branding",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "calendar.overlay.enabled": {
+    "key": "calendar.overlay.enabled",
+    "module": "calendar",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.overlay.enabled",
+    "description": "setting.calendar.overlay.enabled.description",
+    "keywords": [
+      "calendar",
+      "busy",
+      "overlay",
+      "agenda",
+      "coach"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
     "operatorOnly": false
   },
   "coach.rsvpSummary.at": {
@@ -8368,6 +8446,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "branding.shortName",
           "branding.push.academyName"
         ]
+      },
+      {
+        "id": "theme",
+        "keys": [
+          "branding.theme"
+        ]
       }
     ]
   },
@@ -8478,6 +8562,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "attendance.lateAfterMinutes",
           "attendance.closeAfterHours",
           "attendance.offline"
+        ]
+      },
+      {
+        "id": "calendar",
+        "keys": [
+          "calendar.overlay.enabled"
         ]
       },
       {
@@ -9002,6 +9092,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName.description",
   "setting.branding.shortName",
   "setting.branding.shortName.description",
+  "setting.branding.theme",
+  "setting.branding.theme.description",
+  "setting.calendar.overlay.enabled",
+  "setting.calendar.overlay.enabled.description",
   "setting.coach.rsvpSummary.at",
   "setting.coach.rsvpSummary.at.description",
   "setting.coach.session.defaultMinutes",

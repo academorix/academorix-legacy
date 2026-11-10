@@ -13,7 +13,8 @@ import { THEME_DEFS } from "@/lib/theme-store";
  * Settings → Appearance (spec 043, requirement 8): mode, colour preset and text size. Colours
  * only — the academy's logo, typeface, corners and status colours stay. Applied at once (with
  * the root crossfade) and saved to the account and the device.
- * INTEGRATION(045): the personal onboarding journey renders this as its appearance step.
+ * The onboarding journey has its own appearance step (`academy-journey.tsx`); this is the
+ * Settings screen's editor.
  */
 
 /** One swatch image per Colour Preset, under its Product Name (9.3). */

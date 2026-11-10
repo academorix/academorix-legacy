@@ -64,7 +64,8 @@ import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./k
  *
  * Branding is on every plan (owner, 2026-10-04); the plan capability `academyBranding`
  * (spec 042, `useFlag`) can gate it per plan later — off, the page renders nothing.
- * INTEGRATION(049): this is the Custom Page of the settings key `branding.theme`.
+ * It is the Custom Page of the settings key `branding.theme` (stored in the Settings Service;
+ * saved through `PATCH /tenancy/theme`, which validates, gates by plan and audits).
  */
 
 const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({

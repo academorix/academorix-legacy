@@ -16,8 +16,8 @@ import { PRESET_SWATCHES } from "./swatches";
  * The member's Appearance Preference editor (spec 043, requirement 8): mode, colour preset and
  * text size. Colours only — the academy's logo, typeface, corners and the status colours stay.
  * Every change applies at once (animated by the runtime) and is saved to the member's account
- * and this device. Opened from the account menu; INTEGRATION(045): the personal onboarding
- * journey renders <AppearanceEditor /> as its appearance step.
+ * and this device. Opened from the account menu; the onboarding journey has its own appearance
+ * step (`academy-journey.tsx`).
  */
 export function AppearanceEditor() {
   const { t } = useI18n();

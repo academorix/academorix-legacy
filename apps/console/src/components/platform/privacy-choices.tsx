@@ -75,7 +75,8 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
         <Button
           variant="secondary"
           onPress={() => {
-            consent.acceptAll();
+            // Accept all covers only what the console offers: no advertising category here.
+            consent.save(true, true, false);
             onDone?.();
           }}
         >

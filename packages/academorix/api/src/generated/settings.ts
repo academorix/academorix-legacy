@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1besdto";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -29,6 +29,7 @@ export type SettingKey =
   | "billing.credits.whatsapp.academyCap"
   | "billing.dunning.readOnlyDays"
   | "billing.dunning.suspendDays"
+  | "billing.prorateFirstPeriod"
   | "booking.cancelWindowHours"
   | "booking.funding"
   | "booking.holdMinutes"
@@ -48,6 +49,7 @@ export type SettingKey =
   | "coach.session.reminderMinutes"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
+  | "credits.makeUp.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
   | "documents.pdf.footerText"
@@ -99,6 +101,7 @@ export type SettingKey =
   | "marketing.timezone"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
+  | "memberships.freeze.policy"
   | "memberships.upgrade.effective"
   | "messaging.editWindowMinutes"
   | "minor.messaging.guardianCopy"
@@ -165,6 +168,8 @@ export type SettingKey =
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.cash.roundingMinor"
+  | "payments.dunning.policy"
+  | "payments.instalments.max"
   | "payments.methods"
   | "payments.receipts.email"
   | "platform.release.policy"
@@ -174,6 +179,7 @@ export type SettingKey =
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
   | "pricing.sibling.payg"
+  | "pricing.sibling.rule"
   | "privacy.analytics"
   | "privacy.dataExport.cooldownHours"
   | "privacy.dataExport.linkHours"
@@ -182,7 +188,10 @@ export type SettingKey =
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
+  | "recommendations.plans.enabled"
+  | "refunds.approvalThresholdMinor"
   | "refunds.requestWindowDays"
+  | "reporting.currency"
   | "retention.audit.years"
   | "retention.financial.years"
   | "retention.safeguarding.yearsAfterClose"
@@ -235,6 +244,7 @@ export interface SettingValues {
   "billing.credits.whatsapp.academyCap": number;
   "billing.dunning.readOnlyDays": number;
   "billing.dunning.suspendDays": number;
+  "billing.prorateFirstPeriod": boolean;
   "booking.cancelWindowHours": number;
   "booking.funding": "off" | "entitlements";
   "booking.holdMinutes": number;
@@ -254,6 +264,7 @@ export interface SettingValues {
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
+  "credits.makeUp.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
   "documents.pdf.footerText": unknown;
@@ -305,6 +316,7 @@ export interface SettingValues {
   "marketing.timezone": string;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
+  "memberships.freeze.policy": unknown;
   "memberships.upgrade.effective": "nextPeriod" | "immediate";
   "messaging.editWindowMinutes": number;
   "minor.messaging.guardianCopy": boolean;
@@ -371,6 +383,8 @@ export interface SettingValues {
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.cash.roundingMinor": number;
+  "payments.dunning.policy": unknown;
+  "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
   "platform.release.policy": unknown;
@@ -380,6 +394,7 @@ export interface SettingValues {
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
   "pricing.sibling.payg": boolean;
+  "pricing.sibling.rule": unknown;
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.dataExport.cooldownHours": number;
   "privacy.dataExport.linkHours": number;
@@ -388,7 +403,10 @@ export interface SettingValues {
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
+  "recommendations.plans.enabled": boolean;
+  "refunds.approvalThresholdMinor": number;
   "refunds.requestWindowDays": number;
+  "reporting.currency": string;
   "retention.audit.years": number;
   "retention.financial.years": number;
   "retention.safeguarding.yearsAfterClose": number;
@@ -1248,6 +1266,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "billing.prorateFirstPeriod": {
+    "key": "billing.prorateFirstPeriod",
+    "module": "commerce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.prorateFirstPeriod",
+    "description": "setting.billing.prorateFirstPeriod.description",
+    "keywords": [
+      "prorate",
+      "first period",
+      "partial month"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 5,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "booking.cancelWindowHours": {
     "key": "booking.cancelWindowHours",
     "module": "commerce",
@@ -1953,6 +2005,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 1,
     "max": 730,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "credits.makeUp.expiryDays": {
+    "key": "credits.makeUp.expiryDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.makeUp.expiryDays",
+    "description": "setting.credits.makeUp.expiryDays.description",
+    "keywords": [
+      "make-up",
+      "credit",
+      "expiry"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 7,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 0,
+    "max": 3650,
     "unit": "setting.unit.days",
     "surfaces": [
       "console"
@@ -3891,6 +3977,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 365,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "memberships.freeze.policy": {
+    "key": "memberships.freeze.policy",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "minDays": 7,
+      "maxDays": 60,
+      "maxDaysPerYear": 90,
+      "noticeDays": 2
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.memberships.freeze.policy",
+    "description": "setting.memberships.freeze.policy.description",
+    "keywords": [
+      "freeze",
+      "pause",
+      "membership",
+      "notice"
+    ],
+    "page": "payments",
+    "group": "freeze",
+    "order": 3,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -6409,6 +6535,91 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "payments.dunning.policy": {
+    "key": "payments.dunning.policy",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "reminderDays": [
+        -3,
+        0,
+        3,
+        7
+      ],
+      "retryDays": [
+        1,
+        3,
+        7
+      ],
+      "suspendAfterDays": 14,
+      "autopayNoticeDays": 3
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.dunning.policy",
+    "description": "setting.payments.dunning.policy.description",
+    "keywords": [
+      "dunning",
+      "reminder",
+      "retry",
+      "overdue",
+      "suspend"
+    ],
+    "page": "payments",
+    "group": "dunning",
+    "order": 4,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "payments.instalments.max": {
+    "key": "payments.instalments.max",
+    "module": "commerce",
+    "type": "integer",
+    "default": 6,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.instalments.max",
+    "description": "setting.payments.instalments.max.description",
+    "keywords": [
+      "instalments",
+      "installments",
+      "plan",
+      "split"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 6,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 2,
+    "max": 12,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payments.methods": {
     "key": "payments.methods",
     "module": "commerce",
@@ -6778,6 +6989,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "pricing.sibling.rule": {
+    "key": "pricing.sibling.rule",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "secondChildBps": 1000,
+      "thirdPlusBps": 1500
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.sibling.rule",
+    "description": "setting.pricing.sibling.rule.description",
+    "keywords": [
+      "sibling",
+      "brother",
+      "sister",
+      "discount"
+    ],
+    "page": "payments",
+    "group": "sibling",
+    "order": 2,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "privacy.analytics": {
     "key": "privacy.analytics",
     "module": "identity",
@@ -7095,6 +7344,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "recommendations.plans.enabled": {
+    "key": "recommendations.plans.enabled",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.recommendations.plans.enabled",
+    "description": "setting.recommendations.plans.enabled.description",
+    "keywords": [
+      "recommend",
+      "cheaper plan",
+      "pack",
+      "attendance"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 8,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "refunds.approvalThresholdMinor": {
+    "key": "refunds.approvalThresholdMinor",
+    "module": "commerce",
+    "type": "integer",
+    "default": 50000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.refunds.approvalThresholdMinor",
+    "description": "setting.refunds.approvalThresholdMinor.description",
+    "keywords": [
+      "refund",
+      "approval",
+      "threshold",
+      "second approver"
+    ],
+    "page": "payments",
+    "group": "refunds",
+    "order": 1,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 0,
+    "max": 10000000000,
+    "unit": "setting.unit.minorUnits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "refunds.requestWindowDays": {
     "key": "refunds.requestWindowDays",
     "module": "commerce",
@@ -7121,6 +7440,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 365,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "reporting.currency": {
+    "key": "reporting.currency",
+    "module": "commerce",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.reporting.currency",
+    "description": "setting.reporting.currency.description",
+    "keywords": [
+      "reporting",
+      "currency",
+      "convert",
+      "FX"
+    ],
+    "page": "payments",
+    "group": "currency",
+    "order": 9,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -8680,6 +9034,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "billing",
+        "keys": [
+          "billing.prorateFirstPeriod",
+          "payments.instalments.max",
+          "credits.makeUp.expiryDays",
+          "recommendations.plans.enabled"
+        ]
+      },
+      {
         "id": "booking",
         "keys": [
           "booking.funding",
@@ -8700,6 +9063,24 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "currency",
+        "keys": [
+          "reporting.currency"
+        ]
+      },
+      {
+        "id": "dunning",
+        "keys": [
+          "payments.dunning.policy"
+        ]
+      },
+      {
+        "id": "freeze",
+        "keys": [
+          "memberships.freeze.policy"
+        ]
+      },
+      {
         "id": "methods",
         "keys": [
           "payments.methods"
@@ -8709,6 +9090,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "receipts",
         "keys": [
           "payments.receipts.email"
+        ]
+      },
+      {
+        "id": "refunds",
+        "keys": [
+          "refunds.approvalThresholdMinor"
         ]
       },
       {
@@ -8723,6 +9110,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "revenue",
         "keys": [
           "revenue.recognition"
+        ]
+      },
+      {
+        "id": "sibling",
+        "keys": [
+          "pricing.sibling.rule"
         ]
       }
     ]
@@ -8974,6 +9367,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.billing.dunning.readOnlyDays.description",
   "setting.billing.dunning.suspendDays",
   "setting.billing.dunning.suspendDays.description",
+  "setting.billing.prorateFirstPeriod",
+  "setting.billing.prorateFirstPeriod.description",
   "setting.booking.cancelWindowHours",
   "setting.booking.cancelWindowHours.description",
   "setting.booking.funding",
@@ -9012,6 +9407,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
+  "setting.credits.makeUp.expiryDays",
+  "setting.credits.makeUp.expiryDays.description",
   "setting.currency.default",
   "setting.currency.default.description",
   "setting.dashboard.layouts",
@@ -9091,6 +9488,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
   "setting.memberships.cancel.noticeDays.description",
+  "setting.memberships.freeze.policy",
+  "setting.memberships.freeze.policy.description",
   "setting.memberships.upgrade.effective",
   "setting.memberships.upgrade.effective.description",
   "setting.messaging.editWindowMinutes",
@@ -9288,6 +9687,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.autopay.enabled.description",
   "setting.payments.cash.roundingMinor",
   "setting.payments.cash.roundingMinor.description",
+  "setting.payments.dunning.policy",
+  "setting.payments.dunning.policy.description",
+  "setting.payments.instalments.max",
+  "setting.payments.instalments.max.description",
   "setting.payments.methods",
   "setting.payments.methods.description",
   "setting.payments.receipts.email",
@@ -9303,6 +9706,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.pricing.residents.proof.description",
   "setting.pricing.sibling.payg",
   "setting.pricing.sibling.payg.description",
+  "setting.pricing.sibling.rule",
+  "setting.pricing.sibling.rule.description",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
   "setting.privacy.dataExport.cooldownHours",
@@ -9319,8 +9724,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privateSessions.noShowFee.description",
   "setting.reception.checkin.requireCode",
   "setting.reception.checkin.requireCode.description",
+  "setting.recommendations.plans.enabled",
+  "setting.recommendations.plans.enabled.description",
+  "setting.refunds.approvalThresholdMinor",
+  "setting.refunds.approvalThresholdMinor.description",
   "setting.refunds.requestWindowDays",
   "setting.refunds.requestWindowDays.description",
+  "setting.reporting.currency",
+  "setting.reporting.currency.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",

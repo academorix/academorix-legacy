@@ -37,6 +37,10 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Encore CLI (the backend typecheck runs `encore gen wrappers`)
+        run: |
+          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
+          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: Chromium (the pitch build renders social previews)
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Format

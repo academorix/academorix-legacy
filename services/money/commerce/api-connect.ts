@@ -16,7 +16,8 @@ import { me, read, staff } from "./shared";
 import {
   connectClientId,
   isProduction,
-  paymentProvider,
+  paymentProviderFor,
+  isSandboxTenant,
   type ChargeAccount,
   type ConnectAccountState,
 } from "./stripe";
@@ -226,9 +227,9 @@ export const connectStatus = api(
       const row = await read(a, connectRow);
       if (!row) return statusWire(null);
       try {
-        const fresh = await paymentProvider().retrieveAccount(row.account_ref);
+        const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(row.account_ref);
         // The fake provider knows nothing a webhook set; keep what is stored then.
-        if (paymentProvider().name === "stripe")
+        if ((await paymentProviderFor(a.tenantID)).name === "stripe")
           return statusWire(
             await read(a, async (em) => {
               await saveAccountState(em, fresh);
@@ -269,13 +270,9 @@ export const startConnectOnboarding = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      // A sandbox academy (tenancy/sandbox.ts, row 20.28) never takes real money: no connected
-      // account, so its card payments stay on the platform's test account outside production.
-      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
-      if (tenant?.sandbox)
-        throw APIError.failedPrecondition(
-          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
-        );
+      // A sandbox academy (tenancy/sandbox.ts, row 20.28) connects a Stripe TEST-mode account:
+      // `paymentProviderFor` hands it the test client, so no real money and no live account.
+      const sandbox = await isSandboxTenant(a.tenantID);
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
       if (req.country && !isSignupCountry(req.country))
@@ -283,14 +280,14 @@ export const startConnectOnboarding = api(
           "country is where the academy operates: AE, SA, BH, KW, OM or QA",
         );
       const country = req.country ?? (await defaultCountry(a));
-      await assertKybForNewAccount((await read(a, connectRow)) !== null);
+      if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
         { op: "connectAccount", key: `connect-account:${a.tenantID}`, request: {} },
         async (tx) => {
           const existing = await connectRow(tx.em);
           if (existing) return existing.account_ref;
-          const acct = await paymentProvider().createConnectAccount({
+          const acct = await (await paymentProviderFor(a.tenantID)).createConnectAccount({
             country,
             metadata: { tenant_id: tx.tenantID },
             idempotencyKey: `${tx.tenantID}:connect-account`,
@@ -316,7 +313,7 @@ export const startConnectOnboarding = api(
           return acct.id;
         },
       );
-      const link = await paymentProvider().createAccountLink({ accountRef, refreshUrl, returnUrl });
+      const link = await (await paymentProviderFor(a.tenantID)).createAccountLink({ accountRef, refreshUrl, returnUrl });
       return {
         url: link.url,
         expiresAt: new Date(link.expiresAt * 1000).toISOString(),
@@ -363,16 +360,16 @@ export const startConnectOAuth = api(
         throw APIError.failedPrecondition(
           "This academy already has a Stripe account connected. Contact support to switch it.",
         );
-      // Same gates as onboarding a new account: no sandbox, KYB first when required.
-      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
-      if (tenant?.sandbox)
+      // A sandbox can't link an existing (live) Stripe account: it creates a test-mode one instead.
+      if (await isSandboxTenant(a.tenantID))
         throw APIError.failedPrecondition(
-          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
+          "A sandbox academy can't link an existing Stripe account. Use \"Create one for me\" to get a test-mode account",
         );
+      // KYB first when required, as for any new account.
       await assertKybForNewAccount(false);
       const clientId = connectClientId();
       // Only the fake provider (local / test) works without Stripe's client id.
-      if (!clientId && paymentProvider().name !== "fake")
+      if (!clientId && (await paymentProviderFor(a.tenantID)).name !== "fake")
         throw APIError.failedPrecondition(
           'Linking an existing Stripe account isn\'t set up yet. Use "Create one for me" or contact support.',
         );
@@ -496,8 +493,8 @@ export const completeConnectOAuth = api(
         em.execute(`DELETE FROM connect_oauth_returns WHERE nonce = ?`, [req.state]),
       );
       const country = await defaultCountry(a);
-      const acct = await paymentProvider().exchangeOAuthCode(req.code);
-      const fresh = await paymentProvider().retrieveAccount(acct.id);
+      const acct = await (await paymentProviderFor(a.tenantID)).exchangeOAuthCode(req.code);
+      const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(acct.id);
       await writeOp(
         userActor(a),
         { op: "connectAccountLink", key: `connect-link:${a.tenantID}:${acct.id}`, request: {} },
@@ -553,7 +550,7 @@ export const connectPayouts = api(
       staff(a, "finance.manage");
       const row = await read(a, connectRow);
       if (!row) return { payouts: [], status: statusWire(null) };
-      const list = await paymentProvider().listPayouts(row.account_ref, 50);
+      const list = await (await paymentProviderFor(a.tenantID)).listPayouts(row.account_ref, 50);
       return {
         payouts: list.map((p) => ({
           id: p.id,

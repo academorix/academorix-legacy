@@ -101,6 +101,12 @@ Set in staging and prod; **not** in local/development (by design).
    delivery_delayed → copy the **signing secret** → `ResendWebhookSecret` (set in staging and prod only).
 4. Verify: sign-up / password-reset email to yourself; the delivery log in the console updates from the webhook.
 
+## Sandbox academies — Stripe test mode: `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`
+A sandbox academy (row 20.28) takes payments against Stripe **test mode in every environment, production included**.
+Set a **test** secret key (`sk_test_` / `rk_test_`; a live key is refused) as `StripeTestSecretKey`, and add two
+**test-mode** webhook endpoints (`{API}/webhooks/stripe`, `{API}/webhooks/stripe/connect`) whose signing secrets are
+`StripeTestWebhookSecret` / `StripeTestConnectWebhookSecret`. A test-signed event only acts for a sandbox academy.
+
 ## Payments — Stripe: `StripeSecretKey`, `StripeWebhookSecret`, `StripeConnectWebhookSecret`, `StripeConnectClientId`, `StripeBillingWebhookSecret`
 Staging uses **test mode** keys, prod **live mode** keys — never mix.
 1. dashboard.stripe.com → Developers → API keys → **Secret key** (prefer a **restricted key** with only the

@@ -49,7 +49,7 @@ import { registryRows } from "./numbering";
 import { loadSettings, type Settings } from "./settings";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
@@ -574,7 +574,7 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
             });
           else if (step.action === "retry" && card) {
             const onAccount = await chargeAccount(em, tx.tenantID, due);
-            const created = await paymentProvider().createPaymentIntent({
+            const created = await (await paymentProviderFor(tx.tenantID)).createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,

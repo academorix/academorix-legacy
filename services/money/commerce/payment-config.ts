@@ -6,7 +6,7 @@ import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor } from "./op";
 import { loadSettings } from "./settings";
 import { me, read } from "./shared";
-import { isProduction, paymentProvider } from "./stripe";
+import { isProduction, paymentProviderFor } from "./stripe";
 import { salesPolicyAtTenant } from "./tax-policy";
 
 /*
@@ -44,9 +44,10 @@ const CONNECT = {
   active: "active",
 } as const;
 
-function cardConfigured(): boolean {
+/** The academy's provider (Stripe test mode for a sandbox) is configured in this environment. */
+async function cardConfigured(tenantId: string): Promise<boolean> {
   try {
-    paymentProvider();
+    await paymentProviderFor(tenantId);
     return true;
   } catch {
     return false;
@@ -81,7 +82,7 @@ export const paymentConfig = api(
         connect: CONNECT[statusWire(row).state],
         currencies: [currency],
         methods:
-          cardConfigured() && (row?.charges_enabled || !isProduction())
+          (await cardConfigured(a.tenantID)) && (row?.charges_enabled || !isProduction())
             ? ["card", "desk", "wallet"]
             : ["desk", "wallet"],
       };

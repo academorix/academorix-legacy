@@ -40,7 +40,7 @@ import { loadNames, type Names } from "./names";
 import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import { chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
 import { methodWire, membershipWire } from "./api-family";
@@ -1099,7 +1099,7 @@ export const createCardSetup = api(
         userActor(a),
         { op: "createCardSetup", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const provider = paymentProvider();
+          const provider = await paymentProviderFor(tx.tenantID);
           // Direct charges: the card is saved on the account it will be charged on.
           const accountRef = await chargeAccountRef(tx.em);
           const metadata = { tenant_id: tx.tenantID, user_id: a.userID };

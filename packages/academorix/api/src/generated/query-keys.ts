@@ -219,6 +219,15 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  registers: {
+    /** `GET /attendance/registers` (attendance.registerSummaries) */
+    attendanceRegisters: {
+      resource: "registers",
+      op: "list",
+      method: "GET",
+      params: ["eventIds"],
+    },
+  },
   search: {
     /** `GET /people/search` (people.search) */
     searchEntities: {
@@ -321,6 +330,9 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  registers: {
+    attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
+  },
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
@@ -336,6 +348,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
   memberships: ["memberships"],
+  registers: ["registers"],
   search: ["search"],
   trials: ["trials"],
   walletPasses: ["walletPasses"],

@@ -1,4 +1,11 @@
 {
+  "attendance.registerSummaries": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/registers",
+    "resource": "registers"
+  },
   "commerce.adminMemberships": {
     "expose": true,
     "auth": true,

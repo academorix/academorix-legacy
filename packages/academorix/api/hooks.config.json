@@ -111,6 +111,20 @@
       "endpoints": {
         "people.convertTrialCandidate": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
       }
+    },
+    "registers": {
+      "resources": ["registers"],
+      "endpoints": {
+        "attendance.registerSummaries": {
+          "hooks": [
+            {
+              "name": "useAttendanceRegisters",
+              "call": "attendanceRegisters",
+              "keepPrevious": true
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -18,6 +18,12 @@ consent; entering secret values; merges and production deploys; contracts with o
 | L-4 | Android production | After 11-16: real screenshots (en, ar; phone, 7-inch, 10-inch), a fresh build from the patched main, then a staged rollout from 20 percent. |
 | L-5 | Go / no-go | Fri 11-20. Oryx is onboarded on 11-23 only if the paper is signed on 11-18. |
 
+## Entity
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| N-1 | Legal name on contracts, legal pages, store config and invoices | **Figentra Technologies FZ-LLC**, the registered name (RAKEZ licence 47034892, registration 0000004092655). No mainland L.L.C exists; the 2026-10-31 "L.L.C everywhere" rule is withdrawn, and the FZ-LLC to L.L.C rename (#777) closes unmerged. |
+
 ## Commercial
 
 | # | Decision | Answer |

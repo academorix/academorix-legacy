@@ -1,4 +1,29 @@
 {
+  "commerce.adminMemberships": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/memberships",
+    "resource": "memberships"
+  },
+  "commerce.adminPauseMembership": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/commerce/admin/memberships/:id/pause",
+    "resource": "memberships",
+    "invalidates": ["memberships"],
+    "idempotent": true
+  },
+  "commerce.adminUpdateMembership": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/commerce/admin/memberships/:id",
+    "resource": "memberships",
+    "invalidates": ["memberships"],
+    "idempotent": true
+  },
   "people.archiveAthletes": {
     "expose": true,
     "auth": true,

@@ -192,6 +192,33 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  memberships: {
+    /** `GET /commerce/admin/memberships` (commerce.adminMemberships) */
+    adminMemberships: {
+      resource: "memberships",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+    },
+    /** `PUT /commerce/admin/memberships/:id/pause` (commerce.adminPauseMembership) */
+    adminPauseMembership: {
+      resource: "memberships",
+      op: "action",
+      method: "PUT",
+      params: ["id", "from", "kind", "reason", "until"],
+      invalidates: ["memberships", "commerce", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /commerce/admin/memberships/:id` (commerce.adminUpdateMembership) */
+    adminUpdateMembership: {
+      resource: "memberships",
+      op: "update",
+      method: "PUT",
+      params: ["id", "atPeriodEnd", "kind", "planId", "reason"],
+      invalidates: ["memberships", "commerce", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -229,6 +256,9 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  memberships: {
+    adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
@@ -237,5 +267,6 @@ export const endpointKeys = {
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
+  memberships: ["memberships"],
   walletPasses: ["walletPasses"],
 } as const;

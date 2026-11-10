@@ -83,6 +83,10 @@
           "hooks": [{ "name": "useRevokeWalletPassMutation", "call": "revokeWalletPass" }]
         }
       }
+    },
+    "memberships": {
+      "resources": ["memberships"],
+      "legacyInvalidates": ["commerce", "admin", "audit"]
     }
   }
 }

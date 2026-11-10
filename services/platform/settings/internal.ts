@@ -19,6 +19,7 @@ import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
 import { openSecret, sealSecret } from "./secrets";
 import type { EffectiveSetWire } from "./wire";
+import { writeValue } from "./write";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -32,6 +33,72 @@ export const effectiveInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/effective" },
   async (req: { scope?: string }): Promise<EffectiveSetWire> =>
     guard(async () => effectiveSet(caller(), parseSelector(req.scope))),
+);
+
+/** Keys a sandbox may copy to its live academy: plain academy-scope values, never secrets or PII. */
+export function copyableKeys(): string[] {
+  return Object.values(REGISTRY)
+    .filter(
+      (d) =>
+        d.sensitivity === "public" &&
+        (d.scopes as readonly string[]).includes("tenant") &&
+        !d.operatorOnly &&
+        !d.distinctAcrossNodes &&
+        !d.perTenantUser,
+    )
+    .map((d) => d.key);
+}
+
+/**
+ * Copy the academy-scope values a SANDBOX stored onto the caller's (live) academy (row 20.28).
+ * The target is the caller's own tenant (AuthData); the source tenant comes from tenancy, which
+ * checks it is this academy's sandbox. Every value goes through the normal write path as the
+ * caller, so permission, plan gate, locks and validation all apply; a key the caller can't set
+ * is skipped, not forced. Public keys only: secrets, provider credentials and pii never move.
+ * Idempotent: a value already equal on live is left alone, and each write carries a derived key.
+ */
+export const copyTenantValuesInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/copy-tenant-values" },
+  async (req: {
+    sourceTenantId: string;
+    idempotencyKey: string;
+  }): Promise<{ copied: string[]; skipped: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (req.sourceTenantId === a.tenantID)
+        throw APIError.invalidArgument("source and target are the same academy");
+      fromPublicId("tenant", req.sourceTenantId); // a malformed id answers invalid_argument
+      const list = `{${copyableKeys().join(",")}}`;
+      const sql = `SELECT key, value FROM scope_values
+          WHERE scope_kind = 'tenant' AND scope_ref = '' AND key = ANY(?::text[]) AND NOT cleared`;
+      const orm = await getOrm();
+      const source = await withTenant(orm, { tenantID: req.sourceTenantId }, (em) =>
+        em.execute<{ key: string; value: unknown }[]>(sql, [list]),
+      );
+      const target = await withTenant(orm, a, (em) =>
+        em.execute<{ key: string; value: unknown }[]>(sql, [list]),
+      );
+      const have = new Map(target.map((r) => [r.key, JSON.stringify(r.value)]));
+      const copied: string[] = [];
+      const skipped: string[] = [];
+      for (const r of source) {
+        if (have.get(r.key) === JSON.stringify(r.value)) continue;
+        try {
+          await writeValue(a, {
+            scope: "tenant",
+            key: r.key,
+            value: r.value,
+            idempotencyKey: `${req.idempotencyKey}:${r.key}`,
+            reset: false,
+          });
+          copied.push(r.key);
+        } catch (e) {
+          if (!(e instanceof APIError)) throw e;
+          skipped.push(r.key);
+        }
+      }
+      return { copied, skipped };
+    }),
 );
 
 export interface UserValueWire {

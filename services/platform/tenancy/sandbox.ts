@@ -2,7 +2,7 @@ import { workspaceSlugProblem, WORKSPACE_SLUG_MAX } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import type { TenantThemeInput } from "@academorix/theming";
 import { api, APIError, type Header } from "encore.dev/api";
-import { iam, identity } from "~encore/clients";
+import { commerce, iam, identity, settings } from "~encore/clients";
 
 import type { AuditFieldChangeV1 } from "../audit/events";
 import type { AuthData } from "../../lib/auth-data";
@@ -23,15 +23,17 @@ import { loadConfig, tenantById } from "./tree";
  * Sandbox academy (row 20.28; owner answer 2026-10-17 "Environments"): a live academy may have
  * one sandbox to try things in — a separate tenant (its own id, so RLS keeps it apart) in the
  * same account, created on demand. It never holds a plan row (no billing, no trial sweep), its
- * online payments stay off, and its notifications leave the inbox only for staff
+ * online payments run on Stripe TEST mode (commerce/stripe.ts `paymentProviderFor`), and its notifications leave the inbox only for staff
  * (notifications/core.ts). The console shows a "Sandbox" banner while you are in one.
  *
  *   GET  /tenancy/sandbox                any member: is this a sandbox, and which is its pair
  *   POST /tenancy/sandbox                `settings.tenant.edit` on a live academy: create (or
  *                                        return) its sandbox; the caller becomes its owner
  *   POST /tenancy/sandbox/copy-to-live   `settings.tenant.edit` on the live academy: copy the
- *                                        sandbox's branding, sports and level labels to live —
- *                                        never people, money or uploaded files
+ *                                        sandbox's branding, sports, level labels, settings values
+ *                                        (public keys only: never secrets or provider credentials)
+ *                                        and plan / price-list definitions to live — never people,
+ *                                        invoices, payments, subscriptions or uploaded files
  *
  * Both writes run from the LIVE academy, so the caller's live grants decide; the sandbox is
  * found through the registry (`tenants.sandbox_of`), never from input.
@@ -54,12 +56,25 @@ export interface SandboxStatusWire {
   canManage: boolean;
 }
 
-export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+export type SandboxCopiedPart =
+  | "branding"
+  | "sports"
+  | "levelLabels"
+  | "settings"
+  | "plans";
 
 export interface CopyToLiveWire {
   copied: SandboxCopiedPart[];
   /** Branding is left out when the live academy's plan doesn't include it. */
   skipped: SandboxCopiedPart[];
+  /** Settings keys written to live (a key the caller can't set, or already equal, is not counted). */
+  settingsCopied: number;
+  /** Settings keys left out because the caller can't set them on live (plan gate, lock, permission). */
+  settingsSkipped: number;
+  /** Catalogue definitions created on live; offers live already had are left as they are. */
+  plansCopied: number;
+  packsCopied: number;
+  priceVersionsCopied: number;
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? null;
@@ -192,8 +207,8 @@ async function provisionSandbox(
         brandColor: live.brandColor,
         reportingCurrency: live.reportingCurrency,
         sports: live.sports,
-        // Online payments stay off: a sandbox never takes real money.
-        flags: { ...live.flags, onlinePayments: false },
+        // Online payments follow live's flag; a sandbox charges on Stripe test mode only.
+        flags: { ...live.flags },
         scopeConfig: config,
         country: live.country ?? null,
         defaultLocale: live.defaultLocale ?? null,
@@ -298,11 +313,30 @@ async function copyToLive(
     ] satisfies AuditFieldChangeV1[];
   });
 
+  // Settings values and the plan / price list: each is idempotent by itself, so a retry after a
+  // failure here finishes the rest. Both run as the caller on the live academy (its grants decide).
+  const values = await settings.copyTenantValuesInternal({
+    sourceTenantId: sandbox.id,
+    idempotencyKey: `${idempotencyKey}:settings`,
+  });
+  if (values.copied.length > 0) copied.push("settings");
+  else skipped.push("settings");
+  const catalogue = await commerce.copyCatalogueFromSandbox({
+    sourceTenantId: sandbox.id,
+    idempotencyKey: `${idempotencyKey}:catalogue`,
+  });
+  if (catalogue.plans + catalogue.packs > 0) copied.push("plans");
+  else skipped.push("plans");
+
   await recordAudit(a, a.tenantID, {
     action: "sandbox.copied_to_live",
     scopePath: rootOf(a) ?? "root",
     target: { type: "settings", id: a.tenantID, label: "Sandbox → live" },
-    changes,
+    changes: [
+      ...changes,
+      { field: "settings", before: null, after: values.copied.length, class: "public" },
+      { field: "plans", before: null, after: catalogue.plans + catalogue.packs, class: "public" },
+    ],
     idempotencyKey,
   });
   await tenantUpdated.publish({
@@ -311,5 +345,13 @@ async function copyToLive(
     fields: ["theme", "sports", "scopeConfig"],
     occurredAt: new Date().toISOString(),
   });
-  return { copied, skipped };
+  return {
+    copied,
+    skipped,
+    settingsCopied: values.copied.length,
+    settingsSkipped: values.skipped.length,
+    plansCopied: catalogue.plans,
+    packsCopied: catalogue.packs,
+    priceVersionsCopied: catalogue.priceVersions,
+  };
 }

@@ -50,7 +50,8 @@ export function StripeConnectRows() {
   const here = useLocation().pathname;
   const existing = useLinkExistingStripe(here);
   useConnectOAuthReturn();
-  // A sandbox academy never takes real money (row 20.28); the server refuses onboarding there.
+  // A sandbox academy connects a Stripe TEST account (row 20.28): same flow, test money only;
+  // linking an existing (live) account is refused there, so that button is hidden.
   const inSandbox = useSandbox().data?.isSandbox === true;
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
 
@@ -99,7 +100,7 @@ export function StripeConnectRows() {
     <SettingsRows>
       <SettingsRow
         description={
-          inSandbox
+          inSandbox && s.state === "not_started"
             ? t("console.settings.connect.sandboxBody")
             : s.state === "active"
               ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
@@ -111,7 +112,7 @@ export function StripeConnectRows() {
         trailing={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {chip}
-            {s.state === "active" || inSandbox ? null : (
+            {s.state === "active" ? null : (
               <Button
                 isPending={start.isPending}
                 size="sm"
@@ -123,7 +124,7 @@ export function StripeConnectRows() {
                   : t("console.settings.connect.continue")}
               </Button>
             )}
-            {s.state === "not_started" ? (
+            {s.state === "not_started" && !inSandbox ? (
               <Button
                 isPending={existing.isPending}
                 size="sm"

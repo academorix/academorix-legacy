@@ -219,6 +219,15 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  search: {
+    /** `GET /people/search` (people.search) */
+    searchEntities: {
+      resource: "search",
+      op: "list",
+      method: "GET",
+      params: ["limit", "q"],
+    },
+  },
   walletPasses: {
     /** `POST /wallet/passes` (wallet.issuePass) */
     issueWalletPass: {
@@ -259,6 +268,9 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  search: {
+    searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
+  },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
@@ -268,5 +280,6 @@ export const endpointKeys = {
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
   memberships: ["memberships"],
+  search: ["search"],
   walletPasses: ["walletPasses"],
 } as const;

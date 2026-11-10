@@ -87,6 +87,23 @@
     "memberships": {
       "resources": ["memberships"],
       "legacyInvalidates": ["commerce", "admin", "audit"]
+    },
+    "search": {
+      "resources": ["search"],
+      "endpoints": {
+        "people.search": {
+          "hooks": [
+            {
+              "name": "useSearchEntities",
+              "arg": { "kind": "scalar", "name": "q" },
+              "nullable": true,
+              "keepPrevious": true,
+              "staleTime": 15000,
+              "retry": false
+            }
+          ]
+        }
+      }
     }
   }
 }

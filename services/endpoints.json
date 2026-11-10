@@ -109,6 +109,13 @@
     "permission": "athletes.create",
     "audit": "athlete.created"
   },
+  "people.search": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/search",
+    "resource": "search"
+  },
   "people.setAthleteStatus": {
     "expose": true,
     "auth": true,

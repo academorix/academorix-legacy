@@ -1,3 +1,5 @@
+import { withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
@@ -80,6 +82,34 @@ describe("messaging isolation", () => {
     const em = (await getOrm()).em.fork();
     await expect(em.find(MessageRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(ThreadRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+
+  it("message_reads: A's read receipts are invisible to B and fail closed without a tenant", async () => {
+    // The guardian opens A's thread: a receipt is written for the staff message.
+    await messaging.messageThread({ threadId: threadA }, { authData: A.guardian });
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const a = await messaging.engagementForReports({ tenantId: A.tenantId, since });
+    expect(a.reads.length).toBeGreaterThan(0);
+    const b = await messaging.engagementForReports({ tenantId: B.tenantId, since });
+    expect(b.reads).toEqual([]);
+    expect(b.episodes).toEqual([]);
+
+    // B marking A's thread read is not_found and leaves no receipt behind.
+    expect(
+      await code(
+        messaging.markThreadRead(
+          { idempotencyKey: idem(), threadId: threadA },
+          { authData: B.guardian },
+        ),
+      ),
+    ).toBe("not_found");
+
+    const orm = await getOrm();
+    const count = (em: EntityManager) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM message_reads`);
+    expect((await withTenant(orm, B.guardian, count))[0]!.n).toBe("0");
+    expect((await count(orm.em.fork()))[0]!.n).toBe("0");
+    expect(Number((await withTenant(orm, A.guardian, count))[0]!.n)).toBeGreaterThan(0);
   });
 
   it("stream: B's connection on T2 hears nothing when A publishes to T1", async () => {

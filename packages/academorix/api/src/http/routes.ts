@@ -34,6 +34,7 @@ import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VERIFICATION_ROUTES } from "./routes-verification";
+import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
@@ -1481,6 +1482,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
   ...VERIFICATION_ROUTES,
+  ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
   ...WEBHOOKS_ROUTES,

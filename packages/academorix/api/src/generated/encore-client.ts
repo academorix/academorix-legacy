@@ -26411,6 +26411,7 @@ export namespace notifications {
             this.adminNotificationSettings = this.adminNotificationSettings.bind(this)
             this.announcements = this.announcements.bind(this)
             this.backgroundJobs = this.backgroundJobs.bind(this)
+            this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
@@ -26441,6 +26442,8 @@ export namespace notifications {
             this.verifySmsProviderConfig = this.verifySmsProviderConfig.bind(this)
             this.whatsappWebhook = this.whatsappWebhook.bind(this)
             this.whatsappWebhookVerify = this.whatsappWebhookVerify.bind(this)
+            this.workflowRun = this.workflowRun.bind(this)
+            this.workflowRuns = this.workflowRuns.bind(this)
         }
 
         /**
@@ -26545,6 +26548,28 @@ export namespace notifications {
             return await resp.json() as {
     items: src.BackgroundJob[]
 }
+        }
+
+        /**
+         * `POST /notifications/workflow-runs/:id/cancel` — cancel an open workflow run (BL 14.15): its finished steps
+         * compensate first, then it is `cancelled`. `workflows.manage`; audited.
+         */
+        public async cancelWorkflowRun(id: string, params: {
+    idempotencyKey: string
+    system?: boolean
+}): Promise<lib.WorkflowRunDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/workflow-runs/${encodeURIComponent(id)}/cancel`, undefined, {headers, query})
+            return await resp.json() as lib.WorkflowRunDetailWire
         }
 
         /**
@@ -27088,6 +27113,41 @@ export namespace notifications {
          */
         public async whatsappWebhookVerify(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
+        }
+
+        public async workflowRun(id: string, params: {
+    system?: boolean
+}): Promise<lib.WorkflowRunDetailWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs/${encodeURIComponent(id)}`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunDetailWire
+        }
+
+        public async workflowRuns(params: {
+    /**
+     * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
+     */
+    view?: "stuck" | "recent"
+
+    /**
+     * Platform operators only: runs without an academy.
+     */
+    system?: boolean
+}): Promise<lib.WorkflowRunsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+                view:   params.view,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunsWire
         }
     }
 }
@@ -31401,6 +31461,7 @@ export namespace tenancy {
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
@@ -31470,6 +31531,8 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.workflowRun = this.workflowRun.bind(this)
+            this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
             this.workspaceSlugMove = this.workspaceSlugMove.bind(this)
         }
@@ -32086,6 +32149,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close/cancel`, undefined, {headers})
             return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `POST /tenancy/workflow-runs/:id/cancel` — cancel an open workflow run (BL 14.15): its finished steps
+         * compensate first, then it is `cancelled`. `workflows.manage`; audited.
+         */
+        public async cancelWorkflowRun(id: string, params: {
+    idempotencyKey: string
+    system?: boolean
+}): Promise<lib.WorkflowRunDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/workflow-runs/${encodeURIComponent(id)}/cancel`, undefined, {headers, query})
+            return await resp.json() as lib.WorkflowRunDetailWire
         }
 
         /**
@@ -33502,6 +33587,41 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        public async workflowRun(id: string, params: {
+    system?: boolean
+}): Promise<lib.WorkflowRunDetailWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflow-runs/${encodeURIComponent(id)}`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunDetailWire
+        }
+
+        public async workflowRuns(params: {
+    /**
+     * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
+     */
+    view?: "stuck" | "recent"
+
+    /**
+     * Platform operators only: runs without an academy.
+     */
+    system?: boolean
+}): Promise<lib.WorkflowRunsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                system: params.system === undefined ? undefined : String(params.system),
+                view:   params.view,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflow-runs`, undefined, {query})
+            return await resp.json() as lib.WorkflowRunsWire
         }
 
         public async workspaceSlugAvailability(params: {
@@ -35526,6 +35646,67 @@ export namespace front_desk {
         }[]
         openInvoices: number
         amountDue: MoneyWire | null
+    }
+}
+
+export namespace lib {
+    export interface WorkflowRunDetailWire {
+        run: WorkflowRunWire
+        steps: WorkflowStepWire[]
+    }
+
+    export interface WorkflowRunWire {
+        id: string
+        /**
+         * The adopting service (notifications, tenancy, …).
+         */
+        service: string
+
+        workflow: string
+        /**
+         * running | waiting | compensating | done | failed | reverted | cancelled
+         */
+        state: string
+
+        /**
+         * True for a run without an academy (operators only).
+         */
+        system: boolean
+
+        /**
+         * `usr_…` or `system`.
+         */
+        actor: string
+
+        error: string | null
+        /**
+         * True when it needs a person: failed, or running / compensating and not moved for 15 min.
+         */
+        stuck: boolean
+
+        /**
+         * The run that started this one (a sub-workflow or a fan-out child), if any.
+         */
+        parentRunId: string | null
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface WorkflowRunsWire {
+        items: WorkflowRunWire[]
+    }
+
+    export interface WorkflowStepWire {
+        step: string
+        /**
+         * due | waiting | done | skipped | failed | compensated
+         */
+        state: string
+
+        attempt: number
+        error: string | null
+        updatedAt: string
     }
 }
 

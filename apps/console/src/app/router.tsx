@@ -246,6 +246,11 @@ const MemberDefaults = named(settings, "MemberDefaultsPage");
 const SalesBilling = named(settings, "SalesBillingPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
+// Background processes (BL 14.15): stuck workflow runs, their steps, cancel.
+const WorkflowRunsSettings = named(
+  () => import("@/components/dashboard/workflows"),
+  "WorkflowRunsSettingsPage",
+);
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
@@ -637,6 +642,7 @@ export const routes: RouteObject[] = [
                 ],
               },
               { path: "audit", element: <AuditSettings /> },
+              { path: "workflows", element: <WorkflowRunsSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "sales-billing", element: <SalesBilling /> },
               { path: "security", element: <FrameworkSettings page="security" /> },

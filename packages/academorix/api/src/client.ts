@@ -137,6 +137,7 @@ import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
 import type { VerificationApi } from "./verification";
+import type { WorkflowsApi } from "./workflows";
 import type { OcrApi } from "./ocr";
 import type { WalletPassesApi } from "./wallet-passes";
 import type { WebhooksApi } from "./webhooks";
@@ -384,6 +385,7 @@ export interface AcademorixClient
     ThemingApi,
     SecurityApi,
     VerificationApi,
+    WorkflowsApi,
     OcrApi,
     WalletPassesApi,
     WebhooksApi,

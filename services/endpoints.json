@@ -501,5 +501,71 @@
     "resource": "walletPasses",
     "invalidates": ["walletPasses"],
     "idempotent": true
+  },
+  "webhooks.catalog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/webhooks/catalog",
+    "resource": "webhooks"
+  },
+  "webhooks.createEndpoint": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/webhooks/endpoints",
+    "resource": "webhooks",
+    "invalidates": ["webhooks"],
+    "idempotent": true
+  },
+  "webhooks.listDeliveries": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/webhooks/deliveries",
+    "resource": "webhooks"
+  },
+  "webhooks.listEndpoints": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/webhooks/endpoints",
+    "resource": "webhooks"
+  },
+  "webhooks.replayDelivery": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/webhooks/deliveries/:id/replay",
+    "resource": "webhooks",
+    "invalidates": ["webhooks"],
+    "idempotent": true
+  },
+  "webhooks.rotateSecret": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/webhooks/endpoints/:id/rotate-secret",
+    "resource": "webhooks",
+    "invalidates": ["webhooks"],
+    "idempotent": true
+  },
+  "webhooks.sendTest": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/webhooks/endpoints/:id/test",
+    "resource": "webhooks",
+    "invalidates": ["webhooks"],
+    "idempotent": true
+  },
+  "webhooks.updateEndpoint": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/webhooks/endpoints/:id",
+    "resource": "webhooks",
+    "invalidates": ["webhooks"],
+    "idempotent": true
   }
 }

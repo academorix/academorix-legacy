@@ -238,6 +238,57 @@
           ]
         }
       }
+    },
+    "webhooks": {
+      "resources": ["webhooks"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "webhooks.catalog": {
+          "hooks": [
+            {
+              "name": "useWebhookCatalog",
+              "call": "webhookCatalog",
+              "key": ["webhooks", "catalog"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.listEndpoints": {
+          "hooks": [
+            {
+              "name": "useWebhookEndpoints",
+              "call": "webhookEndpoints",
+              "key": ["webhooks", "endpoints"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.listDeliveries": {
+          "hooks": [
+            {
+              "name": "useWebhookDeliveries",
+              "call": "webhookDeliveries",
+              "key": ["webhooks", "deliveries"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.createEndpoint": {
+          "hooks": [{ "name": "useCreateWebhookEndpointMutation", "call": "createWebhookEndpoint" }]
+        },
+        "webhooks.updateEndpoint": {
+          "hooks": [{ "name": "useUpdateWebhookEndpointMutation", "call": "updateWebhookEndpoint" }]
+        },
+        "webhooks.rotateSecret": {
+          "hooks": [{ "name": "useRotateWebhookSecretMutation", "call": "rotateWebhookSecret" }]
+        },
+        "webhooks.sendTest": {
+          "hooks": [{ "name": "useSendWebhookTestMutation", "call": "sendWebhookTest" }]
+        },
+        "webhooks.replayDelivery": {
+          "hooks": [{ "name": "useReplayWebhookDeliveryMutation", "call": "replayWebhookDelivery" }]
+        }
+      }
     }
   }
 }

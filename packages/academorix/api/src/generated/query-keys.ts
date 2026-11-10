@@ -618,6 +618,76 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  webhooks: {
+    /** `GET /webhooks/catalog` (webhooks.catalog) */
+    webhookCatalog: {
+      resource: "webhooks",
+      op: "list",
+      method: "GET",
+      key: ["webhooks", "catalog"],
+    },
+    /** `POST /webhooks/endpoints` (webhooks.createEndpoint) */
+    createWebhookEndpoint: {
+      resource: "webhooks",
+      op: "create",
+      method: "POST",
+      params: ["description", "events", "url"],
+      invalidates: ["webhooks", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /webhooks/deliveries` (webhooks.listDeliveries) */
+    webhookDeliveries: {
+      resource: "webhooks",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "endpointId", "limit", "status"],
+      paginated: "cursor",
+      key: ["webhooks", "deliveries"],
+    },
+    /** `GET /webhooks/endpoints` (webhooks.listEndpoints) */
+    webhookEndpoints: {
+      resource: "webhooks",
+      op: "list",
+      method: "GET",
+      key: ["webhooks", "endpoints"],
+    },
+    /** `POST /webhooks/deliveries/:id/replay` (webhooks.replayDelivery) */
+    replayWebhookDelivery: {
+      resource: "webhooks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["webhooks", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /webhooks/endpoints/:id/rotate-secret` (webhooks.rotateSecret) */
+    rotateWebhookSecret: {
+      resource: "webhooks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["webhooks", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /webhooks/endpoints/:id/test` (webhooks.sendTest) */
+    sendWebhookTest: {
+      resource: "webhooks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["webhooks", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /webhooks/endpoints/:id` (webhooks.updateEndpoint) */
+    updateWebhookEndpoint: {
+      resource: "webhooks",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "description", "enabled", "events", "url"],
+      invalidates: ["webhooks", "admin", "audit"],
+      idempotent: true,
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -667,6 +737,12 @@ export const endpointKeys = {
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
+  webhooks: {
+    webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
+    webhookDeliveries: (params: object = {}) => endpointKey(endpointSpecs.webhooks.webhookDeliveries, params),
+    infiniteWebhookDeliveries: (params: object = {}) => infiniteKey(endpointSpecs.webhooks.webhookDeliveries, params),
+    webhookEndpoints: () => endpointKey(endpointSpecs.webhooks.webhookEndpoints),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
@@ -684,4 +760,5 @@ export const resourceRoots = {
   search: ["search"],
   trials: ["trials"],
   walletPasses: ["walletPasses"],
+  webhooks: ["webhooks"],
 } as const;

@@ -16,3 +16,4 @@ export * from "./rosters";
 export * from "./search";
 export * from "./trials";
 export * from "./wallet-passes";
+export * from "./webhooks";

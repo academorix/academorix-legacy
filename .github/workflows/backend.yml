@@ -106,7 +106,7 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
-          dirs() { for d in "$1"*/; do d="${d%/}"; case " $2 " in *" ${d##*/} "*) ;; *) [ -n "$(find "$d" -name '*.test.ts' -not -path '*/node_modules/*' -print -quit)" ] && printf '%s/ ' "$d";; esac; done; }
+          dirs() { for d in "$1"*/; do d="${d%/}"; case " $2 " in *" ${d##*/} "*) ;; *) if [ -n "$(find "$d" -name '*.test.ts' -not -path '*/node_modules/*' -print -quit)" ]; then printf '%s/ ' "$d"; fi;; esac; done; }
           case "${{ matrix.shard }}" in
             tenancy-identity) paths="platform/tenancy/ platform/identity/" ;;
             platform-rest) paths="$(dirs platform/ 'tenancy identity')" ;;

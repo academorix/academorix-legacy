@@ -382,7 +382,12 @@ export interface ImportResultWire {
     invalid: number;
   };
   dryRun: boolean;
+  /** Public athlete ids a commit created inside the request (empty on a dry run or when queued). */
   created: string[];
+  /** The commit's background job (row 20.14), to follow in the notification centre; null on a dry run. */
+  jobId: string | null;
+  /** True when the commit runs in the background: `created` is empty and the job reports the rest. */
+  queued: boolean;
 }
 
 export interface ArchiveResultWire {

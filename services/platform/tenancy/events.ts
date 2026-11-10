@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * `tenancy.scope-changed` v1. Services that denormalise `scope_path` (iam grants, and every
  * product table that belongs to a node) subscribe and rewrite paths on `moved`.
@@ -331,5 +333,16 @@ export interface AcademySignedUpV1 {
 }
 
 export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy-job-requested` v1 (row 20.14) — a member queued a large team import; the request
+ * returned at once and tenancy's own worker (`teams-import.ts`) runs it in the background as
+ * that member (their AuthData, captured server-side at request time — never request input),
+ * reporting progress on the notifications job. The CSV is not in the message: it waits in
+ * tenancy's cache until the worker claims it. Internal to tenancy: no other subscriber.
+ */
+export const tenancyJobRequested = new Topic<JobRequestedV1>("tenancy-job-requested", {
   deliveryGuarantee: "at-least-once",
 });

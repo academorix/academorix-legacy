@@ -7,7 +7,9 @@ import {
   validateAthleteDraft,
   formatDisplayId,
   importDisplayIds,
+  importFailureSummary,
   parseDisplayId,
+  runsInBackground,
   validateAthleteImport,
   type AthleteDraft,
   type AthleteStatus,
@@ -24,11 +26,18 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { activity } from "~encore/clients";
+import { activity, notifications } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import {
+  JobFailure,
+  queueJob,
+  runInline,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -40,8 +49,8 @@ import {
   type Caller,
 } from "./access";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import type { AthleteRegisteredV1 } from "./events";
+import { idempotencyStore, jobInputs } from "./cache";
+import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
   activeGuardiansOf,
@@ -1063,7 +1072,15 @@ interface ImportRequest {
 
 const MAX_CSV_BYTES = 2_000_000;
 
-/** `importAthletes` — dry run = the validation report only; otherwise creates every valid row. */
+/** The athletes page: where an import's rows end up. */
+const IMPORT_LINK = "/athletes";
+const IMPORT_LABEL = "Athlete import";
+
+/**
+ * `importAthletes` — dry run = the validation report only; a commit creates every valid row as a
+ * background job (row 20.14): a small file finishes inside the request, a larger one is queued
+ * and the response carries `queued: true` and the job to follow in the notification centre.
+ */
 export const importAthletes = api(
   { expose: true, auth: true, method: "POST", path: "/people/athletes/import" },
   async (req: ImportRequest): Promise<ImportResultWire> =>
@@ -1076,84 +1093,154 @@ export const importAthletes = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
         async () => {
-          const orm = await getOrm();
-          // Rows exported with their display id (ATH-000123) are athletes already here.
-          const ids = importDisplayIds(req.csv);
-          const known = new Set(
-            ids.length
-              ? (await activity.lookupRecordRefs({ displayIds: ids })).refs.map((r) => r.displayId)
-              : [],
-          );
-          const report = await withTenant(orm, a, (em) => importReport(em, req.csv, known));
-          if (req.dryRun) return { report: reportWire(report), dryRun: true, created: [] };
+          const report = await athleteImportReport(a, req.csv);
+          const wire = reportWire(report);
+          if (req.dryRun)
+            return { report: wire, dryRun: true, created: [], jobId: null, queued: false };
           if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
-          await withTenant(orm, a, (em) =>
-            assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
+          await withTenant(await getOrm(), a, (em) =>
+            assertAthleteRoom(em, a.tenantID, report.valid),
           );
-          const created: string[] = [];
-          const scope = await homeScope(a, "athletes.import");
-          const by = actorOf(a);
-          for (const r of report.rows) {
-            if (!r.row) continue;
-            const row = r.row;
-            const g = row.guardian
-              ? await resolveGuardian(a.tenantID, {
-                  firstName: row.guardian.firstName,
-                  lastName: row.guardian.lastName,
-                  email: row.guardian.email,
-                  phone: row.guardian.phone,
-                })
-              : null;
-            const placed = await withTenant(orm, a, async (em) => {
-              const team = row.teamId ? await teamOr404(em, row.teamId) : null;
-              if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-              return placeChild(
-                em,
-                a,
-                {
-                  profile: row,
-                  guardians: g
-                    ? [
-                        {
-                          resolved: g,
-                          draft: { relationship: row.guardian!.relationship, isPrimary: true },
-                        },
-                      ]
-                    : [],
-                  documents: [],
-                  team,
-                  enrollment: team ? { jerseyNumber: row.jerseyNumber } : null,
-                  payerUserId: null,
-                  scope: team ? branchScopeOf(team) : scope,
-                },
-                by,
-              );
+          if (runsInBackground(report.valid)) {
+            const jobId = await queueJob({
+              jobs: notifications,
+              store: jobInputs,
+              actor: a,
+              kind: "import",
+              label: IMPORT_LABEL,
+              total: report.valid,
+              link: IMPORT_LINK,
+              op: "importAthletes",
+              input: { csv: req.csv, idempotencyKey: req.idempotencyKey },
+              publish: (m) => peopleJobRequested.publish(m),
             });
-            await afterCreate(a, placed.athlete, placed.enrollment, g ? [g] : [], {
-              membership: null,
-              source: "import",
-              sourceId: null,
-              audit: false,
-            });
-            created.push(placed.athlete.id);
+            return { report: wire, dryRun: false, created: [], jobId, queued: true };
           }
-          await recordAudit(a, a.tenantID, {
-            action: "athlete.imported",
-            scopePath: scope.path,
-            target: {
-              type: "athlete",
-              id: created[0] ?? "none",
-              label: `${created.length} athletes`,
-            },
-            changes: [{ field: "created", after: created.length, class: "internal" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return { report: reportWire(report), dryRun: false, created };
+          const { jobId, value: created } = await runInline(
+            notifications,
+            { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+            (progress) => commitAthleteImport(a, report, req.idempotencyKey, progress),
+          );
+          return { report: wire, dryRun: false, created, jobId, queued: false };
         },
       );
     }),
 );
+
+/** The background run of a queued athlete import (`jobs.ts`), as the member who started it. */
+export async function runAthleteImportJob(
+  a: Caller,
+  input: { csv: string; idempotencyKey: string },
+  progress: JobProgress,
+): Promise<JobOutcome> {
+  requirePermission(a, "athletes.import", null);
+  // Validated again: the academy may have changed between the request and the run.
+  const report = await athleteImportReport(a, input.csv);
+  if (report.fileErrors.length) throw new JobFailure(report.fileErrors[0]!);
+  await withTenant(await getOrm(), a, (em) => assertAthleteRoom(em, a.tenantID, report.valid));
+  await commitAthleteImport(a, report, input.idempotencyKey, progress);
+  return { link: IMPORT_LINK };
+}
+
+async function athleteImportReport(a: Caller, csv: string) {
+  // Rows exported with their display id (ATH-000123) are athletes already here.
+  const ids = importDisplayIds(csv);
+  const known = new Set(
+    ids.length
+      ? (await activity.lookupRecordRefs({ displayIds: ids })).refs.map((r) => r.displayId)
+      : [],
+  );
+  return withTenant(await getOrm(), a, (em) => importReport(em, csv, known));
+}
+
+/**
+ * Create every valid row, reporting progress. A row that fails stops the import with a summary
+ * (the line, why, how many were created); what was created before it stays and is audited.
+ */
+async function commitAthleteImport(
+  a: Caller,
+  report: Awaited<ReturnType<typeof importReport>>,
+  idempotencyKey: string,
+  progress: JobProgress,
+): Promise<string[]> {
+  const orm = await getOrm();
+  const created: string[] = [];
+  const scope = await homeScope(a, "athletes.import");
+  const by = actorOf(a);
+  let failure: JobFailure | null = null;
+  for (const r of report.rows) {
+    if (!r.row) continue;
+    const row = r.row;
+    try {
+      const g = row.guardian
+        ? await resolveGuardian(a.tenantID, {
+            firstName: row.guardian.firstName,
+            lastName: row.guardian.lastName,
+            email: row.guardian.email,
+            phone: row.guardian.phone,
+          })
+        : null;
+      const placed = await withTenant(orm, a, async (em) => {
+        const team = row.teamId ? await teamOr404(em, row.teamId) : null;
+        if (team) requirePermission(a, "athletes.enroll", team.scopePath);
+        return placeChild(
+          em,
+          a,
+          {
+            profile: row,
+            guardians: g
+              ? [
+                  {
+                    resolved: g,
+                    draft: { relationship: row.guardian!.relationship, isPrimary: true },
+                  },
+                ]
+              : [],
+            documents: [],
+            team,
+            enrollment: team ? { jerseyNumber: row.jerseyNumber } : null,
+            payerUserId: null,
+            scope: team ? branchScopeOf(team) : scope,
+          },
+          by,
+        );
+      });
+      await afterCreate(a, placed.athlete, placed.enrollment, g ? [g] : [], {
+        membership: null,
+        source: "import",
+        sourceId: null,
+        audit: false,
+      });
+      created.push(placed.athlete.id);
+      await progress.report(created.length);
+    } catch (e) {
+      failure = new JobFailure(
+        importFailureSummary({
+          line: r.line,
+          reason: e instanceof APIError ? e.message : "this row could not be saved",
+          done: created.length,
+          total: report.valid,
+        }),
+      );
+      break;
+    }
+  }
+  if (created.length || !failure)
+    await recordAudit(a, a.tenantID, {
+      action: "athlete.imported",
+      scopePath: scope.path,
+      target: {
+        type: "athlete",
+        id: created[0] ?? "none",
+        label: `${created.length} athletes`,
+      },
+      changes: [{ field: "created", after: created.length, class: "internal" }],
+      idempotencyKey,
+    });
+  if (failure) throw failure;
+  return created;
+}
 
 /** The dry-run report: the domain's validation over the academy's teams and athletes, plus age. */
 async function importReport(

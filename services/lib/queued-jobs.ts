@@ -29,11 +29,16 @@ import type { AuthData } from "./auth-data";
  * The notifications / files clients are passed in by the calling service: Encore attributes a
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
- * The stashed input may hold personal data (an import's CSV). It lives in the cache for at most
- * an hour, is overwritten when the worker claims it, and is never logged.
+ * The stashed input may hold personal data (an import's CSV). It is overwritten with a `claimed`
+ * marker the moment the worker takes it (normally seconds later), expires with the keyspace
+ * (24 hours, like the idempotency records beside it) and is never logged.
  */
 
-/** `<service>/job-input/:tenant/:job` — declared in each producing service's cache.ts. */
+/**
+ * `<service>/job-input/:tenant/:job`, `defaultExpiry: expireInHours(24)` — declared in each
+ * producing service's cache.ts. The day-long expiry keeps the `claimed` marker for a late
+ * redelivery; the input itself is gone at the claim.
+ */
 export interface JobInputKey {
   tenant: string;
   job: string;
@@ -276,4 +281,36 @@ export async function storeExportFile(
   if (status !== "clean" && status !== "scanning")
     throw new JobFailure("The file didn't pass the virus check, so it wasn't kept. Try again.");
   return fileId;
+}
+
+/**
+ * The in-request path for a small import: the same work, recorded as a job that finishes before
+ * the response (so the notification centre reads the same for small and large files). The job is
+ * best effort here — when it can't be opened the work still runs. An error fails the job and is
+ * handed back to the caller.
+ */
+export async function runInline<T>(
+  jobs: JobsPort,
+  start: { kind: BackgroundJobKind; label: string; total: number | null; link: string | null },
+  work: (progress: JobProgress) => Promise<T>,
+): Promise<{ jobId: string | null; value: T }> {
+  let jobId: string | null = null;
+  try {
+    jobId = (await jobs.startBackgroundJob(start)).jobId;
+  } catch (e) {
+    warn("background job: not opened for an in-request run", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+  if (!jobId) return { jobId, value: await work({ report: async () => undefined }) };
+  let value: T | undefined;
+  await runJob(
+    jobs,
+    jobId,
+    async (progress) => {
+      value = await work(progress);
+    },
+    { rethrow: true },
+  );
+  return { jobId, value: value as T };
 }

@@ -14,4 +14,9 @@ one() { # one <deck.html> <out.pdf>
   echo "$(basename "$2") · $(pdfinfo "$2" | awk '/^Pages/{print $2}') pages · $(du -h "$2" | cut -f1)"
 }
 for l in en ar ru; do one "$DECKS/academorix-sales.$l.html" "$OUT/Academorix-academies-$l.pdf"; done
-for l in en ar; do one "$DECKS/academorix-investors.$l.html" "$OUT/Academorix-investors-$l.pdf"; done
+# The investor deck is built only where its private folder exists (scripts/build-decks.sh).
+for l in en ar; do
+  if [ -f "$DECKS/academorix-investors.$l.html" ]; then
+    one "$DECKS/academorix-investors.$l.html" "$OUT/Academorix-investors-$l.pdf"
+  fi
+done

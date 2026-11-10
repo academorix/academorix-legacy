@@ -23,9 +23,10 @@ The sync script fails if any internal slide survives the cut — commit only aft
 
 ## Deck sources live here
 
-The slide text, the product screenshots and the founder portraits are in [`deck/`](deck/README.md);
-the engine and the brand stay in the brand kit. One command rebuilds this site and the private
-investor site ([`apps/investors`](../investors/README.md)):
+The customer deck's slide text and product screenshots are in [`deck/`](deck/README.md); the engine
+and the brand stay in the brand kit. The investor deck (text, founder portraits, site) is private and
+kept outside this repository (owner decision, 2026-11-10); the same command builds it too where its
+folder exists (`$ACADEMORIX_INVESTOR_DIR`):
 
 ```sh
 bash apps/pitch/scripts/build-decks.sh

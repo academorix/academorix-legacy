@@ -6,19 +6,19 @@ illustrations, email previews) stays in the brand kit.
 
 | Path        | What                                                                                                                                                  |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content/`  | Slide text: `academorix-sales.{en,ar,ru}.json` (customer deck → `apps/pitch/public`), `academorix-investors.{en,ar}.json` (→ `apps/investors/generated`) |
-| `media/`    | `screens/` product screenshots from the demo academy (fictional data; `web/` holds the sizes the decks embed), `team/` founder portraits              |
+| `content/`  | Slide text: `academorix-sales.{en,ar,ru}.json` (customer deck → `apps/pitch/public`); the investor deck's text is private and not in this repo |
+| `media/`    | `screens/` product screenshots from the demo academy (fictional data; `web/` holds the sizes the decks embed); founder portraits are private, not in this repo |
 | `linkedin/` | Founder profile pictures with the Academorix badge, and the brand kit's LinkedIn cover (en, ar)                                                       |
 | `tools/`    | PDF export, the investor-site assembler, the profile-picture maker, a colour-maths stand-in for the engine                                            |
 
 ## Build
 
 ```sh
-bash apps/pitch/scripts/build-decks.sh              # both decks → apps/pitch/public and apps/investors/generated
+bash apps/pitch/scripts/build-decks.sh              # the customer deck → apps/pitch/public (and the investor deck where its private folder exists)
 bash apps/pitch/scripts/build-decks.sh --pdf out/   # also image-based PDFs
 ```
 
-Then deploy each site with `wrangler deploy` from its folder (`apps/pitch`, `apps/investors`).
+Then deploy with `wrangler deploy` from `apps/pitch` (the investor site deploys from its private folder).
 
 ## Rules for the content
 
@@ -30,5 +30,6 @@ Then deploy each site with `wrangler deploy` from its folder (`apps/pitch`, `app
 - Presenter notes are public on the customer deck (press N): no internal paths or instructions.
 - Arabic and Russian carry the engine's "draft — needs native review" line until a native speaker
   has reviewed them.
-- The investor deck holds the ask, the targets and the founders' names and portraits. It is private:
-  never deploy it without Cloudflare Access, never to a workers.dev address.
+- The investor deck holds the ask, the targets and the founders' names and portraits. It is private: it is
+  not in this repository (`$ACADEMORIX_INVESTOR_DIR` on the owner's machine), and is never deployed without
+  Cloudflare Access or to a workers.dev address.

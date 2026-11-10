@@ -137,7 +137,7 @@ describe("GET /identity/me/security", () => {
       grants: [grant("coach", t.rootPath)],
     });
 
-    // Coach is outside the default policy (owner, admin, finance) and not a protected role
+    // Coach is outside the default policy (owner, admin, finance, front desk) and not a protected role
     // (PROTECTED_ROLES), so nothing is asked — securityStatusFrom recommends only to those.
     const before = await identity.mySecurity({ authData: a });
     expect(before).toMatchObject({
@@ -154,7 +154,7 @@ describe("GET /identity/me/security", () => {
         idempotencyKey: idem(),
         scope: "tenant",
         key: "security.factor.requireFor",
-        value: ["owner", "admin", "finance", "coach"],
+        value: ["owner", "admin", "finance", "front_desk", "coach"],
       },
       { authData: owner },
     );

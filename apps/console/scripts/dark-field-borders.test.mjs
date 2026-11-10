@@ -29,6 +29,8 @@ before(async () => {
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false },
     optimizeDeps: { noDiscovery: true, include: [] },
+    // Structure Wave D: workspace packages resolve to src/ through the `academorix-source` condition.
+    ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   });
   theming = await server.ssrLoadModule("@academorix/theming");
 });

@@ -875,6 +875,9 @@ importers:
       react:
         specifier: 19.2.3
         version: 19.2.3
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -884,6 +887,9 @@ importers:
 
   packages/academorix/brand:
     devDependencies:
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -897,6 +903,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -931,6 +940,9 @@ importers:
       react-email:
         specifier: ^6.11.0
         version: 6.11.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -950,6 +962,9 @@ importers:
       openapi-typescript:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -984,6 +999,9 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -997,6 +1015,9 @@ importers:
         specifier: workspace:^
         version: link:../../academorix/domain
     devDependencies:
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1041,6 +1062,9 @@ importers:
         specifier: ^13.6.33
         version: 13.6.33
     devDependencies:
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1112,6 +1136,9 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1143,6 +1170,9 @@ importers:
       react:
         specifier: 19.2.3
         version: 19.2.3
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1168,6 +1198,9 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1190,6 +1223,9 @@ importers:
       '@types/node':
         specifier: ^20.19.0
         version: 20.19.43
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1261,6 +1297,9 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1283,6 +1322,9 @@ importers:
       react:
         specifier: 19.2.3
         version: 19.2.3
+      tsdown:
+        specifier: 0.15.12
+        version: 0.15.12(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(typescript@6.0.3)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

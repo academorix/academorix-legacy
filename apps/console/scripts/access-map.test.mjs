@@ -36,7 +36,11 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     resolve: { alias: { "@": `${root}src` } },
     optimizeDeps: { noDiscovery: true, include: [] },
-    ssr: { noExternal: ["@gravity-ui/icons"] },
+    // Structure Wave D: workspace packages resolve to src/ through the `academorix-source` condition.
+    ssr: {
+      noExternal: ["@gravity-ui/icons"],
+      resolve: { conditions: ["academorix-source", "node", "development|production"] },
+    },
   });
   const { consoleRoleCanOpen } = await server.ssrLoadModule("@academorix/iam");
   const { NAV_ITEMS } = await server.ssrLoadModule("/src/components/dashboard/nav.ts");

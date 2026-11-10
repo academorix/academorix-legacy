@@ -463,6 +463,25 @@ body {
   overflow-x: hidden;
 }
 
+/* Command center: a roomier dialog (HeroUI Pro's lg is 36rem x 440px), a larger search field and
+   16px rows. Doubled class: Pro's own size rules load later. */
+.command__dialog.command__dialog--lg {
+  max-width: min(46rem, calc(100vw - 2rem));
+  max-height: min(80vh, 40rem);
+}
+.command__input-group [data-slot="command-input-group-input"] {
+  font-size: var(--text-lg);
+  padding-block: calc(var(--spacing) * 4);
+}
+.command__item {
+  font-size: var(--text-base);
+  padding-block: calc(var(--spacing) * 2.5);
+}
+.command__group-heading {
+  font-size: var(--text-sm);
+  padding-block: calc(var(--spacing) * 2);
+}
+
 /* Agenda "today" date and the "now" time label: HeroUI Pro sets small white text on --danger,
    under AA contrast (axe). The soft pair reads. Doubled class: Pro's own rule loads later. */
 .agenda__day-header-date.agenda__day-header-date[data-today="true"],

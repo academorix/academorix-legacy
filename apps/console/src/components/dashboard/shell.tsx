@@ -747,7 +747,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   {sm ? (
                     <HeaderScopeCombobox
                       className={lg ? "me-1 w-60" : "me-1 w-40"}
-                      compact={!lg}
                       label={t("console.shell.scope")}
                     />
                   ) : null}
@@ -781,7 +780,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
                       44px target would clip the page title, so phones carry it in the nav
                       sheet's header, beside its close button. */}
-                  {sm ? <LanguageMenu /> : null}
+                  {sm ? <LanguageMenu compact={!lg} /> : null}
                   <UserMenu phone={!sm} />
                 </div>
               </div>

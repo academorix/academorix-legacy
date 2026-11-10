@@ -18266,5 +18266,11 @@
   "ops.detail.dialog.live.body": "Завершает режим настройки: семьи начинают получать push-уведомления и письма. Для академии, созданной по приглашению, на пробном тарифе и без онлайн-платежей. Здесь это нельзя отменить. Если академия уже запущена, ничего не изменится.",
   "ops.detail.dialog.live.confirm": "Запустить",
   "ops.detail.live.marked": "{name} запущена с {at}. Семьи теперь получают push-уведомления и письма.",
-  "ops.detail.live.already": "{name} уже была запущена, с {at}. Ничего не изменилось."
+  "ops.detail.live.already": "{name} уже была запущена, с {at}. Ничего не изменилось.",
+  "console.language.search": "Поиск языка",
+  "console.palette.cat.pages": "Страницы",
+  "console.palette.cat.people": "Люди",
+  "console.palette.cat.assistant": "Ассистент",
+  "console.palette.askAbout": "Спросить ассистента: «{text}»",
+  "console.palette.askAboutHint": "Передаёт ваш вопрос ассистенту Academorix"
 }

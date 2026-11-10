@@ -18266,5 +18266,11 @@
   "ops.detail.dialog.live.body": "Ends setup mode: families start receiving push and email. For an academy founded from an invite that runs on the trial plan with online payments off. This can't be undone here. If the academy is already live, nothing changes.",
   "ops.detail.dialog.live.confirm": "Mark live",
   "ops.detail.live.marked": "{name} is live since {at}. Families now receive push and email.",
-  "ops.detail.live.already": "{name} was already live, since {at}. Nothing changed."
+  "ops.detail.live.already": "{name} was already live, since {at}. Nothing changed.",
+  "console.language.search": "Search languages",
+  "console.palette.cat.pages": "Pages",
+  "console.palette.cat.people": "People",
+  "console.palette.cat.assistant": "Assistant",
+  "console.palette.askAbout": "Ask the assistant: “{text}”",
+  "console.palette.askAboutHint": "Hands your question to the Academorix Assistant"
 }

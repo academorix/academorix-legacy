@@ -18266,5 +18266,11 @@
   "ops.detail.dialog.live.body": "ينهي وضع الإعداد: تبدأ العائلات باستلام الإشعارات والبريد الإلكتروني. لأكاديمية أُنشئت بدعوة وتعمل على الخطة التجريبية دون مدفوعات إلكترونية. لا يمكن التراجع عن ذلك من هنا. إذا كانت الأكاديمية مفعّلة بالفعل فلن يتغير شيء.",
   "ops.detail.dialog.live.confirm": "تفعيل",
   "ops.detail.live.marked": "{name} مفعّلة منذ {at}. تستلم العائلات الآن الإشعارات والبريد الإلكتروني.",
-  "ops.detail.live.already": "{name} كانت مفعّلة بالفعل منذ {at}. لم يتغير شيء."
+  "ops.detail.live.already": "{name} كانت مفعّلة بالفعل منذ {at}. لم يتغير شيء.",
+  "console.language.search": "ابحث عن لغة",
+  "console.palette.cat.pages": "الصفحات",
+  "console.palette.cat.people": "الأشخاص",
+  "console.palette.cat.assistant": "المساعد",
+  "console.palette.askAbout": "اسأل المساعد: «{text}»",
+  "console.palette.askAboutHint": "يمرّر سؤالك إلى مساعد أكاديموركس"
 }

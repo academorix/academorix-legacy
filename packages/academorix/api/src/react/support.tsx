@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
-import type { SupportApi, SupportTicketInput, SupportTicketStatus } from "../support";
+import type {
+  CountryReviewAction,
+  SupportApi,
+  SupportTicketInput,
+  SupportTicketStatus,
+} from "../support";
 import { useApi } from "./api-context";
 
 /*
@@ -360,6 +365,30 @@ export const useOperatorTenantAction = () => {
         qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(a.id) }),
         qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
         qc.invalidateQueries({ queryKey: supportKeys.operatorSubscriptions }),
+      ]),
+  });
+};
+
+/**
+ * Resolve a billing-country review (row 20.17): clear the flag, re-quote on the billing
+ * country's own price book, or correct the pinned billing country. One idempotency key per
+ * intent; the subscriptions list, the academies list and the academy page refetch.
+ */
+export const useResolveCountryReview = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: {
+      id: string;
+      action: CountryReviewAction;
+      country?: string;
+      reason: string;
+    }) => api.resolveCountryReview({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_r, i) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorSubscriptions }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.id) }),
       ]),
   });
 };

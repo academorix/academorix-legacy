@@ -134,6 +134,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  resolveCountryReview: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/billing-review",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.resolveCountryReview(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          action: i.action,
+          reason: i.reason,
+          ...(i.country !== undefined ? { country: i.country } : {}),
+        }),
+      ),
+  },
   resendOwnerEmail: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/owner-email",

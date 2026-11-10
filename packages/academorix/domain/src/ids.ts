@@ -69,6 +69,14 @@ export const ID_PREFIX = {
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
   facilityBlock: "fbl",
+  hireSeries: "fhs",
+  ladder: "ldr",
+  ladderPlayer: "ldp",
+  ladderChallenge: "ldc",
+  curriculum: "cur",
+  gradingSession: "gds",
+  gradingCandidate: "gdc",
+
   /** Academorix ID: a cross-academy link request / consented share on a person. */
   personLink: "plk",
   /** Development: a performance-test session (a battery run for a team, results in bulk). */

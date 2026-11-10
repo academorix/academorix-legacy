@@ -7,6 +7,7 @@ import {
   tenantFilters,
 } from "@academorix/db";
 import type {
+  AwardAutoRule,
   GoalTarget,
   NormRow,
   PathwayStage,
@@ -380,6 +381,8 @@ export const AwardTemplateRow = defineEntity({
     certificate: p.json<{ title: string; body: string; accent: string }>(),
     active: p.boolean(),
     updatedAt: ts(),
+    /** When set, the award issues by itself (attendance streak, goal achieved, grade passed). */
+    autoRule: p.json<AwardAutoRule>().nullable(),
   },
 });
 
@@ -401,6 +404,63 @@ export const AwardRow = defineEntity({
     issuedByName: p.text(),
     revokedAt: ts().nullable(),
     revokedReason: p.text().nullable(),
+    /** The trigger's own key (`streak:<event>`, `goal:<goal>`, `grading:<candidate>`) for an
+     *  automatic grant; unique per template and athlete, so a redelivery grants nothing twice. */
+    autoKey: p.text().nullable(),
+  },
+});
+
+// --- gradings (row 2.34) ----------------------------------------------------------------------
+
+/** A grading session: one sitting where a team's students are tested for their next grade. */
+export const GradingSessionRow = defineEntity({
+  name: "GradingSessionRow",
+  tableName: "grading_sessions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("gradingSession"),
+    ...tenantColumns(),
+    teamId: publicIdRef("team"),
+    sportKey: p.text(),
+    title: p.text(),
+    /** YYYY-MM-DD. */
+    heldOn: p.text(),
+    examinerName: p.text(),
+    /** planned | completed | cancelled */
+    status: p.text(),
+    createdBy: publicIdRef("user"),
+    createdByName: p.text(),
+    createdAt: ts(),
+    completedAt: ts().nullable(),
+    version: p.integer(),
+  },
+});
+
+/** One student in a grading session and their result. */
+export const GradingCandidateRow = defineEntity({
+  name: "GradingCandidateRow",
+  tableName: "grading_candidates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("gradingCandidate"),
+    ...tenantColumns(),
+    sessionId: publicIdRef("gradingSession"),
+    enrollmentId: publicIdRef("enrollment"),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    fromGrade: p.text(),
+    fromStripes: p.integer(),
+    /** pending | passed | failed | absent */
+    outcome: p.text(),
+    toGrade: p.text().nullable(),
+    note: p.text().nullable(),
+    /** The assessment a pass wrote to the card. */
+    assessmentId: publicIdRef("assessment").nullable(),
+    /** The grading certificate (an award) a pass issued. */
+    awardId: publicIdRef("award").nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedByName: p.text().nullable(),
+    decidedAt: ts().nullable(),
   },
 });
 
@@ -668,6 +728,8 @@ export const ENTITIES = [
   WatchListRow,
   AwardTemplateRow,
   AwardRow,
+  GradingSessionRow,
+  GradingCandidateRow,
   DevTenantRow,
   GoalRow,
   GoalCheckInRow,
@@ -696,6 +758,8 @@ export type ScoutingNoteRec = InferEntity<typeof ScoutingNoteRow>;
 export type WatchListRec = InferEntity<typeof WatchListRow>;
 export type AwardTemplateRec = InferEntity<typeof AwardTemplateRow>;
 export type AwardRec = InferEntity<typeof AwardRow>;
+export type GradingSessionRec = InferEntity<typeof GradingSessionRow>;
+export type GradingCandidateRec = InferEntity<typeof GradingCandidateRow>;
 export type GoalRec = InferEntity<typeof GoalRow>;
 export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
 export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;

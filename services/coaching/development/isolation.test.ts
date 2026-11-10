@@ -298,6 +298,8 @@ describe("development isolation", () => {
       "shares",
       "special_cards",
       "card_photos",
+      "grading_sessions",
+      "grading_candidates",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,

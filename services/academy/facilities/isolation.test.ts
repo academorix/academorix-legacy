@@ -151,7 +151,8 @@ describe("facilities isolation", () => {
     const n = await withGlobal(orm, (em) =>
       em.execute<{ n: string }[]>(
         `SELECT (SELECT COUNT(*) FROM facility_profiles) + (SELECT COUNT(*) FROM facility_blocks)
-              + (SELECT COUNT(*) FROM facility_bookings) AS n`,
+              + (SELECT COUNT(*) FROM facility_bookings)
+              + (SELECT COUNT(*) FROM facility_hire_series) AS n`,
       ),
     );
     expect(Number(n[0]!.n)).toBe(0);

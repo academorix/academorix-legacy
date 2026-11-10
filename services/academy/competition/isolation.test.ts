@@ -72,6 +72,9 @@ describe("competition isolation", () => {
       "fixtures",
       "comp_teams",
       "comp_athletes",
+      "ladders",
+      "ladder_players",
+      "ladder_challenges",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,

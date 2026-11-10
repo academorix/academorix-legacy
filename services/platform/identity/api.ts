@@ -267,8 +267,9 @@ export const createUser = api(
       let uuid = found?.id;
       if (!uuid && req.password) {
         // Internal (invites, dev seed): an invitation is the one way in while sign-up is closed.
+        const password = req.password; // narrowed here; the closure below would lose it
         const r = await withSignupAllowed(() =>
-          getAuth().api.signUpEmail({ body: { email, name: req.name, password: req.password } }),
+          getAuth().api.signUpEmail({ body: { email, name: req.name, password } }),
         );
         uuid = r.user.id;
       } else if (!uuid) {

@@ -125,6 +125,7 @@ in the form.
 | Health and fitness → Fitness info (Footbar wearable sessions, after guardian consent) | Yes | Optional | App functionality |
 | Photos and videos → Photos (pickup-person photos, athlete photos) | Yes | Optional | App functionality |
 | Messages → Other in-app messages (staff ↔ family threads) | Yes | Optional | App functionality |
+| Audio → Voice or sound recordings (voice messages in a conversation, recorded only on request) | Yes | Optional | App functionality |
 | Files and docs (uploaded documents, signatures) | Yes | Optional | App functionality |
 | Financial info → Purchase history (invoices, payments; card data goes to Stripe, never to us) | Yes | Required | App functionality |
 | App activity → App interactions (PostHog, after consent) | Yes | Optional | Analytics |
@@ -132,7 +133,7 @@ in the form.
 | Device or other IDs (FCM push token) | Yes | Optional | App functionality |
 | App info and performance → Crash logs | Yes | Required | App functionality / Analytics |
 | App info and performance → Diagnostics (Expo Insights launch count: app version, platform, OS version, random install id) | Yes | Required | Analytics |
-| Location, Contacts, Audio, SMS / call log, Calendar (written on the device only), Web browsing | No | — | — |
+| Location, Contacts, Music files / other audio files, SMS / call log, Calendar (written on the device only), Web browsing | No | — | — |
 
 **Note (device or other IDs):** Expo Insights and Sentry each use a random installation id, never a hardware id. Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
 and not a hardware id (section 5a: OK once IP storage is off in the Sentry project).

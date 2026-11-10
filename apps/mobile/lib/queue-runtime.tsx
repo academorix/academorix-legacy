@@ -5,6 +5,7 @@
  * - useQueue(): the queue operations and state for the signed-in person
  * - useQueuedMarks(eventId): pending attendance.mark payloads for one event
  * - useQueueStatus(lane): pending + conflict counts of one lane (spec 054 D8)
+ * - useQueuedMessages(threadId): a thread's messages waiting to send or refused (row 2.70)
  *
  * The queue is inert (empty lists, enqueue throws) when signed out.
  */
@@ -93,6 +94,15 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         stage: payload.stage,
         observedAt: payload.observedAt,
       });
+    } else if (payload.kind === "message.send") {
+      // The entry's key is the Idempotency-Key on every retry, so a reply lost on the way back
+      // never sends the message twice.
+      await api.sendMessage({
+        idempotencyKey: entry.key,
+        threadId: payload.threadId,
+        body: payload.body,
+        mentions: payload.mentions,
+      });
     } else {
       // Exhaustive check
       const _exhaustive: never = payload;
@@ -105,7 +115,8 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
   const tenantId = tenant.tenant?.id ?? null;
 
   const [queue_, setQueue_] = useState<MutationQueue | null>(null);
-  const [, forceUpdate] = useState(0);
+  // Bumped on every queue change: the context snapshot below is rebuilt from it.
+  const [revision, forceUpdate] = useState(0);
 
   // Create the queue when signed in
   useEffect(() => {
@@ -160,6 +171,8 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
             "family",
             "frontDesk",
             "safety",
+            "messages",
+            "notifications",
           ].map((root) => qc.invalidateQueries({ queryKey: [root] })),
         );
       }
@@ -192,21 +205,26 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
     };
     const sub = AppState.addEventListener("change", handleAppState);
 
-    // Timer while pending
+    // Timer while pending. Re-armed on every queue change, so an entry added after mount (a
+    // message typed with no connection) is retried without waiting for the app to come back.
     let timer: ReturnType<typeof setTimeout> | null = null;
     const schedule = () => {
+      if (timer) return;
       const pending = queue_.pending();
       if (pending.length > 0) {
         const delay = nextDelayMs(pending[0]!.attempts);
         timer = setTimeout(() => {
+          timer = null;
           void queue_.flush().finally(schedule);
         }, delay);
       }
     };
     schedule();
+    const unsubQueue = queue_.subscribe(schedule);
 
     return () => {
       unsubOnline();
+      unsubQueue();
       sub.remove();
       if (timer) clearTimeout(timer);
     };
@@ -237,7 +255,10 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
       retry: (k) => queue_.retry(k),
       flush: () => queue_.flush(),
     };
-  }, [queue_]);
+    // `revision` is the queue's change counter: without it the lists would stay as they were
+    // when the queue was created, and a message waiting to send would never show.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queue_, revision]);
 
   return <QueueContext.Provider value={contextValue}>{children}</QueueContext.Provider>;
 }
@@ -260,6 +281,18 @@ export function useQueuedMarks(eventId: string) {
         return e.payload.eventId === eventId;
       }),
     [pending, eventId],
+  );
+}
+
+/** One thread's queued messages, oldest first: `pending` (waiting to send) or `conflict` (refused). */
+export function useQueuedMessages(threadId: string) {
+  const { entries } = useQueue();
+  return useMemo(
+    () =>
+      entries
+        .filter((e) => e.payload.kind === "message.send" && e.payload.threadId === threadId)
+        .sort((a, b) => a.createdAt - b.createdAt),
+    [entries, threadId],
   );
 }
 

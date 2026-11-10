@@ -3,6 +3,7 @@ import {
   useMessageContacts,
   useMessageInbox,
   useSendBroadcast,
+  useStartGroup,
   useStartThread,
   useThreadPreview,
 } from "@academorix/api/react";
@@ -10,7 +11,7 @@ import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
-import { Megaphone, ShieldCheck } from "lucide-react-native";
+import { Megaphone, ShieldCheck, Users } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
@@ -26,24 +27,34 @@ import { useI18n } from "@/lib/i18n";
  * New message (a formSheet). Pick people from your contacts — the server decides who they
  * are (families see their children's coaches and the academy office; staff see the
  * families they work with). Picking an athlete under 18 shows the automatic guardian copy
- * before sending. Head coaches can switch to a team broadcast.
+ * before sending. Staff can also start a group (two or more people, every member sees every
+ * reply). Head coaches can write to a whole team: an announcement (replies come back
+ * privately) or a team conversation (everyone sees every reply).
  */
 export default function NewMessage() {
   const { t } = useI18n();
   const inbox = useMessageInbox();
-  const [mode, setMode] = useState<"direct" | "team">("direct");
+  const [mode, setMode] = useState<"direct" | "group" | "team">("direct");
+  // Whole team: an announcement, or a conversation every member can answer in.
+  const [teamKind, setTeamKind] = useState<"announcement" | "conversation">("announcement");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<MessageContact[]>([]);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const contacts = useMessageContacts(q, mode === "direct");
-  const preview = useThreadPreview(picked.map((p) => p.userId as Id<"user">));
+  const contacts = useMessageContacts(q, mode !== "team");
+  const preview = useThreadPreview(
+    picked.map((p) => p.userId as Id<"user">),
+    mode === "group",
+  );
   const start = useStartThread();
   const broadcast = useSendBroadcast();
-  const pending = start.isPending || broadcast.isPending;
+  const group = useStartGroup();
+  const pending = start.isPending || broadcast.isPending || group.isPending;
   const targets = inbox.data?.broadcastTargets ?? [];
+  const canGroup = inbox.data?.canGroup ?? false;
+  const canTeam = (inbox.data?.canBroadcast ?? false) && targets.length > 0;
 
   const toggle = (c: MessageContact) =>
     setPicked((xs) =>
@@ -53,10 +64,15 @@ export default function NewMessage() {
   const submit = async () => {
     setError(null);
     try {
+      const userIds = picked.map((p) => p.userId);
       const created =
         mode === "team"
-          ? await broadcast.mutateAsync({ teamId: teamId ?? "", subject, body })
-          : await start.mutateAsync({ userIds: picked.map((p) => p.userId), subject, body });
+          ? teamKind === "conversation"
+            ? await group.mutateAsync({ teamId: teamId ?? "", subject, body })
+            : await broadcast.mutateAsync({ teamId: teamId ?? "", subject, body })
+          : mode === "group"
+            ? await group.mutateAsync({ userIds, subject, body })
+            : await start.mutateAsync({ userIds, subject, body });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace(`/messages/${created.id}`);
     } catch (e) {
@@ -68,7 +84,9 @@ export default function NewMessage() {
   const ready =
     subject.trim().length >= 2 &&
     body.trim().length > 0 &&
-    (mode === "team" ? !!teamId : picked.length > 0 && preview.data?.ok !== false);
+    (mode === "team"
+      ? !!teamId
+      : picked.length >= (mode === "group" ? 2 : 1) && preview.data?.ok !== false);
 
   return (
     <KeyboardAvoidingView
@@ -81,18 +99,27 @@ export default function NewMessage() {
         keyboardShouldPersistTaps="handled"
       >
         <Title>{t("mobile.messages.new")}</Title>
-        {inbox.data?.canBroadcast ? (
-          <View className="flex-row gap-2" accessibilityRole="tablist">
+        {canGroup || canTeam ? (
+          <View className="flex-row flex-wrap gap-2" accessibilityRole="tablist">
             <FilterChip
               label={t("mobile.messages.people")}
               selected={mode === "direct"}
               onPress={() => setMode("direct")}
             />
-            <FilterChip
-              label={t("mobile.messages.wholeTeam")}
-              selected={mode === "team"}
-              onPress={() => setMode("team")}
-            />
+            {canGroup ? (
+              <FilterChip
+                label={t("mobile.messages.group")}
+                selected={mode === "group"}
+                onPress={() => setMode("group")}
+              />
+            ) : null}
+            {canTeam ? (
+              <FilterChip
+                label={t("mobile.messages.wholeTeam")}
+                selected={mode === "team"}
+                onPress={() => setMode("team")}
+              />
+            ) : null}
           </View>
         ) : null}
 
@@ -109,15 +136,39 @@ export default function NewMessage() {
                 />
               ))}
             </View>
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+              <FilterChip
+                label={t("mobile.messages.teamAnnouncement")}
+                selected={teamKind === "announcement"}
+                onPress={() => setTeamKind("announcement")}
+              />
+              <FilterChip
+                label={t("mobile.messages.teamConversation")}
+                selected={teamKind === "conversation"}
+                onPress={() => setTeamKind("conversation")}
+              />
+            </View>
             <View className="flex-row items-start gap-2 px-1">
-              <Icon as={Megaphone} size={14} color="muted" />
+              <Icon as={teamKind === "conversation" ? Users : Megaphone} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
-                {t("mobile.messages.broadcastNote")}
+                {teamKind === "conversation"
+                  ? t("mobile.messages.teamConversationNote")
+                  : t("mobile.messages.broadcastNote")}
               </Text>
             </View>
           </View>
         ) : (
           <View className="gap-2">
+            {mode === "group" ? (
+              <View className="flex-row items-start gap-2 px-1">
+                <Icon as={Users} size={14} color="muted" />
+                <Text className="flex-1 font-body text-xs text-muted">
+                  {picked.length < 2
+                    ? t("mobile.messages.groupNeedsTwo")
+                    : t("mobile.messages.groupNote")}
+                </Text>
+              </View>
+            ) : null}
             <TextField>
               <Label>{t("mobile.messages.to")}</Label>
               <Input

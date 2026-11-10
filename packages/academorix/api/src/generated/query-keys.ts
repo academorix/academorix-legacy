@@ -254,6 +254,59 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  regions: {
+    /** `GET /tenancy/regions` (tenancy.adminRegions) */
+    adminRegions: {
+      resource: "regions",
+      op: "list",
+      method: "GET",
+    },
+    /** `PUT /tenancy/regions/:regionId/archive` (tenancy.archiveRegion) */
+    archiveRegion: {
+      resource: "regions",
+      op: "action",
+      method: "PUT",
+      params: ["regionId"],
+      invalidates: ["regions", "tenancy", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/regions/move` (tenancy.moveBranchToRegion) */
+    moveBranchToRegion: {
+      resource: "regions",
+      op: "action",
+      method: "PUT",
+      params: ["branchId", "regionId"],
+      invalidates: ["regions", "tenancy", "admin", "audit", "data"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/billing-regions` (tenancy.saveBillingRegion) */
+    saveBillingRegion: {
+      resource: "regions",
+      op: "action",
+      method: "POST",
+      params: [
+        "branchIds",
+        "countries",
+        "currency",
+        "id",
+        "locale",
+        "name",
+        "taxBps",
+        "timezone",
+      ],
+      invalidates: ["regions", "tenancy", "admin", "audit", "data", "commerce"],
+      idempotent: true,
+    },
+    /** `PATCH /tenancy/regions/:regionId` (tenancy.updateRegion) */
+    updateRegion: {
+      resource: "regions",
+      op: "update",
+      method: "PATCH",
+      params: ["regionId", "country", "currency", "name", "taxBps", "timezone"],
+      invalidates: ["regions", "tenancy", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   registers: {
     /** `GET /attendance/registers` (attendance.registerSummaries) */
     attendanceRegisters: {
@@ -368,6 +421,9 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  regions: {
+    adminRegions: () => endpointKey(endpointSpecs.regions.adminRegions),
+  },
   registers: {
     attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
@@ -387,6 +443,7 @@ export const resourceRoots = {
   athletes: ["admin", "athlete"],
   invites: ["invites"],
   memberships: ["memberships"],
+  regions: ["regions"],
   registers: ["registers"],
   search: ["search"],
   trials: ["trials"],

@@ -130,6 +130,14 @@
       "resources": ["invites"],
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
+    },
+    "regions": {
+      "resources": ["regions"],
+      "legacyInvalidates": ["tenancy", "admin", "audit"],
+      "endpoints": {
+        "tenancy.moveBranchToRegion": { "hooks": [{ "legacyInvalidates": ["data"] }] },
+        "tenancy.saveBillingRegion": { "hooks": [{ "legacyInvalidates": ["data", "commerce"] }] }
+      }
     }
   }
 }

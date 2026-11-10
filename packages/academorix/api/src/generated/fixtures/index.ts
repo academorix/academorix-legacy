@@ -6,6 +6,7 @@
 export * from "./athletes";
 export * from "./invites";
 export * from "./memberships";
+export * from "./regions";
 export * from "./registers";
 export * from "./search";
 export * from "./trials";

@@ -231,6 +231,49 @@
     "permission": "athletes.edit",
     "audit": "athlete.updated"
   },
+  "tenancy.adminRegions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/regions",
+    "resource": "regions"
+  },
+  "tenancy.archiveRegion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/regions/:regionId/archive",
+    "resource": "regions",
+    "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.moveBranchToRegion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/regions/move",
+    "resource": "regions",
+    "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.saveBillingRegion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing-regions",
+    "resource": "regions",
+    "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.updateRegion": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/tenancy/regions/:regionId",
+    "resource": "regions",
+    "invalidates": ["regions"],
+    "idempotent": true
+  },
   "wallet.issuePass": {
     "expose": true,
     "auth": true,

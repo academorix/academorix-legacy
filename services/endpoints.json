@@ -259,6 +259,64 @@
     "invalidates": ["me"],
     "idempotent": true
   },
+  "medical.addInjuryEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/medical/injuries/:injuryId/entries",
+    "resource": "medical",
+    "invalidates": ["medical", "athletes"],
+    "idempotent": true
+  },
+  "medical.medicalProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/medical/profiles/:athleteId",
+    "resource": "medical",
+    "sensitive": true
+  },
+  "medical.medicalRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/medical/roster",
+    "resource": "medical"
+  },
+  "medical.recordClearance": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/medical/clearances",
+    "resource": "medical",
+    "invalidates": ["medical", "athletes"],
+    "idempotent": true
+  },
+  "medical.recordInjury": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/medical/injuries",
+    "resource": "medical",
+    "invalidates": ["medical", "athletes"],
+    "idempotent": true
+  },
+  "medical.teamMedicalStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/medical/teams/:teamId/status",
+    "resource": "medical"
+  },
+  "medical.updateMedicalProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/medical/profiles/:athleteId",
+    "resource": "medical",
+    "invalidates": ["medical", "athletes"],
+    "idempotent": true
+  },
   "ocr.confirmJob": {
     "expose": true,
     "auth": true,

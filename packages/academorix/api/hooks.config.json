@@ -448,6 +448,23 @@
           "hooks": [{ "name": "useDecidePersonLinkMutation", "call": "decidePersonLink" }]
         }
       }
+    },
+    "medical": {
+      "resources": ["medical"],
+      "legacyInvalidates": ["studio", "audit", "safety"],
+      "endpoints": {
+        "medical.medicalRoster": {
+          "hooks": [{ "key": ["medical", "roster"], "keepPrevious": true, "gate": true }]
+        },
+        "medical.medicalProfile": {
+          "hooks": [],
+          "why": "the client's medicalProfile takes (athleteId, { eventId, reason }): the on-duty coach's session and the read reason travel with it; react/medical.tsx keeps the audited read (gcTime 0, no refetch on focus, no retry)."
+        },
+        "medical.teamMedicalStatus": {
+          "hooks": [{ "key": ["medical", "team"], "nullable": true }]
+        },
+        "medical.updateMedicalProfile": { "op": "update", "hooks": [{}] }
+      }
     }
   }
 }

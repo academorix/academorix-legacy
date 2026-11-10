@@ -492,6 +492,69 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  medical: {
+    /** `POST /medical/injuries/:injuryId/entries` (medical.addInjuryEntry) */
+    addInjuryEntry: {
+      resource: "medical",
+      op: "action",
+      method: "POST",
+      params: ["injuryId", "body", "enteredOn", "fileId", "kind"],
+      invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
+      idempotent: true,
+    },
+    /** `GET /medical/roster` (medical.medicalRoster) */
+    medicalRoster: {
+      resource: "medical",
+      op: "list",
+      method: "GET",
+      params: ["q", "teamId"],
+      key: ["medical", "roster"],
+    },
+    /** `POST /medical/clearances` (medical.recordClearance) */
+    recordClearance: {
+      resource: "medical",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "expiresOn",
+        "injuryId",
+        "issuedOn",
+        "kind",
+        "outcome",
+        "reference",
+        "restrictions",
+      ],
+      invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
+      idempotent: true,
+    },
+    /** `POST /medical/injuries` (medical.recordInjury) */
+    recordInjury: {
+      resource: "medical",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "incidentId", "label", "occurredOn"],
+      invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
+      idempotent: true,
+    },
+    /** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus) */
+    teamMedicalStatus: {
+      resource: "medical",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["medical", "team"],
+    },
+    /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile) */
+    updateMedicalProfile: {
+      resource: "medical",
+      op: "update",
+      method: "PUT",
+      params: ["athleteId", "card", "clinicalNotes", "emergencyPlan", "immunisations"],
+      invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
+      idempotent: true,
+    },
+  },
   memberships: {
     /** `GET /commerce/admin/memberships` (commerce.adminMemberships) */
     adminMemberships: {
@@ -1108,6 +1171,10 @@ export const endpointKeys = {
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
+  medical: {
+    medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),
+    teamMedicalStatus: (teamId: unknown) => endpointKey(endpointSpecs.medical.teamMedicalStatus, { teamId }),
+  },
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
@@ -1170,6 +1237,7 @@ export const resourceRoots = {
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   invites: ["invites"],
+  medical: ["medical"],
   memberships: ["memberships"],
   ocr: ["ocr"],
   personLinks: ["personLinks"],

@@ -49,9 +49,12 @@ import { useT } from "@/lib/i18n";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import {
+  bulkConfirm,
   ResourceDetail,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
   type RowAction,
 } from "../crud";
@@ -244,7 +247,36 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
   const verify = useVerifyDocument();
   const reject = useRejectDocument();
   const reminders = useRunExpiryReminders();
-  const [rejecting, setRejecting] = useState<QueueDocument | null>(null);
+  /** Documents being returned to the family: one from its row, several from the bulk bar. */
+  const [rejecting, setRejecting] = useState<readonly QueueDocument[] | null>(null);
+  const bulkActions: readonly BulkAction<QueueDocument>[] = [
+    {
+      id: "verify",
+      label: t("console.care.care.documents.verify"),
+      icon: <CircleCheck aria-hidden className="size-4" />,
+      confirm: (picked) =>
+        bulkConfirm(
+          t,
+          t("console.care.care.documents.verify"),
+          picked.filter((d) => d.state !== "verified").length,
+        ),
+      onAction: (picked) =>
+        runBulk(t, picked, (d) => verify.mutateAsync({ documentId: d.id }), {
+          applies: (d) => d.state !== "verified",
+        }),
+    },
+    {
+      id: "reject",
+      label: t("console.care.care.documents.reject"),
+      tone: "danger",
+      icon: <CircleXmark aria-hidden className="size-4" />,
+      onAction: (picked) => {
+        const eligible = picked.filter((d) => d.state === "pending");
+        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+        else setRejecting(eligible);
+      },
+    },
+  ];
   // A document's display id + Activity (spec 056); `?open=<document id>` opens it from a link.
   const [, setOpenId, opened] = useOpenRecord(rows.data, (d) => d.id);
   const actions: RowAction<QueueDocument>[] = [
@@ -269,7 +301,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
       label: t("console.care.care.documents.reject"),
       tone: "danger",
       icon: <CircleXmark aria-hidden className="size-4" />,
-      onAction: (d) => setRejecting(d),
+      onAction: (d) => setRejecting([d]),
     },
     {
       // The new copy is added on the athlete's Documents tab, which opens its replace drawer.
@@ -354,6 +386,7 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
             match: (d, v) => v === ALL || d.state === v,
           },
         ]}
+        bulkActions={bulkActions}
         displayId={(d) => d.id}
         getRowId={(d) => d.id}
         resource={resource}
@@ -393,16 +426,27 @@ function QueueTab({ expiring = false }: { expiring?: boolean }) {
         })}
         isOpen={rejecting !== null}
         label={t("console.care.care.documents.whyRejected")}
-        title={t("console.care.care.documents.rejectTitle", {
-          document: rejecting
-            ? (rejecting.label ?? rejecting.typeLabel).toLowerCase()
-            : t("console.care.care.documents.documentWord"),
-        })}
+        title={
+          rejecting && rejecting.length > 1
+            ? t("console.care.care.documents.rejectBulkTitle", { count: rejecting.length })
+            : t("console.care.care.documents.rejectTitle", {
+                document: rejecting?.[0]
+                  ? (rejecting[0].label ?? rejecting[0].typeLabel).toLowerCase()
+                  : t("console.care.care.documents.documentWord"),
+              })
+        }
         tone="danger"
         onOpenChange={(o) => !o && setRejecting(null)}
         onSubmit={async (reason) => {
+          if (!rejecting?.length) return;
+          if (rejecting.length > 1) {
+            await runBulk(t, rejecting, (d) => reject.mutateAsync({ documentId: d.id, reason }), {
+              done: (count) => t("console.care.care.documents.returnedBulk", { count }),
+            });
+            return;
+          }
           try {
-            await reject.mutateAsync({ documentId: rejecting!.id, reason });
+            await reject.mutateAsync({ documentId: rejecting[0]!.id, reason });
             notify.success(t("console.care.care.documents.returnedToast"));
           } catch (e) {
             notify.apiError(e);
@@ -508,6 +552,24 @@ function SignaturesTab({ canSend }: { canSend: boolean }) {
             value: status,
             onChange: setStatus,
             match: (r, v) => v === ALL || r.effectiveStatus === v,
+          },
+        ]}
+        bulkActions={[
+          {
+            id: "cancel",
+            label: t("console.care.care.documents.cancelRequest"),
+            tone: "danger",
+            confirm: (picked) =>
+              bulkConfirm(
+                t,
+                t("console.care.care.documents.cancelRequest"),
+                picked.filter((r) => r.effectiveStatus === "pending").length,
+                "danger",
+              ),
+            onAction: (picked) =>
+              runBulk(t, picked, (r) => cancel.mutateAsync({ requestId: r.id }), {
+                applies: (r) => r.effectiveStatus === "pending",
+              }),
           },
         ]}
         getRowId={(r) => r.id}

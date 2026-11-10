@@ -85,6 +85,7 @@ export function AtRiskList({ athletes }: { athletes: readonly CoachAtRiskAthlete
                 firstName={r.athlete.firstName}
                 lastName={r.athlete.lastName}
                 photoUrl={r.athlete.photoUrl}
+                seed={r.athlete.id}
                 size="sm"
               />
               <View className="flex-1 gap-0.5">

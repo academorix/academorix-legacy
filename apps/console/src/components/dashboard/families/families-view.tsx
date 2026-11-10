@@ -47,7 +47,7 @@ import {
 } from "../marketing/household-marketing";
 import { useAllowed } from "../athletes/use-allowed";
 import { RoleAvatar } from "../role-avatar";
-import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
 /*
@@ -140,7 +140,15 @@ export function FamiliesView() {
         sortable: true,
         cell: (h) => (
           <span className="flex min-w-0 items-center gap-2.5">
-            <InitialsAvatar className="size-8" text={h.name.slice(0, 2).toUpperCase()} />
+            <RoleAvatar
+              decorative
+              className="size-8"
+              initials={h.name.slice(0, 2).toUpperCase()}
+              name={h.name}
+              role="guardian"
+              seed={h.id}
+              shape="circle"
+            />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{h.name}</span>
               <span className="type-small block truncate text-muted">
@@ -486,7 +494,7 @@ export function HouseholdRoute() {
               <ol className="divide-y divide-separator rounded-md border border-separator">
                 {ordered.map(({ g, link }) => (
                   <li key={g.userId} className="flex items-start gap-3 p-3">
-                    <RoleAvatar className="size-8" name={g.name} role="guardian" />
+                    <RoleAvatar className="size-8" name={g.name} role="guardian" seed={g.userId} />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold">{g.name}</span>

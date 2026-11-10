@@ -50,7 +50,7 @@ export function TeamDetailList({
       data={d.canManage ? d.roster : []}
       grouped
       keyExtractor={(r) => r.athlete.id}
-      renderItem={(r, i) => <RosterRow r={r} first={i === 0} />}
+      renderItem={(r, i) => <RosterRow r={r} first={i === 0} sportKey={d.team.sportKey} />}
       onRefresh={onRefresh}
       header={
         <>
@@ -226,7 +226,7 @@ function SquadAttendance({ d }: { d: TeamDetail }) {
   );
 }
 
-function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
+function RosterRow({ r, first, sportKey }: { r: RosterEntry; first: boolean; sportKey: string }) {
   const t = useT();
   const role = SQUAD_ROLE[r.enrollment.squadRole];
   const name = `${r.athlete.firstName} ${r.athlete.lastName}`;
@@ -251,6 +251,7 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
         lastName={r.athlete.lastName}
         photoUrl={r.athlete.photoUrl}
         seed={r.athlete.id}
+        sportKey={sportKey}
       />
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-1.5">

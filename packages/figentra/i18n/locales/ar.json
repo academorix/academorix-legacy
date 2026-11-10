@@ -18208,5 +18208,13 @@
   "ops.jobs.status.failed": "فشلت",
   "ops.jobs.retry": "أعد المحاولة الآن",
   "ops.jobs.retryOf": "إعادة محاولة إرسال لـ {academy}",
-  "ops.jobs.retryBody": "يرسل هذه الرسالة مرة أخرى الآن. افعل ذلك بعد إصلاح مشكلة المزوّد. تُسجَّل إعادة المحاولة في سجل المشغّلين وسجل تدقيق الأكاديمية."
+  "ops.jobs.retryBody": "يرسل هذه الرسالة مرة أخرى الآن. افعل ذلك بعد إصلاح مشكلة المزوّد. تُسجَّل إعادة المحاولة في سجل المشغّلين وسجل تدقيق الأكاديمية.",
+  "console.verification.source.registry": "السجل التجاري",
+  "console.verification.source.document": "مستندات الشركة",
+  "console.verification.source.declared": "إدخالك أنت",
+  "console.verification.business.unmatchedTitle": "ربط {role}",
+  "console.verification.business.unmatchedBody": "وجد التحقق من النشاط التجاري شخصًا في {source} ليس عضوًا في هذه الأكاديمية بعد. اربطه بأحد الأعضاء أو ادعُه أولًا.",
+  "console.verification.business.link": "ربط",
+  "console.verification.business.missingTitle": "لا يوجد {role} بعد",
+  "console.verification.business.missingBody": "يتطلب التحقق أن يتحقق هذا الشخص من هويته. أضف عضوًا أدناه أو ادعُه أولًا."
 }

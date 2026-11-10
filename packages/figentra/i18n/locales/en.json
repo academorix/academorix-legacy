@@ -18208,5 +18208,13 @@
   "ops.jobs.status.failed": "Failed",
   "ops.jobs.retry": "Retry now",
   "ops.jobs.retryOf": "Retry a delivery for {academy}",
-  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log."
+  "ops.jobs.retryBody": "Sends this message once more now. Do this after the provider problem is fixed. The retry is recorded in the operator trail and the academy's audit log.",
+  "console.verification.source.registry": "the company registry",
+  "console.verification.source.document": "the company documents",
+  "console.verification.source.declared": "your own entry",
+  "console.verification.business.unmatchedTitle": "Link the {role}",
+  "console.verification.business.unmatchedBody": "The business check found a person in {source} who is not a member of this academy yet. Link them to a member, or invite them first.",
+  "console.verification.business.link": "Link",
+  "console.verification.business.missingTitle": "No {role} yet",
+  "console.verification.business.missingBody": "The check needs this person to verify their identity. Add a member below, or invite them first."
 }

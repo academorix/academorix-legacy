@@ -33554,6 +33554,14 @@ export namespace verification {
         role: string
     }
 
+    export interface LinkPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+    }
+
     export interface BadgesRequest {
         /**
          * Comma-separated user ids (usr_…), at most 100.
@@ -33564,6 +33572,11 @@ export namespace verification {
     export interface BusinessCaseWire {
         businessCase: VerificationCaseWire | null
         parties: VerificationPartyWire[]
+        /**
+         * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+         * must invite and link someone, or link a registry-named person to a member.
+         */
+        missingRoles: PartyRole[]
     }
 
     /**
@@ -33607,6 +33620,11 @@ export namespace verification {
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
+    /**
+     * Where a party row came from: the provider's registry / document result, or an owner / admin.
+     */
+    export type PartySource = "registry" | "document" | "declared"
+
     export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
 
     export interface QueueRequest {
@@ -33766,7 +33784,16 @@ export namespace verification {
     export interface VerificationPartyWire {
         id: string
         role: PartyRole
-        userId: string
+        /**
+         * The academy member; null for a person the provider named that no member matched yet.
+         */
+        userId: string | null
+
+        /**
+         * declared (an owner / admin) | registry | document (the provider's KYB result).
+         */
+        source: PartySource
+
         /**
          * The KYB policy needs this person's own identity check.
          */
@@ -33793,6 +33820,7 @@ export namespace verification {
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.linkBusinessParty = this.linkBusinessParty.bind(this)
             this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
@@ -33898,6 +33926,22 @@ export namespace verification {
          */
         public async diditWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/verification/webhooks/didit`, body, options)
+        }
+
+        public async linkBusinessParty(partyId: string, params: LinkPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties/${encodeURIComponent(partyId)}/link`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         public async getBusinessCase(): Promise<BusinessCaseWire> {

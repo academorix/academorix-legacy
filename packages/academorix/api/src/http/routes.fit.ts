@@ -354,6 +354,10 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "addBusinessParty">, Out<"addBusinessVerificationParty">>>(
       true,
     ),
+  linkBusinessVerificationParty:
+    fits<Serves<Wire<"verification", "linkBusinessParty">, Out<"linkBusinessVerificationParty">>>(
+      true,
+    ),
   appealVerificationCase:
     fits<Serves<Wire<"verification", "appealCase">, Out<"appealVerificationCase">>>(true),
   verificationUsage:

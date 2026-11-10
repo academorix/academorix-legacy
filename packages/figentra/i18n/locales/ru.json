@@ -18208,5 +18208,13 @@
   "ops.jobs.status.failed": "Сбой",
   "ops.jobs.retry": "Повторить сейчас",
   "ops.jobs.retryOf": "Повторить отправку для {academy}",
-  "ops.jobs.retryBody": "Отправляет это сообщение ещё раз прямо сейчас. Делайте это после устранения проблемы у провайдера. Повтор записывается в журнал операторов и журнал аудита академии."
+  "ops.jobs.retryBody": "Отправляет это сообщение ещё раз прямо сейчас. Делайте это после устранения проблемы у провайдера. Повтор записывается в журнал операторов и журнал аудита академии.",
+  "console.verification.source.registry": "реестре компаний",
+  "console.verification.source.document": "документах компании",
+  "console.verification.source.declared": "вашей записи",
+  "console.verification.business.unmatchedTitle": "Привязать: {role}",
+  "console.verification.business.unmatchedBody": "Проверка бизнеса нашла человека в источнике «{source}», который ещё не участник этой академии. Привяжите его к участнику или сначала пригласите.",
+  "console.verification.business.link": "Привязать",
+  "console.verification.business.missingTitle": "Пока нет: {role}",
+  "console.verification.business.missingBody": "Этому человеку нужно пройти проверку личности. Добавьте участника ниже или сначала пригласите его."
 }

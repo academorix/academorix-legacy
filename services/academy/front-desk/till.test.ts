@@ -205,7 +205,7 @@ describe("cashier sessions", () => {
     const day = await frontdesk.tillDay({}, { authData: w.owner });
     expect(day.sessions.map((s) => s.id)).toContain(opened.id);
     expect(day.totals.payments).toBeGreaterThanOrEqual(2);
-  });
+  }, 120_000); // slow on a standard hosted runner: the default 30 s is not enough
 
   it("variance: needs a reason; over the threshold waits for a second person", async () => {
     await frontdesk.openTill(

@@ -24,7 +24,7 @@ import {
   twilioVerify,
   uaePassCredentials,
 } from "./secrets";
-import { uaePassOAuth } from "./uae-pass";
+import { uaePassOAuth, uaePassRequestPlugin } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { passwordPolicyPlugin } from "./password-policy";
@@ -369,10 +369,17 @@ function create() {
             }),
           ]
         : []),
-      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set.
+      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set. Row 16.4:
+      // the request plugin keeps a sign-in / link's authorize params to `ui_locales` (en / ar)
+      // and `acr_values`; the provider refuses SOP1 profiles (`?error=uaepass_sop1`).
       ...(() => {
-        const uaePass = uaePassOAuth(uaePassCredentials(), undefined, recordUaePassProfile);
-        return uaePass ? [genericOAuth({ config: [uaePass] })] : [];
+        const uaePass = uaePassOAuth(
+          uaePassCredentials(),
+          undefined,
+          recordUaePassProfile,
+          `${baseURL}${plan.basePath}/error`,
+        );
+        return uaePass ? [uaePassRequestPlugin(), genericOAuth({ config: [uaePass] })] : [];
       })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.

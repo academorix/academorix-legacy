@@ -47,7 +47,18 @@ export {
   type BiometricReason,
   type BiometricResult,
 } from "./core/biometric";
-export { UAE_PASS, uaePassHost, uaePassLogoutUrl } from "./core/uae-pass";
+export {
+  isUaePassSop1Error,
+  UAE_PASS,
+  UAE_PASS_ACR_APP,
+  UAE_PASS_ACR_WEB,
+  UAE_PASS_SOP1_ERROR,
+  uaePassAuthorizationParams,
+  uaePassHost,
+  uaePassLogoutUrl,
+  uaePassUiLocale,
+  type UaePassUiLocale,
+} from "./core/uae-pass";
 export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {

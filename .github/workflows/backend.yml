@@ -66,8 +66,14 @@ env:
   ENCORE_ENV: ${{ inputs.env || 'staging' }}
 
 jobs:
+  # Pull requests (and a manual run that asks for it) run the suite. A push to main does not run it
+  # again: the pull request that was merged already passed it, and repeating it added about 30
+  # minutes to every staging deploy. Trade-off: two pull requests that pass apart can still break
+  # together; the next pull request's run, or a manual run on main, shows that.
   test:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.skip-tests && inputs.sha == '')
     name: encore test (${{ matrix.shard }})
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
@@ -161,10 +167,11 @@ jobs:
   deploy:
     name: deploy staging (Encore, skip_tests)
     needs: [test]
-    # Deploy after a green test run on main, or on a manual run (tests passed or deliberately skipped).
+    # Deploy on a push to main (the suite ran on the pull request), or on a manual run (tests passed
+    # or deliberately skipped).
     if: >-
       always() &&
-      (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
+      (needs.test.result == 'success' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45

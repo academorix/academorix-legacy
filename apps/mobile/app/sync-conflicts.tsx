@@ -13,6 +13,8 @@ function review(entry: QueueEntry) {
     router.push({ pathname: "/attendance/[eventId]", params: { eventId: payload.eventId } });
   } else if (payload.kind === "rsvp.respond") {
     router.push({ pathname: "/events/[id]", params: { id: payload.eventId } });
+  } else if (payload.kind === "test.record") {
+    router.push({ pathname: "/tests/[teamId]", params: { teamId: payload.teamId } });
   } else {
     router.push("/front-desk");
   }

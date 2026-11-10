@@ -93,6 +93,14 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         stage: payload.stage,
         observedAt: payload.observedAt,
       });
+    } else if (payload.kind === "test.record") {
+      await api.recordTestResults({
+        idempotencyKey: entry.key,
+        ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
+        teamId: payload.teamId,
+        testedOn: payload.testedOn,
+        results: payload.results,
+      });
     } else {
       // Exhaustive check
       const _exhaustive: never = payload;
@@ -160,6 +168,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
             "family",
             "frontDesk",
             "safety",
+            "development",
           ].map((root) => qc.invalidateQueries({ queryKey: [root] })),
         );
       }

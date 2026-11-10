@@ -1072,6 +1072,103 @@
     "invalidates": ["custom-attributes"],
     "idempotent": true
   },
+  "support.operatorJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/jobs",
+    "resource": "opsJobs"
+  },
+  "support.operatorReleases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/releases",
+    "resource": "opsReleases"
+  },
+  "support.operatorReply": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/operator/tickets/:id/messages",
+    "resource": "opsTickets",
+    "invalidates": ["opsTickets"],
+    "idempotent": true
+  },
+  "support.operatorResolveTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/tickets/:id/resolve",
+    "resource": "opsTickets",
+    "invalidates": ["opsTickets"],
+    "idempotent": true
+  },
+  "support.operatorRetryDeadLetter": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/operator/jobs/dead-letters/:id/retry",
+    "resource": "opsJobs",
+    "invalidates": ["opsJobs", "opsTrail"],
+    "idempotent": true
+  },
+  "support.operatorRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/roster",
+    "resource": "opsRoster"
+  },
+  "support.operatorTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tickets/:id",
+    "resource": "opsTickets",
+    "sensitive": true
+  },
+  "support.operatorTickets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tickets",
+    "resource": "opsTickets"
+  },
+  "support.operatorTrail": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/trail",
+    "resource": "opsTrail"
+  },
+  "support.removeOperatorRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/roster/:userId/remove",
+    "resource": "opsRoster",
+    "invalidates": ["opsRoster", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setOperatorRelease": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/releases/:platform",
+    "resource": "opsReleases",
+    "invalidates": ["opsReleases", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setOperatorRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/roster/:userId",
+    "resource": "opsRoster",
+    "invalidates": ["opsRoster", "opsTrail"],
+    "idempotent": true
+  },
   "tenancy.adminRegions": {
     "expose": true,
     "auth": true,

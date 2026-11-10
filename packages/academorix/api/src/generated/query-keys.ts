@@ -935,6 +935,103 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  opsConsole: {
+    /** `GET /support/operator/jobs` (support.operatorJobs) */
+    operatorJobs: {
+      resource: "opsJobs",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /support/operator/releases` (support.operatorReleases) */
+    operatorReleases: {
+      resource: "opsReleases",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /support/operator/tickets/:id/messages` (support.operatorReply) */
+    operatorReplyTicket: {
+      resource: "opsTickets",
+      op: "action",
+      method: "POST",
+      params: ["id", "body", "fileRefs"],
+      invalidates: ["opsTickets", "support"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/tickets/:id/resolve` (support.operatorResolveTicket) */
+    operatorResolveTicket: {
+      resource: "opsTickets",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["opsTickets", "support"],
+      idempotent: true,
+    },
+    /** `POST /support/operator/jobs/dead-letters/:id/retry` (support.operatorRetryDeadLetter) */
+    operatorRetryDeadLetter: {
+      resource: "opsJobs",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["opsJobs", "opsTrail"],
+      idempotent: true,
+    },
+    /** `GET /support/operator/roster` (support.operatorRoster) */
+    operatorRoster: {
+      resource: "opsRoster",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /support/operator/tickets/:id` (support.operatorTicket) */
+    operatorTicket: {
+      resource: "opsTickets",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+    },
+    /** `GET /support/operator/tickets` (support.operatorTickets) */
+    operatorTickets: {
+      resource: "opsTickets",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      paginated: "cursor",
+    },
+    /** `GET /support/operator/trail` (support.operatorTrail) */
+    operatorTrail: {
+      resource: "opsTrail",
+      op: "list",
+      method: "GET",
+      params: ["limit"],
+    },
+    /** `PUT /support/operator/roster/:userId/remove` (support.removeOperatorRoster) */
+    removeOperatorRoster: {
+      resource: "opsRoster",
+      op: "action",
+      method: "PUT",
+      params: ["userId", "reason"],
+      invalidates: ["opsRoster", "opsTrail", "support"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/releases/:platform` (support.setOperatorRelease) */
+    setOperatorRelease: {
+      resource: "opsReleases",
+      op: "update",
+      method: "PUT",
+      params: ["platform", "forceUpdateBelow", "minimumVersion", "reason", "updateUrl"],
+      invalidates: ["opsReleases", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/roster/:userId` (support.setOperatorRoster) */
+    setOperatorRoster: {
+      resource: "opsRoster",
+      op: "action",
+      method: "PUT",
+      params: ["userId", "capabilities", "reason"],
+      invalidates: ["opsRoster", "opsTrail", "support"],
+      idempotent: true,
+    },
+  },
   personLinks: {
     /** `POST /person-registry/link-requests/:id/decide` (person-registry.decideLinkRequest) */
     decidePersonLink: {
@@ -1689,6 +1786,15 @@ export const endpointKeys = {
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
+  opsConsole: {
+    operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
+    operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
+    operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
+    operatorTicket: (id: unknown) => endpointKey(endpointSpecs.opsConsole.operatorTicket, { id }),
+    operatorTickets: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
+    infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
+    operatorTrail: () => endpointKey(endpointSpecs.opsConsole.operatorTrail),
+  },
   personLinks: {
     personLinks: () => endpointKey(endpointSpecs.personLinks.personLinks),
     myAcademorixIds: () => endpointKey(endpointSpecs.personLinks.myAcademorixIds),
@@ -1767,6 +1873,11 @@ export const resourceRoots = {
   medical: ["medical"],
   memberships: ["memberships"],
   ocr: ["ocr"],
+  opsJobs: ["opsJobs"],
+  opsReleases: ["opsReleases"],
+  opsRoster: ["opsRoster"],
+  opsTickets: ["opsTickets"],
+  opsTrail: ["opsTrail"],
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],

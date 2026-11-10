@@ -27,7 +27,7 @@ import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } f
 export function TicketsScreen() {
   const { t, format } = useI18n();
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? undefined : status);
+  const q = useOperatorTickets(status === "all" ? {} : { status });
 
   const columns: DataGridColumn<OperatorTicket>[] = [
     {

@@ -655,6 +655,36 @@
           "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
         }
       }
+    },
+    "ops-console": {
+      "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs"],
+      "endpoints": {
+        "support.operatorTicket": { "hooks": [{ "nullable": true }] },
+        "support.operatorReply": {
+          "op": "action",
+          "hooks": [
+            {
+              "name": "useOperatorReplyTicketMutation",
+              "call": "operatorReplyTicket",
+              "legacyInvalidates": ["support"]
+            }
+          ]
+        },
+        "support.operatorResolveTicket": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.operatorReleases": { "hooks": [{}] },
+        "support.setOperatorRoster": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.removeOperatorRoster": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
+      }
     }
   }
 }

@@ -287,7 +287,8 @@ export const revokeApiKey = api(
  * access, scope, permissions, expiry and creator (so it acts exactly as the old one did); the old
  * key is revoked in the same transaction, so at no point do two work. The new secret is in this
  * answer only; a replayed Idempotency-Key never shows it again (`already_exists`). A revoked or
- * expired key is not rotated: create a new one. Audited as `api_key.revoked` (old) plus
+ * expired key is not rotated: create a new one. Only the key's creator may rotate it
+ * (`permission_denied` otherwise), because the new secret acts as the creator. Audited as `api_key.revoked` (old) plus
  * `api_key.created` (new), both with reason "rotated".
  */
 export const rotateApiKey = api(
@@ -338,6 +339,12 @@ export const rotateApiKey = api(
           [oldUuid],
         );
         if (!current) throw APIError.notFound("API key not found");
+        // The new secret acts as the creator with the key's grants, so only the creator may
+        // have it: another manager could otherwise act as them (createApiKey refuses the same).
+        if (current.created_by !== fromPublicId("user", a.userID))
+          throw APIError.permissionDenied(
+            "Only the person who created this key can rotate it. Create a new key for yourself instead.",
+          );
         if (current.revoked_at)
           throw APIError.failedPrecondition(
             "This key is already revoked. Create a new key instead.",

@@ -204,7 +204,25 @@ describe("identity: academy API keys", () => {
           { authData: B.owner },
         ),
       ),
-    ).not.toBe("ok");
+    ).toBe("not_found");
+  });
+
+  it("only the creator can rotate a key: another manager is refused", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Admin key", permissions: READ },
+      { authData: admin },
+    );
+    expect(
+      await code(
+        identity.rotateApiKey(
+          { keyId: made.key.id, idempotencyKey: idem() },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // The key still works: the refused rotation changed nothing.
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a.userID).toBe(admin.userID);
   });
 
   it("keys never grant support access or read special-category services", async () => {

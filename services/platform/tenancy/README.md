@@ -20,7 +20,10 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
 | `brandingFor`               | POST   | `/internal/tenancy/branding`               | internal | spec 057 V.6: academy name, logo, email palette, from-name, `source` (plan gate `academyBranding`, Academorix fallback); V.7 settings `branding.email.fromName`, `branding.push.academyName`, platform `branding.fallback`; cached 5 min in `tenancy-runtime/branding`, cleared on `tenant-updated` and `branding.*` `settings-changed` |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
-| `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `runWorkflows`              | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min (`tenancy-workflows`) + the `tenancy-workflow-tick` poke: due workflow steps (BL 14.15) |
+| `workflowRuns`              | GET    | `/tenancy/workflow-runs`                   | yes      | stuck (default) or recent runs; `workflows.view`, `system=true` for operators only                   |
+| `workflowRun`               | GET    | `/tenancy/workflow-runs/:id`               | yes      | one run and its step timeline (names, states, attempts, error codes — never a run's data)            |
+| `cancelWorkflowRun`         | POST   | `/tenancy/workflow-runs/:id/cancel`        | yes      | `workflows.manage`; compensates finished steps, then `cancelled`; audited; `Idempotency-Key`        |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
@@ -52,9 +55,14 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
 | `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
 
-**Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
-it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
-reconcile cron activates nodes stuck for more than 2 minutes.
+**Creating a node** inserts it `provisioning` and, in the same transaction, starts its
+`provision-scope-node` workflow run (`workflows.ts`, BL 14.15; run id `scope-provision:<scopeId>`):
+`announce-created` emits `scope-changed` (`created`), `activate` makes it active and emits
+`activated` — through the workflow outbox, published after each step commits. The request drives
+the run inline after its commit, so callers still answer with an active node; a crash in between
+is finished exactly once by the engine's tick (`tenancy-workflow-tick`) or its one-minute cron
+(`tenancy-workflows`), which replaced the old reconcile sweeper. Migration 31 adds the engine's
+tables and adopted the nodes the old sweeper had not reached.
 
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.

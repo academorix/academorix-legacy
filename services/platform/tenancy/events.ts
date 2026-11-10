@@ -333,3 +333,18 @@ export interface AcademySignedUpV1 {
 export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `tenancy-workflow-tick` — a poke for this service's workflow engine (BL 14.15,
+ * workflows.ts) after a run starts outside a request that drives it. No payload beyond the
+ * time; a lost poke only delays the work to the one-minute cron.
+ */
+export interface WorkflowTickV1 {
+  version: 1;
+  at: string;
+}
+
+/** @internal-job — only tenancy subscribes (jobs.ts). */
+export const workflowTick = new Topic<WorkflowTickV1>("tenancy-workflow-tick", {
+  deliveryGuarantee: "at-least-once",
+});

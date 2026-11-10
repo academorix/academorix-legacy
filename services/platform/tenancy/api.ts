@@ -10,7 +10,9 @@ import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
 import { assertPlanRoom } from "../../lib/plan-limits";
-import { activateNode, buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { ScopeRow } from "./entities";
+import { buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 import type {
   ScopeLevelsResultWire,
   ScopeNodeWire,
@@ -73,20 +75,24 @@ export const saveScopeNode = api(
             }
             // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
             if (!req.id && req.type === "branch") await assertBranchRoom(em);
-            return saveNode(em, a.tenantID, {
+            const saved = await saveNode(em, a.tenantID, {
               id: req.id,
               type: req.type,
               parentId: req.parentId,
               name: req.name,
             });
+            // BL 14.15: a new node is provisioned by its own durable run, started in this commit.
+            if (saved.created) await startProvisionIn(em, a.tenantID, a.userID, saved.node.id);
+            return saved;
           });
           let node = result.node;
           if (result.created) {
-            await publishScope(a.tenantID, node, "created");
-            // No product extension rows exist yet for a bare node, so activation follows at once.
-            // A failure between the two steps is picked up by the reconcile sweeper.
-            node = (await withTenant(orm, a, (em) => activateNode(em, node.id))) ?? node;
-            await publishScope(a.tenantID, node, "activated");
+            // Announce `created`, activate, announce `activated` — now, in this request; a
+            // crash in between is finished by the workflow tick.
+            await driveProvision(node.id);
+            node =
+              (await withTenant(orm, a, (em) => em.findOne(ScopeRow, { id: node.id as never }))) ??
+              node;
           }
           if (result.moved) await publishScope(a.tenantID, node, "moved", result.moved.from);
           if (result.renamed && !result.created) await publishScope(a.tenantID, node, "renamed");

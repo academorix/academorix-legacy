@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import { WORKFLOW_GLOBAL_TABLES } from "@academorix/workflows";
 import { getOrm } from "./orm";
 
 describe("tenancy migrations", () => {
@@ -26,6 +27,9 @@ describe("tenancy migrations", () => {
       "staff_transfers",
       "academy_rollups",
       "rollup_concerns",
+      "workflow_runs",
+      "workflow_steps",
+      "workflow_outbox",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -53,6 +57,8 @@ describe("tenancy migrations", () => {
         "demo_seed_runs",
         "staff_transfer_schedule",
         "tenants",
+        // workflow_queue: run ids, step names and times only (BL 14.15, @academorix/workflows).
+        ...WORKFLOW_GLOBAL_TABLES,
       ].sort(),
     );
   });

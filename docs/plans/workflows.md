@@ -166,7 +166,11 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 - `completeAsyncStep(key, output)` for async steps; works with provider fakes (14.16) for webhooks.
 - `assertCompensated(runId, [steps])`, `assertStepAttempts(runId, step, n)`.
 - Crash test: kill between commit and next step → the tick/sweeper finishes the run exactly once.
-- Isolation test: tenant B can't list, read, retry or cancel tenant A's runs.
+  **Built** on the Postgres store (`services/platform/tenancy/workflows.test.ts`: a dead request,
+  dead workers after each claim, events lost before publish, a replayed start).
+- Isolation test: tenant B can't list, read, retry or cancel tenant A's runs. **Built** for both
+  adopters (`isolation.test.ts` in notifications and tenancy: runs view, B's own database
+  context, system rows, unwrapped queries).
 
 ## What we copy, change, skip (from Medusa)
 

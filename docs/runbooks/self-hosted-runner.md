@@ -1,5 +1,9 @@
 # Self-hosted GitHub runners (the ci-box EC2 boxes)
 
+> **Not used by CI since 2026-11-10.** Every workflow now runs on GitHub-hosted runners (`ubuntu-latest`, or the
+> larger runner named in the repository variable `CI_RUNNER`), and the licence tokens come from the repository's
+> Actions secrets. This page is kept as the record of the boxes until the owner retires them.
+
 CI runs on our own four EC2 boxes (the same ones `ci-box` drives), registered as repository runners
 `academorix-box-1` … `-4` with the labels `self-hosted, linux, x64, academorix-box`. Names only here,
 never values.

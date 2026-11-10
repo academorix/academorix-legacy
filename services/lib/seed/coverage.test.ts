@@ -194,7 +194,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     expect(r.coverage.empty).toEqual([]);
     expect(r.coverage.withRows).toBe(r.coverage.tables);
     await assertPopulated(r.tenants);
-  }, 900_000);
+  }, 2_700_000); // 45 min: a full demo world load on a standard hosted CI runner
 
   it("a second run is idempotent: same academies, no new records (only read / audit logs grow)", async () => {
     const before = await tenancy.runDemoSeed({ mode: "seed" });
@@ -218,7 +218,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     expect(again.tenants).toEqual(before.tenants.map((t) => ({ ...t, created: false })));
     expect(again.steps.filter((s) => !s.ok)).toEqual([]);
     expect(again.coverage.empty).toEqual([]);
-  }, 900_000);
+  }, 2_700_000); // 45 min: a full demo world load on a standard hosted CI runner
 
   it("a reset over the populated world wipes it and loads it again, complete", async () => {
     const r = await tenancy.runDemoSeed({ mode: "reset" });
@@ -229,5 +229,5 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     expect(r.steps.filter((s) => !s.ok)).toEqual([]);
     expect(r.coverage.empty).toEqual([]);
     console.log(JSON.stringify({ retained: r.purge?.retained }));
-  }, 900_000);
+  }, 2_700_000); // 45 min: a full demo world load on a standard hosted CI runner
 });

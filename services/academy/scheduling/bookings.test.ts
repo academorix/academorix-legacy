@@ -178,7 +178,7 @@ describe("the last seat under concurrency (spec 058 E.12)", () => {
     }
     const s = await scheduling.sessionBookings({ id: race }, { authData: w.owner });
     expect(s.seats.booked).toBe(0);
-  });
+  }, 120_000); // slow on a standard hosted runner: the default 30 s is not enough
 });
 
 describe("session bookings isolation", () => {

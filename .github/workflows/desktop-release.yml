@@ -98,6 +98,9 @@ jobs:
           else echo "::warning::TAURI_SIGNING_PRIVATE_KEY not in the vault — desktop build skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true'
         name: Resolve version + tag
         id: ver

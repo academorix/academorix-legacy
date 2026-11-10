@@ -4,8 +4,8 @@
 #   manual run   → optionally restrict to some services / GETs only
 #
 # Needs no application secret: the demo password is generated per run, and sessions come from the
-# local-only POST /dev/sign-in. The vault step only supplies the HeroUI Pro licence token that
-# `pnpm install` needs (same as verify.yml). `encore run` needs Docker, which the boxes have (self-hosted, academorix-box).
+# local-only POST /dev/sign-in. No licence token and no vault either: the backend needs neither Pro
+# package. `encore run` needs Docker, which GitHub-hosted Linux runners have.
 # The job fails on a failing test; every finding is in the uploaded FINDINGS.md.
 name: api-e2e
 
@@ -35,25 +35,24 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # OIDC → vault
 
 jobs:
   api-e2e:
     name: api e2e
-    runs-on: [self-hosted, academorix-box]
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
     env:
       CI: "1"
       API_URL: http://localhost:4000
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: staging
+      # No licence tokens here: the backend needs neither Pro package, and without a token the
+      # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
-      - name: Encore CLI (preinstalled on the boxes)
+      - name: Encore CLI
         run: |
           command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"

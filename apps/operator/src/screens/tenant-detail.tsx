@@ -1,5 +1,6 @@
 import type { OperatorOwner, OperatorTenantDetail } from "@academorix/api";
 import {
+  useMarkAcademyLive,
   useOperatorTenant,
   useOperatorTenantAction,
   useSetAcademySuspended,
@@ -26,6 +27,7 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { ActionError, Choice, Empty, Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
 
@@ -38,15 +40,24 @@ import { planStatusLabel } from "./tenants";
  * data: that needs a Support Grant, which this page can only REQUEST from the owners.
  */
 
-type Kind = "trial" | "plan" | "credit" | "ownerEmail" | "accessRequest" | "suspend" | "reinstate";
-
-const REASON_MIN = 10;
+type Kind =
+  | "trial"
+  | "plan"
+  | "credit"
+  | "ownerEmail"
+  | "accessRequest"
+  | "live"
+  | "suspend"
+  | "reinstate";
 
 export function TenantDetailScreen() {
   const { t, format } = useI18n();
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
+  // The academy payload carries no live / setup-mode field: this is the server's answer to
+  // "Mark live" in this visit only (it also says when the academy was live already).
+  const [live, setLive] = useState<LiveResult | null>(null);
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
@@ -82,6 +93,11 @@ export function TenantDetailScreen() {
           <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "accessRequest" })}>
             {t("ops.detail.action.accessRequest")}
           </Button>
+          {live ? null : (
+            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "live" })}>
+              {t("ops.detail.action.live")}
+            </Button>
+          )}
           {a.status === "active" ? (
             <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
               {t("ops.tenants.suspend")}
@@ -93,6 +109,11 @@ export function TenantDetailScreen() {
           ) : null}
         </div>
       </PageHeader>
+      {live ? (
+        <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
+          {t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.detail.overview")}>
@@ -244,7 +265,7 @@ export function TenantDetailScreen() {
 
       <Trail detail={d} />
 
-      <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} />
+      <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} onLive={setLive} />
     </div>
   );
 }
@@ -308,14 +329,17 @@ function ActionDialog({
   detail,
   open,
   onClose,
+  onLive,
 }: {
   detail: OperatorTenantDetail;
   open: { kind: Kind; owner?: OperatorOwner } | null;
   onClose: () => void;
+  onLive: (result: LiveResult) => void;
 }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
   const suspend = useSetAcademySuspended();
+  const markLive = useMarkAcademyLive();
   const [reason, setReason] = useState("");
   const [days, setDays] = useState("7");
   const [plan, setPlan] = useState<string | null>(null);
@@ -333,10 +357,11 @@ function ActionDialog({
     setTried(false);
     act.reset();
     suspend.reset();
+    markLive.reset();
     onClose();
   };
 
-  const reasonOk = reason.trim().length >= REASON_MIN;
+  const reasonOk = reasonValid(reason);
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
   const amountMinor =
@@ -352,6 +377,18 @@ function ActionDialog({
     const r = reason.trim();
     if (kind === "suspend" || kind === "reinstate") {
       suspend.mutate({ id, suspend: kind === "suspend", reason: r }, { onSuccess: close });
+      return;
+    }
+    if (kind === "live") {
+      markLive.mutate(
+        { id, reason: r },
+        {
+          onSuccess: (result) => {
+            onLive(result);
+            close();
+          },
+        },
+      );
       return;
     }
     const input: OperatorTenantAction | null =
@@ -443,7 +480,7 @@ function ActionDialog({
               <Description>{t("ops.tenants.reasonHint")}</Description>
               <FieldError>{t("ops.detail.reasonShort")}</FieldError>
             </TextField>
-            <ActionError error={act.error ?? suspend.error} />
+            <ActionError error={act.error ?? suspend.error ?? markLive.error} />
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button slot="close" variant="tertiary">
@@ -451,7 +488,7 @@ function ActionDialog({
             </Button>
             <Button
               isDisabled={kind === "credit" && !currency}
-              isPending={act.isPending || suspend.isPending}
+              isPending={act.isPending || suspend.isPending || markLive.isPending}
               variant={danger ? "danger" : "primary"}
               onPress={confirm}
             >

@@ -1,5 +1,9 @@
-import type { EndpointSpec } from "../endpoint-registry";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import { invalidationKeys, type EndpointSpec } from "../endpoint-registry";
 import type { SupportTicketStatus } from "../support";
+import { useApi } from "./api-context";
 import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
@@ -102,4 +106,65 @@ export const useOperatorJobs = () => useEndpointQuery(opsJobs, {}, (api) => api.
 export const useOperatorRetryDeadLetter = () =>
   useEndpointMutation(opsJobRetry, (api, i: Parameters<typeof api.operatorRetryDeadLetter>[0]) =>
     api.operatorRetryDeadLetter(i),
+  );
+
+/*
+ * Academy invites (invite-only sign-up, roster `support`). The server takes no idempotency key
+ * for these two writes, so they do not go through `useEndpointMutation`: issuing twice makes two
+ * codes (the button is disabled while pending) and revoking twice is harmless.
+ */
+const opsAcademyInvites: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "list",
+  method: "GET",
+};
+const opsAcademyInviteWrite: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsAcademyInvites"],
+};
+
+export const useOperatorAcademyInvites = () =>
+  useEndpointQuery(opsAcademyInvites, {}, (api) => api.operatorAcademyInvites());
+
+function useAcademyInviteWrite<I, O>(call: (api: AcademorixClient, input: I) => Promise<O>) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<O, Error, I>({
+    mutationFn: (input) => call(api, input),
+    // The answer to an issue holds the code: dropped from the cache as soon as the screen lets go.
+    gcTime: 0,
+    onSettled: () =>
+      Promise.all(
+        invalidationKeys(opsAcademyInviteWrite).map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
+/** The code comes back once, in `data.code`: show it, then `reset()`; never store or log it. */
+export const useIssueAcademyInvite = () =>
+  useAcademyInviteWrite((api, i: Parameters<AcademorixClient["issueAcademyInvite"]>[0]) =>
+    api.issueAcademyInvite(i),
+  );
+
+export const useRevokeAcademyInvite = () =>
+  useAcademyInviteWrite((api, id: string) => api.revokeAcademyInvite(id));
+
+/*
+ * Mark an academy live (pilot go-live, roster `support`): a reason and an idempotency key, audited
+ * server-side. The academy page, the lists and the trail live under `support` / `opsTrail`.
+ */
+const opsMarkLive: EndpointSpec = {
+  resource: "opsAcademyLive",
+  op: "action",
+  method: "POST",
+  invalidates: ["support", "opsTrail"],
+};
+
+export const useMarkAcademyLive = () =>
+  useEndpointMutation(opsMarkLive, (api, i: Parameters<typeof api.markAcademyLive>[0]) =>
+    api.markAcademyLive(i),
   );

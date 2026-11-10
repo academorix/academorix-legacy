@@ -11,6 +11,7 @@ import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
+import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
 import { OperatorsScreen, TrailScreen } from "./screens/operators";
@@ -47,6 +48,7 @@ const MODULES: readonly {
   { to: "/prices", key: "ops.nav.prices", element: <PricesScreen /> },
   { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
   { to: "/leads", key: "ops.nav.leads", element: <LeadsScreen /> },
+  { to: "/invites", key: "ops.nav.invites", element: <InvitesScreen />, cap: "support" },
   { to: "/flags", key: "ops.nav.flags", element: <FlagsScreen /> },
   { to: "/releases", key: "ops.nav.releases", element: <ReleasesScreen /> },
   { to: "/announcements", key: "ops.nav.announcements", element: <AnnouncementsScreen /> },

@@ -292,6 +292,39 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  markAcademyLive: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/go-live",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.markAcademyLive(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorAcademyInvites: {
+    service: "support",
+    endpoint: "GET /support/operator/academy-invites",
+    impl: (c) => async () => wire((await c.enc.support.operatorAcademyInvites()).invites),
+  },
+  issueAcademyInvite: {
+    service: "support",
+    endpoint: "POST /support/operator/academy-invites",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.issueAcademyInvite({
+          email: i.email,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+          ...(i.ttlDays !== undefined ? { ttlDays: i.ttlDays } : {}),
+        }),
+      ),
+  },
+  revokeAcademyInvite: {
+    service: "support",
+    endpoint: "DELETE /support/operator/academy-invites/:id",
+    impl: (c) => (id) => wire(c.enc.support.revokeAcademyInvite(id)),
+  },
   operatorTrail: {
     service: "support",
     endpoint: "GET /support/operator/trail",

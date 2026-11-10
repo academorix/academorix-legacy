@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
@@ -119,7 +120,7 @@ describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
     (
       await db.queryRow<{ at: Date | null }>`
         SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
-        WHERE u.email = ${email} AND m.tenant_id = ${tenantId}::uuid`
+        WHERE u.email = ${email} AND m.tenant_id = ${fromPublicId("tenant", tenantId)}::uuid`
     )?.at ?? null;
 
   it("restarts the grace period of a demo-world account, and of nobody else", async () => {
@@ -159,7 +160,7 @@ describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
     await join(other.userId, false);
     const stale = "2020-01-01T00:00:00Z";
     await db.exec`UPDATE memberships SET factor_grace_started_at = ${stale}::timestamptz
-                  WHERE tenant_id = ${t.tenantId}::uuid`;
+                  WHERE tenant_id = ${fromPublicId("tenant", t.tenantId)}::uuid`;
 
     await join(maya.userId, true);
     await join(other.userId, true);
@@ -168,7 +169,7 @@ describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
       (
         await db.queryRow<{ at: Date | null }>`
       SELECT m.factor_grace_started_at AS at FROM memberships m JOIN "user" u ON u.id = m.user_id
-      WHERE u.email LIKE ${"%@example.test"} AND m.tenant_id = ${t.tenantId}::uuid`
+      WHERE u.email LIKE ${"%@example.test"} AND m.tenant_id = ${fromPublicId("tenant", t.tenantId)}::uuid`
       )?.at,
     ).not.toBeNull();
   });

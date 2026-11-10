@@ -25,6 +25,24 @@ runs:
           ~/.heroui/cache
           ~/.uniwind/cache/pro
         key: pro-payloads-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
+    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
+    # when the Actions cache missed. The installer still checks the file against Uniwind's published
+    # checksum, and a cache hit spends none of the licence's monthly downloads.
+    - name: Uniwind Pro cache from the repo's CI release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version="$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
+          || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)"
+        dir="$HOME/.uniwind/cache/pro/$version"
+        if [ -n "$version" ] && [ ! -f "$dir/uniwind-pro-$version.tgz" ]; then
+          mkdir -p "$dir"
+          gh release download "ci-cache-uniwind-pro-$version" --repo "$GITHUB_REPOSITORY" \
+            --pattern "uniwind-pro-$version.tgz*" --dir "$dir" \
+            && echo "Uniwind Pro $version cache seeded from the CI release" \
+            || echo "::notice::No ci-cache-uniwind-pro-$version release; the installer will download"
+        fi
     - name: Install (frozen lockfile)
       shell: bash
       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install

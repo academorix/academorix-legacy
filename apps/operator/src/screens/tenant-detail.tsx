@@ -29,6 +29,7 @@ import { Link, useParams } from "react-router";
 import { useI18n } from "@/lib/i18n";
 import { ActionError, Choice, Empty, Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
 
+import { CountryReview, hasCountryMismatch } from "./country-review";
 import { planStatusLabel } from "./tenants";
 
 /*
@@ -128,6 +129,9 @@ export function TenantDetailScreen() {
               { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
             ]}
           />
+          {hasCountryMismatch(d.subscription) ? (
+            <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
+          ) : null}
         </Section>
 
         <Section title={t("ops.detail.usage")}>

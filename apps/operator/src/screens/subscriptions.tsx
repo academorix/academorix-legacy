@@ -9,11 +9,13 @@ import { Link } from "react-router";
 import { useI18n } from "@/lib/i18n";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
 
+import { CountryReview, hasCountryMismatch } from "./country-review";
 import { planStatusLabel } from "./tenants";
 
 /*
  * Subscriptions & revenue (ADR-0015 module 2): MRR / ARR from the plan catalogue (base price
- * only) and each customer academy's plan and Stripe Billing state. Read-only in this slice.
+ * only) and each customer academy's plan and Stripe Billing state. Read-only, except resolving
+ * a billing-country review (row 20.17) from the Attention column.
  */
 export function SubscriptionsScreen() {
   const { t, format } = useI18n();
@@ -84,7 +86,7 @@ export function SubscriptionsScreen() {
       id: "flags",
       header: t("ops.subs.col.flags"),
       cell: (s) => (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {s.cancelAtPeriodEnd ? (
             <Chip color="warning" size="sm" variant="soft">
               <Chip.Label>{t("ops.subs.flag.cancelling")}</Chip.Label>
@@ -94,6 +96,9 @@ export function SubscriptionsScreen() {
             <Chip color="danger" size="sm" variant="soft">
               <Chip.Label>{t("ops.subs.flag.paymentFailed")}</Chip.Label>
             </Chip>
+          ) : null}
+          {hasCountryMismatch(s) ? (
+            <CountryReview compact name={s.name} note={s.reviewNote} tenantId={s.tenantId} />
           ) : null}
         </div>
       ),

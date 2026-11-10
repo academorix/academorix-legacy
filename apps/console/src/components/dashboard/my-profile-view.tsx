@@ -1,6 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import { OPEN_PREFERENCES_EVENT } from "@/components/platform";
-import { useConsent } from "@academorix/analytics/react";
+import { OPEN_ACCOUNT_EVENT, OPEN_PREFERENCES_EVENT } from "@/components/platform";
 import { Button } from "@heroui/react";
 import { useMyTeams } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
@@ -66,7 +65,6 @@ function MyTeams() {
 function MySettings() {
   const t = useT();
   const canOpen = useCanOpen();
-  const { openSettings: openPrivacyChoices } = useConsent();
   const link = "type-small shrink-0 font-semibold underline-offset-4 hover:underline";
   return (
     <Panel description={t("console.me.hub.description")} title={t("console.me.hub.title")}>
@@ -89,7 +87,15 @@ function MySettings() {
         </li>
         <li className="flex min-h-11 items-center justify-between gap-3 py-2">
           <span className="font-medium">{t("console.shell.privacyChoices")}</span>
-          <Button size="sm" variant="ghost" onPress={() => openPrivacyChoices()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() =>
+              window.dispatchEvent(
+                new CustomEvent(OPEN_ACCOUNT_EVENT, { detail: { view: "privacy" } }),
+              )
+            }
+          >
             {t("console.me.hub.open")}
           </Button>
         </li>

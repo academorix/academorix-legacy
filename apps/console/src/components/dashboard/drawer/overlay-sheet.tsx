@@ -7,7 +7,6 @@ import {
   useId,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -100,7 +99,7 @@ export function OverlaySheet({
     else onOpenChange(false);
   }, [onOpenChange]);
 
-  const { layer, promptElement, reset } = useLayerController({
+  const { layer, promptElement, promptOpen, reset } = useLayerController({
     id,
     depth,
     presentation: "overlay",
@@ -168,17 +167,24 @@ export function OverlaySheet({
     if (isOpen) setSnap(1);
   }, [isOpen]);
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    // A dirty layer isn't keyboard-dismissable; Esc asks instead.
-    // Esc inside an open picker (combobox list, menu) closes that picker, not the layer.
-    const t = e.target as HTMLElement | null;
-    if (e.key === "Escape" && t?.closest('[aria-expanded="true"]')) return;
-    if (e.key === "Escape" && layer.isDirty) {
+  // E19: Escape on a dirty layer asks instead of doing nothing. A window listener (not a handler
+  // on the dialog) so it works wherever focus is, including the dialog itself or the body. Only
+  // the top layer listens (a layer below a stacked one is inert), and Escape inside an open
+  // picker (combobox list, menu) closes that picker, not the layer.
+  const { isDirty } = layer;
+  const requestClose = layer.requestClose;
+  useEffect(() => {
+    if (!isOpen || !isDirty || stackedOpen || promptOpen) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('[aria-expanded="true"]')) return;
       e.preventDefault();
-      e.stopPropagation();
-      layer.requestClose();
-    }
-  };
+      requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, isDirty, stackedOpen, promptOpen, requestClose]);
 
   const Root = nested ? Sheet.NestedRoot : Sheet;
   const width = full ? undefined : OVERLAY_WIDTH[size];
@@ -234,20 +240,22 @@ export function OverlaySheet({
             data-overlay-depth={depth}
             data-overlay-size={size}
           >
-            {/* Esc on a dirty layer asks first (bubbles here before the Modal's handler). */}
-            <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
-              {bottom ? <Sheet.Handle /> : null}
-              <CloseBridgeSlot capture={captureClose} />
-              <LayerProvider layer={layer}>
-                <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
-                  {children}
-                </StackedOverlayProvider>
-              </LayerProvider>
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {/* The content goes inert behind the in-drawer confirmation (E19). */}
+              <div className="flex min-h-0 flex-1 flex-col" inert={promptOpen || undefined}>
+                {bottom ? <Sheet.Handle /> : null}
+                <CloseBridgeSlot capture={captureClose} />
+                <LayerProvider layer={layer}>
+                  <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
+                    {children}
+                  </StackedOverlayProvider>
+                </LayerProvider>
+              </div>
+              {promptElement}
             </div>
           </Sheet.Dialog>
         </Sheet.Content>
       </Sheet.Backdrop>
-      {promptElement}
     </Root>
   );
 }

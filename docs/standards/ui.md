@@ -64,7 +64,20 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 - **Type.** Barlow Condensed 800/900 for display and page titles, Barlow for UI and body, Changa/Tajawal
   for Arabic, Latin digits by default. Use the type tokens/classes; never set a font family in a screen.
 - **Radius** `--radius` (4px, tight) and the token scale; **spacing** from the token scale; **elevation**
-  from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page.
+  from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page. It is
+  one token set (`DENSITY_TOKENS` in `components/platform/density-tokens.ts`, mirrored as `--density-*` in
+  `styles.css`; a unit test keeps them equal): spacing (`stack`), control height, row height, card padding
+  and type step. Cards, forms, lists, menus, tables and settings pages read the tokens, so a screen never
+  hard-codes padding that density should own (use `px-(--density-card-p)` and friends).
+- **Account drawer.** The account menu is a drawer (a bottom sheet on phones), not a popover: identity
+  block, then My profile and Sign-in and security (pages), Preferences, My notifications and Privacy
+  choices (views inside the drawer, each with a back control), Switch academy, Help, Keyboard shortcuts,
+  Sign out (danger colour). Light/dark and language live in Preferences only. `/me/notifications` and the
+  preferences shortcut are deep links that open the drawer on that view. The header keeps the bell and
+  shows the assistant as icon plus word; it carries no language switch.
+- **Sidebar "Automatic".** Full sidebar at 1280px and wider, the icon rail below it; while the rail shows,
+  hovering or focusing it expands it until pointer and focus leave. Expanded and Icons only never react
+  to hover (`resolveSidebarShown`).
 - **Illustrations and icons.** Spot illustrations from `@academorix/brand/assets/illustrations` (light +
   dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
   recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon
@@ -84,6 +97,18 @@ classes), phone width (sheet nav, card lists, full-screen drawers); every string
 ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
+
+### Confirmations (one rule)
+
+- **Irreversible or outward-facing** (delete, revoke, refund, send, sign out everywhere): a centred
+  `ConfirmDialog`, danger-toned, naming the thing; the confirm button carries the primary shortcut.
+- **Discard-style** (unsaved changes when leaving a form): asked **inside the overlay that owns the form**
+  with `InlineConfirm` (the drawer dims and goes inert behind it), never as a centred dialog over the
+  drawer. Escape on a dirty drawer raises it; Escape or Cancel inside it returns to the form.
+- **Cheap to redo** (clear a filter, reset a view): no confirmation, or the inline "press again to
+  confirm" button, and only where a mistake costs seconds.
+- The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`);
+  a screen does not build its own discard prompt.
 
 ## 6. Copy
 

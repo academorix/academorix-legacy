@@ -33,6 +33,8 @@ export {
   PreferencesProvider,
   PreferencesSync,
   resolveSidebarOpen,
+  resolveSidebarShown,
+  SIDEBAR_AUTO_BREAKPOINT,
   usePreferences,
   type DateFormat,
   type Density,
@@ -40,8 +42,12 @@ export {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
-export { PreferencesDrawer } from "./preferences-drawer";
-export { OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
+export { AccountDrawer, type AccountView } from "./account-drawer";
+export { PreferencesView } from "./preferences-view";
+export { PrivacyChoicesView } from "./privacy-choices";
+export { InlineConfirm } from "./inline-confirm";
+export { DENSITY_TOKENS, DENSITY_CSS_VARS, type DensityTokens } from "./density-tokens";
+export { OPEN_ACCOUNT_EVENT, OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
 export {
   ChoiceCards,
   DensityPreview,

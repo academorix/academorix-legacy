@@ -1,0 +1,364 @@
+import type { OperatorAcademyInvite } from "@academorix/api";
+import {
+  useIssueAcademyInvite,
+  useOperatorAcademyInvites,
+  useRevokeAcademyInvite,
+} from "@academorix/api/react";
+import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import {
+  AlertDialog,
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+} from "@heroui/react";
+import { useState } from "react";
+
+import { useI18n } from "@/lib/i18n";
+import {
+  canRevoke,
+  EXPIRY_DAYS,
+  EXPIRY_DEFAULT,
+  INVITE_FILTERS,
+  inviteProblem,
+  issueInput,
+  NOTE_MAX,
+  signUpLink,
+  visibleInvites,
+  type ExpiryDays,
+  type InviteFilter,
+} from "@/lib/invites";
+import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+
+/*
+ * Academy invites (invite-only sign-up, roster `support`; the server answers `not_found` to
+ * anyone else). An operator issues an invite bound to a founder's email, with a note and an
+ * expiry. The code comes back once: it is shown in the success state only, with a copy button and
+ * the console sign-up link, and is never stored, logged or put in a URL. The list shows every
+ * invite's state; an open one can be revoked.
+ */
+export function InvitesScreen() {
+  const { t } = useI18n();
+  const issue = useIssueAcademyInvite();
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("ops.invites.title")} />
+      <p className="text-xs text-muted">{t("ops.invites.note")}</p>
+      {issue.data ? (
+        // Leaving this state drops the answer (and the code) from memory: `reset()`, gcTime 0.
+        <Issued code={issue.data.code} invite={issue.data.invite} onDone={() => issue.reset()} />
+      ) : (
+        <IssueForm
+          error={issue.error}
+          isPending={issue.isPending}
+          onIssue={(input) => issue.mutate(input)}
+        />
+      )}
+      <InviteList />
+    </div>
+  );
+}
+
+function IssueForm({
+  isPending,
+  error,
+  onIssue,
+}: {
+  isPending: boolean;
+  error: unknown;
+  onIssue: (input: ReturnType<typeof issueInput>) => void;
+}) {
+  const { t } = useI18n();
+  const [email, setEmail] = useState("");
+  const [note, setNote] = useState("");
+  const [ttlDays, setTtlDays] = useState<ExpiryDays>(EXPIRY_DEFAULT);
+  const [tried, setTried] = useState(false);
+  const form = { email, note, ttlDays };
+  const problem = inviteProblem(form);
+  return (
+    <Section title={t("ops.invites.issue.title")}>
+      <form
+        className="space-y-3"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTried(true);
+          if (!problem && !isPending) onIssue(issueInput(form));
+        }}
+      >
+        <TextField
+          className="max-w-md"
+          isInvalid={tried && problem === "email"}
+          isRequired
+          name="email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+        >
+          <Label>{t("ops.invites.email")}</Label>
+          <Input autoComplete="off" dir="ltr" />
+          <Description>{t("ops.invites.emailHint")}</Description>
+          <FieldError>{t("ops.invites.emailInvalid")}</FieldError>
+        </TextField>
+        <TextField
+          className="max-w-md"
+          isInvalid={tried && problem === "note"}
+          name="note"
+          value={note}
+          onChange={setNote}
+        >
+          <Label>{t("ops.invites.noteLabel")}</Label>
+          <Input maxLength={NOTE_MAX} />
+          <Description>{t("ops.invites.noteHint")}</Description>
+          <FieldError>{t("ops.invites.noteLong")}</FieldError>
+        </TextField>
+        <Choice
+          label={t("ops.invites.expiry")}
+          options={EXPIRY_DAYS.map((d) => ({
+            id: String(d),
+            label: t("ops.invites.expiryDays", { count: d }),
+          }))}
+          value={String(ttlDays)}
+          onChange={(v) => setTtlDays(Number(v) as ExpiryDays)}
+        />
+        <ActionError error={error} />
+        <Button isPending={isPending} type="submit" variant="primary">
+          {t("ops.invites.submit")}
+        </Button>
+      </form>
+    </Section>
+  );
+}
+
+/** The one time the code is on screen. Nothing here writes it anywhere but the clipboard. */
+function Issued({
+  invite,
+  code,
+  onDone,
+}: {
+  invite: OperatorAcademyInvite;
+  code: string;
+  onDone: () => void;
+}) {
+  const { t, format } = useI18n();
+  const link = signUpLink(window.location.hostname);
+  return (
+    <Section title={t("ops.invites.issued.title")}>
+      <p className="text-sm" role="status">
+        {t("ops.invites.issued.for", {
+          email: invite.email ?? "",
+          date: format.date(invite.expiresAt),
+        })}
+      </p>
+      <p className="text-sm font-medium text-warning">{t("ops.invites.issued.once")}</p>
+      <Copyable
+        copyLabel={t("ops.invites.copyCode")}
+        label={t("ops.invites.issued.code")}
+        value={code}
+      />
+      {link ? (
+        <Copyable
+          copyLabel={t("ops.invites.copyLink")}
+          label={t("ops.invites.issued.link")}
+          value={link}
+        />
+      ) : null}
+      <p className="text-xs text-muted">
+        {t(link ? "ops.invites.issued.linkHint" : "ops.invites.issued.noLink")}
+      </p>
+      <Button variant="secondary" onPress={onDone}>
+        {t("ops.invites.done")}
+      </Button>
+    </Section>
+  );
+}
+
+function Copyable({
+  label,
+  value,
+  copyLabel,
+}: {
+  label: string;
+  value: string;
+  copyLabel: string;
+}) {
+  const { t } = useI18n();
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium">{label}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <code
+          className="max-w-full rounded border border-separator bg-background px-3 py-2 text-sm break-all select-all"
+          dir="ltr"
+        >
+          {value}
+        </code>
+        <Button size="sm" variant="secondary" onPress={() => void copy()}>
+          {copyLabel}
+        </Button>
+        <span aria-live="polite" className="text-xs text-muted">
+          {state === "copied"
+            ? t("ops.invites.copied")
+            : state === "failed"
+              ? t("ops.invites.copyFailed")
+              : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function InviteList() {
+  const { t, format } = useI18n();
+  const q = useOperatorAcademyInvites();
+  const [filter, setFilter] = useState<InviteFilter>("all");
+  const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
+  const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
+
+  const columns: DataGridColumn<OperatorAcademyInvite>[] = [
+    {
+      id: "email",
+      header: t("ops.invites.col.email"),
+      isRowHeader: true,
+      cell: (i) =>
+        i.email ? (
+          <span className="font-medium" dir="ltr">
+            {i.email}
+          </span>
+        ) : (
+          <span className="text-muted">{t("ops.invites.anyone")}</span>
+        ),
+    },
+    {
+      id: "note",
+      header: t("ops.invites.noteLabel"),
+      cell: (i) => <span dir="auto">{i.note || "—"}</span>,
+    },
+    {
+      id: "status",
+      header: t("ops.invites.col.status"),
+      cell: (i) => t(`ops.invites.status.${i.status}`),
+    },
+    { id: "created", header: t("ops.invites.col.created"), cell: (i) => format.date(i.createdAt) },
+    { id: "expires", header: t("ops.invites.col.expires"), cell: (i) => format.date(i.expiresAt) },
+    {
+      id: "by",
+      header: t("ops.invites.col.by"),
+      cell: (i) => (
+        <code className="text-xs text-muted" dir="ltr">
+          {i.createdBy}
+        </code>
+      ),
+    },
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      cell: (i) =>
+        canRevoke(i) ? (
+          <Button
+            aria-label={t("ops.invites.revokeOf", { email: who(i) })}
+            size="sm"
+            variant="danger-soft"
+            onPress={() => setRevoking(i)}
+          >
+            {t("ops.invites.revoke")}
+          </Button>
+        ) : null,
+    },
+  ];
+
+  const shown = q.data ? visibleInvites(q.data, filter) : [];
+  return (
+    <Section
+      actions={
+        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
+          {t("ops.health.refresh")}
+        </Button>
+      }
+      title={t("ops.invites.list.title")}
+    >
+      <Choice
+        label={t("ops.invites.col.status")}
+        options={INVITE_FILTERS.map((f) => ({
+          id: f,
+          label: f === "all" ? t("ops.invites.filter.all") : t(`ops.invites.status.${f}`),
+        }))}
+        value={filter}
+        onChange={setFilter}
+      />
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <LoadError onRetry={() => void q.refetch()} />
+      ) : shown.length === 0 ? (
+        <Empty>{t(q.data.length === 0 ? "ops.invites.empty" : "ops.invites.emptyFilter")}</Empty>
+      ) : (
+        <DataGrid<OperatorAcademyInvite>
+          aria-label={t("ops.invites.list.title")}
+          columns={columns}
+          contentClassName="min-w-[900px]"
+          data={shown}
+          getRowId={(i) => i.id}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+      {revoking ? (
+        <RevokeDialog invite={revoking} who={who(revoking)} onClose={() => setRevoking(null)} />
+      ) : null}
+    </Section>
+  );
+}
+
+function RevokeDialog({
+  invite,
+  who,
+  onClose,
+}: {
+  invite: OperatorAcademyInvite;
+  who: string;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const revoke = useRevokeAcademyInvite();
+  return (
+    <AlertDialog.Backdrop isOpen onOpenChange={(open) => (open ? null : onClose())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status="danger" />
+            <AlertDialog.Heading>{t("ops.invites.revokeOf", { email: who })}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            <p className="text-sm text-muted">{t("ops.invites.revokeBody")}</p>
+            <ActionError error={revoke.error} />
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary">
+              {t("ops.tenants.cancel")}
+            </Button>
+            <Button
+              isPending={revoke.isPending}
+              variant="danger"
+              onPress={() => revoke.mutate(invite.id, { onSuccess: onClose })}
+            >
+              {t("ops.invites.revoke")}
+            </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}

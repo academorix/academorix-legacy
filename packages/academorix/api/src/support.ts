@@ -465,6 +465,22 @@ export interface OperatorRosterEntry {
   you: boolean;
 }
 
+export const ACADEMY_INVITE_STATUSES = ["open", "redeemed", "revoked", "expired"] as const;
+export type AcademyInviteStatus = (typeof ACADEMY_INVITE_STATUSES)[number];
+
+/** An operator-issued academy invite (invite-only sign-up). The code itself is never listed. */
+export interface OperatorAcademyInvite {
+  id: string;
+  /** The address the code is bound to; null on an older invite anyone holding the code can use. */
+  email: string | null;
+  note: string;
+  /** The issuing operator (`usr_…`). */
+  createdBy: string;
+  createdAt: Iso;
+  expiresAt: Iso;
+  status: AcademyInviteStatus;
+}
+
 export interface OperatorTrailEntry {
   id: string;
   source: "action" | "roster";
@@ -603,6 +619,19 @@ export interface SupportApi {
   }): Promise<{ removed: boolean }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
+  /** Roster `support`: academy invites, newest first (at most 200). */
+  operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
+  /**
+   * Roster `support`. The code is in this answer only: show it once, never store or log it. The
+   * server takes no idempotency key here, so a repeat issues a second code.
+   */
+  issueAcademyInvite(input: {
+    email: string;
+    note?: string;
+    ttlDays?: number;
+  }): Promise<{ invite: OperatorAcademyInvite; code: string }>;
+  /** Roster `support`; false when the invite was not open any more. */
+  revokeAcademyInvite(id: string): Promise<{ revoked: boolean }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */
   operatorJobs(): Promise<OperatorJobs>;
   /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */

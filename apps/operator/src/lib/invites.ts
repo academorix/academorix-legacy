@@ -1,0 +1,71 @@
+/*
+ * Academy invite form rules and the sign-up link (invite-only sign-up). The server re-checks the
+ * form; this only keeps an operator from sending an invite it will refuse. Nothing here ever
+ * holds, stores or logs a code.
+ */
+
+export const NOTE_MAX = 200;
+/** Days until an invite expires; the server allows 1 to 90 and defaults to 14. */
+export const EXPIRY_DAYS = [7, 14, 30, 90] as const;
+export type ExpiryDays = (typeof EXPIRY_DAYS)[number];
+export const EXPIRY_DEFAULT: ExpiryDays = 14;
+
+export interface InviteForm {
+  email: string;
+  note: string;
+  ttlDays: number;
+}
+
+export type InviteProblem = "email" | "note";
+
+/** The founder's address is required here: the invite is bound to it. */
+export function inviteProblem(form: InviteForm): InviteProblem | null {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return "email";
+  if (form.note.trim().length > NOTE_MAX) return "note";
+  return null;
+}
+
+/** The request body: trimmed, and no empty note. */
+export function issueInput(form: InviteForm): { email: string; note?: string; ttlDays: number } {
+  const note = form.note.trim();
+  return { email: form.email.trim(), ...(note ? { note } : {}), ttlDays: form.ttlDays };
+}
+
+export const INVITE_FILTERS = ["all", "open", "redeemed", "revoked", "expired"] as const;
+export type InviteFilter = (typeof INVITE_FILTERS)[number];
+
+export function visibleInvites<T extends { status: string }>(
+  invites: readonly T[],
+  filter: InviteFilter,
+): T[] {
+  return invites.filter((i) => filter === "all" || i.status === filter);
+}
+
+/** Only an open invite can be revoked (the server ignores the rest). */
+export const canRevoke = (invite: { status: string }): boolean => invite.status === "open";
+
+/*
+ * The console that belongs to this ops host (packages/academorix/brand/brand.definition.json
+ * `urls`; local development: the console's Vite port). Null on a host this does not know, so
+ * the screen never shows a link that may be wrong.
+ */
+const CONSOLE_ORIGINS = new Map<string, string>([
+  ["ops.academorix.com", "https://app.academorix.com"],
+  ["staging.ops.academorix.com", "https://staging.console.academorix.com"],
+  ["localhost", "http://localhost:3200"],
+  ["127.0.0.1", "http://localhost:3200"],
+]);
+
+export function consoleOrigin(opsHostname: string): string | null {
+  return CONSOLE_ORIGINS.get(opsHostname.toLowerCase()) ?? null;
+}
+
+/**
+ * Where a founder creates the academy: the console's sign-up page at its academy step, which has
+ * the "Invitation code" field. The console reads no code from the address, and a code never
+ * belongs in a URL, so the link carries none.
+ */
+export function signUpLink(opsHostname: string): string | null {
+  const origin = consoleOrigin(opsHostname);
+  return origin ? `${origin}/sign-up?step=academy` : null;
+}

@@ -69,14 +69,17 @@ export const ID_PREFIX = {
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
   facilityBlock: "fbl",
+  /** Facilities: a recurring hire (weekly rule; its occurrences are bookings). Row 2.34. */
   hireSeries: "fhs",
+  /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
   ladderChallenge: "ldc",
+  /** Coach Studio: a curriculum (ordered units of library drills). */
   curriculum: "cur",
+  /** Development: a grading session and one student entered in it. */
   gradingSession: "gds",
   gradingCandidate: "gdc",
-
   /** Academorix ID: a cross-academy link request / consented share on a person. */
   personLink: "plk",
   /** Development: a performance-test session (a battery run for a team, results in bulk). */

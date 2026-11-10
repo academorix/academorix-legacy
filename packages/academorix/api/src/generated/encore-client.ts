@@ -966,6 +966,66 @@ export namespace calendar_sync {
  * through the `fixture-changed` event (scheduling owns the event).
  */
 export namespace competition {
+    export interface LadderRulesWire {
+        challengeRange: number
+        responseDays: number
+        rematchDays: number
+        maxOpen: number
+        onWin: string
+    }
+    export interface LadderRowWire {
+        id: string
+        name: string
+        sportKey: string
+        status: string
+        rules: LadderRulesWire
+        createdAt: string
+        version: number
+        players: number
+        openChallenges: number
+        leader: string | null
+        canManage: boolean
+    }
+    export interface LadderPlayerWire {
+        id: string
+        ladderId: string
+        athleteId: string
+        athleteName: string
+        position: number
+        joinedAt: string
+        mine: boolean
+        played: number
+        won: number
+        canChallenge: string[]
+    }
+    export interface LadderChallengeWire {
+        id: string
+        ladderId: string
+        challengerId: string
+        defenderId: string
+        challengerName: string
+        defenderName: string
+        challengerPosition: number
+        defenderPosition: number
+        status: string
+        playBy: string
+        result: FixtureResultWire | null
+        winner: string | null
+        scoreLabel: string | null
+        createdAt: string
+        decidedAt: string | null
+        version: number
+        overdue: boolean
+        canEnterResult: boolean
+        canWithdraw: boolean
+    }
+    export interface LadderDetailWire {
+        ladder: LadderRowWire
+        players: LadderPlayerWire[]
+        challenges: LadderChallengeWire[]
+        canEnterResults: boolean
+    }
+
     export interface AddEntryRequest {
         idempotencyKey: string
         name: string
@@ -1245,6 +1305,18 @@ export namespace competition {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.ladders = this.ladders.bind(this)
+            this.ladder = this.ladder.bind(this)
+            this.createLadder = this.createLadder.bind(this)
+            this.updateLadder = this.updateLadder.bind(this)
+            this.archiveLadder = this.archiveLadder.bind(this)
+            this.addLadderPlayer = this.addLadderPlayer.bind(this)
+            this.removeLadderPlayer = this.removeLadderPlayer.bind(this)
+            this.reorderLadder = this.reorderLadder.bind(this)
+            this.challengeLadderPlayer = this.challengeLadderPlayer.bind(this)
+            this.enterLadderResult = this.enterLadderResult.bind(this)
+            this.forfeitLadderChallenge = this.forfeitLadderChallenge.bind(this)
+            this.withdrawLadderChallenge = this.withdrawLadderChallenge.bind(this)
             this.addCompetitionEntry = this.addCompetitionEntry.bind(this)
             this.archiveCompetition = this.archiveCompetition.bind(this)
             this.cancelFixture = this.cancelFixture.bind(this)
@@ -1256,6 +1328,232 @@ export namespace competition {
             this.fixtures = this.fixtures.bind(this)
             this.rescheduleFixture = this.rescheduleFixture.bind(this)
             this.withdrawCompetitionEntry = this.withdrawCompetitionEntry.bind(this)
+        }
+
+        public async ladders(params: {
+    status?: string
+    sportKey?: string
+}): Promise<{
+    ladders: LadderRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                sportKey: params.sportKey,
+                status:   params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/ladders`, undefined, {query})
+            return await resp.json() as {
+    ladders: LadderRowWire[]
+}
+        }
+
+        public async ladder(id: string): Promise<LadderDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/ladders/${encodeURIComponent(id)}`)
+            return await resp.json() as LadderDetailWire
+        }
+
+        /**
+         * Creates a ladder with its starting order. Managers only; head-to-head sports only.
+         */
+        public async createLadder(params: {
+    idempotencyKey: string
+    name: string
+    sportKey: string
+    rules?: LadderRulesWire
+    athleteIds: string[]
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+                name:       params.name,
+                rules:      params.rules,
+                sportKey:   params.sportKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/ladders`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async updateLadder(id: string, params: {
+    idempotencyKey: string
+    version: number
+    name?: string
+    rules?: LadderRulesWire
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:    params.name,
+                rules:   params.rules,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladders/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async archiveLadder(id: string, params: {
+    idempotencyKey: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladders/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async addLadderPlayer(id: string, params: {
+    idempotencyKey: string
+    athleteId: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/ladders/${encodeURIComponent(id)}/players`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async removeLadderPlayer(id: string, playerId: string, params: {
+    idempotencyKey: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladders/${encodeURIComponent(id)}/players/${encodeURIComponent(playerId)}/remove`, undefined, {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async reorderLadder(id: string, params: {
+    idempotencyKey: string
+    version: number
+    playerIds: string[]
+    reason: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                playerIds: params.playerIds,
+                reason:    params.reason,
+                version:   params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladders/${encodeURIComponent(id)}/order`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async challengeLadderPlayer(id: string, params: {
+    idempotencyKey: string
+    challengerId: string
+    defenderId: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                challengerId: params.challengerId,
+                defenderId:   params.defenderId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/ladders/${encodeURIComponent(id)}/challenges`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async enterLadderResult(challengeId: string, params: {
+    idempotencyKey: string
+    version: number
+    result: FixtureResultWire
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                result:  params.result,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/ladder-challenges/${encodeURIComponent(challengeId)}/result`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async forfeitLadderChallenge(challengeId: string, params: {
+    idempotencyKey: string
+    version: number
+    by: string
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                by:      params.by,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladder-challenges/${encodeURIComponent(challengeId)}/forfeit`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
+        }
+
+        public async withdrawLadderChallenge(challengeId: string, params: {
+    idempotencyKey: string
+    version: number
+}): Promise<LadderDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladder-challenges/${encodeURIComponent(challengeId)}/withdraw`, JSON.stringify(body), {headers})
+            return await resp.json() as LadderDetailWire
         }
 
         /**
@@ -1473,6 +1771,78 @@ export namespace competition {
  * against scheduling's sessions by the same conflict engine.
  */
 export namespace facilities {
+    export interface DepositWire {
+        amountMinor: number
+        currency: string
+        status: string
+        settledAt: string | null
+        note: string | null
+        canSettle: boolean
+    }
+    export interface HireSeriesRuleWire {
+        weekdays: number[]
+        from: string
+        to: string
+        firstDate: string
+        lastDate: string
+        everyWeeks: number
+    }
+    export interface HireSeriesDraftWire {
+        resourceId: string
+        title: string
+        headcount: number
+        customer: CustomerInput
+        rule: HireSeriesRuleWire
+    }
+    export interface SeriesOccurrenceWire {
+        date: string
+        start: string
+        end: string
+        bookable: boolean
+        needsAcknowledgement: boolean
+        reason: string | null
+        quoteMinor: number | null
+    }
+    export interface HireSeriesPreviewWire {
+        label: string
+        timeZone: string
+        currency: string
+        occurrences: SeriesOccurrenceWire[]
+        bookable: number
+        clashes: number
+        totalMinor: number
+        depositMinor: number
+    }
+    export interface HireSeriesViewWire {
+        id: string
+        resourceId: string
+        label: string
+        branchName: string
+        timeZone: string
+        title: string
+        status: string
+        rule: HireSeriesRuleWire
+        headcount: number
+        customer: {
+            kind: string
+            userId: string | null
+            name: string
+            email: string | null
+            phone: string | null
+        }
+        depositMinor: number
+        currency: string
+        skippedDates: string[]
+        createdAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        version: number
+        occurrences: BookingViewWire[]
+        upcoming: number
+        totalMinor: number
+        canManage: boolean
+    }
+
     export interface AddBlockRequest {
         idempotencyKey: string
         resourceId: string
@@ -1558,6 +1928,8 @@ export namespace facilities {
         timeZone: string
         orderNumber: string | null
         canCancel: boolean
+        seriesId: string | null
+        deposit: DepositWire | null
     }
 
     export interface BookingsQuery {
@@ -1617,6 +1989,7 @@ export namespace facilities {
         hourlyMinor: number
         peakHourlyMinor: number | null
         peak: PeakWindowWire[]
+        depositMinor?: number
     }
 
     export interface PublicRulesWire {
@@ -1669,6 +2042,12 @@ export namespace facilities {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.facilityHireSeries = this.facilityHireSeries.bind(this)
+            this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
+            this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
+            this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
+            this.cancelFacilityHireSeries = this.cancelFacilityHireSeries.bind(this)
+            this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
@@ -1686,6 +2065,133 @@ export namespace facilities {
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
+        }
+
+        /**
+         * Recurring hires with their occurrences, newest first. `facilities.view`.
+         */
+        public async facilityHireSeries(params: {
+    status?: string
+}): Promise<{
+    items: HireSeriesViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/series`, undefined, {query})
+            return await resp.json() as {
+    items: HireSeriesViewWire[]
+}
+        }
+
+        /**
+         * What a recurring hire would book, clash with and cost (no writes). `facilities.book`.
+         */
+        public async previewFacilityHireSeries(params: HireSeriesDraftWire): Promise<HireSeriesPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/series/preview`, JSON.stringify(params))
+            return await resp.json() as HireSeriesPreviewWire
+        }
+
+        public async createFacilityHireSeries(params: {
+    idempotencyKey: string
+    resourceId: string
+    title: string
+    headcount: number
+    customer: CustomerInput
+    rule: HireSeriesRuleWire
+    skipClashes: boolean
+    acknowledgeWarnings: boolean
+}): Promise<HireSeriesViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                acknowledgeWarnings: params.acknowledgeWarnings,
+                customer:            params.customer,
+                headcount:           params.headcount,
+                resourceId:          params.resourceId,
+                rule:                params.rule,
+                skipClashes:         params.skipClashes,
+                title:               params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/series`, JSON.stringify(body), {headers})
+            return await resp.json() as HireSeriesViewWire
+        }
+
+        public async skipFacilityHireOccurrence(seriesId: string, bookingId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<HireSeriesViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/series/${encodeURIComponent(seriesId)}/occurrences/${encodeURIComponent(bookingId)}/skip`, JSON.stringify(body), {headers})
+            return await resp.json() as HireSeriesViewWire
+        }
+
+        public async cancelFacilityHireSeries(seriesId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    series: HireSeriesViewWire
+    cancelled: number
+    leftPaid: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/series/${encodeURIComponent(seriesId)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    series: HireSeriesViewWire
+    cancelled: number
+    leftPaid: number
+}
+        }
+
+        public async settleFacilityDeposit(bookingId: string, params: {
+    idempotencyKey: string
+    decision: string
+    reason: string
+}): Promise<BookingViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/bookings/${encodeURIComponent(bookingId)}/deposit`, JSON.stringify(body), {headers})
+            return await resp.json() as BookingViewWire
         }
 
         /**
@@ -2106,6 +2612,7 @@ export namespace facilities {
     check: BookingCheckWire
     quote: QuoteWire | null
     label: string
+    depositMinor: number
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/bookings/preview`, JSON.stringify(params))
@@ -2113,6 +2620,7 @@ export namespace facilities {
     check: BookingCheckWire
     quote: QuoteWire | null
     label: string
+    depositMinor: number
 }
         }
 
@@ -10494,6 +11002,94 @@ export namespace safety {
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
 export namespace development {
+    export interface AwardAutoRuleWire {
+        trigger: string
+        sessions?: number
+        grade?: string | null
+    }
+    export interface CertificatesPdfWire {
+        filename: string
+        contentType: "application/pdf"
+        content: string
+        count: number
+    }
+    export interface GradeLadderWire {
+        attribute: string
+        stripesAttribute: string
+        maxStripes: number
+        order: string[]
+    }
+    export interface GradingSessionRowWire {
+        id: string
+        teamId: string
+        teamName: string
+        sportKey: string
+        title: string
+        heldOn: string
+        examinerName: string
+        status: string
+        createdByName: string
+        createdAt: string
+        completedAt: string | null
+        version: number
+        tally: {
+            candidates: number
+            passed: number
+            failed: number
+            absent: number
+            pending: number
+        }
+        canManage: boolean
+    }
+    export interface GradingCandidateWire {
+        id: string
+        enrollmentId: string
+        athleteId: string
+        athleteName: string
+        fromGrade: string
+        fromStripes: number
+        outcome: string
+        toGrade: string | null
+        note: string | null
+        awardId: string | null
+        decidedByName: string | null
+        decidedAt: string | null
+    }
+    export interface GradingSessionDetailWire {
+        session: GradingSessionRowWire
+        ladder: GradeLadderWire
+        candidates: GradingCandidateWire[]
+    }
+    export interface GradingReadinessWire {
+        enrollmentId: string
+        athleteId: string
+        athleteName: string
+        grade: string | null
+        stripes: number
+        maxStripes: number
+        next: string | null
+        readyToGrade: boolean
+        blocker: string | null
+        inSessionId: string | null
+    }
+    export interface GradingReadinessListWire {
+        teamId: string
+        ladder: GradeLadderWire | null
+        students: GradingReadinessWire[]
+    }
+    export interface GradingHistoryEntryWire {
+        candidateId: string
+        sessionId: string
+        title: string
+        heldOn: string
+        teamName: string
+        fromGrade: string
+        toGrade: string | null
+        outcome: string
+        note: string | null
+        awardId: string | null
+    }
+
     export interface AddCoachNoteRequest {
         idempotencyKey: string
         teamId: string
@@ -10594,6 +11190,7 @@ export namespace development {
         active: boolean
         updatedAt: string
         issuedCount: number
+        autoRule: AwardAutoRuleWire | null
     }
 
     export interface AwardViewWire {
@@ -10605,7 +11202,7 @@ export namespace development {
         period: string | null
         reason: string | null
         issuedAt: string
-        issuedBy: string
+        issuedBy: string | null
         revokedAt: string | null
         revokedReason: string | null
         templateName: string
@@ -11338,6 +11935,7 @@ export namespace development {
         oncePerPeriod: boolean
         certificate: CertificateWire
         active?: boolean
+        autoRule?: AwardAutoRuleWire | null
     }
 
     export interface SaveWatchListRequest {
@@ -11616,6 +12214,16 @@ export namespace development {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.exportCertificatesPdf = this.exportCertificatesPdf.bind(this)
+            this.gradings = this.gradings.bind(this)
+            this.grading = this.grading.bind(this)
+            this.gradingReadiness = this.gradingReadiness.bind(this)
+            this.athleteGradings = this.athleteGradings.bind(this)
+            this.createGrading = this.createGrading.bind(this)
+            this.updateGrading = this.updateGrading.bind(this)
+            this.recordGradingResult = this.recordGradingResult.bind(this)
+            this.completeGrading = this.completeGrading.bind(this)
+            this.cancelGrading = this.cancelGrading.bind(this)
             this.addCoachNote = this.addCoachNote.bind(this)
             this.addScoutingNote = this.addScoutingNote.bind(this)
             this.athleteAssessments = this.athleteAssessments.bind(this)
@@ -11677,6 +12285,188 @@ export namespace development {
             this.testSession = this.testSession.bind(this)
             this.testSessions = this.testSessions.bind(this)
             this.wearableSuggestions = this.wearableSuggestions.bind(this)
+        }
+
+        /**
+         * Row 2.34: live certificates as one printable PDF (one page each). Staff only.
+         */
+        public async exportCertificatesPdf(params: {
+    awardIds?: string[]
+    templateId?: string
+    athleteId?: string
+    teamId?: string
+}): Promise<CertificatesPdfWire> {
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                awardIds:   params.awardIds,
+                teamId:     params.teamId,
+                templateId: params.templateId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/awards/certificates/pdf`, JSON.stringify(body))
+            return await resp.json() as CertificatesPdfWire
+        }
+
+        public async gradings(params: {
+    teamId?: string
+    status?: string
+}): Promise<{
+    sessions: GradingSessionRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/gradings`, undefined, {query})
+            return await resp.json() as {
+    sessions: GradingSessionRowWire[]
+}
+        }
+
+        public async grading(id: string): Promise<GradingSessionDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/gradings/${encodeURIComponent(id)}`)
+            return await resp.json() as GradingSessionDetailWire
+        }
+
+        public async gradingReadiness(teamId: string): Promise<GradingReadinessListWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/teams/${encodeURIComponent(teamId)}/grading-readiness`)
+            return await resp.json() as GradingReadinessListWire
+        }
+
+        public async athleteGradings(athleteId: string): Promise<{
+    entries: GradingHistoryEntryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/gradings`)
+            return await resp.json() as {
+    entries: GradingHistoryEntryWire[]
+}
+        }
+
+        public async createGrading(params: {
+    idempotencyKey: string
+    teamId: string
+    title: string
+    heldOn: string
+    examinerName?: string
+    enrollmentIds?: string[]
+}): Promise<GradingSessionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                enrollmentIds: params.enrollmentIds,
+                examinerName:  params.examinerName,
+                heldOn:        params.heldOn,
+                teamId:        params.teamId,
+                title:         params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/gradings`, JSON.stringify(body), {headers})
+            return await resp.json() as GradingSessionDetailWire
+        }
+
+        public async updateGrading(id: string, params: {
+    idempotencyKey: string
+    version: number
+    title?: string
+    heldOn?: string
+    examinerName?: string
+    add?: string[]
+    remove?: string[]
+}): Promise<GradingSessionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                add:          params.add,
+                examinerName: params.examinerName,
+                heldOn:       params.heldOn,
+                remove:       params.remove,
+                title:        params.title,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/gradings/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as GradingSessionDetailWire
+        }
+
+        public async recordGradingResult(id: string, candidateId: string, params: {
+    idempotencyKey: string
+    outcome: string
+    note?: string | null
+}): Promise<GradingSessionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                outcome: params.outcome,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/gradings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(candidateId)}/result`, JSON.stringify(body), {headers})
+            return await resp.json() as GradingSessionDetailWire
+        }
+
+        public async completeGrading(id: string, params: {
+    idempotencyKey: string
+    version: number
+    reason?: string
+}): Promise<GradingSessionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason:  params.reason,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/gradings/${encodeURIComponent(id)}/complete`, JSON.stringify(body), {headers})
+            return await resp.json() as GradingSessionDetailWire
+        }
+
+        public async cancelGrading(id: string, params: {
+    idempotencyKey: string
+    version: number
+    reason?: string
+}): Promise<GradingSessionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason:  params.reason,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/gradings/${encodeURIComponent(id)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as GradingSessionDetailWire
         }
 
         /**
@@ -12362,6 +13152,7 @@ export namespace development {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 active:        params.active,
+                autoRule:      params.autoRule,
                 certificate:   params.certificate,
                 description:   params.description,
                 id:            params.id,
@@ -12705,6 +13496,65 @@ export namespace development {
  * who; Studio owns what happens inside. The one link is attaching a plan / lineup to a session.
  */
 export namespace studio {
+    export interface CurriculumDrillWire {
+        drillId: string
+        durationMin: number | null
+        notes: string | null
+    }
+    export interface CurriculumUnitWire {
+        id: string
+        title: string
+        focus: string
+        drills: CurriculumDrillWire[]
+    }
+    export interface CurriculumDrillInfoWire {
+        id: string
+        title: string
+        category: string
+        durationMin: number
+        intensity: number
+    }
+    export interface CurriculumSummaryWire {
+        id: string
+        sportKey: string
+        title: string
+        level: string
+        ageGroup: string
+        status: string
+        units: number
+        drillCount: number
+        minutes: number
+        updatedByName: string
+        updatedAt: string
+        version: number
+    }
+    export interface CurriculumViewWire {
+        id: string
+        sportKey: string
+        title: string
+        level: string
+        ageGroup: string
+        status: string
+        units: number
+        drillCount: number
+        minutes: number
+        updatedByName: string
+        updatedAt: string
+        version: number
+        content: {
+            summary: string
+            units: CurriculumUnitWire[]
+        }
+        library: CurriculumDrillInfoWire[]
+        totals: {
+            unitId: string
+            drills: number
+            minutes: number
+        }[]
+        archivedAt: string | null
+        canEdit: boolean
+    }
+
     /**
      * One committed operation batch, as the editor reports it (`summarizeBatch`).
      */
@@ -13238,6 +14088,11 @@ export namespace studio {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.studioCurricula = this.studioCurricula.bind(this)
+            this.studioCurriculum = this.studioCurriculum.bind(this)
+            this.saveStudioCurriculum = this.saveStudioCurriculum.bind(this)
+            this.archiveStudioCurriculum = this.archiveStudioCurriculum.bind(this)
+            this.planFromCurriculumUnit = this.planFromCurriculumUnit.bind(this)
             this.archiveStudioItem = this.archiveStudioItem.bind(this)
             this.athleteEventMap = this.athleteEventMap.bind(this)
             this.attachToSession = this.attachToSession.bind(this)
@@ -13266,6 +14121,100 @@ export namespace studio {
             this.teamEventMap = this.teamEventMap.bind(this)
             this.updateStudioFormation = this.updateStudioFormation.bind(this)
             this.voidMapEvent = this.voidMapEvent.bind(this)
+        }
+
+        public async studioCurricula(params: {
+    sportKey?: string
+    teamId?: string
+}): Promise<{
+    curricula: CurriculumSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                sportKey: params.sportKey,
+                teamId:   params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/curricula`, undefined, {query})
+            return await resp.json() as {
+    curricula: CurriculumSummaryWire[]
+}
+        }
+
+        public async studioCurriculum(id: string): Promise<CurriculumViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/curricula/${encodeURIComponent(id)}`)
+            return await resp.json() as CurriculumViewWire
+        }
+
+        public async saveStudioCurriculum(params: {
+    idempotencyKey: string
+    id?: string
+    sportKey: string
+    title: string
+    level: string
+    ageGroup: string
+    status: string
+    summary: string
+    units: CurriculumUnitWire[]
+    version?: number
+}): Promise<CurriculumViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroup: params.ageGroup,
+                id:       params.id,
+                level:    params.level,
+                sportKey: params.sportKey,
+                status:   params.status,
+                summary:  params.summary,
+                title:    params.title,
+                units:    params.units,
+                version:  params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/curricula`, JSON.stringify(body), {headers})
+            return await resp.json() as CurriculumViewWire
+        }
+
+        public async archiveStudioCurriculum(id: string, params: {
+    idempotencyKey: string
+}): Promise<CurriculumViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/studio/curricula/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as CurriculumViewWire
+        }
+
+        public async planFromCurriculumUnit(id: string, unitId: string, params: {
+    idempotencyKey: string
+    teamId: string | null
+    title?: string
+}): Promise<StudioPlanViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                teamId: params.teamId,
+                title:  params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/curricula/${encodeURIComponent(id)}/units/${encodeURIComponent(unitId)}/plan`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioPlanViewWire
         }
 
         /**

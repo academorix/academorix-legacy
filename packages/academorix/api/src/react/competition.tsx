@@ -1,4 +1,4 @@
-import type { Competition, Id, SportKey } from "@academorix/domain";
+import type { Competition, Id, LadderStatus, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -17,6 +17,8 @@ export const competitionKeys = {
   detail: (id: string) => ["competition", "detail", id] as const,
   fixtures: (q?: FixtureQuery) => ["competition", "fixtures", q ?? {}] as const,
   fixture: (id: string) => ["competition", "fixture", id] as const,
+  ladders: (q?: object) => ["competition", "ladders", q ?? {}] as const,
+  ladder: (id: string) => ["competition", "ladder", id] as const,
 };
 
 const SCHEDULE_ROOTS = [
@@ -93,3 +95,27 @@ export const useCancelFixture = () => useCompetitionWrite("cancelFixture");
 export const useArchiveCompetition = () => useCompetitionWrite("archiveCompetition");
 export const useAddCompetitionEntry = () => useCompetitionWrite("addCompetitionEntry");
 export const useWithdrawCompetitionEntry = () => useCompetitionWrite("withdrawCompetitionEntry");
+
+// --- ladders (row 2.34) ---------------------------------------------------------------------------
+export const useLadders = (q?: { status?: LadderStatus; sportKey?: SportKey }, enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: competitionKeys.ladders(q), queryFn: () => api.ladders(q), enabled });
+};
+export const useLadder = (id: Id<"ladder"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: competitionKeys.ladder(id ?? ""),
+    queryFn: () => api.ladder(id!),
+    enabled: !!id,
+  });
+};
+export const useCreateLadder = () => useCompetitionWrite("createLadder");
+export const useUpdateLadder = () => useCompetitionWrite("updateLadder");
+export const useArchiveLadder = () => useCompetitionWrite("archiveLadder");
+export const useAddLadderPlayer = () => useCompetitionWrite("addLadderPlayer");
+export const useRemoveLadderPlayer = () => useCompetitionWrite("removeLadderPlayer");
+export const useReorderLadder = () => useCompetitionWrite("reorderLadder");
+export const useChallengeLadderPlayer = () => useCompetitionWrite("challengeLadderPlayer");
+export const useEnterLadderResult = () => useCompetitionWrite("enterLadderResult");
+export const useForfeitLadderChallenge = () => useCompetitionWrite("forfeitLadderChallenge");
+export const useWithdrawLadderChallenge = () => useCompetitionWrite("withdrawLadderChallenge");

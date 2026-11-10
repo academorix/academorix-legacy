@@ -104,6 +104,11 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],
+  // Row 2.34: recurring hires, ladders, gradings, curricula.
+  facility_hire_series: [["facilities"]],
+  ladder: [["competition"]],
+  grading: [["development"], ["athlete"]],
+  curriculum: [["studio"]],
   document: [["documents"]],
   document_template: [["documents"]],
   signature_request: [["documents"]],

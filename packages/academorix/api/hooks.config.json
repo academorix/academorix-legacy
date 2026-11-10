@@ -6,7 +6,8 @@
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
     "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
     "ready), \"keepPrevious\", \"staleTime\", \"retry\", \"infinite\": false, \"arg\" (override the derived",
-    "argument), \"open\" (a stream's realtime adapter: { module, name }).",
+    "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a read without",
+    "input that a screen holds off: useX(enabled = true)).",
     "Transition only, removed as domains move (row 14.4): \"key\" keeps a read under the [root, name]",
     "that hand-written hooks still invalidate; \"legacyInvalidates\" are hand-written roots a write",
     "still refreshes (\"audit\": every write records an audit event)."
@@ -64,7 +65,6 @@
           ]
         },
         "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
-        "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
@@ -125,6 +125,11 @@
           ]
         }
       }
+    },
+    "invites": {
+      "resources": ["invites"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
     }
   }
 }

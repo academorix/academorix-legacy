@@ -4,6 +4,7 @@
 
 // Typed fake responses, one module per domain. For tests only: never import from app code.
 export * from "./athletes";
+export * from "./invites";
 export * from "./memberships";
 export * from "./registers";
 export * from "./search";

@@ -216,7 +216,8 @@ function readTypes(body) {
 function tokenize(text) {
   const src = text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
   const out = [];
-  const re = /\s+|("(?:[^"\\]|\\.)*")|(-?\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)|(.)/gy;
+  const re =
+    /\s+|("(?:[^"\\]|\\.)*")|(-?\d+(?:\.\d+)?)|([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)|(.)/gy;
   for (const m of src.matchAll(re)) {
     if (m[1] !== undefined) out.push({ t: "str", v: JSON.parse(m[1]) });
     else if (m[2] !== undefined) out.push({ t: "num", v: Number(m[2]) });
@@ -326,7 +327,18 @@ export function parseType(text) {
 // --- typed fakes: one value that satisfies a wire type -----------------------------------------
 
 const RECURSIVE = Symbol("recursive");
-const PRIMITIVES = new Set(["string", "number", "boolean", "null", "undefined", "void", "any", "unknown", "never", "object"]);
+const PRIMITIVES = new Set([
+  "string",
+  "number",
+  "boolean",
+  "null",
+  "undefined",
+  "void",
+  "any",
+  "unknown",
+  "never",
+  "object",
+]);
 
 /**
  * A deterministic value of the type `text`, as seen from namespace `ns` of the parsed client.
@@ -480,7 +492,8 @@ export function buildModel({ registry, client, config }) {
 
   const domainOfResource = new Map();
   for (const [domain, d] of Object.entries(config.domains ?? {})) {
-    if (!ident(domain) && !/^[a-z][a-z0-9-]*$/.test(domain)) fail(`domain "${domain}": not a file name`);
+    if (!ident(domain) && !/^[a-z][a-z0-9-]*$/.test(domain))
+      fail(`domain "${domain}": not a file name`);
     for (const r of d.resources ?? []) {
       if (domainOfResource.has(r))
         fail(`resource "${r}" is in two domains (${domainOfResource.get(r)}, ${domain})`);
@@ -537,7 +550,18 @@ export function buildModel({ registry, client, config }) {
       fail(`${name}: "hooks": [] needs a "why" (which hand-written hook composes it)`);
 
     const target = (domains[domain] ??= { name: domain, endpoints: [], hooks: [] });
-    target.endpoints.push({ name, service, ns, exportName, entry, meta, op, write, paginated, why: cfg.why });
+    target.endpoints.push({
+      name,
+      service,
+      ns,
+      exportName,
+      entry,
+      meta,
+      op,
+      write,
+      paginated,
+      why: cfg.why,
+    });
 
     for (const h of hookCfgs) {
       const kind = op === "stream" ? "stream" : write ? "mutation" : "query";
@@ -554,7 +578,9 @@ export function buildModel({ registry, client, config }) {
         fail(`${name}: a write hook is named useXMutation (got ${hookName})`);
       if (kind === "stream" && !hookName.endsWith("Stream"))
         fail(`${name}: a stream hook is named useXStream (got ${hookName})`);
-      const specKey = lower(hookName.slice(3).replace(kind === "mutation" ? /Mutation$/ : /^$/, ""));
+      const specKey = lower(
+        hookName.slice(3).replace(kind === "mutation" ? /Mutation$/ : /^$/, ""),
+      );
 
       let arg = null;
       if (kind === "query") {
@@ -568,10 +594,12 @@ export function buildModel({ registry, client, config }) {
                   optional:
                     meta.pathParams.length === 0 && allOptional(client, ns, meta.paramsType),
                 };
-        arg = { ...derived, ...(h.arg ?? {}), nullable: Boolean(h.nullable) };
+        arg = { ...derived, ...h.arg, nullable: Boolean(h.nullable) };
         if (arg.kind === "scalar" && !ident(arg.name ?? ""))
           fail(`${name}: a scalar argument needs a name`);
         if (arg.kind === "none" && arg.nullable) fail(`${name}: nothing to make nullable`);
+        if (h.gate && arg.kind !== "none")
+          fail(`${name}: "gate" is for a read without input (use "nullable")`);
       }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
@@ -587,6 +615,7 @@ export function buildModel({ registry, client, config }) {
         arg,
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
+        gate: Boolean(h.gate),
         staleTime: h.staleTime,
         retry: h.retry,
         infinite: kind === "query" && paginated && h.infinite !== false && arg?.kind === "object",
@@ -630,10 +659,14 @@ export function buildModel({ registry, client, config }) {
       h.invalidates = out;
     }
     const keys = d.hooks.map((h) => h.specKey);
-    for (const k of keys) if (keys.indexOf(k) !== keys.lastIndexOf(k)) fail(`${d.name}: two specs named ${k}`);
+    for (const k of keys)
+      if (keys.indexOf(k) !== keys.lastIndexOf(k)) fail(`${d.name}: two specs named ${k}`);
   }
 
-  if (errors.length) throw new Error(`hooks-generator: ${errors.length} problem(s)\n  ${[...new Set(errors)].join("\n  ")}`);
+  if (errors.length)
+    throw new Error(
+      `hooks-generator: ${errors.length} problem(s)\n  ${[...new Set(errors)].join("\n  ")}`,
+    );
   return { domains: Object.values(domains).sort((a, b) => (a.name < b.name ? -1 : 1)), skipped };
 }
 
@@ -658,7 +691,10 @@ export function literal(value, indent = "") {
   if (Array.isArray(value)) {
     if (value.length === 0) return "[]";
     const flat = `[${value.map((v) => literal(v, inner)).join(", ")}]`;
-    if (value.every((v) => v === null || typeof v !== "object") && flat.length + indent.length <= 88)
+    if (
+      value.every((v) => v === null || typeof v !== "object") &&
+      flat.length + indent.length <= 88
+    )
       return flat;
     return `[\n${value.map((v) => `${inner}${literal(v, inner)},`).join("\n")}\n${indent}]`;
   }
@@ -671,7 +707,9 @@ export function literal(value, indent = "") {
 }
 
 function importPath(fromFile, toModule) {
-  let rel = relative(dirname(fromFile), toModule).replace(/\\/g, "/").replace(/\.(tsx?|mjs|js)$/, "");
+  let rel = relative(dirname(fromFile), toModule)
+    .replace(/\\/g, "/")
+    .replace(/\.(tsx?|mjs|js)$/, "");
   if (!rel.startsWith(".")) rel = `./${rel}`;
   return rel;
 }
@@ -723,7 +761,9 @@ function emitQueryKeys(model, paths) {
       const spec = `endpointSpecs.${dc}.${h.specKey}`;
       if (h.arg.kind === "none") out.push(`    ${h.specKey}: () => endpointKey(${spec}),`);
       else if (h.arg.kind === "scalar")
-        out.push(`    ${h.specKey}: (${h.arg.name}: unknown) => endpointKey(${spec}, { ${h.arg.name} }),`);
+        out.push(
+          `    ${h.specKey}: (${h.arg.name}: unknown) => endpointKey(${spec}, { ${h.arg.name} }),`,
+        );
       else out.push(`    ${h.specKey}: (params: object = {}) => endpointKey(${spec}, params),`);
       if (h.infinite)
         out.push(
@@ -745,7 +785,9 @@ function emitQueryKeys(model, paths) {
       roots.set(h.entry.resource, set);
     }
   for (const [resource, set] of [...roots].sort(([a], [b]) => (a < b ? -1 : 1)))
-    out.push(`  ${ident(resource) ? resource : JSON.stringify(resource)}: ${literal([...set].sort())},`);
+    out.push(
+      `  ${ident(resource) ? resource : JSON.stringify(resource)}: ${literal([...set].sort())},`,
+    );
   out.push("} as const;", "");
   return { file, text: out.join("\n") };
 }
@@ -784,16 +826,20 @@ function emitHooks(d, paths) {
     }
     used.add("useEndpointQuery");
     const opts = [];
-    if (h.arg.nullable) opts.push(`enabled: ${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
+    if (h.arg.nullable)
+      opts.push(`enabled: ${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
+    if (h.gate) opts.push("enabled");
     if (h.keepPrevious) opts.push("keepPrevious: true");
     if (h.staleTime !== undefined) opts.push(`staleTime: ${JSON.stringify(h.staleTime)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
-    body.push(`${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""} */`);
+    body.push(
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""} */`,
+    );
     if (h.arg.kind === "none") {
       body.push(
-        `export const ${h.hookName} = () =>`,
+        `export const ${h.hookName} = (${h.gate ? "enabled = true" : ""}) =>`,
         `  useEndpointQuery(${spec}, {}, (api) => api.${h.call}()${optArg});`,
       );
     } else if (h.arg.kind === "scalar") {
@@ -871,7 +917,10 @@ function emitFixtures(d, client, paths) {
   const dc = domainConst(d.name);
   const namespaces = [...new Set(d.endpoints.map((e) => e.ns))].sort();
   const out = [header([paths.registryLabel, paths.clientLabel])];
-  out.push(`import type { ${namespaces.join(", ")} } from "${importPath(file, paths.client)}";`, "");
+  out.push(
+    `import type { ${namespaces.join(", ")} } from "${importPath(file, paths.client)}";`,
+    "",
+  );
   out.push(
     "/*",
     ` * ${d.name}: one typed fake response per registry endpoint, as the server sends it. Each value is`,
@@ -1004,7 +1053,9 @@ function main(argv) {
   const hooks = model.domains.reduce((n, d) => n + d.hooks.length, 0);
   console.log(
     `hooks-generator: ${model.domains.length} domain(s), ${hooks} hook spec(s), ${written} file(s) written` +
-      (model.skipped.length ? `; ${model.skipped.length} registry endpoint(s) outside a domain` : ""),
+      (model.skipped.length
+        ? `; ${model.skipped.length} registry endpoint(s) outside a domain`
+        : ""),
   );
 }
 

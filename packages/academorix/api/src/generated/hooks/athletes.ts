@@ -52,7 +52,7 @@ export const useInfiniteAdminAthletePage = (params?: Omit<NonNullable<In<"adminA
 export const useAdminAthletes = (params?: In<"adminAthletes">) =>
   useEndpointQuery<NonNullable<In<"adminAthletes">>, Out<"adminAthletes">>(E.adminAthletes, params ?? {}, (api, p) => api.adminAthletes(p));
 
-/** `POST /people/athletes/quick-add` (people.quickAddAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit, invites. */
+/** `POST /people/athletes/quick-add` (people.quickAddAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, invites, family, team, myTeams, coachToday, events, audit. */
 export const useQuickAddAthleteMutation = () =>
   useEndpointMutation(E.quickAddAthlete, (api, input: In<"quickAddAthlete">) => api.quickAddAthlete(input));
 

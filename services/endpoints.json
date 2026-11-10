@@ -67,6 +67,15 @@
     "permission": "athletes.status",
     "audit": "athlete.status_changed"
   },
+  "people.confirmFamilyInviteOnPaper": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/invites/:id/paper",
+    "resource": "invites",
+    "invalidates": ["invites", "athletes"],
+    "idempotent": true
+  },
   "people.convertTrialCandidate": {
     "expose": true,
     "auth": true,
@@ -104,6 +113,13 @@
     "resource": "trials",
     "invalidates": ["trials"],
     "idempotent": true
+  },
+  "people.familiesToChase": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/invites/to-chase",
+    "resource": "invites"
   },
   "people.getAthlete": {
     "expose": true,
@@ -147,7 +163,7 @@
     "method": "POST",
     "path": "/people/athletes/quick-add",
     "resource": "athletes",
-    "invalidates": ["athletes"],
+    "invalidates": ["athletes", "invites"],
     "idempotent": true,
     "permission": "athletes.create",
     "audit": "athlete.created"
@@ -159,6 +175,24 @@
     "path": "/people/trials/candidates/:candidateId/attendance",
     "resource": "trials",
     "invalidates": ["trials"],
+    "idempotent": true
+  },
+  "people.resendFamilyInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/invites/:id/resend",
+    "resource": "invites",
+    "invalidates": ["invites"],
+    "idempotent": true
+  },
+  "people.revokeFamilyInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/invites/:id/revoke",
+    "resource": "invites",
+    "invalidates": ["invites"],
     "idempotent": true
   },
   "people.search": {

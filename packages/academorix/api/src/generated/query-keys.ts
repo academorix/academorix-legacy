@@ -143,13 +143,13 @@ export const endpointSpecs = {
         "athletes",
         "athlete",
         "admin",
+        "invites",
         "family",
         "team",
         "myTeams",
         "coachToday",
         "events",
         "audit",
-        "invites",
       ],
       idempotent: true,
     },
@@ -189,6 +189,41 @@ export const endpointSpecs = {
         "events",
         "audit",
       ],
+      idempotent: true,
+    },
+  },
+  invites: {
+    /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper) */
+    confirmFamilyInviteOnPaper: {
+      resource: "invites",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason"],
+      invalidates: ["invites", "athletes", "athlete", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/invites/to-chase` (people.familiesToChase) */
+    familiesToChase: {
+      resource: "invites",
+      op: "list",
+      method: "GET",
+    },
+    /** `PUT /people/invites/:id/resend` (people.resendFamilyInvite) */
+    resendFamilyInvite: {
+      resource: "invites",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["invites", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/invites/:id/revoke` (people.revokeFamilyInvite) */
+    revokeFamilyInvite: {
+      resource: "invites",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["invites", "admin", "audit"],
       idempotent: true,
     },
   },
@@ -327,6 +362,9 @@ export const endpointKeys = {
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
+  invites: {
+    familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
+  },
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
@@ -347,6 +385,7 @@ export const endpointKeys = {
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
+  invites: ["invites"],
   memberships: ["memberships"],
   registers: ["registers"],
   search: ["search"],

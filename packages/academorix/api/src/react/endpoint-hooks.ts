@@ -94,7 +94,10 @@ export function useEndpointInfiniteQuery<P extends object, O extends { nextCurso
   });
 }
 
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+/** The input without its idempotency key; distributes over a union, so a `kind` still narrows. */
+type WithoutKey<T> = T extends unknown
+  ? Omit<T, "idempotencyKey"> & { idempotencyKey?: string }
+  : never;
 
 export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
   spec: EndpointSpec,

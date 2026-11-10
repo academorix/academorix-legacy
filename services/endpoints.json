@@ -56,6 +56,31 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "development.createShareLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/shares",
+    "resource": "shares",
+    "invalidates": ["shares"],
+    "idempotent": true
+  },
+  "development.publicShare": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/public/shares/:token",
+    "resource": "shares"
+  },
+  "development.revokeShareLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/shares/:token/revoke",
+    "resource": "shares",
+    "invalidates": ["shares"],
+    "idempotent": true
+  },
   "forms.assignForm": {
     "expose": true,
     "auth": true,

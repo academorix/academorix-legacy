@@ -358,6 +358,10 @@
           ]
         }
       }
+    },
+    "shares": {
+      "resources": ["shares"],
+      "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
     }
   }
 }

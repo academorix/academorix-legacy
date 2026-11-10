@@ -710,6 +710,43 @@ export const endpointSpecs = {
       key: ["security", "history"],
     },
   },
+  shares: {
+    /** `POST /development/shares` (development.createShareLink) */
+    createShareLink: {
+      resource: "shares",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "awardId",
+        "goalId",
+        "kind",
+        "locale",
+        "matchId",
+        "sportKey",
+        "teamId",
+        "ttlDays",
+      ],
+      invalidates: ["shares"],
+      idempotent: true,
+    },
+    /** `GET /public/shares/:token` (development.publicShare) */
+    publicShare: {
+      resource: "shares",
+      op: "get",
+      method: "GET",
+      params: ["token"],
+    },
+    /** `PUT /development/shares/:token/revoke` (development.revokeShareLink) */
+    revokeShareLink: {
+      resource: "shares",
+      op: "action",
+      method: "PUT",
+      params: ["token"],
+      invalidates: ["shares"],
+      idempotent: true,
+    },
+  },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
     convertTrialCandidate: {
@@ -916,6 +953,9 @@ export const endpointKeys = {
     mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
     infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
   },
+  shares: {
+    publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
+  },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
@@ -946,6 +986,7 @@ export const resourceRoots = {
   rosters: ["rosters"],
   search: ["search"],
   security: ["security"],
+  shares: ["shares"],
   trials: ["trials"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],

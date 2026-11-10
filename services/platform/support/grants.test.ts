@@ -45,13 +45,19 @@ describe("support grants", () => {
     expect(b.id).toBe(a.id);
   });
 
-  it("validation: durations and reason length", async () => {
-    await expect(
-      support.createGrant(
-        { idempotencyKey: idem(), scope: "account", hours: 2, reason: "A good enough reason" },
-        { authData: W.coach },
-      ),
-    ).rejects.toMatchObject({ code: "invalid_argument" });
+  it("validation: durations (7 days at most, P-11) and reason length", async () => {
+    for (const hours of [2, 336])
+      await expect(
+        support.createGrant(
+          { idempotencyKey: idem(), scope: "account", hours, reason: "A good enough reason" },
+          { authData: W.coach },
+        ),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+    const week = await support.createGrant(
+      { idempotencyKey: idem(), scope: "account", hours: 168, reason: "A week-long sync problem" },
+      { authData: W.coach },
+    );
+    expect(Date.parse(week.expiresAt) - Date.parse(week.createdAt)).toBe(168 * 3_600_000);
     await expect(
       support.createGrant(
         { idempotencyKey: idem(), scope: "account", hours: 1, reason: "short" },

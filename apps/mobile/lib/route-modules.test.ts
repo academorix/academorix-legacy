@@ -31,14 +31,19 @@ describe("ROUTE_MODULES", () => {
     }
   });
 
-  it("only globalIds is disabled in production (when globalIds goes live, change this expectation to [] and delete the redirect and app/coming-soon.tsx)", () => {
+  it("globalIds and the pilot-off modules (owner decision P-2) are disabled in production; when globalIds goes live, drop it here and delete its redirect", () => {
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
     for (const [_prefix, key] of ROUTE_MODULES) {
       if (!moduleEnabled(key, "production")) {
         disabledModules.add(key);
       }
     }
-    expect(Array.from(disabledModules)).toEqual(["globalIds"]);
+    expect(Array.from(disabledModules)).toEqual([
+      "globalIds",
+      "wearables",
+      "medicalRecords",
+      "raiseConcern",
+    ]);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {

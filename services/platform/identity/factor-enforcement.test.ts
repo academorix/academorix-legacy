@@ -60,8 +60,8 @@ async function member(academy: Academy, role: string) {
   return { userId: u.userId, token, auth: () => resolveAuth({ authorization: `Bearer ${token}` }) };
 }
 
-// The default (owner decision 2026-10-18) is a floor: a tenant value may only add roles.
-const DEFAULT_ROLES = ["owner", "admin", "finance"];
+// The default (owner decisions 2026-10-18 and P-10) is a floor: a tenant value may only add roles.
+const DEFAULT_ROLES = ["owner", "admin", "finance", "front_desk"];
 
 async function setPolicy(academy: Academy, requireFor: string[], graceDays: number) {
   for (const [key, value] of [

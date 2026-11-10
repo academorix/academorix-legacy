@@ -20,6 +20,7 @@ import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import {
   effectiveStatus,
+  GRANT_HOURS_RULE,
   isAcademyOwner,
   isGrantHours,
   isSpecialRoute,
@@ -59,7 +60,7 @@ const MAX_LIST = 50;
 interface CreateGrantRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   scope: GrantScope;
-  /** 1, 4, 24 or 72. */
+  /** 1, 4, 24, 72 or 168 (7 days, the most); the apps start at 24 (owner decision P-11). */
   hours: number;
   /** Why support needs access (10–500 characters). */
   reason: string;
@@ -77,7 +78,7 @@ export const createGrant = api(
       refuseInsideSession(a);
       if (req.scope !== "account" && req.scope !== "academy")
         throw APIError.invalidArgument("scope must be account or academy");
-      if (!isGrantHours(req.hours)) throw APIError.invalidArgument("hours must be 1, 4, 24 or 72");
+      if (!isGrantHours(req.hours)) throw APIError.invalidArgument(GRANT_HOURS_RULE);
       const reason = validReason(req.reason);
       const special = req.special === true;
       if (req.scope === "academy" && !isAcademyOwner(a))

@@ -4,8 +4,9 @@ import type { ModuleKey } from "@academorix/api";
  * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
- * In production only modules with `pilot: false` in `MODULE_FLAGS` are hidden (today `globalIds`);
- * a route reached anyway is replaced by the Coming soon screen.
+ * In production the modules with `pilot: false` in `MODULE_FLAGS` start hidden (`globalIds`,
+ * `marketing` and the P-2 set, `PILOT_OFF_MODULES`) unless the academy's Member Config turns
+ * one on; a route reached anyway is replaced by the Coming soon screen.
  */
 export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
   ["/coach/plans", "studio"],

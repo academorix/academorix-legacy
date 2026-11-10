@@ -1,6 +1,8 @@
 import { useTrack } from "@academorix/analytics/native";
 import {
+  SUPPORT_GRANT_DEFAULT_HOURS,
   SUPPORT_GRANT_HOURS,
+  supportGrantSpan,
   SUPPORT_REASON_MAX,
   SUPPORT_REASON_MIN,
   type SupportGrant,
@@ -27,7 +29,8 @@ import { useSignedIn } from "@/lib/session";
 
 /**
  * Grant support access (spec 046, criteria 1.1, 1.3, 1.6, 7.2): scope (the academy only for an
- * Academy Owner — the server refuses anyone else), 1 / 4 / 24 / 72 hours, a reason of 10–500
+ * Academy Owner — the server refuses anyone else), 1 / 4 / 24 hours or 3 / 7 days (24 hours
+ * preselected, 7 days the most: owner decision P-11), a reason of 10–500
  * characters and the Special Allowance, off by default and confirmed a second time naming the
  * data classes it opens. Afterwards: the grant's reference, its expiry and a revoke action.
  * A native formSheet.
@@ -42,7 +45,7 @@ export default function GrantSupportAccess() {
   // Presentation only: an owner is offered the academy; the server decides (1.4).
   const canGrantAcademy = me.consoleRole === "owner";
   const [scope, setScope] = useState<SupportGrantScope>("account");
-  const [hours, setHours] = useState<SupportGrantHours>(SUPPORT_GRANT_HOURS[1]);
+  const [hours, setHours] = useState<SupportGrantHours>(SUPPORT_GRANT_DEFAULT_HOURS);
   const [reason, setReason] = useState("");
   const [special, setSpecial] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -168,14 +171,21 @@ export default function GrantSupportAccess() {
         ) : null}
 
         <ChoiceGroup label={t("support.grant.duration")}>
-          {SUPPORT_GRANT_HOURS.map((h) => (
-            <ChoiceChip
-              key={h}
-              label={t("support.grant.hours", { count: h })}
-              selected={hours === h}
-              onPress={() => setHours(h)}
-            />
-          ))}
+          {SUPPORT_GRANT_HOURS.map((h) => {
+            const span = supportGrantSpan(h);
+            return (
+              <ChoiceChip
+                key={h}
+                label={
+                  span.unit === "days"
+                    ? t("support.grant.days", { count: span.count })
+                    : t("support.grant.hours", { count: span.count })
+                }
+                selected={hours === h}
+                onPress={() => setHours(h)}
+              />
+            );
+          })}
         </ChoiceGroup>
 
         <TextField isRequired isInvalid={submitted && reasonInvalid}>

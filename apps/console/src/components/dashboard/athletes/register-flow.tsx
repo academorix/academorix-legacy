@@ -6,6 +6,7 @@ import {
   CONSENT_KINDS,
   DEFAULT_COMMUNICATION,
   DOCUMENT_TYPES,
+  offeredDocumentTypes,
   RELATIONSHIPS,
   SQUAD_ROLES,
   toIsoDate,
@@ -32,6 +33,7 @@ import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
@@ -743,10 +745,19 @@ function GuardiansStep({
 
 // --- documents ----------------------------------------------------------------------------
 
-const DOC_TYPE_OPTIONS = (Object.keys(DOCUMENT_TYPES) as DocumentType[]).map((k) => ({
-  id: k,
-  label: DOCUMENT_TYPES[k].label,
-}));
+/**
+ * The types to offer: identity documents only while the `identityDocuments` module is on (owner
+ * decision P-2 keeps it off for pilot academies). The entry's own type is always kept.
+ */
+function docTypeOptions(current: DocumentType) {
+  const offered = offeredDocumentTypes(moduleOn("identityDocuments"));
+  const types = offered.includes(current) ? offered : [current, ...offered];
+  return types.map((k) => ({ id: k, label: DOCUMENT_TYPES[k].label }));
+}
+
+/** The first document is a passport, or a medical form where identity documents are off. */
+const firstDocumentType = (): DocumentType =>
+  moduleOn("identityDocuments") ? "passport" : "medical_form";
 
 /** One document record's inputs (type, name, number, dates). Shared with the profile's Add document. */
 export function DocumentInputs({
@@ -770,7 +781,7 @@ export function DocumentInputs({
           label: t("console.athletes.documents.document"),
           kind: "select",
           required: true,
-          options: DOC_TYPE_OPTIONS,
+          options: docTypeOptions(value.type),
         }}
         value={value.type}
         onChange={(v) => onChange({ type: (v ?? "other") as DocumentType })}
@@ -894,7 +905,7 @@ function DocumentsStep({
             ...values.documents,
             {
               key: newKey(),
-              type: values.documents.length ? "medical_form" : "passport",
+              type: values.documents.length ? "medical_form" : firstDocumentType(),
               label: "",
               number: "",
               issuedOn: null,

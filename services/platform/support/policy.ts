@@ -1,3 +1,8 @@
+import {
+  SUPPORT_GRANT_DEFAULT_HOURS,
+  SUPPORT_GRANT_HOURS,
+  SUPPORT_GRANT_MAX_HOURS,
+} from "@academorix/api";
 import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -12,9 +17,14 @@ import {
  * they are unit-tested directly.
  */
 
-/** Allowed grant durations in hours (criterion 1.1; Open Question 3: 1, 4, 24, 72). */
-export const GRANT_HOURS = [1, 4, 24, 72] as const;
+/**
+ * Allowed grant durations in hours (criterion 1.1; Open Question 3: 1, 4, 24, 72; owner decision
+ * P-11, 2026-11-10: 24 hours by default, 7 days at most). One list with the apps' picker.
+ */
+export const GRANT_HOURS = SUPPORT_GRANT_HOURS;
 export type GrantHours = (typeof GRANT_HOURS)[number];
+export const DEFAULT_GRANT_HOURS = SUPPORT_GRANT_DEFAULT_HOURS;
+export const MAX_GRANT_HOURS = SUPPORT_GRANT_MAX_HOURS;
 
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
@@ -31,8 +41,11 @@ export type GrantStatus = "active" | "revoked" | "expired";
 export { OPERATOR_CAPABILITIES, type OperatorCapability } from "@academorix/api";
 
 export function isGrantHours(n: number): n is GrantHours {
-  return (GRANT_HOURS as readonly number[]).includes(n);
+  return (GRANT_HOURS as readonly number[]).includes(n) && n <= MAX_GRANT_HOURS;
 }
+
+/** The refusal for a duration outside the list. */
+export const GRANT_HOURS_RULE = "hours must be 1, 4, 24, 72 or 168";
 
 /** The reason, trimmed, or `invalid_argument` outside 10–500 characters. */
 export function validReason(reason: string | undefined): string {

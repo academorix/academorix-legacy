@@ -1,5 +1,7 @@
 import {
+  SUPPORT_GRANT_DEFAULT_HOURS,
   SUPPORT_GRANT_HOURS,
+  supportGrantSpan,
   SUPPORT_REASON_MAX,
   SUPPORT_REASON_MIN,
   type SupportGrant,
@@ -23,7 +25,8 @@ import { SupportConfirmDialog } from "./confirm-dialog";
 
 /*
  * Grant support access (spec 046, criteria 1.1, 1.3, 1.6, 7.2): scope (the whole academy is
- * offered to the owner only — the server decides anyway), 1 / 4 / 24 / 72 hours, a reason
+ * offered to the owner only — the server decides anyway), 1 / 4 / 24 hours or 3 / 7 days (24 hours
+ * preselected, 7 days the most: owner decision P-11), a reason
  * (10–500), and the Special Allowance — off by default, and turning it on asks a second time,
  * naming what it opens. On success: the reference, the end time and a Revoke.
  */
@@ -35,7 +38,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
   const revoke = useRevokeSupportGrant();
 
   const [scope, setScope] = useState<SupportGrantScope>("account");
-  const [hours, setHours] = useState<SupportGrantHours>(SUPPORT_GRANT_HOURS[0]);
+  const [hours, setHours] = useState<SupportGrantHours>(SUPPORT_GRANT_DEFAULT_HOURS);
   const [reason, setReason] = useState("");
   const [special, setSpecial] = useState(false);
   const [tried, setTried] = useState(false);
@@ -48,7 +51,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
   const dirty =
     !created &&
     (scope !== "account" ||
-      hours !== SUPPORT_GRANT_HOURS[0] ||
+      hours !== SUPPORT_GRANT_DEFAULT_HOURS ||
       reason.trim().length > 0 ||
       special);
   const setLayerDirty = useOptionalOverlayLayer()?.setDirty;
@@ -172,10 +175,16 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
         <p className="text-sm font-medium">{t("support.grant.duration")}</p>
         <ViewSegment<`${SupportGrantHours}`>
           ariaLabel={t("support.grant.duration")}
-          options={SUPPORT_GRANT_HOURS.map((h) => ({
-            id: `${h}` as const,
-            label: t("support.grant.hours", { count: h }),
-          }))}
+          options={SUPPORT_GRANT_HOURS.map((h) => {
+            const span = supportGrantSpan(h);
+            return {
+              id: `${h}` as const,
+              label:
+                span.unit === "days"
+                  ? t("support.grant.days", { count: span.count })
+                  : t("support.grant.hours", { count: span.count }),
+            };
+          })}
           value={`${hours}`}
           onChange={(v) => setHours(Number(v) as SupportGrantHours)}
         />

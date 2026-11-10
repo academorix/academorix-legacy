@@ -93,7 +93,8 @@ export default defineSettings("identity", {
   },
   "security.factor.requireFor": {
     type: "string[]",
-    default: ["owner", "admin", "finance"], // owner decision 2026-10-18
+    // owner decision 2026-10-18; front_desk added by owner decision P-10 (2026-11-10)
+    default: ["owner", "admin", "finance", "front_desk"],
     scopes: ["platform", "tenant"],
     permission: { tenant: TENANT_EDIT },
     sensitivity: "public",

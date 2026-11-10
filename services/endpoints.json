@@ -31,6 +31,63 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "forms.assignForm": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/forms/targets/:target",
+    "resource": "forms",
+    "invalidates": ["forms"],
+    "idempotent": true
+  },
+  "forms.discardDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/forms/:key/draft",
+    "resource": "forms",
+    "invalidates": ["forms"],
+    "idempotent": true
+  },
+  "forms.getDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/forms/:key/draft",
+    "resource": "forms"
+  },
+  "forms.getPublishedForm": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/forms/:key",
+    "resource": "forms"
+  },
+  "forms.listForms": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/forms",
+    "resource": "forms"
+  },
+  "forms.publishForm": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/forms/:key/publish",
+    "resource": "forms",
+    "invalidates": ["forms"],
+    "idempotent": true
+  },
+  "forms.saveDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/forms/:key/draft",
+    "resource": "forms",
+    "invalidates": ["forms"],
+    "idempotent": true
+  },
   "ocr.confirmJob": {
     "expose": true,
     "auth": true,

@@ -182,6 +182,41 @@
         },
         "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
       }
+    },
+    "forms": {
+      "resources": ["forms"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "forms.listForms": { "hooks": [{ "name": "useForms", "call": "forms", "gate": true }] },
+        "forms.getDraft": {
+          "hooks": [
+            {
+              "name": "useFormDraft",
+              "call": "formDraft",
+              "key": ["forms", "draft"],
+              "nullable": true,
+              "gate": true
+            }
+          ]
+        },
+        "forms.getPublishedForm": {
+          "hooks": [
+            {
+              "name": "usePublishedForm",
+              "call": "publishedForm",
+              "key": ["forms", "published"],
+              "nullable": true
+            }
+          ]
+        },
+        "forms.saveDraft": {
+          "hooks": [{ "name": "useSaveFormDraftMutation", "call": "saveFormDraft" }]
+        },
+        "forms.discardDraft": {
+          "hooks": [{ "name": "useDiscardFormDraftMutation", "call": "discardFormDraft" }]
+        },
+        "forms.assignForm": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
+      }
     }
   }
 }

@@ -331,8 +331,8 @@ export function FormEditorPage() {
   const { key = "" } = useParams();
   const lang = editLanguage(locale);
   const locales = useMemo(() => [lang, "en"], [lang]);
-  const draft = useFormDraft(key);
-  const published = usePublishedForm(key);
+  const draft = useFormDraft(key || null);
+  const published = usePublishedForm(key ? { key } : null);
   const save = useSaveFormDraft();
   const publish = usePublishForm();
   const discard = useDiscardFormDraft();

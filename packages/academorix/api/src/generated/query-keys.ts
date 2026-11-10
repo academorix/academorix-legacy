@@ -228,6 +228,66 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  forms: {
+    /** `PUT /forms/targets/:target` (forms.assignForm) */
+    assignForm: {
+      resource: "forms",
+      op: "update",
+      method: "PUT",
+      params: ["target", "formKey"],
+      invalidates: ["forms", "admin", "audit", "enrollment"],
+      idempotent: true,
+    },
+    /** `DELETE /forms/:key/draft` (forms.discardDraft) */
+    discardFormDraft: {
+      resource: "forms",
+      op: "delete",
+      method: "DELETE",
+      params: ["key"],
+      invalidates: ["forms", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /forms/:key/draft` (forms.getDraft) */
+    formDraft: {
+      resource: "forms",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["forms", "draft"],
+    },
+    /** `GET /forms/:key` (forms.getPublishedForm) */
+    publishedForm: {
+      resource: "forms",
+      op: "get",
+      method: "GET",
+      params: ["key", "version"],
+      key: ["forms", "published"],
+    },
+    /** `GET /forms` (forms.listForms) */
+    forms: {
+      resource: "forms",
+      op: "list",
+      method: "GET",
+    },
+    /** `PUT /forms/:key/publish` (forms.publishForm) */
+    publishForm: {
+      resource: "forms",
+      op: "action",
+      method: "PUT",
+      params: ["key"],
+      invalidates: ["forms", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /forms/:key/draft` (forms.saveDraft) */
+    saveFormDraft: {
+      resource: "forms",
+      op: "action",
+      method: "PUT",
+      params: ["key", "document"],
+      invalidates: ["forms", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   invites: {
     /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper) */
     confirmFamilyInviteOnPaper: {
@@ -545,6 +605,11 @@ export const endpointKeys = {
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
+  forms: {
+    formDraft: (key: unknown) => endpointKey(endpointSpecs.forms.formDraft, { key }),
+    publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
+    forms: () => endpointKey(endpointSpecs.forms.forms),
+  },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
@@ -578,6 +643,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   athletes: ["admin", "athlete"],
   "custom-attributes": ["custom-attributes"],
+  forms: ["forms"],
   invites: ["invites"],
   memberships: ["memberships"],
   ocr: ["ocr"],

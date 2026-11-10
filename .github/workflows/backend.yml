@@ -123,8 +123,10 @@ jobs:
 
   # The demo seed coverage check loads the whole demo world three times: hours on a standard runner.
   # It is its own job so the staging deploy never waits for it, and it reports without failing the run.
+  # Pull requests only: on main it kept the run (and so the workflow's concurrency group) open for
+  # up to four hours, and the next push's tests and staging deploy waited behind it.
   seed-coverage:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
+    if: github.event_name == 'pull_request'
     name: encore test (seed)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 240

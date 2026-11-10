@@ -6,6 +6,7 @@ import {
   attendanceOutcome,
   bookingPolicy,
   cancellationOutcome,
+  chooseFunding,
   entitlementKeys,
   paygInvoiceMoment,
   reverseEntries,
@@ -33,6 +34,8 @@ import {
 import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
+import { sessionCreditCost } from "./funding";
+import { athleteGrants } from "./units";
 import { raisePaygInvoice, settlePaygOnCancel } from "./payg";
 
 /*
@@ -304,7 +307,9 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     [session, athlete],
   );
   if (!ids[0]) {
-    // E.16: nothing reserved the seat. A chargeable mark is an extra; a corrected one takes it back.
+    // E.16: nothing reserved the seat. Units the athlete still has cover a chargeable mark first
+    // (`consume_direct`); only what they can't cover is an extra. A corrected mark takes both back.
+    if ((await applyDirectDraw(tx, msg, athlete, session)) === "covered") return "consumed";
     await applyExtraMark(tx, msg);
     return "no_booking";
   }
@@ -391,6 +396,82 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     tx.now,
   );
   return move ? AFTER[move] : "unfunded";
+}
+
+const CHARGEABLE_MARKS = new Set(["present", "late"]);
+
+/**
+ * An unreserved present / late mark first draws on the athlete's own units (allowance of the cycle,
+ * then eligible credit lots, earliest expiry first: `chooseFunding` without PAYG). Keyed
+ * `direct:<athlete>:<session>:<attendanceEvent>`, so a replay posts once; a mark still standing from
+ * an earlier revision is not drawn twice, and one corrected away from chargeable is reversed (units
+ * back to available, recognised revenue back to deferred).
+ * shortcut: only the team scope and date are known here (not the session's kind, venue or coaches),
+ * so a lot restricted by those never covers an unreserved mark; it becomes an extra staff can waive.
+ */
+async function applyDirectDraw(
+  tx: Tx,
+  msg: AttendanceMessage,
+  athlete: string,
+  session: string,
+): Promise<"covered" | "none"> {
+  const prefix = `direct:${athlete}:${session}:`;
+  const [live] = await tx.em.execute<{ id: string; key: string }[]>(
+    `SELECT t.id::text AS id, t.key FROM entitlement_txns t
+      WHERE t.tenant_id = ${TENANT} AND t.kind = 'consume_direct' AND starts_with(t.key, ?)
+        AND NOT EXISTS (SELECT 1 FROM entitlement_txns r
+                         WHERE r.tenant_id = t.tenant_id AND r.reverses_txn_id = t.id)
+      ORDER BY t.at DESC LIMIT 1`,
+    [prefix],
+  );
+  const chargeable = CHARGEABLE_MARKS.has(msg.status);
+  if (live) {
+    if (chargeable) return "covered";
+    const prior = await tx.em.execute<UnitEntry[]>(
+      `SELECT grant_id::text AS "grantId", bucket, units FROM entitlement_entries
+        WHERE tenant_id = ${TENANT} AND txn_id = ?`,
+      [live.id],
+    );
+    await postUnits(
+      tx,
+      {
+        kind: "reverse",
+        key: entitlementKeys.reverse(msg.attendanceEventId),
+        athleteId: athlete,
+        attendanceEventId: msg.attendanceEventId,
+        reversesTxnId: live.id,
+      },
+      reverseEntries(prior),
+    );
+    await reverseRecognitions(tx, `recognise:${live.key}:`);
+    return "none";
+  }
+  if (!chargeable) return "none";
+  const facts = {
+    kind: "",
+    scopePath: msg.scopePath,
+    resourceIds: [],
+    coachIds: [],
+    date: msg.occurredAt.slice(0, 10),
+    athleteDob: null,
+  };
+  const choice = chooseFunding({
+    session: facts,
+    grants: await athleteGrants(tx.em, athlete, true),
+    creditUnits: await sessionCreditCost(tx.em, facts),
+    payg: null,
+    paygAllowed: false,
+    parentOverride: false,
+  });
+  if (choice.source !== "allowance" && choice.source !== "credits") return "none";
+  const key = `${prefix}${msg.attendanceEventId}`;
+  await postUnits(
+    tx,
+    { kind: "consume_direct", key, athleteId: athlete, attendanceEventId: msg.attendanceEventId },
+    choice.draws.flatMap((d) => unitMoves.consume_direct(d.grantId, d.units)),
+  );
+  await recogniseDraws(tx, choice.draws, `recognise:${key}`);
+  return "covered";
 }
 
 const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;

@@ -187,7 +187,7 @@ const selector = (r: SelectorRow): RateSelector => ({
 });
 
 /** Units the session costs from a credit lot: the credit rules in effect on the session date. */
-async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<number> {
+export async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<number> {
   const rows = await em.execute<
     (SelectorRow & {
       id: string;

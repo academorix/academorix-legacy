@@ -49,9 +49,9 @@ import { policyInEffect } from "./units";
  * the flag `no_price` and staff enter the amount when they approve. Ids and amounts only — no
  * names are stored; the staff reason is mirrored to the audit log and never shown to the family.
  *
- * shortcut: an unreserved present / late mark does not first draw on units the athlete still has
- * (`consume_direct`); it is an extra and staff may waive it. A mark corrected after its extra was
- * invoiced and paid leaves the extra flagged `corrected` for a refund by hand.
+ * An unreserved mark first draws on units the athlete still has (`applyDirectDraw` in
+ * `consumption.ts`); only a mark no unit covers reaches this file. A mark corrected after its
+ * extra was invoiced and paid leaves the extra flagged `corrected` for a refund by hand.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };

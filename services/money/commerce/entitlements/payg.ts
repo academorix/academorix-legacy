@@ -7,7 +7,7 @@ import { tenantRoot, type Tx } from "../op";
 import { createOrder } from "../orders";
 import { loadSettings } from "../settings";
 import { voidExternalOrder } from "../external-orders";
-import { grantCredit } from "../wallet";
+import { createRefund, refundable, targetOf } from "../refunds";
 
 /*
  * Spec 058 E.22 — pay-as-you-go money. A PAYG funding locks its price (`amount_minor`, sibling rule
@@ -25,9 +25,10 @@ import { grantCredit } from "../wallet";
  * back (an unpaid invoice is voided with a reversing posting; a paid one becomes wallet credit),
  * a forfeit keeps it. An academy cancel always gives it back (`paygMoneyOnCancel`).
  *
- * shortcut: a paid invoice is given back as a refund-source wallet credit without a credit note
- * (the system has no requesting user for the four-eyes refund flow); a card refund of a PAYG
- * session stays a staff action through the normal refund screens.
+ * A paid invoice is given back through the ordinary refund path (`createRefund`, destination
+ * wallet, pre-approved, raised by the system rule): it issues a credit note that reverses revenue
+ * and VAT, posts the ledger and credits the wallet. A card refund of a PAYG session stays a staff
+ * action through the normal refund screens.
  */
 
 export const paygOrderRef = (bookingUuid: string) => `payg:${bookingUuid}`;
@@ -96,14 +97,20 @@ export async function settlePaygOnCancel(
   if (paygMoneyOnCancel(kind, unitsOutcome) === "keep") return "kept";
   if (await voidExternalOrder(tx, ref, "session cancelled")) return "voided";
   if (!PAID.has(order.status)) return "none";
-  await grantCredit(tx, {
-    payerUserId: order.payerUserId,
-    amountMinor: order.totalMinor,
-    currency: order.currency,
-    source: "refund",
-    reason: "Pay-as-you-go session cancelled",
-    expiresOn: null,
+  const { o, inv } = await targetOf(tx.em, order.id, null);
+  if (!inv) return "none";
+  const { left } = await refundable(tx.em, o, inv);
+  if (left <= 0) return "none";
+  await createRefund(tx, await loadSettings(tx.em), {
     orderId: order.id,
+    invoiceId: null,
+    amountMinor: left,
+    destination: "wallet",
+    reason: "session_cancelled",
+    note: "Pay-as-you-go session cancelled",
+    requestedBy: "staff",
+    preApproved: true,
+    bySystemRule: true,
   });
   return "credited";
 }

@@ -138,6 +138,10 @@
         "tenancy.moveBranchToRegion": { "hooks": [{ "legacyInvalidates": ["data"] }] },
         "tenancy.saveBillingRegion": { "hooks": [{ "legacyInvalidates": ["data", "commerce"] }] }
       }
+    },
+    "rosters": {
+      "resources": ["rosters"],
+      "legacyInvalidates": ["data", "team", "admin", "audit"]
     }
   }
 }

@@ -31,6 +31,22 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "people.addToRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/rosters/entries",
+    "resource": "rosters",
+    "invalidates": ["rosters"],
+    "idempotent": true
+  },
+  "people.adminRosters": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/rosters",
+    "resource": "rosters"
+  },
   "people.archiveAthletes": {
     "expose": true,
     "auth": true,
@@ -177,6 +193,15 @@
     "invalidates": ["trials"],
     "idempotent": true
   },
+  "people.removeFromRoster": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/rosters/entries/:enrollmentId/end",
+    "resource": "rosters",
+    "invalidates": ["rosters"],
+    "idempotent": true
+  },
   "people.resendFamilyInvite": {
     "expose": true,
     "auth": true,
@@ -230,6 +255,15 @@
     "idempotent": true,
     "permission": "athletes.edit",
     "audit": "athlete.updated"
+  },
+  "people.updateRosterEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/rosters/entries/:enrollmentId",
+    "resource": "rosters",
+    "invalidates": ["rosters"],
+    "idempotent": true
   },
   "tenancy.adminRegions": {
     "expose": true,

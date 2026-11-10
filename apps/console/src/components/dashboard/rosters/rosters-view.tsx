@@ -89,7 +89,7 @@ export function RostersView() {
   const teamScoped = useIsTeamScoped();
   const [params, setParams] = useSearchParams();
   const [seasonId, setSeasonId] = useState<string | null>(null);
-  const board = useAdminRosters(seasonId as Id<"season"> | null);
+  const board = useAdminRosters(seasonId ? { seasonId: seasonId as Id<"season"> } : undefined);
   const teamId = params.get("team");
   const [editing, setEditing] = useState<Row | null>(null);
   const [removing, setRemoving] = useState<Row | null>(null);

@@ -316,6 +316,42 @@ export const endpointSpecs = {
       params: ["eventIds"],
     },
   },
+  rosters: {
+    /** `POST /people/rosters/entries` (people.addToRoster) */
+    addToRoster: {
+      resource: "rosters",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "jerseyNumber", "position", "squadRole", "teamId"],
+      invalidates: ["rosters", "data", "team", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/rosters` (people.adminRosters) */
+    adminRosters: {
+      resource: "rosters",
+      op: "list",
+      method: "GET",
+      params: ["seasonId"],
+    },
+    /** `PUT /people/rosters/entries/:enrollmentId/end` (people.removeFromRoster) */
+    removeFromRoster: {
+      resource: "rosters",
+      op: "action",
+      method: "PUT",
+      params: ["enrollmentId", "note", "reason"],
+      invalidates: ["rosters", "data", "team", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /people/rosters/entries/:enrollmentId` (people.updateRosterEntry) */
+    updateRosterEntry: {
+      resource: "rosters",
+      op: "update",
+      method: "PATCH",
+      params: ["enrollmentId", "jerseyNumber", "position", "squadRole"],
+      invalidates: ["rosters", "data", "team", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   search: {
     /** `GET /people/search` (people.search) */
     searchEntities: {
@@ -427,6 +463,9 @@ export const endpointKeys = {
   registers: {
     attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
+  rosters: {
+    adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
+  },
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
@@ -445,6 +484,7 @@ export const resourceRoots = {
   memberships: ["memberships"],
   regions: ["regions"],
   registers: ["registers"],
+  rosters: ["rosters"],
   search: ["search"],
   trials: ["trials"],
   walletPasses: ["walletPasses"],

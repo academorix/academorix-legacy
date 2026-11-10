@@ -8,6 +8,7 @@ export * from "./invites";
 export * from "./memberships";
 export * from "./regions";
 export * from "./registers";
+export * from "./rosters";
 export * from "./search";
 export * from "./trials";
 export * from "./wallet-passes";

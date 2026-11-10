@@ -6,6 +6,7 @@
 export * from "./assistant";
 export * from "./athletes";
 export * from "./coach-notes";
+export * from "./competition";
 export * from "./custom-attributes";
 export * from "./family-invites";
 export * from "./forms";

@@ -38,6 +38,6 @@ export const useMyAcademorixIds = (enabled = true) =>
 export const useRequestPersonLinkMutation = () =>
   useEndpointMutation(E.requestPersonLink, (api, input: In<"requestPersonLink">) => api.requestPersonLink(input));
 
-/** `GET /person-registry/link-requests/:id/shared` (person-registry.sharedRecord). Pass null until ready. */
-export const useSharedPersonRecord = (id: In<"sharedPersonRecord"> | null) =>
-  useEndpointQuery(E.sharedPersonRecord, { id }, (api) => api.sharedPersonRecord(id as In<"sharedPersonRecord">), { enabled: id !== null, staleTime: Infinity, retry: false, refetchOnWindowFocus: false });
+/** `GET /person-registry/link-requests/:id/shared` (person-registry.sharedRecord). Pass null (or undefined) until ready. */
+export const useSharedPersonRecord = (id: In<"sharedPersonRecord"> | null | undefined) =>
+  useEndpointQuery(E.sharedPersonRecord, { id }, (api) => api.sharedPersonRecord(id as In<"sharedPersonRecord">), { enabled: id != null, staleTime: Infinity, retry: false, refetchOnWindowFocus: false });

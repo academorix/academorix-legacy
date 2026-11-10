@@ -27,9 +27,9 @@ export const useDiscardOcrJobMutation = () =>
 export const useEditOcrFieldMutation = () =>
   useEndpointMutation(E.editOcrField, (api, input: In<"editOcrField">) => api.editOcrField(input));
 
-/** `GET /ocr/jobs/:id` (ocr.getJob). Never cached (gcTime 0). Pass null until ready. Polls every 2000 ms while ocrReading(data). */
-export const useOcrJob = (id: In<"ocrJob"> | null) =>
-  useEndpointQuery(E.ocrJob, { id }, (api) => api.ocrJob(id as In<"ocrJob">), { enabled: id !== null, refetchInterval: (data) => (ocrReading(data) ? 2000 : false) });
+/** `GET /ocr/jobs/:id` (ocr.getJob). Never cached (gcTime 0). Pass null (or undefined) until ready. Polls every 2000 ms while ocrReading(data). */
+export const useOcrJob = (id: In<"ocrJob"> | null | undefined) =>
+  useEndpointQuery(E.ocrJob, { id }, (api) => api.ocrJob(id as In<"ocrJob">), { enabled: id != null, refetchInterval: (data) => (ocrReading(data) ? 2000 : false) });
 
 /** `PUT /ocr/jobs/:id/retry` (ocr.retryJob); the idempotency key is added here. Refreshes: ocr, admin, audit. */
 export const useRetryOcrJobMutation = () =>

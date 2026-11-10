@@ -863,7 +863,7 @@ function emitHooks(d, paths) {
     used.add("useEndpointQuery");
     const opts = [];
     const ready = [];
-    if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
+    if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} != null`);
     if (h.gate) ready.push("enabled");
     if (ready.length)
       opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
@@ -881,7 +881,7 @@ function emitHooks(d, paths) {
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
     body.push(
-      `${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
     );
     if (h.arg.kind === "none") {
       body.push(
@@ -891,14 +891,14 @@ function emitHooks(d, paths) {
     } else if (h.arg.kind === "scalar") {
       const a = h.arg.name;
       body.push(
-        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null" : ""}${gate}) =>`,
+        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null | undefined" : ""}${gate}) =>`,
         h.arg.nullable
           ? `  useEndpointQuery(${spec}, { ${a} }, (api) => api.${h.call}(${a} as ${In})${optArg});`
           : `  useEndpointQuery(${spec}, { ${a} }, (api, p) => api.${h.call}(p.${a})${optArg});`,
       );
     } else if (h.arg.nullable) {
       body.push(
-        `export const ${h.hookName} = (params: NonNullable<${In}> | null${gate}) =>`,
+        `export const ${h.hookName} = (params: NonNullable<${In}> | null | undefined${gate}) =>`,
         `  useEndpointQuery<object, ${Out}>(${spec}, params ?? {}, (api) => api.${h.call}(params as ${In})${optArg});`,
       );
     } else if (h.arg.optional) {

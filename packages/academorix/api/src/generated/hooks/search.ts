@@ -14,6 +14,6 @@ import { endpointSpecs } from "../query-keys";
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
 const E = endpointSpecs.search;
 
-/** `GET /people/search` (people.search). Pass null until ready. */
-export const useSearchEntities = (q: In<"search"> | null) =>
-  useEndpointQuery(E.searchEntities, { q }, (api) => api.search(q as In<"search">), { enabled: q !== null, keepPrevious: true, staleTime: 15000, retry: false });
+/** `GET /people/search` (people.search). Pass null (or undefined) until ready. */
+export const useSearchEntities = (q: In<"search"> | null | undefined) =>
+  useEndpointQuery(E.searchEntities, { q }, (api) => api.search(q as In<"search">), { enabled: q != null, keepPrevious: true, staleTime: 15000, retry: false });

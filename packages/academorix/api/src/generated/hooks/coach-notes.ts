@@ -19,9 +19,9 @@ const E = endpointSpecs.coachNotes;
 export const useAddCoachNoteMutation = () =>
   useEndpointMutation(E.addCoachNote, (api, input: In<"addCoachNote">) => api.addCoachNote(input));
 
-/** `GET /development/athletes/:athleteId/notes` (development.athleteNotes). Pass null until ready. */
-export const useAthleteNotes = (athleteId: In<"athleteNotes"> | null) =>
-  useEndpointQuery(E.athleteNotes, { athleteId }, (api) => api.athleteNotes(athleteId as In<"athleteNotes">), { enabled: athleteId !== null });
+/** `GET /development/athletes/:athleteId/notes` (development.athleteNotes). Pass null (or undefined) until ready. */
+export const useAthleteNotes = (athleteId: In<"athleteNotes"> | null | undefined) =>
+  useEndpointQuery(E.athleteNotes, { athleteId }, (api) => api.athleteNotes(athleteId as In<"athleteNotes">), { enabled: athleteId != null });
 
 /** `GET /development/notes` (development.coachNotes). */
 export const useCoachNotes = (params?: In<"coachNotes">) =>

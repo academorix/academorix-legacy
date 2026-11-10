@@ -32,9 +32,9 @@ export const useRecordClearanceMutation = () =>
 export const useRecordInjuryMutation = () =>
   useEndpointMutation(E.recordInjury, (api, input: In<"recordInjury">) => api.recordInjury(input));
 
-/** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus). Pass null until ready. */
-export const useTeamMedicalStatus = (teamId: In<"teamMedicalStatus"> | null) =>
-  useEndpointQuery(E.teamMedicalStatus, { teamId }, (api) => api.teamMedicalStatus(teamId as In<"teamMedicalStatus">), { enabled: teamId !== null });
+/** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus). Pass null (or undefined) until ready. */
+export const useTeamMedicalStatus = (teamId: In<"teamMedicalStatus"> | null | undefined) =>
+  useEndpointQuery(E.teamMedicalStatus, { teamId }, (api) => api.teamMedicalStatus(teamId as In<"teamMedicalStatus">), { enabled: teamId != null });
 
 /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile); the idempotency key is added here. Refreshes: medical, athletes, athlete, admin, studio, audit, safety. */
 export const useUpdateMedicalProfileMutation = () =>

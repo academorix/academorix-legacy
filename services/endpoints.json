@@ -81,6 +81,97 @@
     "invalidates": ["memberships"],
     "idempotent": true
   },
+  "competition.addCompetitionEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/competitions/:id/entries",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.archiveCompetition": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/competitions/:id/archive",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.cancelFixture": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/fixtures/:fixtureId/cancel",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.competition": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/competitions/:id",
+    "resource": "competition"
+  },
+  "competition.competitions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/competitions",
+    "resource": "competition"
+  },
+  "competition.createCompetition": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/competitions",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.enterFixtureResult": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/result",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.fixture": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures/:id",
+    "resource": "competition"
+  },
+  "competition.fixtures": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures",
+    "resource": "competition"
+  },
+  "competition.rescheduleFixture": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/fixtures/:fixtureId/schedule",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.withdrawCompetitionEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/competitions/:id/entries/:entryId/withdraw",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
   "development.addCoachNote": {
     "expose": true,
     "auth": true,

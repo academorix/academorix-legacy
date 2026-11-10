@@ -48,9 +48,9 @@ export const useStartVerificationCheckMutation = () =>
 export const useRequestVerificationMutation = () =>
   useEndpointMutation(E.requestVerification, (api, input: In<"requestVerification">) => api.requestVerification(input));
 
-/** `GET /verification/review/cases/:id` (verification.reviewCase). Never cached (gcTime 0). Pass null until ready. */
-export const useVerificationReviewCase = (id: In<"verificationReviewCase"> | null) =>
-  useEndpointQuery(E.verificationReviewCase, { id }, (api) => api.verificationReviewCase(id as In<"verificationReviewCase">), { enabled: id !== null });
+/** `GET /verification/review/cases/:id` (verification.reviewCase). Never cached (gcTime 0). Pass null (or undefined) until ready. */
+export const useVerificationReviewCase = (id: In<"verificationReviewCase"> | null | undefined) =>
+  useEndpointQuery(E.verificationReviewCase, { id }, (api) => api.verificationReviewCase(id as In<"verificationReviewCase">), { enabled: id != null });
 
 /** `GET /verification/review/queue` (verification.reviewQueue). */
 export const useVerificationReviewQueue = (params?: In<"verificationReviewQueue">) =>

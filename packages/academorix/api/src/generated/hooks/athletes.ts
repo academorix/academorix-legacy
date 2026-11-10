@@ -32,9 +32,9 @@ export const useBulkUpdateAthletesMutation = () =>
 export const useCreateAthleteMutation = () =>
   useEndpointMutation(E.createAthlete, (api, input: In<"createAthlete">) => api.createAthlete(input));
 
-/** `GET /people/athletes/:id` (people.getAthlete). Pass null until ready. */
-export const useAdminAthlete = (id: In<"adminAthlete"> | null) =>
-  useEndpointQuery(E.adminAthlete, { id }, (api) => api.adminAthlete(id as In<"adminAthlete">), { enabled: id !== null });
+/** `GET /people/athletes/:id` (people.getAthlete). Pass null (or undefined) until ready. */
+export const useAdminAthlete = (id: In<"adminAthlete"> | null | undefined) =>
+  useEndpointQuery(E.adminAthlete, { id }, (api) => api.adminAthlete(id as In<"adminAthlete">), { enabled: id != null });
 
 /** `POST /people/athletes/import` (people.importAthletes); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
 export const useImportAthletesMutation = () =>

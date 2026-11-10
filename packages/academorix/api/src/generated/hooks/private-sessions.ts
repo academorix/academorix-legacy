@@ -23,9 +23,9 @@ export const useAcceptPrivateSessionMutation = () =>
 export const useAddAvailabilityExceptionMutation = () =>
   useEndpointMutation(E.addAvailabilityException, (api, input: In<"addAvailabilityException">) => api.addAvailabilityException(input));
 
-/** `GET /private-sessions/coaches/:staffId/exceptions` (scheduling.availabilityExceptions). Pass null until ready. */
-export const useAvailabilityExceptions = (params: NonNullable<In<"availabilityExceptions">> | null) =>
-  useEndpointQuery<object, Out<"availabilityExceptions">>(E.availabilityExceptions, params ?? {}, (api) => api.availabilityExceptions(params as In<"availabilityExceptions">), { enabled: params !== null });
+/** `GET /private-sessions/coaches/:staffId/exceptions` (scheduling.availabilityExceptions). Pass null (or undefined) until ready. */
+export const useAvailabilityExceptions = (params: NonNullable<In<"availabilityExceptions">> | null | undefined) =>
+  useEndpointQuery<object, Out<"availabilityExceptions">>(E.availabilityExceptions, params ?? {}, (api) => api.availabilityExceptions(params as In<"availabilityExceptions">), { enabled: params != null });
 
 /** `PUT /private-sessions/bookings/:id/cancel` (scheduling.cancelPrivateBooking); the idempotency key is added here. Refreshes: privateSessions, admin, audit, commerce. */
 export const useCancelPrivateBookingMutation = () =>

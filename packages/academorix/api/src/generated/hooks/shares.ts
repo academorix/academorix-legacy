@@ -18,9 +18,9 @@ const E = endpointSpecs.shares;
 export const useCreateShareLinkMutation = () =>
   useEndpointMutation(E.createShareLink, (api, input: In<"createShareLink">) => api.createShareLink(input));
 
-/** `GET /public/shares/:token` (development.publicShare). Pass null until ready. */
-export const usePublicShare = (token: In<"publicShare"> | null) =>
-  useEndpointQuery(E.publicShare, { token }, (api) => api.publicShare(token as In<"publicShare">), { enabled: token !== null });
+/** `GET /public/shares/:token` (development.publicShare). Pass null (or undefined) until ready. */
+export const usePublicShare = (token: In<"publicShare"> | null | undefined) =>
+  useEndpointQuery(E.publicShare, { token }, (api) => api.publicShare(token as In<"publicShare">), { enabled: token != null });
 
 /** `PUT /development/shares/:token/revoke` (development.revokeShareLink); the idempotency key is added here. Refreshes: shares. */
 export const useRevokeShareLinkMutation = () =>

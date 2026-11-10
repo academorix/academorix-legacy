@@ -23,13 +23,13 @@ export const useAssignFormMutation = () =>
 export const useDiscardFormDraftMutation = () =>
   useEndpointMutation(E.discardFormDraft, (api, input: In<"discardFormDraft">) => api.discardFormDraft(input));
 
-/** `GET /forms/:key/draft` (forms.getDraft). Pass null until ready. Idle while `enabled` is false. */
-export const useFormDraft = (key: In<"formDraft"> | null, enabled = true) =>
-  useEndpointQuery(E.formDraft, { key }, (api) => api.formDraft(key as In<"formDraft">), { enabled: key !== null && enabled });
+/** `GET /forms/:key/draft` (forms.getDraft). Pass null (or undefined) until ready. Idle while `enabled` is false. */
+export const useFormDraft = (key: In<"formDraft"> | null | undefined, enabled = true) =>
+  useEndpointQuery(E.formDraft, { key }, (api) => api.formDraft(key as In<"formDraft">), { enabled: key != null && enabled });
 
-/** `GET /forms/:key` (forms.getPublishedForm). Pass null until ready. */
-export const usePublishedForm = (params: NonNullable<In<"publishedForm">> | null) =>
-  useEndpointQuery<object, Out<"publishedForm">>(E.publishedForm, params ?? {}, (api) => api.publishedForm(params as In<"publishedForm">), { enabled: params !== null });
+/** `GET /forms/:key` (forms.getPublishedForm). Pass null (or undefined) until ready. */
+export const usePublishedForm = (params: NonNullable<In<"publishedForm">> | null | undefined) =>
+  useEndpointQuery<object, Out<"publishedForm">>(E.publishedForm, params ?? {}, (api) => api.publishedForm(params as In<"publishedForm">), { enabled: params != null });
 
 /** `GET /forms` (forms.listForms). Idle while `enabled` is false. */
 export const useForms = (enabled = true) =>

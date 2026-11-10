@@ -556,6 +556,28 @@
           ]
         }
       }
+    },
+    "competition": {
+      "resources": ["competition"],
+      "legacyInvalidates": [
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule"
+      ],
+      "endpoints": {
+        "competition.competitions": { "hooks": [{ "key": ["competition", "list"] }] },
+        "competition.competition": {
+          "hooks": [{ "key": ["competition", "detail"], "nullable": true }]
+        },
+        "competition.fixtures": { "hooks": [{ "key": ["competition", "fixtures"], "gate": true }] },
+        "competition.fixture": {
+          "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
+        }
+      }
     }
   }
 }

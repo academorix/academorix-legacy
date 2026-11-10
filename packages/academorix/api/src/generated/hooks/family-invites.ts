@@ -22,6 +22,6 @@ export const useAcceptFamilyInviteMutation = () =>
 export const useDeclineFamilyInviteMutation = () =>
   useEndpointMutation(E.declineFamilyInvite, (api, input: In<"declineFamilyInvite">) => api.declineFamilyInvite(input));
 
-/** `GET /people/invites/preview/:token` (people.previewFamilyInvite). Pass null until ready. */
-export const useFamilyInvitePreview = (token: In<"previewFamilyInvite"> | null) =>
-  useEndpointQuery(E.familyInvitePreview, { token }, (api) => api.previewFamilyInvite(token as In<"previewFamilyInvite">), { enabled: token !== null, retry: false });
+/** `GET /people/invites/preview/:token` (people.previewFamilyInvite). Pass null (or undefined) until ready. */
+export const useFamilyInvitePreview = (token: In<"previewFamilyInvite"> | null | undefined) =>
+  useEndpointQuery(E.familyInvitePreview, { token }, (api) => api.previewFamilyInvite(token as In<"previewFamilyInvite">), { enabled: token != null, retry: false });

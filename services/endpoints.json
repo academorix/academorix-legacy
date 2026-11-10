@@ -571,6 +571,54 @@
     "invalidates": ["rosters"],
     "idempotent": true
   },
+  "person-registry.decideLinkRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/person-registry/link-requests/:id/decide",
+    "resource": "personLinks",
+    "invalidates": ["personLinks"],
+    "idempotent": true
+  },
+  "person-registry.endLinkRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/person-registry/link-requests/:id/end",
+    "resource": "personLinks",
+    "invalidates": ["personLinks"],
+    "idempotent": true
+  },
+  "person-registry.linksOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/person-registry/overview",
+    "resource": "personLinks"
+  },
+  "person-registry.myAcademorixIds": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/person-registry/my-ids",
+    "resource": "personLinks"
+  },
+  "person-registry.requestLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/person-registry/link-requests",
+    "resource": "personLinks",
+    "invalidates": ["personLinks"],
+    "idempotent": true
+  },
+  "person-registry.sharedRecord": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/person-registry/link-requests/:id/shared",
+    "resource": "personLinks"
+  },
   "scheduling.acceptPrivateSession": {
     "expose": true,
     "auth": true,

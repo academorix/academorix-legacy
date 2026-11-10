@@ -602,8 +602,15 @@ export function buildModel({ registry, client, config }) {
           fail(
             `${name}: "pollWhile" is { "module", "name", "ms" } (a predicate on the last result)`,
           );
-      } else if (h.gate || h.pollWhile || h.refetchInterval !== undefined) {
-        fail(`${name}: "gate", "pollWhile" and "refetchInterval" are for reads`);
+        if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
+          fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
+      } else if (
+        h.gate ||
+        h.pollWhile ||
+        h.refetchInterval !== undefined ||
+        h.refetchOnFocus !== undefined
+      ) {
+        fail(`${name}: "gate", "pollWhile", "refetchInterval" and "refetchOnFocus" are for reads`);
       }
       if (h.refreshAll && kind !== "mutation") {
         fail(`${name}: "refreshAll" is for writes`);
@@ -625,6 +632,7 @@ export function buildModel({ registry, client, config }) {
         gate: Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
         refetchInterval: h.refetchInterval,
+        refetchOnFocus: h.refetchOnFocus,
         pollWhile: h.pollWhile ?? null,
         staleTime: h.staleTime,
         retry: h.retry,
@@ -817,6 +825,9 @@ function emitQueryKeys(model, paths) {
   return { file, text: out.join("\n") };
 }
 
+/** `staleTime` as code: milliseconds, or "Infinity" (a read that never goes stale on its own). */
+const staleTimeOf = (h) => (h.staleTime === "Infinity" ? "Infinity" : JSON.stringify(h.staleTime));
+
 function emitHooks(d, paths) {
   const file = join(paths.outDir, "hooks", `${d.name}.ts`);
   const C = paths.clientType;
@@ -857,8 +868,9 @@ function emitHooks(d, paths) {
     if (ready.length)
       opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
     if (h.keepPrevious) opts.push("keepPrevious: true");
-    if (h.staleTime !== undefined) opts.push(`staleTime: ${JSON.stringify(h.staleTime)}`);
+    if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
+    if (h.refetchOnFocus === false) opts.push("refetchOnWindowFocus: false");
     if (h.refetchInterval !== undefined)
       opts.push(`refetchInterval: ${JSON.stringify(h.refetchInterval)}`);
     if (h.pollWhile)
@@ -907,7 +919,7 @@ function emitHooks(d, paths) {
       const value = h.arg.optional ? "params ?? {}" : "params";
       const pageOpts = [
         ...(h.gate ? ["enabled"] : []),
-        ...(h.staleTime !== undefined ? [`staleTime: ${JSON.stringify(h.staleTime)}`] : []),
+        ...(h.staleTime !== undefined ? [`staleTime: ${staleTimeOf(h)}`] : []),
       ];
       const pageOptArg = pageOpts.length ? `, { ${pageOpts.join(", ")} }` : "";
       body.push(

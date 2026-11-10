@@ -574,6 +574,66 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  personLinks: {
+    /** `POST /person-registry/link-requests/:id/decide` (person-registry.decideLinkRequest) */
+    decidePersonLink: {
+      resource: "personLinks",
+      op: "action",
+      method: "POST",
+      params: ["id", "approve", "fields"],
+      invalidates: ["personLinks", "audit"],
+      idempotent: true,
+    },
+    /** `POST /person-registry/link-requests/:id/end` (person-registry.endLinkRequest) */
+    withdrawPersonLink: {
+      resource: "personLinks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["personLinks", "audit"],
+      idempotent: true,
+    },
+    /** `POST /person-registry/link-requests/:id/end` (person-registry.endLinkRequest) */
+    revokePersonLink: {
+      resource: "personLinks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["personLinks", "audit"],
+      idempotent: true,
+    },
+    /** `GET /person-registry/overview` (person-registry.linksOverview) */
+    personLinks: {
+      resource: "personLinks",
+      op: "get",
+      method: "GET",
+      key: ["personLinks", "overview"],
+    },
+    /** `GET /person-registry/my-ids` (person-registry.myAcademorixIds) */
+    myAcademorixIds: {
+      resource: "personLinks",
+      op: "get",
+      method: "GET",
+      key: ["personLinks", "family"],
+    },
+    /** `POST /person-registry/link-requests` (person-registry.requestLink) */
+    requestPersonLink: {
+      resource: "personLinks",
+      op: "create",
+      method: "POST",
+      params: ["academorixId", "dateOfBirth", "fields", "purpose", "requesterAthleteId"],
+      invalidates: ["personLinks", "audit"],
+      idempotent: true,
+    },
+    /** `GET /person-registry/link-requests/:id/shared` (person-registry.sharedRecord) */
+    sharedPersonRecord: {
+      resource: "personLinks",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["personLinks", "shared"],
+    },
+  },
   privateSessions: {
     /** `PUT /private-sessions/bookings/:id/accept` (scheduling.acceptPrivateSession) */
     acceptPrivateSession: {
@@ -1054,6 +1114,11 @@ export const endpointKeys = {
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
+  personLinks: {
+    personLinks: () => endpointKey(endpointSpecs.personLinks.personLinks),
+    myAcademorixIds: () => endpointKey(endpointSpecs.personLinks.myAcademorixIds),
+    sharedPersonRecord: (id: unknown) => endpointKey(endpointSpecs.personLinks.sharedPersonRecord, { id }),
+  },
   privateSessions: {
     availabilityExceptions: (params: object = {}) => endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
     privateSessions: () => endpointKey(endpointSpecs.privateSessions.privateSessions),
@@ -1107,6 +1172,7 @@ export const resourceRoots = {
   invites: ["invites"],
   memberships: ["memberships"],
   ocr: ["ocr"],
+  personLinks: ["personLinks"],
   privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],

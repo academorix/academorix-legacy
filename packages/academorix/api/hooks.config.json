@@ -5,7 +5,8 @@
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
     "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
-    "ready), \"keepPrevious\", \"staleTime\", \"retry\", \"infinite\": false, \"arg\" (override the derived",
+    "ready), \"keepPrevious\", \"staleTime\" (ms or \"Infinity\"), \"retry\", \"refetchOnFocus\": false,",
+    "\"infinite\": false, \"arg\" (override the derived",
     "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
     "`enabled = true` argument), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
     "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
@@ -402,6 +403,50 @@
         "identity.saveMyProfile": { "op": "update", "hooks": [{}] },
         "identity.dataExportStatus": { "op": "get", "hooks": [{}] },
         "identity.requestDataExport": { "op": "action", "hooks": [{}] }
+      }
+    },
+    "person-links": {
+      "resources": ["personLinks"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "person-registry.linksOverview": {
+          "op": "get",
+          "hooks": [
+            { "name": "usePersonLinks", "call": "personLinks", "key": ["personLinks", "overview"] }
+          ]
+        },
+        "person-registry.sharedRecord": {
+          "hooks": [
+            {
+              "name": "useSharedPersonRecord",
+              "call": "sharedPersonRecord",
+              "key": ["personLinks", "shared"],
+              "nullable": true,
+              "staleTime": "Infinity",
+              "refetchOnFocus": false,
+              "retry": false
+            }
+          ]
+        },
+        "person-registry.myAcademorixIds": {
+          "op": "get",
+          "hooks": [{ "key": ["personLinks", "family"], "gate": true }]
+        },
+        "person-registry.requestLink": {
+          "op": "create",
+          "hooks": [{ "name": "useRequestPersonLinkMutation", "call": "requestPersonLink" }]
+        },
+        "person-registry.endLinkRequest": {
+          "op": "action",
+          "hooks": [
+            { "name": "useWithdrawPersonLinkMutation", "call": "withdrawPersonLink" },
+            { "name": "useRevokePersonLinkMutation", "call": "revokePersonLink" }
+          ]
+        },
+        "person-registry.decideLinkRequest": {
+          "op": "action",
+          "hooks": [{ "name": "useDecidePersonLinkMutation", "call": "decidePersonLink" }]
+        }
       }
     }
   }

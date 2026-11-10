@@ -14,6 +14,7 @@ export * from "./identity";
 export * from "./invites";
 export * from "./memberships";
 export * from "./ocr";
+export * from "./person-links";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";

@@ -41,6 +41,8 @@ export interface EndpointQueryOptions<O = unknown> {
   staleTime?: number;
   /** `false` for a read whose failure is an answer (a preview, a check), not a blip. */
   retry?: boolean;
+  /** `false` for an audited read: opening it again is a new access, never a background refetch. */
+  refetchOnWindowFocus?: boolean;
   /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
   refetchInterval?: number | ((data: O | undefined) => number | false);
 }
@@ -60,6 +62,9 @@ export function useEndpointQuery<P extends object, O>(
     ...(opts.keepPrevious ? { placeholderData: keepPreviousData } : {}),
     ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
     ...(opts.retry !== undefined ? { retry: opts.retry } : {}),
+    ...(opts.refetchOnWindowFocus === undefined
+      ? {}
+      : { refetchOnWindowFocus: opts.refetchOnWindowFocus }),
     ...(poll === undefined
       ? {}
       : {

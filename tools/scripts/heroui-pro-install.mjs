@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs a HeroUI Pro package's own installer (it downloads the licensed payload) only where it can
-// work: with HEROUI_AUTH_TOKEN set (EAS, CI, the EC2 test boxes) or on macOS, where `heroui-pro
+// work: with HEROUI_AUTH_TOKEN set (EAS, CI) or on macOS, where `heroui-pro
 // login` stored a keyring credential. Anywhere else — Encore's Linux build image, which installs the
 // whole workspace to build the backend — the installer falls back to an interactive sign-in and
 // hangs the build, so it is skipped. pnpm-workspace.yaml does not let these packages run install

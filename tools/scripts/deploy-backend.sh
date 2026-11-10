@@ -4,20 +4,19 @@
 #
 #   bash tools/scripts/deploy-backend.sh staging [sha]   # default sha: origin/main
 #   bash tools/scripts/deploy-backend.sh prod <sha>      # production: a HUMAN runs it and types the commit
-#   staging-aws / prod-aws: the AWS environments (docs/runbooks/aws-migration.md); prod-aws like prod
 #
 # The Encore OAuth client (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, app-wide) comes from Infisical
 # staging:/ci and lives only inside the `infisical run` child — never printed or written to a file.
-# Run the commit's checks on ci-box first; Encore's own tests are skipped (skip_tests), like the workflow.
+# Deploy only a commit whose CI is green; Encore's own tests are skipped (skip_tests), like the workflow.
 set -euo pipefail
 
-env_name="${1:?usage: deploy-backend.sh <staging|prod|staging-aws|prod-aws> [sha]}"
-case "$env_name" in staging | prod | staging-aws | prod-aws) ;; *) echo "environment must be staging, prod, staging-aws or prod-aws" >&2; exit 1 ;; esac
+env_name="${1:?usage: deploy-backend.sh <staging|prod> [sha]}"
+case "$env_name" in staging | prod) ;; *) echo "environment must be staging or prod" >&2; exit 1 ;; esac
 git fetch -q origin main
 sha="$(git rev-parse "${2:-origin/main}^{commit}")"
 git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on origin/main" >&2; exit 1; }
 
-if [ "$env_name" = prod ] || [ "$env_name" = prod-aws ]; then
+if [ "$env_name" = prod ]; then
   [ -t 0 ] || { echo "prod needs a human at the terminal" >&2; exit 1; }
   read -r -p "Type the first 8 characters of the commit to deploy it to $env_name: " typed
   [ "$typed" = "${sha:0:8}" ] || { echo "does not match ${sha:0:8}; nothing deployed" >&2; exit 1; }

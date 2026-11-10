@@ -3,7 +3,7 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
@@ -23,7 +23,7 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging> [--reset] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
 reset=0; pr=""
 while (($#)); do
@@ -36,8 +36,8 @@ while (($#)); do
 done
 
 case "$env_name" in
-  local|dev|preview|staging|staging-aws) ;;
-  prod|prod-aws|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
+  local|dev|preview|staging) ;;
+  prod|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
 
@@ -68,9 +68,6 @@ app_id="academorix-xt52"
 case "$env_name" in
   staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
   dev) infisical_env="dev"; encore_env="dev"; default_url="https://dev-$app_id.encr.app" ;;
-  # AWS trial (docs/runbooks/aws-migration.md): its SeedKey is the `type:development` value, which
-  # Infisical keeps under `dev`. SEED_API_URL once it has its own custom domain.
-  staging-aws) infisical_env="dev"; encore_env="staging-aws"; default_url="https://staging-aws-$app_id.encr.app" ;;
   preview)
     infisical_env="dev"
     [[ -n "$pr" || -n "${SEED_API_URL:-}" ]] || { echo "preview needs --pr <n> or SEED_API_URL" >&2; exit 2; }

@@ -237,6 +237,8 @@ export const ID_PREFIX = {
   extraSession: "exs",
   /** Commerce (spec 058 E.16): a payer's recorded agreement to pay for extra sessions. */
   extraAuthorization: "exa",
+  /** Commerce (spec 058 E.28 / E.31): an offline attendance conflict or unresolved reservation. */
+  entitlementException: "eex",
   /** People (spec 058 E.21): a guest athlete's visit record (consents, expiry). */
   guestVisit: "gst",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */

@@ -1,4 +1,5 @@
 import {
+  entitlementNoticeIntent,
   formatMoney,
   notificationIntent,
   type NotificationChannel,
@@ -17,10 +18,12 @@ import {
   type ConsecutiveAbsenceDetectedV1,
 } from "../../academy/attendance/events";
 import {
+  entitlementNotice,
   invoiceChanged,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
+  type EntitlementNoticeV1,
   type InvoiceChangedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
@@ -48,6 +51,10 @@ import { getOrm } from "./orm";
  *   commerce.refund-changed    payments: refund_requested / refund_decided / refund_failed
  *   commerce.wallet-credited   payments: wallet_credit_added
  *   commerce.session-units-expiring  payments: session_units_expiring → the lot's payer
+ *   commerce.entitlement-notice  schedule: booking_confirmed / booking_cancelled / booking_changed;
+ *                              payments: session_units_low / session_allowance_renewed /
+ *                              extra_session_approval / extra_session_charged → the payer
+ *                              (spec 058 E.29; copy in the payer's language, see copy.ts)
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model)
  *   attendance.attendance-submitted  attendance: marked_absent → guardians of absent athletes
@@ -287,6 +294,20 @@ export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> 
     }),
   );
 }
+
+/** Handler of `notifications-entitlement-notices` (exported for tests). */
+export async function onEntitlementNotice(m: EntitlementNoticeV1): Promise<void> {
+  const { tenantId, ...notice } = m;
+  const intent = entitlementNoticeIntent(notice);
+  if (!intent) return; // a notice missing its kind's fields is dropped, never sent half-empty
+  await deliverIntent(tenantId, intent);
+}
+
+export const _entitlementNotices = new Subscription(
+  entitlementNotice,
+  "notifications-entitlement-notices",
+  { handler: onEntitlementNotice },
+);
 
 export const _unitsExpiring = new Subscription(
   sessionUnitsExpiring,

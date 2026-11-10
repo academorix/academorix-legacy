@@ -423,6 +423,20 @@ export interface BookingFundingDrawWire {
   units: number;
 }
 
+/** One source the family may pick when the academy allows it (spec 058 E.24). */
+export interface BookingFundingOptionWire {
+  /** What `prefer` takes back: egr_… or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind (allowance, pack, make_up …); null for pay as you go. */
+  grantSource: string | null;
+  units: number;
+  available: number;
+  expiresOn: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+}
+
 /** What would fund the booking: the same answer commerce's reserve will act on. */
 export interface BookingFundingQuoteWire {
   source: "allowance" | "credits" | "payg" | "none";
@@ -441,6 +455,10 @@ export interface BookingFundingQuoteWire {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
   promotionMessage: string | null;
+  /** The academy lets the family pick the source (`funding.parentOverride`). */
+  parentOverride: boolean;
+  /** The eligible sources, in the funding order; empty unless `parentOverride`. */
+  options: BookingFundingOptionWire[];
 }
 
 export interface SessionBookingQuoteWire {

@@ -1,6 +1,8 @@
 import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { ENTITLEMENT_NOTICE_KEY, entitlementNoticeCopy } from "@academorix/domain";
+
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -43,7 +45,18 @@ export const TEMPLATE_VARIABLES: Record<string, Record<string, string>> = {
   "documents.document_expiring": { documentLabel: "Medical form", expiresOn: "2026-11-01" },
   "documents.document_rejected": { documentLabel: "Medical form" },
   "documents.signature_requested": { documentLabel: "Consent form" },
+  // Spec 058 E.29 — session units (built-in copy in en / ar / ru; an academy may override it).
+  "schedule.booking_confirmed": { units: "1", deadline: "2026-10-19 17:00", amount: "AED 180.00" },
+  "schedule.booking_cancelled": { units: "1" },
+  "schedule.booking_changed": { units: "1" },
+  "payments.session_units_low": { available: "2" },
+  "payments.session_allowance_renewed": { units: "8", cycleEnd: "2026-11-30" },
+  "payments.extra_session_approval": { amount: "AED 180.00" },
+  "payments.extra_session_charged": { amount: "AED 180.00" },
 };
+
+/** Spec 058 E.29: the session-units notices carry built-in copy in en / ar / ru. */
+const BUILT_IN_COPY_KEYS = new Set(Object.values(ENTITLEMENT_NOTICE_KEY));
 
 export const isCatalogueKey = (key: string) => NOTIFICATION_TEMPLATES.some((t) => t.key === key);
 
@@ -134,8 +147,17 @@ export async function renderCopy(
   channel: string,
   context: () => Promise<{ locale: EmailLocale; academyName: string }>,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
-  const rows = await publishedCopy(em, `${n.category}.${n.kind}`, channel);
-  if (rows.length === 0) return { title: n.title, body: n.body, overridden: false };
+  const key = `${n.category}.${n.kind}`;
+  const rows = await publishedCopy(em, key, channel);
+  if (rows.length === 0) {
+    // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru).
+    if (!BUILT_IN_COPY_KEYS.has(key)) return { title: n.title, body: n.body, overridden: false };
+    const c = await context();
+    const built = entitlementNoticeCopy(key, c.locale, (n.data ?? {}) as Record<string, unknown>);
+    return built
+      ? { ...built, overridden: false }
+      : { title: n.title, body: n.body, overridden: false };
+  }
   const c = await context();
   const out = applyCopy(n, rows, c.locale, c.academyName);
   return { ...out, overridden: rows.some((r) => r.locale === c.locale) };

@@ -1,5 +1,6 @@
 import {
   BOOKING_POLICY_SETTINGS,
+  DEFAULT_LOW_UNITS_AT,
   bookingPolicyFromSettings,
   type BookingPolicy,
 } from "@academorix/domain";
@@ -40,6 +41,20 @@ export async function bookingPolicySettings(tenantId: string): Promise<BookingPo
     await Promise.all(keys.map(async (k) => [k, await c.value(tenantId, k)] as const)),
   );
   return bookingPolicyFromSettings((k) => values.get(k as (typeof keys)[number]));
+}
+
+/**
+ * `credits.lowBalanceAt` (spec 058 E.29) without a caller (consumers and crons run as the system):
+ * notify the payer at this many usable units or fewer; 0 = never. Unreadable = the default.
+ */
+export async function lowUnitsAt(tenantId: string): Promise<number> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "credits." });
+    const v = entries.find((e) => e.key === "credits.lowBalanceAt")?.value;
+    return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : DEFAULT_LOW_UNITS_AT;
+  } catch {
+    return DEFAULT_LOW_UNITS_AT;
+  }
 }
 
 /** `pricing.sibling.payg` (spec 058 E.35): the sibling discount also prices pay-as-you-go sessions. */

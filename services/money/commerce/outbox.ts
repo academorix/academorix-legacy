@@ -8,10 +8,14 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
 import { recordChanged } from "../../platform/live/events";
 import {
+  entitlementNotice,
+  extraSessionChanged,
   invoiceChanged,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
+  type EntitlementNoticeV1,
+  type ExtraSessionChangedV1,
   type InvoiceChangedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
@@ -30,7 +34,9 @@ export type OutboxMessage =
   | { topic: "invoice-changed"; message: InvoiceChangedV1 }
   | { topic: "refund-changed"; message: RefundChangedV1 }
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
-  | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 };
+  | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 }
+  | { topic: "entitlement-notice"; message: EntitlementNoticeV1 }
+  | { topic: "extra-session-changed"; message: ExtraSessionChangedV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await em.execute(
@@ -67,6 +73,12 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "session-units-expiring":
       await sessionUnitsExpiring.publish(m.message);
+      return;
+    case "entitlement-notice":
+      await entitlementNotice.publish(m.message);
+      return;
+    case "extra-session-changed":
+      await extraSessionChanged.publish(m.message);
       return;
   }
 }

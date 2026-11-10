@@ -8,3 +8,30 @@
 @source "../node_modules/@heroui-pro/react/dist";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Self-hosted Barlow (main.tsx) behind the brand's font variables, as in the console. */
+:root {
+  --font-sans: "Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui,
+    sans-serif;
+}
+:root:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  /* The screens' `font-heading` titles use the display face. */
+  --font-heading: var(--font-display);
+}
+
+/* The product mark's fixed brand colour (read by the wordmark): grass volt on paper, volt on night. */
+:root {
+  --brand-mark: var(--grass-volt);
+}
+.dark,
+[data-theme="dark"] {
+  --brand-mark: var(--volt);
+}

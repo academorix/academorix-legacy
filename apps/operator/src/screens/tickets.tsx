@@ -35,7 +35,7 @@ export function TicketsScreen() {
       header: t("ops.tickets.col.request"),
       isRowHeader: true,
       cell: (x) => (
-        <Link className="font-medium text-accent hover:underline" to={`/tickets/${x.id}`}>
+        <Link className="font-medium text-link hover:underline" to={`/tickets/${x.id}`}>
           <span dir="auto">{x.preview || x.id}</span>
         </Link>
       ),
@@ -117,7 +117,7 @@ export function TicketDetailScreen() {
     <div className="space-y-6">
       <PageHeader title={t("ops.tickets.detailTitle")}>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="text-sm text-accent hover:underline" to="/tickets">
+          <Link className="text-sm text-link hover:underline" to="/tickets">
             {t("ops.tickets.back")}
           </Link>
           {ticket.status !== "resolved" && !closed ? (

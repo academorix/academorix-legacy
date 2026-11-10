@@ -9,6 +9,7 @@ import { info } from "encore.dev/log";
 import pg from "pg";
 
 import { envConfig } from "../../lib/env-config";
+import { fakeProviders } from "../../lib/provider-mode";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
@@ -349,7 +350,8 @@ function create() {
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists
       // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
       // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
-      ...(twilioVerify()
+      // A preview's fake Verify (phone-verify.ts, row 14.25) mounts it without the secrets.
+      ...(twilioVerify() || fakeProviders()
         ? [
             phoneNumber({
               phoneNumberValidator: isE164,

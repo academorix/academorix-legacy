@@ -1,4 +1,9 @@
-import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StructKeyspace,
+  expireInHours,
+  expireInMinutes,
+} from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";
 
@@ -18,4 +23,16 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 export const signupAttempts = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "identity/signup/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
+});
+
+/**
+ * Previews only (row 14.25): the fake Twilio Verify's pending phone codes (phone-verify.ts).
+ * Keyed by the SHA-256 of the number; holds the SHA-256 of number + code, never the code itself.
+ */
+export const previewPhoneCodes = new StructKeyspace<
+  { phone: string },
+  { codeHash: string; attempts: number }
+>(cluster, {
+  keyPattern: "identity/preview-phone/:phone",
+  defaultExpiry: expireInMinutes(10),
 });

@@ -174,6 +174,31 @@ export interface NotificationPayloads {
       title: string;
       offerExpiresAt: Iso;
     };
+    /** Spec 058 E.29: a session booking was confirmed — what pays for it and the cancel deadline. */
+    booking_confirmed: {
+      bookingId: string;
+      sessionId: string;
+      source: "allowance" | "credits" | "payg";
+      units: number;
+      amountMinor?: number;
+      currency?: string;
+      cancelDeadline: Iso;
+    };
+    /** Spec 058 E.29: a booking was cancelled; its units came back or were forfeited. */
+    booking_cancelled: {
+      bookingId: string;
+      sessionId: string;
+      outcome: "released" | "forfeited";
+      units: number;
+    };
+    /** Spec 058 E.29: the academy cancelled a booked session; units back (+ a make-up lot). */
+    booking_changed: {
+      bookingId: string;
+      sessionId: string;
+      change: "academy_cancelled";
+      makeUp: boolean;
+      units: number;
+    };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -257,6 +282,25 @@ export interface NotificationPayloads {
       units: number;
       expiresOn: string;
       daysLeft: number;
+    };
+    /** Spec 058 E.29: a child's usable session units fell to the academy's low mark. */
+    session_units_low: { available: number };
+    /** Spec 058 E.29: a membership renewed and granted this cycle's sessions. */
+    session_allowance_renewed: { grantId: string; units: number; cycleEnd?: string };
+    /** Spec 058 E.29: an extra session waits for the payer's authorization (AC-02). */
+    extra_session_approval: {
+      extraId: string;
+      sessionId: string;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** Spec 058 E.29: an authorized extra session was invoiced (the charge receipt). */
+    extra_session_charged: {
+      extraId: string;
+      sessionId: string;
+      invoiceId?: string;
+      amountMinor: number;
+      currency: string;
     };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
@@ -895,6 +939,12 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.booking_confirmed": (d) => ({
+    mobile: `/events/${s(d.sessionId)}`,
+    console: `/schedule/calendar`,
+  }),
+  "schedule.booking_cancelled": () => ({ mobile: "/wallet", console: "/finance/entitlements" }),
+  "schedule.booking_changed": () => ({ mobile: "/wallet", console: "/finance/entitlements" }),
   "schedule.session_waitlist_offer": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -971,6 +1021,19 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.session_units_expiring": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.session_units_low": () => ({ mobile: "/packs", console: "/finance/entitlements" }),
+  "payments.session_allowance_renewed": () => ({
+    mobile: "/wallet",
+    console: "/finance/entitlements",
+  }),
+  "payments.extra_session_approval": (d) => ({
+    mobile: `/extras/${s(d.extraId)}`,
+    console: "/finance/exceptions",
+  }),
+  "payments.extra_session_charged": (d) => ({
+    mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/wallet",
+    console: "/finance/exceptions",
+  }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,
     console: `/orders/${s(d.orderId)}`,

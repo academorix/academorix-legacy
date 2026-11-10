@@ -103,6 +103,30 @@ export interface CustomDomainList {
   canManage: boolean;
 }
 
+export type ReplyToStatus = "none" | "pending" | "verified";
+
+/**
+ * Where the academy's email Reply-To stands (spec 057 V.7): the address is the settings key
+ * `branding.email.replyTo`; it is used on academy mail only once `verified` by a mailed code.
+ */
+export interface ReplyToVerificationView {
+  /** The saved address; null when none is saved or the caller can't manage branding. */
+  address: string | null;
+  status: ReplyToStatus;
+  /** When the code that can still be entered was mailed; null = no such code. */
+  codeSentAt: string | null;
+  /** When that code stops working; null = no usable code, send a new one. */
+  codeExpiresAt: string | null;
+  /** Wrong tries left on that code (0 without one). */
+  attemptsLeft: number;
+  /** When a new code can be sent; null = now. */
+  resendAvailableAt: string | null;
+  verifiedAt: string | null;
+  /** Minutes a code works. */
+  codeTtlMinutes: number;
+  canManage: boolean;
+}
+
 /** A workspace address change (row 20.15): the old slug still leads here until `redirectUntil`. */
 export interface WorkspaceSlugChange {
   slug: string;
@@ -161,6 +185,12 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** The Reply-To's verification status; the address only for `settings.tenant.edit`. */
+  replyToVerification(): Promise<ReplyToVerificationView>;
+  /** Mail a new one-time code to the saved Reply-To address. */
+  sendReplyToCode(input: Idempotent): Promise<ReplyToVerificationView>;
+  /** Enter the mailed code; from then academy mail carries the Reply-To. */
+  confirmReplyTo(input: Idempotent & { code: string }): Promise<ReplyToVerificationView>;
   /** Move the academy to `<slug>.`; owners / admins (`settings.tenant.edit`). */
   changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;

@@ -105,7 +105,7 @@ describe("findHardcodedStrings", () => {
     '      <Label>{t("common.ok")}</Label>',
     '      <Input placeholder={t("x.y")} title={`Account: ${name}`} />',
     '      <Stack.Screen options={{ title: "Wallet", headerShown: false }} />',
-    "      <span>Academorix</span>",
+    "      <span>Acme</span>",
     "      <em>Ignored text</em> {/* i18n-ignore */}",
     "      <Kbd>K</Kbd>",
     "      <Item textValue={`${a.nativeLabel} ${a.label}`} />",
@@ -115,7 +115,7 @@ describe("findHardcodedStrings", () => {
   ].join("\n");
 
   it("finds JSX text, text props and title options — and nothing else", () => {
-    expect(findHardcodedStrings(src, { allow: ["Academorix"] })).toEqual([
+    expect(findHardcodedStrings(src, { allow: ["Acme"] })).toEqual([
       { line: 6, text: "Open navigation", kind: "attribute" },
       { line: 7, text: "Save changes", kind: "jsx-text" },
       { line: 9, text: "Account: ${name}", kind: "attribute" },

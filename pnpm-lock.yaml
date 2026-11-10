@@ -1142,9 +1142,6 @@ importers:
 
   packages/figentra/i18n:
     dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
       '@formatjs/icu-messageformat-parser':
         specifier: 3.5.20
         version: 3.5.20

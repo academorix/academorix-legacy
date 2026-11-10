@@ -1,6 +1,25 @@
-import { formatMoney as formatMoneyDomain, type Money } from "@academorix/domain";
-
 import { languageOf } from "./rtl";
+
+/** Money as integer minor units plus an ISO 4217 currency; structurally a product's own type. */
+export interface Money {
+  amountMinor: number;
+  currency: string;
+}
+
+/** Minor-unit exponent per currency: three decimals for BHD, KWD, OMR and JOD, two otherwise. */
+const exponentOf = (currency: string): number =>
+  ["BHD", "KWD", "OMR", "JOD"].includes(currency) ? 3 : 2;
+
+/** Integer minor units as a currency string: the currency's exponent, and no ".00" on whole amounts. */
+function formatMoney(m: Money, locale: string): string {
+  const exp = exponentOf(m.currency);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: m.currency,
+    minimumFractionDigits: m.amountMinor % 10 ** exp === 0 ? 0 : exp,
+    maximumFractionDigits: exp,
+  }).format(m.amountMinor / 10 ** exp);
+}
 
 /** Western (0-9) or Arabic-Indic (٠-٩) digits. Western is the default everywhere. */
 export type Digits = "latn" | "arab";
@@ -59,7 +78,7 @@ export interface Formatters {
   readonly locale: string;
   number(value: number, options?: Intl.NumberFormatOptions): string;
   percent(ratio: number, options?: Intl.NumberFormatOptions): string;
-  /** Integer minor units → display, with the domain's `formatMoney` rules (exponent per currency, no ".00"). */
+  /** Integer minor units → display (exponent per currency, no ".00" on whole amounts). */
   money(value: Money): string;
   date(value: Date | number | string, style?: DateStyle | Intl.DateTimeFormatOptions): string;
   time(value: Date | number | string, options?: Intl.DateTimeFormatOptions): string;
@@ -122,7 +141,7 @@ export function createFormatters(ctx: FormatContext): Formatters {
     number: (v, o) => numberFormat(locale, o ?? {}).format(v),
     percent: (r, o) =>
       numberFormat(locale, { style: "percent", maximumFractionDigits: 0, ...o }).format(r),
-    money: (m) => formatMoneyDomain(m, locale),
+    money: (m) => formatMoney(m, locale),
     date: (v, style) => dateFormat(dateLocale, dateOpts(style)).format(toDate(v)),
     time: (v, o) => dateFormat(dateLocale, { ...tz, timeStyle: "short", ...o }).format(toDate(v)),
     dateTime: (v, o) =>

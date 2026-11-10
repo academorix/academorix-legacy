@@ -5,7 +5,7 @@ import type { Catalog } from "./translator";
  * "Squad"). The level words live in the catalog as `<prefix>.<level>.one` / `.other`, so every
  * translated sentence that names a level takes the word as an argument and picks up the rename.
  *
- * Structurally typed against `@academorix/domain`'s `ScopeLevel` — pass `levels.all`.
+ * Structurally typed against a resolved scope level (`ScopeLevel`) — pass `levels.all`.
  */
 export interface LabelledLevel {
   key: string;

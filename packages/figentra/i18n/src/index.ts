@@ -1,6 +1,6 @@
 /**
  * @academorix/i18n — platform-neutral core. React bindings: `@academorix/i18n/react`;
- * React Native direction + reload: `@academorix/i18n/native`; the Academorix locale list and
+ * React Native direction + reload: `@academorix/i18n/native`; the product's locale list and
  * catalogs: `@academorix/i18n/definitions`; the catalog / hard-coded-string check:
  * `@academorix/i18n/check` (CLI: `pnpm --filter @academorix/i18n check`).
  */

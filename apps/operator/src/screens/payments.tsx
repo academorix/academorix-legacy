@@ -3,9 +3,11 @@ import { useOperatorPayments } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { Chip } from "@heroui/react";
+import { useState } from "react";
 
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
 const STATE_COLOR = {
   active: "success",
@@ -22,10 +24,12 @@ const STATE_COLOR = {
 export function PaymentsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorPayments();
+  const [search, setSearch] = useState("");
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
   const { summary, payments } = q.data;
+  const shown = payments.filter((p) => matchesAcademy(search, p));
   const fees = (list: readonly OperatorFeeTotal[]) =>
     list.length === 0
       ? "—"
@@ -88,7 +92,11 @@ export function PaymentsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.pay.title")} />
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.pay.note")}
+        title={t("ops.pay.title")}
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {tiles.map((x) => (
           <KPI key={x.id} className="min-w-0 bg-surface">
@@ -104,15 +112,17 @@ export function PaymentsScreen() {
           </KPI>
         ))}
       </div>
-      <p className="text-xs text-muted">{t("ops.pay.note")}</p>
-      {payments.length === 0 ? (
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
+      </Toolbar>
+      {shown.length === 0 ? (
         <Empty>{t("ops.pay.empty")}</Empty>
       ) : (
         <DataGrid<OperatorPayments>
           aria-label={t("ops.pay.title")}
           columns={columns}
           contentClassName="min-w-[960px]"
-          data={[...payments]}
+          data={shown}
           getRowId={(p) => p.tenantId}
           scrollContainerClassName="overflow-auto"
           variant="secondary"

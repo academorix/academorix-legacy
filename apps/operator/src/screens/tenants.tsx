@@ -12,7 +12,6 @@ import {
   Description,
   FieldError,
   Label,
-  SearchField,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -21,7 +20,16 @@ import { Link } from "react-router";
 
 import { matchesAcademy, SEGMENTS, segmentOf, type Segment } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Choice, Empty, LoadError, Loading, PageHeader } from "@/ui";
+import {
+  Choice,
+  Empty,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Academies (ADR-0015 module 1, feedback #62): every academy with its commercial segment, plan,
@@ -121,25 +129,23 @@ export function TenantsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tenants.title")}>
-        <SearchField className="w-full sm:w-72" name="search" value={search} onChange={setSearch}>
-          <Label className="sr-only">{t("ops.tenants.search")}</Label>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("ops.tenants.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-      </PageHeader>
-      <Choice
-        label={t("ops.tenants.filter")}
-        options={[
-          { id: "all" as const, label: t("ops.segment.all") },
-          ...SEGMENTS.map((s) => ({ id: s, label: t(`ops.segment.${s}`) })),
-        ]}
-        value={segment}
-        onChange={setSegment}
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.tenants")}
+        title={t("ops.tenants.title")}
       />
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.tenants.filter")}
+          options={[
+            { id: "all" as const, label: t("ops.segment.all") },
+            ...SEGMENTS.map((s) => ({ id: s, label: t(`ops.segment.${s}`) })),
+          ]}
+          value={segment}
+          onChange={setSegment}
+        />
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (

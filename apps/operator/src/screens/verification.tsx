@@ -116,7 +116,7 @@ export function VerificationScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.verify.title")}>
+      <PageHeader description={t("ops.desc.verify")} title={t("ops.verify.title")}>
         <div className="flex flex-wrap items-end gap-3">
           <div aria-label={t("ops.verify.filter")} className="flex gap-1" role="group">
             {([false, true] as const).map((v) => (

@@ -12,12 +12,12 @@ import {
   currencyExponent,
   isAcademyPlanId,
 } from "@academorix/domain";
-import { ArrowLeft } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
   Chip,
   Description,
+  Dropdown,
   FieldError,
   Input,
   Label,
@@ -25,11 +25,21 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
-import { ActionError, Choice, Empty, Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  Section,
+} from "@/ui";
 
 import { planStatusLabel } from "./tenants";
 
@@ -72,42 +82,49 @@ export function TenantDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <Link
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-        to="/tenants"
+      <PageHeader
+        actions={
+          <>
+            <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            <Dropdown>
+              <Button size="sm" variant="secondary">
+                {t("ops.detail.moreActions")}
+              </Button>
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu
+                  aria-label={t("ops.detail.moreActions")}
+                  onAction={(key) => setOpen({ kind: String(key) as Kind })}
+                >
+                  {(["trial", "plan", "credit", "accessRequest"] as const).map((k) => (
+                    <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
+                      <Label>{t(`ops.detail.action.${k}`)}</Label>
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+            {live ? null : (
+              <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
+                {t("ops.detail.action.live")}
+              </Button>
+            )}
+            {a.status === "active" ? (
+              <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
+                {t("ops.tenants.suspend")}
+              </Button>
+            ) : a.status === "suspended" ? (
+              <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "reinstate" })}>
+                {t("ops.tenants.reinstate")}
+              </Button>
+            ) : null}
+          </>
+        }
+        description={t("ops.desc.tenantDetail", { slug: a.slug })}
+        title={a.name}
       >
-        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-        {t("ops.detail.back")}
-      </Link>
-      <PageHeader title={a.name}>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "trial" })}>
-            {t("ops.detail.action.trial")}
-          </Button>
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
-            {t("ops.detail.action.plan")}
-          </Button>
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "credit" })}>
-            {t("ops.detail.action.credit")}
-          </Button>
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "accessRequest" })}>
-            {t("ops.detail.action.accessRequest")}
-          </Button>
-          {live ? null : (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "live" })}>
-              {t("ops.detail.action.live")}
-            </Button>
-          )}
-          {a.status === "active" ? (
-            <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
-              {t("ops.tenants.suspend")}
-            </Button>
-          ) : a.status === "suspended" ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "reinstate" })}>
-              {t("ops.tenants.reinstate")}
-            </Button>
-          ) : null}
-        </div>
+        <Chip color={a.status === "active" ? "success" : "warning"} size="sm" variant="soft">
+          <Chip.Label>{statusLabel(t, a.status)}</Chip.Label>
+        </Chip>
       </PageHeader>
       {live ? (
         <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">

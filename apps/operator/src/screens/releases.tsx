@@ -4,7 +4,7 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
-import { Facts, LoadError, Loading, PageHeader, ReasonDialog, Section } from "@/ui";
+import { Facts, LoadError, Loading, PageHeader, ReasonDialog, RefreshAction, Section } from "@/ui";
 
 /*
  * Releases (ACA-505): each platform's release policy from config — below `minimumVersion` an app
@@ -20,8 +20,11 @@ export function ReleasesScreen() {
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.releases.title")} />
-      <p className="text-xs text-muted">{t("ops.releases.note")}</p>
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.releases.note")}
+        title={t("ops.releases.title")}
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         {q.data.releases.map((r) => (
           <Section

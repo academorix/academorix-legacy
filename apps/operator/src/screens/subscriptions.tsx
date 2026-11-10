@@ -4,10 +4,12 @@ import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { Chip } from "@heroui/react";
+import { useState } from "react";
 import { Link } from "react-router";
 
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
 import { planStatusLabel } from "./tenants";
 
@@ -18,10 +20,12 @@ import { planStatusLabel } from "./tenants";
 export function SubscriptionsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorSubscriptions();
+  const [search, setSearch] = useState("");
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
   const { summary, subscriptions } = q.data;
+  const shown = subscriptions.filter((s) => matchesAcademy(search, s));
   const money = (amountMinor: number) => format.money({ amountMinor, currency: summary.currency });
   const date = (iso: string | null) => (iso ? format.date(iso) : "—");
 
@@ -102,7 +106,11 @@ export function SubscriptionsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.subs.title")} />
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.subs.note")}
+        title={t("ops.subs.title")}
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         {tiles.map((x) => (
           <KPI key={x.id} className="min-w-0 bg-surface">
@@ -118,15 +126,17 @@ export function SubscriptionsScreen() {
           </KPI>
         ))}
       </div>
-      <p className="text-xs text-muted">{t("ops.subs.note")}</p>
-      {subscriptions.length === 0 ? (
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
+      </Toolbar>
+      {shown.length === 0 ? (
         <Empty>{t("ops.subs.empty")}</Empty>
       ) : (
         <DataGrid<OperatorSubscription>
           aria-label={t("ops.subs.title")}
           columns={columns}
           contentClassName="min-w-[960px]"
-          data={[...subscriptions]}
+          data={shown}
           getRowId={(s) => s.tenantId}
           scrollContainerClassName="overflow-auto"
           variant="secondary"

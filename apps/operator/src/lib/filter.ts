@@ -5,6 +5,16 @@ export function matchesAcademy(query: string, a: { name: string; slug: string })
   return !q || fold(a.name).includes(q) || fold(a.slug).includes(q);
 }
 
+/** Case- and accent-insensitive match of a search box against any of a row's text fields. */
+export function matchesText(
+  query: string,
+  ...fields: readonly (string | null | undefined)[]
+): boolean {
+  const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  const q = fold(query.trim());
+  return !q || fields.some((f) => !!f && fold(f).includes(q));
+}
+
 export const SEGMENTS = ["trial", "active", "pastDue", "readOnly", "suspended", "setup"] as const;
 export type Segment = (typeof SEGMENTS)[number];
 

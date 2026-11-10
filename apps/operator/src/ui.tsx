@@ -1,27 +1,104 @@
-import { CircleExclamation } from "@gravity-ui/icons";
+import { ArrowRotateRight, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
   Description,
   FieldError,
   Label,
+  SearchField,
   Spinner,
   TextArea,
   TextField,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { PageActions } from "./components/page-actions";
 import { useT } from "./lib/i18n";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+/**
+ * The page header every screen uses: title, an optional one-line description, and the page's
+ * actions. `actions` render in the shell's top-bar slot (next to the breadcrumb), not in the page;
+ * `children` is for content that belongs beside the title itself (a status chip, a count).
+ */
+export function PageHeader({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+      <div className="min-w-0 space-y-1">
+        <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+        {description ? <p className="max-w-3xl text-sm text-muted">{description}</p> : null}
+      </div>
       {children}
+      {actions ? <PageActions>{actions}</PageActions> : null}
     </header>
   );
+}
+
+/** The refresh button every list and board has, in the shell's action slot. */
+export function RefreshAction({
+  onRefresh,
+  isPending,
+}: {
+  onRefresh: () => void;
+  isPending?: boolean;
+}) {
+  const t = useT();
+  return (
+    <Button
+      isIconOnly
+      aria-label={t("ops.health.refresh")}
+      isPending={isPending}
+      size="sm"
+      variant="secondary"
+      onPress={onRefresh}
+    >
+      <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+    </Button>
+  );
+}
+
+/** A named search box for a list (the grid below filters on the value). */
+export function SearchBox({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <SearchField
+      aria-label={label}
+      className="w-full sm:w-72"
+      name="search"
+      value={value}
+      onChange={onChange}
+    >
+      <Label className="sr-only">{label}</Label>
+      <SearchField.Group>
+        <SearchField.SearchIcon />
+        <SearchField.Input placeholder={label} />
+        <SearchField.ClearButton />
+      </SearchField.Group>
+    </SearchField>
+  );
+}
+
+/** Search and filters above a grid, in one row. */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-end gap-x-6 gap-y-3">{children}</div>;
 }
 
 export function Loading() {
@@ -47,7 +124,12 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-16 text-center text-sm text-muted">{children}</p>;
+  return (
+    <div className="flex flex-col items-center gap-2 py-16 text-center" role="status">
+      <Magnifier aria-hidden className="size-6 text-muted" />
+      <p className="text-sm text-muted">{children}</p>
+    </div>
+  );
 }
 
 /** A titled block on a detail page. */

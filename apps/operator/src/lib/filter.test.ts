@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesAcademy, segmentOf } from "./filter.ts";
+import { matchesAcademy, matchesText, segmentOf } from "./filter.ts";
+
+test("matchesText finds any field, ignoring case and accents; empty matches all", () => {
+  assert.equal(matchesText("", "a"), true);
+  assert.equal(matchesText("cafe", null, "Café Club"), true);
+  assert.equal(matchesText("zzz", "abc", undefined), false);
+});
 
 const academy = { name: "Étoile Academy", slug: "etoile-fc" };
 

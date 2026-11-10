@@ -30,6 +30,7 @@ contact-support tickets) and the Intercom identity hash for console staff.
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
+| `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
 
 ## How a session is enforced

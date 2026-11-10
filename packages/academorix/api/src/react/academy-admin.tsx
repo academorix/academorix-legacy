@@ -76,6 +76,16 @@ export const useRevokeApiKey = () => {
   });
 };
 
+export const useRotateApiKey = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { keyId: Id<"apiKey">; idempotencyKey?: string }) =>
+      api.rotateApiKey({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.apiKeys }),
+  });
+};
+
 export const useCustomDomains = (enabled = true) => {
   const api = useApi();
   return useQuery({

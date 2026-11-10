@@ -76,6 +76,11 @@ export interface SupportSessionWire {
    */
   operatorFactor: boolean;
   capabilities: string[];
+  /**
+   * The operator's own name and sign-in email (they see only themselves); null outside the
+   * Operator Console's session (not an operator, or acting for a member).
+   */
+  self: { name: string; email: string | null } | null;
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;
 }
@@ -90,6 +95,11 @@ export interface OperatorTenantWire {
   trialEndsAt: string | null;
   country: string | null;
   createdAt: string;
+  /**
+   * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+   * sandbox and an academy Academorix provisioned are live from the start.
+   */
+  live: boolean | null;
   /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits (null = unlimited, or no plan record). */

@@ -292,6 +292,17 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  resetOperatorFactor: {
+    service: "support",
+    endpoint: "PUT /support/operator/roster/:userId/reset-factor",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.resetOperatorFactor(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAcademyLive: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/go-live",

@@ -106,6 +106,8 @@ export interface SupportSession {
    */
   operatorFactor: boolean;
   capabilities: readonly string[];
+  /** The operator's own name and sign-in email; null when not an operator or inside a session. */
+  self: { name: string; email: string | null } | null;
   actingFor: SupportActingFor | null;
 }
 
@@ -120,6 +122,8 @@ export interface OperatorTenant {
   /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
   country: string | null;
   createdAt: Iso;
+  /** Whether the academy is live (out of setup mode); null when it could not be read. */
+  live: boolean | null;
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits; null = unlimited (or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
@@ -632,6 +636,16 @@ export interface SupportApi {
     userId: string;
     reason: string;
   }): Promise<{ removed: boolean }>;
+  /**
+   * Roster `roster`: clears another roster member's two-step and passkeys (never your own, never
+   * a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in
+   * the operator trail.
+   */
+  resetOperatorFactor(input: {
+    idempotencyKey: string;
+    userId: string;
+    reason: string;
+  }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   /**

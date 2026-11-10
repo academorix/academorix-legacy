@@ -25,14 +25,19 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # OIDC → vault
-
+  
 jobs:
   journeys:
     name: Maestro journeys (iPhone + iPad)
     runs-on: macos-15
     timeout-minutes: 120
     env:
+      # From repository / environment secrets (values set by a human; names only here).
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      EMAIL_SARA: ${{ secrets.EMAIL_SARA }}
+      EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
+      EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
+      EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
       CI: "1"
       EXPO_PUBLIC_APP_ENV: staging
       IPHONE: iPhone 17
@@ -42,17 +47,15 @@ jobs:
       SUITE: ${{ inputs.suite }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: staging
       - name: Sign-in secrets present
         run: |
           for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN; do
             test -n "${!name}" || { echo "::error::$name missing from the vault /ci"; exit 1; }
           done
       - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
 
       - name: Prebuild iOS
         working-directory: apps/mobile

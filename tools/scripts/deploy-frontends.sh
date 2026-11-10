@@ -6,8 +6,9 @@
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
-#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; not in `all`
-#                                                             #   until the sites apex + routes exist, row 3.14)
+#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
+#                                                             #   not in `all`: frontends.yml runs it for staging;
+#                                                             #   no routes until the sites apex exists, row 3.14)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #
@@ -122,10 +123,20 @@ deploy_operator() {
 
 deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
-  echo "== sites: build"
-  vault pnpm --filter @academorix/sites build:cf
-  echo "== sites: deploy"
-  (cd apps/sites && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
+  # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
+  # above), so the restore on the way out puts back exactly what is committed.
+  (
+    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc' EXIT
+    echo "== sites: cache bindings"
+    vault node apps/sites/scripts/cache-bindings.mjs "$env_name"
+    echo "== sites: build"
+    vault pnpm --filter @academorix/sites build:cf
+    echo "== sites: deploy"
+    # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).
+    cd apps/sites
+    vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"}
+  )
 }
 
 status=0

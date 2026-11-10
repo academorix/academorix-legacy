@@ -68,9 +68,15 @@ env:
 jobs:
   test:
     if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
-    name: encore test
+    name: encore test (${{ matrix.shard }})
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # The whole suite takes over 90 minutes on one standard hosted runner, so it runs in parts.
+      # Two parts are computed ("the rest of"), so a new service or domain is never left untested.
+      matrix:
+        shard: [tenancy-identity, platform-rest, academy, money-comms-insights, rest]
     steps:
       - uses: actions/checkout@v4
       # No licence tokens here: the backend needs neither Pro package, and without a token the
@@ -100,8 +106,18 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
-          encore test
-          SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
+          dirs() { for d in "$1"*/; do d="${d%/}"; case " $2 " in *" ${d##*/} "*) ;; *) [ -n "$(find "$d" -name '*.test.ts' -not -path '*/node_modules/*' -print -quit)" ] && printf '%s/ ' "$d";; esac; done; }
+          case "${{ matrix.shard }}" in
+            tenancy-identity) paths="platform/tenancy/ platform/identity/" ;;
+            platform-rest) paths="$(dirs platform/ 'tenancy identity')" ;;
+            academy) paths="academy/" ;;
+            money-comms-insights) paths="money/ comms/ insights/" ;;
+            rest) paths="$(dirs '' 'platform academy money comms insights node_modules')" ;;
+          esac
+          echo "paths: $paths"
+          # shellcheck disable=SC2086
+          encore test $paths
+          if [ "${{ matrix.shard }}" = rest ]; then SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts; fi
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"

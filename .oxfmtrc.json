@@ -28,6 +28,8 @@
     "tests/e2e/api/inventory.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
+    "apps/investors/public/**",
+    "apps/pitch/deck/content/**",
     "apps/console/index.html",
     "**/*.generated.ts",
     "pnpm-lock.yaml",

@@ -1,0 +1,549 @@
+{
+  "title": "Academorix — investor presentation · pre-seed",
+  "lang": "en",
+  "sources": [
+    "Capability inventory of academorix-legacy main @ eb8f249 (2026-11-10): services, console router, mobile route inventory, tests",
+    "Owner decisions 2026-11-10 (pilot, founding price, modules, data region); docs/legal/company-facts.md",
+    "packages/academorix/domain academy plans, price books and AI top-ups; docs/sales/pricing-sheet.md; docs/AI.md (modelled AI costs)",
+    "apps/web comparison table (Academorix vs spreadsheets + WhatsApp vs generic gym software)",
+    "Screenshots: local demo academy (fictional data), captured 2026-10-04",
+    "Dubai Media Office 2022-03-28 (Dubai Sports Council 2021 report); Gowling WLG on the Saudi Sports Law (2026)"
+  ],
+  "slides": [
+    {
+      "type": "cover",
+      "id": "cover",
+      "title": "The operating system for sports academies",
+      "subtitle": "One console, one app and one record for every athlete — built in the UAE for GCC academies.",
+      "meta": ["Pre-seed · November 2026", "Figentra Technologies FZ-LLC", "Confidential"],
+      "bg": "stage",
+      "strip": ["football", "swimming", "tennis", "basketball", "martial", "gymnastics"]
+    },
+    {
+      "type": "principles",
+      "id": "problem",
+      "section": "Problem",
+      "title": "Academies run on spreadsheets and group chats",
+      "columns": 4,
+      "lead": "Football, swimming, tennis and martial-arts academies run the week on tools built for offices, not touchlines.",
+      "items": [
+        {
+          "title": "Owners can't see the business",
+          "body": "Who paid, which days fill, which branch is losing families — answered by hand, after the fact.",
+          "icon": "report"
+        },
+        {
+          "title": "Coaches do admin",
+          "body": "Registers on paper, fees chased in WhatsApp, progress kept in their heads.",
+          "icon": "coach"
+        },
+        {
+          "title": "Families get noise",
+          "body": "Five chats per child, invoices by screenshot, nobody sure who collects at the gate.",
+          "icon": "message"
+        },
+        {
+          "title": "Children's data is exposed",
+          "body": "Medical notes and photos in group chats; nobody can say who looked at a child's record.",
+          "icon": "lock"
+        }
+      ],
+      "tone": "light"
+    },
+    {
+      "type": "wall",
+      "bg": "stage",
+      "id": "solution",
+      "section": "Solution",
+      "title": "One record, five doors",
+      "points": [
+        "Console for the owner, front desk, finance and medical staff",
+        "One app with coach, family and athlete views",
+        "Every change writes one audit trail"
+      ],
+      "shots": [
+        "iphone-coach-today",
+        "iphone-family-home",
+        "iphone-coach-register",
+        "iphone-athlete-card"
+      ]
+    },
+    {
+      "type": "principles",
+      "id": "product",
+      "section": "Product",
+      "title": "Built, not slideware",
+      "columns": 3,
+      "lead": "Version 1.0 is built. The pilot starts with the essentials; every module below exists in the product.",
+      "items": [
+        {
+          "title": "Run the week",
+          "body": "Roster, branches and squads, schedule with conflict checks, offline registers, front desk, facilities.",
+          "icon": "schedule"
+        },
+        {
+          "title": "Grow the academy",
+          "body": "Leads, online registration, waitlist, trials, place offers, referrals and campaigns.",
+          "icon": "plus"
+        },
+        {
+          "title": "Develop athletes",
+          "body": "Coach Studio tactics boards and session plans, assessments, goals, personal bests, pathways.",
+          "icon": "progress"
+        },
+        {
+          "title": "Compete",
+          "body": "Leagues, cups and galas with fixtures, brackets and standings.",
+          "icon": "elite"
+        },
+        {
+          "title": "Get paid",
+          "body": "Invoices, memberships, instalments, a double-entry ledger; card payments through Academorix Pay.",
+          "icon": "payment"
+        },
+        {
+          "title": "Run the money",
+          "body": "Expenses, payroll with a UAE WPS file, profit and loss per branch, Saudi e-invoicing data.",
+          "icon": "payments"
+        }
+      ]
+    },
+    {
+      "type": "stats",
+      "id": "scale",
+      "bg": "stage",
+      "section": "What is built",
+      "title": "The size of what is built",
+      "lead": "Counted from the code base on 10 November 2026.",
+      "columns": 3,
+      "items": [
+        {
+          "value": "41",
+          "label": "backend services",
+          "body": "Each academy isolated at the database level."
+        },
+        {
+          "value": "~200",
+          "label": "console screens",
+          "body": "Owners, front desk, finance, medical."
+        },
+        {
+          "value": "145",
+          "label": "mobile app screens",
+          "body": "Coach, family and athlete views."
+        },
+        {
+          "value": "~750",
+          "label": "automated test files",
+          "body": "Including 37 tenant-isolation suites."
+        },
+        {
+          "value": "10",
+          "label": "sports ready",
+          "body": "Sport-agnostic by design."
+        },
+        {
+          "value": "3",
+          "label": "languages",
+          "body": "English, Arabic right to left, Russian in beta."
+        }
+      ]
+    },
+    {
+      "type": "principles",
+      "id": "moat",
+      "section": "Why we win",
+      "title": "Hard to copy, easy to choose",
+      "columns": 4,
+      "items": [
+        {
+          "title": "Built for children's data",
+          "body": "Guardian copied on every staff thread with a minor, families see who viewed their child's record, medical data in its own database.",
+          "icon": "guardian"
+        },
+        {
+          "title": "GCC-native",
+          "body": "Arabic written first-hand and mirrored right to left, AED · SAR · EGP price books, WPS payroll, Saudi e-invoicing data.",
+          "icon": "language"
+        },
+        {
+          "title": "Sport-agnostic",
+          "body": "Words, cards and capabilities come from a sport registry, so one product serves every sport an academy runs.",
+          "icon": "football"
+        },
+        {
+          "title": "The academy's own brand",
+          "body": "Crest and colours across the console, the families' app and every email; families see their academy, not us.",
+          "icon": "home"
+        }
+      ],
+      "tone": "light"
+    },
+    {
+      "type": "table",
+      "id": "competition",
+      "section": "Competition",
+      "title": "Against the usual toolkit",
+      "lead": "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.",
+      "columns": ["", "Academorix", "Spreadsheets + WhatsApp", "Generic gym software"],
+      "rows": [
+        ["Sport-specific progress cards", "Yes", "No", "No"],
+        ["Attendance register that works offline", "Yes", "Paper", "No"],
+        ["Safe pickup with one-time codes", "Yes", "No", "No"],
+        ["Families see who viewed their child's data", "Yes", "No", "No"],
+        ["Guardian copied on every coach message", "Yes", "No", "No"],
+        ["Branches with scoped staff access", "Yes", "No", "Partial"],
+        ["Arabic, right to left", "Yes", "Partial", "Partial"]
+      ],
+      "points": ["Based on typical setups; individual products vary."],
+      "pointsLayout": "row"
+    },
+    {
+      "type": "flow",
+      "id": "ai",
+      "bg": "stage",
+      "section": "AI",
+      "title": "An assistant that drafts. People decide.",
+      "lead": "How Academorix AI works. Coming after the pilot, switched on per academy.",
+      "steps": [
+        {
+          "icon": "report",
+          "title": "The academy's record",
+          "body": "Attendance, goals, assessments and the week's sessions."
+        },
+        {
+          "icon": "lock",
+          "title": "Redaction",
+          "body": "Medical, safeguarding, contact details and documents are removed. Children by first name only."
+        },
+        {
+          "icon": "sliders",
+          "title": "Academorix AI",
+          "body": "Claude on Amazon Bedrock, hosted in the EU, with limits per academy."
+        },
+        {
+          "icon": "message",
+          "title": "A labelled draft",
+          "body": "Coach brief, family weekly summary, a translated thread, a tactics change."
+        },
+        {
+          "icon": "ok",
+          "title": "A person decides",
+          "body": "The coach or the office edits, sends or discards. Nothing is saved on its own.",
+          "accent": true
+        }
+      ],
+      "points": [
+        "Monthly AI credits in every plan",
+        "Top-ups at AED 59 · 249 · 899",
+        "Modelled AI cost ≈ 8.5% of the Pro price",
+        "Built; off for the pilot"
+      ]
+    },
+    {
+      "type": "table",
+      "id": "model",
+      "section": "Business model",
+      "title": "Several ways to earn from each academy",
+      "lead": "Prices in AED a month unless stated; regional price books for SAR, EGP and USD markets.",
+      "columns": ["Line", "Price", "Status"],
+      "rows": [
+        [
+          "Subscription",
+          "Starter 249 · Pro 449 · Business 799 · Enterprise from 2,500; yearly = 10 months for 12",
+          "Live"
+        ],
+        ["Extra athletes", "3 · 2 · 1.5 per athlete above the plan allowance", "Live"],
+        [
+          "Academorix Pay",
+          "1.5% · 1% · 0.75% of fees collected online, on top of card processing",
+          "Built; on after the pilot"
+        ],
+        ["AI credits", "Included monthly; top-ups 59 · 249 · 899", "Built; on after the pilot"],
+        [
+          "Organizations and wearables",
+          "Extra academies and branches; Footbar wearables add-on",
+          "Built; priced after the pilot"
+        ]
+      ],
+      "points": [
+        "Illustration, not a forecast: an academy with 150 athletes paying AED 400 a month collects AED 60,000 a month. At 1%, payments earn AED 600 a month — more than the Pro subscription."
+      ],
+      "pointsLayout": "row"
+    },
+    {
+      "type": "stats",
+      "id": "market",
+      "bg": "stage",
+      "section": "Market",
+      "title": "A large, fragmented, newly regulated market",
+      "lead": "Thousands of independent academies, no system of record, and regulators starting to ask for one.",
+      "columns": 3,
+      "items": [
+        {
+          "value": "1,200",
+          "label": "private sports institutions in Dubai",
+          "body": "Dubai alone, before the rest of the UAE and the Gulf.",
+          "source": "Dubai Sports Council 2021 report, via Dubai Media Office, 28 March 2022"
+        },
+        {
+          "value": "51,000",
+          "label": "registered athletes in Dubai",
+          "body": "Across 56 sports.",
+          "source": "Same source"
+        },
+        {
+          "value": "AED 15M",
+          "label": "a year, Dubai alone",
+          "body": "1,200 academies × about AED 12,600 a year each: Pro subscription plus the payments illustration.",
+          "source": "Academorix plan prices; an illustration, not a forecast"
+        }
+      ],
+      "points": [
+        "Saudi Arabia's new Sports Law licenses academies and coaches and records them in a national register (Official Gazette, 12 December 2025) — academies will need records."
+      ],
+      "notes": [
+        "Revenue per academy: Pro AED 449 × 12 = AED 5,388; payments 150 athletes × AED 400 × 1% × 12 = AED 7,200; total AED 12,588.",
+        "1,200 × AED 12,588 ≈ AED 15.1M a year for Dubai's private sports institutions."
+      ]
+    },
+    {
+      "type": "next",
+      "id": "gtm",
+      "section": "Go to market",
+      "title": "How academies arrive",
+      "lead": "Founder-led first, then a repeatable motion.",
+      "items": [
+        {
+          "what": "Founding pilot",
+          "detail": "At most 3 academies in November; 90 days free, then AED 249 a month for 12 months. Oryx first, onboarding 23 November once the pilot agreement is signed.",
+          "status": "November 2026"
+        },
+        {
+          "what": "Design partners → field sales",
+          "detail": "Pilot academies shape the product; then field sales across UAE academies.",
+          "status": "after the pilot"
+        },
+        {
+          "what": "Referrals",
+          "detail": "When an academy refers another that becomes a paying customer, both get a month free.",
+          "status": "in the pilot agreement"
+        },
+        {
+          "what": "The academy's own site and sign-up",
+          "detail": "Each academy's branded site and registration bring families in — and show other academies the product.",
+          "status": "built; rolling out"
+        },
+        {
+          "what": "Regional events",
+          "detail": "We plan to be at LEAP 2027 in Riyadh to meet academies and investors.",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "type": "next",
+      "id": "traction",
+      "section": "Where we are",
+      "title": "Where we are, honestly",
+      "lead": "Early, with the product ahead of the revenue.",
+      "items": [
+        {
+          "what": "Company",
+          "detail": "Figentra Technologies FZ-LLC, RAKEZ licence 47034892, incorporated 15 July 2026.",
+          "status": "done"
+        },
+        {
+          "what": "Product",
+          "detail": "Version 1.0 built: console, coach, family and athlete apps, 41 services, ~750 test files.",
+          "status": "done"
+        },
+        {
+          "what": "Pilot",
+          "detail": "At most 3 academies from November 2026; Oryx onboards on 23 November once the pilot agreement is signed.",
+          "status": "starting"
+        },
+        {
+          "what": "Revenue",
+          "detail": "No paying customers yet; founding academies pay AED 249 a month after their 90 free days.",
+          "status": "from February 2027"
+        }
+      ]
+    },
+    {
+      "type": "next",
+      "id": "roadmap",
+      "section": "Milestones",
+      "title": "What the next 18 months deliver",
+      "lead": "Each milestone removes a reason for an academy to wait.",
+      "items": [
+        {
+          "what": "Card payments live",
+          "detail": "Academorix Pay with a refund and dispute runbook; turns on the payments line.",
+          "status": "after the pilot"
+        },
+        {
+          "what": "UAE data region · security test",
+          "detail": "Data in the UAE, threat model and penetration test before academy 4.",
+          "status": "before academy 4"
+        },
+        {
+          "what": "SMS, WhatsApp and AI on",
+          "detail": "Built channels and the AI assistant switched on per academy.",
+          "status": "after the pilot"
+        },
+        {
+          "what": "Saudi Arabia",
+          "detail": "Saudi e-invoicing (ZATCA phase 2) and an SAR go-to-market under the new Sports Law.",
+          "status": "year 2"
+        }
+      ],
+      "notes": [
+        "Targets: 50 academies × about AED 430 average subscription ≈ AED 21,500; 20 academies on Academorix Pay × AED 600 ≈ AED 12,000; total ≈ AED 33,500 a month."
+      ]
+    },
+    {
+      "type": "team",
+      "id": "team",
+      "bg": "stage",
+      "section": "Team",
+      "title": "People decide. AI agents build.",
+      "lead": "Two founders and an AI-native engineering team: small by design, fast by construction.",
+      "people": [
+        {
+          "role": "Co-founder & CEO",
+          "name": "Qossai Alqawasmi",
+          "body": "Sales, marketing and growth; the founding academies.",
+          "link": "linkedin.com/in/qossai-alqawasmi-79883a37",
+          "photo": "qossai-alqawasmi.jpg"
+        },
+        {
+          "role": "Co-founder & CTO",
+          "name": "Abdelrhman Kouta",
+          "body": "Product, architecture and engineering. Dubai.",
+          "link": "linkedin.com/in/akouta",
+          "photo": "abdelrhman-kouta.jpg"
+        }
+      ],
+      "agents": {
+        "kicker": "AI engineering team",
+        "title": "Five specialised agent roles, directed by the CTO",
+        "roles": [
+          {
+            "icon": "menu",
+            "label": "Console"
+          },
+          {
+            "icon": "me",
+            "label": "Mobile"
+          },
+          {
+            "icon": "sliders",
+            "label": "Backend"
+          },
+          {
+            "icon": "ok",
+            "label": "Tests"
+          },
+          {
+            "icon": "search",
+            "label": "Review"
+          }
+        ],
+        "facts": [
+          {
+            "value": "3,000+",
+            "label": "commits since July 2026"
+          },
+          {
+            "value": "2 gates",
+            "label": "before a change merges: an independent review and passing tests"
+          }
+        ]
+      },
+      "hires": {
+        "title": "Hires the round pays for",
+        "items": ["2 senior engineers", "Product designer", "2 field sales reps", "Onboarding lead"]
+      }
+    },
+    {
+      "type": "stats",
+      "id": "deliver",
+      "bg": "stage",
+      "section": "What the round delivers",
+      "title": "18 months, three numbers",
+      "lead": "Targets for the round, built from two field reps closing about two academies a month each.",
+      "columns": 3,
+      "items": [
+        {
+          "value": "50",
+          "label": "paying academies",
+          "body": "By month 18."
+        },
+        {
+          "value": "AED 33,500",
+          "label": "monthly recurring revenue",
+          "body": "Subscriptions, plus payments on two academies in five."
+        },
+        {
+          "value": "18",
+          "label": "months of runway",
+          "body": "At about USD 55,000 a month, with a reserve."
+        }
+      ]
+    },
+    {
+      "type": "bars",
+      "id": "ask",
+      "section": "The ask",
+      "title": "Raising USD 1.2M pre-seed",
+      "lead": "On a post-money SAFE, for 18 months to 50 paying academies, card payments live and Saudi readiness.",
+      "items": [
+        {
+          "label": "Product and engineering",
+          "value": "540,000",
+          "pct": 90
+        },
+        {
+          "label": "Sales and onboarding",
+          "value": "360,000",
+          "pct": 60
+        },
+        {
+          "label": "Security, compliance and the UAE data region",
+          "value": "120,000",
+          "pct": 20
+        },
+        {
+          "label": "Operations and reserve",
+          "value": "180,000",
+          "pct": 30
+        },
+        {
+          "label": "Total, USD",
+          "value": "1,200,000",
+          "pct": 0,
+          "total": true
+        }
+      ],
+      "points": [
+        "Valuation cap agreed with the lead investor.",
+        "Average spend ≈ USD 55,000 a month over 18 months, plus about 10% held in reserve."
+      ],
+      "notes": [
+        "18 months × USD 55,000 ≈ USD 990,000 of planned spend; one-off security test, legal and data-region work ≈ USD 90,000; reserve ≈ USD 120,000."
+      ]
+    },
+    {
+      "type": "statement",
+      "id": "close",
+      "section": "Contact",
+      "title": "Academorix",
+      "statement": "The operating system for sports academies — built for children's data, in Arabic and English.",
+      "source": "hello@academorix.com · academorix.com",
+      "points": ["Figentra Technologies FZ-LLC · RAKEZ licence 47034892"],
+      "bg": "stage",
+      "art": "pennant-win"
+    }
+  ]
+}

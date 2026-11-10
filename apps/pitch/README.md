@@ -21,8 +21,19 @@ world) that must never be public.
 
 The sync script fails if any internal slide survives the cut — commit only after it passes.
 
+## Deck sources live here
+
+The slide text, the product screenshots and the founder portraits are in [`deck/`](deck/README.md);
+the engine and the brand stay in the brand kit. One command rebuilds this site and the private
+investor site ([`apps/investors`](../investors/README.md)):
+
+```sh
+bash apps/pitch/scripts/build-decks.sh
+```
+
 ## Layout
 
 - `public/` — the deployed site: `index.html` (en), `ar/`, `ru/`, `og/`, brand assets, `404.html`, `_headers`, `robots.txt`.
-- `scripts/` — the sync and finalize steps above.
+- `scripts/` — `build-decks.sh` (build everything), and the sync and finalize steps above.
+- `deck/` — content, media, LinkedIn kit and export tools for both decks.
 - `policy/licenses.yaml`, `cspell.json`, `figentra.yaml` — checks and the deploy manifest.

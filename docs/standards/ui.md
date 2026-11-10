@@ -59,6 +59,10 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   for Arabic, Latin digits by default. Use the type tokens/classes; never set a font family in a screen.
 - **Radius** `--radius` (4px, tight) and the token scale; **spacing** from the token scale; **elevation**
   from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page.
+- **Surface levels (dark mode).** Page `bg-background`, cards and grouped rows `bg-surface`, anything nested
+  inside a card (chips, toggles, pads, badges) `bg-surface-secondary`, a third level `bg-surface-tertiary`;
+  never `bg-surface` inside `bg-surface`. **Motion (mobile):** Reanimated springs (interruptible), not timing
+  curves, except linear progress that tracks real time; honour reduced motion.
 - **Illustrations and icons.** Spot illustrations from `@academorix/brand/assets/illustrations` (light +
   dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
   recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon

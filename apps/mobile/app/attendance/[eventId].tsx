@@ -355,7 +355,7 @@ function Register({
               {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
                 <View
                   key={s}
-                  className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
+                  className="flex-1 items-center rounded-md border border-border bg-surface-secondary py-2.5"
                 >
                   <DataNum className="text-xl">{counts[s]}</DataNum>
                   <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>

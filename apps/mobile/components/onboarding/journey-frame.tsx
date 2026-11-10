@@ -53,11 +53,13 @@ export interface StepCtx {
 
 export function Transition({ dir, children }: { dir: 1 | -1; children: ReactNode }) {
   const reduce = useReducedMotion();
-  const entering = reduce ? undefined : (dir === 1 ? SlideInRight : SlideInLeft).duration(240);
+  const entering = reduce
+    ? undefined
+    : (dir === 1 ? SlideInRight : SlideInLeft).springify().damping(22).stiffness(220);
   return (
     <Animated.View
       entering={entering ?? FadeIn.duration(0)}
-      exiting={reduce ? undefined : FadeOut.duration(120)}
+      exiting={reduce ? undefined : FadeOut.springify().damping(24)}
       style={{ flex: 1 }}
     >
       {children}

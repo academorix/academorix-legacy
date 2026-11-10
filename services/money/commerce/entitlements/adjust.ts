@@ -233,7 +233,7 @@ export const grantException = api(
         if (!Number.isSafeInteger(credit) || credit <= 0)
           throw APIError.invalidArgument("The credit is whole minor units above zero");
       }
-      const invoiceUuid = req.creditInvoiceId ? fromPublicId("invoice", req.creditInvoiceId) : null;
+      if (req.creditInvoiceId) fromPublicId("invoice", req.creditInvoiceId);
       return writeOp(
         userActor(a),
         { op: "grantException", key: req.idempotencyKey, request: req },

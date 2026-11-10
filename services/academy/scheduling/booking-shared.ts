@@ -3,7 +3,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { settings } from "~encore/clients";
+import { warn } from "encore.dev/log";
+import { people, settings } from "~encore/clients";
 
 import { RosterRow, SessionBookingRow, type Event } from "./entities";
 import { callerLinks, loadCalendar } from "./model";
@@ -26,6 +27,24 @@ export async function fundsBookings(tenantId: string): Promise<boolean> {
     return entries.find((x) => x.key === "booking.funding")?.value === "entitlements";
   } catch {
     throw APIError.unavailable("Bookings are unavailable for a moment; try again");
+  }
+}
+
+/**
+ * Spec 058 E.21: the visit of a guest athlete (a visiting child with no roster place), when this
+ * athlete is one and the visit has not ended; null for everyone else. People answers; a failed
+ * answer is "not a guest", so an unknown child is never let in on a guess.
+ */
+export async function guestVisit(
+  athleteId: string,
+): Promise<{ validUntil: string; photoConsent: boolean } | null> {
+  try {
+    const { guests } = await people.guestAthletesInternal({ athleteIds: [athleteId] });
+    const g = guests.find((x) => x.athleteId === athleteId);
+    return g ? { validUntil: g.validUntil, photoConsent: g.photoConsent } : null;
+  } catch (e) {
+    warn("guest visit lookup failed", { error: e instanceof Error ? e.message : "unknown" });
+    return null;
   }
 }
 
@@ -75,5 +94,17 @@ export async function rosterNames(
     teamId: teamId as never,
     athleteId: { $in: [...athleteIds] as never[] },
   });
-  return new Map(rows.map((r) => [r.athleteId as string, `${r.firstName} ${r.lastName}`.trim()]));
+  const names = new Map(
+    rows.map((r) => [r.athleteId as string, `${r.firstName} ${r.lastName}`.trim()]),
+  );
+  // A guest (E.21) has no roster row: people knows the name.
+  const missing = athleteIds.filter((id) => !names.has(id));
+  if (missing.length)
+    try {
+      const { athletes } = await people.billingNames({ athleteIds: [...missing], userIds: [] });
+      for (const x of athletes) names.set(x.id, x.name);
+    } catch (e) {
+      warn("guest names unavailable", { error: e instanceof Error ? e.message : "unknown" });
+    }
+  return names;
 }

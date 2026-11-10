@@ -17,6 +17,12 @@ export interface BrandingHealthInput {
   findingCodes: readonly string[];
   /** The academy's email identity; null when the caller can't read it (the checks are skipped). */
   email: { fromName: string; replyTo: string | null } | null;
+  /**
+   * Where the academy's own Reply-To (`branding.email.replyTo`, spec 057 V.7) stands. Given, the
+   * reply-to check passes only when it is `verified` by code; absent (the status is still
+   * loading or unreadable), the check falls back to "an address is set" on `email`.
+   */
+  replyToStatus?: "none" | "pending" | "verified" | null;
 }
 
 /** The Academorix default sender name: still showing it means the academy never set its own. */
@@ -33,9 +39,9 @@ export function brandingHealth(input: BrandingHealthInput): BrandingCheck[] {
   if (input.email) {
     const name = input.email.fromName.trim().toLowerCase();
     checks.push({ id: "senderName", ok: !!name && name !== DEFAULT_SENDER });
-    // shortcut: "set" stands in for "verified" until the one-time-code verification of
-    // branding.email.replyTo (spec 057 §4.3) lands; switch to its verified flag then.
-    checks.push({ id: "replyTo", ok: !!input.email.replyTo?.trim() });
   }
+  // An address that isn't confirmed by its code is not on any email yet, so it doesn't count.
+  if (input.replyToStatus) checks.push({ id: "replyTo", ok: input.replyToStatus === "verified" });
+  else if (input.email) checks.push({ id: "replyTo", ok: !!input.email.replyTo?.trim() });
   return checks;
 }

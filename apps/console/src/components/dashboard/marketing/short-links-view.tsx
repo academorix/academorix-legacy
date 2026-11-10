@@ -19,7 +19,14 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { TrendChart } from "../analytics";
-import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
+import {
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+  type RowAction,
+} from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { PrintStyles } from "../reports/kit";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -181,6 +188,29 @@ export function ShortLinksView() {
     },
   ];
 
+  const bulkActions: readonly BulkAction<ShortLink>[] = mayManage
+    ? [
+        {
+          id: "revoke",
+          label: t("marketing.shortLinks.revoke.action"),
+          tone: "danger",
+          confirm: (rows) => ({
+            title: t("marketing.shortLinks.revoke.bulkTitle", {
+              count: rows.filter((r) => r.status === "active").length,
+            }),
+            body: t("marketing.shortLinks.revoke.bulkBody"),
+            confirmLabel: t("marketing.shortLinks.revoke.confirm"),
+            tone: "danger",
+          }),
+          onAction: (rows) =>
+            runBulk(t, rows, (r) => revoke.mutateAsync({ linkId: r.id }), {
+              applies: (r) => r.status === "active",
+              done: (count) => t("marketing.shortLinks.revoke.bulkDone", { count }),
+            }),
+        },
+      ]
+    : [];
+
   const kpis: readonly KpiSpec<ShortLink>[] = useMemo(
     () => [
       {
@@ -221,6 +251,7 @@ export function ShortLinksView() {
       ) : (
         <ResourceTable
           ariaLabel={t("marketing.shortLinks.pageTitle")}
+          bulkActions={bulkActions}
           columns={columns}
           csvFilename="marketing-short-links"
           empty={{
@@ -232,7 +263,6 @@ export function ShortLinksView() {
           initialSort={{ column: "created", direction: "descending" }}
           resource={links}
           rowActions={rowActions}
-          selectable={false}
         />
       )}
       <PosterDialog link={poster} onClose={() => setPoster(null)} />

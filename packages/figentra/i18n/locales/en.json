@@ -18284,5 +18284,19 @@
   "support.help.contactHint": "Write to the Academorix team. We reply by email.",
   "support.help.requestsHint": "See your open requests and the replies.",
   "support.help.accessHint": "Let support look into your account, or see who has access.",
-  "console.notice.dismiss": "Dismiss notice"
+  "console.notice.dismiss": "Dismiss notice",
+  "console.welcome.label": "Welcome tour",
+  "console.welcome.progress": "Step {n} of {total}",
+  "console.welcome.skip": "Skip tour",
+  "console.welcome.back": "Back",
+  "console.welcome.next": "Next",
+  "console.welcome.done": "Got it",
+  "console.welcome.scope.title": "Choose what you are looking at",
+  "console.welcome.scope.body": "The selector in the top bar narrows every list to one part of your academy, or shows all of it. Type to find one quickly.",
+  "console.welcome.search.title": "Jump anywhere",
+  "console.welcome.search.body": "Search pages, people, teams and documents, create something new, or type a question and hand it to the assistant. Open it with:",
+  "console.welcome.search.try": "Open search",
+  "console.welcome.help.title": "Help is one tap away",
+  "console.welcome.help.body": "The question mark opens help for the page you are on and lets you write to support. The sparkles button asks the assistant.",
+  "console.welcome.help.try": "Open help"
 }

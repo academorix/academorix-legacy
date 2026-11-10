@@ -90,7 +90,7 @@ export function StoryDialog({
                       key={s.title}
                       className={clsx(
                         "h-1 flex-1 rounded-full",
-                        i <= index ? "bg-accent" : "bg-separator",
+                        i <= index ? "bg-mark" : "bg-separator",
                       )}
                     />
                   ))}

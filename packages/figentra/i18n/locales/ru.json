@@ -18284,5 +18284,19 @@
   "support.help.contactHint": "Напишите команде Academorix. Мы ответим по почте.",
   "support.help.requestsHint": "Ваши открытые обращения и ответы на них.",
   "support.help.accessHint": "Дайте поддержке доступ к аккаунту или посмотрите, у кого он есть.",
-  "console.notice.dismiss": "Закрыть уведомление"
+  "console.notice.dismiss": "Закрыть уведомление",
+  "console.welcome.label": "Знакомство с консолью",
+  "console.welcome.progress": "Шаг {n} из {total}",
+  "console.welcome.skip": "Пропустить",
+  "console.welcome.back": "Назад",
+  "console.welcome.next": "Далее",
+  "console.welcome.done": "Понятно",
+  "console.welcome.scope.title": "Выберите, что смотреть",
+  "console.welcome.scope.body": "Переключатель в верхней панели сужает все списки до одной части академии или показывает всё. Начните вводить, чтобы быстро найти нужную.",
+  "console.welcome.search.title": "Переходите куда угодно",
+  "console.welcome.search.body": "Ищите страницы, людей, команды и документы, создавайте новое или задайте вопрос ассистенту. Открыть поиск:",
+  "console.welcome.search.try": "Открыть поиск",
+  "console.welcome.help.title": "Помощь всегда рядом",
+  "console.welcome.help.body": "Вопросительный знак открывает справку по текущей странице и обращение в поддержку. Кнопка с искрами обращается к ассистенту.",
+  "console.welcome.help.try": "Открыть помощь"
 }

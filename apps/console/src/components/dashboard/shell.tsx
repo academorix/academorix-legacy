@@ -74,6 +74,7 @@ import { PlanBanner } from "./plan/plan-banner";
 import { SetupBanner } from "./setup/setup-banner";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
@@ -875,6 +876,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <AssistantPanel />
             <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
             <WhatsNewHost />
+            <WelcomeTour />
             <InstallNudge />
           </AppLayout>
         </ShellLayoutProvider>

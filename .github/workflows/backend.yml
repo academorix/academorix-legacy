@@ -115,8 +115,20 @@ jobs:
             rest) paths="$(dirs '' 'platform academy money comms insights node_modules')" ;;
           esac
           echo "paths: $paths"
+          # The Encore daemon sometimes fails to start on a fresh runner ("dialing daemon: context
+          # deadline exceeded") before any test runs. Retry once for that case only. pipefail keeps
+          # a failing `encore test` failing through the tee.
+          set -o pipefail
           # shellcheck disable=SC2086
-          encore test $paths
+          if ! encore test $paths 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
+            if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
+              echo "::warning::Encore daemon did not start; retrying once"
+              sleep 20
+              encore test $paths
+            else
+              exit 1
+            fi
+          fi
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"

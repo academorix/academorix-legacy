@@ -56,6 +56,40 @@
     "invalidates": ["gateCredentials"],
     "idempotent": true
   },
+  "calendar-sync.calendarSync": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/calendar-sync",
+    "resource": "schedule"
+  },
+  "calendar-sync.connectCalendar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/calendar-sync/connect",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
+    "idempotent": true
+  },
+  "calendar-sync.disconnectCalendar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/calendar-sync/disconnect",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
+    "idempotent": true
+  },
+  "calendar-sync.setCalendarSyncPrefs": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/calendar-sync/preferences",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
+    "idempotent": true
+  },
   "commerce.adminMemberships": {
     "expose": true,
     "auth": true,
@@ -959,6 +993,13 @@
     "path": "/private-sessions/coaches/:staffId/exceptions",
     "resource": "privateSessions"
   },
+  "scheduling.calendarFeeds": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/calendar/feeds",
+    "resource": "schedule"
+  },
   "scheduling.cancelPrivateBooking": {
     "expose": true,
     "auth": true,
@@ -968,6 +1009,15 @@
     "invalidates": ["privateSessions"],
     "idempotent": true
   },
+  "scheduling.createCalendarFeed": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/calendar/feeds",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
+    "idempotent": true
+  },
   "scheduling.createPrivateBooking": {
     "expose": true,
     "auth": true,
@@ -975,6 +1025,15 @@
     "path": "/private-sessions/bookings",
     "resource": "privateSessions",
     "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.createSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/schedule/sessions",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
     "idempotent": true
   },
   "scheduling.markPrivateNoShow": {
@@ -1020,6 +1079,15 @@
     "invalidates": ["privateSessions"],
     "idempotent": true
   },
+  "scheduling.revokeCalendarFeed": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/calendar/feeds/:id/revoke",
+    "resource": "schedule",
+    "invalidates": ["schedule"],
+    "idempotent": true
+  },
   "scheduling.savePrivateAvailability": {
     "expose": true,
     "auth": true,
@@ -1037,6 +1105,13 @@
     "resource": "privateSessions",
     "invalidates": ["privateSessions"],
     "idempotent": true
+  },
+  "scheduling.scheduleBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/schedule/board",
+    "resource": "schedule"
   },
   "structure.archiveCustomAttribute": {
     "expose": true,

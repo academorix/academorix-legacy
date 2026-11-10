@@ -1358,6 +1358,114 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  scheduling: {
+    /** `GET /calendar-sync` (calendar-sync.calendarSync) */
+    calendarSync: {
+      resource: "schedule",
+      op: "get",
+      method: "GET",
+      key: ["schedule", "sync"],
+    },
+    /** `POST /calendar-sync/connect` (calendar-sync.connectCalendar) */
+    connectCalendar: {
+      resource: "schedule",
+      op: "action",
+      method: "POST",
+      params: ["provider", "returnTo"],
+      invalidates: ["schedule"],
+      idempotent: true,
+    },
+    /** `POST /calendar-sync/disconnect` (calendar-sync.disconnectCalendar) */
+    disconnectCalendar: {
+      resource: "schedule",
+      op: "action",
+      method: "POST",
+      params: ["provider"],
+      invalidates: ["schedule"],
+      idempotent: true,
+    },
+    /** `PUT /calendar-sync/preferences` (calendar-sync.setCalendarSyncPrefs) */
+    setCalendarSyncPrefs: {
+      resource: "schedule",
+      op: "update",
+      method: "PUT",
+      params: ["linkId", "overlayEnabled", "pushSessions", "readFreeBusy"],
+      invalidates: ["schedule"],
+      idempotent: true,
+    },
+    /** `GET /calendar/feeds` (scheduling.calendarFeeds) */
+    calendarFeeds: {
+      resource: "schedule",
+      op: "list",
+      method: "GET",
+      key: ["schedule", "feeds"],
+    },
+    /** `POST /calendar/feeds` (scheduling.createCalendarFeed) */
+    createCalendarFeed: {
+      resource: "schedule",
+      op: "create",
+      method: "POST",
+      params: ["owner"],
+      invalidates: ["schedule"],
+      idempotent: true,
+    },
+    /** `POST /schedule/sessions` (scheduling.createSessions) */
+    createSessions: {
+      resource: "schedule",
+      op: "action",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "coachStaffIds",
+        "durationMinutes",
+        "kind",
+        "notes",
+        "recurrence",
+        "resourceIds",
+        "rsvp",
+        "skipBreaks",
+        "startLocal",
+        "teamId",
+        "title",
+      ],
+      invalidates: [
+        "schedule",
+        "events",
+        "event",
+        "coachToday",
+        "team",
+        "family",
+        "myTeams",
+        "admin",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /calendar/feeds/:id/revoke` (scheduling.revokeCalendarFeed) */
+    revokeCalendarFeed: {
+      resource: "schedule",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["schedule"],
+      idempotent: true,
+    },
+    /** `GET /schedule/board` (scheduling.scheduleBoard) */
+    scheduleBoard: {
+      resource: "schedule",
+      op: "list",
+      method: "GET",
+      params: [
+        "branchScopeId",
+        "coachStaffId",
+        "from",
+        "includeBusy",
+        "resourceId",
+        "teamId",
+        "to",
+      ],
+      key: ["schedule", "board"],
+    },
+  },
   search: {
     /** `GET /people/search` (people.search) */
     searchEntities: {
@@ -1817,6 +1925,11 @@ export const endpointKeys = {
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
   },
+  scheduling: {
+    calendarSync: () => endpointKey(endpointSpecs.scheduling.calendarSync),
+    calendarFeeds: () => endpointKey(endpointSpecs.scheduling.calendarFeeds),
+    scheduleBoard: (params: object = {}) => endpointKey(endpointSpecs.scheduling.scheduleBoard, params),
+  },
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
@@ -1884,6 +1997,7 @@ export const resourceRoots = {
   regions: ["regions"],
   registers: ["registers"],
   rosters: ["rosters"],
+  schedule: ["schedule"],
   search: ["search"],
   security: ["security"],
   shares: ["shares"],

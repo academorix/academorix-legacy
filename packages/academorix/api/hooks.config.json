@@ -685,6 +685,35 @@
         },
         "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
       }
+    },
+    "scheduling": {
+      "resources": ["schedule"],
+      "endpoints": {
+        "scheduling.scheduleBoard": {
+          "hooks": [{ "key": ["schedule", "board"], "nullable": true, "keepPrevious": true }]
+        },
+        "scheduling.calendarFeeds": { "hooks": [{ "key": ["schedule", "feeds"] }] },
+        "calendar-sync.calendarSync": { "op": "get", "hooks": [{ "key": ["schedule", "sync"] }] },
+        "scheduling.createSessions": {
+          "op": "action",
+          "hooks": [
+            {
+              "legacyInvalidates": [
+                "events",
+                "event",
+                "coachToday",
+                "team",
+                "family",
+                "myTeams",
+                "admin"
+              ]
+            }
+          ]
+        },
+        "calendar-sync.connectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
+      }
     }
   }
 }

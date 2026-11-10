@@ -415,7 +415,7 @@ export async function renderFeedIcs(feedId: string, file: string): Promise<strin
     const f = await em.findOne(FeedRow, { id: feedId as never });
     if (!f || f.revokedAt) return null;
     f.lastFetchedAt = now;
-    const cal = await loadCalendar(em, tok.tenantId);
+    const cal = await loadCalendar(tok.tenantId);
     const sessions = await feedSessions(em, f, now);
     await em.flush();
     return buildIcs({

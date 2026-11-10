@@ -536,10 +536,10 @@ export const useCompleteConnectOAuth = () => {
 };
 
 // --- settings values the academy steps write ------------------------------------------------
-// INTEGRATION(049): these are today's `scope_settings` pages (`tenant:<page>`), the same store the
-// console's settings pages save to. When the settings framework lands they become `PUT
-// /settings/values` writes of the keys in 049's migration table (academy.profile.*, payments.methods,
-// invoicing.*, memberships.*); the step components call only these two hooks.
+// Settings pages (`<scopeId|tenant>:<page>`) are Setting Values of the Settings Service: the
+// tenancy endpoints behind these two hooks store each page as the key `pages.<page>` (row 2.8d), so
+// the console's settings pages and the academy steps share one store. The step components call only
+// these two hooks.
 
 export const useSettingsValues = (key: string, enabled = true) => {
   const api = useApi();

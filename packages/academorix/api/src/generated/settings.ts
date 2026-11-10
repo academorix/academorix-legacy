@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "qp9pms";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -43,6 +43,9 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
+  | "calendar.breaks"
+  | "calendar.season"
+  | "calendar.timeZone"
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
@@ -161,6 +164,23 @@ export type SettingKey =
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
+  | "pages.billing"
+  | "pages.calendar"
+  | "pages.documents"
+  | "pages.domains"
+  | "pages.general"
+  | "pages.invoicing"
+  | "pages.languages"
+  | "pages.locations"
+  | "pages.memberships"
+  | "pages.notifications"
+  | "pages.payments"
+  | "pages.policies"
+  | "pages.privacy"
+  | "pages.profile"
+  | "pages.seasons"
+  | "pages.wallets"
+  | "pages.website"
   | "payg.unpaid"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
@@ -249,6 +269,9 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
+  "calendar.breaks": unknown;
+  "calendar.season": unknown;
+  "calendar.timeZone": string;
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
@@ -367,6 +390,23 @@ export interface SettingValues {
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+  "pages.billing": unknown;
+  "pages.calendar": unknown;
+  "pages.documents": unknown;
+  "pages.domains": unknown;
+  "pages.general": unknown;
+  "pages.invoicing": unknown;
+  "pages.languages": unknown;
+  "pages.locations": unknown;
+  "pages.memberships": unknown;
+  "pages.notifications": unknown;
+  "pages.payments": unknown;
+  "pages.policies": unknown;
+  "pages.privacy": unknown;
+  "pages.profile": unknown;
+  "pages.seasons": unknown;
+  "pages.wallets": unknown;
+  "pages.website": unknown;
   "payg.unpaid": "block" | "permit";
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
@@ -1737,6 +1777,112 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 0,
     "control": "text",
     "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.breaks": {
+    "key": "calendar.breaks",
+    "module": "scheduling",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.breaks",
+    "description": "setting.calendar.breaks.description",
+    "keywords": [
+      "break",
+      "holiday",
+      "term",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 22,
+    "control": "custom",
+    "customPage": "calendar",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.season": {
+    "key": "calendar.season",
+    "module": "scheduling",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.season",
+    "description": "setting.calendar.season.description",
+    "keywords": [
+      "season",
+      "term",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 21,
+    "control": "custom",
+    "customPage": "calendar",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.timeZone": {
+    "key": "calendar.timeZone",
+    "module": "scheduling",
+    "type": "string",
+    "default": "Asia/Dubai",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.timeZone",
+    "description": "setting.calendar.timeZone.description",
+    "keywords": [
+      "time zone",
+      "timezone",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 20,
+    "control": "custom",
+    "customPage": "calendar",
     "options": [],
     "min": null,
     "max": null,
@@ -6262,6 +6408,584 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "pages.billing": {
+    "key": "pages.billing",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.billing",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "billing"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 100,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.calendar": {
+    "key": "pages.calendar",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.calendar",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "calendar"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 101,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.documents": {
+    "key": "pages.documents",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.documents",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "documents"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 102,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.domains": {
+    "key": "pages.domains",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.domains",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "domains"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 103,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.general": {
+    "key": "pages.general",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.general",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "general"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 104,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.invoicing": {
+    "key": "pages.invoicing",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.invoicing",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "invoicing"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 105,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.languages": {
+    "key": "pages.languages",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.languages",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "languages"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 106,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.locations": {
+    "key": "pages.locations",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.locations",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "locations"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 107,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.memberships": {
+    "key": "pages.memberships",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.memberships",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "memberships"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 108,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.notifications": {
+    "key": "pages.notifications",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.notifications",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "notifications"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 109,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.payments": {
+    "key": "pages.payments",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.payments",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "payments"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 110,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.policies": {
+    "key": "pages.policies",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.policies",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "policies"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 111,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.privacy": {
+    "key": "pages.privacy",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.privacy",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 112,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.profile": {
+    "key": "pages.profile",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.profile",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "profile"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 113,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.seasons": {
+    "key": "pages.seasons",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.seasons",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "seasons"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 114,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.wallets": {
+    "key": "pages.wallets",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.wallets",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "wallets"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 115,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.website": {
+    "key": "pages.website",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.website",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "website"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 116,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payg.unpaid": {
     "key": "payg.unpaid",
     "module": "commerce",
@@ -8481,6 +9205,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "calendar",
+        "keys": [
+          "calendar.timeZone",
+          "calendar.season",
+          "calendar.breaks"
+        ]
+      },
+      {
         "id": "coaching",
         "keys": [
           "coach.session.defaultMinutes",
@@ -8498,6 +9230,28 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "rsvp",
         "keys": [
           "rsvp.smartReminder.hoursBefore"
+        ]
+      },
+      {
+        "id": "savedPages",
+        "keys": [
+          "pages.billing",
+          "pages.calendar",
+          "pages.documents",
+          "pages.domains",
+          "pages.general",
+          "pages.invoicing",
+          "pages.languages",
+          "pages.locations",
+          "pages.memberships",
+          "pages.notifications",
+          "pages.payments",
+          "pages.policies",
+          "pages.privacy",
+          "pages.profile",
+          "pages.seasons",
+          "pages.wallets",
+          "pages.website"
         ]
       },
       {
@@ -9002,6 +9756,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName.description",
   "setting.branding.shortName",
   "setting.branding.shortName.description",
+  "setting.calendar.breaks",
+  "setting.calendar.breaks.description",
+  "setting.calendar.season",
+  "setting.calendar.season.description",
+  "setting.calendar.timeZone",
+  "setting.calendar.timeZone.description",
   "setting.coach.rsvpSummary.at",
   "setting.coach.rsvpSummary.at.description",
   "setting.coach.session.defaultMinutes",
@@ -9280,6 +10040,24 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekday.tue",
   "setting.option.weekday.wed",
   "setting.option.weeklyDigest.off",
+  "setting.pages.billing",
+  "setting.pages.calendar",
+  "setting.pages.description",
+  "setting.pages.documents",
+  "setting.pages.domains",
+  "setting.pages.general",
+  "setting.pages.invoicing",
+  "setting.pages.languages",
+  "setting.pages.locations",
+  "setting.pages.memberships",
+  "setting.pages.notifications",
+  "setting.pages.payments",
+  "setting.pages.policies",
+  "setting.pages.privacy",
+  "setting.pages.profile",
+  "setting.pages.seasons",
+  "setting.pages.wallets",
+  "setting.pages.website",
   "setting.payg.unpaid",
   "setting.payg.unpaid.description",
   "setting.payments.autopay.allowed",

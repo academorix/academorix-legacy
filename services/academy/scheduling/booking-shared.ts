@@ -31,7 +31,7 @@ export async function fundsBookings(tenantId: string): Promise<boolean> {
 
 /** The session as commerce prices it: kind, programme, venues, coaches, day in the academy zone. */
 export async function fundingSession(em: EntityManager, tenantId: string, e: Event) {
-  const { timeZone } = await loadCalendar(em, tenantId);
+  const { timeZone } = await loadCalendar(tenantId);
   return {
     sessionId: e.id,
     kind: e.kind,

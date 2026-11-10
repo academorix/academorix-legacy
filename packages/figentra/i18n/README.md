@@ -1,6 +1,6 @@
 # @academorix/i18n
 
-Internationalisation for the Academorix apps. `defineLocales` takes a locale list and returns typed
+Internationalisation for a product's apps. `defineLocales` takes a locale list and returns typed
 keys. ICU messages are checked against those keys, and numbers, money, dates and relative times use
 region-aware formatting (Hijri is optional). The package also has the RTL helpers, tenant label
 overrides (the academy renames its levels, so the wording comes from the tenant), a pseudo-locale for

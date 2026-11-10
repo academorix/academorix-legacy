@@ -562,17 +562,15 @@ function UaePassCard() {
     queryFn: () => identity.listLinkedAccounts(),
   });
   const [busy, setBusy] = useState(false);
-  /** The last link attempt came back as an unverified (SOP1) UAE PASS account. */
-  const [upgrade, setUpgrade] = useState(false);
-
   // The provider sends the browser back here: say how it went once, then drop the markers.
   const outcome = params.get("uaepass");
   const refusal = params.get("error");
+  /** The link attempt came back as an unverified (SOP1) UAE PASS account: ask to upgrade it. */
+  const [upgrade, setUpgrade] = useState(() => outcome === "error" && isUaePassSop1Error(refusal));
   useEffect(() => {
     if (outcome !== "linked" && outcome !== "error") return;
     if (outcome === "linked") notify.success(t("auth.uaePass.linked"));
-    else if (isUaePassSop1Error(refusal)) setUpgrade(true);
-    else notify.danger(t("auth.uaePass.linkFailed"));
+    else if (!isUaePassSop1Error(refusal)) notify.danger(t("auth.uaePass.linkFailed"));
     setParams(
       (p) => {
         p.delete("uaepass");

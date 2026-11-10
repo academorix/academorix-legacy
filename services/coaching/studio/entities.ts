@@ -193,6 +193,32 @@ export const MapEventRow = defineEntity({
   },
 });
 
+/** A curriculum (row 2.34): ordered units of library drills for a sport / level / age group. */
+export const CurriculumRow = defineEntity({
+  name: "CurriculumRow",
+  tableName: "curricula",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("curriculum"),
+    ...tenantColumns(),
+    sportKey: p.text(),
+    title: p.text(),
+    /** "" = every level. */
+    level: p.text(),
+    /** "" = every age group. */
+    ageGroup: p.text(),
+    /** draft | published */
+    status: p.text(),
+    /** CurriculumContent: summary and units (each an ordered list of drill ids). */
+    content: p.json<Record<string, unknown>>(),
+    updatedBy: publicIdRef("user"),
+    updatedByName: p.text(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   BoardRow,
   DrillRow,
@@ -202,7 +228,9 @@ export const ENTITIES = [
   BoardDocumentRow,
   FormationRow,
   MapEventRow,
+  CurriculumRow,
 ];
+export type CurriculumEntity = InferEntity<typeof CurriculumRow>;
 export type FormationEntity = InferEntity<typeof FormationRow>;
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;

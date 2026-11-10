@@ -400,7 +400,8 @@ export const AwardRow = defineEntity({
     period: p.text().nullable(),
     reason: p.text().nullable(),
     issuedAt: ts(),
-    issuedBy: publicIdRef("user"),
+    /** null for an automatic grant (no person issued it). */
+    issuedBy: publicIdRef("user").nullable(),
     issuedByName: p.text(),
     revokedAt: ts().nullable(),
     revokedReason: p.text().nullable(),

@@ -11,6 +11,10 @@ ALTER TABLE award_templates
 
 ALTER TABLE awards
   ADD COLUMN auto_key text NULL;                   -- streak:<event> | goal:<goal> | grading:<candidate>
+-- An automatic grant (an attendance streak) has no person issuing it: issued_by_name says
+-- "Automatic" and issued_by stays null.
+ALTER TABLE awards
+  ALTER COLUMN issued_by DROP NOT NULL;
 CREATE UNIQUE INDEX awards_auto_once_idx
   ON awards (tenant_id, template_id, athlete_id, auto_key)
   WHERE auto_key IS NOT NULL;

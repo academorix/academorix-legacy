@@ -55,6 +55,9 @@ export function gradeProgress(ladder: GradeLadder, values: CardValues): BeltProg
 
 // --- sessions and candidates -------------------------------------------------------------------
 
+/** The award template a passed grading issues (one per graded sport, made on first use). */
+export const GRADING_AWARD_TEMPLATE_NAME = "Grading passed";
+
 export type GradingSessionStatus = "planned" | "completed" | "cancelled";
 export const GRADING_SESSION_STATUS_LABEL: Readonly<Record<GradingSessionStatus, string>> = {
   planned: "Planned",

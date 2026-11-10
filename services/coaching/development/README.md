@@ -115,3 +115,27 @@ evidence (`card_suggestions.evidence`, migration 5 — aggregates only) for coac
 Decisions use `PUT /development/suggestions/:id/decision`. `updateAttributes` is served by
 `saveAssessment` (development is the one writer of attributes).
 
+## Gradings, automatic awards and certificate export (row 2.34)
+
+`api-gradings.ts`: a grading session tests a graded team's students for their next grade
+(`gradeLadder(sportKey)` — any sport whose card config names an ordered `grade` attribute).
+`gradings` / `grading` (staff over the team), `gradingReadiness` (`GET
+/development/teams/:teamId/grading-readiness`, the "ready to grade" list from `belts.ts`),
+`athleteGradings` (staff and the family; notes for staff only), `createGrading`, `updateGrading`
+(rename, enter / take out students), `recordGradingResult`, `completeGrading`, `cancelGrading`
+(`playercard.assess` on the team). A pass writes the card like an assessment (next grade, zero
+stripes, history row, `card-updated`), issues the "Grading passed" certificate (made per sport on
+first use) and fires `grade_passed` rules; it is final. Tables `grading_sessions`,
+`grading_candidates` (migration 13, RLS ENABLE + FORCE).
+
+`auto-awards.ts`: award templates carry an optional `autoRule` (`attendance_streak` every N
+sessions in a row, `goal_achieved`, `grade_passed` any / one grade). The register subscription,
+the `goal-achieved` subscription and a passed grading issue them; each grant carries the trigger's
+key (`awards.auto_key`, unique per template and athlete), so redelivery grants nothing twice.
+Streaks fire only on the register that completes them (turning a rule on never back-fills).
+Automatic grants have no issuing person (`issued_by` null, "Automatic").
+
+`exportCertificatesPdf` (`POST /development/awards/certificates/pdf`): live certificates as one
+printable PDF (one landscape page each, `pdf/certificates-pdf.tsx`, brand fonts), for award
+managers or the coaches of each award's team; at most 200, built in memory, audited as
+`award.certificates_exported` (count only).

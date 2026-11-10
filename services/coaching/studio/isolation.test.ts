@@ -205,6 +205,7 @@ describe("studio isolation", () => {
       "board_documents",
       "studio_formations",
       "map_events",
+      "curricula",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });

@@ -6,7 +6,7 @@ illustrations, email previews) stays in the brand kit.
 
 | Path        | What                                                                                                                                                  |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content/`  | Slide text: `academorix-sales.{en,ar,ru}.json` (customer deck → `apps/pitch/public`), `academorix-investors.{en,ar}.json` (→ `apps/investors/public`) |
+| `content/`  | Slide text: `academorix-sales.{en,ar,ru}.json` (customer deck → `apps/pitch/public`), `academorix-investors.{en,ar}.json` (→ `apps/investors/generated`) |
 | `media/`    | `screens/` product screenshots from the demo academy (fictional data; `web/` holds the sizes the decks embed), `team/` founder portraits              |
 | `linkedin/` | Founder profile pictures with the Academorix badge, and the brand kit's LinkedIn cover (en, ar)                                                       |
 | `tools/`    | PDF export, the investor-site assembler, the profile-picture maker, a colour-maths stand-in for the engine                                            |
@@ -14,7 +14,7 @@ illustrations, email previews) stays in the brand kit.
 ## Build
 
 ```sh
-bash apps/pitch/scripts/build-decks.sh              # both decks → apps/pitch/public and apps/investors/public
+bash apps/pitch/scripts/build-decks.sh              # both decks → apps/pitch/public and apps/investors/generated
 bash apps/pitch/scripts/build-decks.sh --pdf out/   # also image-based PDFs
 ```
 

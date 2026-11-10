@@ -102,6 +102,8 @@ export const TenantRow = defineEntity({
     erasedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Retention periods in force when erasure began (the academy's settings are erased with it). */
     retentionFinancialYears: p.integer().nullable(),
+    /** tax.vat.period at erasure start: quarterly (default) or monthly. */
+    retentionVatPeriod: p.text().nullable(),
     retentionSafeguardingYears: p.integer().nullable(),
     retentionAuditYears: p.integer().nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */

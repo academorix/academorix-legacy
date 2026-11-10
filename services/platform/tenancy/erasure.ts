@@ -10,6 +10,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
+import { parseVatPeriod } from "../../lib/vat-period";
 import { auditRecorded } from "../audit/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -49,7 +50,7 @@ import { getOrm } from "./orm";
 export const GRACE_DAYS = 30;
 
 /** The statutory floors (docs/policies/tenant-erasure.md): an academy may lengthen, never shorten. */
-export const RETENTION_FLOORS = { financial: 10, safeguarding: 7, audit: 7 } as const;
+export const RETENTION_FLOORS = { financial: 5, safeguarding: 7, audit: 7 } as const;
 const DAY_MS = 86_400_000;
 
 export interface ClosureWire {
@@ -260,6 +261,7 @@ export const erasureSweep = api(
         for (const t of rows) {
           const keep = await retentionSnapshot(t.id as string);
           t.retentionFinancialYears = keep.financial;
+          t.retentionVatPeriod = keep.vatPeriod;
           t.retentionSafeguardingYears = keep.safeguarding;
           t.retentionAuditYears = keep.audit;
           await tenantErasureRequested.publish({
@@ -290,8 +292,10 @@ async function retentionSnapshot(tenantId: string) {
     const v = Number(entries.find((e) => e.key === key)?.value);
     return Number.isInteger(v) ? Math.max(floor, v) : floor;
   };
+  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax.vat." });
   return {
     financial: years("retention.financial.years", RETENTION_FLOORS.financial),
+    vatPeriod: parseVatPeriod(vat.entries.find((e) => e.key === "tax.vat.period")?.value),
     safeguarding: years("retention.safeguarding.yearsAfterClose", RETENTION_FLOORS.safeguarding),
     audit: years("retention.audit.years", RETENTION_FLOORS.audit),
   };
@@ -391,6 +395,8 @@ export interface RetentionTargetWire {
   erasingSince: string | null;
   erasedAt: string | null;
   financialYears: number;
+  /** `quarterly` or `monthly`: how each financial record's VAT period is taken (owner decision P-7). */
+  vatPeriod: string;
   safeguardingYears: number;
   auditYears: number;
 }
@@ -414,6 +420,7 @@ export const retentionTargets = api(
           erasingSince: t.eraseAfter?.toISOString() ?? null,
           erasedAt: t.erasedAt?.toISOString() ?? null,
           financialYears: Math.max(RETENTION_FLOORS.financial, t.retentionFinancialYears ?? 0),
+          vatPeriod: parseVatPeriod(t.retentionVatPeriod),
           safeguardingYears: Math.max(
             RETENTION_FLOORS.safeguarding,
             t.retentionSafeguardingYears ?? 0,

@@ -65,7 +65,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "commerce-retention-sweep",
     title:
-      "Purge an erased academy's ledger and financial records once retention.financial.years ends",
+      "Purge an erased academy's ledger and financial records once retention.financial.years have passed since the end of each record's VAT period",
     schedule: "every 24h",
     service: "money/commerce",
   },
@@ -108,7 +108,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "finance-retention-sweep",
     title:
-      "Purge an erased academy's payroll and expense records once retention.financial.years ends",
+      "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
     schedule: "every 24h",
     service: "money/finance",
   },

@@ -27,6 +27,8 @@ export interface RetentionTarget {
   erasingSince: string | null;
   erasedAt: string | null;
   financialYears: number;
+  /** `quarterly` (UAE default) or `monthly`: the academy's VAT period, snapshotted with the years. */
+  vatPeriod: string;
   safeguardingYears: number;
   auditYears: number;
 }
@@ -66,6 +68,13 @@ export interface PurgeOptions {
   readonly flag?: string;
   /** RESTRICTIVE-policy settings the delete must see through (e.g. `app.safeguarding`). */
   readonly restrictedSettings?: readonly string[];
+  /**
+   * Per-table row filter (fixed SQL written in code, never user input), each with exactly one
+   * `?` placeholder bound to `cutoff`. A table without an entry is deleted whole. Used by the
+   * financial sweeps to purge each record by the VAT period it belongs to.
+   */
+  readonly where?: Readonly<Record<string, string>>;
+  readonly cutoff?: Date;
 }
 
 /**
@@ -84,6 +93,10 @@ export async function purgeTenantTables(
   for (const t of tables) if (!IDENT.test(t)) throw new Error(`retention: bad table "${t}"`);
   for (const s of [...(opts.flag ? [opts.flag] : []), ...(opts.restrictedSettings ?? [])])
     if (!SETTING.test(s)) throw new Error(`retention: bad setting "${s}"`);
+  if (Object.keys(opts.where ?? {}).length > 0 && !opts.cutoff)
+    throw new Error("retention: row filters need a cutoff");
+  for (const t of Object.keys(opts.where ?? {}))
+    if (!tables.includes(t)) throw new Error(`retention: filter for unknown table "${t}"`);
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     if (opts.flag) await em.execute(`SELECT set_config('${opts.flag}', 'on', true)`);
     for (const s of opts.restrictedSettings ?? [])
@@ -95,9 +108,10 @@ export async function purgeTenantTables(
       for (const t of remaining) {
         await em.execute("SAVEPOINT retention_purge");
         try {
+          const filter = opts.where?.[t];
           const r = await em.execute<{ affectedRows?: number }>(
-            `DELETE FROM "${t}" WHERE tenant_id = ?::uuid`,
-            [uuid],
+            `DELETE FROM "${t}" WHERE tenant_id = ?::uuid${filter ? ` AND ${filter}` : ""}`,
+            filter ? [uuid, (opts.cutoff as Date).toISOString()] : [uuid],
             "run",
           );
           deleted[t] = (deleted[t] ?? 0) + (r.affectedRows ?? 0);

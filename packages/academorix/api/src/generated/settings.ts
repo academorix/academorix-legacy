@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "zqwb2a";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -207,6 +207,7 @@ export type SettingKey =
   | "tax.priceEntry"
   | "tax.rounding"
   | "tax.showTaxNumber"
+  | "tax.vat.period"
   | "tours.autoplay"
   | "tours.seen"
   | "ui.dismissals"
@@ -413,6 +414,7 @@ export interface SettingValues {
   "tax.priceEntry": "net" | "gross";
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
+  "tax.vat.period": "quarterly" | "monthly";
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "ui.dismissals": unknown;
@@ -7169,7 +7171,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "retention.financial.years",
     "module": "tenancy",
     "type": "integer",
-    "default": 10,
+    "default": 5,
     "scopes": [
       "tenant"
     ],
@@ -7189,7 +7191,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 10,
+    "min": 5,
     "max": 25,
     "unit": "setting.unit.years",
     "surfaces": [
@@ -8034,6 +8036,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "switch",
     "customPage": null,
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "tax.vat.period": {
+    "key": "tax.vat.period",
+    "module": "commerce",
+    "type": "enum",
+    "default": "quarterly",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.vat.period",
+    "description": "setting.tax.vat.period.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "period",
+      "quarterly",
+      "monthly",
+      "return",
+      "filing"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "quarterly",
+        "i18n": "setting.option.taxVatPeriod.quarterly"
+      },
+      {
+        "id": "monthly",
+        "i18n": "setting.option.taxVatPeriod.monthly"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -8899,7 +8948,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "tax.priceEntry",
           "tax.display.prices",
           "tax.showTaxNumber",
-          "tax.rounding"
+          "tax.rounding",
+          "tax.vat.period"
         ]
       }
     ]
@@ -9260,6 +9310,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.taxPriceEntry.net",
   "setting.option.taxRounding.document",
   "setting.option.taxRounding.line",
+  "setting.option.taxVatPeriod.monthly",
+  "setting.option.taxVatPeriod.quarterly",
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
@@ -9363,6 +9415,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.rounding.description",
   "setting.tax.showTaxNumber",
   "setting.tax.showTaxNumber.description",
+  "setting.tax.vat.period",
+  "setting.tax.vat.period.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

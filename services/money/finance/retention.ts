@@ -4,18 +4,29 @@ import { info, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
-import { periodEnded, purgeTenantTables, total } from "../../lib/retention-sweep";
+import { purgeTenantTables, total } from "../../lib/retention-sweep";
+import { parseVatPeriod, vatRetentionCutoff } from "../../lib/vat-period";
 import { ANONYMISED_TABLES } from "./erasure";
 import { getOrm } from "./orm";
 
 /*
- * finance's carve-out retention sweep (docs/policies/tenant-erasure.md). Erasure kept the
- * anonymised statutory records (expenses, pay runs and their payslips, pay profiles) for
- * retention.financial.years (10 minimum). Once an academy's period has ended this daily sweep
- * deletes them: only for an `erasing` / `erased` academy, inside withTenant with an explicit
- * tenant_id predicate. Counts only are logged. Idempotent. The ledger is commerce's own sweep.
+ * finance's carve-out retention sweep (docs/policies/tenant-erasure.md, owner decision P-7).
+ * Erasure kept the anonymised statutory records (expenses, pay runs and their payslips, pay
+ * profiles). Each is purged retention.financial.years (5 minimum) after the END of the VAT period
+ * it belongs to: the period of its own date (`RECORD_DATE`: expense incurred, pay run period end),
+ * UAE calendar quarters unless the academy's `tax.vat.period` says monthly (snapshotted by
+ * tenancy); not counted from when erasure began. Only for an `erasing` / `erased` academy, inside
+ * withTenant with an explicit tenant_id predicate. Counts only are logged. Idempotent. The ledger
+ * is commerce's own sweep.
  */
 export const RETENTION_TABLES: readonly string[] = Object.keys(ANONYMISED_TABLES);
+
+/** The date a record's VAT period is taken from, as a SQL filter with one `?` (the cutoff). */
+export const RECORD_DATE: Readonly<Record<string, string>> = {
+  expenses: "incurred_on < ?::timestamptz::date",
+  pay_runs: "period_end < ?::timestamptz::date",
+  pay_profiles: "COALESCE(ends_on, updated_at::date) < ?::timestamptz::date",
+};
 
 export const retentionSweep = api(
   { expose: false, method: "POST", path: "/internal/finance/retention/sweep" },
@@ -27,8 +38,12 @@ export const retentionSweep = api(
       let purged = 0;
       let academies = 0;
       for (const t of targets) {
-        if (!periodEnded(t, t.financialYears, now)) continue;
-        const r = await purgeTenantTables(orm, t.tenantId, RETENTION_TABLES);
+        const kind = parseVatPeriod(t.vatPeriod);
+        const cutoff = vatRetentionCutoff(now, t.financialYears, kind);
+        const r = await purgeTenantTables(orm, t.tenantId, RETENTION_TABLES, {
+          where: RECORD_DATE,
+          cutoff,
+        });
         const n = total(r.deleted);
         if (r.blocked.length > 0)
           warn("retention: finance tables still blocked", {
@@ -41,6 +56,7 @@ export const retentionSweep = api(
           info("retention: finance records purged", {
             tenantId: t.tenantId,
             years: t.financialYears,
+            vatPeriod: kind,
             deleted: n,
           });
         }
@@ -50,7 +66,8 @@ export const retentionSweep = api(
 );
 
 export const _retentionSweep = new CronJob("finance-retention-sweep", {
-  title: "Purge an erased academy's payroll and expense records once retention.financial.years ends",
+  title:
+    "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
   every: "24h",
   endpoint: retentionSweep,
 });

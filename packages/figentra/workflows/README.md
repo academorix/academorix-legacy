@@ -29,16 +29,31 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
 
 1. Paste `workflowTablesSql()` into the next `migrations/<n>_workflows.up.sql`; allow-list
    `WORKFLOW_GLOBAL_TABLES` (`workflow_queue`: ids and times only) in `migrations.test.ts`.
-2. `events.ts`: a literal `workflow-tick` Topic; its Subscription calls `engine.tick()`.
-3. `jobs.ts`: a literal CronJob every minute → an internal endpoint that calls `engine.tick()` —
+2. `events.ts`: a literal `workflow-tick` Topic; its Subscription calls `engine.tickUntilIdle()`.
+3. `jobs.ts`: a literal CronJob every minute → an internal endpoint that calls `engine.tickUntilIdle()` —
    retries, timers, async-step timeouts, crashed-worker leases and outbox leftovers.
 4. Operator / `workflows.view` endpoints call `engine.listRuns(scope, { states, updatedBefore })`,
    `getRun`, `cancel`. A tenant scope comes from `AuthData`; `"system"` only for platform operators.
 
-## Branches
+## Branches, parallel steps, sub-workflows, hooks
 
-`.step(step, map, { when: ({ input }) => input.payNow })` is a pure predicate; when false the step is
-recorded `skipped` (output `null`) and the run moves on. Hooks, `.parallel` and sub-workflows are still open.
+- `.step(step, map, { when: ({ input }) => input.payNow })` is a pure predicate; when false the step
+  is recorded `skipped` (output `null`) and the run moves on.
+- `.parallel([a, b], (acc) => ({ a: …, b: … }))` queues the siblings at once, each with its own
+  retries; the run moves on when all have settled. A sibling that fails for good compensates the
+  run (its finished siblings included). Siblings settle under the run's row lock, one at a time.
+- `.workflow("name", child, map)` runs `child` as one step (run id `<runId>:<name>`, same tenant and
+  actor) and takes its result as the step's output. A failed child fails the step; compensating the
+  step cancels an open child and reverts a finished one. Children register with their parent.
+- `.hook("created", map, { validate })` is a named extension point: a no-op until another module
+  calls `wf.hooks.created(invoke, compensate?)` at module load. Handlers run in registration order,
+  each its own step (`created-1`, `created-2` …); registering after the first run throws.
+
+## Starting inside your own transaction
+
+`engine.startIn(em, wf, input, { tenantID, actor })` inserts the run in the transaction the caller
+already holds (its own `withTenant`), so the run exists if and only if the caller's writes commit.
+Call `engine.poke()` after the commit; the cron tick covers a missed poke.
 
 ## Guarantees
 

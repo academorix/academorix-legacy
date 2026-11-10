@@ -109,6 +109,10 @@ function pgTx(em: EntityManager): StoreTx {
       const [r] = await q(`SELECT * FROM workflow_runs WHERE id = ?`, [id]);
       return r ? runOf(r) : null;
     },
+    async lockRun(id) {
+      const [r] = await q(`SELECT * FROM workflow_runs WHERE id = ? FOR UPDATE`, [id]);
+      return r ? runOf(r) : null;
+    },
     async updateRun(id, p) {
       await q(
         `UPDATE workflow_runs SET
@@ -248,6 +252,9 @@ export function postgresStore(orm: MikroORM): WorkflowStore {
       return tenantId === null
         ? withSystem(orm, (em) => fn(pgTx(em)))
         : withTenant(orm, { tenantID: tenantId }, (em) => fn(pgTx(em)));
+    },
+    inEm(em) {
+      return pgTx(em);
     },
     claim(now, leaseMs, limit) {
       return withGlobal(orm, async (em) => {

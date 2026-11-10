@@ -46,6 +46,10 @@ export function memoryStore() {
         const r = mine(s.runs.get(id));
         return r ? { ...r } : null;
       },
+      async lockRun(id) {
+        const r = mine(s.runs.get(id));
+        return r ? { ...r } : null;
+      },
       async updateRun(id, patch) {
         const r = mine(s.runs.get(id));
         if (r) Object.assign(r, patch);
@@ -119,6 +123,9 @@ export function memoryStore() {
         s = snapshot;
         throw e;
       }
+    },
+    inEm(_em, tenantId) {
+      return tx(tenantId);
     },
     async claim(now, leaseMs, limit) {
       const due = [...s.queue.values()]

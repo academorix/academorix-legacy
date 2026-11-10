@@ -1,6 +1,6 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: library slice built (`packages/figentra/workflows`, linear builder + timers + async steps + compensation + outbox + system runs); adopters, console view, `.when`/`.parallel`/hooks/sub-workflows next. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+Status: library built (`packages/figentra/workflows`: builder with `.when`, `.parallel`, `.workflow` sub-workflows and hooks, timers, async steps, compensation, outbox, system runs, `startIn`); adopters and the console runs view are tracked in 14.15. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
 workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).

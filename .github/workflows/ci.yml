@@ -46,7 +46,13 @@ jobs:
       - name: Format
         run: pnpm format:check
       - name: Lint, typecheck, build
-        run: pnpm turbo run lint typecheck build --concurrency=2 # keeps memory within a standard runner; more OOM-kills the builds
+        # Two tasks at a time keeps memory within a standard runner (more OOM-kills the builds); a
+        # larger runner (vars.CI_RUNNER) has the cores and memory for more.
+        run: |
+          c=2; [ "$(nproc)" -ge 8 ] && c=6
+          pnpm turbo run lint typecheck build --concurrency="$c"
       - name: Test (the Encore suite runs in backend.yml)
-        run: pnpm turbo run test --concurrency=2 --filter='!@academorix/backend'
+        run: |
+          c=2; [ "$(nproc)" -ge 8 ] && c=6
+          pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend'
 

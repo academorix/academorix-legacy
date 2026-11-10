@@ -400,6 +400,110 @@
     "invalidates": ["rosters"],
     "idempotent": true
   },
+  "scheduling.acceptPrivateSession": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/bookings/:id/accept",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.addAvailabilityException": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/private-sessions/coaches/:staffId/exceptions",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.availabilityExceptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/private-sessions/coaches/:staffId/exceptions",
+    "resource": "privateSessions"
+  },
+  "scheduling.cancelPrivateBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/bookings/:id/cancel",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.createPrivateBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/private-sessions/bookings",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.markPrivateNoShow": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/bookings/:id/no-show",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.privateSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/private-sessions",
+    "resource": "privateSessions"
+  },
+  "scheduling.proposePrivateSession": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/bookings/:id/propose",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.removeAvailabilityException": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/private-sessions/coaches/:staffId/exceptions/:id",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.requestPrivateSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/private-sessions/requests",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.savePrivateAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/coaches/:staffId/availability",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
+  "scheduling.savePrivateCoach": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/private-sessions/coaches/:staffId",
+    "resource": "privateSessions",
+    "invalidates": ["privateSessions"],
+    "idempotent": true
+  },
   "structure.archiveCustomAttribute": {
     "expose": true,
     "auth": true,

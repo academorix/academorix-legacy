@@ -432,6 +432,121 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  privateSessions: {
+    /** `PUT /private-sessions/bookings/:id/accept` (scheduling.acceptPrivateSession) */
+    acceptPrivateSession: {
+      resource: "privateSessions",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["privateSessions", "admin", "audit", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /private-sessions/coaches/:staffId/exceptions` (scheduling.addAvailabilityException) */
+    addAvailabilityException: {
+      resource: "privateSessions",
+      op: "create",
+      method: "POST",
+      params: ["staffId", "from", "reason", "until"],
+      invalidates: ["privateSessions", "admin", "audit", "schedule"],
+      idempotent: true,
+    },
+    /** `GET /private-sessions/coaches/:staffId/exceptions` (scheduling.availabilityExceptions) */
+    availabilityExceptions: {
+      resource: "privateSessions",
+      op: "list",
+      method: "GET",
+      params: ["staffId"],
+      key: ["privateSessions", "exceptions"],
+    },
+    /** `PUT /private-sessions/bookings/:id/cancel` (scheduling.cancelPrivateBooking) */
+    cancelPrivateBooking: {
+      resource: "privateSessions",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason"],
+      invalidates: ["privateSessions", "admin", "audit", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /private-sessions/bookings` (scheduling.createPrivateBooking) */
+    createPrivateBooking: {
+      resource: "privateSessions",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteIds",
+        "charge",
+        "durationMinutes",
+        "note",
+        "staffId",
+        "startsAt",
+        "venue",
+      ],
+      invalidates: ["privateSessions", "admin", "audit", "commerce"],
+      idempotent: true,
+    },
+    /** `PUT /private-sessions/bookings/:id/no-show` (scheduling.markPrivateNoShow) */
+    markPrivateNoShow: {
+      resource: "privateSessions",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["privateSessions", "admin", "audit", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /private-sessions` (scheduling.privateSessions) */
+    privateSessions: {
+      resource: "privateSessions",
+      op: "list",
+      method: "GET",
+      key: ["privateSessions", "board"],
+    },
+    /** `PUT /private-sessions/bookings/:id/propose` (scheduling.proposePrivateSession) */
+    proposePrivateSession: {
+      resource: "privateSessions",
+      op: "action",
+      method: "PUT",
+      params: ["id", "startsAt"],
+      invalidates: ["privateSessions", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /private-sessions/coaches/:staffId/exceptions/:id` (scheduling.removeAvailabilityException) */
+    removeAvailabilityException: {
+      resource: "privateSessions",
+      op: "delete",
+      method: "DELETE",
+      params: ["staffId", "id"],
+      invalidates: ["privateSessions", "admin", "audit", "schedule"],
+      idempotent: true,
+    },
+    /** `POST /private-sessions/requests` (scheduling.requestPrivateSession) */
+    requestPrivateSession: {
+      resource: "privateSessions",
+      op: "action",
+      method: "POST",
+      params: ["athleteIds", "durationMinutes", "note", "preferredSlots", "staffId"],
+      invalidates: ["privateSessions", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /private-sessions/coaches/:staffId/availability` (scheduling.savePrivateAvailability) */
+    savePrivateAvailability: {
+      resource: "privateSessions",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "availability"],
+      invalidates: ["privateSessions", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /private-sessions/coaches/:staffId` (scheduling.savePrivateCoach) */
+    savePrivateCoach: {
+      resource: "privateSessions",
+      op: "update",
+      method: "PUT",
+      params: ["staffId", "availability", "hourlyRate"],
+      invalidates: ["privateSessions", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   regions: {
     /** `GET /tenancy/regions` (tenancy.adminRegions) */
     adminRegions: {
@@ -719,6 +834,10 @@ export const endpointKeys = {
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
+  privateSessions: {
+    availabilityExceptions: (params: object = {}) => endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
+    privateSessions: () => endpointKey(endpointSpecs.privateSessions.privateSessions),
+  },
   regions: {
     adminRegions: () => endpointKey(endpointSpecs.regions.adminRegions),
   },
@@ -754,6 +873,7 @@ export const resourceRoots = {
   invites: ["invites"],
   memberships: ["memberships"],
   ocr: ["ocr"],
+  privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],
   rosters: ["rosters"],

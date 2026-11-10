@@ -26,6 +26,11 @@ export interface EndpointSpec {
   readonly params?: readonly string[];
   /** Resources whose reads a successful (or failed) write refreshes. */
   readonly invalidates?: readonly string[];
+  /**
+   * A write that changes what the caller may see at all (joining or leaving a household): every
+   * read is refreshed, not only the declared resources.
+   */
+  readonly refreshAll?: boolean;
   /** Writes are idempotent unless this says `false` — which the rules reject. */
   readonly idempotent?: boolean;
   /** Special category (medical, safeguarding, pickup): never cached, never persisted. */
@@ -128,8 +133,9 @@ export function pageParams<P extends object>(params: P, cursor: string | null): 
   };
 }
 
-/** Query-key roots a write refreshes. */
-export function invalidationKeys(spec: EndpointSpec): readonly (readonly [string])[] {
+/** Query-key roots a write refreshes; `[]` (every read) for a `refreshAll` write. */
+export function invalidationKeys(spec: EndpointSpec): readonly (readonly string[])[] {
+  if (spec.refreshAll) return [[]];
   return (spec.invalidates ?? []).map((r) => [r] as const);
 }
 

@@ -605,6 +605,9 @@ export function buildModel({ registry, client, config }) {
       } else if (h.gate || h.pollWhile || h.refetchInterval !== undefined) {
         fail(`${name}: "gate", "pollWhile" and "refetchInterval" are for reads`);
       }
+      if (h.refreshAll && kind !== "mutation") {
+        fail(`${name}: "refreshAll" is for writes`);
+      }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
       if (kind === "stream" && !(h.open?.module && h.open?.name))
@@ -620,6 +623,7 @@ export function buildModel({ registry, client, config }) {
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
         gate: Boolean(h.gate),
+        refreshAll: Boolean(h.refreshAll),
         refetchInterval: h.refetchInterval,
         pollWhile: h.pollWhile ?? null,
         staleTime: h.staleTime,
@@ -742,6 +746,7 @@ function specOf(h) {
   if (params.length) spec.params = params;
   if (h.kind === "mutation") {
     spec.invalidates = h.invalidates;
+    if (h.refreshAll) spec.refreshAll = true;
     spec.idempotent = true;
   }
   if (h.entry.sensitive) spec.sensitive = true;
@@ -827,7 +832,7 @@ function emitHooks(d, paths) {
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
       body.push(
-        `${doc}; the idempotency key is added here. Refreshes: ${h.invalidates.join(", ")}. */`,
+        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
         `export const ${h.hookName} = () =>`,
         `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input));`,
         "",

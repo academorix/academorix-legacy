@@ -9,7 +9,8 @@
     "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
     "`enabled = true` argument), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
     "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
-    "[resource, op] is another read's; two reads never share one).",
+    "[resource, op] is another read's; two reads never share one), \"refreshAll\" (a write that",
+    "changes what the caller may see at all: every read is refreshed).",
     "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
     "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
     "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
@@ -287,6 +288,30 @@
         },
         "webhooks.replayDelivery": {
           "hooks": [{ "name": "useReplayWebhookDeliveryMutation", "call": "replayWebhookDelivery" }]
+        }
+      }
+    },
+    "private-sessions": {
+      "resources": ["privateSessions"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "scheduling.privateSessions": { "hooks": [{ "key": ["privateSessions", "board"] }] },
+        "scheduling.availabilityExceptions": {
+          "hooks": [
+            {
+              "key": ["privateSessions", "exceptions"],
+              "arg": { "kind": "object", "optional": false },
+              "nullable": true
+            }
+          ]
+        },
+        "scheduling.createPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.cancelPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.markPrivateNoShow": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.acceptPrivateSession": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.addAvailabilityException": { "hooks": [{ "legacyInvalidates": ["schedule"] }] },
+        "scheduling.removeAvailabilityException": {
+          "hooks": [{ "legacyInvalidates": ["schedule"] }]
         }
       }
     }

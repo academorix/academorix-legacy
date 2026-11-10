@@ -10,6 +10,7 @@ export * from "./gate-credentials";
 export * from "./invites";
 export * from "./memberships";
 export * from "./ocr";
+export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";
 export * from "./rosters";

@@ -1,3 +1,4 @@
+import { fakeProviders } from "../../lib/provider-mode";
 import { calendarFetch, providerConfig, type Provider } from "./config";
 
 /*
@@ -63,6 +64,14 @@ const GRAPH = "https://graph.microsoft.com/v1.0";
 
 export function authorizeUrl(p: Provider, state: string, challenge: string): string {
   const cfg = providerConfig(p);
+  // A preview's sandbox (row 14.25) has no provider sign-in page: the browser goes straight to
+  // our callback, whose code exchange the recorded payloads answer.
+  if (fakeProviders()) {
+    const back = new URL(cfg.redirectUri);
+    back.searchParams.set("code", "preview-sandbox-code");
+    back.searchParams.set("state", state);
+    return back.toString();
+  }
   const u = new URL(AUTH[p].authorize);
   u.searchParams.set("client_id", cfg.clientId);
   u.searchParams.set("redirect_uri", cfg.redirectUri);

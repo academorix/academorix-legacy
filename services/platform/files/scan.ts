@@ -18,6 +18,7 @@ import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
+import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 
 /*
  * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
@@ -145,17 +146,20 @@ export function guardDutyProvider(
 
 let scanOverride: ScanProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideScanProvider(impl: ScanProvider | null) {
-  if (impl && envConfig().name !== "test")
-    throw new Error("overrideScanProvider is for tests only");
+  if (impl) assertFakesAllowed("overrideScanProvider");
   scanOverride = impl;
 }
 
+/** Local, test and previews (row 14.25, services/lib/provider-mode.ts) scan in process. */
 export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;
-  return env === "local" || env === "test" ? localProvider : guardDutyProvider();
+  return env === "local" || env === "test" || fakeProviders() ? localProvider : guardDutyProvider();
 }
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */

@@ -10,6 +10,7 @@ import {
   moduleEnabled,
   moduleFlags,
   overrideRefusal,
+  PILOT_OFF_MODULES,
   resolveAppEnv,
 } from "./flags";
 
@@ -33,12 +34,37 @@ describe("module flags", () => {
     }
   });
 
-  it("ships every module in production except the two waiting on an owner decision", () => {
-    // globalIds: data-residency decision; marketing: consent-text legal review + SMS sender.
+  it("holds back only the modules waiting on an owner decision and those P-2 keeps off", () => {
+    // globalIds: data-residency decision; marketing: consent-text legal review + SMS sender;
+    // the rest: owner decision P-2 (2026-11-10), modules for pilot academies.
     const held = MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot);
-    expect(held).toEqual(["globalIds", "marketing"]);
+    expect([...held].sort()).toEqual(["globalIds", "marketing", ...PILOT_OFF_MODULES].sort());
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
     expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
+  });
+
+  it("a new pilot academy starts with exactly the P-2 set (owner decision 2026-11-10)", () => {
+    const prod = defaultFlags("production");
+    // Off: medical records, safeguarding cases, identity documents, wearables.
+    for (const k of PILOT_OFF_MODULES) expect(prod[k]).toBe(false);
+    // On: roster, schedule, attendance, fees at the desk, documents, messaging, pickup.
+    for (const k of [
+      "athletes",
+      "rosters",
+      "schedule",
+      "attendance",
+      "invoices",
+      "frontDesk",
+      "documents",
+      "messages",
+      "pickup",
+    ] as const)
+      expect(prod[k]).toBe(true);
+    // Off is a default, not a removal: an operator may turn each on for one academy.
+    for (const k of PILOT_OFF_MODULES) {
+      expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
+      expect(defaultFlags("staging")[k]).toBe(true);
+    }
   });
 
   it("lets ops flip one module by env; off wins; unknown names are ignored", () => {

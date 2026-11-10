@@ -225,6 +225,30 @@ export const DOCUMENT_TYPES: Readonly<Record<DocumentType, { label: string; expi
 };
 
 /**
+ * The identity documents among `DOCUMENT_TYPES`: they carry an identity number (stored in full
+ * server-side, always read back masked) or prove who a person is. The `identityDocuments`
+ * module flag hides them where it is off (owner decision P-2: off for pilot academies) while
+ * the rest of Documents & forms stays available.
+ */
+export const IDENTITY_DOCUMENT_TYPES: readonly DocumentType[] = [
+  "passport",
+  "national_id",
+  "emirates_id",
+  "gcc_id",
+  "birth_certificate",
+];
+
+export const isIdentityDocumentType = (t: string): boolean =>
+  (IDENTITY_DOCUMENT_TYPES as readonly string[]).includes(t);
+
+/** The document types to offer: every type, or every non-identity type when those are off. */
+export function offeredDocumentTypes(identityDocuments: boolean): DocumentType[] {
+  return (Object.keys(DOCUMENT_TYPES) as DocumentType[]).filter(
+    (t) => identityDocuments || !isIdentityDocumentType(t),
+  );
+}
+
+/**
  * A document *record*. The file itself (virus scan, signed URLs) arrives with
  * the Documents & Media module (§10.10); until then `fileId` stays null.
  */

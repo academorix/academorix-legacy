@@ -8,6 +8,7 @@ import {
 } from "@academorix/api/react";
 import {
   DOCUMENT_TYPES,
+  isIdentityDocumentType,
   toIsoDate,
   validateDocumentDraft,
   type DocumentType,
@@ -30,6 +31,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import { validationMessage } from "@/lib/validation-messages";
 
 /**
@@ -61,8 +63,15 @@ export default function NewDocument() {
   const [uploading, setUploading] = useState(false);
   const pending = add.isPending || replace.isPending || uploading;
   const { toast } = useToast();
+  // Identity documents only while that module is on (owner decision P-2: off for pilot
+  // academies); a copy replacing one keeps its type.
+  const identityOn = useModuleOn("identityDocuments");
+  const keptType = replacedType && replacedType in DOCUMENT_TYPES ? replacedType : null;
+  const typeOptions = DOCUMENT_TYPE_OPTIONS.filter(
+    (o) => identityOn || !isIdentityDocumentType(o.type) || o.type === keptType,
+  );
   const [type, setType] = useState<DocumentType>(
-    replacedType && replacedType in DOCUMENT_TYPES ? replacedType : "passport",
+    keptType ?? (identityOn ? "passport" : "medical_form"),
   );
   const [label, setLabel] = useState("");
   const [number, setNumber] = useState("");
@@ -169,7 +178,7 @@ export default function NewDocument() {
             {t("mobile.documents.new.type")}
           </Text>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-            {DOCUMENT_TYPE_OPTIONS.map((o) => (
+            {typeOptions.map((o) => (
               <FilterChip
                 key={o.type}
                 label={t(o.labelKey)}

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "16ll5jp";
+export const SETTINGS_REGISTRY_FINGERPRINT = "muii53";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -125,6 +125,7 @@ export type SettingKey =
   | "modules.frontDesk"
   | "modules.globalIds"
   | "modules.goals"
+  | "modules.identityDocuments"
   | "modules.incidents"
   | "modules.invoices"
   | "modules.marketing"
@@ -331,6 +332,7 @@ export interface SettingValues {
   "modules.frontDesk": boolean;
   "modules.globalIds": boolean;
   "modules.goals": boolean;
+  "modules.identityDocuments": boolean;
   "modules.incidents": boolean;
   "modules.invoices": boolean;
   "modules.marketing": boolean;
@@ -4841,6 +4843,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.identityDocuments": {
+    "key": "modules.identityDocuments",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.identityDocuments",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "identityDocuments"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.incidents": {
     "key": "modules.incidents",
     "module": "config",
@@ -7354,7 +7392,8 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": [
       "owner",
       "admin",
-      "finance"
+      "finance",
+      "front_desk"
     ],
     "scopes": [
       "platform",
@@ -8611,6 +8650,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.frontDesk",
           "modules.globalIds",
           "modules.goals",
+          "modules.identityDocuments",
           "modules.incidents",
           "modules.invoices",
           "modules.marketing",
@@ -9122,6 +9162,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.frontDesk",
   "setting.modules.globalIds",
   "setting.modules.goals",
+  "setting.modules.identityDocuments",
   "setting.modules.incidents",
   "setting.modules.invoices",
   "setting.modules.marketing",

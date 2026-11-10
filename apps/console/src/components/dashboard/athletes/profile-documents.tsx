@@ -15,6 +15,7 @@ import {
 } from "@academorix/api/react";
 import {
   DOCUMENT_TYPES,
+  offeredDocumentTypes,
   validateDocumentDraft,
   type DocumentType,
   type IsoDate,
@@ -40,6 +41,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud/types";
@@ -82,6 +84,20 @@ interface DocData {
 
 const RANK = { expired: 0, expiring: 1, valid: 2 } as const;
 
+/**
+ * The types to offer: identity documents only while the `identityDocuments` module is on (owner
+ * decision P-2 keeps it off for pilot academies). A record being edited keeps its own type.
+ */
+function documentTypeOptions(current: string | null): DocumentType[] {
+  const offered = offeredDocumentTypes(moduleOn("identityDocuments"));
+  const own = current && current in DOCUMENT_TYPES ? (current as DocumentType) : null;
+  return own && !offered.includes(own) ? [own, ...offered] : offered;
+}
+
+/** A new record starts as a passport, or as a medical form where identity documents are off. */
+const defaultDocumentType = (): DocumentType =>
+  moduleOn("identityDocuments") ? "passport" : "medical_form";
+
 const toDraft = (v: DocValues) =>
   toDocumentDraft({
     type: v.type as DocumentType,
@@ -102,7 +118,7 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
     review: false,
     draft: false,
     initialValues: ({ initial }) => ({
-      type: initial?.type ?? "passport",
+      type: initial?.type ?? defaultDocumentType(),
       label: initial?.label ?? "",
       number: "",
       issuedOn: initial?.issuedOn ?? null,
@@ -125,7 +141,7 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
               required: true,
               wide: true,
               help: fieldHelp("documentRecord", "type"),
-              options: (Object.keys(DOCUMENT_TYPES) as DocumentType[]).map((k) => ({
+              options: documentTypeOptions(initial?.type ?? null).map((k) => ({
                 id: k,
                 label: DOCUMENT_TYPES[k].label,
               })),

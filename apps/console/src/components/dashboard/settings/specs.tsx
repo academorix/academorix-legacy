@@ -4,6 +4,7 @@ import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud/types";
+import { moduleOn } from "@/lib/config";
 import type { useT } from "@/lib/i18n";
 
 import type { SettingsScope } from "./scope";
@@ -503,28 +504,39 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       id: "documents",
       title: t("console.settings.specs.documents.title"),
       description: t("console.settings.specs.documents.description"),
+      // Identity documents (birth certificate, ID / passport) only while that module is on
+      // (owner decision P-2 keeps it off for pilot academies).
       defaults: () => ({
-        docsYoung: ["birth_certificate", "medical"],
-        docsOlder: ["id", "medical"],
+        docsYoung: moduleOn("identityDocuments") ? ["birth_certificate", "medical"] : ["medical"],
+        docsOlder: moduleOn("identityDocuments") ? ["id", "medical"] : ["medical"],
         consents: ["photo", "medical", "transport"],
       }),
       cards: [
         {
           id: "required",
           title: t("console.settings.specs.documents.requiredTitle"),
-          fields: () => [
-            many("docsYoung", t("console.settings.specs.documents.under12"), [
-              ["birth_certificate", t("console.settings.specs.documents.birthCertificate")],
-              ["id", t("console.settings.specs.documents.idPassport")],
-              ["medical", t("console.settings.specs.documents.medicalForm")],
-              ["insurance", t("console.settings.specs.documents.insurance")],
-            ]),
-            many("docsOlder", t("console.settings.specs.documents.over12"), [
-              ["id", t("console.settings.specs.documents.idPassport")],
-              ["medical", t("console.settings.specs.documents.medicalForm")],
-              ["insurance", t("console.settings.specs.documents.insurance")],
-            ]),
-          ],
+          fields: () => {
+            const identityOn = moduleOn("identityDocuments");
+            const id: [string, string][] = identityOn
+              ? [["id", t("console.settings.specs.documents.idPassport")]]
+              : [];
+            const birth: [string, string][] = identityOn
+              ? [["birth_certificate", t("console.settings.specs.documents.birthCertificate")]]
+              : [];
+            return [
+              many("docsYoung", t("console.settings.specs.documents.under12"), [
+                ...birth,
+                ...id,
+                ["medical", t("console.settings.specs.documents.medicalForm")],
+                ["insurance", t("console.settings.specs.documents.insurance")],
+              ]),
+              many("docsOlder", t("console.settings.specs.documents.over12"), [
+                ...id,
+                ["medical", t("console.settings.specs.documents.medicalForm")],
+                ["insurance", t("console.settings.specs.documents.insurance")],
+              ]),
+            ];
+          },
         },
         {
           id: "consents",

@@ -6,10 +6,19 @@
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
  *   production   the pilot set only
  *
- * `pilot: true` = wired to the real backend and on in production (the pilot set; open work in REMAINING-TASKS.md). Every
- * module is, except the two that wait on an owner decision (globalIds, marketing). A module
- * switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and the
- * mobile app; a typed console link to it says it is switched off. Never demo data.
+ * `pilot: true` = on by default for an academy in production (the pilot set; open work in
+ * REMAINING-TASKS.md). `pilot: false` is a default, not a removal: a Platform Operator turns the
+ * module on for one academy with a tenant override (every module flag is tenant-overridable).
+ * Off by default in production:
+ *
+ *   - globalIds, marketing: wait on an owner decision (data residency; consent-text review).
+ *   - medicalRecords, safeguarding (+ raiseConcern), identityDocuments, wearables: owner decision
+ *     P-2 (2026-11-10) — modules for pilot academies. AI, the other module P-2 keeps off, is the
+ *     academy's own switch in `services/platform/ai` (off until the academy turns it on), so it
+ *     has no flag here. Messaging and pickup stay on.
+ *
+ * A module switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and
+ * the mobile app; a typed console link to it says it is switched off. Never demo data.
  *
  * Ops can flip a single module without a code change through the apps' env (`…_MODULES_ON`,
  * `…_MODULES_OFF`: comma lists of keys), e.g. when a backend agent lands a module early or a
@@ -64,6 +73,11 @@ export const MODULE_FLAGS = {
     note: "person registry is off until the data-residency decision.",
   },
   documents: { label: "Documents & forms", pilot: true },
+  identityDocuments: {
+    label: "Identity documents",
+    pilot: false,
+    note: "passports, national / Emirates / GCC IDs and birth certificates on a person's documents (`IDENTITY_DOCUMENT_TYPES`); off for pilot academies (owner decision P-2). The rest of `documents` stays on.",
+  },
   // --- teams ------------------------------------------------------------------------
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
@@ -79,22 +93,30 @@ export const MODULE_FLAGS = {
   performance: { label: "Performance tests", pilot: true },
   pathways: { label: "Pathways & scouting", pilot: true },
   awards: { label: "Awards", pilot: true },
-  wearables: { label: "Wearables (Footbar)", pilot: true },
+  wearables: {
+    label: "Wearables (Footbar)",
+    pilot: false,
+    note: "off for pilot academies (owner decision P-2); an operator turns it on per academy.",
+  },
   studio: { label: "Coach Studio", pilot: true },
   competition: { label: "Competition", pilot: true },
   // --- health & safety --------------------------------------------------------------
   medical: { label: "Medical status", pilot: true },
   medicalRecords: {
     label: "Medical profiles & clearances",
-    pilot: true,
-    note: "profiles, clearances and injury writes; the card and team status are `medical`.",
+    pilot: false,
+    note: "profiles, clearances and injury writes; the card and team status are `medical`. Off for pilot academies (owner decision P-2).",
   },
   incidents: { label: "Incidents & injuries", pilot: true },
   pickup: { label: "Safe pickup", pilot: true },
-  safeguarding: { label: "Safeguarding cases", pilot: true },
+  safeguarding: {
+    label: "Safeguarding cases",
+    pilot: false,
+    note: "off for pilot academies (owner decision P-2); an operator turns it on per academy.",
+  },
   raiseConcern: {
     label: "Raise a concern",
-    pilot: true,
+    pilot: false,
     note: "keep on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
   },
   credentials: {
@@ -129,6 +151,19 @@ export const MODULE_FLAGS = {
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
+
+/**
+ * Owner decision P-2 (2026-11-10): the modules a pilot academy starts with switched off. Each is
+ * `pilot: false` above; this list is what the decision names, so a change to either is a test
+ * failure until both agree. AI is off by its own academy switch (`services/platform/ai`).
+ */
+export const PILOT_OFF_MODULES = [
+  "identityDocuments",
+  "wearables",
+  "medicalRecords",
+  "safeguarding",
+  "raiseConcern",
+] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
 

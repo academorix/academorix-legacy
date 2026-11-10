@@ -41,8 +41,8 @@ export const operatorAcademyInvites = api(
 );
 
 interface IssueInviteRequest {
-  /** Bind the code to one address; empty means anyone holding it. */
-  email?: string | null;
+  /** Required: the code is bound to this address, and the founder's account is created from it. */
+  email: string;
   note?: string;
   /** Days until it expires (default 14, at most 90). */
   ttlDays?: number;
@@ -53,9 +53,14 @@ export const issueAcademyInvite = api(
   async (req: IssueInviteRequest): Promise<{ invite: AcademyInviteWire; code: string }> =>
     guard(async () => {
       const operatorId = await gate();
+      // The founder gets their account from this address (invite-only sign-up), so it is required.
+      if (!req.email || !req.email.trim())
+        throw APIError.invalidArgument(
+          "Enter the founder's email address: their account is created from it and they sign in with a link to it",
+        );
       const r = await tenancy.opsIssueAcademyInvite({
         operatorId,
-        email: req.email ?? null,
+        email: req.email,
         note: req.note,
         ttlDays: req.ttlDays,
       });

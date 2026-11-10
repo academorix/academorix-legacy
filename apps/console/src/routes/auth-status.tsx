@@ -1,4 +1,8 @@
-import { useAcceptStaffInvite, useSwitchTenant } from "@academorix/api/react";
+import {
+  useAcceptStaffInvite,
+  useSignupAvailability,
+  useSwitchTenant,
+} from "@academorix/api/react";
 import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
@@ -93,6 +97,9 @@ export function InviteAcceptPage() {
   const token = params.get("token") ?? "";
   const academy = useAuthAcademy();
   const accept = useAcceptStaffInvite();
+  // Invite-only sign-up: the invitee's account already exists (created with the invite), so they
+  // sign in with a link to the invited address; "Create an account" would only hit a closed page.
+  const signupClosed = useSignupAvailability().data?.open === false;
   const enter = useSwitchTenant();
   // Kept while they sign in or create an account, so every way back lands here.
   useEffect(() => rememberInvite(token), [token]);
@@ -142,7 +149,9 @@ export function InviteAcceptPage() {
           <p className="type-small text-muted">
             {verifyPending
               ? t("auth.invite.verifyEmail", { name })
-              : t(signedIn ? "auth.invite.bodyIn" : "auth.invite.bodyOut")}
+              : signedIn
+                ? t("auth.invite.bodyIn")
+                : t(signupClosed ? "auth.invite.bodyOutClosed" : "auth.invite.bodyOut")}
           </p>
         </div>
         {error ? (
@@ -160,13 +169,15 @@ export function InviteAcceptPage() {
               {t("auth.invite.signIn")}
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
-            <Button
-              fullWidth
-              variant="secondary"
-              onPress={() => void navigate(`/sign-up?invite=${encodeURIComponent(token)}`)}
-            >
-              {t("auth.invite.signUp")}
-            </Button>
+            {signupClosed ? null : (
+              <Button
+                fullWidth
+                variant="secondary"
+                onPress={() => void navigate(`/sign-up?invite=${encodeURIComponent(token)}`)}
+              >
+                {t("auth.invite.signUp")}
+              </Button>
+            )}
           </>
         )}
       </Card>

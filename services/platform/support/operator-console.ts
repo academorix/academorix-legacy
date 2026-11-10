@@ -263,6 +263,36 @@ export const extendTrial = api(
     }),
 );
 
+/**
+ * Mark an academy live (pilot, owner decision C-2 / L-2): the academy was founded from an operator
+ * invite, runs on the trial plan with online payments off, and the owner's own Go live would stay
+ * blocked by the plan step. Operator + `support` capability, a reason, audited. Setup mode ends:
+ * families start receiving push and email.
+ */
+export const markAcademyLive = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/go-live" },
+  async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `markLive:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const r = await tenancy.opsMarkLive({ id: req.id });
+          if (r.changed)
+            await recordAction(a, req.id, "academy.went_live", reason, req.idempotencyKey, {
+              field: "live",
+              before: false,
+              after: true,
+            });
+          return r;
+        },
+      );
+    }),
+);
+
 export const changeTenantPlan = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
   async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>

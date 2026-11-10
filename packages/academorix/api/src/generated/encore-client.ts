@@ -28537,9 +28537,9 @@ export namespace support {
 
     export interface IssueInviteRequest {
         /**
-         * Bind the code to one address; empty means anyone holding it.
+         * Required: the code is bound to this address, and the founder's account is created from it.
          */
-        email?: string | null
+        email: string
 
         note?: string
         /**
@@ -29210,6 +29210,11 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface TenantAction {
+        reason: string
+        idempotencyKey: string
+    }
+
     /**
      * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
      * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
@@ -29263,6 +29268,7 @@ export namespace support {
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
+            this.markAcademyLive = this.markAcademyLive.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
@@ -29602,6 +29608,34 @@ export namespace support {
             return await resp.json() as {
     items: SupportTicketSummaryWire[]
     nextCursor: string | null
+}
+        }
+
+        /**
+         * Mark an academy live (pilot, owner decision C-2 / L-2): the academy was founded from an operator
+         * invite, runs on the trial plan with online payments off, and the owner's own Go live would stay
+         * blocked by the plan step. Operator + `support` capability, a reason, audited. Setup mode ends:
+         * families start receiving push and email.
+         */
+        public async markAcademyLive(id: string, params: TenantAction): Promise<{
+    liveAt: string
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/go-live`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    liveAt: string
+    changed: boolean
 }
         }
 

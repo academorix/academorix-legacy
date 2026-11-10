@@ -4,6 +4,8 @@ import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
+import { identity } from "~encore/clients";
+
 import { guard } from "../../lib/errors";
 import { db } from "./db";
 
@@ -109,6 +111,21 @@ export const opsIssueAcademyInvite = api(
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
         throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
+      // Invite-only sign-up: an invited founder has no other way to get an account, so one is
+      // created for the bound address (passwordless, unverified, no email of its own: they sign
+      // in with a magic link, which verifies it). An existing account is reused silently.
+      if (email) {
+        const local = email.split("@")[0] || email;
+        await identity.createUser({
+          email,
+          name: local,
+          password: null,
+          givenName: local,
+          familyName: "",
+          verified: false,
+          sendVerification: false,
+        });
+      }
       const code = randomBytes(24).toString("base64url");
       const expires = new Date(Date.now() + days * 86_400_000);
       const row = await db.queryRow<InviteRow>`

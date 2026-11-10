@@ -635,6 +635,21 @@ function RootStack() {
             options={{ title: t("mobile.header.orders"), headerLargeTitle: true }}
           />
           <Stack.Screen name="orders/[id]" options={{ title: t("mobile.header.order") }} />
+          {/* Spec 058 E.25: Plans & packs, and the extra-session authorization sheet. */}
+          <Stack.Screen
+            name="packs"
+            options={{ title: t("mobile.packs.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="extras/[id]"
+            options={{
+              title: t("mobile.extras.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="pay-split"
             options={{

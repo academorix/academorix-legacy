@@ -27,6 +27,11 @@ interface ImportGuardiansRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   csv: string;
   dryRun: boolean;
+  /**
+   * Hold the families' invite emails (J6): links are created pending and no email goes out
+   * until staff run "send invites" (`POST /people/invites/send-held`).
+   */
+  holdInvites?: boolean;
 }
 
 export interface GuardianImportRowWire {
@@ -122,7 +127,7 @@ export const importGuardians = api(
             canPickUp: r.row.canPickUp,
           };
           checkLinkInput(input);
-          const g = await saveGuardianLinkAs(a, input);
+          const g = await saveGuardianLinkAs(a, input, { holdInvites: req.holdInvites === true });
           created.push(`${r.row.athleteId}:${g.userId}`);
         }
         return { ...wire, dryRun: false, created };

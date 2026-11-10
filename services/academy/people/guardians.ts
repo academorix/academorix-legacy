@@ -116,6 +116,7 @@ export const upsertGuardianLink = api(
 export async function saveGuardianLinkAs(
   a: ReturnType<typeof tenantCaller>,
   req: Omit<UpsertGuardianLinkRequest, "idempotencyKey"> & { idempotencyKey: string },
+  opts: { holdInvites?: boolean } = {},
 ): Promise<GuardianViewWire> {
   const orm = await getOrm();
   const athlete = await withTenant(orm, a, async (em) => {
@@ -167,7 +168,9 @@ export async function saveGuardianLinkAs(
   });
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a);
+    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
+      hold: opts.holdInvites,
+    });
   }
   await recordAudit(a, a.tenantID, {
     action: "guardian_link.saved",

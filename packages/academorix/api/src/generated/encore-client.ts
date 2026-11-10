@@ -171,6 +171,42 @@ export interface ClientOptions {
  * offline queue can replay writes safely.
  */
 export namespace attendance {
+    export interface AttendanceHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Marks a commit writes (or wrote).
+         */
+        valid: number
+
+        existing: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: AttendanceHistoryRowWire[]
+        /**
+         * Registers a commit created or added marks to (public session ids; empty on a dry run).
+         */
+        sessions: string[]
+
+        /**
+         * Marks written (0 on a dry run).
+         */
+        written: number
+    }
+
+    export interface AttendanceHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        exists: boolean
+    }
+
+    export type AttendanceJsonRowWire = { [key: string]: string | number | null }
+
     export interface AttendanceSheetWire {
         eventId: string
         state: string
@@ -244,6 +280,21 @@ export namespace attendance {
         label: string
         scopePath: string
         status: string
+    }
+
+    export interface ImportAttendanceHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, athlete, status, note).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: AttendanceJsonRowWire[]
+
+        dryRun: boolean
     }
 
     export interface MarkInput {
@@ -326,6 +377,7 @@ export namespace attendance {
             this.checkIn = this.checkIn.bind(this)
             this.correctMark = this.correctMark.bind(this)
             this.createGate = this.createGate.bind(this)
+            this.importAttendanceHistory = this.importAttendanceHistory.bind(this)
             this.issueCredential = this.issueCredential.bind(this)
             this.listCredentials = this.listCredentials.bind(this)
             this.listGates = this.listGates.bind(this)
@@ -468,6 +520,24 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/gates`, JSON.stringify(body), {headers})
             return await resp.json() as GateWire
+        }
+
+        public async importAttendanceHistory(params: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/attendance/history`, JSON.stringify(body), {headers})
+            return await resp.json() as AttendanceHistoryResultWire
         }
 
         /**
@@ -3401,7 +3471,7 @@ export namespace people {
         kind: string
 
         /**
-         * sent | accepted | revoked | expired
+         * held | sent | accepted | revoked | expired
          */
         status: string
 
@@ -3575,12 +3645,22 @@ export namespace people {
         idempotencyKey: string
         csv: string
         dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): links are created pending and no email goes out
+         * until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
     }
 
     export interface ImportRequest {
         idempotencyKey: string
         csv: string
         dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): the guardians' links are created pending, but no
+         * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
     }
 
     export interface ImportResultWire {
@@ -4078,6 +4158,18 @@ export namespace people {
         items: SearchHitWire[]
     }
 
+    export interface SendHeldInvitesResultWire {
+        /**
+         * Held invites sent by this call.
+         */
+        sent: number
+
+        /**
+         * Held invites you may send that are still waiting (a call sends at most 100).
+         */
+        remaining: number
+    }
+
     export interface SetConsentsRequest {
         idempotencyKey: string
         consents: { [key: string]: boolean }
@@ -4488,6 +4580,7 @@ export namespace people {
             this.runWaitlist = this.runWaitlist.bind(this)
             this.search = this.search.bind(this)
             this.searchLeads = this.searchLeads.bind(this)
+            this.sendHeldFamilyInvites = this.sendHeldFamilyInvites.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -5176,8 +5269,9 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                csv:    params.csv,
-                dryRun: params.dryRun,
+                csv:         params.csv,
+                dryRun:      params.dryRun,
+                holdInvites: params.holdInvites,
             }
 
             // Now make the actual call to the API
@@ -5193,8 +5287,9 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                csv:    params.csv,
-                dryRun: params.dryRun,
+                csv:         params.csv,
+                dryRun:      params.dryRun,
+                holdInvites: params.holdInvites,
             }
 
             // Now make the actual call to the API
@@ -5779,6 +5874,32 @@ export namespace people {
             return await resp.json() as {
     items: crm.LeadSearchHitWire[]
 }
+        }
+
+        /**
+         * `POST /people/invites/send-held` (backlog J6) — send the invites an import held back. Every
+         * held invite for children the caller manages guardians of goes out with a fresh link and 7 days,
+         * exactly as a resend would (same email, same audit entry), up to 100 per call: repeat while
+         * `remaining` is above zero. `athleteIds` narrows it to some children. A held invite is never
+         * counted against the five-resends-a-day limit: it was never sent.
+         */
+        public async sendHeldFamilyInvites(params: {
+    idempotencyKey: string
+    athleteIds?: string[]
+}): Promise<SendHeldInvitesResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/invites/send-held`, JSON.stringify(body), {headers})
+            return await resp.json() as SendHeldInvitesResultWire
         }
 
         /**
@@ -6683,6 +6804,23 @@ export namespace scheduling {
         lng: number
     }
 
+    export type HistoryJsonRowWire = { [key: string]: string | number | null }
+
+    export interface ImportSessionHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: HistoryJsonRowWire[]
+
+        dryRun: boolean
+    }
+
     export interface JoinRequest {
         athleteId: string
         /**
@@ -7075,6 +7213,42 @@ export namespace scheduling {
         basedOn: number
     }
 
+    export interface SessionHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: SessionHistoryRowWire[]
+        /**
+         * Public session ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface SessionHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+    }
+
     export interface SessionMovePreviewWire {
         eventId: string
         start: string
@@ -7186,6 +7360,7 @@ export namespace scheduling {
             this.event = this.event.bind(this)
             this.events = this.events.bind(this)
             this.freeBusy = this.freeBusy.bind(this)
+            this.importSessionHistory = this.importSessionHistory.bind(this)
             this.joinSessionWaitlist = this.joinSessionWaitlist.bind(this)
             this.leaveSessionWaitlist = this.leaveSessionWaitlist.bind(this)
             this.markPrivateNoShow = this.markPrivateNoShow.bind(this)
@@ -7543,6 +7718,24 @@ export namespace scheduling {
         end: string
     }[]
 }
+        }
+
+        public async importSessionHistory(params: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/schedule/sessions/history`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionHistoryResultWire
         }
 
         /**
@@ -19213,6 +19406,31 @@ export namespace commerce {
         errors: string[]
     }
 
+    export interface StartAthleteMembershipRequest {
+        idempotencyKey: string
+        athleteId: string
+        planId: string
+        /**
+         * The date the membership runs from (YYYY-MM-DD); may be in the past.
+         */
+        startsOn: string
+
+        /**
+         * The paying guardian (`usr_…`); defaults to the athlete's payer.
+         */
+        payerUserId?: string
+
+        /**
+         * Start without the first invoice.
+         */
+        skipFirstInvoice?: boolean
+
+        /**
+         * Why (audit trail), up to 200 characters.
+         */
+        note?: string
+    }
+
     export interface TaxRegime {
         country: string
         name: string
@@ -19611,6 +19829,7 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
@@ -21566,6 +21785,27 @@ export namespace commerce {
 
     converted: number
 }
+        }
+
+        public async startAthleteMembership(params: StartAthleteMembershipRequest): Promise<MembershipContractWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:        params.athleteId,
+                note:             params.note,
+                payerUserId:      params.payerUserId,
+                planId:           params.planId,
+                skipFirstInvoice: params.skipFirstInvoice,
+                startsOn:         params.startsOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/memberships`, JSON.stringify(body), {headers})
+            return await resp.json() as MembershipContractWire
         }
 
         /**
@@ -31204,6 +31444,28 @@ export namespace tenancy {
         dryRun: boolean
     }
 
+    export interface SetTeamsSeasonRequest {
+        teamIds: string[]
+        /**
+         * The season to put them in; null takes them out of any season.
+         */
+        seasonId: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SetTeamsSeasonResult {
+        /**
+         * Teams whose season changed.
+         */
+        updated: string[]
+
+        /**
+         * Teams already in that season (left alone).
+         */
+        unchanged: string[]
+    }
+
     export type SettingsValue = string | number | boolean | string[] | null
 
     /**
@@ -31570,6 +31832,7 @@ export namespace tenancy {
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
+            this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
@@ -33218,6 +33481,23 @@ export namespace tenancy {
     staffId: string
     photoFileId: string | null
 }
+        }
+
+        public async setTeamsSeason(params: SetTeamsSeasonRequest): Promise<SetTeamsSeasonResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                seasonId: params.seasonId,
+                teamIds:  params.teamIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
+            return await resp.json() as SetTeamsSeasonResult
         }
 
         /**

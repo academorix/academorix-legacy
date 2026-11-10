@@ -63,6 +63,7 @@ export const importTeams = api(
             .filter((s) => s.enabled)
             .map((s) => ({ key: s.sportKey, name: sport(s.sportKey as SportKey).name })),
           existing: x.teams.map((t) => ({ branchScopeId: t.branchScopeId, name: t.name })),
+          seasons: x.seasons.map((s) => ({ id: s.id, name: s.name, status: s.status })),
         });
         const wire = {
           total: report.total,
@@ -82,7 +83,7 @@ export const importTeams = api(
         const created: string[] = [];
         for (const r of report.rows) {
           if (!r.row) continue;
-          const input = { ...r.row, seasonId: null, coaches: [] };
+          const input = { ...r.row, coaches: [] };
           checkTeamInput(input);
           const team = await saveTeamAs(a, input, `${req.idempotencyKey}:${r.line}`);
           created.push(team.id);

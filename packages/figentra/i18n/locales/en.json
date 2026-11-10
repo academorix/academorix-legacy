@@ -10042,6 +10042,7 @@
   "console.teams.import.field.capacity": "Capacity",
   "console.teams.import.field.level": "Level",
   "console.teams.import.field.name": "Team name",
+  "console.teams.import.field.season": "Season",
   "console.teams.import.field.sport": "Sport",
   "console.teams.import.imported": "{count, plural, one {# team imported} other {# teams imported}}",
   "console.teams.import.skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",

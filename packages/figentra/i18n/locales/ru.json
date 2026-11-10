@@ -10042,6 +10042,7 @@
   "console.teams.import.field.capacity": "Вместимость",
   "console.teams.import.field.level": "Уровень",
   "console.teams.import.field.name": "Название команды",
+  "console.teams.import.field.season": "Сезон",
   "console.teams.import.field.sport": "Вид спорта",
   "console.teams.import.imported": "{count, plural, one {Импортирована # команда} few {Импортировано # команды} many {Импортировано # команд} other {Импортировано # команды}}",
   "console.teams.import.skipped": "{count, plural, one {Пропущена # строка} few {Пропущено # строки} many {Пропущено # строк} other {Пропущено # строки}}",

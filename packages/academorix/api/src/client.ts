@@ -110,6 +110,7 @@ import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
+import type { HistoryImportApi } from "./history-import";
 import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
@@ -349,6 +350,7 @@ export interface AcademorixClient
     ArchiveApi,
     HouseholdsApi,
     FamilyInvitesApi,
+    HistoryImportApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,
@@ -684,11 +686,17 @@ export interface AcademorixClient
         | { kind: "enroll"; teamId: Id<"team"> };
     },
   ): Promise<BulkResult>;
-  /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
-  importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
+  /**
+   * `dryRun: true` → the validation report only; `false` → creates every valid row.
+   * `holdInvites` (J6): the guardians' links are created pending but no invite email goes out
+   * until `sendHeldFamilyInvites`.
+   */
+  importAthletes(
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
+  ): Promise<ImportResult>;
   /** `POST /people/guardians/import` — guardian CSV (row 12.28); dry run = the report only. */
   importGuardians(
-    input: Idempotent & { csv: string; dryRun: boolean },
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
   ): Promise<GuardianImportResult>;
   /** Links a guardian (existing user, or a new account by email) or edits an existing link. */
   upsertGuardianLink(input: Idempotent & GuardianLinkInput): Promise<GuardianView>;

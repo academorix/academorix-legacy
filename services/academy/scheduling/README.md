@@ -58,3 +58,19 @@ competition's `fixture-changed` (becomes a `match` event), facilities'
 ```bash
 cd services && encore test ./academy/scheduling/...
 ```
+
+## History import (backlog J2) — `history-import.ts`
+
+`POST /schedule/sessions/history` loads a migrating academy's past sessions (CSV or JSON rows:
+`external_id, team, kind, title, start, duration_minutes, location, status`). It is a separate door:
+`POST /schedule/sessions` still refuses the past, and the demo writer (`demo-data.ts`) is unchanged.
+
+- Owner only (role `owner` plus `events.manage` on each team; IAM has no sessions-import permission).
+- Every session must be over, at most 10 years old and not after the calendar season's last day;
+  at most 1000 rows; dry run; `external_id` (migration `14_history_import`) makes a re-run skip
+  what is loaded.
+- Silent: nothing is published on `session-changed` (which feeds family / coach notices, calendar
+  sync, reports and commerce's unit release), no RSVP rows are created (so no reminder chases
+  history), only the ids-only live refresh goes out. Audited once (`session.created`, source
+  `history_import`, counts only).
+- `importedSessions` (internal) lets attendance find an imported session by external id.

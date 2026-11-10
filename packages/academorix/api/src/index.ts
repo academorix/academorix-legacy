@@ -51,5 +51,6 @@ export * from "./access";
 export * from "./flags";
 export * from "./config";
 export * from "./family-invites";
+export * from "./history-import";
 export * from "./shares";
 export * from "./onboarding";

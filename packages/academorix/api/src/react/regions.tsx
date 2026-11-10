@@ -1,5 +1,4 @@
 import { endpointKeys } from "../generated/query-keys";
-import { usePageWrite } from "./page-write";
 
 /*
  * Regions (the scope tree's region level). Writes also refresh "tenancy" (paths move).
@@ -17,10 +16,10 @@ export {
   useUpdateRegionMutation as useUpdateRegion,
 } from "../generated/hooks/regions";
 
-export const regionKeys = { board: endpointKeys.regions.adminRegions() };
-
 /**
- * Create or rename a region node: the region branch of `POST /tenancy/scopes`, which the tenancy
- * hooks own (`useSaveScopeNode`); it moves with them.
+ * Create or rename a region node: the region branch of `POST /tenancy/scopes`, generated with
+ * the tenancy hooks (that endpoint is theirs).
  */
-export const useSaveRegion = () => usePageWrite("saveRegion", ["regions", "tenancy", "data"]);
+export { useSaveRegionMutation as useSaveRegion } from "../generated/hooks/tenancy";
+
+export const regionKeys = { board: endpointKeys.regions.adminRegions() };

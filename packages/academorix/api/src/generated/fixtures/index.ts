@@ -26,6 +26,7 @@ export * from "./rosters";
 export * from "./search";
 export * from "./security";
 export * from "./shares";
+export * from "./tenancy";
 export * from "./trials";
 export * from "./verification";
 export * from "./wallet-passes";

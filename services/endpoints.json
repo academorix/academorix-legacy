@@ -507,6 +507,15 @@
     "invalidates": ["me"],
     "idempotent": true
   },
+  "identity.switchTenant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/switch-tenant",
+    "resource": "tenancy",
+    "invalidates": ["tenancy"],
+    "idempotent": true
+  },
   "medical.addInjuryEntry": {
     "expose": true,
     "auth": true,
@@ -1079,6 +1088,38 @@
     "invalidates": ["regions"],
     "idempotent": true
   },
+  "tenancy.cancelClosing": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/close/cancel",
+    "resource": "academyClosure",
+    "invalidates": ["academyClosure"],
+    "idempotent": true
+  },
+  "tenancy.closeAcademy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/close",
+    "resource": "academyClosure",
+    "invalidates": ["academyClosure"],
+    "idempotent": true
+  },
+  "tenancy.closureStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/close",
+    "resource": "academyClosure"
+  },
+  "tenancy.context": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/context",
+    "resource": "tenancy"
+  },
   "tenancy.moveBranchToRegion": {
     "expose": true,
     "auth": true,
@@ -1095,6 +1136,24 @@
     "path": "/tenancy/billing-regions",
     "resource": "regions",
     "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.saveScopeNode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/scopes",
+    "resource": "tenancy",
+    "invalidates": ["tenancy"],
+    "idempotent": true
+  },
+  "tenancy.setScopeLevels": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/scope-levels",
+    "resource": "tenancy",
+    "invalidates": ["tenancy"],
     "idempotent": true
   },
   "tenancy.updateRegion": {

@@ -609,6 +609,52 @@
         "development.setCardPhoto": { "op": "update", "hooks": [{}] },
         "development.createCardAvatar": { "op": "action", "hooks": [{}] }
       }
+    },
+    "tenancy": {
+      "resources": ["tenancy", "academyClosure"],
+      "endpoints": {
+        "tenancy.context": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useTenancy",
+              "call": "tenancy",
+              "key": ["tenancy", "snapshot"],
+              "gate": true,
+              "staleTime": 300000
+            }
+          ]
+        },
+        "identity.switchTenant": {
+          "op": "action",
+          "tenantHint": true,
+          "hooks": [],
+          "why": "react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot."
+        },
+        "tenancy.saveScopeNode": {
+          "hooks": [
+            { "legacyInvalidates": ["admin", "tenant", "data"] },
+            {
+              "name": "useSaveRegionMutation",
+              "call": "saveRegion",
+              "legacyInvalidates": ["regions", "data", "admin", "audit"]
+            }
+          ]
+        },
+        "tenancy.setScopeLevels": {
+          "op": "action",
+          "hooks": [],
+          "why": "react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing)."
+        },
+        "tenancy.closureStatus": {
+          "op": "get",
+          "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
+        },
+        "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
+        "tenancy.cancelClosing": {
+          "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
+        }
+      }
     }
   }
 }

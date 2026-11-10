@@ -1334,6 +1334,56 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  tenancy: {
+    /** `POST /tenancy/close/cancel` (tenancy.cancelClosing) */
+    cancelAcademyClosure: {
+      resource: "academyClosure",
+      op: "action",
+      method: "POST",
+      invalidates: ["academyClosure"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/close` (tenancy.closeAcademy) */
+    closeAcademy: {
+      resource: "academyClosure",
+      op: "action",
+      method: "POST",
+      params: ["academyName"],
+      invalidates: ["academyClosure"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/close` (tenancy.closureStatus) */
+    academyClosure: {
+      resource: "academyClosure",
+      op: "get",
+      method: "GET",
+    },
+    /** `GET /tenancy/context` (tenancy.context) */
+    tenancy: {
+      resource: "tenancy",
+      op: "get",
+      method: "GET",
+      key: ["tenancy", "snapshot"],
+    },
+    /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
+    saveScopeNode: {
+      resource: "tenancy",
+      op: "action",
+      method: "POST",
+      params: ["id", "name", "parentId", "type"],
+      invalidates: ["tenancy", "admin", "tenant", "data"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
+    saveRegion: {
+      resource: "tenancy",
+      op: "action",
+      method: "POST",
+      params: ["id", "name", "parentId", "type"],
+      invalidates: ["tenancy", "regions", "data", "admin", "audit"],
+      idempotent: true,
+    },
+  },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
     convertTrialCandidate: {
@@ -1674,6 +1724,10 @@ export const endpointKeys = {
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
+  tenancy: {
+    academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
+    tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+  },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
@@ -1698,6 +1752,7 @@ export const endpointKeys = {
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
+  academyClosure: ["academyClosure"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
   coachNotes: ["coachNotes"],
@@ -1721,6 +1776,7 @@ export const resourceRoots = {
   search: ["search"],
   security: ["security"],
   shares: ["shares"],
+  tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],
   walletPasses: ["walletPasses"],

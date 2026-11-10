@@ -75,9 +75,15 @@ export function ImportAthletesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        // One event per athlete created; the result carries ids only, so no sport.
+        // One event per athlete created inside the request; the result carries ids only, so no
+        // sport. A queued import (row 20.14) creates them in the background, untracked here.
         r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
-        return { created: r.created.length, skipped: r.report.invalid };
+        return {
+          created: r.created.length,
+          skipped: r.report.invalid,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => `${count} ${t("console.athletes.import.willCreate", { count })}`,

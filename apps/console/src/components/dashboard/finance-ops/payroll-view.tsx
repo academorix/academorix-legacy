@@ -59,7 +59,6 @@ import {
   useCommerceToasts,
 } from "../commerce/kit";
 import {
-  downloadText,
   payRunStatusLabel,
   PayRunStatusPill,
   percentBps,
@@ -828,15 +827,15 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
 
   const download = async (format: PayrollExportFormat) => {
     try {
-      const f = await exportRun.mutateAsync({ runId: r.id, format });
-      downloadText(f.filename, f.content, f.contentType);
-      notify.success(
+      // Row 20.14: a background job — the bell's "Running" group follows it; the finished job
+      // offers the file there (the member's alone, removed after a day) and the run moves to
+      // exported.
+      await exportRun.mutateAsync({ runId: r.id, format });
+      notify.info(
         format === "wps_sif"
-          ? t("console.finance.payroll.toast.wpsDownloaded")
-          : t("console.finance.payroll.toast.bankDownloaded"),
-        {
-          description: t("console.finance.payroll.toast.downloadedHint", { filename: f.filename }),
-        },
+          ? t("console.finance.payroll.toast.wpsQueued")
+          : t("console.finance.payroll.toast.bankQueued"),
+        { description: t("console.finance.payroll.toast.queuedHint") },
       );
     } catch (e) {
       toastError(e, t("console.finance.payroll.toast.exportFailed"));

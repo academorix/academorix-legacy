@@ -1,3 +1,4 @@
+import { useJob } from "@academorix/api/react";
 import { parseCsv } from "@academorix/domain";
 import {
   ArrowDownToLine,
@@ -17,6 +18,7 @@ import {
   useRouteOverlay,
   type ProgressStatus,
 } from "@/components/dashboard/drawer";
+import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { SelectField } from "@/components/dashboard/pickers";
 import { useT } from "@/lib/i18n";
 
@@ -59,6 +61,18 @@ export interface ImportCheck {
   rows: readonly ImportRowReport[];
 }
 
+/**
+ * What a commit answers. A commit is a background job (row 20.14): a small file finishes inside
+ * the request (`created` counts it); a larger one is `queued` — `created` is 0 and the job
+ * (`jobId`) reports its progress here and in the notification centre's "Running" group.
+ */
+export interface ImportCommitResult {
+  created: number;
+  skipped: number;
+  jobId?: string | null;
+  queued?: boolean;
+}
+
 export interface ImportDrawerProps {
   title: string;
   description?: string;
@@ -68,7 +82,7 @@ export interface ImportDrawerProps {
   /** A server dry run of the mapped file: nothing is created. */
   check(csv: string): Promise<ImportCheck>;
   /** Creates the valid rows; `idempotencyKey` is stable for one import. */
-  commit(csv: string, idempotencyKey: string): Promise<{ created: number; skipped: number }>;
+  commit(csv: string, idempotencyKey: string): Promise<ImportCommitResult>;
   /** Plural-aware sentences: "12 athletes will be created". */
   copy: {
     willCreate(count: number): string;
@@ -100,7 +114,7 @@ function Body(props: ImportDrawerProps) {
   const [report, setReport] = useState<ImportCheck | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [done, setDone] = useState<{ created: number; skipped: number } | null>(null);
+  const [done, setDone] = useState<ImportCommitResult | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const parsed = useMemo(() => parseCsv(csv).map((r) => r.cells), [csv]);
@@ -155,7 +169,9 @@ function Body(props: ImportDrawerProps) {
       try {
         const r = await commit(mapped, key.current);
         setDone(r);
-        notify.success(copy.imported(r.created));
+        // A queued import answers at once; the bell's "Running" group follows it from here.
+        if (r.queued) notify.info(t("console.import.queuedToast"));
+        else notify.success(copy.imported(r.created));
       } catch (e) {
         notify.danger(errorSentence(e));
         return;
@@ -357,7 +373,11 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
 
-      {step === 4 && done ? (
+      {step === 4 && done?.queued ? (
+        <QueuedImport copy={copy} jobId={done.jobId ?? null} skipped={report?.invalid ?? 0} />
+      ) : null}
+
+      {step === 4 && done && !done.queued ? (
         <div className="space-y-3" role="status">
           <p className="flex items-center gap-2 text-base font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
@@ -369,6 +389,52 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
     </ResourceDrawer>
+  );
+}
+
+/**
+ * The Complete step of a queued import (row 20.14): the job's live progress (the same bar as the
+ * bell's "Running" group), then its outcome. Closing the drawer doesn't stop it.
+ */
+function QueuedImport({
+  jobId,
+  skipped,
+  copy,
+}: {
+  jobId: string | null;
+  skipped: number;
+  copy: ImportDrawerProps["copy"];
+}) {
+  const t = useT();
+  const { job } = useJob(jobId);
+  if (job?.status === "done")
+    return (
+      <div className="space-y-3" role="status">
+        <p className="flex items-center gap-2 text-base font-semibold text-success">
+          <CircleCheck aria-hidden className="size-5" />
+          {copy.imported(job.done)}
+        </p>
+        {skipped ? <p className="type-small text-muted">{copy.skipped(skipped)}</p> : null}
+      </div>
+    );
+  if (job?.status === "failed")
+    return (
+      <div className="space-y-2" role="alert">
+        <p className="flex items-center gap-2 text-base font-semibold text-danger">
+          <CircleExclamation aria-hidden className="size-5" />
+          {t("console.import.queuedFailed")}
+        </p>
+        <p className="type-small text-muted">{job.error ?? t("console.import.queuedFailedHint")}</p>
+      </div>
+    );
+  return (
+    <div aria-live="polite" className="space-y-4" role="status">
+      <p className="type-body font-medium">{t("console.import.queued")}</p>
+      {job ? <JobProgress job={job} /> : null}
+      <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+        {t("console.import.queuedNote")}
+      </p>
+    </div>
   );
 }
 

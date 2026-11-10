@@ -52,7 +52,12 @@ export function ImportGuardiansRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.guardians.import.willCreate", { count }),

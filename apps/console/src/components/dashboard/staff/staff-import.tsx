@@ -51,7 +51,12 @@ export function ImportStaffRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.staff.import.willCreate", { count }),

@@ -11,8 +11,7 @@
  */
 
 import { useTenant } from "@academorix/tenancy";
-import { onlineManager } from "@tanstack/react-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { AppState, type AppStateStatus } from "react-native";
 import {
   createContext,

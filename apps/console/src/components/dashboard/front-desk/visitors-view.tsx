@@ -30,9 +30,12 @@ import { useNavigate } from "react-router";
 import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
 import {
+  bulkConfirm,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
   type RowAction,
 } from "../crud";
@@ -209,6 +212,27 @@ export function VisitorsView() {
       ]
     : [];
 
+  // End of day: sign out everyone selected who is still on site (badges are freed).
+  const bulkActions: readonly BulkAction<VisitorView>[] = manage.can
+    ? [
+        {
+          id: "out",
+          label: t("console.rest.visitors.signOut"),
+          icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+          confirm: (picked) =>
+            bulkConfirm(
+              t,
+              t("console.rest.visitors.signOut"),
+              picked.filter((v) => !v.outAt).length,
+            ),
+          onAction: (picked) =>
+            runBulk(t, picked, (v) => out.mutateAsync({ visitorId: v.id }), {
+              applies: (v) => !v.outAt,
+            }),
+        },
+      ]
+    : [];
+
   const alerts = log.data?.onSite.filter((v) => v.flags.includes("unescorted_with_minors")) ?? [];
 
   return (
@@ -284,7 +308,7 @@ export function VisitorsView() {
         resource={visitors}
         rowActions={rowActions}
         searchPlaceholder={t("console.rest.visitors.search")}
-        selectable={false}
+        bulkActions={bulkActions}
       />
       <DayPasses canSell={manage.can} />
       <EscortPicker

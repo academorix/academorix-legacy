@@ -537,6 +537,11 @@ export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string
 /**
  * Kind-only copy for staff pushes (spec 054 Requirement 10.3): no child's name, no medical detail,
  * no amount — it says what kind of thing needs attention; the record opens on tap.
+ *
+ * This is the English text stored on the inbox row (the producer's default). What a recipient
+ * reads is in their language: notifications renders push and email from `STAFF_TEMPLATE_COPY`
+ * (services/platform/notifications/templates.ts, en / ar / ru), and the apps show the row from
+ * the `notifications.staff.<kind>.title|body` catalogue keys.
  */
 export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; body: string }> = {
   approval_requested: { title: "Approval needed", body: "A request is waiting for your decision." },
@@ -1127,15 +1132,6 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/notifications",
     console: "/finance/memberships",
   }),
-  // Staff tasks (spec 054 B5): ids only; the record opens in the console.
-  "staff.registration_submitted": () => ({
-    mobile: "/notifications",
-    console: "/enrollment/registrations",
-  }),
-  "staff.incident_reported_staff": () => ({
-    mobile: "/notifications",
-    console: "/health/incidents",
-  }),
   "staff.message_reported": (d) => ({
     mobile: "/notifications",
     console: d.threadId ? `/messages?thread=${s(d.threadId)}` : "/messages",
@@ -1198,7 +1194,35 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications/preferences",
     console: "/notifications/preferences",
   }),
+  // Staff push (spec 054 B5): ids only. The mobile link is the record under the app's staff mode
+  // (a tap switches the app to the staff persona and the academy the push came from first,
+  // apps/mobile/lib/deep-link.ts); the console link is a route the console has today.
+  "staff.approval_requested": (d) => ({
+    mobile: `/staff/approval/${s(d.approvalId)}`,
+    console: `/front-desk/approvals?id=${s(d.approvalId)}`,
+  }),
+  "staff.expense_submitted": (d) => ({
+    mobile: `/staff/expense/${s(d.expenseId)}`,
+    console: "/finance/expenses",
+  }),
+  "staff.registration_submitted": (d) => ({
+    mobile: `/staff/registration/${s(d.registrationId)}`,
+    console: "/enrollment/registrations",
+  }),
+  "staff.clearance_due": (d) => ({
+    mobile: `/staff/clearance/${s(d.athleteId)}`,
+    console: `/health/medical?athlete=${s(d.athleteId)}`,
+  }),
+  "staff.incident_reported_staff": (d) => ({
+    mobile: `/staff/incident/${s(d.incidentId)}`,
+    console: "/health/incidents",
+  }),
 };
+
+/** The persona whose screens a notification's mobile link opens; null = any persona. */
+export function notificationPersona(category: NotificationCategory): "staff" | null {
+  return category === "staff" ? "staff" : null;
+}
 
 export function deepLinkFor(n: {
   category: NotificationCategory;

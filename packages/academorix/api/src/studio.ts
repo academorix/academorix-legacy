@@ -32,6 +32,7 @@ import type {
   SportKey,
   StudioBoard,
   StudioAiOp,
+  StudioPropKind,
   SurfaceId,
 } from "@academorix/domain";
 
@@ -92,6 +93,31 @@ export interface StudioPlayer {
   /** Medical (M11): available / injured / cleared (null when unknown). Never clinical detail. */
   medicalStatus?: InjuryStatus | null;
   eligibility: EligibilityStatus | null;
+  /**
+   * The stylised avatar's render (row 12.25), an `avatar_render` file to sign through
+   * `downloadUrl` (`useFileDownloadUrl`). Present only while the athlete's photo consent stands
+   * and an avatar exists; null otherwise, and the token is drawn as before.
+   */
+  avatarFileId?: Id<"file"> | null;
+}
+
+/**
+ * A Studio prop (row 12.25): a kit, ball, cones or trophy made by an image→3D provider from a
+ * reference image of the object (never a person). Placed on a board as equipment with a
+ * `prop` ref; both files are private and signed per viewer.
+ */
+export interface StudioProp {
+  id: Id<"studioProp">;
+  kind: StudioPropKind;
+  name: string;
+  /** The reference image (`studio_prop_image`); sign it through `downloadUrl`. */
+  imageFileId: Id<"file">;
+  /** The provider's model (GLB, `studio_prop_model`). */
+  modelFileId: Id<"file">;
+  createdBy: Id<"user">;
+  createdAt: Iso;
+  /** Its creator or an academy editor may archive it. */
+  canEdit: boolean;
 }
 
 export interface StudioSquad {
@@ -299,6 +325,20 @@ export interface StudioApi {
   saveStudioFormation(
     input: Idempotent & FormationDraft & { id?: string; version?: number },
   ): Promise<StudioFormation>;
+
+  /** The academy's props (row 12.25), by name; archived ones are left out. Studio users. */
+  studioProps(): Promise<readonly StudioProp[]>;
+  /**
+   * Makes a prop from a clean `studio_prop_image` the caller uploaded (`useFileUpload`): the
+   * local fake provider until the owner picks a real one. `invalid_argument` for an unknown
+   * kind, an empty or long name, or an image that isn't the caller's prop image;
+   * `already_exists` when that image already made a prop.
+   */
+  createStudioProp(
+    input: Idempotent & { kind: StudioPropKind; name: string; imageFileId: Id<"file"> },
+  ): Promise<StudioProp>;
+  /** Archives a prop (its creator or an academy editor). Boards that placed it keep it. */
+  archiveStudioProp(input: Idempotent & { id: Id<"studioProp"> }): Promise<{ archived: true }>;
 
   /** Archives (never hard-deletes) a board, drill, plan or lineup. */
   archiveStudioItem(

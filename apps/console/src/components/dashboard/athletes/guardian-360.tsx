@@ -1,4 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import {
   useAdminInvoices,
@@ -33,6 +35,7 @@ import { VerifiedChip } from "../people/verified-chip";
 import { useRequestVerificationAction } from "../people/verification";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
+import { GuardianDocuments } from "./guardian-documents";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import {
   CONSENT_LABEL,
@@ -42,10 +45,14 @@ import {
 } from "./register-flow";
 
 /*
- * Guardian 360 (spec 056 §13): the guardian opens as its own drawer stacked over the athlete,
- * on the People 360 shell. "Edit" stacks one more layer over it, so Cancel there returns to
- * this drawer, and closing this one returns to the athlete. Badges name the relationship
- * (Mother, Father, Primary guardian …) — never "Guardian 1".
+ * Guardian 360 (spec 056 §13): the guardian opens as its own drawer stacked over the athlete
+ * (or over the household in Families), on the People 360 shell. "Edit" stacks one more layer
+ * over it, so Cancel there returns to this drawer, and closing this one returns to the athlete.
+ * Badges name the relationship (Mother, Father, Primary guardian …) — never "Guardian 1".
+ *
+ * Tabs: Overview · Finance · Documents · Activity (12.28). The guardian's record is their user
+ * id, numbered GRD-… (`DisplayId`, `/r/GRD-…`). A coach's console shows Overview only — as the
+ * athlete hides Activity from a coach; what each tab reads is still the server's call.
  */
 
 export const GUARDIAN_STACK_ID = "profile-guardian-360";
@@ -263,7 +270,14 @@ export function GuardianProfile({
   };
   const tabs = [
     { id: "overview", label: t("console.athletes.profile.tab.overview") },
-    ...(coach ? [] : [{ id: "finance", label: t("console.people360.guardian.finance") }]),
+    ...(coach
+      ? []
+      : [
+          { id: "finance", label: t("console.people360.guardian.finance") },
+          { id: "documents", label: t("console.athletes.profile.tab.documents") },
+          // Activity (spec 056 §14): staff comments on the guardian; history of their links.
+          { id: "activity", label: t("console.activity.title") },
+        ]),
   ];
 
   return (
@@ -376,7 +390,12 @@ export function GuardianProfile({
           },
         }}
         cancelLabel={t("console.athletes.common.close")}
-        chips={<GuardianBadges guardian={g} />}
+        chips={
+          <>
+            <DisplayId publicId={g.userId} />
+            <GuardianBadges guardian={g} />
+          </>
+        }
         facts={g.user.email}
         avatarRole="guardian"
         avatarSeed={g.userId}
@@ -404,6 +423,16 @@ export function GuardianProfile({
         {coach ? null : (
           <Tabs.Panel id="finance">
             <GuardianFinance guardian={g} />
+          </Tabs.Panel>
+        )}
+        {coach ? null : (
+          <Tabs.Panel id="documents">
+            <GuardianDocuments detail={detail} guardian={g} />
+          </Tabs.Panel>
+        )}
+        {coach ? null : (
+          <Tabs.Panel id="activity">
+            <ActivityPanel history="guardian" id={g.userId} type="guardian" />
           </Tabs.Panel>
         )}
       </Person360>

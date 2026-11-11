@@ -12,7 +12,8 @@ import { getOrm } from "./orm";
  * Internal (OPS, 2026-10-03): the console users who hold a permission through a console role,
  * anywhere in the caller's tenant — e.g. who a resolution case can be assigned to
  * (`cases.manage`). Ids and role keys only; the caller resolves names. Active grants only
- * (started, not expired, not revoked). The caller gates who may ask.
+ * (started, not expired, not revoked). The caller gates who may ask. With `coversPath`, only the
+ * grants covering that record: staff push recipients come from the record's scope (spec 054 B5).
  */
 
 export interface PermissionHolderWire {

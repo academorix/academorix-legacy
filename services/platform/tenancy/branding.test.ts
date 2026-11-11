@@ -148,14 +148,29 @@ describe("branding.email.fromName validator", () => {
 /* Row 2.36: the academy's Reply-To on its mail. */
 
 describe("branding.email.replyTo", () => {
-  it("an entitled academy's address becomes the Reply-To, lower-cased", () => {
-    const b = resolveBranding(row, true, { ...DEFAULT_PREFS, replyTo: " Office@Elite.example " });
+  it("an entitled academy's verified address becomes the Reply-To, lower-cased", () => {
+    const b = resolveBranding(row, true, {
+      ...DEFAULT_PREFS,
+      replyTo: " Office@Elite.example ",
+      replyToVerified: "office@elite.example",
+    });
     expect(b.email.replyTo).toBe("office@elite.example");
+  });
+
+  it("an address that isn't verified, or a different one than the verified, is not used", () => {
+    const pending = { ...DEFAULT_PREFS, replyTo: "office@elite.example" };
+    expect(resolveBranding(row, true, pending).email.replyTo).toBeNull();
+    const changed = { ...pending, replyTo: "new@elite.example", replyToVerified: pending.replyTo };
+    expect(resolveBranding(row, true, changed).email.replyTo).toBeNull();
   });
 
   it("empty, the fallback frame and header injection give no Reply-To", () => {
     expect(resolveBranding(row, true).email.replyTo).toBeNull();
-    const set = { ...DEFAULT_PREFS, replyTo: "office@elite.example" };
+    const set = {
+      ...DEFAULT_PREFS,
+      replyTo: "office@elite.example",
+      replyToVerified: "office@elite.example",
+    };
     expect(resolveBranding(row, false, set).email.replyTo).toBeNull();
     const injected = { ...DEFAULT_PREFS, replyTo: "a@b.example\r\nBcc: x@y.example" };
     expect(resolveBranding(row, true, injected).email.replyTo).toBeNull();

@@ -2,7 +2,10 @@
 // Build: `pnpm --filter @academorix/sites build:cf`. Local Workers preview: `preview:cf`.
 // One Worker serves every academy: `<slug>.<sites apex>` and verified website custom domains
 // (Cloudflare for SaaS fallback origin). Routes are added once the owner picks the apex (row 3.14).
-// Runtime vars are public (ACADEMORIX_APP_ENV, ACADEMORIX_API_URL — read per request). No secrets.
+// Runtime vars are public (ACADEMORIX_APP_ENV, ACADEMORIX_API_URL — read per request).
+// One Worker secret, set by the owner per Worker and never in this file: SITES_REVALIDATE_TOKEN,
+// the publish purge token (same value as the API's secret SitesRevalidateToken; see README.md).
+// Unset = /api/revalidate answers 503 and a publish shows within the 60 s cache window.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-sites",
@@ -14,6 +17,17 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Self-reference binding, required by OpenNext; must match "name".
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites" }],
+  // Page cache (OpenNext, open-next.config.ts): cached `sites/resolve` answers in KV,
+  // revalidateTag timestamps in D1; a publish expires an academy's hosts through /api/revalidate.
+  // No ids here: `scripts/cache-bindings.mjs` (run by tools/scripts/deploy-frontends.sh) finds or
+  // creates the KV namespace `<worker name>-cache` and the D1 database named below in the
+  // Cloudflare account and writes their ids into the deploy checkout. To pin an id, add
+  // "id" / "database_id" next to the binding; the script then leaves that binding alone.
+  // OFF by default (launch batch F): the namespace and database do not exist yet. To turn the
+  // page cache on, uncomment the two lines below (and the staging pair) and deploy with
+  // SITES_PAGE_CACHE=kv.
+  // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+  // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-tags" }],
   "vars": {
     "ACADEMORIX_APP_ENV": "production",
     "ACADEMORIX_API_URL": "https://api.academorix.com",
@@ -25,6 +39,9 @@
       "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites-staging" }],
+      // wrangler does not inherit bindings: the staging page cache (off, see above).
+      // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" }],
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",
         "ACADEMORIX_API_URL": "https://staging.api.academorix.com",

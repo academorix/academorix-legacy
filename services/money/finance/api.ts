@@ -43,6 +43,7 @@ import {
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { sendIntents } from "../../lib/notify-intents";
+import { pushToStaff } from "../../lib/staff-push";
 import {
   CategoryRow,
   ExpenseRow,
@@ -585,20 +586,23 @@ export const submitExpense = api(
       await announce(
         recordChanged.publish(recordChange(a.tenantID, e.scopePath, "expense", e.id, "create")),
       );
-      await tellExpenses(a, [e.id as string], "submitted");
-      return (await presentExpenses(a, [e]))[0]!;
+      const view = (await presentExpenses(a, [e]))[0]!;
+      if (e.status === "submitted") await notifyApprovers(e, view.overThreshold);
+      return view;
     }),
 );
 
 /**
- * NL5: tell the people who act next about claims that just moved (rules: `expense-notices.ts`).
+ * NL5: tell the claimant (and a different person reimbursed) that a claim was decided or paid
+ * (rules: `expense-notices.ts`). A new claim reaches its reviewers through `notifyApprovers`
+ * (spec 054 B5), not here, so nobody is told twice.
  * Best effort, after the write committed and outside its transaction: a failed lookup or
- * hand-off never fails the claim. Reviewers come from iam's grants covering the claim's branch.
+ * hand-off never fails the claim.
  */
 async function tellExpenses(
   a: Caller,
   ids: readonly string[],
-  change: "submitted" | "approved" | "rejected" | "paid",
+  change: "approved" | "rejected" | "paid",
 ): Promise<void> {
   if (ids.length === 0) return;
   try {
@@ -610,33 +614,39 @@ async function tellExpenses(
       payeeUserId: (e.payeeUserId as string | null) ?? null,
     });
     const intents: NotificationIntent[] = [];
-    if (change === "submitted") {
-      const s = await read(a, (em) => loadSettings(em));
-      for (const e of rows) {
-        const { holders } = await iam.permissionHolders({
-          permission: reviewPermission(e.totalMinor, s.approvalThresholdMinor),
-          coversPath: e.scopePath,
-        });
+    for (const e of rows)
+      if (e.status === change)
         intents.push(
-          ...expenseSubmittedIntents({
-            expense: facts(e),
-            reviewerUserIds: holders.map((h) => h.userId),
-            at,
-          }),
+          ...expenseOutcomeIntents({ expense: facts(e), change, actorUserId: a.userID, at }),
         );
-      }
-    } else
-      for (const e of rows)
-        if (e.status === change)
-          intents.push(
-            ...expenseOutcomeIntents({ expense: facts(e), change, actorUserId: a.userID, at }),
-          );
     await sendIntents((r, o) => notifications.emitIntents(r, o), intents, "finance");
   } catch (e) {
     warn("finance: expense notice not sent", {
       error: e instanceof Error ? e.constructor.name : "error",
     });
   }
+}
+
+/**
+ * Spec 054 B5: a submitted expense pushes `staff.expense_submitted` to the people who can decide
+ * it — `expenses.approve` holders in its branch's scope, or `expenses.approve_large` over the
+ * academy's threshold — never the submitter or the payee. Kind-only copy: no amount, no payee.
+ */
+async function notifyApprovers(e: Expense, overThreshold: boolean): Promise<void> {
+  await pushToStaff(
+    {
+      holders: (req) => iam.permissionHolders(req),
+      emit: (req) => notifications.emitIntents(req),
+    },
+    {
+      kind: "expense_submitted",
+      recordId: e.id,
+      data: { expenseId: e.id },
+      permissions: [overThreshold ? "expenses.approve_large" : "expenses.approve"],
+      scopePath: e.scopePath,
+      exceptUserIds: [e.submittedBy as string, (e.payeeUserId as string | null) ?? null],
+    },
+  );
 }
 
 async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BulkResultWire> {

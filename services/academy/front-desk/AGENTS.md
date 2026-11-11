@@ -20,3 +20,5 @@
 | Walk-in candidates (names, email, phone digits) | — (people, per request)       | pii      | read from people per lookup, never stored                       |
 | Open invoice amounts + due dates per payer      | `desk_invoices`               | internal | from `invoice-changed`; a balance and the day's due totals only  |
 | Shared-desk device list (row 4.40)              | settings `frontDesk.sharedDesk.devices` | internal | random install id + the device's name (may name a person: "Sara's iPad"); never a hardware id |
+| Desk default branch (spec 057 V.28)             | settings `frontDesk.defaultBranch` (user, per academy) | internal | a scope id; the member only; the board's `branchScopeId` is a filter inside the grants, never an access check |
+| Desk last-use time (idle sign-out, spec 057 V.28) | device only: mobile SecureStore `academorix.sharedDesk.lastActivity`, console localStorage `academorix.console.lastActivity` | internal | a timestamp, never what was touched; the mobile one is deleted on sign-out |

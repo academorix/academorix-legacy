@@ -3,6 +3,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import {
+  CardAvatarRow,
   CoachNoteRow,
   DevAthleteRow,
   DevEnrollmentRow,
@@ -377,6 +378,53 @@ export const digestCountsInternal = api(
         return {
           notes: [...noteCounts].map(([userId, count]) => ({ userId, count })),
           assessmentsDue: [...due].map(([teamId, n]) => ({ teamId, due: n })),
+        };
+      });
+    }),
+);
+
+/** Most athletes one `cardAvatarRendersInternal` call names (a squad, an event map's roster). */
+const MAX_AVATAR_ATHLETES = 200;
+
+/**
+ * The stylised avatar renders (row 12.25) of some athletes, for Coach Studio's board tokens and
+ * replay figures: the render's file id only, and only for an athlete whose photo consent stands
+ * right now — no consent, no avatar or a withdrawn one answers nothing for that athlete. The
+ * caller (studio) has already checked that its user may see these athletes; the file itself is
+ * signed per viewer by platform/files. Ids that are not athlete ids are skipped.
+ */
+export const cardAvatarRendersInternal = api(
+  { expose: false, method: "POST", path: "/internal/development/avatar-renders" },
+  async (req: {
+    tenantId: string;
+    athleteIds: string[];
+  }): Promise<{ renders: { athleteId: string; renderFileId: string }[] }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      const ids = [...new Set(req.athleteIds)]
+        .filter((id) => {
+          try {
+            fromPublicId("athlete", id);
+            return true;
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, MAX_AVATAR_ATHLETES);
+      if (ids.length === 0) return { renders: [] };
+      return inTenant(req.tenantId, async (em) => {
+        const consented = (
+          await em.find(DevAthleteRow, { id: { $in: ids as never[] }, photoConsent: true })
+        ).map((a) => a.id as string);
+        if (consented.length === 0) return { renders: [] };
+        const avatars = await em.find(CardAvatarRow, {
+          athleteId: { $in: consented as never[] },
+        });
+        return {
+          renders: avatars.map((v) => ({
+            athleteId: v.athleteId as string,
+            renderFileId: v.renderFileId as string,
+          })),
         };
       });
     }),

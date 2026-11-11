@@ -4,7 +4,7 @@ import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { config, iam, identity, notifications, tenancy } from "~encore/clients";
+import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
@@ -27,6 +27,7 @@ import type {
   OperatorOwnerWire,
   OperatorStaffWire,
   OperatorTenantDetailWire,
+  OperatorTenantPaymentsWire,
 } from "./wire";
 
 /*
@@ -221,6 +222,46 @@ export const operatorTenant = api(
           state?.live && marked
             ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
             : null,
+      };
+    }),
+);
+
+/*
+ * The academy's live Stripe balance and recent payouts (row 20.19), read from Stripe through
+ * commerce on the academy's connected account. Read-only: Academorix holds no academy money and
+ * nothing here can move it. Roster-gated (`support` capability, on top of the Operator Flag and
+ * second factor) and every read is one operator-trail row, written BEFORE Stripe is asked, so a
+ * look at an academy's money is never unrecorded. Amounts, statuses and dates only: the payout
+ * reference is masked and no bank detail is read.
+ */
+export const operatorTenantPayments = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/payments" },
+  async (req: { id: string }): Promise<OperatorTenantPaymentsWire> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const t = await academyOf(req.id);
+      await logOperatorAction(
+        a,
+        t.id,
+        "payments.balance_viewed",
+        "Viewed the live Stripe balance and recent payouts",
+      );
+      const m = await commerce.opsConnectMoney({ tenantId: t.id });
+      info("support: operator read an academy's balance and payouts", {
+        operator: a.userID,
+        tenant: t.id,
+        live: m.live,
+        payouts: m.payouts.length,
+      });
+      return {
+        tenantId: t.id,
+        connectState: m.connect.state,
+        accountRef: m.connect.accountRef,
+        payoutsEnabled: m.connect.payoutsEnabled,
+        live: m.live,
+        balances: m.balances,
+        payouts: m.payouts,
+        fetchedAt: m.fetchedAt,
       };
     }),
 );

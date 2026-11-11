@@ -116,7 +116,7 @@ export const organizationBilling = api(
             accountId: self.accountId as never,
             isDemo: false,
             sandboxOf: null,
-            status: { $nin: ["erasing"] },
+            status: { $nin: ["erasing", "erased"] },
           },
           { orderBy: { createdAt: "asc" } },
         );

@@ -7,6 +7,8 @@ import {
   smsIntegrationStates,
   stripeIntegrationState,
   unlockedCapabilities,
+  webhooksIntegrationState,
+  INTEGRATIONS,
 } from "./integrations";
 
 describe("integration states", () => {
@@ -56,5 +58,24 @@ describe("capability unlock", () => {
     expect(
       unlockedCapabilities({ footbar: "connected", twilio: "connected", stripe: "connected" }),
     ).toEqual(["card_payments", "payouts", "sms_channel", "wearable_data"]);
+  });
+});
+
+describe("directory catalogue", () => {
+  it("lists every connector id once; soon ones have no config page and never unlock", () => {
+    expect(new Set(INTEGRATIONS.map((i) => i.id)).size).toBe(INTEGRATIONS.length);
+    for (const id of ["whatsapp", "resend", "accounting"] as const) {
+      const i = INTEGRATIONS.find((x) => x.id === id);
+      expect(i?.soon).toBe(true);
+      expect(i?.configurePath).toBeUndefined();
+      expect(unlockedCapabilities({ [id]: "connected" })).toEqual([]);
+    }
+  });
+
+  it("maps webhook endpoints and unlocks delivery while one is on", () => {
+    expect(webhooksIntegrationState({ items: [] })).toBe("available");
+    expect(webhooksIntegrationState({ items: [{ enabled: false }] })).toBe("attention");
+    const connected = webhooksIntegrationState({ items: [{ enabled: true }] });
+    expect(isCapabilityUnlocked({ webhooks: connected }, "webhook_delivery")).toBe(true);
   });
 });

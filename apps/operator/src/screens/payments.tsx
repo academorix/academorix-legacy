@@ -20,7 +20,9 @@ const STATE_COLOR = {
 /*
  * Payments ops (ADR-0015 module 4): each customer academy's Stripe Connect state, Academorix's
  * application fees over 30 days and open disputes. Read-only; Academorix holds no academy money
- * (direct charges), so balances and payouts stay in the academy's own Stripe Dashboard.
+ * (direct charges). An academy's live Stripe balance and recent payouts are one click away: its
+ * name opens the academy page, where they are read from Stripe on demand and each read is
+ * recorded in the operator trail (row 20.19).
  */
 export function PaymentsScreen() {
   const { t, format } = useI18n();
@@ -58,7 +60,11 @@ export function PaymentsScreen() {
       header: t("ops.pay.col.academy"),
       isRowHeader: true,
       cell: (p) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${p.tenantId}`}>
+        <Link
+          aria-label={t("ops.pay.openAcademy", { name: p.name })}
+          className="font-medium text-link hover:underline"
+          to={`/tenants/${p.tenantId}`}
+        >
           {p.name}
         </Link>
       ),

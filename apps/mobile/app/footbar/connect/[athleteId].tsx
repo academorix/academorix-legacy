@@ -18,10 +18,9 @@ import type { LucideIcon } from "lucide-react-native";
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { QueryPending } from "@/components/ui/screen";
+import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -41,6 +40,7 @@ export default function FootbarConnectSheet() {
   const { toast } = useToast();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const refresh = usePullRefresh(() => status.refetch());
 
   if (!status.data) return <QueryPending query={status} rows={3} />;
   const v = status.data;
@@ -95,7 +95,7 @@ export default function FootbarConnectSheet() {
   };
 
   return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>{t("mobile.footbar.connect.title")}</Title>
         <Text className="font-body text-sm text-muted">

@@ -1,6 +1,8 @@
 import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
+import { useEffect } from "react";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -50,6 +52,7 @@ export const queryKeys = {
   adminSports: ["admin", "sports"] as const,
   // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
   adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
+  adminAthletePages: (q?: AdminAthleteQuery) => ["admin", "athletePages", q ?? {}] as const,
   adminAthlete: (id: string) => ["admin", "athlete", id] as const,
   /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
   adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
@@ -94,6 +97,36 @@ export const useAnnouncements = () => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.announcements, queryFn: () => api.announcements() });
 };
+/**
+ * Leaves a read receipt for an announcement the caller opened (best effort: the read rate in
+ * ANALYTICS.md counts it; a failure is not worth a toast). No cache to refresh.
+ */
+export const useMarkAnnouncementRead = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (id: Id<"announcement">) => api.markAnnouncementRead(id),
+  });
+};
+
+/** Announcements already reported as seen in this session (a receipt is first-read-wins anyway). */
+const reportedSeen = new Set<string>();
+
+/**
+ * Opening the announcements feed shows every announcement in it, so each one gets a read receipt
+ * once per session. Best effort and silent: a failure is retried on the next open.
+ */
+export function useReportAnnouncementsSeen(
+  items: readonly { id: Id<"announcement"> }[] | undefined,
+) {
+  const { mutate } = useMarkAnnouncementRead();
+  useEffect(() => {
+    for (const a of items ?? []) {
+      if (reportedSeen.has(a.id)) continue;
+      reportedSeen.add(a.id);
+      mutate(a.id, { onError: () => reportedSeen.delete(a.id) });
+    }
+  }, [items, mutate]);
+}
 export const useEvents = (q: EventQuery) => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.events(q), queryFn: () => api.events(q) });
@@ -308,6 +341,16 @@ export const useAdminAthletePage = (q?: AdminAthleteQuery) => {
     queryKey: queryKeys.adminAthletePage(q),
     queryFn: () => api.adminAthletePage(q),
     placeholderData: keepPreviousData,
+  });
+};
+/** Endless-scroll form of the athlete list: `fetchNextPage` follows the server's `nextCursor`. */
+export const useAdminAthleteInfinite = (q?: Omit<AdminAthleteQuery, "cursor">) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKeys.adminAthletePages(q),
+    queryFn: ({ pageParam }) => api.adminAthletePage({ ...q, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 };
 /** Families: households with guardians, children, payers, balance, contact and consents. */

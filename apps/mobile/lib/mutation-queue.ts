@@ -8,7 +8,7 @@
  * - Storage: SQLite `kv` table (lib/queue-storage.ts; AsyncStorage on old binaries), key
  *   `academorix.mutation-queue.v1`, one JSON array
  * - Entry scope: entries are scoped by (tenantId, userId); only the current scope is visible
- * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn), ids + enums only;
+ * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn, test.record), ids + enums only;
  *   each kind is a lane (`pending(kind)`, `conflicts(kind)`) — spec 054 D8
  * - Coalescing: same (eventId, athleteId) replaces older pending entry; desk check-ins never
  *   coalesce (the server dedupes on (event, stage, athlete))
@@ -52,6 +52,15 @@ export type QueuePayload =
       stage: DeskStage;
       /** When the desk saw it (ISO); the server bounds it to 12 h past / 5 min future. */
       observedAt: string;
+    }
+  | {
+      kind: "test.record";
+      /** Append to an existing session; null starts one on the server. */
+      sessionId: Id<"testSession"> | null;
+      teamId: Id<"team">;
+      /** Calendar date (YYYY-MM-DD) the tests were run. */
+      testedOn: string;
+      results: { athleteId: Id<"athlete">; testKey: string; value: number }[];
     };
 
 /** A lane is a payload kind. */
@@ -85,6 +94,10 @@ const ID_PATTERN = /^[a-z]{2,6}_[A-Za-z0-9]{6,40}$/;
 const MAX_NOTE_LENGTH = 280;
 /** One desk check-in covers at most a session's roster. */
 const MAX_DESK_ATHLETES = 100;
+/** The server takes at most 500 results per call. */
+const MAX_TEST_RESULTS = 500;
+const TEST_KEY_PATTERN = /^[a-z0-9_]{1,40}$/;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Empties the queue for every scope on this device (sign-out, spec 054 11.6 / property 12). The
@@ -221,12 +234,49 @@ function validatePayload(payload: unknown): QueuePayload | null {
     };
   }
 
+  if (kind === "test.record") {
+    if (p.sessionId !== null && !isValidId(p.sessionId)) return null;
+    if (!isValidId(p.teamId)) return null;
+    if (
+      typeof p.testedOn !== "string" ||
+      !ISO_DATE_PATTERN.test(p.testedOn) ||
+      Number.isNaN(Date.parse(p.testedOn))
+    )
+      return null;
+    const rows = p.results;
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_TEST_RESULTS) return null;
+    const results: { athleteId: Id<"athlete">; testKey: string; value: number }[] = [];
+    for (const r of rows) {
+      if (typeof r !== "object" || r === null) return null;
+      const row = r as Record<string, unknown>;
+      if (!isValidId(row.athleteId)) return null;
+      if (typeof row.testKey !== "string" || !TEST_KEY_PATTERN.test(row.testKey)) return null;
+      if (typeof row.value !== "number" || !Number.isFinite(row.value)) return null;
+      if (Object.keys(row).some((k) => k !== "athleteId" && k !== "testKey" && k !== "value"))
+        return null;
+      results.push({
+        athleteId: row.athleteId as Id<"athlete">,
+        testKey: row.testKey,
+        value: row.value,
+      });
+    }
+    const allowed = ["kind", "sessionId", "teamId", "testedOn", "results"];
+    if (Object.keys(p).some((k) => !allowed.includes(k))) return null;
+    return {
+      kind: "test.record",
+      sessionId: p.sessionId as Id<"testSession"> | null,
+      teamId: p.teamId as Id<"team">,
+      testedOn: p.testedOn,
+      results,
+    };
+  }
+
   return null;
 }
 
 /** The coalescing key of a payload; null when it never coalesces. */
 function coalesceKeyOf(payload: QueuePayload): string | null {
-  return payload.kind === "desk.checkIn"
+  return payload.kind === "desk.checkIn" || payload.kind === "test.record"
     ? null
     : `${payload.kind}:${payload.eventId}:${payload.athleteId}`;
 }
@@ -344,7 +394,7 @@ export function createMutationQueue(options: {
     const valid = validatePayload(payload);
     if (!valid) {
       throw new Error(
-        "Invalid payload: must be attendance.mark, rsvp.respond or desk.checkIn with valid ids, enums, and note ≤ 280 chars",
+        "Invalid payload: must be attendance.mark, rsvp.respond, desk.checkIn or test.record with valid ids, enums, and note ≤ 280 chars",
       );
     }
 

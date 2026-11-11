@@ -65,6 +65,9 @@ const PURPOSES = [
   "entity_document",
   // medical: an injury's scan / photo on its recovery timeline (row 12.5), special category.
   "medical_media",
+  // studio: the reference image of a prop (kit, ball, cones, trophy — row 12.25); an object,
+  // never a person. Studio attaches it to the prop it made from it.
+  "studio_prop_image",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -403,6 +406,11 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // A stylised avatar's render / model (row 12.25), once development attached it to the
     // athlete: development only hands the id to members who can see that athlete.
     ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
+    // A Studio prop's reference image and model (row 12.25), once studio attached them to
+    // the prop: the academy's Studio users, who list and place props.
+    ((f.purpose === "studio_prop_image" || f.purpose === "studio_prop_model") &&
+      f.ownerId !== null &&
+      can(a, "studio.use", null)) ||
     // Safety staff read credential scans and incident / clearance attachments (special
     // category: the safety service grants no wider reader).
     ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
@@ -588,10 +596,11 @@ export const fileInfo = api(
 );
 
 /**
- * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar provider
- * (row 12.25) and commerce's dispute evidence submission to Stripe (row 2.2): base64, never a
- * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
- * so an internal caller can't read an arbitrary file of the academy. Neither caller stores the bytes.
+ * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar
+ * provider and studio's prop provider (row 12.25) and commerce's dispute evidence submission to
+ * Stripe (row 2.2): base64, never a URL, and only when the caller names the file's own uploader
+ * (OCR passes the job's submitter), so an internal caller can't read an arbitrary file of the
+ * academy. No caller stores the bytes.
  */
 export const fileContent = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/content" },
@@ -610,13 +619,15 @@ export const fileContent = api(
 );
 
 /**
- * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render).
- * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
- * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal.
+ * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
+ * a Studio prop's GLB model). Never a client upload purpose; the bytes take the same scan queue as
+ * an upload, and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete
+ * them on consent withdrawal.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
   avatar_render: ["image/png"],
+  studio_prop_model: ["model/gltf-binary"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 

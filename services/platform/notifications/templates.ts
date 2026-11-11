@@ -1,6 +1,10 @@
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailTemplateName } from "@academorix/emails";
-import type { AnnouncementPersona } from "@academorix/domain";
+import type { EmailLocale, EmailTemplateName } from "@academorix/emails";
+import {
+  STAFF_PUSH_COPY,
+  type AnnouncementPersona,
+  type StaffNotificationKind,
+} from "@academorix/domain";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -208,6 +212,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     description: "Welfare lead informed of an incident",
     channels: ["in_app", "push", "email"],
     emailTemplate: "incident-report",
+  },
+  {
+    key: "staff.clearance_due",
+    category: "staff",
+    name: "Clearance due",
+    description: "Medical staff: an athlete's clearance needs recording",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
   },
   {
     key: "account.new_sign_in",
@@ -475,6 +487,95 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "digest",
   },
 ];
+
+/**
+ * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
+ * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
+ * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
+ * email carries the same words. An academy's published override (2.47) still wins.
+ */
+export const STAFF_TEMPLATE_COPY: Record<
+  EmailLocale,
+  Partial<Record<StaffNotificationKind, { title: string; body: string }>>
+> = {
+  en: STAFF_PUSH_COPY,
+  ar: {
+    approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
+    expense_submitted: { title: "مصروف للمراجعة", body: "هناك مطالبة مصروفات بانتظارك." },
+    registration_submitted: { title: "تسجيل جديد", body: "هناك طلب تسجيل بانتظار المراجعة." },
+    clearance_due: { title: "تصريح طبي مستحق", body: "يلزم تسجيل التصريح الطبي لأحد الرياضيين." },
+    incident_reported_staff: { title: "تم الإبلاغ عن حادثة", body: "افتح التطبيق لقراءة التقرير." },
+    approval_decided: {
+      title: "تم البت في الطلب",
+      body: "افتح التطبيق لمعرفة القرار.",
+    },
+    expense_decided: {
+      title: "تم البت في المصروف",
+      body: "افتح التطبيق لمعرفة القرار.",
+    },
+    expense_paid: {
+      title: "تم صرف المصروف",
+      body: "تم صرف مطالبة المصروفات الخاصة بك.",
+    },
+    card_suggestion_proposed: {
+      title: "اقتراح للبطاقة",
+      body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
+    },
+    message_reported: {
+      title: "تم الإبلاغ عن رسالة",
+      body: "هناك رسالة مُبلَّغ عنها بانتظار المراجعة.",
+    },
+  },
+  ru: {
+    approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
+    expense_submitted: { title: "Расход на проверку", body: "Заявка на расход ожидает вас." },
+    registration_submitted: {
+      title: "Новая регистрация",
+      body: "Заявка на регистрацию ожидает проверки.",
+    },
+    clearance_due: { title: "Нужен допуск", body: "Нужно оформить медицинский допуск спортсмена." },
+    incident_reported_staff: {
+      title: "Сообщение об инциденте",
+      body: "Откройте приложение, чтобы прочитать отчёт.",
+    },
+    approval_decided: {
+      title: "Запрос рассмотрен",
+      body: "Откройте приложение, чтобы увидеть решение.",
+    },
+    expense_decided: {
+      title: "Расход рассмотрен",
+      body: "Откройте приложение, чтобы увидеть решение.",
+    },
+    expense_paid: {
+      title: "Расход выплачен",
+      body: "Ваша заявка на расход оплачена.",
+    },
+    card_suggestion_proposed: {
+      title: "Предложение по карточке",
+      body: "Для карточки игрока есть предложение на проверку.",
+    },
+    message_reported: {
+      title: "Жалоба на сообщение",
+      body: "На сообщение пожаловались: его нужно проверить.",
+    },
+  },
+};
+
+const STAFF_KINDS = new Set<string>(Object.keys(STAFF_PUSH_COPY));
+
+/**
+ * The kind-only staff copy in `locale`, or null when `category.kind` isn't a staff kind (every
+ * other notification keeps its producer's text).
+ */
+export function staffCopy(
+  category: string,
+  kind: string,
+  locale: EmailLocale,
+): { title: string; body: string } | null {
+  if (category !== "staff" || !STAFF_KINDS.has(kind)) return null;
+  // A kind with no translation here keeps its producer's text.
+  return STAFF_TEMPLATE_COPY[locale]?.[kind as StaffNotificationKind] ?? null;
+}
 
 /** Audience personas for announcements (labels shown in the console composer). */
 export const ANNOUNCEMENT_PERSONA_LABELS: Record<

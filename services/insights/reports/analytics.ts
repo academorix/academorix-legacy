@@ -1,5 +1,6 @@
 import {
   attendanceTrend,
+  cardSuccess,
   isId,
   dropoutRiskList,
   summariseAttendance,
@@ -203,6 +204,27 @@ function refundsOf(x: Scope, cur: RangeWire, prev: RangeWire) {
       pick(prev).reduce((n, f) => n + f.amountMinor, 0),
     ),
   };
+}
+
+/**
+ * Card payment success (`fin.card_success_rate`): provider outcomes for the invoices in scope
+ * (an invoice outside the viewer's reach never counts), over an inclusive day range.
+ */
+function cardSuccessRate(x: Scope, r: RangeWire): number | null {
+  const invoices = new Map(x.s.invoices.map((i) => [i.invoiceId, i]));
+  const facts = x.s.paymentAttempts
+    .filter((a) => {
+      const inv = invoices.get(a.invoiceId);
+      return (
+        !!inv &&
+        inv.currency === x.s.currency &&
+        teamMatches(x.s, teamOfAthlete(x.s, inv.athleteId), x.f)
+      );
+    })
+    .map((a) => ({ outcome: a.outcome, at: a.at.toISOString() }));
+  const from = `${r.from}T00:00:00.000Z`;
+  const to = new Date(Date.parse(`${r.to}T00:00:00Z`) + DAY).toISOString();
+  return cardSuccess(facts, from, to).rate;
 }
 
 /** Open (not draft / void) invoices in scope, with the day they were paid in full (if they were). */
@@ -535,6 +557,7 @@ export const financeStats = api(
             };
           }),
           onTimeRate: metric(onTime(r30), onTime(p30)),
+          cardSuccessRate: metric(cardSuccessRate(x, r30), cardSuccessRate(x, p30)),
           refunds: refundsOf(x, r30, p30),
           otherCurrencies: otherCurrencies(x, now),
           convertedCurrencies: convertedCurrencies(x, now),

@@ -47,7 +47,7 @@ function CardsNotSetUp() {
 function AddCardWithSheet() {
   const { t } = useI18n();
   const setup = useCreateCardSetup();
-  const { key: publishableKey } = useCardPayments();
+  const { key: publishableKey, wallet } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,7 @@ function AddCardWithSheet() {
       }
       const done = await saveCardWithSheet(intent.clientSecret, {
         publishableKey,
+        wallet,
         stripeAccountId: intent.stripeAccountId,
       });
       if (!done.ok) {

@@ -34,6 +34,9 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/staff/approval", "frontDesk"],
   ["/staff/expense", "expenses"],
   ["/staff/clearance", "medicalRecords"],
+  // Staff push landings (row 15.12).
+  ["/staff/registration", "enrollment"],
+  ["/staff/incident", "incidents"],
   ["/goals", "goals"],
   ["/athlete/goals", "goals"],
   ["/messages", "messages"],

@@ -442,6 +442,8 @@ export const GoalRow = defineEntity({
     dueDate: p.text(),
     createdAt: ts(),
     achievedAt: ts().nullable(),
+    /** Row 2.20: when the daily sweep marked the goal missed; cleared when it is extended. */
+    missedAt: ts().nullable(),
     reason: p.text().nullable(),
     milestoneDone: p.boolean(),
     dueSoonSent: p.boolean(),

@@ -2,6 +2,8 @@ import type { EventSummary, FixtureView, RegisterStatus } from "@academorix/api"
 import {
   useAdminEvents,
   useAttendanceRegisters,
+  useCancelEvent,
+  useChaseRsvps,
   useFixtures,
   useStudioLineups,
 } from "@academorix/api/react";
@@ -11,12 +13,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
+import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  bulkConfirm,
+  ResourcePageHeader,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
+import { ReasonDialog } from "../reason-dialog";
 import { ALL } from "../filters";
 import { formatShortDate, formatTime } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
@@ -114,6 +126,40 @@ export function MatchesView() {
     setWhen(next);
   };
   const [open, setOpen] = useState<MatchRow | null>(null);
+  const chase = useChaseRsvps();
+  const cancel = useCancelEvent();
+  const [cancelling, setCancelling] = useState<readonly MatchRow[] | null>(null);
+  // Bulk only on upcoming, still-scheduled matches. Competition fixtures are moved or called off
+  // from the competition, so a bulk cancel covers friendlies only (the drawer handles the rest).
+  const upcoming = (r: MatchRow) =>
+    r.summary.event.status === "scheduled" && Date.parse(r.summary.event.startsAt) > now;
+  const awaiting = (r: MatchRow) => upcoming(r) && r.summary.rsvp.pending > 0;
+  const cancellable = (r: MatchRow) => upcoming(r) && r.fixture === null;
+  const bulkActions: readonly BulkAction<MatchRow>[] = canManage
+    ? [
+        {
+          id: "chase",
+          label: t("console.matches.bulk.chase"),
+          confirm: (picked) =>
+            bulkConfirm(t, t("console.matches.bulk.chase"), picked.filter(awaiting).length),
+          onAction: (picked) =>
+            runBulk(t, picked, (r) => chase.mutateAsync({ eventId: r.summary.event.id }), {
+              applies: awaiting,
+              done: (count) => t("console.matches.bulk.chased", { count }),
+            }),
+        },
+        {
+          id: "cancel",
+          label: t("console.matches.bulk.cancel"),
+          tone: "danger",
+          onAction: (picked) => {
+            const eligible = picked.filter(cancellable);
+            if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+            else setCancelling(eligible);
+          },
+        },
+      ]
+    : [];
 
   // A 90-day window either side of now (the events read caps a request at 93 days).
   const [now] = useState(() => Date.now());
@@ -456,6 +502,7 @@ export function MatchesView() {
         // Remount per window so the default sort follows it (soonest / latest first).
         key={when}
         ariaLabel={t("console.matches.title")}
+        bulkActions={bulkActions}
         columns={columns}
         csvFilename="matches"
         empty={{
@@ -538,6 +585,23 @@ export function MatchesView() {
         }
         searchPlaceholder={t("console.matches.search")}
         onView={setOpen}
+      />
+      <ReasonDialog
+        body={t("console.matches.bulk.cancelBody")}
+        confirmLabel={t("console.matches.bulk.cancel")}
+        isOpen={cancelling !== null}
+        reasonLabel={t("console.matches.bulk.cancelReason")}
+        title={t("console.matches.bulk.cancelTitle", { count: cancelling?.length ?? 0 })}
+        onConfirm={async (reason) => {
+          if (!cancelling?.length) return;
+          await runBulk(
+            t,
+            cancelling,
+            (r) => cancel.mutateAsync({ eventId: r.summary.event.id, reason }),
+            { done: (count) => t("console.matches.bulk.cancelled", { count }) },
+          );
+        }}
+        onOpenChange={(o) => !o && setCancelling(null)}
       />
       <MatchDrawer
         row={open}

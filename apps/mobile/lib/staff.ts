@@ -1,5 +1,14 @@
 import type { ModuleKey } from "@academorix/api";
-import type { Grant, IncidentStatus, Persona, Role } from "@academorix/domain";
+import {
+  STAFF_PUSH_COPY,
+  type Grant,
+  type IncidentStatus,
+  type Persona,
+  type Role,
+  type StaffNotificationKind,
+} from "@academorix/domain";
+
+import type { AcademorixMessageKey } from "./message";
 
 /*
  * Mobile staff mode (spec 054 D2, D3). The `staff` persona has one tab set; which tabs show comes
@@ -77,4 +86,22 @@ export function mergeAlerts<T extends { id: string; createdAt: string }>(
   const byId = new Map<string, T>();
   for (const page of pages) for (const n of page ?? []) byId.set(n.id, n);
   return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/**
+ * Row 15.12: a staff kind's inbox text in the app's language. The server stores the kind-only
+ * English copy (`STAFF_PUSH_COPY`); the app reads the same words from the catalogue
+ * (`notifications.staff.<kind>.title|body`). Null for anything else (shown as the server wrote it).
+ */
+export function staffNotificationKeys(n: { category: string; kind: string }): {
+  title: AcademorixMessageKey;
+  body: AcademorixMessageKey;
+} | null {
+  if (n.category !== "staff" || !Object.prototype.hasOwnProperty.call(STAFF_PUSH_COPY, n.kind))
+    return null;
+  const kind = n.kind as StaffNotificationKind;
+  return {
+    title: `notifications.staff.${kind}.title`,
+    body: `notifications.staff.${kind}.body`,
+  };
 }

@@ -34,6 +34,7 @@ const TENANT_TABLES = [
   "special_cards",
   "card_photos",
   "card_avatars",
+  "event_outbox",
 ];
 
 /**

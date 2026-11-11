@@ -1,4 +1,5 @@
-import type { MapEventView } from "@academorix/api";
+import type { MapEventView, StudioPlayer } from "@academorix/api";
+import { useFileDownloadUrl } from "@academorix/api/react";
 import type { EventMapConfig } from "@academorix/domain";
 import { ArrowDownToLine, ArrowRotateLeft, Pause, Play } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
@@ -12,9 +13,11 @@ import { useT } from "@/lib/i18n";
 import {
   REPLAY_CAMERAS,
   replayDuration,
+  replayFigures,
   replayOrder,
   replaySvg,
   type ReplayCamera,
+  type ReplayFigure,
 } from "./replay-model";
 import { SelectInput, toastError } from "./studio-kit";
 import { exportVideo } from "./video-export";
@@ -24,15 +27,23 @@ import { exportVideo } from "./video-export";
  * choice, play / pause / restart, and a video export of the same frames (MP4 where the browser
  * records it, else WebM). With reduced motion it opens on the finished picture and plays only
  * when asked. The frame is an image of our own SVG (no markup injected into the page).
+ *
+ * Figures (row 12.25): whoever took the latest event stands on its spot as their stylised
+ * avatar — only for a player the squad answers with a render (photo consent stands). The figure
+ * is HTML over the frame (a signed picture can't go into the SVG image), so the exported video
+ * keeps the anonymous dots.
  */
 export function ReplayView({
   config,
   events,
   title,
+  players = [],
 }: {
   config: EventMapConfig;
   events: readonly MapEventView[];
   title: string;
+  /** The squad (with consented avatar renders) for the figures. */
+  players?: readonly StudioPlayer[];
 }) {
   const t = useT();
   const reduce = useReducedMotion();
@@ -69,6 +80,10 @@ export function ReplayView({
     );
 
   const svg = replaySvg(config, ordered, ms, camera);
+  const avatars = new Map(players.map((pl) => [pl.athleteId as string, pl]));
+  const figures = replayFigures(config, ordered, ms, camera).filter(
+    (f) => avatars.get(f.athleteId)?.avatarFileId,
+  );
   const done = ms >= duration;
   const exportClip = async () => {
     setExporting(true);
@@ -137,15 +152,45 @@ export function ReplayView({
           {t("console.studio.board.exportVideo")}
         </Button>
       </div>
-      <img
-        alt={t("console.studio.eventMap.replay.label", {
-          count: String(ordered.length),
-          camera: t.dynamic(`console.studio.eventMap.replay.camera.${camera}`, camera),
+      <div className="relative overflow-hidden rounded-lg" dir="ltr">
+        <img
+          alt={t("console.studio.eventMap.replay.label", {
+            count: String(ordered.length),
+            camera: t.dynamic(`console.studio.eventMap.replay.camera.${camera}`, camera),
+          })}
+          className="block h-auto w-full"
+          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
+        />
+        {figures.map((f) => {
+          const pl = avatars.get(f.athleteId)!;
+          return <Figure key={f.id} f={f} fileId={pl.avatarFileId!} name={pl.name} />;
         })}
-        className="block h-auto w-full rounded-lg"
-        src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
-      />
+      </div>
       <p className="type-small text-muted">{t("console.studio.eventMap.replay.note")}</p>
     </div>
+  );
+}
+
+/** A shooter's stylised avatar standing on the event's spot (feet at the point). */
+function Figure({
+  f,
+  fileId,
+  name,
+}: {
+  f: ReplayFigure;
+  fileId: NonNullable<StudioPlayer["avatarFileId"]>;
+  name: string;
+}) {
+  const t = useT();
+  const signed = useFileDownloadUrl(fileId);
+  if (!signed.data?.url) return null;
+  return (
+    <img
+      alt={t("console.studio.eventMap.replay.figure", { name })}
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border-2 border-white object-cover shadow-md" // rtl-physical: the frame's coordinates are physical
+      draggable={false}
+      src={signed.data.url}
+      style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.size}%`, aspectRatio: "1" }} // rtl-physical: the frame's coordinates are physical
+    />
   );
 }

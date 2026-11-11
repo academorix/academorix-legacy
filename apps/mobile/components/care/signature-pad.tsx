@@ -49,7 +49,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={t("mobile.care.signature.boxLabel")}
-        className="h-36 overflow-hidden rounded-md border border-border bg-surface"
+        className="h-36 overflow-hidden rounded-md border border-border bg-surface-secondary"
       >
         <Svg width="100%" height="100%" viewBox="0 0 300 100" preserveAspectRatio="none">
           <Path

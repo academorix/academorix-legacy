@@ -15,7 +15,7 @@ import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
-import { siteHostQuery } from "./site-host";
+import { siteHostQuery, siteHostsOf } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -383,3 +383,13 @@ export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
   every: "5m",
   endpoint: reconcileProvisioning,
 });
+
+/**
+ * The hosts serving an academy's public website (ADR-0021): marketing purges their cached pages
+ * when the site is published. `tenantId` is the caller's session tenant, never client input.
+ */
+export const academySiteHosts = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/site-hosts" },
+  async (req: { tenantId: string }): Promise<{ hosts: string[] }> =>
+    guard(async () => ({ hosts: await siteHostsOf(req.tenantId) })),
+);

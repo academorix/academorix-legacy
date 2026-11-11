@@ -266,6 +266,8 @@ export const CaseRow = defineEntity({
     readerNames: p.json<Record<string, string>>().defaultRaw("'{}'"),
     notes: p.json<SafeguardingNote[]>().defaultRaw("'[]'"),
     closedAt: ts().nullable(),
+    /** The child's date of birth (YYYY-MM-DD), copied here when the academy is erased (retention). */
+    athleteDateOfBirth: p.text().nullable(),
     version: p.integer(),
   },
 });

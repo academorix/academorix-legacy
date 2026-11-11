@@ -1,12 +1,19 @@
 import type { GateCheckInResult } from "@academorix/api";
-import { useCheckInGates, useEffectiveSettings, useGateCheckIn } from "@academorix/api/react";
-import { useCan } from "@academorix/tenancy";
+import {
+  useCheckInGates,
+  useDeskBranch,
+  useEffectiveSettings,
+  useGateCheckIn,
+} from "@academorix/api/react";
+import { inDeskBranch } from "@academorix/domain";
+import { useActiveScope, useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
 import { Button, PressableFeedback } from "heroui-native";
 import { DoorOpen, Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -30,6 +37,9 @@ export default function GateCheckInScreen() {
   const { t } = useI18n();
   const allowed = useCan("reception.checkin");
   const gates = useCheckInGates(allowed);
+  // The desk's default branch (spec 057 V.28): its gates are the ones offered.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed);
   const checkIn = useGateCheckIn();
   const { toast } = useToast();
   const [picked, setPicked] = useState<string | null>(null);
@@ -107,8 +117,12 @@ export default function GateCheckInScreen() {
 
   return (
     <Screen onRefresh={() => gates.refetch()}>
+      <DeskBranchPicker desk={desk} />
       <QueryState query={gates}>
-        {(list) => {
+        {(all) => {
+          // A branch without a gate of its own still offers the academy's, so a tap is never stuck.
+          const mine = all.filter((g) => inDeskBranch(g.scopePath, desk.branch?.path));
+          const list = mine.length ? mine : all;
           if (!list.length)
             return (
               <Empty

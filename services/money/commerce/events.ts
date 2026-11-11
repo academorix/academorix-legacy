@@ -67,6 +67,24 @@ export interface RefundChangedV1 {
   occurredAt: string;
 }
 
+/**
+ * A card provider outcome for a payment intent (row 2.20): `payment_intent.succeeded` or
+ * `.payment_failed`, one per webhook delivery. Ids, an outcome and money only — no card data, no
+ * payer. Reports keeps it to compute the card success rate.
+ */
+export interface PaymentAttemptRecordedV1 {
+  version: 1;
+  /** `payment-attempt:<provider event id>`. */
+  dedupeKey: string;
+  tenantId: string;
+  attemptId: string;
+  invoiceId: string;
+  outcome: "succeeded" | "failed";
+  declineCode: string | null;
+  amount: MoneyV1;
+  occurredAt: string;
+}
+
 export interface WalletCreditedV1 {
   version: 1;
   dedupeKey: string;
@@ -178,6 +196,11 @@ export const invoiceChanged = new Topic<InvoiceChangedV1>("invoice-changed", {
 export const refundChanged = new Topic<RefundChangedV1>("refund-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+export const paymentAttemptRecorded = new Topic<PaymentAttemptRecordedV1>(
+  "payment-attempt-recorded",
+  { deliveryGuarantee: "at-least-once" },
+);
 
 export const walletCredited = new Topic<WalletCreditedV1>("wallet-credited", {
   deliveryGuarantee: "at-least-once",

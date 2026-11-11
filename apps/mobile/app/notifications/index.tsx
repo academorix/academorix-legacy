@@ -12,7 +12,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
-import { Archive, BellOff, Inbox, Settings2 } from "lucide-react-native";
+import { Archive, BellOff, Inbox, SearchX, Settings2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
@@ -37,6 +37,8 @@ export default function NotificationsInbox() {
   const { t } = useI18n();
   const [folder, setFolder] = useState<InboxFolder>("all");
   const [category, setCategory] = useState<NotificationCategory | null>(null);
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
   const q = useNotifications({ folder, ...(category ? { category } : {}), limit: 100 });
   const prefs = useNotificationPreferences();
   const mark = useMarkNotifications();
@@ -61,12 +63,27 @@ export default function NotificationsInbox() {
     return m;
   }, [prefs.data]);
 
+  // Search filters the loaded page on title and body (already fetched, so no request).
+  const items = useMemo(
+    () =>
+      needle
+        ? q.data?.items.filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(needle))
+        : q.data?.items,
+    [q.data, needle],
+  );
+
   return (
     <>
       <Stack.Screen
         options={{
           title: t("mobile.header.notifications"),
         }}
+      />
+      {/* Native header search under the large title (row 4.24). */}
+      <Stack.SearchBar
+        placeholder={t("mobile.notifications.inbox.search")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
       />
       <Stack.Toolbar placement="right">
         {headerTextAction({
@@ -128,7 +145,7 @@ export default function NotificationsInbox() {
         </Stack.Toolbar>
       ) : null}
       <ListScreen
-        data={q.data?.items}
+        data={items}
         keyExtractor={(n) => n.id}
         renderItem={(n) => (
           <NotificationRow
@@ -139,26 +156,30 @@ export default function NotificationsInbox() {
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}
         empty={
-          <Empty
-            icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
-            title={
-              folder === "unread"
-                ? t("mobile.notifications.inbox.emptyUnread")
-                : folder === "archived"
-                  ? t("mobile.notifications.inbox.emptyArchived")
-                  : t("mobile.notifications.inbox.emptyNone")
-            }
-            description={
-              category
-                ? t("mobile.notifications.inbox.emptyCategory", {
-                    category: t(CATEGORY_SHORT[category]),
-                  })
-                : t("mobile.notifications.inbox.emptyDefault")
-            }
-          />
+          needle ? (
+            <Empty compact icon={SearchX} title={t("mobile.notifications.inbox.noMatch")} />
+          ) : (
+            <Empty
+              icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
+              title={
+                folder === "unread"
+                  ? t("mobile.notifications.inbox.emptyUnread")
+                  : folder === "archived"
+                    ? t("mobile.notifications.inbox.emptyArchived")
+                    : t("mobile.notifications.inbox.emptyNone")
+              }
+              description={
+                category
+                  ? t("mobile.notifications.inbox.emptyCategory", {
+                      category: t(CATEGORY_SHORT[category]),
+                    })
+                  : t("mobile.notifications.inbox.emptyDefault")
+              }
+            />
+          )
         }
         footer={
-          q.data?.items.length ? (
+          items?.length ? (
             <Text className="px-1 font-body text-xs text-muted">
               {t("mobile.notifications.inbox.longPress")}
             </Text>

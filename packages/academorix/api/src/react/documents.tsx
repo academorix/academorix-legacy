@@ -11,13 +11,17 @@ import { useApi } from "./api-context";
  */
 
 export const documentsKeys = {
-  queue: (state: DocumentReviewState | "all" = "all", expiring = false, athleteId = "") =>
-    ["documents", "queue", state, expiring, athleteId] as const,
+  queue: (
+    state: DocumentReviewState | "all" = "all",
+    expiring = false,
+    athleteId = "",
+    uploadedBy = "",
+  ) => ["documents", "queue", state, expiring, athleteId, uploadedBy] as const,
   mine: () => ["documents", "mine"] as const,
   templates: (archived = false) => ["documents", "templates", archived] as const,
   versions: (templateId: string) => ["documents", "templates", "versions", templateId] as const,
-  requests: (status = "all", athleteId = "", templateId = "") =>
-    ["documents", "requests", status, athleteId, templateId] as const,
+  requests: (status = "all", athleteId = "", templateId = "", signerUserId = "") =>
+    ["documents", "requests", status, athleteId, templateId, signerUserId] as const,
   request: (id: string) => ["documents", "request", id] as const,
 };
 
@@ -54,12 +58,22 @@ function useDocumentsWrite<K extends keyof AcademorixClient>(method: K) {
 }
 
 export const useDocumentQueue = (
-  q: { state?: DocumentReviewState | "all"; expiring?: boolean; athleteId?: Id<"athlete"> } = {},
+  q: {
+    state?: DocumentReviewState | "all";
+    expiring?: boolean;
+    athleteId?: Id<"athlete">;
+    uploadedBy?: Id<"user">;
+  } = {},
   enabled = true,
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: documentsKeys.queue(q.state ?? "all", q.expiring ?? false, q.athleteId ?? ""),
+    queryKey: documentsKeys.queue(
+      q.state ?? "all",
+      q.expiring ?? false,
+      q.athleteId ?? "",
+      q.uploadedBy ?? "",
+    ),
     queryFn: () => api.documentQueue(q),
     placeholderData: keepPreviousData,
     enabled,
@@ -90,12 +104,18 @@ export const useSignatureRequests = (
     status?: SignatureRequestStatus | "all";
     athleteId?: Id<"athlete">;
     templateId?: Id<"documentTemplate">;
+    signerUserId?: Id<"user">;
   } = {},
   enabled = true,
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: documentsKeys.requests(q.status ?? "all", q.athleteId ?? "", q.templateId ?? ""),
+    queryKey: documentsKeys.requests(
+      q.status ?? "all",
+      q.athleteId ?? "",
+      q.templateId ?? "",
+      q.signerUserId ?? "",
+    ),
     queryFn: () => api.signatureRequests(q),
     placeholderData: keepPreviousData,
     enabled,

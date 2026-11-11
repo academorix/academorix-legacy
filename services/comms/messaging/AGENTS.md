@@ -21,5 +21,6 @@
 | Hidden-for markers                   | `message_hidden`  | internal                        |                                  |
 | Edit revisions (bodies)              | `message_edits`   | pii / **safeguarding evidence** | append-only; original kept on `messages`; oversight sees all; purged with the message |
 | Reactions (member, emoji)            | `message_reactions` | internal                      | thread members only; purged with the message |
+| First-read times (message, reader, time) — row 2.20 | `message_reads` | internal | written when a member opens a thread; never the sender; purged with the message; reports get medians of seconds only (`/internal/messaging/reports/engagement`), never a body or name |
 | Pin / archive marks                  | `thread_members`  | internal                        | the member's own view only       |
 | Thread/message ids, timestamps      | cache (`messaging/seq/…`, `messaging/log/…`, 60 s TTL); frames | internal | ids only; sent only to thread members |

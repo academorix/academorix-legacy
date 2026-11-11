@@ -78,6 +78,25 @@ export interface StudioPlayerWire {
   availabilityNote: string | null;
   medicalStatus?: string | null;
   eligibility: string | null;
+  /**
+   * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
+   * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
+   */
+  avatarFileId?: string | null;
+}
+
+/** A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider. */
+export interface StudioPropWire {
+  id: string;
+  kind: string;
+  name: string;
+  /** The reference image of the object; the client signs it through `downloadUrl`. */
+  imageFileId: string;
+  /** The provider's model (GLB). */
+  modelFileId: string;
+  createdBy: string;
+  createdAt: string;
+  canEdit: boolean;
 }
 
 export interface StudioSquadWire {

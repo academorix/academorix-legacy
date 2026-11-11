@@ -3,6 +3,7 @@ import { isApiError, type FileRef, type TenantThemeInputWire } from "@academorix
 import {
   useFlag,
   useMarketingSettings,
+  useReplyToVerification,
   useSaveTenantTheme,
   useTenantTheme,
 } from "@academorix/api/react";
@@ -56,6 +57,7 @@ import { BrandingPreview } from "./branding-preview";
 import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAreaNav } from "./branding-area-nav";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
+import { ReplyToVerificationCard } from "./reply-to-card";
 
 /*
  * Settings → Branding (spec 043, requirement 7): the academy's Tenant Theme Input — logo pair,
@@ -126,8 +128,11 @@ export function BrandingSettingsPage() {
       )}
       {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
       <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
-      {/* spec 057 V.7 / V.18: email sender, reply-to, the push short name and its switch. */}
-      <FrameworkCards page="branding" scope="tenant" />
+      {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}
+      <FrameworkCards groups={["email"]} page="branding" scope="tenant" />
+      <ReplyToVerificationCard />
+      {/* spec 057 V.18: the push short name and its switch (and the operator's fallback). */}
+      <FrameworkCards groups={["platform", "push"]} page="branding" scope="tenant" />
     </SettingsPage>
   );
 }
@@ -487,12 +492,15 @@ function BrandingHealthCard({
   const { t } = useI18n();
   // The email identity lives in marketing settings; without access the email checks are skipped.
   const marketing = useMarketingSettings();
+  // The reply-to on academy email is the branding address, used only once confirmed by code.
+  const replyTo = useReplyToVerification();
   const checks = brandingHealth({
     logo,
     findingCodes,
     email: marketing.data
       ? { fromName: marketing.data.emailFromName, replyTo: marketing.data.emailReplyTo }
       : null,
+    replyToStatus: replyTo.data?.status ?? null,
   });
   const open = checks.filter((c) => !c.ok).length;
   return (

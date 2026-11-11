@@ -15,6 +15,8 @@ const HREF: Record<RecordType, (id: string) => string> = {
   staff: (id) => `/people/staff?open=${id}`,
   season: (id) => `/academy/seasons/${id}`,
   board: (id) => `/studio/boards/${id}`,
+  // Families opens the guardian's household, then Guardian 360 over it (12.28).
+  guardian: (id) => `/people/guardians?open=${id}`,
 };
 
 export const recordHref = (type: RecordType, publicId: string) =>

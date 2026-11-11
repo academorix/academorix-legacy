@@ -436,6 +436,11 @@ export interface AcademorixClient
   // tenant
   tenantContext(): Promise<TenantContext>;
   announcements(): Promise<readonly Announcement[]>;
+  /**
+   * The caller opened an announcement: leaves a read receipt (first read wins; staff who aren't
+   * recipients get `recorded: false`). Feeds the announcement read rate (ANALYTICS.md).
+   */
+  markAnnouncementRead(id: Id<"announcement">): Promise<{ recorded: boolean }>;
 
   // schedule
   events(query: EventQuery): Promise<readonly EventSummary[]>;

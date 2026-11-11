@@ -2640,13 +2640,17 @@ export namespace frontdesk {
 
         /**
          * Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting.
+         * `branchScopeId` (the member's `frontDesk.defaultBranch`) narrows the sessions to that
+         * branch's subtree.
          */
         public async receptionBoard(params: {
     date?: string
+    branchScopeId?: string
 }): Promise<front_desk.ReceptionBoardWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                date: params.date,
+                branchScopeId: params.branchScopeId,
+                date:          params.date,
             })
 
             // Now make the actual call to the API
@@ -8765,16 +8769,22 @@ export namespace documents {
             return await resp.json() as SignatureRequestWire
         }
 
+        /**
+         * The review queue. `uploadedBy` narrows it to the records one person added (a guardian's
+         * Documents tab, 12.28) — a filter inside what the caller may already review, never a wider read.
+         */
         public async documentQueue(params: {
     state?: string
     expiring?: boolean
     athleteId?: string
+    uploadedBy?: string
 }): Promise<DocumentQueueWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId: params.athleteId,
-                expiring:  params.expiring === undefined ? undefined : String(params.expiring),
-                state:     params.state,
+                athleteId:  params.athleteId,
+                expiring:   params.expiring === undefined ? undefined : String(params.expiring),
+                state:      params.state,
+                uploadedBy: params.uploadedBy,
             })
 
             // Now make the actual call to the API
@@ -8974,19 +8984,23 @@ export namespace documents {
 
         /**
          * Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them.
+         * `signerUserId` narrows the list to one signer (a guardian's Documents tab, 12.28); a caller
+         * who is not staff still reads only the requests addressed to themselves.
          */
         public async signatureRequests(params: {
     status?: string
     athleteId?: string
     templateId?: string
+    signerUserId?: string
 }): Promise<{
     requests: SignatureRequestWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId:  params.athleteId,
-                status:     params.status,
-                templateId: params.templateId,
+                athleteId:    params.athleteId,
+                signerUserId: params.signerUserId,
+                status:       params.status,
+                templateId:   params.templateId,
             })
 
             // Now make the actual call to the API
@@ -11821,6 +11835,19 @@ export namespace development {
         behindGoals: GoalViewWire[]
         dueSoonGoals: GoalViewWire[]
         recentlyAchieved: GoalViewWire[]
+        /**
+         * Goals achieved / missed in the last 30 days and in the 30 before (by their settled date).
+         */
+        settled: {
+            achieved: {
+                value: number
+                previous: number
+            }
+            missed: {
+                value: number
+                previous: number
+            }
+        }
     }
 
     export interface TeamRefWire {
@@ -13109,6 +13136,16 @@ export namespace studio {
         slots: FormationSlotWire[]
     }
 
+    export interface CreateStudioPropRequest {
+        idempotencyKey: string
+        kind: string
+        name: string
+        /**
+         * The reference image, uploaded by the caller to platform/files (`studio_prop_image`).
+         */
+        imageFileId: string
+    }
+
     export interface EventMapWire {
         sportKey: string
         events: MapEventWire[]
@@ -13530,6 +13567,33 @@ export namespace studio {
         availabilityNote: string | null
         medicalStatus?: string | null
         eligibility: string | null
+        /**
+         * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
+         * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
+         */
+        avatarFileId?: string | null
+    }
+
+    /**
+     * A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider.
+     */
+    export interface StudioPropWire {
+        id: string
+        kind: string
+        name: string
+        /**
+         * The reference image of the object; the client signs it through `downloadUrl`.
+         */
+        imageFileId: string
+
+        /**
+         * The provider's model (GLB).
+         */
+        modelFileId: string
+
+        createdBy: string
+        createdAt: string
+        canEdit: boolean
     }
 
     export interface StudioSessionRefWire {
@@ -13603,9 +13667,11 @@ export namespace studio {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.archiveStudioItem = this.archiveStudioItem.bind(this)
+            this.archiveStudioProp = this.archiveStudioProp.bind(this)
             this.athleteEventMap = this.athleteEventMap.bind(this)
             this.attachToSession = this.attachToSession.bind(this)
             this.createStudioFormation = this.createStudioFormation.bind(this)
+            this.createStudioProp = this.createStudioProp.bind(this)
             this.forkStudioDrill = this.forkStudioDrill.bind(this)
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
@@ -13624,6 +13690,7 @@ export namespace studio {
             this.studioLineups = this.studioLineups.bind(this)
             this.studioPlan = this.studioPlan.bind(this)
             this.studioPlans = this.studioPlans.bind(this)
+            this.studioProps = this.studioProps.bind(this)
             this.studioSquad = this.studioSquad.bind(this)
             this.studioTeams = this.studioTeams.bind(this)
             this.tagMapEvent = this.tagMapEvent.bind(this)
@@ -13647,6 +13714,26 @@ export namespace studio {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/studio/items/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as {
+    archived: boolean
+}
+        }
+
+        /**
+         * Archive a prop: it leaves the list. A second call is not_found.
+         */
+        public async archiveStudioProp(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    archived: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/studio/props/${encodeURIComponent(id)}/archive`, undefined, {headers})
             return await resp.json() as {
     archived: boolean
 }
@@ -13717,6 +13804,27 @@ export namespace studio {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/studio/formations`, JSON.stringify(body), {headers})
             return await resp.json() as StudioFormationWire
+        }
+
+        /**
+         * Make a prop from a reference image of the object.
+         */
+        public async createStudioProp(params: CreateStudioPropRequest): Promise<StudioPropWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                imageFileId: params.imageFileId,
+                kind:        params.kind,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/props`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioPropWire
         }
 
         /**
@@ -14067,6 +14175,19 @@ export namespace studio {
             const resp = await this.baseClient.callTypedAPI("GET", `/studio/plans`, undefined, {query})
             return await resp.json() as {
     plans: StudioPlanSummaryWire[]
+}
+        }
+
+        /**
+         * The academy's props, by name. Archived props are left out.
+         */
+        public async studioProps(): Promise<{
+    props: StudioPropWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/props`)
+            return await resp.json() as {
+    props: StudioPropWire[]
 }
         }
 
@@ -17529,6 +17650,27 @@ export namespace reports {
         rosterFill: number | null
     }
 
+    /**
+     * One delivery channel's outcomes (row 2.20, `comm.notification_delivery`).
+     */
+    export interface ChannelDeliveryWire {
+        /**
+         * `push`, `email`, `sms` or `whatsapp`.
+         */
+        channel: string
+
+        /**
+         * Delivered plus failed in the last 30 days (queued and skipped don't count).
+         */
+        attempted: number
+
+        failed: number
+        /**
+         * delivered ÷ attempted, last 30 days vs the 30 before (null: no attempts).
+         */
+        rate: MetricWire
+    }
+
     export interface CoachDataWire {
         key: "coach_utilisation"
         weeks: number
@@ -17579,6 +17721,42 @@ export namespace reports {
         lastAttendedAt: string | null
     }
 
+    export interface EngagementStatsWire {
+        asOf: string
+        /**
+         * Median seconds from a family message to the first staff reply (null: none answered).
+         */
+        responseTime: MetricWire
+
+        /**
+         * Family messages still waiting for a staff reply, opened in the last 30 days.
+         */
+        waitingForReply: number
+
+        /**
+         * Median seconds from a staff message to the first family read.
+         */
+        messageReadTime: MetricWire
+
+        /**
+         * 0–1: recipients who read an announcement sent in the last 30 days (vs the 30 before).
+         */
+        announcementReadRate: MetricWire
+
+        /**
+         * 0–1: guardians with an app session in the last 30 days (vs the 30 before).
+         */
+        appActiveFamilies: MetricWire
+
+        /**
+         * All channels together, then one entry per channel with attempts.
+         */
+        notificationDelivery: {
+            overall: ChannelDeliveryWire
+            channels: ChannelDeliveryWire[]
+        }
+    }
+
     export interface EnrollmentStatsWire {
         asOf: string
         funnel: FunnelWire
@@ -17606,6 +17784,11 @@ export namespace reports {
             count: number
         }[]
         onTimeRate: MetricWire
+        /**
+         * 0–1: card payment attempts that succeeded, last 30 days vs the 30 before (null: none).
+         */
+        cardSuccessRate: MetricWire
+
         refunds: {
             count: MetricWire
             amountMinor: MetricWire
@@ -17965,6 +18148,7 @@ export namespace reports {
             this.athleteAttendance = this.athleteAttendance.bind(this)
             this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
             this.attendanceStats = this.attendanceStats.bind(this)
+            this.engagementStats = this.engagementStats.bind(this)
             this.enrollmentStats = this.enrollmentStats.bind(this)
             this.exportReport = this.exportReport.bind(this)
             this.financeStats = this.financeStats.bind(this)
@@ -18042,6 +18226,15 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/attendance`, undefined, {query})
             return await resp.json() as AttendanceStatsWire
+        }
+
+        /**
+         * `GET /reports/analytics/engagement` — `reports.view`.
+         */
+        public async engagementStats(): Promise<EngagementStatsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/engagement`)
+            return await resp.json() as EngagementStatsWire
         }
 
         /**
@@ -24004,12 +24197,18 @@ export namespace activity {
         displayId: string
     }
 
+    /**
+     * Spelled out: Encore's parser can't read an indexed-access type in a request shape.
+     */
+    export type Surface = "mobile" | "console" | "web"
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addComment = this.addComment.bind(this)
+            this.appPing = this.appPing.bind(this)
             this.editComment = this.editComment.bind(this)
             this.issueRecordQr = this.issueRecordQr.bind(this)
             this.mentionable = this.mentionable.bind(this)
@@ -24053,6 +24252,21 @@ export namespace activity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/comments`, JSON.stringify(body), {headers})
             return await resp.json() as CommentWire
+        }
+
+        /**
+         * `POST /activity/app-ping` — record that the caller is using the app now.
+         */
+        public async appPing(params: {
+    surface: Surface
+}): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/activity/app-ping`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         public async editComment(id: string, params: {
@@ -27114,6 +27328,7 @@ export namespace notifications {
             this.createShortLink = this.createShortLink.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
+            this.markAnnouncementRead = this.markAnnouncementRead.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
             this.notificationCounts = this.notificationCounts.bind(this)
@@ -27291,6 +27506,19 @@ export namespace notifications {
          */
         public async goRedirect(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/go/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * Marks one announcement read by the caller (first read wins; repeats change nothing).
+         */
+        public async markAnnouncementRead(announcementId: string): Promise<{
+    recorded: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/announcements/${encodeURIComponent(announcementId)}/read`)
+            return await resp.json() as {
+    recorded: boolean
+}
         }
 
         /**
@@ -29274,6 +29502,22 @@ export namespace support {
     }
 
     /**
+     * One currency of an academy's Stripe balance, as Stripe reports it now.
+     */
+    export interface OperatorBalanceLineWire {
+        currency: string
+        /**
+         * Ready to pay out.
+         */
+        availableMinor: number
+
+        /**
+         * Charged, not yet settled.
+         */
+        pendingMinor: number
+    }
+
+    /**
      * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
      */
     export interface OperatorCronWire {
@@ -29546,6 +29790,30 @@ export namespace support {
     }
 
     /**
+     * One payout of an academy's connected account to its bank: amount, status and dates only.
+     */
+    export interface OperatorPayoutWire {
+        /**
+         * `po_…` masked to its last 4.
+         */
+        ref: string
+
+        amountMinor: number
+        currency: string
+        /**
+         * Stripe's payout status: paid · pending · in_transit · canceled · failed.
+         */
+        status: string
+
+        /**
+         * The day the bank should have it (YYYY-MM-DD).
+         */
+        arrivalDate: string
+
+        createdAt: string
+    }
+
+    /**
      * One platform's app release policy (ACA-505; config owns it).
      */
     export interface OperatorReleaseWire {
@@ -29685,6 +29953,36 @@ export namespace support {
             operatorName: string
             at: string
         } | null
+    }
+
+    /**
+     * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+     * and statuses only: no bank account, no destination, no person.
+     */
+    export interface OperatorTenantPaymentsWire {
+        tenantId: string
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        payoutsEnabled: boolean
+        /**
+         * False when the academy has no connected account or Stripe could not be read just now.
+         */
+        live: boolean
+
+        balances: OperatorBalanceLineWire[]
+        /**
+         * Newest first, at most 25.
+         */
+        payouts: OperatorPayoutWire[]
+
+        /**
+         * When Stripe was read.
+         */
+        fetchedAt: string
     }
 
     export interface OperatorTenantWire {
@@ -30086,6 +30384,7 @@ export namespace support {
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
+            this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
@@ -30651,6 +30950,20 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}`)
             return await resp.json() as OperatorTenantDetailWire
+        }
+
+        /**
+         * * The academy's live Stripe balance and recent payouts (row 20.19), read from Stripe through
+         * * commerce on the academy's connected account. Read-only: Academorix holds no academy money and
+         * * nothing here can move it. Roster-gated (`support` capability, on top of the Operator Flag and
+         * * second factor) and every read is one operator-trail row, written BEFORE Stripe is asked, so a
+         * * look at an academy's money is never unrecorded. Amounts, statuses and dates only: the payout
+         * * reference is masked and no bank detail is read.
+         */
+        public async operatorTenantPayments(id: string): Promise<OperatorTenantPaymentsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/payments`)
+            return await resp.json() as OperatorTenantPaymentsWire
         }
 
         public async operatorTenants(): Promise<{
@@ -32017,6 +32330,48 @@ export namespace tenancy {
         canManage: boolean
     }
 
+    export type ReplyToStatus = "none" | "pending" | "verified"
+
+    export interface ReplyToVerificationView {
+        /**
+         * The saved address; null when none is saved or the caller can't manage branding.
+         */
+        address: string | null
+
+        /**
+         * none = no address saved; pending = saved, not proved yet; verified = on academy mail.
+         */
+        status: ReplyToStatus
+
+        /**
+         * When the code that can still be entered was mailed; null = no such code.
+         */
+        codeSentAt: string | null
+
+        /**
+         * When that code stops working; null = there is no usable code, send a new one.
+         */
+        codeExpiresAt: string | null
+
+        /**
+         * Wrong tries left on that code (0 without one).
+         */
+        attemptsLeft: number
+
+        /**
+         * When a new code can be sent; null = now.
+         */
+        resendAvailableAt: string | null
+
+        verifiedAt: string | null
+        /**
+         * Minutes a code works, for the screen's copy.
+         */
+        codeTtlMinutes: number
+
+        canManage: boolean
+    }
+
     /**
      * `RolloverItem` with plain-string ids (Encore's parser can't see through the brands).
      */
@@ -32541,6 +32896,7 @@ export namespace tenancy {
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
+            this.confirmReplyTo = this.confirmReplyTo.bind(this)
             this.context = this.context.bind(this)
             this.copySandboxToLive = this.copySandboxToLive.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
@@ -32553,6 +32909,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
@@ -32573,6 +32930,7 @@ export namespace tenancy {
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
+            this.replyToVerification = this.replyToVerification.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
@@ -32590,6 +32948,7 @@ export namespace tenancy {
             this.seedDemo = this.seedDemo.bind(this)
             this.seedDemoRun = this.seedDemoRun.bind(this)
             this.seedWorld = this.seedWorld.bind(this)
+            this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportAttributes = this.setSportAttributes.bind(this)
@@ -33311,6 +33670,31 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/branding/reply-to/confirm` — enter the mailed code.
+         */
+        public async confirmReplyTo(params: {
+    idempotencyKey: string
+    /**
+     * The six digits from the mail (spaces and dashes are ignored).
+     */
+    code: string
+}): Promise<ReplyToVerificationView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/reply-to/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
          * `GET /tenancy/context` — the active tenant's structure for TenantProvider.
          */
         public async context(): Promise<contracts.TenancySnapshotWire> {
@@ -33561,6 +33945,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /dev/tenancy/reply-to-code` — LOCAL ONLY (not_found anywhere else): the last code mailed
+         * for the caller's academy, since a local run delivers no mail. Managers only.
+         */
+        public async devReplyToCode(): Promise<{
+    code: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/tenancy/reply-to-code`)
+            return await resp.json() as {
+    code: string | null
+}
         }
 
         /**
@@ -33888,6 +34286,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/branding/reply-to` — any member reads the status; only managers the address.
+         */
+        public async replyToVerification(): Promise<ReplyToVerificationView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branding/reply-to`)
+            return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
          * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document.
          */
         public async requestEntityVerification(id: string, params: EntityVerificationRequest): Promise<contracts.BusinessEntityWire> {
@@ -34202,6 +34609,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world`, JSON.stringify(params))
             return await resp.json() as DemoRunResult
+        }
+
+        /**
+         * `POST /tenancy/branding/reply-to/code` — mail a new code to the saved address.
+         */
+        public async sendReplyToCode(params: {
+    idempotencyKey: string
+}): Promise<ReplyToVerificationView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/reply-to/code`, undefined, {headers})
+            return await resp.json() as ReplyToVerificationView
         }
 
         /**
@@ -36607,6 +37030,11 @@ export namespace front_desk {
 
     export interface ReceptionBoardWire {
         date: string
+        /**
+         * The branch (scp_…) the sessions are narrowed to; null = everything the caller may see.
+         */
+        branchId: string | null
+
         sessions: ReceptionSessionWire[]
         totals: ArrivalCountsWire
         visitorsOnSite: number
@@ -37344,7 +37772,23 @@ export namespace src {
         title?: SiteText
         email?: string | null
         phone?: string | null
+        /**
+         * The street address (building, street, area).
+         */
         address?: SiteText
+
+        city?: SiteText
+        region?: SiteText
+        postalCode?: string | null
+        /**
+         * ISO 3166-1 alpha-2, uppercase (`AE`).
+         */
+        country?: string | null
+
+        /**
+         * The academy's own public profiles (`https://…`), for visitors and search engines.
+         */
+        social?: string[]
     }
 
     export interface SiteCtaSection {
@@ -37361,6 +37805,74 @@ export namespace src {
         }
         pages: SitePage[]
         seo: SiteSeo
+    }
+
+    /**
+     * A public session, camp or trial day the academy chooses to advertise (row 11.4). The academy's
+     * own words only: never an athlete, a guardian, a roster or a head count.
+     */
+    export interface SiteEventItem {
+        type: SiteEventKind
+        title: SiteText
+        description?: SiteText
+        /**
+         * The venue's local wall-clock time, `YYYY-MM-DDTHH:mm`.
+         */
+        startsAt: string
+
+        /**
+         * Same format; never before `startsAt`.
+         */
+        endsAt: string
+
+        cancelled?: boolean
+        /**
+         * The place's name ("Al Wasl Sports Club").
+         */
+        venue: SiteText
+
+        /**
+         * The venue's street address.
+         */
+        address: SiteText
+
+        city?: SiteText
+        /**
+         * ISO 3166-1 alpha-2, uppercase (`AE`).
+         */
+        country?: string | null
+
+        /**
+         * Null or absent = no public price. `amountMinor: 0` = free.
+         */
+        price?: SiteEventPrice | null
+
+        /**
+         * Where to book: a page path (`/trials`) or `https://…`.
+         */
+        bookingUrl?: string | null
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteEventKind = "session" | "camp" | "trial"
+
+    /**
+     * A public price: integer minor units, never a float.
+     */
+    export interface SiteEventPrice {
+        amountMinor: number
+        /**
+         * ISO 4217, uppercase (`AED`).
+         */
+        currency: string
+    }
+
+    export interface SiteEventsSection {
+        kind: "events"
+        title?: SiteText
+        items: SiteEventItem[]
     }
 
     export interface SiteFeatureItem {
@@ -37405,7 +37917,7 @@ export namespace src {
         seo?: SiteSeo
     }
 
-    export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection
+    export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
     export interface SiteSeo {
         title?: SiteText

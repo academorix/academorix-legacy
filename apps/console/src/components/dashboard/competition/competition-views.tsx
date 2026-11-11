@@ -55,7 +55,14 @@ import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  bulkConfirm,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -128,6 +135,23 @@ export function CompetitionsView() {
     module: "M11",
     list: q,
   });
+  const archive = useArchiveCompetition();
+  // Archive finished competitions in one go; each row's `canManage` (the server's) decides.
+  const archivable = (c: (typeof rows)[number]) => c.canManage && c.status !== "archived";
+  const bulkActions: readonly BulkAction<(typeof rows)[number]>[] = rows.some((c) => c.canManage)
+    ? [
+        {
+          id: "archive",
+          label: t("console.rest.competition.archive"),
+          confirm: (picked) =>
+            bulkConfirm(t, t("console.rest.competition.archive"), picked.filter(archivable).length),
+          onAction: (picked) =>
+            runBulk(t, picked, (c) => archive.mutateAsync({ id: c.id }), {
+              applies: archivable,
+            }),
+        },
+      ]
+    : [];
 
   const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
     {
@@ -242,7 +266,7 @@ export function CompetitionsView() {
             getRowId={(c) => c.id}
             onView={(c) => void navigate(c.id)}
             resource={list}
-            selectable={false}
+            bulkActions={bulkActions}
           />
         )}
       </div>
@@ -935,7 +959,6 @@ export function FixturesView() {
             onView={(f) => void navigate(f.id)}
             resource={resource}
             searchPlaceholder={t("console.rest.competition.search")}
-            selectable={false}
           />
         )}
       </div>

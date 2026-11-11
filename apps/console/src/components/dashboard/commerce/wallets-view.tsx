@@ -382,7 +382,6 @@ export function WalletsView() {
                 : []),
             ]}
             searchPlaceholder={t("console.commerce.wallets.balancesSearch")}
-            selectable={false}
           />
         </PageTabs.Panel>
         <PageTabs.Panel className="pt-4" id="activity">
@@ -421,7 +420,6 @@ export function WalletsView() {
             initialSort={{ column: "at", direction: "descending" }}
             resource={activity}
             searchPlaceholder={t("console.commerce.wallets.activitySearch")}
-            selectable={false}
           />
         </PageTabs.Panel>
         {merchant ? (

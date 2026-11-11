@@ -1,6 +1,6 @@
 # Tenant erasure policy
 
-Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation: slices 1–3 shipped (`services/platform/tenancy/erasure.ts`: `closing`, and the hourly sweep that publishes `due`; `services/platform/settings/erasure.ts`: the first per-service handler); every service's handler shipped (each service's `erasure.ts` subscribes to `due` through `services/lib/tenant-erasure.ts`; statutory carve-outs below), plus the retention settings (`retention.financial.years`, `retention.safeguarding.yearsAfterClose`, `retention.audit.years` in tenancy's `settings.ts`). The owner closes, follows and cancels a closure in the console under Settings → Data & privacy → Close academy (`GET /tenancy/close` reads the state). Still open: the fresh-2FA step-up on the owner path (no step-up primitive exists yet), the final `erasing` → `erased` flip of the tenant row, and the retention sweeps that purge the carve-outs (ledger, safeguarding, audit) once their periods end.
+Status: owner-approved 2026-10-15 (BACKLOG 2.6). Implementation complete: `services/platform/tenancy/erasure.ts` (`closing`, the hourly sweep that publishes `due`, and the `erasing` → `erased` flip once every service has reported); every service's `erasure.ts` handler (through `services/lib/tenant-erasure.ts`, each reporting `tenancy.tenant-erasure-handled` v1; statutory carve-outs below); the retention settings (`retention.financial.years` default and minimum 5, `retention.safeguarding.yearsAfterClose`, `retention.audit.years` in tenancy's `settings.ts`; the VAT period is commerce's `tax.vat.period`); the console Close academy card under Settings → Data & privacy (`GET /tenancy/close` reads the state, including `erased`); the fresh-2FA step-up on the owner path (`services/lib/step-up.ts`); and the daily carve-out retention sweeps (`retention.ts` in commerce, finance, safety and audit).
 
 An academy (tenant) is the isolation boundary. Closing it removes its data in a defined order, with a grace period, an audit trail and statutory carve-outs.
 
@@ -14,21 +14,30 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 ## Lifecycle
 
 1. **`closing` (30-day grace).** Read-only (the same refusal as an ended trial), cancellable by the owner (`POST /tenancy/close/cancel`), data export stays available. Event `tenancy.tenant-erasure-requested` v1 `requested`; `cancelled` if reversed.
-2. **`erasing`** (after `erase_after`). The hourly `tenancy-erasure-sweep` moves the academy to `erasing` (still read-only, no longer cancellable) and publishes `due` on the same event. Each service handles `due` for its own data (per-service handlers are later slices):
+2. **`erasing`** (after `erase_after`). The hourly `tenancy-erasure-sweep` moves the academy to `erasing` (still read-only, no longer cancellable) and publishes `due` on the same event. Each service handles `due` for its own data (`services/lib/tenant-erasure.ts`) and then reports `tenancy.tenant-erasure-handled` v1 (counts and carve-out table names only):
 
 | Data | Action |
 | --- | --- |
 | Operational and personal data (people, schedules, attendance, messages, files, devices, settings) | Hard-delete. |
-| Financial records (invoices, payments, ledger) | Anonymise personal fields; keep for the statutory period, default **10 years** after the VAT period (Bahrain NBR since 2024; Saudi ZATCA is 6). |
+| Financial records (invoices, payments, ledger) | Anonymise personal fields; keep each record for **five years from the end of the VAT period it belongs to** (owner decision P-7, 2026-11-10; not from when erasure began). |
 | Safeguarding records | Keep sealed (DSL access only) **until the child turns 25 or 7 years after the case closes, whichever is later**. |
-| Audit log | Purge after its own retention. |
+| Audit log | Kept, then purged after `retention.audit.years` (see the sweeps below). |
 | Figentra ID persons | Survive; only the tenant link is removed. |
 | Backups | Roll off on their normal cycle. |
 
 ## Retention is an academy setting
 
-Periods are set in the console (Settings → Data & privacy). Platform defaults above are floors: an academy may lengthen a period but never shorten it below the statutory minimum.
+Periods are set in the console (Settings → Data & privacy). Platform defaults above are floors (financial records: five years after the end of their VAT period): an academy may lengthen a period but never shorten it below the statutory minimum.
 
-## Remaining slices
+3. **`erased`.** Tenancy records a receipt per service (`tenant_erasure_receipts`, against the list in `erasure-services.ts`). When every service has reported, the tenant row flips `erasing` → `erased` (audited as `tenant.erased`, idempotent on redelivery; the hourly sweep also finishes an academy whose receipts are all in). `GET /tenancy/close` reports `erased`. The carve-outs below stay until their periods end.
 
-Open work: `REMAINING-TASKS.md` row 7.10.
+## Carve-out retention sweeps
+
+Each runs daily, only for an academy in `erasing` / `erased`, inside `withTenant` with an explicit `tenant_id` predicate; it logs counts only and is idempotent. The academy's own settings are erased with it, so tenancy snapshots the three retention periods and the academy's VAT period (`tax.vat.period`) on the tenant row when `due` is published (never below the floors; migration 34) and serves them to the sweeps (`POST /internal/tenancy/erasure/retention-targets`).
+
+| Carve-out | Sweep | Rule |
+| --- | --- | --- |
+| Ledger (`ledger_entries`, `credit_allocations`, `ledger_transactions`), `zatca_submissions`, anonymised invoices, orders, refunds and the rest | `commerce-retention-sweep` | Each record is deleted once `retention.financial.years` (default and minimum 5) have passed since the end of the VAT period its own date falls in (`services/lib/vat-period.ts`; the date is `at` for the ledger, `issued_on` for invoices, the created / requested / opened time for the rest, and entries and allocations follow their transaction). VAT periods are UAE calendar quarters unless the academy's `tax.vat.period` is `monthly`. Not counted from when erasure began: an old record goes while a recent one stays. A record whose related rows are still inside their period is blocked by its foreign key and goes on a later day. The append-only triggers admit the delete only with the transaction-local `app.retention_purge` flag for that tenant (commerce migration 31); the erasure path (`app.erasing`) still cannot touch the ledger. |
+| Anonymised expenses, pay runs and payslips, pay profiles | `finance-retention-sweep` | Same rule: expenses by `incurred_on`, pay runs by `period_end`, pay profiles by `ends_on` (else last update). |
+| Sealed safeguarding cases | `safety-retention-sweep` | A case is deleted when it closed at least `retention.safeguarding.yearsAfterClose` (default 7) ago AND the child is 25 or older (the date of birth is copied onto the case before the athlete rows are erased). A case that never closed is kept. |
+| Audit log | `audit-retention-sweep` | Events older than `retention.audit.years` (default 7). Only the oldest contiguous prefix of the hash chain goes, and the head records the cut (`anchor_seq`, `anchor_hash`, audit migration 2), so the remaining chain still verifies from that anchor. The delete is admitted only with the transaction-local `app.audit_purge` flag for that tenant. |

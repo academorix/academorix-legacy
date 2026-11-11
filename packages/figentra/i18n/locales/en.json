@@ -18725,5 +18725,7 @@
   "console.palette.importHint": "Bring records in from a spreadsheet (CSV or Excel)",
   "console.palette.importKeywords": "import upload csv excel spreadsheet migrate bulk data file",
   "console.palette.payHint": "Online payments, wallet and payouts",
-  "console.palette.payKeywords": "payments academorix pay stripe payouts wallet balance cards"
+  "console.palette.payKeywords": "payments academorix pay stripe payouts wallet balance cards",
+  "console.onboarding.importData.title": "Import your data",
+  "console.onboarding.importData.body": "Moving from a spreadsheet or another system? Bring your records in, starting with teams."
 }

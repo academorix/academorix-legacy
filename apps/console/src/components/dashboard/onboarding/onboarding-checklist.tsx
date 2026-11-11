@@ -19,6 +19,8 @@ import { useI18n } from "@/lib/i18n";
 
 import { useStepCopy } from "../setup/step-copy";
 
+import { ImportYourData } from "./import-your-data";
+
 /*
  * "Get your academy set up" — the first-run checklist on the owner's dashboard. Shown for a
  * self-served academy (an Academorix plan of `trialing`, or right after sign-up: `?welcome=1`);
@@ -153,6 +155,9 @@ function Checklist({
             to="/onboarding/personal"
           />
         </ul>
+
+        {/* One entry for every import (S2): they are otherwise behind each list's own button. */}
+        <ImportYourData className="rounded-lg bg-surface-secondary p-3" />
 
         {limits ? (
           <p className="type-small text-muted">

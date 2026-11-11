@@ -18725,5 +18725,7 @@
   "console.palette.importHint": "أضف السجلات من جدول بيانات (CSV أو Excel)",
   "console.palette.importKeywords": "استيراد رفع تحميل ملف جدول بيانات نقل دفعة import csv excel",
   "console.palette.payHint": "المدفوعات عبر الإنترنت والمحفظة والتحويلات",
-  "console.palette.payKeywords": "المدفوعات الدفع المحفظة الرصيد البطاقات التحويلات academorix pay stripe"
+  "console.palette.payKeywords": "المدفوعات الدفع المحفظة الرصيد البطاقات التحويلات academorix pay stripe",
+  "console.onboarding.importData.title": "استورد بياناتك",
+  "console.onboarding.importData.body": "هل تنتقل من جدول بيانات أو من نظام آخر؟ أضف سجلاتك، وابدأ بالفرق."
 }

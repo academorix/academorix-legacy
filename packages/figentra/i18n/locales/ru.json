@@ -18725,5 +18725,7 @@
   "console.palette.importHint": "Загрузите записи из таблицы (CSV или Excel)",
   "console.palette.importKeywords": "импорт загрузка файл таблица перенос данные массово import csv excel",
   "console.palette.payHint": "Онлайн-платежи, кошелёк и выплаты",
-  "console.palette.payKeywords": "платежи оплата кошелёк баланс карты выплаты academorix pay stripe"
+  "console.palette.payKeywords": "платежи оплата кошелёк баланс карты выплаты academorix pay stripe",
+  "console.onboarding.importData.title": "Импортируйте свои данные",
+  "console.onboarding.importData.body": "Переходите с таблицы или из другой системы? Загрузите свои записи, начиная с команд."
 }

@@ -6,11 +6,11 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -97,7 +97,7 @@ function validDraft(sportKey: string, format: string, req: FormationFields): For
     slots: req.slots.map((s) => ({ ...s, role: s.role.trim() })),
   } as FormationDraft;
   const problem = checkFormationDraft(d);
-  if (problem) throw APIError.invalidArgument(problem);
+  if (problem) throw coded.invalidArgument("studio_formations_invalid_input", problem);
   return d;
 }
 
@@ -183,9 +183,12 @@ export const updateStudioFormation = api(
           const orm = await getOrm();
           const f = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(FormationRow, { id: req.id as never });
-            if (!row) throw APIError.notFound("formation not found");
+            if (!row) throw coded.notFound("studio_formation_not_found", "formation not found");
             if (!canEditFormation(a, row))
-              throw APIError.permissionDenied("only its creator or an academy admin edits it");
+              throw coded.permissionDenied(
+                "studio_only_its_creator_or_academy_admin",
+                "only its creator or an academy admin edits it",
+              );
             checkVersion(row, req.version, "formation");
             // Format and sport stay: a lineup pinned to v1 must still fit its surface.
             const d = validDraft(row.sportKey, row.format, req);

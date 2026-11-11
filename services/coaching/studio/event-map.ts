@@ -8,12 +8,12 @@ import {
   type MapEvent,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { MapEventRow, type MapEventEntity } from "./entities";
@@ -149,19 +149,30 @@ export const tagMapEvent = api(
       const a = tenantCaller();
       requireStaff(a);
       if (!tryFromPublicId("event", req.sessionId) && !tryFromPublicId("fixture", req.sessionId))
-        throw APIError.invalidArgument("unknown session");
+        throw coded.invalidArgument("studio_unknown_session", "unknown session");
       if (!tryFromPublicId("athlete", req.athleteId))
-        throw APIError.invalidArgument("unknown athlete");
+        throw coded.invalidArgument("studio_unknown_athlete", "unknown athlete");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "tagMapEvent", key: req.idempotencyKey },
         async () => {
           const t = await teamOr404(a, req.teamId);
-          if (!canEditTeam(a, t)) throw APIError.permissionDenied("you can't tag for this team");
+          if (!canEditTeam(a, t))
+            throw coded.permissionDenied(
+              "studio_you_cannot_tag_for_this_team",
+              "you can't tag for this team",
+            );
           const config = configOf(t.sportKey);
-          if (!config) throw APIError.failedPrecondition("this sport has no event map");
+          if (!config)
+            throw coded.failedPrecondition(
+              "studio_this_sport_has_no_event_map",
+              "this sport has no event map",
+            );
           if (!t.roster.some((r) => r.athleteId === req.athleteId))
-            throw APIError.invalidArgument("the athlete isn't on this team");
+            throw coded.invalidArgument(
+              "studio_athlete_is_not_on_this_team",
+              "the athlete isn't on this team",
+            );
           const id = newPublicId("mapEvent");
           const problem = checkMapEvent(config, {
             id,
@@ -174,7 +185,7 @@ export const tagMapEvent = api(
             t: req.t,
             period: req.period,
           });
-          if (problem) throw APIError.invalidArgument(problem);
+          if (problem) throw coded.invalidArgument("studio_event_map_invalid_input", problem);
           const orm = await getOrm();
           const row = await withTenant(orm, a, async (em) => {
             const created = em.create(MapEventRow, {
@@ -218,13 +229,18 @@ export const voidMapEvent = api(
     guard(async () => {
       const a = tenantCaller();
       requireStaff(a);
-      if (!tryFromPublicId("mapEvent", req.id)) throw APIError.notFound("event not found");
+      if (!tryFromPublicId("mapEvent", req.id))
+        throw coded.notFound("studio_event_not_found", "event not found");
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const r = await em.findOne(MapEventRow, { id: req.id as never });
-        if (!r || !can(a, "studio.use", r.scopePath)) throw APIError.notFound("event not found");
+        if (!r || !can(a, "studio.use", r.scopePath))
+          throw coded.notFound("studio_event_not_found", "event not found");
         if (!canEditTeam(a, { id: r.teamId, scopePath: r.scopePath }))
-          throw APIError.permissionDenied("you can't change this team's events");
+          throw coded.permissionDenied(
+            "studio_you_cannot_change_this_team_s",
+            "you can't change this team's events",
+          );
         if (!!r.voidedAt !== req.voided) {
           r.voidedAt = req.voided ? new Date() : null;
           await em.flush();
@@ -273,9 +289,11 @@ export const athleteEventMap = api(
   async (q: { athleteId: string }): Promise<{ maps: EventMapWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!tryFromPublicId("athlete", q.athleteId)) throw APIError.notFound("athlete not found");
+      if (!tryFromPublicId("athlete", q.athleteId))
+        throw coded.notFound("studio_athlete_not_found", "athlete not found");
       const isFamily = (await family()).has(q.athleteId);
-      if (!isFamily && !isStaff(a)) throw APIError.notFound("athlete not found");
+      if (!isFamily && !isStaff(a))
+        throw coded.notFound("studio_athlete_not_found", "athlete not found");
       const orm = await getOrm();
       const rows = await withTenant(orm, a, (em) =>
         em.find(
@@ -285,12 +303,13 @@ export const athleteEventMap = api(
         ),
       );
       const visible = readableRows(a, rows, isFamily);
-      if (!visible.length && rows.length) throw APIError.notFound("athlete not found");
+      if (!visible.length && rows.length)
+        throw coded.notFound("studio_athlete_not_found", "athlete not found");
       // No tags yet: only an athlete of this academy answers (an empty list); another
       // academy's id is not_found, like every other cross-tenant read.
       if (!rows.length && !isFamily) {
         const { athletes } = await people.athleteSummaries({ ids: [q.athleteId] });
-        if (!athletes.length) throw APIError.notFound("athlete not found");
+        if (!athletes.length) throw coded.notFound("studio_athlete_not_found", "athlete not found");
       }
       // Family never sees voided (undone) tags.
       return { maps: buildMaps(isFamily ? visible.filter((r) => !r.voidedAt) : visible) };

@@ -1,10 +1,10 @@
 import { checkLineup, sport, surface, type LineupContent } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
@@ -80,7 +80,8 @@ export const studioLineup = api(
         em.findOne(LineupRow, { id: q.id as never, archivedAt: null }),
       );
       const t = l ? (await teams()).get(l.teamId) : undefined;
-      if (!l || !t || !canReadTeam(a, t)) throw APIError.notFound("lineup not found");
+      if (!l || !t || !canReadTeam(a, t))
+        throw coded.notFound("studio_lineup_not_found", "lineup not found");
       return lineupView(a, l, t, await sessionRef(l.eventId), await pinned(a, l));
     }),
 );
@@ -105,28 +106,39 @@ export const saveStudioLineup = api(
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)
-        throw APIError.invalidArgument("give the lineup a title");
+        throw coded.invalidArgument("studio_give_lineup_title", "give the lineup a title");
       const resolved = req.formationId
         ? await withTenant(await getOrm(), a, (em) =>
             resolveLineupFormation(em, a, req.formationId!, req.formationVersion),
           )
         : null;
-      if (req.formationId && !resolved) throw APIError.invalidArgument("unknown formation");
+      if (req.formationId && !resolved)
+        throw coded.invalidArgument("studio_unknown_formation", "unknown formation");
       const fm = resolved?.fm ?? null;
       if (fm && req.surfaceId && fm.format !== surface(req.surfaceId).format)
-        throw APIError.invalidArgument(`${fm.name} doesn't fit ${surface(req.surfaceId).label}`);
+        throw coded.invalidArgument(
+          "studio_lineups_invalid_input",
+          `${fm.name} doesn't fit ${surface(req.surfaceId).label}`,
+        );
       if (
         fm &&
         (req.slots.length !== fm.slots.length ||
           req.slots.some((s, i) => s.slotId !== fm.slots[i]!.id))
       )
-        throw APIError.invalidArgument("slots don't match the formation");
+        throw coded.invalidArgument(
+          "studio_slots_do_not_match_formation",
+          "slots don't match the formation",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveStudioLineup", key: req.idempotencyKey },
         async () => {
           const t = await teamOr404(a, req.teamId);
-          if (!canEditTeam(a, t)) throw APIError.permissionDenied("you can't pick this team");
+          if (!canEditTeam(a, t))
+            throw coded.permissionDenied(
+              "studio_you_cannot_pick_this_team",
+              "you can't pick this team",
+            );
           const content: LineupContentWire = {
             formationId: req.formationId,
             // Academy formations pin the version picked against; built-ins have none.
@@ -155,17 +167,21 @@ export const saveStudioLineup = api(
             ).filter((i) => i.level === "error");
             // An unavailable pick is allowed as a draft; duplicates and outsiders are not.
             const blocking = issues.filter((i) => !/unavailable|isn't eligible/.test(i.message));
-            if (blocking.length) throw APIError.invalidArgument(blocking[0]!.message);
+            if (blocking.length)
+              throw coded.invalidArgument("studio_lineups_invalid_input", blocking[0]!.message);
             const athleteIds = [
               ...content.slots.map((s) => s.athleteId).filter((x): x is string => !!x),
               ...content.bench,
             ];
             if (req.id) {
               const l = await em.findOne(LineupRow, { id: req.id as never, archivedAt: null });
-              if (!l) throw APIError.notFound("lineup not found");
+              if (!l) throw coded.notFound("studio_lineup_not_found", "lineup not found");
               checkVersion(l, req.version, "lineup");
               if (l.teamId !== t.id)
-                throw APIError.failedPrecondition("a lineup can't change team");
+                throw coded.failedPrecondition(
+                  "studio_lineup_cannot_change_team",
+                  "a lineup can't change team",
+                );
               const from = l.eventId ?? null;
               Object.assign(l, {
                 title,

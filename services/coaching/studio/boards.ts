@@ -6,11 +6,11 @@ import {
   isBatchName,
   type BoardContent,
 } from "@academorix/domain";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
@@ -126,7 +126,7 @@ export const studioBoard = api(
               scopePath: b.scopePath ?? null,
               ownerUserId: b.ownerUserId,
             }));
-      if (!b || !readable) throw APIError.notFound("board not found");
+      if (!b || !readable) throw coded.notFound("studio_board_not_found", "board not found");
       const t = b.teamId ? ((await teams()).get(b.teamId) ?? null) : null;
       return boardView(a, b, t);
     }),
@@ -168,25 +168,41 @@ const OP_TYPES = new Set([
 export function cleanSummaries(input: BatchSummaryWire[] | undefined): BatchSummaryWire[] {
   if (!input?.length) return [];
   if (input.length > MAX_BATCH_SUMMARIES)
-    throw APIError.invalidArgument(`report at most ${MAX_BATCH_SUMMARIES} batches at a time`);
+    throw coded.invalidArgument(
+      "studio_report_at_most",
+      `report at most ${MAX_BATCH_SUMMARIES} batches at a time`,
+    );
   const seen = new Set<string>();
   return input.map((b) => {
-    if (!BATCH_ID.test(b.id ?? "")) throw APIError.invalidArgument("a batch id is invalid");
-    if (seen.has(b.id)) throw APIError.invalidArgument("a batch is reported twice");
+    if (!BATCH_ID.test(b.id ?? ""))
+      throw coded.invalidArgument("studio_batch_id_is_invalid", "a batch id is invalid");
+    if (seen.has(b.id))
+      throw coded.invalidArgument("studio_batch_is_reported_twice", "a batch is reported twice");
     seen.add(b.id);
-    if (!isBatchName(b.name)) throw APIError.invalidArgument("unknown batch name");
-    if (b.source !== "user" && b.source !== "ai") throw APIError.invalidArgument("unknown source");
+    if (!isBatchName(b.name))
+      throw coded.invalidArgument("studio_unknown_batch_name", "unknown batch name");
+    if (b.source !== "user" && b.source !== "ai")
+      throw coded.invalidArgument("studio_unknown_source", "unknown source");
     const byType: Record<string, number> = {};
     for (const [k, v] of Object.entries(b.byType ?? {})) {
       if (!OP_TYPES.has(k) || !Number.isInteger(v) || v < 0 || v > 10_000)
-        throw APIError.invalidArgument("a batch's operation counts are invalid");
+        throw coded.invalidArgument(
+          "studio_batch_s_operation_counts_are_invalid",
+          "a batch's operation counts are invalid",
+        );
       byType[k] = v;
     }
     if (!Number.isInteger(b.opCount) || b.opCount < 1 || b.opCount > 100_000)
-      throw APIError.invalidArgument("a batch's operation count is invalid");
+      throw coded.invalidArgument(
+        "studio_batch_s_operation_count_is_invalid",
+        "a batch's operation count is invalid",
+      );
     const ids = [...new Set(b.elementIds ?? [])];
     if (ids.length > MAX_SUMMARY_ELEMENT_IDS || ids.some((id) => !/^[A-Za-z0-9_-]{1,40}$/.test(id)))
-      throw APIError.invalidArgument("a batch's element ids are invalid");
+      throw coded.invalidArgument(
+        "studio_batch_s_element_ids_are_invalid",
+        "a batch's element ids are invalid",
+      );
     return {
       id: b.id,
       name: b.name,
@@ -230,7 +246,7 @@ export const saveStudioBoard = api(
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)
-        throw APIError.invalidArgument("give the board a title");
+        throw coded.invalidArgument("studio_give_board_title", "give the board a title");
       const content = validContent(req.content);
       const batches = cleanSummaries(req.batches);
       return idempotent(
@@ -239,19 +255,29 @@ export const saveStudioBoard = api(
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && t.sportKey !== req.sportKey)
-            throw APIError.invalidArgument("the board's sport must match the team's");
+            throw coded.invalidArgument(
+              "studio_board_s_sport_must_match",
+              "the board's sport must match the team's",
+            );
           if (t) {
             const roster = new Set(t.roster.map((r) => r.athleteId));
             if (boardAthletes(content).some((id) => !roster.has(id)))
-              throw APIError.invalidArgument("a token names an athlete who isn't in this squad");
+              throw coded.invalidArgument(
+                "studio_token_names_athlete_who_isn",
+                "a token names an athlete who isn't in this squad",
+              );
           }
           const orm = await getOrm();
           const now = new Date();
           const { b, before } = await withTenant(orm, a, async (em) => {
             if (req.drillId) {
               const d = await em.findOne(DrillRow, { id: req.drillId as never, archivedAt: null });
-              if (!d) throw APIError.notFound("drill not found");
-              if (!canEditDrill(a, d)) throw APIError.permissionDenied("you can't edit this drill");
+              if (!d) throw coded.notFound("studio_drill_not_found", "drill not found");
+              if (!canEditDrill(a, d))
+                throw coded.permissionDenied(
+                  "studio_you_cannot_edit_this_drill",
+                  "you can't edit this drill",
+                );
             }
             if (req.id) {
               const b = await em.findOne(BoardRow, { id: req.id as never, archivedAt: null });
@@ -263,7 +289,7 @@ export const saveStudioBoard = api(
                   ownerUserId: b.ownerUserId,
                 })
               )
-                throw APIError.notFound("board not found");
+                throw coded.notFound("studio_board_not_found", "board not found");
               if (
                 !canEditItem(a, {
                   teamId: b.teamId ?? null,
@@ -271,9 +297,15 @@ export const saveStudioBoard = api(
                   ownerUserId: b.ownerUserId,
                 })
               )
-                throw APIError.permissionDenied("you can't edit this board");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_edit_this_board",
+                  "you can't edit this board",
+                );
               if (t && !canEditTeam(a, t))
-                throw APIError.permissionDenied("you can't move a board to that team");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_move_board",
+                  "you can't move a board to that team",
+                );
               checkVersion(b, req.version, "board");
               const before = b.content as unknown as BoardContent;
               Object.assign(b, {
@@ -291,7 +323,10 @@ export const saveStudioBoard = api(
               return { b, before };
             }
             if (t && !canEditTeam(a, t))
-              throw APIError.permissionDenied("you can't plan for this team");
+              throw coded.permissionDenied(
+                "studio_you_cannot_plan_for_this_team",
+                "you can't plan for this team",
+              );
             const b = em.create(BoardRow, {
               id: newPublicId("board"),
               tenantId: a.tenantID as never,
@@ -368,15 +403,21 @@ export const recordStudioBoardBatches = api(
             ownerUserId: b.ownerUserId,
           };
           if (!b || !item || !(b.drillId || canReadItem(a, item)))
-            throw APIError.notFound("board not found");
+            throw coded.notFound("studio_board_not_found", "board not found");
           if (b.drillId) {
             const d = await withTenant(orm, a, (em) =>
               em.findOne(DrillRow, { id: b.drillId as never, archivedAt: null }),
             );
             if (!d || !canEditDrill(a, d))
-              throw APIError.permissionDenied("you can't edit this board");
+              throw coded.permissionDenied(
+                "studio_you_cannot_edit_this_board",
+                "you can't edit this board",
+              );
           } else if (!canEditItem(a, item))
-            throw APIError.permissionDenied("you can't edit this board");
+            throw coded.permissionDenied(
+              "studio_you_cannot_edit_this_board",
+              "you can't edit this board",
+            );
           await auditBatches(a, b, batches);
           return { recorded: batches.length };
         },

@@ -42,6 +42,7 @@ export type AuditTargetType =
   | "team"
   | "staff_invite"
   | "grant"
+  | "custom_role"
   | "sport"
   | "custom_attribute"
   | "settings"
@@ -148,6 +149,7 @@ export type AuditTargetType =
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
+  custom_role: "Custom role",
   support_session: "Support session",
   support_ticket: "Support request",
   athlete: "Athlete",
@@ -667,6 +669,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
+  "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
+  "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
   "sport.toggled": a("Sport enabled / disabled", "structure", "sport", "update"),
   // safety
   "medical_card.updated": a(

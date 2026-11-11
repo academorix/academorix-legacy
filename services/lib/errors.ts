@@ -1,7 +1,31 @@
-import { InvalidInputError } from "@academorix/domain";
+import { ERROR_CODE_FIELD, InvalidInputError, type ErrorCode } from "@academorix/domain";
 import { InvalidIdError, NoTenantError } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
+
+/** Adds a stable machine-readable code (the shared catalogue) to an error; message and status stay. */
+export function withCode(e: APIError, code: ErrorCode): APIError {
+  const prev = (e.details ?? {}) as { fields?: unknown[] };
+  return e.withDetails({
+    ...prev,
+    fields: [...(prev.fields ?? []), { field: ERROR_CODE_FIELD, message: code }],
+  });
+}
+
+/** `APIError.<kind>(message)` carrying a stable code: `coded.notFound("audit_event_not_found", "…")`. */
+export const coded = {
+  invalidArgument: (code: ErrorCode, message: string) =>
+    withCode(APIError.invalidArgument(message), code),
+  notFound: (code: ErrorCode, message: string) => withCode(APIError.notFound(message), code),
+  permissionDenied: (code: ErrorCode, message: string) =>
+    withCode(APIError.permissionDenied(message), code),
+  failedPrecondition: (code: ErrorCode, message: string) =>
+    withCode(APIError.failedPrecondition(message), code),
+  unauthenticated: (code: ErrorCode, message: string) =>
+    withCode(APIError.unauthenticated(message), code),
+  alreadyExists: (code: ErrorCode, message: string) =>
+    withCode(APIError.alreadyExists(message), code),
+};
 
 /*
  * Maps library errors onto stable API errors. A malformed or wrong-kind id is
@@ -10,20 +34,21 @@ import { error as logError } from "encore.dev/log";
  */
 export function toApiError(e: unknown): unknown {
   if (e instanceof APIError) return e;
-  if (e instanceof InvalidInputError) return APIError.invalidArgument(e.message);
+  if (e instanceof InvalidInputError) return coded.invalidArgument("invalid_input", e.message);
   if (e instanceof Error && e.message === "Invalid audit cursor")
-    return APIError.invalidArgument("invalid cursor");
+    return coded.invalidArgument("invalid_cursor", "invalid cursor");
   if (e instanceof RangeError && e.message === "Invalid time value")
-    return APIError.invalidArgument(
+    return coded.invalidArgument(
+      "invalid_date",
       "a date or time is not valid; use ISO format like 2026-09-01T10:00:00Z",
     );
-  if (e instanceof InvalidIdError) return APIError.invalidArgument(e.message);
+  if (e instanceof InvalidIdError) return coded.invalidArgument("invalid_id", e.message);
   if (e instanceof NoTenantError)
-    return APIError.failedPrecondition("no active tenant; switch tenant first");
+    return coded.failedPrecondition("no_active_tenant", "no active tenant; switch tenant first");
   if (e instanceof Error && e.message === "Invalid cursor")
-    return APIError.invalidArgument("invalid cursor");
+    return coded.invalidArgument("invalid_cursor", "invalid cursor");
   if (e instanceof Error && e.message === "Not a valid scope path")
-    return APIError.invalidArgument("invalid scope path");
+    return coded.invalidArgument("invalid_scope_path", "invalid scope path");
   return e;
 }
 

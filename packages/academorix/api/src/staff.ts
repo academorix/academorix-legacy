@@ -31,7 +31,9 @@ export type StaffInviteRole =
   | "admin"
   | "branch_manager"
   | "finance"
-  | "medical";
+  | "medical"
+  /** An academy-defined role (ADR 0032): `custom:<rol_…>`. */
+  | `custom:${string}`;
 export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";
 
 export interface StaffInviteView {

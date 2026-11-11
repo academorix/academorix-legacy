@@ -162,6 +162,14 @@ export interface MedicalCardView {
   canEdit: boolean;
 }
 
+/** A child whose guardian is asked to enter or confirm the medical card (J3). No card value. */
+export interface MedicalCardPrompt {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  /** `first` = never asked; `reminder` = put off earlier and now due again. */
+  reason: "first" | "reminder";
+}
+
 export interface RtpView extends RtpPlan {
   status: RtpStatus;
 }
@@ -409,6 +417,15 @@ export interface SafetyApi {
         "athleteId" | "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
       >,
   ): Promise<MedicalCardView>;
+  /**
+   * The first-sign-in prompt (J3): children of this guardian whose medical card has not been
+   * entered or confirmed. Carries no card value; empty for anyone who is not a guardian.
+   */
+  medicalCardPrompts(): Promise<{ prompts: readonly MedicalCardPrompt[] }>;
+  /** "Later": dismiss the prompt for one child; the server brings it back after a week. */
+  postponeMedicalCardPrompt(
+    input: Idempotent & { athleteId: Id<"athlete"> },
+  ): Promise<{ remindAt: string }>;
   incidents(query?: { athleteId?: Id<"athlete"> }): Promise<readonly IncidentView[]>;
   incident(id: string): Promise<IncidentView>;
   signOffIncident(

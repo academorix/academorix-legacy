@@ -438,6 +438,29 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
   },
+  customRoles: {
+    service: "iam",
+    endpoint: "GET /iam/custom-roles",
+    impl: (c) => async () => wire((await c.enc.iam.listCustomRoles()).items),
+  },
+  createCustomRole: {
+    service: "iam",
+    endpoint: "POST /iam/custom-roles",
+    impl: (c) => (input) => wire(c.enc.iam.createCustomRole(w({ ...input }))),
+  },
+  updateCustomRole: {
+    service: "iam",
+    endpoint: "PATCH /iam/custom-roles/:id",
+    impl: (c) => (input) => {
+      const { id, ...rest } = input;
+      return wire(c.enc.iam.updateCustomRole(id, w(rest)));
+    },
+  },
+  deleteCustomRole: {
+    service: "iam",
+    endpoint: "DELETE /iam/custom-roles/:id",
+    impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
+  },
   // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
   tenantTheme: {
     service: "tenancy",
@@ -888,6 +911,28 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "DELETE /people/athletes/:athleteId/guardians/:userId",
     impl: (c) => (i) => wire(c.enc.people.removeGuardianLink(i.athleteId, i.userId, w(i))),
+  },
+  suspendGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/suspend",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.suspendGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  reactivateGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/reactivate",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.reactivateGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
   },
   respondOffer: {
     service: "people",
@@ -1353,6 +1398,25 @@ export const HTTP_ROUTES: HttpRoutes = {
       wire(
         c.enc.attendance.rejectAttendance(i.eventId, {
           idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  lockAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/lock",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.lockAttendance(i.eventId, { idempotencyKey: i.idempotencyKey })),
+  },
+  correctAttendanceMark: {
+    service: "attendance",
+    endpoint: "POST /attendance/:eventId/marks/:athleteId/correct",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.correctMark(i.eventId, i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          minutesLate: i.minutesLate ?? null,
           reason: i.reason,
         }),
       ),

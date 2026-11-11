@@ -72,6 +72,7 @@ export const DESKTOP_EXCHANGE_LIMIT = {
 } as const satisfies RateLimitRule;
 
 /** The marker the app's webview puts in its user agent (`src-tauri/src/shell.rs`). */
+const DESKTOP_UA_TOKEN = "AcademorixDesktop/";
 const DESKTOP_UA = /AcademorixDesktop\//;
 /** What a desktop session is recorded with when the request carries no marker. */
 export const DESKTOP_USER_AGENT = "AcademorixDesktop/0";
@@ -241,8 +242,13 @@ export async function exchangeDesktopCode(
   const verifierOk = desktopVerifierMatches(verifier, used.code_challenge);
   if (!stateOk || !verifierOk) throw refused();
   // The browser session must still be a person's live session (it may have ended in the 60 s).
-  const from = await db.queryRow<{ userId: string; name: string; secondFactor: string | null }>`
-    SELECT s."userId", u.name, s."secondFactor"
+  const from = await db.queryRow<{
+    userId: string;
+    name: string;
+    personId: string | null;
+    secondFactor: string | null;
+  }>`
+    SELECT s."userId", u.name, u."personId", s."secondFactor"
     FROM "session" s JOIN "user" u ON u.id = s."userId"
     WHERE s.id = ${used.session_id} AND s."expiresAt" > now() AND s."impersonationId" IS NULL`;
   if (!from) throw refused();
@@ -268,7 +274,7 @@ export async function exchangeDesktopCode(
         method: "bearer",
         userUuid: from.userId,
         name: from.name,
-        personID: null,
+        personID: from.personId ?? null,
         sessionID: session.id,
         activeTenantId: tenantId,
         secondFactor: factor,
@@ -305,8 +311,9 @@ export const exchangeDesktop = api(
 
 /**
  * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
- * token stops working at once) and the academy's audit log records it. Only a bearer session
- * of the person themself: the browser signs out through Better Auth as before.
+ * token stops working at once) and the academy's audit log records it. Only the desktop app's
+ * own bearer session (the one this service created, marked by its user agent): the browser and
+ * the mobile app sign out through Better Auth as before.
  */
 export const signOutDesktop = api(
   { expose: true, auth: true, method: "POST", path: "/identity/desktop/sign-out" },
@@ -319,8 +326,10 @@ export const signOutDesktop = api(
       const gone = await db.queryRow<{ id: string }>`
         DELETE FROM "session"
         WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+          AND "userAgent" LIKE ${`%${DESKTOP_UA_TOKEN}%`}
         RETURNING id`;
-      if (gone) await audit(a, "revoked", gone.id);
+      if (!gone) throw APIError.failedPrecondition("only the desktop app signs out here");
+      await audit(a, "revoked", gone.id);
       return { ok: true };
     }),
 );

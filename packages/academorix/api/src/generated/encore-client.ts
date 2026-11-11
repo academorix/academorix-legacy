@@ -26618,8 +26618,9 @@ export namespace identity {
 
         /**
          * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
-         * token stops working at once) and the academy's audit log records it. Only a bearer session
-         * of the person themself: the browser signs out through Better Auth as before.
+         * token stops working at once) and the academy's audit log records it. Only the desktop app's
+         * own bearer session (the one this service created, marked by its user agent): the browser and
+         * the mobile app sign out through Better Auth as before.
          */
         public async signOutDesktop(): Promise<{
     ok: true

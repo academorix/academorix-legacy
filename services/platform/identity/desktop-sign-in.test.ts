@@ -484,6 +484,14 @@ describe("ending the desktop session", () => {
     );
   });
 
+  it("a bearer session that is not the desktop app's is not ended here", async () => {
+    const s = await appSession("de5");
+    // The mobile app's kind of session: a bearer, without the desktop marker.
+    const phone = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    expect(await codeOf(identity.signOutDesktop({ authData: phone }))).toBe("failed_precondition");
+    expect((await resolveAuth({ authorization: `Bearer ${s.token}` })).userID).toBe(s.userId);
+  });
+
   it("revoking it from the list of sessions ends it", async () => {
     const s = await appSession("de3");
     await getAuth().api.revokeSession({

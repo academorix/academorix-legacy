@@ -9,6 +9,7 @@ import {
   FieldError,
   Label,
   SearchField,
+  Separator,
   Skeleton,
   Table,
   TextArea,
@@ -250,6 +251,18 @@ export function Trail<T>({
         </Timeline.Item>
       ))}
     </Timeline>
+  );
+}
+
+/** A rule with a word in the middle ("or" between two ways in): HeroUI Separator either side. */
+export function TextDivider({ children }: { children: ReactNode }) {
+  return (
+    // The row is the one separator; the two rules inside are presentational (separator children are).
+    <div className="flex items-center gap-3 text-xs text-muted" role="separator">
+      <Separator className="flex-1" />
+      {children}
+      <Separator className="flex-1" />
+    </div>
   );
 }
 

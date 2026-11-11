@@ -45,6 +45,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { AutomationStatusChip } from "./automations-view";
 import { ContentEditor } from "./content-editor";
 import { CheckList, Metric, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * /marketing/automations/new and /marketing/automations/:automationId — the three steps of an
@@ -252,35 +253,37 @@ function AutomationEditor({
         }}
       >
         {confirmArchive ? (
-          <div
-            aria-label={t("marketing.automation.archiveConfirmTitle")}
-            className="flex flex-wrap items-center gap-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-danger-soft-foreground"
-            role="alertdialog"
-          >
-            <p className="min-w-0 flex-1 type-small">{t("marketing.automation.archiveConfirm")}</p>
-            {/* Focus moves here when the footer button that opened it goes away. */}
-            <Button
-              autoFocus
-              size="sm"
-              variant="secondary"
-              onPress={() => setConfirmArchive(false)}
+          <div aria-label={t("marketing.automation.archiveConfirmTitle")} role="alertdialog">
+            <Notice
+              kind="danger"
+              actions={
+                <>
+                  {/* Focus moves here when the footer button that opened it goes away. */}
+                  <Button
+                    autoFocus
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => setConfirmArchive(false)}
+                  >
+                    {t("marketing.automation.keep")}
+                  </Button>
+                  <Button
+                    isPending={setStatus.isPending}
+                    size="sm"
+                    variant="danger"
+                    onPress={() => void switchTo("archived")}
+                  >
+                    {t("marketing.automation.archiveConfirmAction")}
+                  </Button>
+                </>
+              }
             >
-              {t("marketing.automation.keep")}
-            </Button>
-            <Button
-              isPending={setStatus.isPending}
-              size="sm"
-              variant="danger"
-              onPress={() => void switchTo("archived")}
-            >
-              {t("marketing.automation.archiveConfirmAction")}
-            </Button>
+              {t("marketing.automation.archiveConfirm")}
+            </Notice>
           </div>
         ) : null}
         {existing?.status === "paused" ? (
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
-            {t("marketing.automation.pausedNote")}
-          </p>
+          <Notice kind="info">{t("marketing.automation.pausedNote")}</Notice>
         ) : null}
         {existing ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

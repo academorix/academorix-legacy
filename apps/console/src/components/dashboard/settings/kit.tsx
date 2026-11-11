@@ -18,6 +18,7 @@ import { Pictogram } from "../pictogram";
 import { useT } from "@/lib/i18n";
 
 import { DOMAIN_PICTOGRAM, SETTINGS_DOMAIN } from "./registry-help";
+import { Notice } from "@/components/platform";
 
 /*
  * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
@@ -230,12 +231,7 @@ export function SettingsFields({
 
 export function ReadOnlyNote({ children }: { children?: ReactNode }) {
   const t = useT();
-  return (
-    <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-      <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      {children ?? t("console.settings.kit.readOnly")}
-    </p>
-  );
+  return <Notice kind="info">{children ?? t("console.settings.kit.readOnly")}</Notice>;
 }
 
 /**

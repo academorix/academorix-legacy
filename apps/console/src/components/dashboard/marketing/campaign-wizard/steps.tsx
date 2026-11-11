@@ -40,6 +40,7 @@ import {
   zonedWallToIso,
 } from "../shared";
 import type { CampaignCheck, CheckLevel } from "./validation";
+import { Notice } from "@/components/platform";
 
 /*
  * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels
@@ -420,13 +421,7 @@ export function ConfirmSummary({
         ))}
       </dl>
       {preview?.approvalRequired ? (
-        <p
-          className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 type-small text-warning-soft-foreground"
-          role="note"
-        >
-          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t("marketing.confirm.approvalRequired", { threshold })}
-        </p>
+        <Notice kind="warning">{t("marketing.confirm.approvalRequired", { threshold })}</Notice>
       ) : null}
     </div>
   );

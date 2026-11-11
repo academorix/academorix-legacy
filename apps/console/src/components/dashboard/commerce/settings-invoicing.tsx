@@ -1,6 +1,6 @@
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { isApiError, type InvoicingEntityView, type ZatcaProfile } from "@academorix/api";
-import { EmptyState, notify, SummaryTable } from "@/components/platform";
+import { EmptyState, notify, SummaryTable, Notice } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
@@ -12,7 +12,7 @@ import {
   useZatcaSandboxCheck,
 } from "@academorix/api/react";
 import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
-import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Outlet } from "react-router";
@@ -64,20 +64,13 @@ function Warn({ items, label }: { items: readonly string[]; label: string }) {
       </p>
     );
   return (
-    <div
-      className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-      role="note"
-    >
-      <p className="flex items-center gap-1.5 font-semibold">
-        <TriangleExclamation aria-hidden className="size-3.5" />
-        {t("console.commerce.settings.invoicing.warn.missing", { label })}
-      </p>
+    <Notice kind="warning" title={t("console.commerce.settings.invoicing.warn.missing", { label })}>
       <ul className="mt-1 list-disc ps-5">
         {items.map((m) => (
           <li key={m}>{m}</li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 

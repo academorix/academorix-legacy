@@ -16,12 +16,11 @@ import {
   type MarketingLocale,
   type MarketingPersona,
 } from "@academorix/domain";
-import { TriangleExclamation } from "@gravity-ui/icons";
 import { FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
-import { SummaryTable } from "@/components/platform";
+import { SummaryTable, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
@@ -186,10 +185,7 @@ export function AudienceCounts({
         {t("marketing.audience.blocked", { count: p.excludedBlocked })}
       </p>
       {p.approvalRequired ? (
-        <p className="type-small flex items-start gap-1.5 rounded-sm bg-warning-soft px-2 py-1.5 text-warning-soft-foreground">
-          <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t("marketing.audience.approvalRequired")}
-        </p>
+        <Notice kind="warning">{t("marketing.audience.approvalRequired")}</Notice>
       ) : null}
     </div>
   );

@@ -8,7 +8,7 @@ import {
   TERMINOLOGY_KEYS,
   type Terminology,
 } from "@academorix/domain";
-import { ArrowLeft, CircleInfo, Lock, Pencil } from "@gravity-ui/icons";
+import { ArrowLeft, Lock, Pencil } from "@gravity-ui/icons";
 import {
   Button,
   Card,
@@ -35,6 +35,7 @@ import { SportTag } from "./programme";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
 import { ErrorNote, PageHeader, Panel } from "./ui";
+import { Notice } from "@/components/platform";
 
 /*
  * Tenant sport overlay: switch sports on/off (inline — a toggle), relabel their words
@@ -274,13 +275,9 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
         </Tabs.ListContainer>
         <Tabs.Panel className="space-y-4 pt-4" id="overview">
           {blocked ? (
-            <p className="type-small flex items-start gap-1.5 rounded-md bg-surface-secondary px-3 py-2">
-              <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
-              <span>
-                <span className="font-semibold">{t("console.sportsSettings.cantSwitchOff")} </span>
-                {row.disableBlockedReason}
-              </span>
-            </p>
+            <Notice kind="info" title={t("console.sportsSettings.cantSwitchOff")}>
+              {row.disableBlockedReason}
+            </Notice>
           ) : null}
           <div>
             <p className="type-label mb-2 text-muted">{t("console.sportsSettings.capabilities")}</p>

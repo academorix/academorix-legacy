@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import {
   newIdempotencyKey,
   ocrValue,
@@ -903,12 +903,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
       >
         <div className="space-y-6">
           {e.status === "submitted" && e.can.blocker ? (
-            <p
-              className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="note"
-            >
-              {e.can.blocker}
-            </p>
+            <Notice kind="warning">{e.can.blocker}</Notice>
           ) : null}
           <DrawerFacts
             items={[

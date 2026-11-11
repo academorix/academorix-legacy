@@ -55,6 +55,7 @@ import {
 import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
+import { Notice } from "@/components/platform";
 
 /*
  * Staff 360 (/staff/:id) and Coach 360 (/coaches/:id) — one People 360 shell over the same staff
@@ -616,11 +617,7 @@ function CertificationsTab({ staffId, onChild }: { staffId: Id<"staff">; onChild
         <RowsSkeleton label={t("console.staff.profile.loading")} rows={3} />
       ) : (
         <>
-          {row?.assignmentBlocked ? (
-            <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-danger">
-              {row.assignmentBlocked}
-            </p>
-          ) : null}
+          {row?.assignmentBlocked ? <Notice kind="danger">{row.assignmentBlocked}</Notice> : null}
           <ul className="space-y-2">
             {q.data.kinds.map((k) => {
               const c = row?.credentials.find((x) => x.kind === k);

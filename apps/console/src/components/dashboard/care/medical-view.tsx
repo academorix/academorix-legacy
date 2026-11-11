@@ -47,6 +47,7 @@ import {
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { ClearancePill, InjuryPill, useCareCan, useCareLabels } from "./kit";
+import { Notice } from "@/components/platform";
 
 /*
  * /health/medical (M11) — medical & clearances. Special-category data.
@@ -408,10 +409,9 @@ function ProfileBody({
     <div className="space-y-5">
       {p.status.note ? <p className="type-small">{p.status.note}</p> : null}
       {!prof ? (
-        <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-          <Lock aria-hidden className="size-3.5" />
+        <Notice icon={Lock} kind="info">
           {t("console.care.care.medical.fullProfileRestricted")}
-        </p>
+        </Notice>
       ) : (
         <>
           {prof.emergencyPlan ? (

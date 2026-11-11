@@ -37,6 +37,7 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
 import { workspaceHost } from "@/lib/workspace-host";
+import { Notice } from "@/components/platform";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -265,12 +266,9 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         </div>
 
         {serverError ? (
-          <p
-            className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-            role="alert"
-          >
+          <Notice kind="danger" role="alert">
             {serverError}
-          </p>
+          </Notice>
         ) : null}
 
         <Button fullWidth isPending={create.isPending} type="submit">

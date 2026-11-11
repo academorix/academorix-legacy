@@ -36,6 +36,7 @@ import { useMemo, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 import { formatShortDate, formatTime } from "../format";
+import { Notice } from "@/components/platform";
 
 /*
  * Shared pieces for the guardian safety & compliance pages: status chips (icon + word —
@@ -104,19 +105,12 @@ export function CaseStatusChip({ status }: { status: SafeguardingStatus }) {
 export function RestrictedBanner({ className }: { className?: string }) {
   const t = useT();
   return (
-    <p
-      className={clsx(
-        "type-small flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-warning-soft-foreground",
-        className,
-      )}
-      role="note"
-    >
-      <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+    <Notice className={className} icon={Lock} kind="warning">
       <span>
         <strong className="font-semibold">{t("console.care.safety.kit.restricted")}</strong>{" "}
         {t("console.care.safety.kit.restrictedBanner")}
       </span>
-    </p>
+    </Notice>
   );
 }
 

@@ -24,6 +24,7 @@ import {
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
 import { CONSENT_LABEL, guardianFormFlow, useExistingGuardians } from "./register-flow";
+import { Notice } from "@/components/platform";
 
 /*
  * Profile tabs: Guardians (relationship badges, payer, pick-up, custody; a row opens the
@@ -117,9 +118,9 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                     · {g.communication.channels.map(channelLabel).join(", ")}
                   </span>
                   {g.custodyNote ? (
-                    <span className="type-small block rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+                    <Notice kind="warning">
                       {t("console.athletes.guardian.custody", { note: g.custodyNote })}
-                    </span>
+                    </Notice>
                   ) : null}
                 </span>
                 <ChevronRight

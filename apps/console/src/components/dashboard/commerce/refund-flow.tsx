@@ -1,5 +1,5 @@
 import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
 import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
 import { useEffect, useMemo } from "react";
@@ -72,7 +72,7 @@ function RefundableNote({
   if (!order.data)
     return <p className="type-small text-muted">{t("console.commerce.refunds.flow.checking")}</p>;
   return (
-    <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
+    <Notice kind="info">
       {t("console.commerce.refunds.flow.paidOnOrder")}{" "}
       <span className="type-data">
         {money({
@@ -86,7 +86,7 @@ function RefundableNote({
       {order.data.refunds.some((r) => r.status === "pending_approval")
         ? ` ${t("console.commerce.refunds.flow.pendingCount")}`
         : ""}
-    </p>
+    </Notice>
   );
 }
 

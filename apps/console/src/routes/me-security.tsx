@@ -23,6 +23,7 @@ import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { Notice } from "@/components/platform";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -92,21 +93,9 @@ function RequirementBanner() {
       ? t("auth.security.requiredNow")
       : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
   return (
-    <div
-      aria-live="polite"
-      className={
-        enrolled
-          ? "flex gap-3 rounded-lg bg-surface-secondary p-4"
-          : "flex gap-3 rounded-lg bg-warning-soft p-4"
-      }
-      role="status"
-    >
-      <ShieldCheck
-        aria-hidden
-        className={enrolled ? "size-5 shrink-0 text-success" : "size-5 shrink-0 text-warning"}
-      />
-      <p className="type-small">{text}</p>
-    </div>
+    <Notice icon={ShieldCheck} kind={enrolled ? "success" : "warning"}>
+      {text}
+    </Notice>
   );
 }
 

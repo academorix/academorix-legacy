@@ -35,6 +35,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 import { useChannelLabel, useFormatNumber } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * The content editor shared by the campaign wizard and the template editor (2.3, 3.3, 3.4):
@@ -310,18 +311,16 @@ export function ContentEditor({
         ) : null}
 
         {problems.length && validateContent(value).length ? (
-          <ul
-            aria-label={t("marketing.content.problems")}
-            className="space-y-1 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
-            role="alert"
-          >
-            {problems.map((p) => (
-              <li key={p} className="flex items-start gap-1.5">
-                <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {p}
-              </li>
-            ))}
-          </ul>
+          <Notice kind="danger" role="alert">
+            <ul aria-label={t("marketing.content.problems")} className="space-y-1">
+              {problems.map((p) => (
+                <li key={p} className="flex items-start gap-1.5">
+                  <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </Notice>
         ) : null}
       </div>
 

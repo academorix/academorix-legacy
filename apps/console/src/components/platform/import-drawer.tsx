@@ -29,6 +29,7 @@ import {
   type ImportMapping,
 } from "./import-csv";
 import { errorSentence, notify } from "./notify";
+import { Notice } from "./notice";
 
 /*
  * ImportDrawer (spec 056 §11): the one import flow. A drawer stepper — Upload → Map →
@@ -244,10 +245,10 @@ function Body(props: ImportDrawerProps) {
       {step === 0 ? (
         <div className="space-y-4">
           {props.description ? <p className="type-small text-muted">{props.description}</p> : null}
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+          <Notice kind="info">
             {t("console.import.rowsNote", { max: props.maxRows })}{" "}
             <span className="type-data">{fields.map((f) => f.key).join(", ")}</span>
-          </p>
+          </Notice>
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileInput}
@@ -361,9 +362,7 @@ function Body(props: ImportDrawerProps) {
             {copy.willCreate(report?.valid ?? 0)}
             {report?.invalid ? `; ${copy.willSkip(report.invalid)}` : ""}.
           </p>
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
-            {copy.confirmNote}
-          </p>
+          <Notice kind="info">{copy.confirmNote}</Notice>
         </div>
       ) : null}
 
@@ -460,9 +459,9 @@ function ValidateStep({
         </dl>
       )}
       {report.ignoredColumns.length ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+        <Notice kind="info">
           {t("console.import.ignoredColumns", { columns: report.ignoredColumns.join(", ") })}
-        </p>
+        </Notice>
       ) : null}
       {rows.length ? (
         <ul

@@ -100,6 +100,8 @@ export interface TeamImportResult {
   }[];
   /** Teams created (empty on a dry run). */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 /** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */

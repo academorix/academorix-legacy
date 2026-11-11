@@ -4,7 +4,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { athleteReach, visibleAthletes } from "./access";
 import { idempotencyStore } from "./cache";
@@ -46,6 +46,8 @@ export interface GuardianImportResultWire {
   rows: GuardianImportRowWire[];
   /** `athleteId:userId` of each link a commit made (empty on a dry run). */
   created: string[];
+  /** Rows not created, each with a reason safe to show (empty on a dry run). */
+  failed: { line: number; reason: string }[];
 }
 
 export const importGuardians = api(
@@ -102,30 +104,36 @@ export const importGuardians = api(
             warnings: r.warnings.map((w) => w.message),
           })),
         };
-        if (req.dryRun) return { ...wire, dryRun: true, created: [] };
+        if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
         if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
         if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
         const created: string[] = [];
+        const failed: { line: number; reason: string }[] = [];
+        // Each row stands alone; a retry of the file is safe (an existing link is a no-op).
         for (const r of report.rows) {
           if (!r.row) continue;
-          const input = {
-            idempotencyKey: `${req.idempotencyKey}:${r.line}`,
-            athleteId: r.row.athleteId,
-            guardian: {
-              firstName: r.row.firstName,
-              lastName: r.row.lastName,
-              email: r.row.email,
-              phone: r.row.phone,
-            },
-            relationship: r.row.relationship,
-            isPrimary: r.row.isPrimary || undefined,
-            canPickUp: r.row.canPickUp,
-          };
-          checkLinkInput(input);
-          const g = await saveGuardianLinkAs(a, input);
-          created.push(`${r.row.athleteId}:${g.userId}`);
+          try {
+            const input = {
+              idempotencyKey: `${req.idempotencyKey}:${r.line}`,
+              athleteId: r.row.athleteId,
+              guardian: {
+                firstName: r.row.firstName,
+                lastName: r.row.lastName,
+                email: r.row.email,
+                phone: r.row.phone,
+              },
+              relationship: r.row.relationship,
+              isPrimary: r.row.isPrimary || undefined,
+              canPickUp: r.row.canPickUp,
+            };
+            checkLinkInput(input);
+            const g = await saveGuardianLinkAs(a, input);
+            created.push(`${r.row.athleteId}:${g.userId}`);
+          } catch (e) {
+            failed.push({ line: r.line, reason: rowFailureReason(e, "importGuardians row") });
+          }
         }
-        return { ...wire, dryRun: false, created };
+        return { ...wire, dryRun: false, created, failed };
       };
       return req.dryRun
         ? run()

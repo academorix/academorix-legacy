@@ -77,7 +77,12 @@ export function ImportAthletesRoute() {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
         // One event per athlete created; the result carries ids only, so no sport.
         r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
-        return { created: r.created.length, skipped: r.report.invalid };
+        return {
+          created: r.created.length,
+          skipped: r.report.invalid,
+          failed: r.failed,
+          incomplete: r.incomplete,
+        };
       }}
       copy={{
         willCreate: (count) => `${count} ${t("console.athletes.import.willCreate", { count })}`,

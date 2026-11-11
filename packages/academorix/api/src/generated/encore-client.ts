@@ -3498,6 +3498,11 @@ export namespace people {
          * `athleteId:userId` of each link a commit made (empty on a dry run).
          */
         created: string[]
+        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface GuardianImportRowWire {
@@ -3595,6 +3600,16 @@ export namespace people {
         }
         dryRun: boolean
         created: string[]
+        /** Rows that were not created, each with a reason safe to show (empty on a dry run). */
+        failed: {
+            line: number
+            reason: string
+        }[]
+        /** Rows whose athlete was created but whose invite or notices did not all go out. */
+        incomplete: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface ImportRowWire {
@@ -24626,6 +24641,11 @@ export namespace iam {
          * Public invite ids created by a commit (empty on a dry run).
          */
         created: string[]
+        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface StaffImportRowWire {
@@ -31399,6 +31419,11 @@ export namespace tenancy {
          * Public team ids created by a commit (empty on a dry run).
          */
         created: string[]
+        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface TeamImportRowWire {

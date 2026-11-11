@@ -118,11 +118,12 @@ describe("L13 second review", () => {
   it("refuses set and clear once a checkout is opened, before it is paid", async () => {
     const A = await academy("ropen");
     await set(A.tenantId, KEY);
-    // What subscribeAcademyPlan writes before Stripe Checkout: the customer and the pinned book.
+    // What subscribeAcademyPlan writes before Stripe Checkout: the customer, the pinned book and
+    // the time the checkout opened.
     await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
       em.execute(
-        `INSERT INTO tenant_subscriptions (tenant_id, customer_ref, price_book, currency)
-         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'cus_test_open', 'high', 'AED')
+        `INSERT INTO tenant_subscriptions (tenant_id, customer_ref, price_book, currency, checkout_opened_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'cus_test_open', 'high', 'AED', now())
          ON CONFLICT (tenant_id) DO NOTHING`,
       ),
     );
@@ -135,6 +136,25 @@ describe("L13 second review", () => {
       expect(String((e as Error).message)).toContain(OFFER_LOCKED_BY_CHECKOUT_MESSAGE);
     }
     expect((await grantedAt(A.tenantId))?.offer).toBe(KEY);
+  });
+
+  it("an unfinished checkout opened over 24 hours ago no longer blocks set or clear", async () => {
+    const A = await academy("rstale");
+    await set(A.tenantId, KEY);
+    // A customer and a pinned book from an abandoned checkout: the Stripe session has expired.
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO tenant_subscriptions (tenant_id, customer_ref, price_book, currency, checkout_opened_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'cus_test_stale', 'high', 'AED',
+                 now() - interval '25 hours')
+         ON CONFLICT (tenant_id) DO NOTHING`,
+      ),
+    );
+    expect((await tenancy.opsFoundingOfferStatus({ id: A.tenantId })).offer).toMatchObject({
+      firstCheckoutDone: false,
+    });
+    await expect(set(A.tenantId, null)).resolves.toMatchObject({ changed: true, after: null });
+    await expect(set(A.tenantId, KEY)).resolves.toMatchObject({ changed: true, after: KEY });
   });
 
   it("clearing and setting the same offer again keeps the first grant time", async () => {

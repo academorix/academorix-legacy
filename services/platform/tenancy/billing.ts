@@ -307,9 +307,38 @@ export const subscribeAcademyPlan = api(
             currency: quote.currency,
           });
 
+          // The offer that priced this period, or why an offer the academy holds did not (a key no
+          // longer in the catalogue, the lock ended, another plan, or no founding price for its
+          // market), so a fall to list price is never silent. Shared by every audit below.
+          const offerChanges = [
+            ...(offered !== null && offer
+              ? [{ field: "offer", after: offer.key, class: "public" as const }]
+              : []),
+            ...(heldOffer && offered === null
+              ? [
+                  {
+                    field: "offerNotApplied",
+                    after: `${heldOffer}: ${
+                      !foundingOffer(heldOffer)
+                        ? "not_in_catalogue"
+                        : !offer
+                          ? "lock_ended"
+                          : offer.offer.plan !== plan
+                            ? "other_plan"
+                            : "no_price_for_market"
+                    }`,
+                    class: "public" as const,
+                  },
+                ]
+              : []),
+          ];
           let checkoutUrl: string | null = null;
           let change: { before: string | null; after: string } | null = null;
+          // L13 confirming read: a plan or interval switch on a live subscription is always audited
+          // with what it charges, even when the plan name itself does not change (month ↔ year).
+          let switched = false;
           if (row?.subscription_ref && row.item_ref && row.status && LIVE.has(row.status)) {
+            switched = true;
             if (row.plan === plan && row.billing_interval === interval)
               throw APIError.failedPrecondition("The academy is already on this plan");
             const sub = await p.changePrice({
@@ -358,6 +387,14 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
+            // L13 confirming read: stamp when this checkout opened. An operator may change the offer
+            // again only 24 hours later (a Stripe Checkout session's life) or never once subscribed.
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions SET checkout_opened_at = now()
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+              ),
+            );
             // L13 re-review: an operator may clear (or set) the offer between the read above and
             // this point. Re-read it under a share lock now that the customer and price book are
             // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
@@ -403,29 +440,7 @@ export const subscribeAcademyPlan = api(
                 { field: "amountMinor", after: amountMinor, class: "internal" },
                 { field: "currency", after: quote.currency, class: "public" },
                 { field: "priceBook", after: quote.book, class: "public" },
-                ...(offered !== null && offer
-                  ? [{ field: "offer", after: offer.key, class: "public" as const }]
-                  : []),
-                // L13 re-review: an academy holding an offer that did not price this checkout says
-                // why (a key no longer in the catalogue, the lock ended, another plan, or no
-                // founding price for its market), so a fall to list price is never silent.
-                ...(heldOffer && offered === null
-                  ? [
-                      {
-                        field: "offerNotApplied",
-                        after: `${heldOffer}: ${
-                          !foundingOffer(heldOffer)
-                            ? "not_in_catalogue"
-                            : !offer
-                              ? "lock_ended"
-                              : offer.offer.plan !== plan
-                                ? "other_plan"
-                                : "no_price_for_market"
-                        }`,
-                        class: "public" as const,
-                      },
-                    ]
-                  : []),
+                ...offerChanges,
               ],
               reason: `Checkout · ${plan} / ${interval}`,
               idempotencyKey: `${req.idempotencyKey}.checkout`,
@@ -436,21 +451,26 @@ export const subscribeAcademyPlan = api(
                 applySubscription(em, out.subscription!, { plan, interval, eventAt: null }),
               );
           }
-          if (change)
+          if (change || switched)
             await recordAudit(a, a.tenantID, {
               action: "plan.changed",
               scopePath: rootPath(a.grantedPaths),
               target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
               changes: [
-                { field: "plan", before: change.before, after: change.after, class: "public" },
-                // L13 review (finding 3): the offer that priced this subscription, and the amount.
-                ...(offered !== null && offer
-                  ? [
-                      { field: "offer", after: offer.key, class: "public" as const },
-                      { field: "amountMinor", after: offered, class: "internal" as const },
-                      { field: "currency", after: quote.currency, class: "public" as const },
-                    ]
-                  : []),
+                change
+                  ? { field: "plan", before: change.before, after: change.after, class: "public" }
+                  : { field: "plan", after: plan, class: "public" },
+                {
+                  field: "interval",
+                  before: row?.billing_interval ?? null,
+                  after: interval,
+                  class: "public",
+                },
+                // L13 review (finding 3) and confirming read: what this period charges, list or
+                // offer, and the offer that priced it or why one held did not.
+                { field: "amountMinor", after: amountMinor, class: "internal" },
+                { field: "currency", after: quote.currency, class: "public" },
+                ...offerChanges,
               ],
               reason: `Subscription · ${plan} / ${interval}`,
               idempotencyKey: req.idempotencyKey,

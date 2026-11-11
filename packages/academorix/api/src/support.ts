@@ -176,7 +176,8 @@ export interface OperatorTenantDetail {
  * An academy's founding offer as the operator sees it (L13). Amounts are integer minor units for the
  * academy's own market (show with `formatMoney`). `notApplicable`: `no_price_for_market` reads "no
  * founding price set for this currency yet" (the academy is charged list price); `lock_ended` means
- * the promised months are over. Once `firstCheckoutDone`, the offer can no longer be set or cleared.
+ * the promised months are over. While `firstCheckoutDone` (a subscription, or a checkout opened in the
+ * last 24 hours), the offer can't be set or cleared.
  */
 export interface OperatorFoundingOffer {
   key: string;

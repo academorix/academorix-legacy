@@ -48,7 +48,7 @@ export interface OpsFoundingOfferStatus {
   lockedUntil: string | null;
   /** The monthly founding price for the academy's market (minor units), or null without one. */
   monthly: { amountMinor: number; currency: string } | null;
-  /** The academy has a subscription (checkout finished once): the offer can no longer change here. */
+  /** A subscription, or a checkout opened in the last 24 hours: the offer can't change now. */
   firstCheckoutDone: boolean;
 }
 
@@ -69,9 +69,9 @@ export async function offerStatusOf(
     notApplicable: w.notApplicable,
     lockedUntil: w.lockedUntil,
     monthly: w.monthly,
-    // L13 review: a checkout counts from the moment one is opened (the customer and price book are
-    // pinned before Stripe Checkout), not only once it is paid: an open session keeps its price.
-    firstCheckoutDone: !!(sub?.subscription_ref || sub?.customer_ref || sub?.price_book),
+    // L13 confirming read: a subscription, or a checkout opened in the last 24 hours (an open
+    // Stripe Checkout session keeps its price that long). An abandoned checkout no longer blocks.
+    firstCheckoutDone: checkoutHoldsPrice(sub, now),
   };
 }
 
@@ -94,7 +94,25 @@ export const opsFoundingOfferStatus = api(
 );
 
 export const OFFER_LOCKED_BY_CHECKOUT_MESSAGE =
-  "This academy has already opened a subscription checkout, so its founding offer can no longer be set or cleared here. A checkout or subscription keeps the price it was started on.";
+  "This academy has a subscription, or opened a subscription checkout in the last 24 hours, so its founding offer can't be set or cleared now. A checkout or subscription keeps the price it was started on; an unfinished checkout stops blocking 24 hours after it was opened.";
+
+/** How long a Stripe Checkout session lives, and so keeps the price it was created with. */
+export const CHECKOUT_HOLD_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * L13 confirming read: the offer is fixed once the academy subscribes, or while a checkout opened
+ * in the last 24 hours may still complete at its price. A customer or a pinned price book alone (an
+ * abandoned checkout) does not block.
+ */
+export function checkoutHoldsPrice(
+  sub: { subscription_ref?: string | null; checkout_opened_at?: Date | string | null } | null,
+  now: Date,
+): boolean {
+  if (!sub) return false;
+  if (sub.subscription_ref) return true;
+  if (!sub.checkout_opened_at) return false;
+  return now.getTime() - new Date(sub.checkout_opened_at).getTime() < CHECKOUT_HOLD_MS;
+}
 
 /**
  * Enter the academy on a raw tenancy transaction (tenant_plans and tenant_subscriptions are RLS
@@ -161,16 +179,15 @@ async function setInLock(
   const row = await tx.queryRow<{ offer: string | null }>`
     SELECT offer FROM tenant_plans WHERE tenant_id = ${uuid}::uuid FOR UPDATE`;
   if (!row) throw APIError.failedPrecondition("This academy has no plan record");
-  // L13 review: refused from the first checkout opened, not only paid (an open Stripe Checkout keeps
-  // the price it was created with for up to 24 hours).
+  // L13 confirming read: refused once subscribed, or while a checkout opened in the last 24 hours
+  // may still complete at its price (a Stripe Checkout session's life).
   const sub = await tx.queryRow<{
     subscription_ref: string | null;
-    customer_ref: string | null;
-    price_book: string | null;
+    checkout_opened_at: Date | null;
   }>`
-    SELECT subscription_ref, customer_ref, price_book FROM tenant_subscriptions
+    SELECT subscription_ref, checkout_opened_at FROM tenant_subscriptions
      WHERE tenant_id = ${uuid}::uuid`;
-  if (sub?.subscription_ref || sub?.customer_ref || sub?.price_book)
+  if (checkoutHoldsPrice(sub, offerNow()))
     throw APIError.failedPrecondition(OFFER_LOCKED_BY_CHECKOUT_MESSAGE);
   const before = row.offer ?? null;
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.

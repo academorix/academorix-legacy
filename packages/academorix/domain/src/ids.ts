@@ -164,6 +164,8 @@ export const ID_PREFIX = {
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
   paymentIntent: "pit",
+  /** Commerce: one provider outcome (succeeded / failed) for a payment intent, kept for reports. */
+  paymentAttempt: "pat",
   /** Finance: an expense or reimbursement claim. */
   expense: "exp",
   /** Finance: an expense category. */

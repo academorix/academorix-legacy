@@ -39,6 +39,7 @@ import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
+import { AppActivityPing } from "@/lib/activity-ping";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
@@ -897,6 +898,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
       {signedIn ? <SupportChatRuntime /> : null}
+      {signedIn ? <AppActivityPing /> : null}
       <MotionConfig />
       {children}
     </ThemeRuntime>

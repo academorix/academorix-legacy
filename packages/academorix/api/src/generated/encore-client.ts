@@ -11804,6 +11804,19 @@ export namespace development {
         behindGoals: GoalViewWire[]
         dueSoonGoals: GoalViewWire[]
         recentlyAchieved: GoalViewWire[]
+        /**
+         * Goals achieved / missed in the last 30 days and in the 30 before (by their settled date).
+         */
+        settled: {
+            achieved: {
+                value: number
+                previous: number
+            }
+            missed: {
+                value: number
+                previous: number
+            }
+        }
     }
 
     export interface TeamRefWire {
@@ -17606,6 +17619,27 @@ export namespace reports {
         rosterFill: number | null
     }
 
+    /**
+     * One delivery channel's outcomes (row 2.20, `comm.notification_delivery`).
+     */
+    export interface ChannelDeliveryWire {
+        /**
+         * `push`, `email`, `sms` or `whatsapp`.
+         */
+        channel: string
+
+        /**
+         * Delivered plus failed in the last 30 days (queued and skipped don't count).
+         */
+        attempted: number
+
+        failed: number
+        /**
+         * delivered ÷ attempted, last 30 days vs the 30 before (null: no attempts).
+         */
+        rate: MetricWire
+    }
+
     export interface CoachDataWire {
         key: "coach_utilisation"
         weeks: number
@@ -17656,6 +17690,42 @@ export namespace reports {
         lastAttendedAt: string | null
     }
 
+    export interface EngagementStatsWire {
+        asOf: string
+        /**
+         * Median seconds from a family message to the first staff reply (null: none answered).
+         */
+        responseTime: MetricWire
+
+        /**
+         * Family messages still waiting for a staff reply, opened in the last 30 days.
+         */
+        waitingForReply: number
+
+        /**
+         * Median seconds from a staff message to the first family read.
+         */
+        messageReadTime: MetricWire
+
+        /**
+         * 0–1: recipients who read an announcement sent in the last 30 days (vs the 30 before).
+         */
+        announcementReadRate: MetricWire
+
+        /**
+         * 0–1: guardians with an app session in the last 30 days (vs the 30 before).
+         */
+        appActiveFamilies: MetricWire
+
+        /**
+         * All channels together, then one entry per channel with attempts.
+         */
+        notificationDelivery: {
+            overall: ChannelDeliveryWire
+            channels: ChannelDeliveryWire[]
+        }
+    }
+
     export interface EnrollmentStatsWire {
         asOf: string
         funnel: FunnelWire
@@ -17683,6 +17753,11 @@ export namespace reports {
             count: number
         }[]
         onTimeRate: MetricWire
+        /**
+         * 0–1: card payment attempts that succeeded, last 30 days vs the 30 before (null: none).
+         */
+        cardSuccessRate: MetricWire
+
         refunds: {
             count: MetricWire
             amountMinor: MetricWire
@@ -18042,6 +18117,7 @@ export namespace reports {
             this.athleteAttendance = this.athleteAttendance.bind(this)
             this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
             this.attendanceStats = this.attendanceStats.bind(this)
+            this.engagementStats = this.engagementStats.bind(this)
             this.enrollmentStats = this.enrollmentStats.bind(this)
             this.exportReport = this.exportReport.bind(this)
             this.financeStats = this.financeStats.bind(this)
@@ -18119,6 +18195,15 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/attendance`, undefined, {query})
             return await resp.json() as AttendanceStatsWire
+        }
+
+        /**
+         * `GET /reports/analytics/engagement` — `reports.view`.
+         */
+        public async engagementStats(): Promise<EngagementStatsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/analytics/engagement`)
+            return await resp.json() as EngagementStatsWire
         }
 
         /**
@@ -24081,12 +24166,18 @@ export namespace activity {
         displayId: string
     }
 
+    /**
+     * Spelled out: Encore's parser can't read an indexed-access type in a request shape.
+     */
+    export type Surface = "mobile" | "console" | "web"
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addComment = this.addComment.bind(this)
+            this.appPing = this.appPing.bind(this)
             this.editComment = this.editComment.bind(this)
             this.issueRecordQr = this.issueRecordQr.bind(this)
             this.mentionable = this.mentionable.bind(this)
@@ -24130,6 +24221,21 @@ export namespace activity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/activity/records/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/comments`, JSON.stringify(body), {headers})
             return await resp.json() as CommentWire
+        }
+
+        /**
+         * `POST /activity/app-ping` — record that the caller is using the app now.
+         */
+        public async appPing(params: {
+    surface: Surface
+}): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/activity/app-ping`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         public async editComment(id: string, params: {
@@ -27163,6 +27269,7 @@ export namespace notifications {
             this.createShortLink = this.createShortLink.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
+            this.markAnnouncementRead = this.markAnnouncementRead.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
             this.notificationCounts = this.notificationCounts.bind(this)
@@ -27340,6 +27447,19 @@ export namespace notifications {
          */
         public async goRedirect(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/go/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * Marks one announcement read by the caller (first read wins; repeats change nothing).
+         */
+        public async markAnnouncementRead(announcementId: string): Promise<{
+    recorded: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/announcements/${encodeURIComponent(announcementId)}/read`)
+            return await resp.json() as {
+    recorded: boolean
+}
         }
 
         /**

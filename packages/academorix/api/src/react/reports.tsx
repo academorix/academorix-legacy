@@ -163,6 +163,16 @@ export const useEnrollmentStats = (q?: AnalyticsQuery, enabled = true) => {
   });
 };
 
+export const useEngagementStats = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("engagement"),
+    queryFn: () => api.engagementStats(),
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
 export const useDevelopmentStats = (q?: AnalyticsQuery, enabled = true) => {
   const api = useApi();
   return useQuery({

@@ -190,6 +190,11 @@ export interface TeamGoalsOverview {
   dueSoonGoals: readonly GoalView[];
   /** Achieved in the last 30 days. */
   recentlyAchieved: readonly GoalView[];
+  /** Counts by settled date: the last 30 days (`value`) and the 30 before (`previous`). */
+  settled: {
+    achieved: { value: number; previous: number };
+    missed: { value: number; previous: number };
+  };
 }
 
 export interface GoalSettingsView {

@@ -32,6 +32,7 @@ import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -164,6 +165,7 @@ export function ConsoleGate() {
           {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
           <ThemeSync />
           <PreferencesSync />
+          <ActivityPing tenantId={me?.activeTenantId ?? null} />
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
@@ -186,6 +188,12 @@ export function ConsoleGate() {
       </ConsoleTenancy>
     </ConsoleRefine>
   );
+}
+
+/** Tells the academy's activity record the console is open (ANALYTICS.md `comm.app_active_families`). */
+function ActivityPing({ tenantId }: { tenantId: string | null }) {
+  useAppActivityPing("console", !!tenantId);
+  return null;
 }
 
 /**

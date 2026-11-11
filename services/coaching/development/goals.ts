@@ -653,6 +653,7 @@ export async function settleGoals(
       out.push(await achieve(em, tenantId, g, { userId: null, name: SYSTEM_NAME }, now));
     else if (opts.sweepPastDue && g.dueDate < day) {
       g.status = "missed";
+      g.missedAt = now;
       g.updatedAt = now;
       pushTimeline(g, "missed", { userId: null, name: SYSTEM_NAME }, null, now);
       out.push(await statusChange(em, tenantId, g, "missed", "active", true, now));

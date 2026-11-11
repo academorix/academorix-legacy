@@ -360,6 +360,41 @@ async function rememberTenant(em: Em, tenantId: string) {
   );
 }
 
+/**
+ * Row 2.20 (`comm.message_read_time`): the member opened the thread at `at`, so every message from
+ * someone else that arrived after their previous read mark (and by now) was read by them just now.
+ * First read wins (`ON CONFLICT DO NOTHING`); a message they sent is never a read. Ids and a
+ * timestamp only.
+ */
+async function recordReads(
+  em: Em,
+  tenantId: string,
+  threadId: string,
+  userId: string,
+  previous: Date | null,
+  at: Date,
+) {
+  await em.execute(
+    `INSERT INTO message_reads (message_id, user_id, tenant_id, read_at, retain_until)
+     SELECT m.id, ?::uuid, m.tenant_id, ?::timestamptz, m.retain_until
+       FROM messages m
+      WHERE m.tenant_id = ?::uuid AND m.thread_id = ?::uuid
+        AND m.sender_user_id <> ?::uuid AND m.sent_at <= ?::timestamptz
+        AND (?::timestamptz IS NULL OR m.sent_at > ?::timestamptz)
+     ON CONFLICT DO NOTHING`,
+    [
+      fromPublicId("user", userId),
+      at,
+      fromPublicId("tenant", tenantId),
+      fromPublicId("thread", threadId),
+      fromPublicId("user", userId),
+      at,
+      previous,
+      previous,
+    ],
+  );
+}
+
 async function attachmentsFor(
   a: Caller,
   fileIds: readonly string[] | undefined,
@@ -874,8 +909,10 @@ export const messageThread = api(
           userId: a.userID as never,
         });
         if (me) {
+          const previous = me.lastReadAt ?? null;
           me.lastReadAt = new Date();
           await em.flush();
+          await recordReads(em, a.tenantID, t.id as string, a.userID, previous, me.lastReadAt);
         }
         const [thread] = await withAvatars([await detail(em, v, t, oversight, true)]);
         return thread!;
@@ -1252,8 +1289,10 @@ export const markThreadRead = api(
           userId: a.userID as never,
         });
         if (!me) throw APIError.notFound("conversation not found");
+        const previous = me.lastReadAt ?? null;
         me.lastReadAt = new Date();
         await em.flush();
+        await recordReads(em, a.tenantID, threadId, a.userID, previous, me.lastReadAt);
         const members = await em.find(MemberRow, { threadId: threadId as never });
         await announceThreadEvent(a.tenantID, {
           kind: "read",
@@ -1747,6 +1786,7 @@ export async function purgeTenant(
        , r AS (DELETE FROM message_reports WHERE message_id IN (SELECT id FROM gone))
        , e AS (DELETE FROM message_edits WHERE message_id IN (SELECT id FROM gone))
        , x AS (DELETE FROM message_reactions WHERE message_id IN (SELECT id FROM gone))
+       , rd AS (DELETE FROM message_reads WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
       [tenantUuid],
     );

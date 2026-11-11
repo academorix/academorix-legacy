@@ -89,6 +89,7 @@ function store(): Store {
     ],
     collections: [],
     refunds: [],
+    paymentAttempts: [],
     leads: [],
     people: new Map(),
     whole: true,

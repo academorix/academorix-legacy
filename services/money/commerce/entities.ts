@@ -478,6 +478,26 @@ export const PaymentIntentRow = defineEntity({
   },
 });
 
+/** One provider outcome for a payment intent (row 2.20): the card success rate's raw facts. */
+export const PaymentAttemptRow = defineEntity({
+  name: "PaymentAttemptRow",
+  tableName: "payment_attempts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("paymentAttempt"),
+    ...tenantColumns(),
+    paymentIntentId: publicIdRef("paymentIntent"),
+    invoiceId: publicIdRef("invoice"),
+    providerRef: p.text(),
+    providerEvent: p.text(),
+    outcome: p.text(),
+    declineCode: p.text().nullable(),
+    amountMinor: minor(),
+    currency: p.text(),
+    attemptedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ProductRow,
   PlanRow,
@@ -495,6 +515,7 @@ export const ENTITIES = [
   PaymentPlanRow,
   PaymentMethodRow,
   PaymentIntentRow,
+  PaymentAttemptRow,
 ];
 
 export type Invoice = InferEntity<typeof InvoiceRow>;

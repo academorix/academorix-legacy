@@ -174,6 +174,12 @@ export interface PaymentProvider {
     evidence: Record<string, string>;
     idempotencyKey: string;
   }): Promise<{ status: string }>;
+  /** Concedes a dispute at the provider (`POST /disputes/:id/close`): the bank is told, the funds stay withdrawn. */
+  closeDispute(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
   /** Uploads one evidence file (Stripe Files, `purpose=dispute_evidence`) to the dispute's account. */
   uploadDisputeFile(p: {
     accountRef: string | null;
@@ -327,6 +333,10 @@ export const fakeProvider: PaymentProvider = {
   async submitDisputeEvidence(p) {
     fakeStripeState.disputes.set(p.disputeRef, p.evidence);
     return { status: "under_review" };
+  },
+  async closeDispute(p) {
+    fakeStripeState.disputes.set(p.disputeRef, { closed: "true" });
+    return { status: "lost" };
   },
   async uploadDisputeFile(p) {
     return { id: fakeId("file", p.idempotencyKey) };
@@ -611,6 +621,15 @@ export function stripeProvider(key: string): PaymentProvider {
       const d = await call<{ status: string }>(
         `disputes/${encodeURIComponent(p.disputeRef)}`,
         form({ evidence: p.evidence, submit: true }),
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
+    },
+    async closeDispute(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}/close`,
+        "",
         p.idempotencyKey,
         p.accountRef,
       );

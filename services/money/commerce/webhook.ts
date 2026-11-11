@@ -8,6 +8,7 @@ import {
   platformFeeEntries,
   processingFeeEntries,
   unappliedCardPaymentEntries,
+  disputeFundsEntries,
 } from "@academorix/domain";
 
 import { applyPayment, invoiceEvent, PAYABLE, syncInvoiceUnderLock } from "./billing";
@@ -69,6 +70,8 @@ interface StripeObject {
   refunds?: { data?: StripeObject[] } | null;
   evidence_details?: { due_by?: number | null } | null;
   last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
+  /** Dispute funds events: the balance transaction(s) with the dispute fee. */
+  balance_transactions?: { amount?: number; fee?: number; currency?: string }[] | null;
 }
 
 export interface StripeEvent {
@@ -583,6 +586,65 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             )
               out = "applied";
           return out;
+        }
+        case "charge.dispute.funds_withdrawn":
+        case "charge.dispute.funds_reinstated": {
+          // The dispute took (or returned) the amount from the academy's Stripe balance, plus a fee:
+          // book it so the balance shown matches Stripe (audit 1, L2).
+          const d = await em.findOne(DisputeRow, { providerRef: obj.id });
+          if (!d && Date.now() - (event.created ?? Date.now() / 1000) * 1000 < RETRY_WINDOW_MS)
+            throw new RetryLater("dispute not recorded yet"); // `charge.dispute.created` comes first
+          if (!d || !obj.amount || !obj.currency) return "ignored";
+          const currency = obj.currency.toUpperCase();
+          if (event.type === "charge.dispute.funds_withdrawn") {
+            await post(em, {
+              kind: "dispute_funds",
+              memo: `Dispute ${obj.id} · funds withdrawn`,
+              entries: disputeFundsEntries(obj.amount, currency),
+              ref: { invoiceId: d.invoiceId },
+              key: `dispute_funds:${obj.id}`,
+              at: tx.now,
+            });
+            const fee = (obj.balance_transactions ?? []).reduce((n, b) => n + (b.fee ?? 0), 0);
+            if (fee > 0)
+              await post(em, {
+                kind: "processing_fee",
+                memo: `Dispute fee · ${obj.id}`,
+                entries: processingFeeEntries(fee, currency),
+                ref: { invoiceId: d.invoiceId },
+                key: `dispute_fee:${obj.id}`,
+                at: tx.now,
+              });
+            await raiseFinanceAlert(em, {
+              kind: "dispute_funds",
+              providerRef: obj.id,
+              invoiceId: d.invoiceId,
+              payerUserId: d.payerUserId,
+              amountMinor: obj.amount,
+              currency,
+              detail:
+                "A card dispute took this amount from your Stripe balance. Answer it with evidence before the deadline, or accept it.",
+              dedupeKey: `dispute_funds:${obj.id}`,
+            });
+            return "applied";
+          }
+          // Reinstated: only the funds we booked as withdrawn come back.
+          const withdrawn = await em.execute<{ n: number }[]>(
+            `SELECT 1 AS n FROM ledger_transactions
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND idempotency_key = ?`,
+            [`dispute_funds:${obj.id}`],
+          );
+          if (!withdrawn.length) return "ignored";
+          await post(em, {
+            kind: "dispute_funds",
+            memo: `Dispute ${obj.id} · funds returned`,
+            entries: disputeFundsEntries(obj.amount, currency, true),
+            ref: { invoiceId: d.invoiceId },
+            key: `dispute_funds_reinstated:${obj.id}`,
+            at: tx.now,
+          });
+          return "applied";
         }
         case "charge.dispute.closed": {
           const d = await em.findOne(DisputeRow, { providerRef: obj.id });

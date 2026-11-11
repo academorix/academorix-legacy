@@ -44,6 +44,7 @@ import {
   type CaseE,
   type Plan,
 } from "./entities";
+import { connectRow } from "./api-connect";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
 import {
   allocate,
@@ -1046,7 +1047,13 @@ export const submitDisputeEvidence = api(
 
 /** `POST /commerce/admin/disputes/accept` — concede (bulk). */
 export const acceptDisputes = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/accept" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/disputes/accept",
+    tags: ["financial"],
+  },
   async (req: Idem & { disputeIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -1060,6 +1067,14 @@ export const acceptDisputes = api(
             if (!d) throw APIError.notFound("dispute not found");
             if (!canTransitionDispute(d.status as never, "accepted"))
               throw APIError.failedPrecondition("This dispute can't be accepted now");
+            // Concede at the provider too: otherwise it keeps waiting for evidence until the deadline.
+            await (
+              await paymentProviderFor(tx.tenantID)
+            ).closeDispute({
+              disputeRef: d.providerRef,
+              accountRef: (await connectRow(tx.em))?.account_ref ?? null,
+              idempotencyKey: `${tx.tenantID}:dispute-close:${d.id}`,
+            });
             d.status = "accepted";
             d.closedAt = tx.now;
             await tx.audit({

@@ -146,6 +146,13 @@ describe("reconcileTenant (fake Stripe)", () => {
     expect((await commerce.connectBalance({ authData: W.finance })).balances[0]).toMatchObject({
       driftMinor: -500,
     });
+    // Audit 1, L6: the drift is a row staff see, not only a log line; a re-run writes it once.
+    await reconcileTenant(W.tenantId, "2026-10-11");
+    const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts.filter(
+      (x) => x.kind === "reconciliation_drift" && x.detail.includes("2026-10-11"),
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ amountMinor: -500, currency: "AED", resolvedAt: null });
   });
 
   it("a payout that failed after the ledger booked it paid is drift plus an unmatched po_", async () => {

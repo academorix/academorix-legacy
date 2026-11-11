@@ -679,3 +679,116 @@ describe("a succeeded payment that cannot be matched (audit 1, B2)", () => {
     for (const x of summary.summaries) expect(x.net.amountMinor).toBe(0);
   });
 });
+
+/*
+ * Audit 1, L2: a dispute moves the academy's Stripe balance, so it is booked: funds withdrawn
+ * (Dr disputes, Cr cash), the dispute fee, and the reverse when the funds are reinstated on a win.
+ */
+describe("disputes post to the ledger (audit 1, L2)", () => {
+  const sendEvent = (type: string, account: string, object: Record<string, unknown>) => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      type,
+      account,
+      created: Math.floor(Date.now() / 1000),
+      data: { object },
+    });
+    return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+  };
+  const cashSum = async () =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries WHERE account = 'cash'`,
+          ),
+        )
+      )[0]!.s,
+    );
+  const sumOf = async (account: string) =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries WHERE account = ?`,
+            [account],
+          ),
+        )
+      )[0]!.s,
+    );
+
+  it("funds withdrawn lowers the balance by the amount and the fee; a win returns the amount", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Dispute kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    await sendEvent("payment_intent.succeeded", ref, {
+      id: pi,
+      object: "payment_intent",
+      amount: 10_500,
+      currency: "aed",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    });
+    const dp = `dp_${randomBytes(6).toString("hex")}`;
+    const dispute = {
+      id: dp,
+      object: "dispute",
+      amount: 10_500,
+      currency: "aed",
+      payment_intent: pi,
+    };
+    expect(await sendEvent("charge.dispute.created", ref, dispute)).toMatchObject({
+      outcome: "applied",
+    });
+    const before = await cashSum();
+    expect(
+      await sendEvent("charge.dispute.funds_withdrawn", ref, {
+        ...dispute,
+        balance_transactions: [{ amount: -10_500, fee: 1_500, currency: "aed" }],
+      }),
+    ).toMatchObject({ outcome: "applied" });
+    expect(await cashSum()).toBe(before - 10_500 - 1_500);
+    expect(await sumOf("disputes")).toBeGreaterThanOrEqual(10_500);
+    // A redelivery books nothing twice.
+    await sendEvent("charge.dispute.funds_withdrawn", ref, dispute);
+    expect(await cashSum()).toBe(before - 12_000);
+    expect(
+      (await commerce.financeAlerts({ authData: A.finance })).alerts.some(
+        (x) => x.kind === "dispute_funds" && x.providerRef === dp,
+      ),
+    ).toBe(true);
+    expect(await sendEvent("charge.dispute.funds_reinstated", ref, dispute)).toMatchObject({
+      outcome: "applied",
+    });
+    expect(await cashSum()).toBe(before - 1_500); // the fee is not returned
+    for (const x of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(x.net.amountMinor).toBe(0);
+  });
+});

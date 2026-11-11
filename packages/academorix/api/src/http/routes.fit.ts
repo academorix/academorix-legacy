@@ -391,6 +391,19 @@ export const ROUTE_SERVES = {
   retryOcrJob: fits<Serves<Wire<"ocr", "retryJob">, Out<"retryOcrJob">>>(true),
   businessVerification:
     fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
+  notificationsWorkflowRuns:
+    fits<Serves<Wire<"notifications", "workflowRuns">, Out<"notificationsWorkflowRuns">>>(true),
+  notificationsWorkflowRun:
+    fits<Serves<Wire<"notifications", "workflowRun">, Out<"notificationsWorkflowRun">>>(true),
+  cancelNotificationsWorkflowRun:
+    fits<Serves<Wire<"notifications", "cancelWorkflowRun">, Out<"cancelNotificationsWorkflowRun">>>(
+      true,
+    ),
+  tenancyWorkflowRuns:
+    fits<Serves<Wire<"tenancy", "workflowRuns">, Out<"tenancyWorkflowRuns">>>(true),
+  tenancyWorkflowRun: fits<Serves<Wire<"tenancy", "workflowRun">, Out<"tenancyWorkflowRun">>>(true),
+  cancelTenancyWorkflowRun:
+    fits<Serves<Wire<"tenancy", "cancelWorkflowRun">, Out<"cancelTenancyWorkflowRun">>>(true),
   myVerificationChecks:
     fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
   addBusinessVerificationParty:

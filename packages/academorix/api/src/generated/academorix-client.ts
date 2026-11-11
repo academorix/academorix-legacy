@@ -52,6 +52,7 @@ import type { VerificationApi } from "../verification";
 import type { WalletPassesApi } from "../wallet-passes";
 import type { WearablesClient } from "../wearables";
 import type { WebhooksApi } from "../webhooks";
+import type { WorkflowsApi } from "../workflows";
 
 /*
  * The contract every adapter implements: the HTTP adapter (`../http`), the unavailable
@@ -112,7 +113,8 @@ export interface AcademorixClient
     VerificationApi,
     WalletPassesApi,
     WearablesClient,
-    WebhooksApi {}
+    WebhooksApi,
+    WorkflowsApi {}
 
 export type ContractMethodName = keyof AcademorixClient;
 
@@ -135,7 +137,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SearchApi", "SecurityApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "VerificationApi", "WalletPassesApi", "WearablesClient", "WebhooksApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SearchApi", "SecurityApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "VerificationApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WorkflowsApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const satisfies readonly ContractMethodName[];
@@ -315,12 +317,14 @@ export const CONTRACT_METHODS = {
   cancelFixture: { part: "CompetitionApi", service: "competition", endpoint: "PUT /competition/fixtures/:fixtureId/cancel", encore: ["competition.cancelFixture"], idempotent: true, resource: "competition", sensitive: false },
   cancelGrading: { part: "DevelopmentApi", service: "development", endpoint: "PUT /development/gradings/:id/cancel", encore: ["development.cancelGrading"], idempotent: true, resource: null, sensitive: false },
   cancelMyFacilityBooking: { part: "FacilitiesApi", service: "facilities", endpoint: "PUT /facilities/my-bookings/:bookingId/cancel", encore: ["facilities.cancelMyFacilityBooking"], idempotent: true, resource: null, sensitive: false },
+  cancelNotificationsWorkflowRun: { part: "WorkflowsApi", service: "notifications", endpoint: "POST /notifications/workflow-runs/:id/cancel", encore: ["notifications.cancelWorkflowRun"], idempotent: true, resource: null, sensitive: false },
   cancelPaymentPlans: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/payment-plans/cancel", encore: ["commerce.cancelPaymentPlans"], idempotent: true, resource: null, sensitive: false },
   cancelPickupCode: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/pickup-codes/cancel", encore: ["safety.cancelPickupCode"], idempotent: true, resource: null, sensitive: false },
   cancelPrivateBooking: { part: "PrivateSessionsApi", service: "scheduling", endpoint: "PUT /private-sessions/bookings/:id/cancel", encore: ["scheduling.cancelPrivateBooking"], idempotent: true, resource: "privateSessions", sensitive: false },
   cancelSession: { part: "CoreApi", service: "scheduling", endpoint: "POST /schedule/cancel", encore: ["scheduling.cancelSession"], idempotent: true, resource: null, sensitive: false },
   cancelSessionBooking: { part: "CommerceApi", service: "commerce", endpoint: "PUT /session-bookings/:id/cancel", encore: ["scheduling.cancelSessionBooking"], idempotent: true, resource: null, sensitive: false },
   cancelSignatureRequest: { part: "DocumentsApi", service: "documents", endpoint: "PUT /documents/signature-requests/:requestId/cancel", encore: ["documents.cancelSignatureRequest"], idempotent: true, resource: null, sensitive: false },
+  cancelTenancyWorkflowRun: { part: "WorkflowsApi", service: "tenancy", endpoint: "POST /tenancy/workflow-runs/:id/cancel", encore: ["tenancy.cancelWorkflowRun"], idempotent: true, resource: null, sensitive: false },
   caseEvidenceUrl: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/safeguarding/cases/:caseId/evidence/:fileId", encore: ["safety.caseEvidenceUrl"], idempotent: false, resource: null, sensitive: false },
   challengeLadderPlayer: { part: "LadderApi", service: "competition", endpoint: "POST /competition/ladders/:id/challenges", encore: ["competition.challengeLadderPlayer"], idempotent: true, resource: null, sensitive: false },
   changeAcademyPlan: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/plan", encore: ["support.changeTenantPlan"], idempotent: true, resource: null, sensitive: false },
@@ -587,6 +591,8 @@ export const CONTRACT_METHODS = {
   notificationCounts: { part: "NotificationsApi", service: "notifications", endpoint: "GET /notifications/counts", encore: ["notifications.notificationCounts"], idempotent: false, resource: null, sensitive: false },
   notificationPreferences: { part: "NotificationsApi", service: "notifications", endpoint: "GET /notifications/preferences", encore: ["notifications.notificationPreferences"], idempotent: false, resource: null, sensitive: false },
   notifications: { part: "NotificationsApi", service: "notifications", endpoint: "GET /notifications", encore: ["notifications.notifications"], idempotent: false, resource: null, sensitive: false },
+  notificationsWorkflowRun: { part: "WorkflowsApi", service: "notifications", endpoint: "GET /notifications/workflow-runs/:id", encore: ["notifications.workflowRun"], idempotent: false, resource: null, sensitive: false },
+  notificationsWorkflowRuns: { part: "WorkflowsApi", service: "notifications", endpoint: "GET /notifications/workflow-runs", encore: ["notifications.workflowRuns"], idempotent: false, resource: null, sensitive: false },
   notificationTemplateCopy: { part: "NotificationsApi", service: "notifications", endpoint: "GET /notifications/admin/templates/:key/:locale", encore: ["notifications.templateCopy"], idempotent: false, resource: null, sensitive: false },
   ocrJob: { part: "OcrApi", service: "ocr", endpoint: "GET /ocr/jobs/:id", encore: ["ocr.getJob"], idempotent: false, resource: "ocr", sensitive: true },
   onboardingAnalytics: { part: "OnboardingApi", service: "onboarding", endpoint: "GET /onboarding/analytics", encore: ["onboarding.onboardingAnalytics"], idempotent: false, resource: null, sensitive: false },
@@ -956,6 +962,8 @@ export const CONTRACT_METHODS = {
   teamTestBoard: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/teams/:teamId/test-board", encore: ["development.teamTestBoard"], idempotent: false, resource: null, sensitive: false },
   templateVersions: { part: "MarketingApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   tenancy: { part: "TenancyApi", service: "tenancy", endpoint: "GET /tenancy/context", encore: ["tenancy.context"], idempotent: false, resource: "tenancy", sensitive: false },
+  tenancyWorkflowRun: { part: "WorkflowsApi", service: "tenancy", endpoint: "GET /tenancy/workflow-runs/:id", encore: ["tenancy.workflowRun"], idempotent: false, resource: null, sensitive: false },
+  tenancyWorkflowRuns: { part: "WorkflowsApi", service: "tenancy", endpoint: "GET /tenancy/workflow-runs", encore: ["tenancy.workflowRuns"], idempotent: false, resource: null, sensitive: false },
   tenantContext: { part: "CoreApi", service: "tenancy", endpoint: "GET /tenancy/tenant-context", encore: ["tenancy.tenantContext"], idempotent: false, resource: null, sensitive: false },
   tenantTheme: { part: "ThemingApi", service: "tenancy", endpoint: "GET /tenancy/theme", encore: ["tenancy.tenantTheme"], idempotent: false, resource: null, sensitive: false },
   testBattery: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/teams/:teamId/battery", encore: ["development.testBattery"], idempotent: false, resource: null, sensitive: false },

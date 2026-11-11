@@ -33,7 +33,8 @@ import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
-import { activateNode, publishScope, saveNode } from "./tree";
+import { saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 import { slugHeld } from "./workspace-slug";
 
 /*
@@ -277,19 +278,18 @@ export async function foundAcademy(
         updatedAt: now,
       });
     await em.flush();
-    return (
+    const node = (
       await saveNode(em, t.tenantId, {
         type: "branch",
         parentId: t.rootScopeId,
         name: "Main branch",
       })
     ).node;
+    // BL 14.15: the branch's provisioning run (announce, activate, announce) starts in this commit.
+    await startProvisionIn(em, t.tenantId, a.userID, node.id);
+    return node;
   });
-  await publishScope(t.tenantId, branch, "created");
-  const active =
-    (await withTenant(orm, { tenantID: t.tenantId }, (em) => activateNode(em, branch.id))) ??
-    branch;
-  await publishScope(t.tenantId, active, "activated");
+  await driveProvision(branch.id);
 
   await identity.addMembership({
     userId: a.userID,

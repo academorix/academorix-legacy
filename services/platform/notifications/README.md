@@ -105,6 +105,16 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
+- **Fallback (13.2, a durable workflow since BL 14.15).** A transactional WhatsApp send that
+  returns `sent` starts a `message-fallback` run (`workflows.ts`, run id `msg-fallback:<delivery>`)
+  in the same transaction. Its async `whatsapp-delivered` step waits up to 10 minutes for the
+  status webhook: `delivered` / `read` end the run; `failed`, or no receipt in 10 minutes, runs
+  the academy's fallback order (SMS, then email) once. A send that fails synchronously still
+  falls back at once (`withFallback`). Marketing never falls back. The engine's tables come from
+  migration 12; it ticks on `notifications-workflow-tick` (a poke) and the one-minute
+  `notifications-workflows` cron (`jobs.ts`). Stuck runs: `GET /notifications/workflow-runs`
+  (`workflows.view`), detail and cancel (`workflows.manage`) — the console's Settings → Workflow
+  runs.
 
 **Seeing it locally.** Email: `encore run`, trigger anything that mails (sign-up verification, an
 announcement with the email channel, an invoice) and open http://localhost:8025. Push: register a

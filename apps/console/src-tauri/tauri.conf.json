@@ -27,7 +27,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://localhost:4000 ws://localhost:4000 ws://localhost:3200; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      "csp": "default-src 'self'; connect-src 'self' http://localhost:4000 ws://localhost:4000 ws://localhost:3200; img-src 'self' data: blob: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
       "dangerousDisableAssetCspModification": false
     }
   },

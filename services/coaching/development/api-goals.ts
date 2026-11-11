@@ -84,6 +84,7 @@ import {
   type Em,
   type Viewer,
 } from "./model";
+import { outbox } from "./outbox";
 import { getOrm } from "./orm";
 import { recordChanged } from "../../platform/live/events";
 import type {
@@ -1034,6 +1035,14 @@ export const runGoalsDaily = api(
       }
     return total;
   },
+);
+
+/** Cron target: publish what a crash left in the outbox (the library's drainer, per tenant). */
+export const relayOutbox = api(
+  { expose: false, method: "POST", path: "/internal/development/relay-outbox" },
+  async (): Promise<{ published: number }> => ({
+    published: await outbox.drainAll(await knownTenants()),
+  }),
 );
 
 /** Cron target (no parameters). */

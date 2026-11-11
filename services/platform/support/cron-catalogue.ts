@@ -88,6 +88,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/development",
   },
   {
+    name: "development-outbox-relay",
+    title: "Relay development's goal and audit events left in the outbox",
+    schedule: "every 1m",
+    service: "coaching/development",
+  },
+  {
     name: "documents-expiry-reminders",
     title: "Document expiry reminders to guardians (30 / 14 / 7 / 0 days, once each)",
     schedule: "0 6 * * *",

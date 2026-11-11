@@ -20,7 +20,6 @@ import {
 import { newPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 
-import { auditRecorded } from "../../platform/audit/events";
 import type { AuthData } from "../../lib/auth-data";
 import { systemAuditMessage } from "../../lib/system-audit";
 import {
@@ -42,13 +41,7 @@ import {
   type DevTeam,
   type GoalRec,
 } from "./entities";
-import {
-  goalAchieved,
-  goalStatusChanged,
-  type GoalAchievedV1,
-  type GoalAudienceV1,
-  type GoalStatusChangedV1,
-} from "./events";
+import type { GoalAchievedV1, GoalAudienceV1, GoalStatusChangedV1 } from "./events";
 import {
   activeEnrollments,
   athletesById,
@@ -61,6 +54,7 @@ import {
   type Em,
   type Viewer,
 } from "./model";
+import { outbox, stageEvent } from "./outbox";
 import type {
   GoalCheckInViewWire,
   GoalDetailWire,
@@ -573,7 +567,7 @@ export async function achieve(
   pushTimeline(g, "achieved", by, null, at);
   const awardId = await grantGoalAward(em, tenantId, g, by, at);
   const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
-  return {
+  const step: GoalOutbox = {
     kind: "achieved",
     scopePath: team?.scopePath ?? "",
     label: g.title,
@@ -592,6 +586,8 @@ export async function achieve(
       ...(await audienceOf(em, g)),
     },
   };
+  await stageGoalStep(em, tenantId, step);
+  return step;
 }
 
 export async function statusChange(
@@ -604,7 +600,7 @@ export async function statusChange(
   at = new Date(),
 ): Promise<GoalOutbox> {
   const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
-  return {
+  const step: GoalOutbox = {
     kind: "status",
     scopePath: team?.scopePath ?? "",
     label: g.title,
@@ -624,6 +620,8 @@ export async function statusChange(
       ...(await audienceOf(em, g)),
     },
   };
+  await stageGoalStep(em, tenantId, step);
+  return step;
 }
 
 /**
@@ -663,24 +661,35 @@ export async function settleGoals(
   return out;
 }
 
-/** Publishes settled steps: the event, and a system audit event for automatic transitions. */
+/**
+ * Stages a step's event (and, for an automatic transition, its system audit event) in the
+ * caller's transaction; the workflows outbox publishes them after commit.
+ */
+async function stageGoalStep(em: Em, tenantId: string, s: GoalOutbox): Promise<void> {
+  if (s.kind === "achieved")
+    await stageEvent(em, tenantId, { topic: "goal-achieved", message: s.msg });
+  else await stageEvent(em, tenantId, { topic: "goal-status-changed", message: s.msg });
+  if (s.system)
+    await stageEvent(em, tenantId, {
+      topic: "audit-recorded",
+      message: systemAuditMessage(tenantId, "Goals", {
+        action: s.kind === "achieved" ? "goal.achieved" : "goal.missed",
+        scopePath: s.scopePath,
+        target: { type: "goal", id: s.msg.goalId, label: s.label, athleteId: s.msg.athleteId },
+        dedupeKey: `audit:${s.msg.dedupeKey}`,
+      }),
+    });
+}
+
+/**
+ * After commit: publish the staged events (in order) and run the caller's own audit / record
+ * change for steps a person made. Automatic steps' events (and audit) are already staged.
+ */
 export async function publishGoalOutbox(
   tenantId: string,
   steps: readonly GoalOutbox[],
   audit: (step: GoalOutbox) => Promise<void>,
 ): Promise<void> {
-  for (const s of steps) {
-    if (s.kind === "achieved") await goalAchieved.publish(s.msg);
-    else await goalStatusChanged.publish(s.msg);
-    if (s.system)
-      await auditRecorded.publish(
-        systemAuditMessage(tenantId, "Goals", {
-          action: s.kind === "achieved" ? "goal.achieved" : "goal.missed",
-          scopePath: s.scopePath,
-          target: { type: "goal", id: s.msg.goalId, label: s.label, athleteId: s.msg.athleteId },
-          dedupeKey: `audit:${s.msg.dedupeKey}`,
-        }),
-      );
-    else await audit(s);
-  }
+  await outbox.drainSoon(tenantId);
+  for (const s of steps) if (!s.system) await audit(s);
 }

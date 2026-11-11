@@ -46,6 +46,8 @@ describe("tenancy migrations", () => {
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
     // academy_invites: operator-issued sign-up codes (SHA-256 only; academy-invites.ts).
+    // tenant_erasure_receipts: one row per (academy, service) with counts — must outlive the
+    // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
     // demo_seed_runs: operator tooling (run ids, counts, short error text), no tenant data
     // (tenancy/demo-run-store.ts); the full wipe keeps it (purge-all.ts keepGlobal).
     expect(global).toEqual(
@@ -56,6 +58,7 @@ describe("tenancy migrations", () => {
         "custom_domain_index",
         "demo_seed_runs",
         "staff_transfer_schedule",
+        "tenant_erasure_receipts",
         "tenants",
       ].sort(),
     );

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1tto88l";
+export const SETTINGS_REGISTRY_FINGERPRINT = "cyzp54";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -192,6 +192,7 @@ export type SettingKey =
   | "refunds.requestWindowDays"
   | "retention.audit.years"
   | "retention.financial.years"
+  | "retention.purge.enabled"
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
@@ -214,6 +215,7 @@ export type SettingKey =
   | "tax.priceEntry"
   | "tax.rounding"
   | "tax.showTaxNumber"
+  | "tax.vat.period"
   | "tours.autoplay"
   | "tours.seen"
   | "ui.dismissals"
@@ -405,6 +407,7 @@ export interface SettingValues {
   "refunds.requestWindowDays": number;
   "retention.audit.years": number;
   "retention.financial.years": number;
+  "retention.purge.enabled": boolean;
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
@@ -427,6 +430,7 @@ export interface SettingValues {
   "tax.priceEntry": "net" | "gross";
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
+  "tax.vat.period": "quarterly" | "monthly";
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "ui.dismissals": unknown;
@@ -7473,7 +7477,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "retention.financial.years",
     "module": "tenancy",
     "type": "integer",
-    "default": 10,
+    "default": 5,
     "scopes": [
       "tenant"
     ],
@@ -7493,7 +7497,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 10,
+    "min": 5,
     "max": 25,
     "unit": "setting.unit.years",
     "surfaces": [
@@ -7504,6 +7508,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.purge.enabled": {
+    "key": "retention.purge.enabled",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.purge.enabled",
+    "description": "setting.retention.purge.enabled.description",
+    "keywords": [
+      "retention",
+      "purge",
+      "erasure",
+      "ledger",
+      "safeguarding",
+      "audit",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.safeguarding.yearsAfterClose": {
     "key": "retention.safeguarding.yearsAfterClose",
@@ -8351,6 +8393,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tax.vat.period": {
+    "key": "tax.vat.period",
+    "module": "commerce",
+    "type": "enum",
+    "default": "quarterly",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.vat.period",
+    "description": "setting.tax.vat.period.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "period",
+      "quarterly",
+      "monthly",
+      "return",
+      "filing"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "quarterly",
+        "i18n": "setting.option.taxVatPeriod.quarterly"
+      },
+      {
+        "id": "monthly",
+        "i18n": "setting.option.taxVatPeriod.monthly"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -9071,6 +9160,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "retention",
+        "keys": [
+          "retention.purge.enabled"
+        ]
+      },
+      {
         "id": "status",
         "keys": [
           "platform.status",
@@ -9226,7 +9321,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "tax.priceEntry",
           "tax.display.prices",
           "tax.showTaxNumber",
-          "tax.rounding"
+          "tax.rounding",
+          "tax.vat.period"
         ]
       }
     ]
@@ -9606,6 +9702,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.taxPriceEntry.net",
   "setting.option.taxRounding.document",
   "setting.option.taxRounding.line",
+  "setting.option.taxVatPeriod.monthly",
+  "setting.option.taxVatPeriod.quarterly",
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
@@ -9673,6 +9771,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",
   "setting.retention.financial.years.description",
+  "setting.retention.purge.enabled",
+  "setting.retention.purge.enabled.description",
   "setting.retention.safeguarding.yearsAfterClose",
   "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
@@ -9711,6 +9811,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.rounding.description",
   "setting.tax.showTaxNumber",
   "setting.tax.showTaxNumber.description",
+  "setting.tax.vat.period",
+  "setting.tax.vat.period.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

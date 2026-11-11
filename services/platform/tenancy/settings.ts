@@ -292,18 +292,39 @@ export default defineSettings("tenancy", {
   ...creditCap("whatsapp", 3),
   // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
   // are kept after the academy is erased. The platform defaults are floors — an academy may
-  // lengthen a period, never shorten it below the statutory minimum (Bahrain NBR 10 years for
-  // financial records since 2024; safeguarding 7 years after the case closes, or the child's 25th
+  // lengthen a period, never shorten it below the minimum (owner decision P-7: financial
+  // records five years from the end of the VAT period each belongs to; safeguarding 7 years after the case closes, or the child's 25th
   // birthday when later; the audit log outlives the academy for its own 7 years).
+  // Integration decision (launch batch F): the carve-out retention sweeps (commerce, finance,
+  // safety, audit `retention.ts`) hard-delete an erased academy's ledger, sealed safeguarding
+  // cases and audit log. OFF everywhere until the owner turns retention purges on: while it is
+  // off `retentionTargets` (erasure.ts) answers no academy, so every sweep deletes nothing.
+  "retention.purge.enabled": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.purge.enabled",
+      description: "setting.retention.purge.enabled.description",
+    },
+    keywords: ["retention", "purge", "erasure", "ledger", "safeguarding", "audit", "kill switch"],
+    page: "platform",
+    group: "retention",
+    order: 1,
+    surfaces: ["console"],
+  },
   "retention.financial.years": {
     type: "integer",
-    default: 10,
+    default: 5,
     scopes: ["tenant"],
     permission: { tenant: "settings.tenant.edit" },
     validate: (v) =>
-      Number.isInteger(v) && Number(v) >= 10 && Number(v) <= 25
+      Number.isInteger(v) && Number(v) >= 5 && Number(v) <= 25
         ? null
-        : "Choose at least 10 years (the statutory minimum)",
+        : "Choose at least 5 years (the minimum, counted from the end of each record's VAT period)",
     sensitivity: "public",
     i18n: {
       label: "setting.retention.financial.years",
@@ -313,7 +334,7 @@ export default defineSettings("tenancy", {
     page: "privacy",
     group: "retention",
     order: 1,
-    ui: { control: "number", min: 10, max: 25, unit: "setting.unit.years" },
+    ui: { control: "number", min: 5, max: 25, unit: "setting.unit.years" },
     surfaces: ["console"],
   },
   "retention.safeguarding.yearsAfterClose": {

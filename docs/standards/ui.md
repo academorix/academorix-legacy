@@ -242,6 +242,35 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   run by the console and operator `lint` scripts).
 - Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
 
+### Assistant answers (blocks, questions, approvals)
+
+The assistant panel (console `components/dashboard/assistant`, mobile `components/ai/chat`) shows what
+the server sends and never anything the model wrote as markup. One local wrapper per piece; a screen
+outside the assistant never renders these.
+
+- **Text** — `AnswerText`: plain paragraphs, bullet and numbered lists and bold only, built as React
+  elements (no HTML, no links or images from the model). It moves onto HeroUI Pro `Markdown` once its
+  peers (`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the bundle.
+- **Steps** — `StepProgress`: HeroUI Pro `ChainOfThought`, trigger "Working…" (shimmer) then "Worked for
+  Ns"; one step per model step with the tools' localised names (`assistant.tool.<name>`), never arguments.
+- **Blocks** — `AnswerBlocks` maps the fixed catalogue: `kpi` → `KpiStrip` + `MetricKpi` (money through
+  the i18n money formatter, minor units; a change as a trend chip with an arrow and a sign, neutral
+  colour because the model does not know which way is good); `trend` → the analytics `TrendChart`
+  (line / area) or `BarsChart`, time left → right in every language; `record_list` → HeroUI Pro
+  `ItemCard`s, each a link through `recordHref` (an unknown kind shows without a link); `timeline` →
+  `ActivityTimeline`; `action` → a button that opens the app's own screen (pay an invoice opens the
+  invoice; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
+  tools used. Numbers only ever come from the block, never from the answer text.
+- **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
+  labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;
+  keyboard first; the server's refusal shows under the field and the card stays open.
+- **Approval** — `ApprovalCard`: the server-built title, lines and amount (money formatter), the
+  expiry, Approve (primary) and Cancel. Only the person's press approves; nothing else in the panel
+  can. An `ApiError` from the server shows as a toast and under the card.
+- **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
+  (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
+  "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

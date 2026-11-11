@@ -1,6 +1,7 @@
 import {
   coachSessionIntents,
   formatMoney,
+  invoiceVoidedIntent,
   membershipSuspendedIntent,
   notificationIntent,
   type NotificationChannel,
@@ -192,6 +193,14 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
           : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
       body: `${money(m.amountDue)} due on ${m.dueOn}.`,
       data,
+    });
+  else if (m.kind === "voided" && m.amountDue.amountMinor > 0)
+    // An unpaid invoice was voided: nothing is owed on it any more (one notice per invoice).
+    intent = invoiceVoidedIntent({
+      recipientUserId: m.payerUserId,
+      invoiceId: m.invoiceId,
+      athleteId: m.athleteId,
+      at: m.occurredAt,
     });
   if (intent) await deliverIntent(m.tenantId, intent);
 }

@@ -19047,5 +19047,6 @@
   "console.teams.setSeason.done": "{count, plural, one {# команда теперь в сезоне «{season}»} few {# команды теперь в сезоне «{season}»} many {# команд теперь в сезоне «{season}»} other {# команды теперь в сезоне «{season}»}}",
   "console.teams.setSeason.next": "Столбец и фильтр «Сезон» на странице команд теперь показывают «{season}» для этих команд.",
   "console.teams.setSeason.alreadyThere": "Уже там",
-  "console.import.checkingRows": "Проверяем {count, plural, one {# строку} few {# строки} many {# строк} other {# строки}} по данным академии. Пока ничего не сохраняется."
+  "console.import.checkingRows": "Проверяем {count, plural, one {# строку} few {# строки} many {# строк} other {# строки}} по данным академии. Пока ничего не сохраняется.",
+  "console.subPage.back": "Назад"
 }

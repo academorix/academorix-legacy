@@ -80,6 +80,7 @@ export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
+export { SubPageHeader } from "./sub-page-header";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {
   KpiStrip as KpiGroup,

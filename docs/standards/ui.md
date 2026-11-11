@@ -232,6 +232,17 @@ asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`
 a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
 record is not in the list's current view.
 
+### Sub-pages: the back header
+
+A page with no place in the sidebar, reached from a menu, a panel or a link (Apps, for example), opens
+with `SubPageHeader` (`apps/console/src/components/platform/sub-page-header.tsx`) instead of a
+`PageHeader`: one slim bar with a back arrow, the page title and, at the end, optional actions. The
+arrow is a named icon button ("Back") pointing to the start side, so it flips in right-to-left layouts.
+It returns to where the person came from: history back when the previous entry is a console page,
+otherwise the dashboard (or the page's own fallback), so a link opened in a new tab never leaves the
+console. One per page, at the very top; the content below keeps its own layout. Settings pages keep
+their own back link and drawers keep their own back control; neither uses this bar.
+
 ### Confirming (one rule)
 
 Ask by what the mistake costs, not by how the button looks.

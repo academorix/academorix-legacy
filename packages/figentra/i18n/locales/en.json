@@ -19047,5 +19047,6 @@
   "console.teams.setSeason.done": "{count, plural, one {# team now in {season}} other {# teams now in {season}}}",
   "console.teams.setSeason.next": "The Season column and filter on Teams now show {season} for these teams.",
   "console.teams.setSeason.alreadyThere": "Already there",
-  "console.import.checkingRows": "Checking {count, plural, one {# row} other {# rows}} against your academy. Nothing is saved yet."
+  "console.import.checkingRows": "Checking {count, plural, one {# row} other {# rows}} against your academy. Nothing is saved yet.",
+  "console.subPage.back": "Back"
 }

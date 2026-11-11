@@ -7,6 +7,7 @@ import {
   gapKey,
   inScope,
   isDecodeRejection,
+  isRuntimeRejection,
   mergeBaseline,
   parseBaseline,
   stableErrorCode,
@@ -85,6 +86,35 @@ describe("isDecodeRejection", () => {
     assert.equal(isDecodeRejection({ message: "a team needs a name" }), false);
     assert.equal(isDecodeRejection({ message: "invalid cursor" }), false);
     assert.equal(isDecodeRejection(undefined), false);
+  });
+});
+
+describe("isRuntimeRejection", () => {
+  it("matches refusals no handler wrote", () => {
+    // The HTTP layer's refusal of a 200,000-character path: a 400 with an empty body.
+    assert.equal(isRuntimeRejection(undefined), true);
+    assert.equal(isRuntimeRejection("Bad Request"), true);
+    assert.equal(isRuntimeRejection({ message: "no code" }), true);
+    assert.equal(
+      isRuntimeRejection({ code: "invalid_argument", message: "unable to decode request body" }),
+      true,
+    );
+    assert.equal(
+      isRuntimeRejection({
+        code: "invalid_argument",
+        message: "Connection header did not include 'upgrade'",
+        details: null,
+      }),
+      true,
+    );
+  });
+
+  it("does not match an error object a service threw", () => {
+    assert.equal(
+      isRuntimeRejection({ code: "invalid_argument", message: "a team needs a name" }),
+      false,
+    );
+    assert.equal(isRuntimeRejection({ code: "not_found", message: "x", details: null }), false);
   });
 });
 

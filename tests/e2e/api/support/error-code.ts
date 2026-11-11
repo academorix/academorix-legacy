@@ -47,6 +47,23 @@ export function isDecodeRejection(body: unknown): boolean {
   return typeof m === "string" && DECODE_REJECTION.test(m.trim());
 }
 
+/** The runtime's refusal of a plain request to a streaming (WebSocket) endpoint (Encore 1.58). */
+const UPGRADE_REJECTION = /^connection header did not include 'upgrade'/i;
+
+/**
+ * True when no handler named the refusal because none ran: the runtime's decoding refusals, its
+ * refusal of a plain GET to a streaming endpoint, and an answer that is not an Encore error object
+ * at all (an empty body: the HTTP layer refusing an oversized request line before Encore routes
+ * it). Every error a handler throws reaches the client as `{ code, message, details }`.
+ */
+export function isRuntimeRejection(body: unknown): boolean {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return true;
+  const { code, message } = body as { code?: unknown; message?: unknown };
+  if (typeof code !== "string") return true;
+  if (isDecodeRejection(body)) return true;
+  return typeof message === "string" && UPGRADE_REJECTION.test(message.trim());
+}
+
 /** One known gap: `<service> <METHOD> <path> [<check>] <variant>`. */
 export function gapKey(g: {
   service: string;

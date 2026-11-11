@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import type { ApiClient, ApiResponse } from "./support/api-client";
 import { denied } from "./support/denylist";
-import { gapKey, isDecodeRejection, parseBaseline } from "./support/error-code";
+import { gapKey, isRuntimeRejection, parseBaseline } from "./support/error-code";
 import { API_URL, sweepServices, sweepWrites, writeBaseline } from "./support/env";
 import { expect, test } from "./support/fixtures";
 import { BASELINE_PATH, record, type Finding, type Severity } from "./support/findings";
@@ -22,7 +22,8 @@ import { validate } from "./support/validate";
  * "Stable code" is the service's own code in `details.fields[{ field: "code" }]`
  * (support/error-code.ts), not Encore's coarse top-level code, which every error has. A 4xx without
  * one fails unless it is listed in stable-code-baseline.json (then it is still reported, as known);
- * the Encore runtime's own request-decoding refusals are not counted (no handler ran).
+ * the Encore runtime's own refusals (request decoding, a plain GET to a streaming endpoint, an
+ * empty-body refusal of an oversized request line) are not counted: no handler ran.
  * API_SWEEP_BASELINE=write accepts every gap and rewrites the baseline from the run.
  */
 const inventory = loadInventory();
@@ -49,7 +50,7 @@ const missingCode = (res: ApiResponse) =>
   rejected(res.status) &&
   ![413, 414, 429].includes(res.status) &&
   !res.errorCode &&
-  !isDecodeRejection(res.json);
+  !isRuntimeRejection(res.json);
 
 interface Ctx {
   e: Endpoint;

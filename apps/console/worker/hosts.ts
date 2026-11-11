@@ -144,6 +144,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  // No console page belongs in search, on any host or environment (SEO audit C2, review C4):
+  // the header says so even for a URL whose HTML a crawler never reads.
+  "X-Robots-Tag": "noindex, nofollow",
   // camera / geolocation stay `self`: the front-desk pickup scan uses them.
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self), payment=(self)",
 };

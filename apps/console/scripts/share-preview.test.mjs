@@ -59,3 +59,17 @@ test("no console route is indexable on any host, and robots.txt disallows everyt
     assert.deepEqual(rules, ["User-agent: *", "Disallow: /"], app);
   }
 });
+
+test("every console and operator answer carries X-Robots-Tag: noindex (review C4)", async () => {
+  const { SECURITY_HEADERS } = await import("../worker/hosts.ts");
+  assert.equal(SECURITY_HEADERS["X-Robots-Tag"], "noindex, nofollow");
+  // The Worker stamps SECURITY_HEADERS on every response it returns (pages, redirects, assets).
+  const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+  assert.match(
+    worker,
+    /for \(const \[k, v\] of Object\.entries\(SECURITY_HEADERS\)\) out\.headers\.set\(k, v\)/,
+  );
+  // The operator app's pages are static assets: the header comes from public/_headers.
+  const headers = readFileSync(new URL("../../operator/public/_headers", import.meta.url), "utf8");
+  assert.match(headers, /^\/\*\n  X-Robots-Tag: noindex, nofollow$/m);
+});

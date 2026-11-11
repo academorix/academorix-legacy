@@ -14,9 +14,10 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
+import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { hasOverride } from "@/lib/platform";
-import { ActionError, Choice, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
+import { ActionError, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
 
 /*
  * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
@@ -198,22 +199,23 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             <p className="text-sm text-muted">{t("ops.flags.dialogBody")}</p>
-            <Choice
+            <Picker
+              isRequired
               label={t("ops.flags.col.override")}
               options={[
                 ...(boolean
                   ? [
-                      { id: "on" as const, label: t("ops.flags.on") },
-                      { id: "off" as const, label: t("ops.flags.off") },
+                      { id: "on", label: t("ops.flags.on") },
+                      { id: "off", label: t("ops.flags.off") },
                     ]
-                  : [{ id: "value" as const, label: t("ops.flags.value") }]),
+                  : [{ id: "value", label: t("ops.flags.value") }]),
                 // Back to the default only undoes an override; with none it would change nothing.
-                ...(hasOverride(flag)
-                  ? [{ id: "default" as const, label: t("ops.flags.useDefault") }]
-                  : []),
+                ...(hasOverride(flag) ? [{ id: "default", label: t("ops.flags.useDefault") }] : []),
               ]}
               value={pick}
-              onChange={setPick}
+              onChange={(id) => {
+                if (id === "on" || id === "off" || id === "default" || id === "value") setPick(id);
+              }}
             />
             {pick === "value" ? (
               <TextField isRequired name="value" value={text} onChange={setText}>

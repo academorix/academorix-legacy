@@ -17,6 +17,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
 import { distinctSorted, matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -133,14 +134,15 @@ export function TicketsScreen() {
           onChange={setStatus}
         />
         {categories.length > 1 ? (
-          <Choice
+          <Picker
+            className="w-56"
             label={t("ops.tickets.col.category")}
             options={[
               { id: "all", label: t("ops.tickets.allCategories") },
               ...categories.map((c) => ({ id: c, label: c })),
             ]}
             value={category}
-            onChange={setCategory}
+            onChange={(id) => setCategory(id ?? "all")}
           />
         ) : null}
       </Toolbar>

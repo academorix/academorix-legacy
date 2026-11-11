@@ -181,13 +181,16 @@ export function validateRegistrationRequest(
       e.push({ field: "child.gender", message: "Choose a gender" });
   }
   if (!d.sportKey) e.push({ field: "sportKey", message: "Choose a programme" });
+  // The family app sends a placeholder guardian name ("-"): the server replaces it with the
+  // signed-in guardian's stored name, so the typed-name rule applies to the other channels only.
+  const typedGuardian = channel !== "family_app";
   if (!d.guardian.firstName?.trim())
     e.push({ field: "guardian.firstName", message: "Your first name is required" });
-  else if (!isPlainPersonName(d.guardian.firstName))
+  else if (typedGuardian && !isPlainPersonName(d.guardian.firstName))
     e.push({ field: "guardian.firstName", message: nameMessage });
   if (!d.guardian.lastName?.trim())
     e.push({ field: "guardian.lastName", message: "Your last name is required" });
-  else if (!isPlainPersonName(d.guardian.lastName))
+  else if (typedGuardian && !isPlainPersonName(d.guardian.lastName))
     e.push({ field: "guardian.lastName", message: nameMessage });
   if (!d.guardian.email?.trim() || !EMAIL.test(d.guardian.email))
     e.push({ field: "guardian.email", message: "A valid email is required" });

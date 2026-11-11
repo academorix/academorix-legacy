@@ -4,6 +4,7 @@ import attendance from "../../academy/attendance/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
+import development from "../../coaching/development/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
@@ -36,4 +37,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   attendance,
   notifications,
   facilities,
+  development,
 ];

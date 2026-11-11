@@ -18358,5 +18358,9 @@
   "ops.enrol.donePasskeyTitle": "Passkey added",
   "ops.enrol.donePasskeyBody": "Ops counts a second factor only when you use it to sign in. Sign out, then sign in with your passkey. You will land on the dashboard.",
   "ops.enrol.signInAgain": "Sign out and sign in",
-  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it."
+  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
+  "setting.development.goalLimit": "Active goals per athlete",
+  "setting.development.goalLimit.description": "The most goals an athlete can have active at once. Use a number from 1 to 10.",
+  "setting.development.hideNumbersUnderAge": "Hide card numbers under age",
+  "setting.development.hideNumbersUnderAge.description": "Athletes and families under this age see a card and goals without numbers. Use -1 to never hide them, or an age from 5 to 18."
 }

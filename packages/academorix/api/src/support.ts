@@ -239,6 +239,10 @@ export interface OperatorTenantActionInput {
   reason: string;
 }
 
+/** What an operator does with a `country_mismatch` billing review (row 20.17). */
+export const COUNTRY_REVIEW_ACTIONS = ["clear", "requote", "set_country"] as const;
+export type CountryReviewAction = (typeof COUNTRY_REVIEW_ACTIONS)[number];
+
 /** One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id. */
 export interface OperatorSubscription {
   tenantId: string;
@@ -616,6 +620,18 @@ export interface SupportApi {
     input: OperatorTenantActionInput & { userId: string },
   ): Promise<{ sent: boolean }>;
   requestSupportAccess(input: OperatorTenantActionInput): Promise<{ notified: number }>;
+  /**
+   * `POST /support/operator/tenants/:id/billing-review` — resolve a billing-country review
+   * (row 20.17): `clear` drops the flag, `requote` moves the subscription back to the billing
+   * country's own price book and drops the flag, `set_country` corrects the pinned billing
+   * country (ISO 3166-1 alpha-2; the flag stays until a clear or re-quote). Audited with the reason.
+   */
+  resolveCountryReview(
+    input: OperatorTenantActionInput & {
+      action: CountryReviewAction;
+      country?: string;
+    },
+  ): Promise<{ priceBook: string | null }>;
   setAcademyFlag(
     input: OperatorTenantActionInput & { key: string; value: OperatorFlagValue },
   ): Promise<{ key: string; value: OperatorFlagValue }>;

@@ -43,6 +43,8 @@ import {
   Section,
 } from "@/ui";
 
+import { CountryReview, hasCountryMismatch } from "./country-review";
+
 /*
  * One academy (feedback #62): overview, owners (name + masked address), plan & subscription,
  * usage against the plan, Academorix Pay, open support access, flag overrides and the operator
@@ -205,6 +207,9 @@ export function TenantDetailScreen() {
               { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
             ]}
           />
+          {hasCountryMismatch(d.subscription) ? (
+            <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
+          ) : null}
         </Section>
 
         <Section title={t("ops.detail.usage")}>

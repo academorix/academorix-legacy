@@ -18,7 +18,8 @@ document wins and the requirement number is named:
 apps/mobile, apps/console
         │  hooks from @academorix/api/react (community.tsx)
         ▼
-services/comms/community ── safety.careContext / relations   (who is whose child, age, photo consent)
+services/comms/community ── safety.relations / careContext   (who is whose child, which teams)
+        │                 ── people.athlete-updated (topic)   (photo consent, date of birth → `athlete_facts`)
         │                 ── files.attachFiles / ownedFileUrl  (photos: scan, EXIF-free variant, signed URL)
         │                 ── notifications.emitIntents        (fixed, name-free previews)
         │                 ── safety.raiseConcern              (child_safety report → DSL rota)
@@ -51,6 +52,7 @@ tenant policy on `app.tenant_id` and the migration-bypass policy (template: `@ac
 | `story_views` | seen marks | PK (`post_id`, `user_id`); count shown to the poster only |
 | `rules_acceptances` | "I accept the community rules" | PK (`user_id`); rules version |
 | `live_sessions` | a live stream | state scheduled · live · ended; provider + provider references (never a stream key); consent confirmation (who, when, count); `replay_until` |
+| `athlete_facts` | the athlete facts the rules need | photo consent, date of birth, node, own login, status — from `people.athlete-updated`, never from input |
 
 Ids (`@academorix/domain` `ids.ts`): `cpo_` post, `ccm_` comment, `crp_` report, `cma_`
 moderation action, `clv_` live session.
@@ -64,9 +66,12 @@ set `state = 'removed'` with who and why; the daily purge is the only delete (pa
 A member sees an item when **all** hold:
 
 1. same tenant (RLS + ORM filter);
-2. the item's audience path contains, or is contained by, one of the member's granted paths —
-   **or** the member is a guardian of a tagged athlete, or is the tagged athlete (so comments on a
-   post featuring a child are always readable by that child's guardians);
+2. the item's audience reaches the member — **staff**: the audience node is above, at or below
+   one of their staff grants; **guardians and athletes**: the audience node is at or above one of
+   their own athletes' nodes (team, branch). A guardian's role grant sits on the academy root and
+   never widens this, so a U12 parent does not see U14 team posts. **Or** the member is a guardian
+   of a tagged athlete, or is the tagged athlete (so comments on a post featuring a child are
+   always readable by that child's guardians);
 3. `state = 'published'` (the author always sees their own held item, labelled; moderators and
    the DSL see held and removed items through the queue and oversight);
 4. a story is inside its 24 hours;
@@ -81,7 +86,7 @@ per row (the author block list and report list are small per-member sets).
 | --- | --- |
 | Post, story, share | `checkCanPost`: staff with `community.post` on the audience (coaches: own teams); a guardian or athlete with `community.participate` **and** the academy setting for their kind on; the audience inside the caller's grants; rules accepted. |
 | Hold on publish | `publishState`: `held` when the author is under 18 and `community.minors.holdForApproval` is on (`minor_author`), when `community.preModeration` is on (`pre_moderation`), or when the text filter matches (`filter`); else `published`. |
-| Media | `checkMedia`: up to 10 photos or 1 clip; a story has exactly one. At least one tagged athlete or the explicit "no athletes shown" confirmation; every tagged athlete has photo consent (`photoConsent` from safety, which is `effectiveConsents()` — one guardian refusing wins). Refusal says how many lack consent, never who. |
+| Media | `checkMedia`: up to 10 photos or 1 clip; a story has exactly one. At least one tagged athlete or the explicit "no athletes shown" confirmation; every tagged athlete has photo consent (`athlete_facts.photo_consent`, fed by `people.athlete-updated`: every linked guardian said yes, so one refusing wins; an athlete with no facts has none). Refusal says how many lack consent, never who. |
 | Comment, reply | `checkCanComment`: in the audience, rules accepted, comments not off, not blocked by the post's author; under-18: only with `community.minors.comments` on, and held; replies only to a top-level comment. |
 | React | anyone who can see the item; one emoji (`isSingleEmoji`); a second replaces the first. |
 | Share | `checkCanShare`: can post to the new audience; the original is a published, non-story post the caller can see; the new audience is **inside** the original's audience (never wider); tagged athletes are carried over and consent re-checked. |
@@ -114,12 +119,14 @@ There is **no private reply and no direct message** anywhere in this service.
 
 Reads: `communityHome`, `communityFeed`, `communityPost`, `communityStories`,
 `communityComments`, `communityTaggable`, `communityBlocks`, `communityFollows`,
-`moderationQueue`, `communityOversight`, `liveSessions`, `liveSession`.
+`moderationQueue`, `communityOversight`, `communityOversightPost`, `liveSessions`, `liveSession`,
+`livePreflight`.
 
 Writes (all take `Idempotency-Key`): `createPost`, `updatePost`, `deletePost`, `viewStory`,
 `addComment`, `deleteComment`, `setReaction`, `reportContent`, `setBlock`, `setFollow`,
-`acceptRules`, `decideModeration`, `requestClipUpload`, `createLiveSession`,
-`startLiveSession`, `endLiveSession`.
+`acceptRules`, `decideModeration`, `requestClipUpload`, `startLiveSession`, `endLiveSession`
+(starting a stream answers with the stream key once, so it is not replayed from the idempotency
+store; a retry finds the session already live and answers without the key).
 
 Tenant, user and scope come from the session. The audience is named by scope path or team id and
 checked against the caller's grants. Lists are cursor-paginated (`limit` ≤ 50).

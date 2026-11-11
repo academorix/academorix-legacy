@@ -1,0 +1,384 @@
+import { withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { community } from "~encore/clients";
+
+import { code } from "../../care/safety/test-world";
+import { authAs, grant, idem } from "../../lib/testing";
+import { PostRow } from "./entities";
+import { purgeTenant } from "./lifecycle";
+import { getOrm } from "./orm";
+import {
+  communityWorld,
+  feedIds,
+  post,
+  setFacts,
+  setSetting,
+  type CommunityWorld,
+} from "./test-world";
+import { fakeVideo } from "./video/registry";
+
+/*
+ * The community rules end to end on Postgres: audiences, who may post, the under-18 hold, the
+ * photo-consent gate, comments and one level of replies, reactions, blocks, reports, moderation,
+ * oversight and story expiry. The rules themselves are unit-tested in @academorix/domain.
+ */
+
+let W: CommunityWorld;
+const as = (authData: CommunityWorld["owner"]) => ({ authData });
+
+beforeAll(async () => {
+  W = await communityWorld("cmrules");
+});
+
+describe("audiences", () => {
+  it("a team post reaches that team's staff and families, not another team's family", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "U10 only" });
+    expect(p.state).toBe("published");
+    expect(p.audience.kind).toBe("team");
+    for (const who of [W.owner, W.coach, W.guardian, W.otherGuardian, W.teen])
+      expect(await feedIds(who)).toContain(p.id);
+    const academy = await post(W.owner, W.rootPath, { body: "Everyone" });
+    expect(await feedIds(W.guardian)).toContain(academy.id);
+  });
+
+  it("a guardian's root-level role grant does not open other teams' posts", async () => {
+    const p = await post(W.owner, W.u12.path, { body: "U12 only" });
+    // Sara's child is in U10; her guardian grant sits on the academy root.
+    expect(await feedIds(W.guardian)).not.toContain(p.id);
+    expect(await code(community.communityPost({ postId: p.id }, as(W.guardian)))).toBe("not_found");
+    expect(await feedIds(W.owner)).toContain(p.id);
+  });
+
+  it("a coach can't post wider than their own teams", async () => {
+    expect(await code(post(W.headCoach, W.rootPath))).toBe("permission_denied");
+    expect(await code(post(W.coach, W.u12.path))).toBe("permission_denied");
+    expect((await post(W.coach, W.u10.path)).state).toBe("published");
+  });
+});
+
+describe("who may post", () => {
+  it("guardians and athletes can't post by default", async () => {
+    expect(await code(post(W.guardian, W.u10.path))).toBe("permission_denied");
+    expect(await code(post(W.teen, W.u10.path))).toBe("permission_denied");
+    const home = await community.communityHome(as(W.guardian));
+    expect(home).toMatchObject({ actorKind: "guardian", postPaths: [], rulesAccepted: true });
+  });
+
+  it("with the academy's switch on, an under-18's post is held until a moderator approves", async () => {
+    await setSetting(W, "community.posting.athletes", true);
+    const held = await post(W.teen, W.u10.path, { body: "My goal today" });
+    expect(held).toMatchObject({ state: "held", holdReason: "minor_author" });
+    // Shown by first name and last initial; hidden from everyone but the author.
+    expect(held.author.name).toBe("Kid5 F.");
+    expect(await feedIds(W.guardian)).not.toContain(held.id);
+    expect(await feedIds(W.teen)).toContain(held.id);
+    const queue = await community.moderationQueue(as(W.owner));
+    expect(queue.items.find((i) => i.targetId === held.id)).toMatchObject({
+      state: "held",
+      holdReason: "minor_author",
+    });
+    await community.decideModeration(
+      { idempotencyKey: idem(), targetType: "post", targetId: held.id, action: "approve" },
+      as(W.owner),
+    );
+    expect(await feedIds(W.guardian)).toContain(held.id);
+    // A guardian still can't post: the two switches are separate. Athletes post to their team only.
+    expect(await code(post(W.guardian, W.u10.path))).toBe("permission_denied");
+    expect(await code(post(W.teen, W.rootPath))).toBe("permission_denied");
+    await setSetting(W, "community.posting.athletes", false);
+  });
+
+  it("nobody posts before accepting the rules", async () => {
+    const fresh = authAs({ tenantID: W.tenantId, grants: [grant("admin", W.rootPath)] });
+    await expect(post(fresh, W.rootPath)).rejects.toThrow(/Accept the community rules first/);
+  });
+});
+
+describe("the photo-consent gate", () => {
+  it("refuses a tagged athlete without consent and says how many, never who", async () => {
+    await setFacts(W, W.kid1, { photoConsent: false, firstName: "Kid1" });
+    const p = community.createPost(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        body: "Match day",
+        taggedAthleteIds: [W.adam, W.kid1],
+      },
+      as(W.headCoach),
+    );
+    await expect(p).rejects.toThrow(/1 tagged athlete has no photo consent/);
+    await setFacts(W, W.kid1, { photoConsent: true, firstName: "Kid1" });
+  });
+
+  it("the composer is told each athlete's consent state by the server", async () => {
+    const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(t.athletes.find((x) => x.athleteId === W.adam)?.photoConsent).toBe(true);
+    // The U12 athlete isn't offered for a U10 audience.
+    expect(t.athletes.map((x) => x.athleteId)).not.toContain(W.girl);
+  });
+
+  it("tagged names are shown to staff and to that child's guardian only", async () => {
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.adam, W.kid1] });
+    expect(p.taggedAthletes).toHaveLength(2);
+    const sara = await community.communityPost({ postId: p.id }, as(W.guardian));
+    expect(sara.taggedAthletes.map((x) => x.id)).toEqual([W.adam]);
+    const teen = await community.communityPost({ postId: p.id }, as(W.teen));
+    expect(teen.taggedAthletes).toEqual([]);
+  });
+
+  it("withdrawing consent takes the post down and puts it back only after the author edits it", async () => {
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.adam] });
+    const r = await setFacts(W, W.adam, { photoConsent: false });
+    expect(r.held).toBeGreaterThanOrEqual(1);
+    expect(await feedIds(W.guardian)).not.toContain(p.id);
+    expect(await code(community.communityPost({ postId: p.id }, as(W.owner)))).toBe("not_found");
+    const mine = await community.communityPost({ postId: p.id }, as(W.headCoach));
+    expect(mine).toMatchObject({ state: "held", holdReason: "consent_withdrawn" });
+    // A moderator can't approve it over the missing consent.
+    expect(
+      await code(
+        community.decideModeration(
+          { idempotencyKey: idem(), targetType: "post", targetId: p.id, action: "approve" },
+          as(W.owner),
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const edited = await community.updatePost(
+      { idempotencyKey: idem(), postId: p.id, taggedAthleteIds: [] },
+      as(W.headCoach),
+    );
+    expect(edited.state).toBe("published");
+    await setFacts(W, W.adam, { photoConsent: true });
+  });
+});
+
+describe("comments, replies, reactions", () => {
+  it("one level of replies, visible to the audience; no reply to a reply", async () => {
+    const p = await post(W.headCoach, W.u10.path);
+    const c1 = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "Great game" },
+      as(W.guardian),
+    );
+    const withReply = await community.addComment(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: p.id,
+        body: "Thank you",
+        parentCommentId: c1.id,
+      },
+      as(W.headCoach),
+    );
+    const reply = withReply.replies[0]!;
+    expect(
+      await code(
+        community.addComment(
+          {
+            idempotencyKey: idem(),
+            targetType: "post",
+            targetId: p.id,
+            body: "Again",
+            parentCommentId: reply.id,
+          },
+          as(W.guardian),
+        ),
+      ),
+    ).toBe("permission_denied");
+    // The other guardian of the team reads the whole conversation: nothing is private.
+    const seen = await community.communityComments(
+      { targetType: "post", targetId: p.id },
+      as(W.otherGuardian),
+    );
+    expect(seen.comments).toHaveLength(1);
+    expect(seen.comments[0]!.replies.map((r) => r.body)).toEqual(["Thank you"]);
+    expect((await community.communityPost({ postId: p.id }, as(W.owner))).commentCount).toBe(2);
+  });
+
+  it("an under-18 reacts but can't comment by default", async () => {
+    const p = await post(W.headCoach, W.u10.path);
+    expect(
+      await code(
+        community.addComment(
+          { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "Yes!" },
+          as(W.teen),
+        ),
+      ),
+    ).toBe("permission_denied");
+    const r = await community.setReaction(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, emoji: "🔥" },
+      as(W.teen),
+    );
+    expect(r.reactions).toEqual([{ emoji: "🔥", count: 1, mine: true }]);
+  });
+
+  it("one reaction per member: a second replaces the first; text is refused", async () => {
+    const p = await post(W.headCoach, W.u10.path);
+    const react = (emoji: string | null) =>
+      community.setReaction(
+        { idempotencyKey: idem(), targetType: "post", targetId: p.id, emoji },
+        as(W.guardian),
+      );
+    await react("👏");
+    expect((await react("❤️")).reactions).toEqual([{ emoji: "❤️", count: 1, mine: true }]);
+    expect((await react(null)).reactions).toEqual([]);
+    expect(await code(react("nice"))).toBe("invalid_argument");
+  });
+
+  it("a flagged comment is held for a moderator", async () => {
+    await setSetting(W, "community.blockedWords", "rubbishword");
+    const p = await post(W.headCoach, W.u10.path);
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "You are rubbishword" },
+      as(W.guardian),
+    );
+    expect(c).toMatchObject({ state: "held", holdReason: "filter" });
+    const others = await community.communityComments(
+      { targetType: "post", targetId: p.id },
+      as(W.otherGuardian),
+    );
+    expect(others.comments).toEqual([]);
+    await setSetting(W, "community.blockedWords", "");
+  });
+});
+
+describe("report, block, moderate", () => {
+  it("a report hides the item from the reporter at once; the threshold holds it for all", async () => {
+    await setSetting(W, "community.reportThreshold", 2);
+    const p = await post(W.coach, W.u10.path, { body: "Reported post" });
+    const report = (who: CommunityWorld["owner"], reason = "inappropriate") =>
+      community.reportContent(
+        { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason },
+        as(who),
+      );
+    expect((await report(W.guardian)).held).toBe(false);
+    expect(await feedIds(W.guardian)).not.toContain(p.id);
+    expect(await feedIds(W.otherGuardian)).toContain(p.id);
+    expect((await report(W.otherGuardian)).held).toBe(true);
+    expect(await feedIds(W.teen)).not.toContain(p.id);
+    const item = (await community.moderationQueue(as(W.owner))).items.find(
+      (i) => i.targetId === p.id,
+    );
+    expect(item).toMatchObject({ state: "held", holdReason: "reports", reportCount: 2 });
+    // The author can't report their own post, and a coach can't moderate.
+    expect(await code(report(W.coach))).toBe("failed_precondition");
+    expect(await code(community.moderationQueue(as(W.coach)))).toBe("permission_denied");
+    await community.decideModeration(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: p.id,
+        action: "remove",
+        reason: "Against the rules",
+      },
+      as(W.owner),
+    );
+    expect(await code(community.communityPost({ postId: p.id }, as(W.coach)))).toBe("not_found");
+    await setSetting(W, "community.reportThreshold", 3);
+  });
+
+  it("one child-safety report holds the item for everyone", async () => {
+    const p = await post(W.coach, W.u10.path, { taggedAthleteIds: [W.adam] });
+    const r = await community.reportContent(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "child_safety" },
+      as(W.guardian),
+    );
+    expect(r.held).toBe(true);
+    expect(await feedIds(W.otherGuardian)).not.toContain(p.id);
+    const item = (await community.moderationQueue(as(W.owner))).items[0]!;
+    expect(item).toMatchObject({ targetId: p.id, escalated: true, holdReason: "child_safety" });
+  });
+
+  it("blocking hides a member's posts and stops their comments on yours", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "From the coach" });
+    await community.setBlock(
+      { idempotencyKey: idem(), userId: W.coach.userID, on: true },
+      as(W.guardian),
+    );
+    expect(await feedIds(W.guardian)).not.toContain(p.id);
+    expect(await feedIds(W.otherGuardian)).toContain(p.id);
+    await community.setBlock(
+      { idempotencyKey: idem(), userId: W.coach.userID, on: false },
+      as(W.guardian),
+    );
+    expect(await feedIds(W.guardian)).toContain(p.id);
+  });
+
+  it("the DSL reads any post in any state; nobody else can", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "To be removed" });
+    await community.deletePost({ idempotencyKey: idem(), postId: p.id }, as(W.coach));
+    const seen = await community.communityOversightPost({ postId: p.id }, as(W.dsl));
+    expect(seen.post).toMatchObject({ id: p.id, state: "removed" });
+    expect(await code(community.communityOversight({}, as(W.owner)))).toBe("permission_denied");
+    expect(await code(community.communityOversightPost({ postId: p.id }, as(W.admin)))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("nobody hard-deletes: the record stays until retention (the database guard)", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Kept as a record" });
+    await community.deletePost({ idempotencyKey: idem(), postId: p.id }, as(W.coach));
+    await expect(
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.nativeDelete(PostRow, { id: p.id as never }),
+      ),
+    ).rejects.toThrow(/kept until retain_until/);
+  });
+});
+
+describe("sharing", () => {
+  it("a share stays inside the original's audience and is never wider", async () => {
+    const original = await post(W.owner, W.rootPath, { body: "Academy news" });
+    const share = await post(W.headCoach, W.u10.path, { sharedPostId: original.id, body: "" });
+    expect(share.sharedPost).toMatchObject({ id: original.id, available: true });
+    const team = await post(W.headCoach, W.u10.path, { body: "Team only" });
+    expect(await code(post(W.owner, W.rootPath, { sharedPostId: team.id, body: "" }))).toBe(
+      "failed_precondition",
+    );
+  });
+});
+
+describe("stories", () => {
+  it("a story is one photo or clip, shows for 24 hours, then its media and row are purged", async () => {
+    expect(await code(post(W.headCoach, W.u10.path, { kind: "story", body: "" }))).toBe(
+      "invalid_argument",
+    );
+    const up = await community.requestClipUpload({ idempotencyKey: idem() }, as(W.headCoach));
+    const story = await community.createPost(
+      {
+        idempotencyKey: idem(),
+        kind: "story",
+        scopePath: W.u10.path,
+        clipAssetRef: up.assetRef,
+        noAthletesConfirmed: true,
+      },
+      as(W.headCoach),
+    );
+    expect(story.expiresAt).not.toBeNull();
+    const rail = await community.communityStories(as(W.guardian));
+    expect(rail.groups.flatMap((g) => g.stories).map((s) => s.id)).toContain(story.id);
+    // Stories never show in the feed.
+    expect(await feedIds(W.guardian)).not.toContain(story.id);
+    await community.viewStory({ postId: story.id }, as(W.guardian));
+    const mine = await community.communityStories(as(W.headCoach));
+    expect(mine.groups.flatMap((g) => g.stories).find((s) => s.id === story.id)?.viewCount).toBe(1);
+
+    // Move the story past its 24 hours.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      const row = await em.findOneOrFail(PostRow, { id: story.id as never });
+      row.expiresAt = new Date(Date.now() - 60_000);
+      await em.flush();
+    });
+    const after = await community.communityStories(as(W.guardian));
+    expect(after.groups.flatMap((g) => g.stories).map((s) => s.id)).not.toContain(story.id);
+    expect(await code(community.communityPost({ postId: story.id }, as(W.guardian)))).toBe(
+      "not_found",
+    );
+    const purged = await purgeTenant(W.tenantId);
+    expect(purged.stories).toBeGreaterThanOrEqual(1);
+    expect(fakeVideo.wasDeleted(up.assetRef)).toBe(true);
+    const left = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(PostRow, { id: story.id as never }),
+    );
+    expect(left).toBeNull();
+  });
+});

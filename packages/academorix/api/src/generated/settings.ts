@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "muii53";
+export const SETTINGS_REGISTRY_FINGERPRINT = "j93pd5";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -46,6 +46,16 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "community.blockedWords"
+  | "community.keepLeaverPosts"
+  | "community.live.replayDays"
+  | "community.minors.comments"
+  | "community.minors.holdForApproval"
+  | "community.moderationContact"
+  | "community.posting.athletes"
+  | "community.posting.guardians"
+  | "community.preModeration"
+  | "community.reportThreshold"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
   | "currency.default"
@@ -112,6 +122,7 @@ export type SettingKey =
   | "modules.awards"
   | "modules.bookings"
   | "modules.coaches"
+  | "modules.community"
   | "modules.competition"
   | "modules.consents"
   | "modules.credentials"
@@ -253,6 +264,16 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "community.blockedWords": string;
+  "community.keepLeaverPosts": boolean;
+  "community.live.replayDays": number;
+  "community.minors.comments": boolean;
+  "community.minors.holdForApproval": boolean;
+  "community.moderationContact": string;
+  "community.posting.athletes": boolean;
+  "community.posting.guardians": boolean;
+  "community.preModeration": boolean;
+  "community.reportThreshold": number;
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
   "currency.default": string;
@@ -319,6 +340,7 @@ export interface SettingValues {
   "modules.awards": boolean;
   "modules.bookings": boolean;
   "modules.coaches": boolean;
+  "modules.community": boolean;
   "modules.competition": boolean;
   "modules.consents": boolean;
   "modules.credentials": boolean;
@@ -1893,6 +1915,355 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "community.blockedWords": {
+    "key": "community.blockedWords",
+    "module": "community",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.blockedWords",
+    "description": "setting.community.blockedWords.description",
+    "keywords": [
+      "community",
+      "filter",
+      "words",
+      "profanity",
+      "moderation"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 7,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.keepLeaverPosts": {
+    "key": "community.keepLeaverPosts",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.keepLeaverPosts",
+    "description": "setting.community.keepLeaverPosts.description",
+    "keywords": [
+      "community",
+      "leave",
+      "posts"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 9,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.live.replayDays": {
+    "key": "community.live.replayDays",
+    "module": "community",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.live.replayDays",
+    "description": "setting.community.live.replayDays.description",
+    "keywords": [
+      "community",
+      "live",
+      "stream",
+      "replay",
+      "video"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.minors.comments": {
+    "key": "community.minors.comments",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.minors.comments",
+    "description": "setting.community.minors.comments.description",
+    "keywords": [
+      "community",
+      "child",
+      "minor",
+      "comment"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.minors.holdForApproval": {
+    "key": "community.minors.holdForApproval",
+    "module": "community",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.minors.holdForApproval",
+    "description": "setting.community.minors.holdForApproval.description",
+    "keywords": [
+      "community",
+      "child",
+      "minor",
+      "approval",
+      "safeguarding"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.moderationContact": {
+    "key": "community.moderationContact",
+    "module": "community",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.moderationContact",
+    "description": "setting.community.moderationContact.description",
+    "keywords": [
+      "community",
+      "moderation",
+      "contact",
+      "report"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 8,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.posting.athletes": {
+    "key": "community.posting.athletes",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.posting.athletes",
+    "description": "setting.community.posting.athletes.description",
+    "keywords": [
+      "community",
+      "post",
+      "athlete"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.posting.guardians": {
+    "key": "community.posting.guardians",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.posting.guardians",
+    "description": "setting.community.posting.guardians.description",
+    "keywords": [
+      "community",
+      "post",
+      "guardian",
+      "parent"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.preModeration": {
+    "key": "community.preModeration",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.preModeration",
+    "description": "setting.community.preModeration.description",
+    "keywords": [
+      "community",
+      "moderation",
+      "approval"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.reportThreshold": {
+    "key": "community.reportThreshold",
+    "module": "community",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.reportThreshold",
+    "description": "setting.community.reportThreshold.description",
+    "keywords": [
+      "community",
+      "report",
+      "moderation"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "credits.excusedMakeUp": {
@@ -4375,6 +4746,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.community": {
+    "key": "modules.community",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.community",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "community"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.competition": {
     "key": "modules.competition",
     "module": "config",
@@ -5985,6 +6392,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "whatsapp": false
       },
       "messages": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
+      "community": {
         "in_app": true,
         "push": true,
         "email": false,
@@ -8637,6 +9051,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.awards",
           "modules.bookings",
           "modules.coaches",
+          "modules.community",
           "modules.competition",
           "modules.consents",
           "modules.credentials",
@@ -8799,6 +9214,21 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "analytics",
         "keys": [
           "privacy.analytics"
+        ]
+      },
+      {
+        "id": "community",
+        "keys": [
+          "community.posting.guardians",
+          "community.posting.athletes",
+          "community.minors.holdForApproval",
+          "community.minors.comments",
+          "community.preModeration",
+          "community.reportThreshold",
+          "community.blockedWords",
+          "community.moderationContact",
+          "community.keepLeaverPosts",
+          "community.live.replayDays"
         ]
       },
       {
@@ -9048,6 +9478,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.community.blockedWords",
+  "setting.community.blockedWords.description",
+  "setting.community.keepLeaverPosts",
+  "setting.community.keepLeaverPosts.description",
+  "setting.community.live.replayDays",
+  "setting.community.live.replayDays.description",
+  "setting.community.minors.comments",
+  "setting.community.minors.comments.description",
+  "setting.community.minors.holdForApproval",
+  "setting.community.minors.holdForApproval.description",
+  "setting.community.moderationContact",
+  "setting.community.moderationContact.description",
+  "setting.community.posting.athletes",
+  "setting.community.posting.athletes.description",
+  "setting.community.posting.guardians",
+  "setting.community.posting.guardians.description",
+  "setting.community.preModeration",
+  "setting.community.preModeration.description",
+  "setting.community.reportThreshold",
+  "setting.community.reportThreshold.description",
   "setting.credits.excusedMakeUp",
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
@@ -9149,6 +9599,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.awards",
   "setting.modules.bookings",
   "setting.modules.coaches",
+  "setting.modules.community",
   "setting.modules.competition",
   "setting.modules.consents",
   "setting.modules.credentials",

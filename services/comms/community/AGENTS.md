@@ -1,0 +1,32 @@
+# community — agent notes
+
+- Rules live in `@academorix/domain` (`community/`). The service loads facts and asks the domain;
+  never re-derive who may see, post, comment or moderate here or in a client.
+- Children use this. Never add: a private reply or direct message; a public or unsigned URL; a
+  share link out of the academy; a way to publish media without the photo-consent gate; a hard
+  delete of a post or comment by a person (remove sets a state; purges and erasure delete).
+- Tenant, user and reach come from AuthData, safety's care read model and `athlete_facts` only.
+  A guardian's or athlete's role grant (on the academy root) never widens what they see: their
+  reach is their own athletes' nodes and the nodes above.
+- Never copy a caption, a comment or an athlete's name into audit, logs, notifications or
+  analytics: ids, counts and enums only. Notification wording is fixed per kind
+  (`communityNotice`).
+- Photos: purpose `community_media`; members only ever get the derived EXIF-free variant, signed
+  by this service after its own checks (`files.ownedFileUrls`). Clips, streams and replays: the
+  `VideoProvider` only; a stream key is never stored, logged or audited.
+- No real video provider is wired (ADR 0034). The fake runs in test and development only.
+- Every exposed endpoint goes through `run()` (the flag gate and `community.view`).
+
+## PII
+
+| Data | Table | Class | Notes |
+| --- | --- | --- | --- |
+| Post / story text, author name, audience, tagged athlete ids | `posts` | pii / **safeguarding evidence** | members in the audience and the tagged child's guardians; removed items kept 7y (minor involved) / 2y; stories gone after 24 h |
+| Photos (file slots), clip and replay references | `posts.media`, `live_sessions`; bytes in files / the video provider | pii (images of children) | photo consent required; derived EXIF-free copy, 5-minute signed URL; removed media purged after 30 days unless a report is open |
+| Comment text, author name | `comments` | pii / **safeguarding evidence** | same audience as the item; no private replies; kept like posts |
+| Reactions (member, emoji) | `reactions` | internal | counts shown, never who |
+| Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |
+| Moderation trail (actor, action, reason) | `moderation_actions` | internal | moderators and the DSL |
+| Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only |
+| Athlete facts (name, date of birth, node, photo consent, own login) | `athlete_facts` | pii | from `people.athlete-updated`; names shown to staff tagging and to the child's own family only |
+| Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored |

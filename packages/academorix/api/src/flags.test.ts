@@ -36,9 +36,13 @@ describe("module flags", () => {
 
   it("holds back only the modules waiting on an owner decision and those P-2 keeps off", () => {
     // globalIds: data-residency decision; marketing: consent-text legal review + SMS sender;
+    // community: spec 055 release gate (store answers, moderation process, DPIA, video provider);
     // the rest: owner decision P-2 (2026-11-10), modules for pilot academies.
     const held = MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot);
-    expect([...held].sort()).toEqual(["globalIds", "marketing", ...PILOT_OFF_MODULES].sort());
+    expect([...held].sort()).toEqual(
+      ["community", "globalIds", "marketing", ...PILOT_OFF_MODULES].sort(),
+    );
+    expect(defaultFlags("production").community).toBe(false);
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
     expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
   });

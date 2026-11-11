@@ -63,6 +63,10 @@ const PURPOSES = [
   "entity_document",
   // medical: an injury's scan / photo on its recovery timeline (row 12.5), special category.
   "medical_media",
+  // community (spec 055): a post's or story's photo. Never downloadable through `downloadUrl`
+  // by anyone but its uploader: the community service signs the EXIF-free derived variant only,
+  // after its own audience and photo-consent checks (`ownedFileUrl` with `variant`).
+  "community_media",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -553,10 +557,17 @@ export const ownedFileUrl = api(
     fileId: string;
     ownerId: string;
     purpose: string;
+    /**
+     * Sign this derived size ("256" | "1024": WebP, EXIF stripped) and never the original: while
+     * the variant isn't made yet the answer is `failed_precondition`, not the original's URL.
+     */
+    variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
+      if (req.variant != null && !isVariant(req.variant))
+        throw APIError.invalidArgument("unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -566,10 +577,52 @@ export const ownedFileUrl = api(
       );
       if (!f) throw APIError.notFound("file not found");
       if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      if (req.variant != null && !f.variants.includes(req.variant))
+        throw APIError.failedPrecondition("This file is not ready");
+      const signed = await careFiles.signedDownloadUrl(
+        req.variant != null ? variantKey(f.objectKey, req.variant) : f.objectKey,
+        { ttl: DOWNLOAD_TTL_S },
+      );
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
       };
+    }),
+);
+
+/**
+ * `ownedFileUrl` for a page of records at once (community's feed): one signed URL per file the
+ * owner service vouches for. A file that is missing, not clean, or whose derived variant isn't
+ * made yet is left out, never answered with its original. At most 300 files per call.
+ */
+export const ownedFileUrls = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-urls" },
+  async (req: {
+    items: { fileId: string; ownerId: string }[];
+    purpose: string;
+    /** Sign this derived size only ("256" | "1024": WebP, EXIF stripped). */
+    variant: string;
+  }): Promise<{ urls: { fileId: string; url: string; expiresAt: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isVariant(req.variant)) throw APIError.invalidArgument("unknown variant");
+      const items = req.items.slice(0, 300);
+      if (items.length === 0) return { urls: [] };
+      for (const i of items) fromPublicId("file", i.fileId);
+      const owners = new Map(items.map((i) => [i.fileId, i.ownerId]));
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(FileRow, { id: { $in: [...owners.keys()] as never[] }, purpose: req.purpose }),
+      );
+      const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
+      const urls: { fileId: string; url: string; expiresAt: string }[] = [];
+      for (const f of rows) {
+        if (f.ownerId !== owners.get(f.id) || f.status !== "clean") continue;
+        if (!f.variants.includes(req.variant)) continue;
+        const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
+          ttl: DOWNLOAD_TTL_S,
+        });
+        urls.push({ fileId: f.id, url: signed.url, expiresAt });
+      }
+      return { urls };
     }),
 );

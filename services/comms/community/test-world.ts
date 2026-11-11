@@ -1,0 +1,114 @@
+import { careWorld, type CareWorld } from "../../care/safety/test-world";
+import { idem } from "../../lib/testing";
+import { community, settings } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { onAthleteUpdated } from "./lifecycle";
+import { forgetSettings } from "./settings-read";
+
+/*
+ * Test world for community: the care world (an academy, a branch, U10 + U12 with rosters, a head
+ * coach and a coach on U10, two guardians, a 16-year-old athlete login, a DSL, an admin) with
+ * the athlete facts community keeps (photo consent, date of birth, node) fed the way production
+ * feeds them — through `people.athlete-updated`. Tests only.
+ */
+
+export interface CommunityWorld extends CareWorld {
+  /** Adam (9, U10): Sara's child. */
+  adam: string;
+  /** Kid1 (9, U10): Khalid's child. */
+  kid1: string;
+  /** A U12 athlete with no guardian on record. */
+  girl: string;
+}
+
+const dob = (age: number) => `${new Date().getUTCFullYear() - age}-01-15`;
+
+export async function setFacts(
+  w: CareWorld,
+  athleteId: string,
+  over: {
+    photoConsent?: boolean;
+    scopePath?: string;
+    age?: number;
+    selfUserId?: string | null;
+    firstName?: string;
+    status?: string;
+  } = {},
+) {
+  const at = new Date().toISOString();
+  return onAthleteUpdated({
+    version: 1,
+    dedupeKey: `athlete.updated:${athleteId}:${at}:${over.photoConsent ?? true}:${Math.random()}`,
+    tenantId: w.tenantId,
+    athleteId,
+    scopePath: over.scopePath ?? w.u10.path,
+    firstName: over.firstName ?? "Adam",
+    lastName: "Haddad",
+    dateOfBirth: dob(over.age ?? 9),
+    gender: "male",
+    photoConsent: over.photoConsent ?? true,
+    selfUserId: over.selfUserId ?? null,
+    status: over.status ?? "active",
+    occurredAt: at,
+  });
+}
+
+export async function communityWorld(label: string): Promise<CommunityWorld> {
+  const w = await careWorld(label);
+  const adam = w.u10.athletes[0]!;
+  const kid1 = w.u10.athletes[1]!;
+  const girl = w.u12.athletes[0]!;
+  await setFacts(w, adam, { photoConsent: true });
+  await setFacts(w, kid1, { photoConsent: true, firstName: "Kid1" });
+  await setFacts(w, w.teenAthleteId, {
+    photoConsent: true,
+    age: 16,
+    selfUserId: w.teen.userID,
+    firstName: "Kid5",
+  });
+  await setFacts(w, girl, { photoConsent: false, scopePath: w.u12.path, firstName: "Girl0" });
+  for (const authData of [
+    w.owner,
+    w.admin,
+    w.headCoach,
+    w.coach,
+    w.guardian,
+    w.otherGuardian,
+    w.teen,
+  ])
+    await acceptRules(authData);
+  return { ...w, adam, kid1, girl };
+}
+
+export const acceptRules = (authData: AuthData) =>
+  community.acceptRules({ idempotencyKey: idem(), version: 1 }, { authData });
+
+interface PostOver {
+  kind?: string;
+  body?: string;
+  taggedAthleteIds?: string[];
+  noAthletesConfirmed?: boolean;
+  sharedPostId?: string;
+  commentsOff?: boolean;
+  clipAssetRef?: string;
+}
+
+/** A text post by `authData` to `scopePath`. */
+export const post = (authData: AuthData, scopePath: string, over: PostOver = {}) =>
+  community.createPost(
+    { idempotencyKey: idem(), scopePath, body: "Well done today", ...over },
+    { authData },
+  );
+
+export const feedIds = async (authData: AuthData) =>
+  (await community.communityFeed({}, { authData })).items.map((p) => p.id);
+
+/** Set one `community.*` academy setting as the owner and drop the cached set. */
+export async function setSetting(w: CareWorld, key: string, value: unknown) {
+  await settings.putValue(
+    { idempotencyKey: idem(), scope: "tenant", key, value },
+    { authData: w.owner },
+  );
+  await forgetSettings(w.tenantId);
+}

@@ -57,6 +57,7 @@ async function rowsByTable(): Promise<Map<string, number>> {
     clients.audit.demoCoverage({ tenantIds }),
     clients.calendar_sync.demoCoverage({ tenantIds }),
     clients.commerce.demoCoverage({ tenantIds }),
+    clients.community.demoCoverage({ tenantIds }),
     clients.competition.demoCoverage({ tenantIds }),
     clients.development.demoCoverage({ tenantIds }),
     clients.documents.demoCoverage({ tenantIds }),

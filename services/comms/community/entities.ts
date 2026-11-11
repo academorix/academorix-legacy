@@ -1,0 +1,264 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+const ts = () => p.datetime().columnType("timestamptz");
+
+/** One photo (a files-service slot) or one clip (a video-provider asset reference). */
+export interface MediaJson {
+  kind: "image" | "video";
+  /** Photos: the file slot (`fil_…`, purpose `community_media`). */
+  fileId?: string;
+  /** Clips: the provider's asset reference. Never a URL. */
+  assetRef?: string;
+  durationSeconds?: number | null;
+}
+
+export const PostRow = defineEntity({
+  name: "PostRow",
+  tableName: "posts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("communityPost"),
+    ...tenantColumns(),
+    kind: p.text(),
+    state: p.text(),
+    holdReason: p.text().nullable(),
+    authorUserId: publicIdRef("user"),
+    authorKind: p.text(),
+    authorName: p.text(),
+    authorMinor: p.boolean(),
+    body: p.text(),
+    media: p.json<MediaJson[]>().defaultRaw("'[]'"),
+    audienceKind: p.text(),
+    scopePath: p.text(),
+    audienceLabel: p.text(),
+    taggedAthleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    noAthletesConfirmed: p.boolean(),
+    involvesMinor: p.boolean(),
+    sharedPostId: publicIdRef("communityPost").nullable(),
+    commentsOff: p.boolean(),
+    createdAt: ts(),
+    publishedAt: ts().nullable(),
+    editedAt: ts().nullable(),
+    expiresAt: ts().nullable(),
+    removedAt: ts().nullable(),
+    removedBy: publicIdRef("user").nullable(),
+    removedReason: p.text().nullable(),
+    retainUntil: ts().nullable(),
+    mediaPurgeAt: ts().nullable(),
+    mediaPurgedAt: ts().nullable(),
+  },
+});
+
+export const CommentRow = defineEntity({
+  name: "CommentRow",
+  tableName: "comments",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("communityComment"),
+    ...tenantColumns(),
+    targetType: p.text(),
+    /** A post (`cpo_…`) or a live session (`clv_…`), as its raw uuid. */
+    targetId: p.uuid(),
+    parentCommentId: publicIdRef("communityComment").nullable(),
+    state: p.text(),
+    holdReason: p.text().nullable(),
+    authorUserId: publicIdRef("user"),
+    authorKind: p.text(),
+    authorName: p.text(),
+    authorMinor: p.boolean(),
+    body: p.text(),
+    involvesMinor: p.boolean(),
+    createdAt: ts(),
+    removedAt: ts().nullable(),
+    removedBy: publicIdRef("user").nullable(),
+    removedReason: p.text().nullable(),
+    retainUntil: ts().nullable(),
+  },
+});
+
+export const ReactionRow = defineEntity({
+  name: "ReactionRow",
+  tableName: "reactions",
+  filters: tenantFilters(),
+  properties: {
+    targetType: p.text().primary(),
+    targetId: p.uuid().primary(),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    emoji: p.text(),
+    at: ts(),
+  },
+});
+
+export const ReportRow = defineEntity({
+  name: "ReportRow",
+  tableName: "reports",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("communityReport"),
+    ...tenantColumns(),
+    targetType: p.text(),
+    targetId: p.uuid(),
+    reporterUserId: publicIdRef("user"),
+    reason: p.text(),
+    note: p.text(),
+    concernRef: p.text().nullable(),
+    state: p.text(),
+    createdAt: ts(),
+    resolvedAt: ts().nullable(),
+    resolvedBy: publicIdRef("user").nullable(),
+  },
+});
+
+export const ModerationRow = defineEntity({
+  name: "ModerationRow",
+  tableName: "moderation_actions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("communityModeration"),
+    ...tenantColumns(),
+    targetType: p.text(),
+    targetId: p.uuid(),
+    action: p.text(),
+    reason: p.text(),
+    actorUserId: publicIdRef("user"),
+    actorName: p.text(),
+    at: ts(),
+  },
+});
+
+export const BlockRow = defineEntity({
+  name: "BlockRow",
+  tableName: "blocks",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    blockedUserId: publicIdRef("user"),
+    at: ts(),
+  },
+});
+
+export const FollowRow = defineEntity({
+  name: "FollowRow",
+  tableName: "follows",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    scopePath: p.text(),
+    at: ts(),
+  },
+});
+
+export const StoryViewRow = defineEntity({
+  name: "StoryViewRow",
+  tableName: "story_views",
+  filters: tenantFilters(),
+  properties: {
+    postId: publicIdPk("communityPost").fieldName("post_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    at: ts(),
+  },
+});
+
+export const RulesRow = defineEntity({
+  name: "RulesRow",
+  tableName: "rules_acceptances",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    version: p.integer(),
+    at: ts(),
+  },
+});
+
+export const LiveRow = defineEntity({
+  name: "LiveRow",
+  tableName: "live_sessions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("communityLive"),
+    ...tenantColumns(),
+    title: p.text(),
+    state: p.text(),
+    audienceKind: p.text(),
+    scopePath: p.text(),
+    audienceLabel: p.text(),
+    eventId: p.text().nullable(),
+    provider: p.text(),
+    streamRef: p.text().nullable(),
+    replayAssetRef: p.text().nullable(),
+    startedBy: publicIdRef("user"),
+    startedByName: p.text(),
+    withoutConsent: p.integer(),
+    cameraConfirmedBy: publicIdRef("user").nullable(),
+    cameraConfirmedAt: ts().nullable(),
+    createdAt: ts(),
+    startedAt: ts().nullable(),
+    endedAt: ts().nullable(),
+    replayUntil: ts().nullable(),
+    replayPurgedAt: ts().nullable(),
+  },
+});
+
+/** The athlete facts the rules need, fed by `people.athlete-updated` (never read from input). */
+export const AthleteFactRow = defineEntity({
+  name: "AthleteFactRow",
+  tableName: "athlete_facts",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    scopePath: p.text(),
+    firstName: p.text(),
+    lastName: p.text(),
+    dateOfBirth: p.text(),
+    photoConsent: p.boolean(),
+    selfUserId: publicIdRef("user").nullable(),
+    status: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  PostRow,
+  CommentRow,
+  ReactionRow,
+  ReportRow,
+  ModerationRow,
+  BlockRow,
+  FollowRow,
+  StoryViewRow,
+  RulesRow,
+  LiveRow,
+  AthleteFactRow,
+];
+
+/** Every tenant-owned table (RLS ENABLE + FORCE); `known_tenants` is the one global table. */
+export const TENANT_TABLES = [
+  "posts",
+  "comments",
+  "reactions",
+  "reports",
+  "moderation_actions",
+  "blocks",
+  "follows",
+  "story_views",
+  "rules_acceptances",
+  "live_sessions",
+  "athlete_facts",
+] as const;
+
+export type Post = InferEntity<typeof PostRow>;
+export type Comment = InferEntity<typeof CommentRow>;
+export type Reaction = InferEntity<typeof ReactionRow>;
+export type Report = InferEntity<typeof ReportRow>;
+export type Live = InferEntity<typeof LiveRow>;
+export type AthleteFact = InferEntity<typeof AthleteFactRow>;

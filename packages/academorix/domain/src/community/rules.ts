@@ -1,0 +1,592 @@
+/*
+ * Academy community (spec 055): the rules that decide who may see, post, comment, react, share,
+ * report and moderate. Pure functions: the community service loads the facts (grants,
+ * relationships, photo consent, academy settings) and asks here; clients never recompute them.
+ *
+ * Safeguarding first. Children use this product:
+ *  - nothing is public and nothing crosses academies (the service's tenant isolation);
+ *  - a child appears in media only with photo consent, checked at publish and at every read;
+ *  - there is no private reply: a reply is one level deep and visible to the post's audience;
+ *  - a guardian can always read a post, and its comments, that features their child;
+ *  - posts and comments by under-18s are held for approval unless the academy turns that off.
+ */
+import { validateReaction } from "../messaging/chat";
+import { DEFAULT_RETENTION } from "../safety/messaging";
+import { isWithin } from "../tenancy";
+
+export type CommunityAuthorKind = "staff" | "guardian" | "athlete";
+export type CommunityPostKind = "post" | "story";
+export type CommunityState = "published" | "held" | "removed";
+export type CommunityAudienceKind = "academy" | "branch" | "team";
+export type CommunityTargetType = "post" | "comment" | "live";
+export type CommunityMediaKind = "image" | "video";
+
+export const COMMUNITY_HOLD_REASONS = [
+  "pre_moderation",
+  "minor_author",
+  "filter",
+  "reports",
+  "child_safety",
+  "consent_withdrawn",
+  "member_left",
+] as const;
+export type CommunityHoldReason = (typeof COMMUNITY_HOLD_REASONS)[number];
+
+export const COMMUNITY_REPORT_REASONS = [
+  "inappropriate",
+  "child_safety",
+  "bullying",
+  "spam",
+  "other",
+] as const;
+export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
+
+export const COMMUNITY_MODERATION_ACTIONS = ["approve", "remove", "restore", "escalate"] as const;
+export type CommunityModerationAction = (typeof COMMUNITY_MODERATION_ACTIONS)[number];
+
+export const COMMUNITY_LIMITS = {
+  postChars: 2000,
+  commentChars: 500,
+  reportNoteChars: 500,
+  reasonChars: 300,
+  images: 10,
+  clips: 1,
+  clipSeconds: 60,
+  storyHours: 24,
+  taggedAthletes: 60,
+  feedPage: 50,
+  /** Days the media of a removed item is kept when no report is open. */
+  removedMediaDays: 30,
+  /** Longest playback token (seconds). */
+  playbackTokenSeconds: 3600,
+} as const;
+
+/** The version members accept; bump it when the rules text changes so everyone accepts again. */
+export const COMMUNITY_RULES_VERSION = 1;
+
+/** Per member, per window. The service counts; over the limit is `resource_exhausted`. */
+export const COMMUNITY_RATE_LIMITS = {
+  post: { max: 10, windowMs: 60 * 60_000 },
+  comment: { max: 30, windowMs: 10 * 60_000 },
+  reaction: { max: 120, windowMs: 10 * 60_000 },
+  report: { max: 20, windowMs: 60 * 60_000 },
+} as const;
+
+// --- academy settings ------------------------------------------------------------------------------
+
+export interface CommunitySettings {
+  guardiansMayPost: boolean;
+  athletesMayPost: boolean;
+  /** Under-18s may comment (reactions are always allowed). */
+  minorsMayComment: boolean;
+  /** Posts and comments by under-18s wait for a moderator. */
+  holdMinors: boolean;
+  /** Every post waits for a moderator (a moderator's own post does not). */
+  preModeration: boolean;
+  /** Reports on one item before it is held. */
+  reportThreshold: number;
+  blockedWords: readonly string[];
+  /** Shown on every screen that can report: who to ask about moderation. */
+  moderationContact: string;
+  keepLeaverPosts: boolean;
+  /** Days a live replay stays (0 = no replay). */
+  replayDays: number;
+}
+
+export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
+  guardiansMayPost: false,
+  athletesMayPost: false,
+  minorsMayComment: false,
+  holdMinors: true,
+  preModeration: false,
+  reportThreshold: 3,
+  blockedWords: [],
+  moderationContact: "",
+  keepLeaverPosts: false,
+  replayDays: 7,
+};
+
+const int = (v: unknown, min: number, max: number, fallback: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+};
+const bool = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
+
+/** Blocked words arrive as one text setting: commas or new lines between words. */
+export function parseBlockedWords(raw: unknown): string[] {
+  if (typeof raw !== "string") return [];
+  return [
+    ...new Set(
+      raw
+        .split(/[,\n]/)
+        .map((w) => w.trim().toLowerCase())
+        .filter((w) => w.length >= 2 && w.length <= 40),
+    ),
+  ].slice(0, 500);
+}
+
+/** Academy settings (`community.*` keys) with anything missing or out of range set to the default. */
+export function communitySettings(raw: Readonly<Record<string, unknown>>): CommunitySettings {
+  const d = DEFAULT_COMMUNITY_SETTINGS;
+  const contact = raw["community.moderationContact"];
+  return {
+    guardiansMayPost: bool(raw["community.posting.guardians"], d.guardiansMayPost),
+    athletesMayPost: bool(raw["community.posting.athletes"], d.athletesMayPost),
+    minorsMayComment: bool(raw["community.minors.comments"], d.minorsMayComment),
+    holdMinors: bool(raw["community.minors.holdForApproval"], d.holdMinors),
+    preModeration: bool(raw["community.preModeration"], d.preModeration),
+    reportThreshold: int(raw["community.reportThreshold"], 1, 20, d.reportThreshold),
+    blockedWords: parseBlockedWords(raw["community.blockedWords"]),
+    moderationContact: typeof contact === "string" ? contact.trim().slice(0, 200) : "",
+    keepLeaverPosts: bool(raw["community.keepLeaverPosts"], d.keepLeaverPosts),
+    replayDays: int(raw["community.live.replayDays"], 0, 30, d.replayDays),
+  };
+}
+
+// --- who sees what ---------------------------------------------------------------------------------
+
+/**
+ * A staff member's grants reach an audience above, at or below them: a team coach sees the
+ * academy's and the branch's posts; an academy admin sees every team's.
+ */
+export function communityAudienceReaches(
+  audiencePath: string,
+  staffPaths: readonly string[],
+): boolean {
+  return staffPaths.some((g) => isWithin(audiencePath, g) || isWithin(g, audiencePath));
+}
+
+/**
+ * A family's reach is upward only: the nodes their athletes sit in (teams, branch) and the nodes
+ * above them. A guardian of an U12 player sees the U12, branch and academy posts — never the
+ * U14 team's, even though both teams are in the same branch.
+ */
+export function communityAudienceReachesFamily(
+  audiencePath: string,
+  familyPaths: readonly string[],
+): boolean {
+  return familyPaths.some((p) => isWithin(p, audiencePath));
+}
+
+export interface CommunityViewer {
+  userId: string;
+  /** Paths of the viewer's staff grants (never a guardian or athlete role's grant). */
+  staffPaths: readonly string[];
+  /** The team and scope nodes of the viewer's children and of the viewer as an athlete. */
+  familyPaths: readonly string[];
+  /** Athletes the viewer is a guardian of. */
+  childIds: readonly string[];
+  /** The athlete record the viewer is, when they are an athlete. */
+  selfAthleteId: string | null;
+  /** Members the viewer blocked. */
+  blockedUserIds: ReadonlySet<string>;
+}
+
+export interface CommunityItemFacts {
+  state: CommunityState;
+  authorUserId: string;
+  audiencePath: string;
+  taggedAthleteIds: readonly string[];
+  /** Stories only. */
+  expiresAt?: Date | string | null;
+  /** The viewer reported it: hidden from them at once. */
+  reportedByViewer?: boolean;
+}
+
+/** The viewer is a guardian of, or is, an athlete the item features. */
+export function communityFeaturesFamily(
+  taggedAthleteIds: readonly string[],
+  viewer: Pick<CommunityViewer, "childIds" | "selfAthleteId">,
+): boolean {
+  return taggedAthleteIds.some((id) => viewer.childIds.includes(id) || id === viewer.selfAthleteId);
+}
+
+/** Whether a member may see an item in the feed, the story rail or by id. */
+export function communityVisible(
+  item: CommunityItemFacts,
+  viewer: CommunityViewer,
+  now: Date,
+): boolean {
+  const inAudience =
+    communityAudienceReaches(item.audiencePath, viewer.staffPaths) ||
+    communityAudienceReachesFamily(item.audiencePath, viewer.familyPaths) ||
+    communityFeaturesFamily(item.taggedAthleteIds, viewer);
+  if (!inAudience) return false;
+  if (item.expiresAt && new Date(item.expiresAt).getTime() <= now.getTime()) return false;
+  // The author keeps seeing their own held item (labelled "waiting for approval").
+  if (item.authorUserId === viewer.userId) return item.state !== "removed";
+  if (item.state !== "published") return false;
+  if (item.reportedByViewer) return false;
+  return !viewer.blockedUserIds.has(item.authorUserId);
+}
+
+// --- who may post ----------------------------------------------------------------------------------
+
+export interface CommunityActor {
+  kind: CommunityAuthorKind;
+  /** Under 18 (athletes only; a guardian or staff member is an adult). */
+  minor: boolean;
+  /** Accepted the current community rules. */
+  rulesAccepted: boolean;
+}
+
+/** Why the actor can't post to this audience, or null. */
+export function communityCanPost(input: {
+  actor: CommunityActor;
+  /** Staff permission `community.post` on this audience (coaches: their own teams). */
+  staffMayPost: boolean;
+  /** `community.participate` (guardians and athletes). */
+  participates: boolean;
+  /**
+   * Never wider than the actor's own reach. Staff: the audience node sits inside one of their
+   * grants. Guardians and athletes: the audience is one of their own teams.
+   */
+  audienceWithinGrants: boolean;
+  settings: Pick<CommunitySettings, "guardiansMayPost" | "athletesMayPost">;
+}): string | null {
+  const { actor, settings } = input;
+  if (!input.audienceWithinGrants) return "You can't post to this group";
+  if (actor.kind === "staff") {
+    if (!input.staffMayPost) return "Your role can't post to this group";
+  } else {
+    if (!input.participates) return "Your role can't post in the community";
+    if (actor.kind === "guardian" && !settings.guardiansMayPost)
+      return "Only staff post in this academy's community";
+    if (actor.kind === "athlete" && !settings.athletesMayPost)
+      return "Only staff post in this academy's community";
+  }
+  if (!actor.rulesAccepted) return "Accept the community rules first";
+  return null;
+}
+
+/** Whether a new post, story or share goes out now or waits for a moderator. */
+export function communityPublishState(input: {
+  actor: Pick<CommunityActor, "minor">;
+  /** The author holds `community.moderate` on the audience. */
+  authorModerates: boolean;
+  textFlagged: boolean;
+  settings: Pick<CommunitySettings, "holdMinors" | "preModeration">;
+}): { state: "published" | "held"; holdReason: CommunityHoldReason | null } {
+  if (input.textFlagged) return { state: "held", holdReason: "filter" };
+  if (input.actor.minor && input.settings.holdMinors)
+    return { state: "held", holdReason: "minor_author" };
+  if (input.settings.preModeration && !input.authorModerates)
+    return { state: "held", holdReason: "pre_moderation" };
+  return { state: "published", holdReason: null };
+}
+
+// --- content and the photo-consent gate ---------------------------------------------------------------
+
+export interface CommunityMediaDraft {
+  kind: CommunityMediaKind;
+  /** Clips: seconds, as the provider reports it. */
+  durationSeconds?: number | null;
+}
+
+/** Why the text and media of a post or story can't be published, or null. */
+export function communityCheckContent(input: {
+  kind: CommunityPostKind;
+  body: string;
+  media: readonly CommunityMediaDraft[];
+  isShare: boolean;
+}): string | null {
+  const body = input.body.trim();
+  if (body.length > COMMUNITY_LIMITS.postChars)
+    return `Keep posts under ${COMMUNITY_LIMITS.postChars} characters`;
+  const images = input.media.filter((m) => m.kind === "image").length;
+  const clips = input.media.filter((m) => m.kind === "video");
+  if (input.isShare) {
+    if (input.kind === "story") return "A story can't be a share";
+    if (input.media.length) return "A share can't add its own photos or video";
+    return null;
+  }
+  if (clips.length > COMMUNITY_LIMITS.clips) return "Add one video at most";
+  if (clips.length && images) return "Add photos or one video, not both";
+  if (images > COMMUNITY_LIMITS.images) return `Add up to ${COMMUNITY_LIMITS.images} photos`;
+  for (const c of clips)
+    if ((c.durationSeconds ?? 0) > COMMUNITY_LIMITS.clipSeconds)
+      return `Videos can be up to ${COMMUNITY_LIMITS.clipSeconds} seconds`;
+  if (input.kind === "story") {
+    if (input.media.length !== 1) return "A story is one photo or one video";
+    return null;
+  }
+  if (!body && input.media.length === 0) return "Write something or add a photo";
+  return null;
+}
+
+export interface CommunityTagCheck {
+  ok: boolean;
+  reason: string | null;
+  /** How many tagged athletes lack photo consent. Never who: that is told to staff only. */
+  withoutConsent: number;
+}
+
+/**
+ * The photo-consent gate. Media needs the athletes shown to be tagged, or the poster's explicit
+ * "no athletes are shown"; every tagged athlete needs photo consent. The community uses people's
+ * `photoConsent` (every linked guardian said yes, so one guardian refusing wins), which is
+ * stricter than `effectiveConsents()` (the latest decision of any guardian). A tagged athlete
+ * missing from `consent` counts as no consent.
+ */
+export function communityCheckTags(input: {
+  hasMedia: boolean;
+  taggedAthleteIds: readonly string[];
+  noAthletesConfirmed: boolean;
+  consent: Readonly<Record<string, boolean>>;
+}): CommunityTagCheck {
+  const tagged = [...new Set(input.taggedAthleteIds)];
+  if (tagged.length > COMMUNITY_LIMITS.taggedAthletes)
+    return {
+      ok: false,
+      reason: `Tag up to ${COMMUNITY_LIMITS.taggedAthletes} athletes`,
+      withoutConsent: 0,
+    };
+  if (tagged.length && input.noAthletesConfirmed)
+    return {
+      ok: false,
+      reason: "Either tag the athletes shown or confirm that none are shown",
+      withoutConsent: 0,
+    };
+  if (input.hasMedia && tagged.length === 0 && !input.noAthletesConfirmed)
+    return {
+      ok: false,
+      reason: "Tag the athletes shown, or confirm that no athletes are shown",
+      withoutConsent: 0,
+    };
+  const withoutConsent = tagged.filter((id) => input.consent[id] !== true).length;
+  if (withoutConsent > 0)
+    return {
+      ok: false,
+      reason:
+        withoutConsent === 1
+          ? "1 tagged athlete has no photo consent. Remove them from the photo or the post."
+          : `${withoutConsent} tagged athletes have no photo consent. Remove them from the photo or the post.`,
+      withoutConsent,
+    };
+  return { ok: true, reason: null, withoutConsent: 0 };
+}
+
+/** Read-time check: every tagged athlete still has photo consent. */
+export function communityConsentHolds(
+  taggedAthleteIds: readonly string[],
+  consent: Readonly<Record<string, boolean>>,
+): boolean {
+  return taggedAthleteIds.every((id) => consent[id] === true);
+}
+
+/** Why a post can't be shared to `newAudiencePath`, or null. A share never widens the audience. */
+export function communityCheckShare(input: {
+  original: { kind: CommunityPostKind; state: CommunityState; audiencePath: string } | null;
+  originalIsShare: boolean;
+  newAudiencePath: string;
+}): string | null {
+  const o = input.original;
+  if (!o || o.state !== "published") return "This post isn't available to share";
+  if (o.kind === "story") return "Stories can't be shared";
+  if (input.originalIsShare) return "Share the original post instead";
+  if (!isWithin(input.newAudiencePath, o.audiencePath))
+    return "A post can only be shared with the same group or a smaller one inside it";
+  return null;
+}
+
+// --- comments and replies ------------------------------------------------------------------------------
+
+/** Why the actor can't comment (or reply), or null. */
+export function communityCanComment(input: {
+  actor: CommunityActor;
+  /** Staff: `community.post` or `community.view` as staff; families: `community.participate`. */
+  mayTakePart: boolean;
+  target: { state: CommunityState; commentsOff: boolean };
+  /** A reply: the comment it answers. Null for a top-level comment. */
+  parent: { state: CommunityState; parentCommentId: string | null } | null;
+  /** The post's author blocked the actor. */
+  blockedByAuthor: boolean;
+  settings: Pick<CommunitySettings, "minorsMayComment">;
+}): string | null {
+  const { actor } = input;
+  if (!input.mayTakePart) return "Your role can't comment in the community";
+  if (input.target.state !== "published") return "Comments are closed on this post";
+  if (input.target.commentsOff) return "Comments are turned off on this post";
+  if (input.blockedByAuthor) return "You can't comment on this post";
+  if (actor.minor && !input.settings.minorsMayComment)
+    return "Athletes under 18 can react, but can't comment in this academy's community";
+  if (input.parent) {
+    if (input.parent.state !== "published") return "That comment isn't available";
+    if (input.parent.parentCommentId) return "Reply to the first comment in the conversation";
+  }
+  if (!actor.rulesAccepted) return "Accept the community rules first";
+  return null;
+}
+
+export function validateCommunityComment(body: string): string | null {
+  const b = body.trim();
+  if (!b) return "Write a comment";
+  if (b.length > COMMUNITY_LIMITS.commentChars)
+    return `Keep comments under ${COMMUNITY_LIMITS.commentChars} characters`;
+  return null;
+}
+
+/** Whether a new comment shows now or waits for a moderator. */
+export function communityCommentState(input: {
+  actor: Pick<CommunityActor, "minor">;
+  textFlagged: boolean;
+  settings: Pick<CommunitySettings, "holdMinors">;
+}): { state: "published" | "held"; holdReason: CommunityHoldReason | null } {
+  if (input.textFlagged) return { state: "held", holdReason: "filter" };
+  if (input.actor.minor && input.settings.holdMinors)
+    return { state: "held", holdReason: "minor_author" };
+  return { state: "published", holdReason: null };
+}
+
+// --- reactions ---------------------------------------------------------------------------------------------
+
+/** A reaction is one emoji, never text. */
+export const validateCommunityReaction = (emoji: string): string | null => validateReaction(emoji);
+
+export interface CommunityReactionSummary {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** Counts per emoji, most used first. Nobody's name: who reacted is not shown. */
+export function summarizeCommunityReactions(
+  rows: readonly { userId: string; emoji: string }[],
+  me: string,
+): CommunityReactionSummary[] {
+  const out = new Map<string, CommunityReactionSummary>();
+  for (const r of rows) {
+    const cur = out.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false };
+    cur.count++;
+    cur.mine ||= r.userId === me;
+    out.set(r.emoji, cur);
+  }
+  return [...out.values()].sort((a, b) => b.count - a.count || a.emoji.localeCompare(b.emoji));
+}
+
+// --- reports and moderation ----------------------------------------------------------------------------
+
+export function validateCommunityReport(input: { reason: string; note: string }): string | null {
+  if (!(COMMUNITY_REPORT_REASONS as readonly string[]).includes(input.reason))
+    return "Choose what is wrong";
+  if (input.note.trim().length > COMMUNITY_LIMITS.reportNoteChars)
+    return `Keep the note under ${COMMUNITY_LIMITS.reportNoteChars} characters`;
+  if (input.reason === "other" && !input.note.trim()) return "Tell us what is wrong";
+  return null;
+}
+
+/**
+ * What a new report does to the item. Any child-safety report holds it at once and goes to the
+ * safeguarding lead; otherwise it is held when the open reports reach the academy's threshold.
+ */
+export function communityReportOutcome(input: {
+  reason: CommunityReportReason;
+  /** Distinct reporters with an open report, including this one. */
+  openReports: number;
+  threshold: number;
+}): { hold: boolean; holdReason: CommunityHoldReason | null; escalate: boolean } {
+  if (input.reason === "child_safety")
+    return { hold: true, holdReason: "child_safety", escalate: true };
+  if (input.openReports >= Math.max(1, input.threshold))
+    return { hold: true, holdReason: "reports", escalate: false };
+  return { hold: false, holdReason: null, escalate: false };
+}
+
+/** Why a moderator's decision can't be recorded, or null. */
+export function validateModeration(input: {
+  action: string;
+  reason: string;
+  state: CommunityState;
+}): string | null {
+  if (!(COMMUNITY_MODERATION_ACTIONS as readonly string[]).includes(input.action))
+    return "Choose an action";
+  const reason = input.reason.trim();
+  if (reason.length > COMMUNITY_LIMITS.reasonChars)
+    return `Keep the reason under ${COMMUNITY_LIMITS.reasonChars} characters`;
+  if ((input.action === "remove" || input.action === "escalate") && !reason)
+    return "Say why, so the record is clear";
+  if (input.action === "approve" && input.state !== "held") return "This item isn't waiting";
+  if (input.action === "restore" && input.state !== "removed") return "This item wasn't removed";
+  if (input.action === "remove" && input.state === "removed") return "This item is already removed";
+  return null;
+}
+
+// --- retention -----------------------------------------------------------------------------------------------
+
+const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000);
+
+export function communityStoryExpiresAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + COMMUNITY_LIMITS.storyHours * 3_600_000);
+}
+
+/**
+ * When a removed item's record and media go. The record is safeguarding evidence: 7 years with a
+ * minor involved, 2 otherwise. The media goes after 30 days unless a report is open (then with
+ * the record, or sooner once the report closes and the purge runs again).
+ */
+export function communityRetention(input: {
+  removedAt: Date;
+  involvesMinor: boolean;
+  hasOpenReport: boolean;
+}): { retainUntil: Date; mediaPurgeAt: Date } {
+  const retainUntil = new Date(input.removedAt);
+  retainUntil.setUTCFullYear(
+    retainUntil.getUTCFullYear() +
+      (input.involvesMinor
+        ? DEFAULT_RETENTION.minorThreadYears
+        : DEFAULT_RETENTION.adultThreadYears),
+  );
+  return {
+    retainUntil,
+    mediaPurgeAt: input.hasOpenReport
+      ? retainUntil
+      : addDays(input.removedAt, COMMUNITY_LIMITS.removedMediaDays),
+  };
+}
+
+/** When a live replay is deleted at the provider; null when the academy keeps no replay. */
+export function communityReplayUntil(endedAt: Date, replayDays: number): Date | null {
+  return replayDays > 0 ? addDays(endedAt, replayDays) : null;
+}
+
+// --- names -----------------------------------------------------------------------------------------------------
+
+/** The name shown beside a post or comment. An under-18 author is first name and last initial. */
+export function communityAuthorName(a: { name: string; minor: boolean }): string {
+  const parts = a.name.trim().split(/\s+/).filter(Boolean);
+  if (!a.minor || parts.length < 2) return parts.join(" ") || "Member";
+  return `${parts[0]} ${parts[parts.length - 1]![0]!.toUpperCase()}.`;
+}
+
+/**
+ * Which tagged athletes a viewer is told about: staff who can post to the audience see all of
+ * them; a guardian (or the athlete) sees only their own; everyone else sees none.
+ */
+export function communityTagsShownTo(
+  taggedAthleteIds: readonly string[],
+  viewer: Pick<CommunityViewer, "childIds" | "selfAthleteId">,
+  staffOnAudience: boolean,
+): string[] {
+  if (staffOnAudience) return [...taggedAthleteIds];
+  return taggedAthleteIds.filter(
+    (id) => viewer.childIds.includes(id) || id === viewer.selfAthleteId,
+  );
+}
+
+// --- live ---------------------------------------------------------------------------------------------------------
+
+/** Why a live session can't start, or null. */
+export function communityCanGoLive(input: {
+  /** Athletes taking part without photo consent. */
+  athletesWithoutConsent: number;
+  /** The starter confirmed the camera will not show them. */
+  cameraExcludesConfirmed: boolean;
+  rulesAccepted: boolean;
+}): string | null {
+  if (!input.rulesAccepted) return "Accept the community rules first";
+  if (input.athletesWithoutConsent > 0 && !input.cameraExcludesConfirmed)
+    return input.athletesWithoutConsent === 1
+      ? "1 athlete taking part has no photo consent. Confirm the camera will not show them."
+      : `${input.athletesWithoutConsent} athletes taking part have no photo consent. Confirm the camera will not show them.`;
+  return null;
+}

@@ -69,6 +69,34 @@ export const rootScope = api(
     }),
 );
 
+/**
+ * A node of the caller's tenant by its path, with its name and whether it is the academy root —
+ * for services that name an audience by scope path (community). notFound across tenants and for
+ * archived nodes; RLS confines the lookup to the caller's academy.
+ */
+export const resolveScopePath = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/resolve-scope-path" },
+  async (req: { path: string }): Promise<ResolvedScope & { name: string; root: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(req.path) || req.path.length > 500)
+        throw APIError.invalidArgument("invalid scope path");
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const n = await em.findOne(ScopeRow, { path: req.path });
+        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        return {
+          id: n.id,
+          type: n.type,
+          path: n.path,
+          status: n.status,
+          name: n.name,
+          root: n.parentId === null,
+        };
+      });
+    }),
+);
+
 interface TenantSummariesRequest {
   ids: string[];
 }

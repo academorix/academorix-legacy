@@ -120,6 +120,7 @@ import type { ActivityApi } from "./activity";
 import type { AssistantApi } from "./assistant";
 import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
+import type { CommunityApi } from "./community";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
 import type { FilesApi } from "./files";
@@ -367,6 +368,7 @@ export interface AcademorixClient
     PersonLinksApi,
     ReportsApi,
     MessagingApi,
+    CommunityApi,
     DocumentsApi,
     FilesApi,
     SearchApi,

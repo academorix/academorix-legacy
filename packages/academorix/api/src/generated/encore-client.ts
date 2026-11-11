@@ -47,6 +47,7 @@ export default class Client {
     public readonly studio: studio.ServiceClient
     public readonly studio_sync: studio_sync.ServiceClient
     public readonly wearables: wearables.ServiceClient
+    public readonly community: community.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
     public readonly assistant: assistant.ServiceClient
@@ -102,6 +103,7 @@ export default class Client {
         this.studio = new studio.ServiceClient(base)
         this.studio_sync = new studio_sync.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
+        this.community = new community.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
@@ -14450,6 +14452,1057 @@ export namespace wearables {
 }
 
 /**
+ * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares
+ * inside the academy), 24-hour stories, comments with one level of replies, emoji reactions,
+ * follows, report / block / moderation, and live sessions behind a video-provider interface
+ * (fake provider only). Children use it, so the safeguards are the design: nothing public or
+ * cross-academy, a child in media only with photo consent, no private reply, under-18 posts
+ * held for approval, DSL oversight with logged reads. Off unless the `community` module flag is
+ * on for the academy; rules live in `@academorix/domain` (`community/`).
+ */
+export namespace community {
+    export interface AudienceWire {
+        kind: string
+        scopePath: string
+        label: string
+    }
+
+    export interface AuthorWire {
+        userId: string
+        name: string
+        kind: string
+    }
+
+    export interface CommentWire {
+        id: string
+        targetType: string
+        targetId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        replies: ReplyWire[]
+        canReply: boolean
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface CommunityHomeWire {
+        /**
+         * The caller's part: staff, guardian or athlete.
+         */
+        actorKind: string
+
+        /**
+         * An athlete under 18: posts and comments may be held, or off.
+         */
+        minor: boolean
+
+        rulesVersion: number
+        rulesAccepted: boolean
+        /**
+         * Who to ask about moderation; empty until the academy sets it.
+         */
+        moderationContact: string
+
+        /**
+         * Scope paths the caller may post to now (empty = can't post).
+         */
+        postPaths: string[]
+
+        /**
+         * Scope paths the caller may go live on (empty unless video is on and their role allows).
+         */
+        livePaths: string[]
+
+        canComment: boolean
+        canModerate: boolean
+        canOversee: boolean
+        /**
+         * A video provider is configured: clips and live are available.
+         */
+        video: boolean
+
+        quickReactions: string[]
+        /**
+         * Posts by this caller wait for approval (under-18 hold, or the academy's pre-moderation).
+         */
+        postsHeld: boolean
+
+        limits: {
+            postChars: number
+            commentChars: number
+            images: number
+            clipSeconds: number
+        }
+    }
+
+    export interface FeedWire {
+        items: PostWire[]
+        nextCursor: string | null
+    }
+
+    export interface LiveDetailWire {
+        /**
+         * The stream while live, the replay once ended; null when neither is available.
+         */
+        playback: {
+            url: string
+            expiresAt: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveStartWire {
+        /**
+         * For the broadcaster's device, shown once. Never stored or logged.
+         */
+        ingest: {
+            url: string
+            streamKey: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveWire {
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface MediaWire {
+        kind: string
+        /**
+         * Signed and short-lived; null while the file is still being checked or prepared.
+         */
+        url: string | null
+
+        expiresAt: string | null
+        ready: boolean
+        durationSeconds: number | null
+    }
+
+    export interface ModerationItemWire {
+        targetType: string
+        targetId: string
+        state: string
+        holdReason: string | null
+        audience: AudienceWire
+        author: AuthorWire
+        /**
+         * The text under review (a moderator's and the DSL's eyes only).
+         */
+        body: string
+
+        createdAt: string
+        /**
+         * Open reports per reason; reporters are never named here.
+         */
+        reports: {
+            reason: string
+            count: number
+            notes: string[]
+        }[]
+
+        reportCount: number
+        /**
+         * A child-safety report or a moderator escalated it to the safeguarding lead.
+         */
+        escalated: boolean
+
+        /**
+         * Posts and stories: the post as the moderator sees it.
+         */
+        post: PostWire | null
+
+        /**
+         * Comments: the post or live session they sit on.
+         */
+        parent: {
+            targetType: string
+            targetId: string
+        } | null
+    }
+
+    export interface OversightPostWire {
+        post: PostWire
+        comments: CommentWire[]
+        actions: {
+            action: string
+            reason: string
+            actorName: string
+            at: string
+        }[]
+    }
+
+    export interface PostWire {
+        id: string
+        kind: string
+        state: string
+        holdReason: string | null
+        author: AuthorWire
+        mine: boolean
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire
+        /**
+         * Staff on the audience see every tagged athlete; a family sees only its own.
+         */
+        taggedAthletes: {
+            id: string
+            name: string
+        }[]
+
+        noAthletesConfirmed: boolean
+        sharedPost: SharedPostWire | null
+        commentsOff: boolean
+        commentCount: number
+        reactions: ReactionWire[]
+        createdAt: string
+        editedAt: string | null
+        /**
+         * Stories only.
+         */
+        expiresAt: string | null
+
+        seen: boolean
+        /**
+         * Stories, the author only: how many members saw it (never who).
+         */
+        viewCount: number | null
+
+        canComment: boolean
+        /**
+         * Why the caller can't comment, when they can't.
+         */
+        commentBlocked: string | null
+
+        canReact: boolean
+        canShare: boolean
+        canReport: boolean
+        canEdit: boolean
+        canDelete: boolean
+        canModerate: boolean
+        removedReason: string | null
+    }
+
+    export interface ReactionWire {
+        emoji: string
+        count: number
+        mine: boolean
+    }
+
+    export interface ReplyWire {
+        id: string
+        parentCommentId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface SharedPostWire {
+        id: string
+        /**
+         * False when the original was removed, is waiting, or isn't shown to this member.
+         */
+        available: boolean
+
+        author: AuthorWire | null
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire | null
+        createdAt: string | null
+    }
+
+    export interface StoryGroupWire {
+        audience: AudienceWire
+        /**
+         * Oldest first, the order a viewer plays them.
+         */
+        stories: PostWire[]
+
+        unseen: number
+    }
+
+    export interface TaggableWire {
+        athleteId: string
+        name: string
+        /**
+         * Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged.
+         */
+        photoConsent: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.acceptRules = this.acceptRules.bind(this)
+            this.addComment = this.addComment.bind(this)
+            this.communityBlocks = this.communityBlocks.bind(this)
+            this.communityComments = this.communityComments.bind(this)
+            this.communityFeed = this.communityFeed.bind(this)
+            this.communityFollows = this.communityFollows.bind(this)
+            this.communityHome = this.communityHome.bind(this)
+            this.communityOversight = this.communityOversight.bind(this)
+            this.communityOversightPost = this.communityOversightPost.bind(this)
+            this.communityPost = this.communityPost.bind(this)
+            this.communityStories = this.communityStories.bind(this)
+            this.communityTaggable = this.communityTaggable.bind(this)
+            this.createPost = this.createPost.bind(this)
+            this.decideModeration = this.decideModeration.bind(this)
+            this.deleteComment = this.deleteComment.bind(this)
+            this.deletePost = this.deletePost.bind(this)
+            this.endLiveSession = this.endLiveSession.bind(this)
+            this.livePreflight = this.livePreflight.bind(this)
+            this.liveSession = this.liveSession.bind(this)
+            this.liveSessions = this.liveSessions.bind(this)
+            this.moderationQueue = this.moderationQueue.bind(this)
+            this.reportContent = this.reportContent.bind(this)
+            this.requestClipUpload = this.requestClipUpload.bind(this)
+            this.setBlock = this.setBlock.bind(this)
+            this.setFollow = this.setFollow.bind(this)
+            this.setReaction = this.setReaction.bind(this)
+            this.startLiveSession = this.startLiveSession.bind(this)
+            this.updatePost = this.updatePost.bind(this)
+            this.viewStory = this.viewStory.bind(this)
+        }
+
+        /**
+         * Accept the community rules (once per version) before the first post or comment.
+         */
+        public async acceptRules(params: {
+    idempotencyKey: string
+    version: number
+}): Promise<{
+    rulesAccepted: true
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/rules/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    rulesAccepted: true
+    version: number
+}
+        }
+
+        /**
+         * Comment on a post or a live session, or reply to a top-level comment (`parentCommentId`).
+         */
+        public async addComment(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    body: string
+    parentCommentId?: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:            params.body,
+                parentCommentId: params.parentCommentId,
+                targetId:        params.targetId,
+                targetType:      params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/comments`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        /**
+         * The members the caller blocked (ids only: names come from the posts the caller already saw).
+         */
+        public async communityBlocks(): Promise<{
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/blocks`)
+            return await resp.json() as {
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}
+        }
+
+        /**
+         * Comments on a post or a live session, oldest first, replies nested one level.
+         */
+        public async communityComments(targetType: string, targetId: string): Promise<{
+    comments: CommentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}`)
+            return await resp.json() as {
+    comments: CommentWire[]
+}
+        }
+
+        /**
+         * The feed, newest first. `filter=following` keeps the nodes the caller follows; `scopePath`
+         * keeps one node and everything under it (a team's page).
+         */
+        public async communityFeed(params: {
+    cursor?: string
+    limit?: number
+    filter?: string
+    scopePath?: string
+}): Promise<FeedWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                filter:    params.filter,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/feed`, undefined, {query})
+            return await resp.json() as FeedWire
+        }
+
+        /**
+         * The nodes the caller follows: their posts, stories and live sessions notify the caller.
+         */
+        public async communityFollows(): Promise<{
+    scopePaths: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/follows`)
+            return await resp.json() as {
+    scopePaths: string[]
+}
+        }
+
+        public async communityHome(): Promise<CommunityHomeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/home`)
+            return await resp.json() as CommunityHomeWire
+        }
+
+        /**
+         * Safeguarding oversight (restricted `community.oversee`, the DSL rota): every post and story of
+         * the academy in any state, newest first. Each read is written to the audit log.
+         */
+        public async communityOversight(params: {
+    cursor?: string
+    /**
+     * published | held | removed; absent = all.
+     */
+    state?: string
+}): Promise<{
+    items: PostWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                state:  params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/oversight`, undefined, {query})
+            return await resp.json() as {
+    items: PostWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
+         * One post through oversight, with every comment (any state) and the moderation trail. Logged.
+         */
+        public async communityOversightPost(postId: string): Promise<OversightPostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/oversight/${encodeURIComponent(postId)}`)
+            return await resp.json() as OversightPostWire
+        }
+
+        public async communityPost(postId: string): Promise<PostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}`)
+            return await resp.json() as PostWire
+        }
+
+        /**
+         * The story rail: live stories grouped by audience node; groups with unseen stories first.
+         */
+        public async communityStories(): Promise<{
+    groups: StoryGroupWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/stories`)
+            return await resp.json() as {
+    groups: StoryGroupWire[]
+}
+        }
+
+        /**
+         * The athletes the caller may tag for one audience, each with their photo-consent state — the
+         * server's answer, shown in the composer before publishing. Staff: athletes of that node.
+         * Guardians and athletes: their own only.
+         */
+        public async communityTaggable(params: {
+    scopePath: string
+}): Promise<{
+    athletes: TaggableWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/taggable`, undefined, {query})
+            return await resp.json() as {
+    athletes: TaggableWire[]
+}
+        }
+
+        public async createPost(params: {
+    idempotencyKey: string
+    /**
+     * `post` (default) or `story` (one photo or clip, gone after 24 hours).
+     */
+    kind?: string
+
+    /**
+     * The audience node: a team, a branch or the academy. Checked against the caller's reach.
+     */
+    scopePath: string
+
+    body?: string
+    /**
+     * Photos already uploaded to the files service with purpose `community_media`.
+     */
+    fileIds?: string[]
+
+    /**
+     * A clip uploaded through `requestClipUpload`.
+     */
+    clipAssetRef?: string
+
+    /**
+     * The athletes shown. Each needs photo consent on file.
+     */
+    taggedAthleteIds?: string[]
+
+    /**
+     * "No athletes are shown" — required for media with no tagged athlete.
+     */
+    noAthletesConfirmed?: boolean
+
+    /**
+     * Share this post (inside the academy, never to a wider audience than the original).
+     */
+    sharedPostId?: string
+
+    commentsOff?: boolean
+}): Promise<PostWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:                params.body,
+                clipAssetRef:        params.clipAssetRef,
+                commentsOff:         params.commentsOff,
+                fileIds:             params.fileIds,
+                kind:                params.kind,
+                noAthletesConfirmed: params.noAthletesConfirmed,
+                scopePath:           params.scopePath,
+                sharedPostId:        params.sharedPostId,
+                taggedAthleteIds:    params.taggedAthleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/posts`, JSON.stringify(body), {headers})
+            return await resp.json() as PostWire
+        }
+
+        public async decideModeration(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    /**
+     * approve | remove | restore | escalate
+     */
+    action: string
+
+    reason?: string
+}): Promise<{
+    state: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action:     params.action,
+                reason:     params.reason,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/moderation/decisions`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    state: string
+}
+        }
+
+        /**
+         * The author deletes their comment; its record is kept for the retention period.
+         */
+        public async deleteComment(commentId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/community/comments/${encodeURIComponent(commentId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
+         * The author deletes their post: it disappears for everyone; the record is kept for retention.
+         */
+        public async deletePost(postId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/community/posts/${encodeURIComponent(postId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
+         * End a live stream (its starter, or a moderator). The replay stays for the academy's window.
+         */
+        public async endLiveSession(liveId: string, params: {
+    idempotencyKey: string
+}): Promise<LiveWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live/${encodeURIComponent(liveId)}/end`, undefined, {headers})
+            return await resp.json() as LiveWire
+        }
+
+        /**
+         * How many athletes of an audience have no photo consent — what the "Go live" screen shows
+         * before the starter confirms the camera will not show them.
+         */
+        public async livePreflight(params: {
+    scopePath: string
+}): Promise<{
+    athletesWithoutConsent: number
+    video: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live/preflight`, JSON.stringify(params))
+            return await resp.json() as {
+    athletesWithoutConsent: number
+    video: boolean
+}
+        }
+
+        /**
+         * One session with a playback token for this member (≤ 1 hour): the stream, or the replay.
+         */
+        public async liveSession(liveId: string): Promise<LiveDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/live/${encodeURIComponent(liveId)}`)
+            return await resp.json() as LiveDetailWire
+        }
+
+        /**
+         * Live now, scheduled, and ended sessions whose replay is still available — newest first.
+         */
+        public async liveSessions(): Promise<{
+    sessions: LiveWire[]
+    video: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/live`)
+            return await resp.json() as {
+    sessions: LiveWire[]
+    video: boolean
+}
+        }
+
+        /**
+         * Held items and items with open reports, on the nodes the caller moderates.
+         */
+        public async moderationQueue(): Promise<{
+    items: ModerationItemWire[]
+    contact: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/moderation`)
+            return await resp.json() as {
+    items: ModerationItemWire[]
+    contact: string
+}
+        }
+
+        public async reportContent(params: {
+    idempotencyKey: string
+    /**
+     * `post` (a post or story), `comment` or `live`.
+     */
+    targetType: string
+
+    targetId: string
+    /**
+     * inappropriate | child_safety | bullying | spam | other
+     */
+    reason: string
+
+    note?: string
+}): Promise<{
+    reported: true
+    held: boolean
+    message: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:       params.note,
+                reason:     params.reason,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/reports`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reported: true
+    held: boolean
+    message: string
+}
+        }
+
+        /**
+         * Where the device uploads a clip (direct to the video provider). Refused while no provider is
+         * configured (ADR 0034) and for anyone who can't post.
+         */
+        public async requestClipUpload(params: {
+    idempotencyKey: string
+}): Promise<{
+    assetRef: string
+    uploadUrl: string
+    expiresAt: string
+    maxSeconds: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/clips`, undefined, {headers})
+            return await resp.json() as {
+    assetRef: string
+    uploadUrl: string
+    expiresAt: string
+    maxSeconds: number
+}
+        }
+
+        /**
+         * Block or unblock a member: their posts and comments disappear from the caller's lists and
+         * live sessions, and they can no longer comment on the caller's posts. Moderation is unaffected.
+         */
+        public async setBlock(params: {
+    idempotencyKey: string
+    userId: string
+    on: boolean
+}): Promise<{
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:     params.on,
+                userId: params.userId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/blocks`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}
+        }
+
+        /**
+         * Follow or unfollow a team, a branch or the academy the caller can see.
+         */
+        public async setFollow(params: {
+    idempotencyKey: string
+    scopePath: string
+    on: boolean
+}): Promise<{
+    scopePaths: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:        params.on,
+                scopePath: params.scopePath,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/follows`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    scopePaths: string[]
+}
+        }
+
+        /**
+         * React to a post, a comment or a live session with one emoji; a second reaction replaces the
+         * first; `emoji: null` removes it.
+         */
+        public async setReaction(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    emoji: string | null
+}): Promise<{
+    reactions: ReactionWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                emoji:      params.emoji,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reactions: ReactionWire[]
+}
+        }
+
+        /**
+         * Start a live stream now for a team, a branch or the academy.
+         */
+        public async startLiveSession(params: {
+    idempotencyKey: string
+    scopePath: string
+    title: string
+    /**
+     * The scheduled match this stream belongs to (id only).
+     */
+    eventId?: string
+
+    /**
+     * Required when athletes of the audience have no photo consent.
+     */
+    cameraExcludesConfirmed?: boolean
+}): Promise<LiveStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cameraExcludesConfirmed: params.cameraExcludesConfirmed,
+                eventId:                 params.eventId,
+                scopePath:               params.scopePath,
+                title:                   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live`, JSON.stringify(body), {headers})
+            return await resp.json() as LiveStartWire
+        }
+
+        /**
+         * The author edits the caption, the tagged athletes or the comments switch. The consent gate
+         * and the text filter run again; a post held for withdrawn consent goes back out once every
+         * remaining tagged athlete has consent.
+         */
+        public async updatePost(postId: string, params: {
+    idempotencyKey: string
+    body?: string
+    taggedAthleteIds?: string[]
+    noAthletesConfirmed?: boolean
+    commentsOff?: boolean
+}): Promise<PostWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:                params.body,
+                commentsOff:         params.commentsOff,
+                noAthletesConfirmed: params.noAthletesConfirmed,
+                taggedAthleteIds:    params.taggedAthleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/community/posts/${encodeURIComponent(postId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as PostWire
+        }
+
+        /**
+         * Mark a story seen. Counted for the poster; who saw it is never shown.
+         */
+        public async viewStory(postId: string): Promise<{
+    seen: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/stories/${encodeURIComponent(postId)}/view`)
+            return await resp.json() as {
+    seen: true
+}
+        }
+    }
+}
+
+/**
  * marketing (spec 048) — promotional messages, kept apart from operational communication:
  * campaigns and single sends, saved audiences (guardians and adult athletes only), templates
  * with allow-listed personalisation, the append-only consent ledger and unsubscribe, results
@@ -28553,6 +29606,7 @@ export namespace support {
          * Days until it expires (default 14, at most 90).
          */
         ttlDays?: number
+
         /**
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */

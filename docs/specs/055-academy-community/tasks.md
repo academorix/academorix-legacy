@@ -13,33 +13,36 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Slice 2 — Rules and backend
 
-- [ ] 2.1 `@academorix/domain` `community/`: visibility, posting, hold, media + consent gate,
+- [x] 2.1 `@academorix/domain` `community/`: visibility, posting, hold, media + consent gate,
       comments and replies, reactions and emoji, share, report threshold, retention, name
       masking, notification text, text filter. Unit tests. (Req 1–6, 8, 9)
-- [ ] 2.2 Ids, permissions (`community.view · post · participate · moderate · live · oversee`),
+- [x] 2.2 Ids, permissions (`community.view · post · participate · moderate · live · oversee`),
       role bundles, support Stripping List, module flag `community` (`pilot: false`),
       notification category `community`. (Req 2.5, 6, 8)
-- [ ] 2.3 `services/comms/community`: database, migration (RLS ENABLE + FORCE), entities, ORM,
+- [x] 2.3 `services/comms/community`: database, migration (RLS ENABLE + FORCE), entities, ORM,
       cache (idempotency, rate limits), settings definitions and reader, flag gate. (Req 9.3)
-- [ ] 2.4 Posts, stories, shares, feed, post detail, taggable athletes with consent. (Req 1–4)
-- [ ] 2.5 Comments with one level of replies, reactions, follows, blocks, rules acceptance.
+- [x] 2.4 Posts, stories, shares, feed, post detail, taggable athletes with consent. (Req 1–4)
+- [x] 2.5 Comments with one level of replies, reactions, follows, blocks, rules acceptance.
       (Req 5, 6.2, 6.5)
-- [ ] 2.6 Reports, hold on threshold and `child_safety`, safeguarding hand-off, moderation queue
+- [x] 2.6 Reports, hold on threshold and `child_safety`, safeguarding hand-off, moderation queue
       and decisions, DSL oversight with logged reads. (Req 3.5, 6)
-- [ ] 2.7 Consent withdrawal (`people.athlete-updated`), leavers (`iam.grant-changed`), story
+- [x] 2.7 Consent withdrawal (`people.athlete-updated`), leavers (`iam.grant-changed`), story
       and retention purges (crons), tenant erasure, account erasure. (Req 3.2, 4.2, 9)
-- [ ] 2.8 Files: purpose `community_media`, derived EXIF-free variant, variant-only signed URL.
-      Safety: `photoConsent` on the care read model. Config: `moduleFlag`. (Req 1.4, 2.3, 3)
-- [ ] 2.9 Service tests: isolation, migrations, community rules, consent, erasure. (Req 9.3)
-- [ ] 2.10 `AGENTS.md` PII table (root + service), service README.
+- [x] 2.8 Files: purpose `community_media`, derived EXIF-free variant, variant-only signed URLs
+      (`ownedFileUrl` + batch `ownedFileUrls`). Tenancy: `resolveScopePath`. Config: `moduleFlag`.
+      Photo consent comes from `people.athlete-updated` into `athlete_facts`. (Req 1.4, 2.3, 3)
+- [x] 2.9 Service tests written: isolation, migrations, community rules, consent, erasure, live.
+      **Not run** (need Docker for Postgres); they typecheck. (Req 9.3)
+- [x] 2.10 `AGENTS.md` PII table (root + service), service README.
 
 ## Slice 3 — Client contract
 
-- [ ] 3.1 `@academorix/api`: `community.ts` contract, `http/routes-community.ts`,
+- [x] 3.1 `@academorix/api`: `community.ts` contract, `http/routes-community.ts`,
       `react/community.tsx` hooks, generated client, route fit check.
-- [ ] 3.2 Analytics events (`community_post_created`, `community_story_viewed`,
+- [x] 3.2 Analytics events (`community_post_created`, `community_story_viewed`,
       `community_live_joined`, `community_reported`), enums only. (Req 9.4)
-- [ ] 3.3 i18n keys en / ar / ru.
+- [ ] 3.3 i18n keys en / ar / ru (settings and notification category done; screen strings with
+      slices 4 and 5).
 
 ## Slice 4 — Mobile (`apps/mobile`)
 
@@ -58,11 +61,11 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Slice 6 — Live
 
-- [ ] 6.1 `VideoProvider` interface, fake provider, environment guard. (Req 7.1, 7.2)
-- [ ] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
+- [x] 6.1 `VideoProvider` interface, fake provider, environment guard. (Req 7.1, 7.2)
+- [x] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
       Live comments and reactions. (Req 7.4–7.6)
 - [ ] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
-- [ ] 6.4 Tests with the fake provider.
+- [x] 6.4 Tests with the fake provider (`live.test.ts`; **not run**, needs Docker).
 
 ## Not in this spec's build (stated in the pull request)
 

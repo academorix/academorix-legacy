@@ -18,6 +18,7 @@ import type { ActingFor, AuthData } from "./auth-data";
 /** Exact keys removed without Special Allowance. */
 export const STRIPPED_PERMISSIONS: readonly string[] = [
   "messages.oversee",
+  "community.oversee",
   "audit.reveal_special",
   "audit.reveal_pii",
 ];

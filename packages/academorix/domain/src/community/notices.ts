@@ -1,0 +1,70 @@
+/*
+ * Community notification wording (spec 055, Requirement 8). Every title and body is a fixed
+ * sentence: no caption, no comment text, no child's name and no media, so a lock screen, the
+ * delivery log and an email never carry any of them. `data` on the intent carries ids only.
+ */
+
+export const COMMUNITY_NOTICE_KINDS = [
+  "post_published",
+  "story_published",
+  "live_started",
+  "comment_on_post",
+  "reply_to_comment",
+  "post_held",
+  "post_approved",
+  "post_removed",
+  "consent_withdrawn",
+  "moderation_needed",
+] as const;
+export type CommunityNoticeKind = (typeof COMMUNITY_NOTICE_KINDS)[number];
+
+export interface CommunityNotice {
+  title: string;
+  body: string;
+}
+
+const NOTICES: Record<CommunityNoticeKind, CommunityNotice> = {
+  post_published: {
+    title: "New post in your academy community",
+    body: "Open the app to see it.",
+  },
+  story_published: {
+    title: "New story in your academy community",
+    body: "It is there for 24 hours.",
+  },
+  live_started: {
+    title: "A live stream has started",
+    body: "Open the app to watch.",
+  },
+  comment_on_post: {
+    title: "New comment on your post",
+    body: "Open the app to read it.",
+  },
+  reply_to_comment: {
+    title: "Someone replied to your comment",
+    body: "Open the app to read it.",
+  },
+  post_held: {
+    title: "Your post is waiting for approval",
+    body: "A moderator at your academy will check it before others can see it.",
+  },
+  post_approved: {
+    title: "Your post was approved",
+    body: "It is now showing in the community.",
+  },
+  post_removed: {
+    title: "A moderator removed your post",
+    body: "Open the app to see why.",
+  },
+  consent_withdrawn: {
+    title: "A post of yours was taken down",
+    body: "Photo consent changed for an athlete tagged in it. Edit or remove the post.",
+  },
+  moderation_needed: {
+    title: "Something in the community needs a moderator",
+    body: "Open the moderation queue to review it.",
+  },
+};
+
+/** The fixed wording for one kind. */
+export const communityNotice = (kind: CommunityNoticeKind): CommunityNotice => NOTICES[kind];

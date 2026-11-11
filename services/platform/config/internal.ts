@@ -302,6 +302,24 @@ export const capabilityFlag = api(
     }),
 );
 
+/**
+ * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
+ * for the environment, then the operator's overrides. For an owning service that must refuse a
+ * module's calls while it is switched off, whatever the client shows (spec 055 CD-9).
+ */
+export const moduleFlag = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
+  async (req: { key: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
+        throw APIError.invalidArgument(`${req.key} is not a module flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw APIError.unauthenticated("sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      return { on: values[req.key as keyof typeof values] === true };
+    }),
+);
+
 /** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
 export const opsConfigState = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },

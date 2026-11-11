@@ -25,6 +25,7 @@ export const NOTIFICATION_CATEGORIES = [
   "announcements",
   "documents",
   "messages",
+  "community",
   "staff",
   "safeguarding",
   "account",
@@ -83,6 +84,11 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     mandatory: false,
   },
   messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
+  community: {
+    label: "Community",
+    description: "Posts, stories, comments and live streams from groups you follow",
+    mandatory: false,
+  },
   staff: {
     label: "Staff tasks",
     description: "Approvals, expenses, registrations and clearances waiting for you",
@@ -306,6 +312,22 @@ export interface NotificationPayloads {
   messages: {
     message: { threadId: string; fromName: string };
     mention: { threadId: string; fromName: string };
+  };
+  /**
+   * Academy community (spec 055). Ids only: the copy is fixed per kind (`communityNotice`), so
+   * no caption, comment text, child's name or media reaches a lock screen or the delivery log.
+   */
+  community: {
+    post_published: { postId: string };
+    story_published: { postId: string };
+    live_started: { liveId: string };
+    comment_on_post: { postId: string; commentId: string };
+    reply_to_comment: { postId: string; commentId: string };
+    post_held: { postId: string };
+    post_approved: { postId: string };
+    post_removed: { postId: string };
+    consent_withdrawn: { postId: string };
+    moderation_needed: { targetType: string; targetId: string };
   };
   /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
@@ -539,6 +561,7 @@ export function defaultMatrix(): ChannelMatrix {
     announcements: on(true, true),
     documents: on(true, true),
     messages: on(true, false),
+    community: on(true, false),
     staff: on(true, false),
     safeguarding: on(true, true),
     account: on(true, true),

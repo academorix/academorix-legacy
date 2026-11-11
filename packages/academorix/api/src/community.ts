@@ -1,0 +1,347 @@
+/**
+ * Academy community (spec 055) — the API contract. A members-only space for one academy: a feed
+ * (posts, status posts, shares inside the academy), 24-hour stories, comments with one level of
+ * replies, emoji reactions, follows, report / block / moderation and live sessions.
+ *
+ * Children use it, so the server decides everything and the client only shows its answer:
+ *
+ * - nothing is public or shared across academies; media URLs are signed and short-lived;
+ * - a child appears in media only with photo consent (`communityTaggable` gives each athlete's
+ *   state; `createPost` refuses and says how many lack consent, never who);
+ * - staff and coaches post by default; guardians and athletes only when the academy allows it,
+ *   and posts and comments by under-18s wait for approval unless the academy turns that off;
+ * - there is no private reply: a reply is one level deep and visible to the post's audience;
+ * - every post, comment, story and live session carries `canReport`; `communityHome` carries the
+ *   moderation contact and whether the rules were accepted.
+ *
+ * Permissions (`@academorix/iam`): `community.view`, `community.participate`, `community.post`,
+ * `community.live`, `community.moderate`, `community.oversee` (DSL, restricted — every read
+ * logged). Tenant, user and reach come from the session; an audience is a scope path the server
+ * checks against the caller's own reach. Hidden everywhere while the `community` module is off.
+ */
+import type {
+  CommunityAudienceKind,
+  CommunityAuthorKind,
+  CommunityHoldReason,
+  CommunityModerationAction,
+  CommunityPostKind,
+  CommunityReactionSummary,
+  CommunityReportReason,
+  CommunityState,
+  FileDraft,
+  Id,
+  Iso,
+} from "@academorix/domain";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export interface CommunityAudience {
+  kind: CommunityAudienceKind;
+  scopePath: string;
+  /** The node's name when the item was posted. */
+  label: string;
+}
+
+export interface CommunityMedia {
+  kind: "image" | "video";
+  /** Signed and short-lived; null while the file is still being checked or prepared. */
+  url: string | null;
+  expiresAt: Iso | null;
+  ready: boolean;
+  durationSeconds: number | null;
+}
+
+export interface CommunityAuthor {
+  userId: Id<"user">;
+  /** An under-18 author is first name and last initial. */
+  name: string;
+  kind: CommunityAuthorKind;
+}
+
+export interface CommunitySharedPost {
+  id: Id<"communityPost">;
+  /** False when the original was removed, is waiting, or isn't shown to this member. */
+  available: boolean;
+  author: CommunityAuthor | null;
+  body: string;
+  media: readonly CommunityMedia[];
+  audience: CommunityAudience | null;
+  createdAt: Iso | null;
+}
+
+export interface CommunityPostView {
+  id: Id<"communityPost">;
+  kind: CommunityPostKind;
+  state: CommunityState;
+  /** Why it is waiting — told to its author, moderators and the DSL only. */
+  holdReason: CommunityHoldReason | null;
+  author: CommunityAuthor;
+  mine: boolean;
+  body: string;
+  media: readonly CommunityMedia[];
+  audience: CommunityAudience;
+  /** Staff on the audience see every tagged athlete; a family sees only its own. */
+  taggedAthletes: readonly { id: Id<"athlete">; name: string }[];
+  noAthletesConfirmed: boolean;
+  sharedPost: CommunitySharedPost | null;
+  commentsOff: boolean;
+  commentCount: number;
+  reactions: readonly CommunityReactionSummary[];
+  createdAt: Iso;
+  editedAt: Iso | null;
+  /** Stories only. */
+  expiresAt: Iso | null;
+  seen: boolean;
+  /** Stories, the author only: how many members saw it (never who). */
+  viewCount: number | null;
+  canComment: boolean;
+  /** Why the caller can't comment, when they can't. */
+  commentBlocked: string | null;
+  canReact: boolean;
+  canShare: boolean;
+  canReport: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canModerate: boolean;
+  removedReason: string | null;
+}
+
+export interface CommunityReply {
+  id: Id<"communityComment">;
+  parentCommentId: Id<"communityComment">;
+  author: CommunityAuthor;
+  mine: boolean;
+  body: string;
+  state: CommunityState;
+  holdReason: CommunityHoldReason | null;
+  createdAt: Iso;
+  reactions: readonly CommunityReactionSummary[];
+  canReport: boolean;
+  canDelete: boolean;
+  canModerate: boolean;
+}
+
+export interface CommunityCommentView extends Omit<CommunityReply, "parentCommentId"> {
+  targetType: "post" | "live";
+  targetId: string;
+  replies: readonly CommunityReply[];
+  canReply: boolean;
+}
+
+export interface CommunityHome {
+  actorKind: CommunityAuthorKind;
+  /** An athlete under 18: posts and comments may be held, or off. */
+  minor: boolean;
+  rulesVersion: number;
+  rulesAccepted: boolean;
+  /** Who to ask about moderation; empty until the academy sets it. */
+  moderationContact: string;
+  /** Scope paths the caller may post to now (empty = can't post). */
+  postPaths: readonly string[];
+  /** Scope paths the caller may go live on (empty unless video is on and their role allows). */
+  livePaths: readonly string[];
+  canComment: boolean;
+  canModerate: boolean;
+  canOversee: boolean;
+  /** A video provider is configured: clips and live are available. */
+  video: boolean;
+  quickReactions: readonly string[];
+  /** Posts by this caller wait for approval. */
+  postsHeld: boolean;
+  limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
+}
+
+export interface CommunityFeedPage {
+  items: readonly CommunityPostView[];
+  nextCursor: string | null;
+}
+
+export interface CommunityStoryGroup {
+  audience: CommunityAudience;
+  /** Oldest first, the order a viewer plays them. */
+  stories: readonly CommunityPostView[];
+  unseen: number;
+}
+
+export interface CommunityTaggable {
+  athleteId: Id<"athlete">;
+  name: string;
+  /** Photo consent on file. Without it the athlete can't be tagged. */
+  photoConsent: boolean;
+}
+
+export type CommunityTarget = "post" | "comment" | "live";
+
+export interface CommunityModerationItem {
+  targetType: CommunityTarget;
+  targetId: string;
+  state: string;
+  holdReason: CommunityHoldReason | null;
+  audience: CommunityAudience;
+  author: CommunityAuthor;
+  body: string;
+  createdAt: Iso;
+  /** Open reports per reason; reporters are never named. */
+  reports: readonly { reason: CommunityReportReason; count: number; notes: readonly string[] }[];
+  reportCount: number;
+  /** A child-safety report, or a moderator escalated it to the safeguarding lead. */
+  escalated: boolean;
+  post: CommunityPostView | null;
+  parent: { targetType: "post" | "live"; targetId: string } | null;
+}
+
+export interface CommunityOversightPost {
+  post: CommunityPostView;
+  comments: readonly CommunityCommentView[];
+  actions: readonly { action: string; reason: string; actorName: string; at: Iso }[];
+}
+
+export interface CommunityLive {
+  id: Id<"communityLive">;
+  title: string;
+  state: "scheduled" | "live" | "ended";
+  audience: CommunityAudience;
+  eventId: string | null;
+  startedByName: string;
+  startedAt: Iso | null;
+  endedAt: Iso | null;
+  /** Until when the replay can be watched; null when there is none. */
+  replayUntil: Iso | null;
+  mine: boolean;
+  canEnd: boolean;
+  canReport: boolean;
+  canComment: boolean;
+  reactions: readonly CommunityReactionSummary[];
+}
+
+export interface CommunityLiveDetail extends CommunityLive {
+  /** The stream while live, the replay once ended — a token for this member, at most an hour. */
+  playback: { url: string; expiresAt: Iso } | null;
+}
+
+export interface CommunityLiveStart extends CommunityLive {
+  /** For the broadcaster's device, shown once. Never store or log it. */
+  ingest: { url: string; streamKey: string } | null;
+}
+
+export interface CommunityApi {
+  communityHome(): Promise<CommunityHome>;
+  /** Newest first. `following` keeps the followed nodes; `scopePath` one node and what is under it. */
+  communityFeed(query?: {
+    cursor?: string;
+    limit?: number;
+    filter?: "all" | "following";
+    scopePath?: string;
+  }): Promise<CommunityFeedPage>;
+  communityPost(postId: Id<"communityPost">): Promise<CommunityPostView>;
+  /** The story rail: groups with unseen stories first. */
+  communityStories(): Promise<readonly CommunityStoryGroup[]>;
+  /** The athletes the caller may tag for one audience, with each one's photo-consent state. */
+  communityTaggable(query: { scopePath: string }): Promise<readonly CommunityTaggable[]>;
+  createPost(
+    input: Idempotent & {
+      kind?: CommunityPostKind;
+      scopePath: string;
+      body?: string;
+      /** Photos to upload (up to 10; a story takes one). */
+      photos?: readonly FileDraft[];
+      /** A clip uploaded through `requestClipUpload`. */
+      clipAssetRef?: string;
+      taggedAthleteIds?: readonly Id<"athlete">[];
+      /** "No athletes are shown" — required for media with no tagged athlete. */
+      noAthletesConfirmed?: boolean;
+      /** Share this post inside the academy, never to a wider audience than the original. */
+      sharedPostId?: Id<"communityPost">;
+      commentsOff?: boolean;
+    },
+  ): Promise<CommunityPostView>;
+  updatePost(
+    input: Idempotent & {
+      postId: Id<"communityPost">;
+      body?: string;
+      taggedAthleteIds?: readonly Id<"athlete">[];
+      noAthletesConfirmed?: boolean;
+      commentsOff?: boolean;
+    },
+  ): Promise<CommunityPostView>;
+  deletePost(input: Idempotent & { postId: Id<"communityPost"> }): Promise<{ removed: true }>;
+  viewStory(input: { postId: Id<"communityPost"> }): Promise<{ seen: true }>;
+  /** Where the device uploads a clip. Refused while no video provider is configured. */
+  requestClipUpload(
+    input: Idempotent,
+  ): Promise<{ assetRef: string; uploadUrl: string; expiresAt: Iso; maxSeconds: number }>;
+
+  communityComments(query: {
+    targetType: "post" | "live";
+    targetId: string;
+  }): Promise<readonly CommunityCommentView[]>;
+  /** A reply (`parentCommentId`) answers with its thread's top comment carrying the new reply. */
+  addComment(
+    input: Idempotent & {
+      targetType: "post" | "live";
+      targetId: string;
+      body: string;
+      parentCommentId?: Id<"communityComment">;
+    },
+  ): Promise<CommunityCommentView>;
+  deleteComment(
+    input: Idempotent & { commentId: Id<"communityComment"> },
+  ): Promise<{ removed: true }>;
+  /** One emoji per member per item; a second replaces the first; `null` removes it. */
+  setReaction(
+    input: Idempotent & { targetType: CommunityTarget; targetId: string; emoji: string | null },
+  ): Promise<{ reactions: readonly CommunityReactionSummary[] }>;
+
+  communityFollows(): Promise<readonly string[]>;
+  setFollow(input: Idempotent & { scopePath: string; on: boolean }): Promise<readonly string[]>;
+  communityBlocks(): Promise<readonly { userId: Id<"user">; at: Iso }[]>;
+  setBlock(
+    input: Idempotent & { userId: Id<"user">; on: boolean },
+  ): Promise<readonly { userId: Id<"user">; at: Iso }[]>;
+  acceptCommunityRules(
+    input: Idempotent & { version: number },
+  ): Promise<{ rulesAccepted: true; version: number }>;
+
+  /** Hides the item from the reporter at once; a child-safety report hides it for everyone. */
+  reportContent(
+    input: Idempotent & {
+      targetType: CommunityTarget;
+      targetId: string;
+      reason: CommunityReportReason;
+      note?: string;
+    },
+  ): Promise<{ reported: true; held: boolean; message: string }>;
+  moderationQueue(): Promise<{ items: readonly CommunityModerationItem[]; contact: string }>;
+  decideModeration(
+    input: Idempotent & {
+      targetType: CommunityTarget;
+      targetId: string;
+      action: CommunityModerationAction;
+      reason?: string;
+    },
+  ): Promise<{ state: string }>;
+  /** DSL only: every post in any state (each read is logged). */
+  communityOversight(query?: {
+    cursor?: string;
+    state?: CommunityState;
+  }): Promise<CommunityFeedPage>;
+  communityOversightPost(postId: Id<"communityPost">): Promise<CommunityOversightPost>;
+
+  liveSessions(): Promise<{ sessions: readonly CommunityLive[]; video: boolean }>;
+  liveSession(liveId: Id<"communityLive">): Promise<CommunityLiveDetail>;
+  /** How many athletes of the audience have no photo consent, before going live. */
+  livePreflight(input: {
+    scopePath: string;
+  }): Promise<{ athletesWithoutConsent: number; video: boolean }>;
+  startLiveSession(
+    input: Idempotent & {
+      scopePath: string;
+      title: string;
+      eventId?: string;
+      cameraExcludesConfirmed?: boolean;
+    },
+  ): Promise<CommunityLiveStart>;
+  endLiveSession(input: Idempotent & { liveId: Id<"communityLive"> }): Promise<CommunityLive>;
+}

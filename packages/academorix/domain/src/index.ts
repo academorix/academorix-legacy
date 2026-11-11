@@ -45,6 +45,7 @@ export * from "./documents";
 export * from "./identity-verification";
 export * from "./document-processing";
 export * from "./messaging";
+export * from "./community";
 export * from "./medical";
 export * from "./academy-plans";
 export * from "./price-books";

@@ -1,0 +1,345 @@
+import {
+  COMMUNITY_LIMITS,
+  communityCanGoLive,
+  communityReplayUntil,
+  isWithin,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  audienceWithinReach,
+  canModerate,
+  resolveAudience,
+  run,
+  staffAllowed,
+  type Ctx,
+  type Em,
+} from "./context";
+import { AthleteFactRow, LiveRow, ReactionRow, type Live } from "./entities";
+import { followersOf, sendNotices, type Notice } from "./notify";
+import { countWrite } from "./rate";
+import { memberLive, visibleLive } from "./targets";
+import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
+import { summarizeCommunityReactions } from "@academorix/domain";
+import { VIDEO_OFF, videoProvider } from "./video/registry";
+
+/*
+ * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
+ * only). Staff with `community.live` start a stream for a team, a branch or the academy; members
+ * of that audience get a playback token that works for them alone, for at most an hour. Live
+ * comments and reactions are the ordinary ones with `targetType: "live"`. The stream key is
+ * handed to the starter once and never stored, logged or audited.
+ */
+
+export interface LiveWire {
+  id: string;
+  title: string;
+  /** scheduled | live | ended */
+  state: string;
+  audience: AudienceWire;
+  eventId: string | null;
+  startedByName: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  /** Until when the replay can be watched; null when there is none. */
+  replayUntil: string | null;
+  mine: boolean;
+  canEnd: boolean;
+  canReport: boolean;
+  canComment: boolean;
+  reactions: ReactionWire[];
+}
+
+export interface LiveDetailWire extends LiveWire {
+  /** The stream while live, the replay once ended; null when neither is available. */
+  playback: { url: string; expiresAt: string } | null;
+}
+
+export interface LiveStartWire extends LiveWire {
+  /** For the broadcaster's device, shown once. Never stored or logged. */
+  ingest: { url: string; streamKey: string } | null;
+}
+
+async function liveViews(em: Em, c: Ctx, rows: readonly Live[]): Promise<LiveWire[]> {
+  const shown = rows.filter((l) => visibleLive(c, l) && !c.viewer.blockedUserIds.has(l.startedBy));
+  if (shown.length === 0) return [];
+  const uuids = shown.map((l) => fromPublicId("communityLive", l.id));
+  const reactions = await em.find(ReactionRow, { targetType: "live", targetId: { $in: uuids } });
+  return shown.map((l) => {
+    const uuid = fromPublicId("communityLive", l.id);
+    const mine = l.startedBy === c.a.userID;
+    return {
+      id: l.id,
+      title: l.title,
+      state: l.state,
+      audience: audienceOf(l),
+      eventId: l.eventId ?? null,
+      startedByName: l.startedByName,
+      startedAt: l.startedAt?.toISOString() ?? null,
+      endedAt: l.endedAt?.toISOString() ?? null,
+      replayUntil:
+        l.replayAssetRef && l.replayUntil && l.replayUntil > new Date()
+          ? l.replayUntil.toISOString()
+          : null,
+      mine,
+      canEnd: l.state === "live" && (mine || canModerate(c.a, l.scopePath)),
+      canReport: !mine,
+      canComment:
+        l.state === "live" && c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
+      reactions: summarizeCommunityReactions(
+        reactions
+          .filter((r) => r.targetId === uuid)
+          .map((r) => ({ userId: r.userId as string, emoji: r.emoji })),
+        c.a.userID,
+      ),
+    };
+  });
+}
+
+/** Live now, scheduled, and ended sessions whose replay is still available — newest first. */
+export const liveSessions = api(
+  { expose: true, auth: true, method: "GET", path: "/community/live" },
+  async (): Promise<{ sessions: LiveWire[]; video: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return run(a, async (em, c) => {
+        const rows = await em.find(
+          LiveRow,
+          { state: { $in: ["scheduled", "live", "ended"] } },
+          { orderBy: { createdAt: "desc" }, limit: 200 },
+        );
+        const now = new Date();
+        const current = rows.filter(
+          (l) => l.state !== "ended" || (l.replayAssetRef && l.replayUntil && l.replayUntil > now),
+        );
+        return { sessions: await liveViews(em, c, current), video: videoProvider() !== null };
+      });
+    }),
+);
+
+/** One session with a playback token for this member (≤ 1 hour): the stream, or the replay. */
+export const liveSession = api(
+  { expose: true, auth: true, method: "GET", path: "/community/live/:liveId" },
+  async ({ liveId }: { liveId: string }): Promise<LiveDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return run(a, async (em, c) => {
+        const l = await memberLive(em, c, liveId);
+        const [view] = await liveViews(em, c, [l]);
+        if (!view) throw APIError.notFound("live session not found");
+        const provider = videoProvider();
+        const ref =
+          l.state === "live"
+            ? l.streamRef
+            : l.state === "ended" && l.replayUntil && l.replayUntil > new Date()
+              ? l.replayAssetRef
+              : null;
+        return {
+          ...view,
+          playback:
+            provider && ref
+              ? await provider.playback({
+                  ref,
+                  userId: a.userID,
+                  ttlSeconds: COMMUNITY_LIMITS.playbackTokenSeconds,
+                })
+              : null,
+        };
+      });
+    }),
+);
+
+/** Athletes of the audience node without photo consent (count only). */
+async function withoutConsent(em: Em, scopePath: string): Promise<number> {
+  const rows = await em.find(AthleteFactRow, { status: "active", photoConsent: false });
+  return rows.filter((f) => isWithin(f.scopePath, scopePath)).length;
+}
+
+/**
+ * How many athletes of an audience have no photo consent — what the "Go live" screen shows
+ * before the starter confirms the camera will not show them.
+ */
+export const livePreflight = api(
+  { expose: true, auth: true, method: "POST", path: "/community/live/preflight" },
+  async (req: { scopePath: string }): Promise<{ athletesWithoutConsent: number; video: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const audience = await resolveAudience(req.scopePath);
+      return run(a, async (em, c) => {
+        if (
+          c.actor.kind !== "staff" ||
+          !staffAllowed(a, "community.live", audience.scopePath) ||
+          !audienceWithinReach(c, audience.scopePath)
+        )
+          throw APIError.permissionDenied("Your role can't go live for this group");
+        return {
+          athletesWithoutConsent: await withoutConsent(em, audience.scopePath),
+          video: videoProvider() !== null,
+        };
+      });
+    }),
+);
+
+/** Start a live stream now for a team, a branch or the academy. */
+export const startLiveSession = api(
+  { expose: true, auth: true, method: "POST", path: "/community/live" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    scopePath: string;
+    title: string;
+    /** The scheduled match this stream belongs to (id only). */
+    eventId?: string;
+    /** Required when athletes of the audience have no photo consent. */
+    cameraExcludesConfirmed?: boolean;
+  }): Promise<LiveStartWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const title = req.title.trim();
+      if (!title || title.length > 120)
+        throw APIError.invalidArgument("Give the stream a title of up to 120 characters");
+      if (req.eventId) fromPublicId("event", req.eventId);
+      const notices: Notice[] = [];
+      // Not idempotency-cached: the answer carries the stream key, which is never stored. A
+      // retry with the same key finds the session already live and answers without the key.
+      const audience = await resolveAudience(req.scopePath);
+      await countWrite("post", a.tenantID, a.userID);
+      const out = await run(a, async (em, c) => {
+        if (
+          c.actor.kind !== "staff" ||
+          !staffAllowed(a, "community.live", audience.scopePath) ||
+          !audienceWithinReach(c, audience.scopePath)
+        )
+          throw APIError.permissionDenied("Your role can't go live for this group");
+        const provider = videoProvider();
+        if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
+        const mineLive = await em.findOne(LiveRow, {
+          startedBy: a.userID as never,
+          scopePath: audience.scopePath,
+          state: "live",
+        });
+        if (mineLive) {
+          const [view] = await liveViews(em, c, [mineLive]);
+          return { ...view!, ingest: null };
+        }
+        const missing = await withoutConsent(em, audience.scopePath);
+        const why = communityCanGoLive({
+          athletesWithoutConsent: missing,
+          cameraExcludesConfirmed: req.cameraExcludesConfirmed === true,
+          rulesAccepted: c.actor.rulesAccepted,
+        });
+        if (why) throw APIError.failedPrecondition(why);
+        const at = new Date();
+        const id = newPublicId("communityLive");
+        const stream = await provider.createStream({ tenantId: a.tenantID, liveId: id });
+        const l = em.create(LiveRow, {
+          id: id as never,
+          tenantId: a.tenantID as never,
+          title,
+          state: "live",
+          audienceKind: audience.kind,
+          scopePath: audience.scopePath,
+          audienceLabel: audience.label,
+          eventId: req.eventId ?? null,
+          provider: provider.key,
+          streamRef: stream.streamRef,
+          replayAssetRef: null,
+          startedBy: a.userID as never,
+          startedByName: a.displayName,
+          withoutConsent: missing,
+          cameraConfirmedBy: (missing > 0 ? a.userID : null) as never,
+          cameraConfirmedAt: missing > 0 ? at : null,
+          createdAt: at,
+          startedAt: at,
+          endedAt: null,
+          replayUntil: null,
+          replayPurgedAt: null,
+        });
+        // Who confirmed and when is on the row and in the audit trail; the key is in neither.
+        await recordAudit(a, a.tenantID, {
+          action: "community_live.started",
+          scopePath: audience.scopePath,
+          target: { type: "community_live", id: l.id, label: null, eventId: req.eventId ?? null },
+          changes: [
+            { field: "athletesWithoutConsent", after: missing, class: "internal" },
+            { field: "cameraExcludesConfirmed", after: missing > 0, class: "internal" },
+            { field: "provider", after: provider.key, class: "internal" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        await em.flush();
+        notices.push({
+          kind: "live_started",
+          recipientUserIds: await followersOf(em, audience.scopePath, a.userID),
+          dedupe: l.id,
+          data: { liveId: l.id },
+        });
+        const [view] = await liveViews(em, c, [l]);
+        return { ...view!, ingest: { url: stream.ingestUrl, streamKey: stream.streamKey } };
+      });
+      await sendNotices(notices);
+      return out;
+    }),
+);
+
+/** End a live stream (its starter, or a moderator). The replay stays for the academy's window. */
+export const endLiveSession = api(
+  { expose: true, auth: true, method: "POST", path: "/community/live/:liveId/end" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; liveId: string }): Promise<LiveWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "endLiveSession", key: req.idempotencyKey },
+        async () =>
+          run(a, async (em, c) => {
+            const l = await memberLive(em, c, req.liveId);
+            if (l.startedBy !== a.userID && !canModerate(a, l.scopePath))
+              throw APIError.permissionDenied(
+                "Only the person who started it or a moderator can end it",
+              );
+            if (l.state === "live") {
+              const provider = videoProvider();
+              const ended =
+                provider && l.streamRef
+                  ? await provider.endStream(l.streamRef)
+                  : { replayAssetRef: null };
+              const at = new Date();
+              const until = communityReplayUntil(at, c.settings.replayDays);
+              l.state = "ended";
+              l.endedAt = at;
+              if (ended.replayAssetRef && !until) {
+                // The academy keeps no replay: delete it at the provider straight away.
+                await provider?.deleteAsset(ended.replayAssetRef);
+                l.replayPurgedAt = at;
+              } else {
+                l.replayAssetRef = ended.replayAssetRef;
+                l.replayUntil = ended.replayAssetRef ? until : null;
+              }
+              await recordAudit(a, a.tenantID, {
+                action: "community_live.ended",
+                scopePath: l.scopePath,
+                target: { type: "community_live", id: l.id, label: null },
+                changes: [
+                  { field: "replay", after: !!l.replayAssetRef, class: "internal" },
+                  {
+                    field: "replayUntil",
+                    after: l.replayUntil?.toISOString() ?? null,
+                    class: "internal",
+                  },
+                ],
+                idempotencyKey: req.idempotencyKey,
+              });
+              await em.flush();
+            }
+            const [view] = await liveViews(em, c, [l]);
+            return view!;
+          }),
+      );
+    }),
+);

@@ -141,6 +141,11 @@ export const MODULE_FLAGS = {
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: { label: "Messaging threads", pilot: true },
+  community: {
+    label: "Academy community",
+    pilot: false,
+    note: "spec 055: feed, stories, comments, reactions, live. User-generated content about children: off in production until the store answers, a named moderation process, the signed DPIA and the video-provider choice are done (decisions.md CD-9). The server refuses every call while it is off.",
+  },
   marketing: {
     label: "Marketing",
     pilot: false,

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { applyJobPatch, isStaleJob, JOB_STALE_MS, jobPercent } from "./background-jobs";
+import {
+  applyJobPatch,
+  importRowsSummary,
+  isStaleJob,
+  JOB_STALE_MS,
+  jobPercent,
+} from "./background-jobs";
 import { deepLinkFor } from "./notifications";
 
 const running = { status: "running" as const, done: 2, total: 10, error: null };
@@ -64,5 +70,33 @@ describe("job notification links", () => {
     expect(link("https://evil.example")).toBe("/");
     expect(link("//evil.example")).toBe("/");
     expect(link(null)).toBe("/");
+  });
+});
+
+describe("importRowsSummary", () => {
+  it("names each row that was not imported", () => {
+    expect(
+      importRowsSummary({
+        done: 38,
+        total: 40,
+        problems: [
+          { line: 14, reason: "This email is already invited." },
+          { line: 20, reason: "Pick a team" },
+        ],
+      }),
+    ).toBe(
+      "38 of 40 rows were imported. Line 14: This email is already invited. Line 20: Pick a team.",
+    );
+  });
+
+  it("stays within 300 characters and counts the rows that don't fit", () => {
+    const problems = Array.from({ length: 30 }, (_, i) => ({
+      line: i + 2,
+      reason: "Something went wrong on our side. Run the import again to retry this row.",
+    }));
+    const s = importRowsSummary({ done: 10, total: 40, problems });
+    expect(s.length).toBeLessThanOrEqual(300);
+    expect(s).toMatch(/^10 of 40 rows were imported\. Line 2: /);
+    expect(s).toMatch(/ and \d+ more rows\.$/);
   });
 });

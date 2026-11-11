@@ -21,6 +21,7 @@ import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { AttendanceToggle } from "@/components/coach/attendance-toggle";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { ATTENDANCE } from "@/components/status";
@@ -152,11 +153,23 @@ function Register({
     setMarks((prev) => ({ ...prev, [athleteId]: s }));
     setDirty(true);
   };
-  const markAllPresent = () => {
+  const markAll = (status: AttendanceStatus) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setMarks((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, "present" as const])));
+    setMarks((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, status])));
     setDirty(true);
   };
+  const markAllPresent = () => markAll("present");
+
+  // iOS: filter rows by mark + bulk "mark all as" in the bottom toolbar (row 4.23); Android keeps
+  // the Pro Segment and the "Mark all present" section action.
+  const [show, setShow] = useState<AttendanceStatus | "all">("all");
+  const statuses = Object.keys(ATTENDANCE) as AttendanceStatus[];
+  const filterOptions = [
+    { value: "all" as const, label: t("mobile.orders.list.all") },
+    ...statuses.map((s) => ({ value: s, label: t(ATTENDANCE[s].labelKey) })),
+  ];
+  const shownRows =
+    show === "all" ? rows : rows.filter((r) => (displayedMarks[r.id] ?? "absent") === show);
 
   const handleSaveDraft = async () => {
     if (!online && !offlineAllowed) {
@@ -244,10 +257,29 @@ function Register({
   return (
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />
+      {filterToolbar({
+        title: t("mobile.attendance.filterA11y"),
+        options: filterOptions,
+        value: show,
+        onChange: setShow,
+        children: readOnly ? null : (
+          <Stack.Toolbar.Menu
+            icon="checkmark.circle"
+            title={t("mobile.attendance.markAllAs")}
+            accessibilityLabel={t("mobile.attendance.markAllAs")}
+          >
+            {statuses.map((s) => (
+              <Stack.Toolbar.MenuAction key={s} onPress={() => markAll(s)}>
+                {t(ATTENDANCE[s].labelKey)}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+        ),
+      })}
       <ListScreen
         onRefresh={refetch}
         contentClassName="pt-4"
-        data={teamQ.isPending && athletes.size === 0 ? undefined : rows}
+        data={teamQ.isPending && athletes.size === 0 ? undefined : shownRows}
         pending={<QueryPending query={teamQ} rows={5} />}
         grouped
         keyExtractor={(r) => r.id}
@@ -356,13 +388,15 @@ function Register({
               {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
                 <View
                   key={s}
-                  className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
+                  className="flex-1 items-center rounded-md border border-border bg-surface-secondary py-2.5"
                 >
                   <DataNum className="text-xl">{counts[s]}</DataNum>
                   <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>
                 </View>
               ))}
             </View>
+
+            <FilterSegment options={filterOptions} value={show} onChange={setShow} />
 
             <Section
               title={t("mobile.attendance.athletes", { count: rows.length })}

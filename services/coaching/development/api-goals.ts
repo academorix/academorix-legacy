@@ -8,6 +8,7 @@ import {
   GOAL_METRICS,
   GOAL_STATUSES,
   goalEntry,
+  goalsSettled,
   normalizeTarget,
   PAST_GOAL_STATUSES,
   skillAttributes,
@@ -39,7 +40,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -69,6 +69,7 @@ import {
   visibleGoal,
   type GoalOutbox,
 } from "./goals";
+import { saveGoalLimit } from "./settings-read";
 import {
   activeEnrollments,
   athleteOr404,
@@ -83,6 +84,7 @@ import {
   type Em,
   type Viewer,
 } from "./model";
+import { outbox } from "./outbox";
 import { getOrm } from "./orm";
 import { recordChanged } from "../../platform/live/events";
 import type {
@@ -318,6 +320,15 @@ export const teamGoals = api(
             .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
           behindGoals: behind,
           dueSoonGoals: dueSoon,
+          // Row 2.20: counts by settled date, last 30 days vs the 30 before (no goal detail).
+          settled: goalsSettled(
+            visible.map((g) => ({
+              status: g.status,
+              achievedAt: g.achievedAt?.toISOString() ?? null,
+              missedAt: g.missedAt?.toISOString() ?? null,
+            })),
+            new Date(),
+          ),
           recentlyAchieved: views
             .filter((x) => x.status === "achieved" && (x.achievedAt ?? "") >= cutoff)
             .sort((x, y) => (y.achievedAt ?? "").localeCompare(x.achievedAt ?? "")),
@@ -800,6 +811,7 @@ export const extendGoal = api(
         }
         const now = new Date();
         g.status = "active";
+        g.missedAt = null;
         g.dueDate = req.dueDate;
         g.dueSoonSent = false;
         g.updatedAt = now;
@@ -873,21 +885,9 @@ export const saveGoalSettings = api(
         { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.goalLimit ?? null;
-            if (row) {
-              row.goalLimit = req.goalLimit;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
-                goalLimit: req.goalLimit,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const current = await withTenant(orm, a, (em) => devSettings(em));
+          const before = current.goalLimit;
+          await saveGoalLimit(a.tenantID, a.userID, req.goalLimit);
           await recordAudit(a, a.tenantID, {
             action: "goal_settings.updated",
             scopePath: rootOf(a),
@@ -1023,6 +1023,14 @@ export const runGoalsDaily = api(
       }
     return total;
   },
+);
+
+/** Cron target: publish what a crash left in the outbox (the library's drainer, per tenant). */
+export const relayOutbox = api(
+  { expose: false, method: "POST", path: "/internal/development/relay-outbox" },
+  async (): Promise<{ published: number }> => ({
+    published: await outbox.drainAll(await knownTenants()),
+  }),
 );
 
 /** Cron target (no parameters). */
@@ -1285,6 +1293,7 @@ export async function seedGoalsFor(tenantId: string): Promise<number> {
           dueDate: day(p.due),
           createdAt: at(p.started),
           achievedAt: p.status === "achieved" ? at(p.due - 12) : null,
+          missedAt: p.status === "missed" ? at(p.due + 1) : null,
           reason:
             p.status === "declined"
               ? "Let's pick one you control first"

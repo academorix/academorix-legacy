@@ -10,6 +10,7 @@ import type {
   ReferralQuery,
 } from "../marketing";
 import { useApi } from "./api-context";
+import { useFollowJobs } from "./notifications";
 
 /*
  * Marketing hooks (spec 048). Every key sits under "marketing"; any marketing write refreshes
@@ -248,8 +249,15 @@ export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, da
 export const useCreateShortLink = () => useMarketingWrite("createShortLink");
 export const useRevokeShortLink = () => useMarketingWrite("revokeShortLink");
 
-/** CSV export (5.3): a one-shot read, not cached. */
+/**
+ * CSV export (5.3) — a background job (row 20.14): answers the job at once and refreshes the
+ * notification centre, where it runs and then offers the file.
+ */
 export const useMarketingReportCsv = () => {
   const api = useApi();
-  return useMutation({ mutationFn: (q?: MarketingReportQuery) => api.marketingReportCsv(q) });
+  const follow = useFollowJobs();
+  return useMutation({
+    mutationFn: (q?: MarketingReportQuery) => api.marketingReportCsv(q),
+    onSuccess: () => follow(),
+  });
 };

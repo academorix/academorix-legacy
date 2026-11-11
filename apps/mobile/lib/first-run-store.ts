@@ -5,15 +5,22 @@ import { useCallback, useState } from "react";
 /*
  * Device flags for the first-run flow, one per person (TASKLIST 5.8): when "Skip for now" was
  * pressed on the verify-email screen, whether the checklist was hidden, whether the share-link
- * sheet was opened, whether this device confirmed an academy on the first run (spec 057 V.33).
+ * sheet was opened, whether this device confirmed an academy on the first run (spec 057 V.33),
+ * whether this device saw the address unverified (the `email_verified` funnel step, row 20.16).
  * Timestamps only. Cleared on sign-out with the other per-user stores.
  */
-export type FirstRunFlag = "verifySkipped" | "checklistHidden" | "invited" | "academyPicked";
+export type FirstRunFlag =
+  | "verifySkipped"
+  | "checklistHidden"
+  | "invited"
+  | "academyPicked"
+  | "verifyPending";
 const FLAGS: readonly FirstRunFlag[] = [
   "verifySkipped",
   "checklistHidden",
   "invited",
   "academyPicked",
+  "verifyPending",
 ];
 const keyOf = (flag: FirstRunFlag, userId: string) => `academorix.firstrun.${flag}.${userId}`;
 
@@ -24,6 +31,9 @@ export async function getFirstRunFlag(flag: FirstRunFlag, userId: string): Promi
 
 export const setFirstRunFlag = (flag: FirstRunFlag, userId: string) =>
   AsyncStorage.setItem(keyOf(flag, userId), String(Date.now())).catch(() => undefined);
+
+export const clearFirstRunFlag = (flag: FirstRunFlag, userId: string) =>
+  AsyncStorage.removeItem(keyOf(flag, userId)).catch(() => undefined);
 
 export const clearFirstRun = (userId: string | null | undefined): Promise<void> =>
   userId

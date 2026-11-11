@@ -2,6 +2,7 @@ import {
   BUSINESS_PARTY_ROLES,
   isApiError,
   type BusinessPartyRole,
+  type BusinessVerificationParty,
   type VerificationCaseSummary,
   type VerificationStatus,
 } from "@academorix/api";
@@ -9,6 +10,7 @@ import {
   useAddBusinessVerificationParty,
   useAdminStaff,
   useAppealVerificationCase,
+  useLinkBusinessVerificationParty,
   useBusinessVerification,
   useMe,
   useMyVerificationChecks,
@@ -178,6 +180,69 @@ function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
   );
 }
 
+/**
+ * A person the provider's registry / document result named that no academy member matched: the
+ * owner / admin links them to a member (invite them first when they are outside the academy).
+ * Shows the role and where it came from only; the provider's result names no one here.
+ */
+function UnmatchedPartyRow({
+  party,
+  staffNames,
+}: {
+  party: BusinessVerificationParty;
+  staffNames: Map<string, string>;
+}) {
+  const { t } = useI18n();
+  const link = useLinkBusinessVerificationParty();
+  const [userId, setUserId] = useState<string | null>(null);
+  const people = useMemo(() => [...staffNames].map(([id, label]) => ({ id, label })), [staffNames]);
+  const role = t.dynamic(`console.verification.role.${party.role}`, party.role);
+  return (
+    <div className="space-y-3 px-4 py-4 sm:px-5">
+      <div>
+        <p className="font-medium">{t("console.verification.business.unmatchedTitle", { role })}</p>
+        <p className="type-small text-muted">
+          {t("console.verification.business.unmatchedBody", {
+            source: t.dynamic(`console.verification.source.${party.source}`, party.source),
+          })}{" "}
+          <Link className="text-accent underline" to="/settings/users/invite">
+            {t("console.verification.business.invite")}
+          </Link>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <EntityCombobox
+          className="min-w-56 flex-1"
+          label={t("console.verification.business.person")}
+          options={people}
+          value={userId}
+          onChange={setUserId}
+        />
+        <Button
+          isDisabled={!userId}
+          isPending={link.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            if (!userId) return;
+            void link
+              .mutateAsync({ partyId: party.id, subjectUserId: userId })
+              .then(() => {
+                notify.success(
+                  t("console.verification.business.added", { name: staffNames.get(userId) ?? "" }),
+                );
+                setUserId(null);
+              })
+              .catch((e: unknown) => notify.apiError(e));
+          }}
+        >
+          {t("console.verification.business.link")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function BusinessVerificationRows() {
   const { t } = useI18n();
   const me = useMe().data?.user.id;
@@ -257,10 +322,10 @@ export function BusinessVerificationRows() {
         }
       />
       {q.data.parties
-        .filter((p) => p.required)
+        .filter((p) => p.required && p.userId !== null)
         .map((p) => {
           const mine = p.userId === me;
-          const name = staffNames.get(p.userId);
+          const name = staffNames.get(p.userId!);
           const role = t.dynamic(`console.verification.role.${p.role}`, p.role);
           const canStart =
             mine && p.caseId !== null && STARTABLE.includes(p.status ?? "not_started");
@@ -291,6 +356,24 @@ export function BusinessVerificationRows() {
             />
           );
         })}
+      {c && !closed && c.status !== "verified"
+        ? q.data.parties
+            .filter((p) => p.userId === null)
+            .map((p) => <UnmatchedPartyRow key={p.id} party={p} staffNames={staffNames} />)
+        : null}
+      {c && !closed && c.status !== "verified"
+        ? q.data.missingRoles
+            .filter((r) => !q.data.parties.some((p) => p.userId === null && p.role === r))
+            .map((r) => (
+              <SettingsRow
+                key={r}
+                description={t("console.verification.business.missingBody")}
+                label={t("console.verification.business.missingTitle", {
+                  role: t.dynamic(`console.verification.role.${r}`, r),
+                })}
+              />
+            ))
+        : null}
       {c && !closed && c.status !== "verified" ? <AddPartyRow staffNames={staffNames} /> : null}
       <SettingsRow
         description={t("console.verification.business.noRoleBody")}

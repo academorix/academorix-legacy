@@ -1,6 +1,7 @@
 import type { SmsProviderId } from "@academorix/domain";
-import { appMeta } from "encore.dev";
 
+import { assertFakesAllowed, fakeProviders } from "../../../lib/provider-mode";
+import { previewSms } from "./preview";
 import type { SmsProvider } from "./sms";
 import { twilio } from "./twilio";
 import { unifonic } from "./unifonic";
@@ -10,10 +11,18 @@ export const SMS_REGISTRY: Readonly<Record<SmsProviderId, SmsProvider>> = { unif
 
 const overrides = new Map<SmsProviderId, SmsProvider>();
 
-/** The one test seam (provider-fakes brief): swap a provider for a fake. Refuses outside `test`. */
+/** Preview environments (services/lib/provider-mode.ts): each adapter with its send recorded. */
+const PREVIEW: Readonly<Record<SmsProviderId, SmsProvider>> = {
+  unifonic: previewSms(unifonic),
+  twilio: previewSms(twilio),
+};
+
+/**
+ * The one test seam (provider-fakes brief): swap a provider for a fake. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideSmsProvider(id: SmsProviderId, impl: SmsProvider) {
-  if (appMeta().environment.type !== "test")
-    throw new Error("overrideSmsProvider is for tests only");
+  assertFakesAllowed("overrideSmsProvider");
   overrides.set(id, impl);
 }
 
@@ -21,4 +30,4 @@ export function overrideSmsProvider(id: SmsProviderId, impl: SmsProvider) {
 export const restoreSmsProviders = () => overrides.clear();
 
 export const smsProvider = (id: SmsProviderId): SmsProvider =>
-  overrides.get(id) ?? SMS_REGISTRY[id];
+  overrides.get(id) ?? (fakeProviders() ? PREVIEW[id] : SMS_REGISTRY[id]);

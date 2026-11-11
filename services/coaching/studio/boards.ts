@@ -33,6 +33,7 @@ import {
   teamRef,
   canReadTeam,
   validContent,
+  withAvatars,
 } from "./shared";
 import type {
   BatchSummaryWire,
@@ -68,7 +69,9 @@ export const studioSquad = api(
       requireStaff(a);
       const t = await teamOr404(a, q.teamId);
       const orm = await getOrm();
-      const players = await withTenant(orm, a, (em) => squadPlayers(em, t, q.eventId ?? null));
+      const squad = await withTenant(orm, a, (em) => squadPlayers(em, t, q.eventId ?? null));
+      // Stylised avatars (row 12.25) for the board tokens and replay figures: consent-checked.
+      const players = await withAvatars(a.tenantID, squad);
       return { team: teamRef(t), eventId: q.eventId ?? null, players };
     }),
 );

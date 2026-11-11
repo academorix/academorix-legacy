@@ -239,6 +239,10 @@ export interface OperatorTenantActionInput {
   reason: string;
 }
 
+/** What an operator does with a `country_mismatch` billing review (row 20.17). */
+export const COUNTRY_REVIEW_ACTIONS = ["clear", "requote", "set_country"] as const;
+export type CountryReviewAction = (typeof COUNTRY_REVIEW_ACTIONS)[number];
+
 /** One academy's plan + Stripe Billing state (ops console, ADR-0015). No person, no Stripe id. */
 export interface OperatorSubscription {
   tenantId: string;
@@ -329,6 +333,45 @@ export interface OperatorPaymentsSummary {
   /** Academies with dispute evidence due within 3 days. */
   evidenceDueSoon: number;
   fees30d: readonly OperatorFeeTotal[];
+}
+
+/** One currency of an academy's Stripe balance, as Stripe reports it now. */
+export interface OperatorBalanceLine {
+  currency: string;
+  /** Ready to pay out. */
+  availableMinor: number;
+  /** Charged, not yet settled. */
+  pendingMinor: number;
+}
+
+/** One payout to the academy's bank: amount, status and dates only. */
+export interface OperatorPayout {
+  /** `po_…1234` (last 4 only). */
+  ref: string;
+  amountMinor: number;
+  currency: string;
+  /** Stripe's payout status: paid · pending · in_transit · canceled · failed. */
+  status: string;
+  /** `YYYY-MM-DD`: the day the bank should have it. */
+  arrivalDate: string;
+  createdAt: Iso;
+}
+
+/**
+ * One academy's live Stripe balance and recent payouts (ops console, row 20.19). Read-only;
+ * no bank detail. Each read is recorded in the operator trail.
+ */
+export interface OperatorTenantPayments {
+  tenantId: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  accountRef: string | null;
+  payoutsEnabled: boolean;
+  /** False when there is no connected account or Stripe could not be read just now. */
+  live: boolean;
+  balances: readonly OperatorBalanceLine[];
+  /** Newest first, at most 25. */
+  payouts: readonly OperatorPayout[];
+  fetchedAt: Iso;
 }
 
 export interface OperatorGrant {
@@ -599,6 +642,11 @@ export interface SupportApi {
   }): Promise<{ status: string }>;
   /** `GET /support/operator/tenants/:id` — one academy's ops page. */
   operatorTenant(id: string): Promise<OperatorTenantDetail>;
+  /**
+   * `GET /support/operator/tenants/:id/payments` — the academy's live Stripe balance and recent
+   * payouts. Needs the roster's `support` capability; each read lands in the operator trail.
+   */
+  operatorTenantPayments(id: string): Promise<OperatorTenantPayments>;
   addOperatorNote(input: {
     idempotencyKey: string;
     id: string;
@@ -616,6 +664,18 @@ export interface SupportApi {
     input: OperatorTenantActionInput & { userId: string },
   ): Promise<{ sent: boolean }>;
   requestSupportAccess(input: OperatorTenantActionInput): Promise<{ notified: number }>;
+  /**
+   * `POST /support/operator/tenants/:id/billing-review` — resolve a billing-country review
+   * (row 20.17): `clear` drops the flag, `requote` moves the subscription back to the billing
+   * country's own price book and drops the flag, `set_country` corrects the pinned billing
+   * country (ISO 3166-1 alpha-2; the flag stays until a clear or re-quote). Audited with the reason.
+   */
+  resolveCountryReview(
+    input: OperatorTenantActionInput & {
+      action: CountryReviewAction;
+      country?: string;
+    },
+  ): Promise<{ priceBook: string | null }>;
   setAcademyFlag(
     input: OperatorTenantActionInput & { key: string; value: OperatorFlagValue },
   ): Promise<{ key: string; value: OperatorFlagValue }>;

@@ -259,9 +259,9 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                         {t("console.ops.notifications.unreadPrefix")}{" "}
                       </span>
                     )}
-                    {n.title}
+                    {labels.title(n)}
                   </span>
-                  <span className="type-small line-clamp-2 block text-muted">{n.body}</span>
+                  <span className="type-small line-clamp-2 block text-muted">{labels.body(n)}</span>
                   <span className="mt-0.5 flex items-center gap-1 type-caption text-muted">
                     {n.mandatory ? (
                       <Lock
@@ -285,7 +285,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                     n.actions.map((a) => (
                       <Button
                         key={a.kind}
-                        aria-label={`${a.label}: ${n.title}`}
+                        aria-label={`${a.label}: ${labels.title(n)}`}
                         isDisabled={act.isPending}
                         size="sm"
                         variant={a.kind === "rsvp_not_going" ? "tertiary" : "secondary"}

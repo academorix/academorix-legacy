@@ -15,6 +15,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "audit-retention-sweep",
+    title: "Purge an erased academy's audit log once retention.audit.years ends",
+    schedule: "every 24h",
+    service: "platform/audit",
+  },
+  {
     name: "calendar-sync-renew-channels",
     title: "Renew calendar push channels / Graph subscriptions close to expiry",
     schedule: "every 1h",
@@ -57,6 +63,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-retention-sweep",
+    title:
+      "Purge an erased academy's ledger and financial records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",
@@ -75,10 +88,22 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/development",
   },
   {
+    name: "development-outbox-relay",
+    title: "Relay development's goal and audit events left in the outbox",
+    schedule: "every 1m",
+    service: "coaching/development",
+  },
+  {
     name: "documents-expiry-reminders",
     title: "Document expiry reminders to guardians (30 / 14 / 7 / 0 days, once each)",
     schedule: "0 6 * * *",
     service: "care/documents",
+  },
+  {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
   },
   {
     name: "files-scan-sweep",
@@ -90,6 +115,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "finance-deliver",
     title: "Deliver finance's pending audit events and ledger postings",
     schedule: "every 5m",
+    service: "money/finance",
+  },
+  {
+    name: "finance-retention-sweep",
+    title:
+      "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
     service: "money/finance",
   },
   {
@@ -206,6 +238,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "safety-late-pickups",
     title: "Late pickup: children still waiting after their session ended (count only)",
     schedule: "every 5m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-retention-sweep",
+    title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
+    schedule: "every 24h",
     service: "care/safety",
   },
   {

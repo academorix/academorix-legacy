@@ -1,4 +1,5 @@
-import { useReceptionBoard } from "@academorix/api/react";
+import { useDeskBranch, useReceptionBoard } from "@academorix/api/react";
+import { useActiveScope } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -6,6 +7,7 @@ import { useNavigate } from "react-router";
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
+import { DeskBranchSelect } from "../front-desk/desk-settings";
 import { ArrivalsBoard } from "../front-desk/reception-view";
 import { useDeskCan } from "../front-desk/kit";
 import { PageShell } from "../layout";
@@ -24,7 +26,10 @@ export function CheckInView() {
   const t = useT();
   const navigate = useNavigate();
   const allowed = useDeskCan("reception.use");
-  const board = useReceptionBoard(undefined, allowed.can);
+  // The same default branch as Reception (`frontDesk.defaultBranch`); the picker saves a change.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed.can);
+  const board = useReceptionBoard(undefined, allowed.can && desk.ready, desk.branchId);
   const [q, setQ] = useState("");
 
   if (!allowed.can)
@@ -37,7 +42,12 @@ export function CheckInView() {
   const b = board.data;
   return (
     <PageShell
-      actions={<ModuleChip module="M5" status="live" />}
+      actions={
+        <>
+          <ModuleChip module="M5" status="live" />
+          <DeskBranchSelect desk={desk} />
+        </>
+      }
       description={t("console.attendance.checkIn.description")}
       search={{
         value: q,

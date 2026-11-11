@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1bqr926";
+export const SETTINGS_REGISTRY_FINGERPRINT = "mymf2x";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -53,6 +53,8 @@ export type SettingKey =
   | "credits.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
+  | "development.goalLimit"
+  | "development.hideNumbersUnderAge"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -64,6 +66,7 @@ export type SettingKey =
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
+  | "frontDesk.pickup.offlineFallback"
   | "frontDesk.scanner.feedback"
   | "frontDesk.sharedDesk.allowedActions"
   | "frontDesk.sharedDesk.devices"
@@ -191,6 +194,7 @@ export type SettingKey =
   | "refunds.requestWindowDays"
   | "retention.audit.years"
   | "retention.financial.years"
+  | "retention.purge.enabled"
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
@@ -200,6 +204,8 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "studio.eventMaps.purge.enabled"
+  | "studio.eventMaps.retentionMonths"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
@@ -213,6 +219,7 @@ export type SettingKey =
   | "tax.priceEntry"
   | "tax.rounding"
   | "tax.showTaxNumber"
+  | "tax.vat.period"
   | "tours.autoplay"
   | "tours.seen"
   | "ui.dismissals"
@@ -265,6 +272,8 @@ export interface SettingValues {
   "credits.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
+  "development.goalLimit": number;
+  "development.hideNumbersUnderAge": number;
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -276,6 +285,7 @@ export interface SettingValues {
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
+  "frontDesk.pickup.offlineFallback": string;
   "frontDesk.scanner.feedback": "soundHaptic" | "sound" | "haptic" | "off";
   "frontDesk.sharedDesk.allowedActions": ("checkIn" | "pickupRelease" | "payments" | "visitors" | "incidents")[];
   "frontDesk.sharedDesk.devices": unknown;
@@ -403,6 +413,7 @@ export interface SettingValues {
   "refunds.requestWindowDays": number;
   "retention.audit.years": number;
   "retention.financial.years": number;
+  "retention.purge.enabled": boolean;
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
@@ -412,6 +423,8 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "studio.eventMaps.purge.enabled": boolean;
+  "studio.eventMaps.retentionMonths": number;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
@@ -425,6 +438,7 @@ export interface SettingValues {
   "tax.priceEntry": "net" | "gross";
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
+  "tax.vat.period": "quarterly" | "monthly";
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "ui.dismissals": unknown;
@@ -2190,6 +2204,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "development.goalLimit": {
+    "key": "development.goalLimit",
+    "module": "development",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.goalLimit",
+    "description": "setting.development.goalLimit.description",
+    "keywords": [
+      "goals",
+      "limit",
+      "active",
+      "athlete"
+    ],
+    "page": "development",
+    "group": "goals",
+    "order": 1,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": 1,
+    "max": 10,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "development.hideNumbersUnderAge": {
+    "key": "development.hideNumbersUnderAge",
+    "module": "development",
+    "type": "integer",
+    "default": -1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.hideNumbersUnderAge",
+    "description": "setting.development.hideNumbersUnderAge.description",
+    "keywords": [
+      "card",
+      "numbers",
+      "junior",
+      "privacy",
+      "age"
+    ],
+    "page": "development",
+    "group": "playerCard",
+    "order": 2,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": -1,
+    "max": 18,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "documents.pdf.footerText": {
     "key": "documents.pdf.footerText",
     "module": "commerce",
@@ -2586,6 +2671,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": "setting.unit.minutes",
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "frontDesk.pickup.offlineFallback": {
+    "key": "frontDesk.pickup.offlineFallback",
+    "module": "frontdesk",
+    "type": "string",
+    "default": "Pickup can't be checked without a connection. Do not release the child. Ask the collector to wait, confirm them with the coach and the child's guardian by phone, and follow the academy's pickup policy.",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.frontDesk.pickup.offlineFallback",
+    "description": "setting.frontDesk.pickup.offlineFallback.description",
+    "keywords": [
+      "pickup",
+      "offline",
+      "collection",
+      "fallback",
+      "instruction"
+    ],
+    "page": "frontDesk",
+    "group": "pickup",
+    "order": 2,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -7434,7 +7556,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "retention.financial.years",
     "module": "tenancy",
     "type": "integer",
-    "default": 10,
+    "default": 5,
     "scopes": [
       "tenant"
     ],
@@ -7454,7 +7576,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 10,
+    "min": 5,
     "max": 25,
     "unit": "setting.unit.years",
     "surfaces": [
@@ -7465,6 +7587,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.purge.enabled": {
+    "key": "retention.purge.enabled",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.purge.enabled",
+    "description": "setting.retention.purge.enabled.description",
+    "keywords": [
+      "retention",
+      "purge",
+      "erasure",
+      "ledger",
+      "safeguarding",
+      "audit",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.safeguarding.yearsAfterClose": {
     "key": "retention.safeguarding.yearsAfterClose",
@@ -7818,6 +7978,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "planGate": null,
     "lockable": false,
     "stricterOnly": "true",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "studio.eventMaps.purge.enabled": {
+    "key": "studio.eventMaps.purge.enabled",
+    "module": "studio",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.purge.enabled",
+    "description": "setting.studio.eventMaps.purge.enabled.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "purge",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "studio.eventMaps.retentionMonths": {
+    "key": "studio.eventMaps.retentionMonths",
+    "module": "studio",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.retentionMonths",
+    "description": "setting.studio.eventMaps.retentionMonths.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "privacy",
+      "delete",
+      "performance data"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 3,
+    "max": 84,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
   },
@@ -8312,6 +8545,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tax.vat.period": {
+    "key": "tax.vat.period",
+    "module": "commerce",
+    "type": "enum",
+    "default": "quarterly",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.vat.period",
+    "description": "setting.tax.vat.period.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "period",
+      "quarterly",
+      "monthly",
+      "return",
+      "filing"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "quarterly",
+        "i18n": "setting.option.taxVatPeriod.quarterly"
+      },
+      {
+        "id": "monthly",
+        "i18n": "setting.option.taxVatPeriod.monthly"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -8650,6 +8930,23 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "development",
+    "groups": [
+      {
+        "id": "goals",
+        "keys": [
+          "development.goalLimit"
+        ]
+      },
+      {
+        "id": "playerCard",
+        "keys": [
+          "development.hideNumbersUnderAge"
+        ]
+      }
+    ]
+  },
+  {
     "id": "documents",
     "groups": [
       {
@@ -8710,7 +9007,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "pickup",
         "keys": [
-          "frontDesk.pickup.lateAlertMinutes"
+          "frontDesk.pickup.lateAlertMinutes",
+          "frontDesk.pickup.offlineFallback"
         ]
       },
       {
@@ -8759,7 +9057,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "coach.session.defaultMinutes",
           "coach.session.reminderMinutes",
-          "coach.rsvpSummary.at"
+          "coach.rsvpSummary.at",
+          "studio.eventMaps.retentionMonths"
         ]
       },
       {
@@ -9031,6 +9330,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "retention",
+        "keys": [
+          "retention.purge.enabled",
+          "studio.eventMaps.purge.enabled"
+        ]
+      },
+      {
         "id": "status",
         "keys": [
           "platform.status",
@@ -9186,7 +9492,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "tax.priceEntry",
           "tax.display.prices",
           "tax.showTaxNumber",
-          "tax.rounding"
+          "tax.rounding",
+          "tax.vat.period"
         ]
       }
     ]
@@ -9308,6 +9615,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.currency.default",
   "setting.currency.default.description",
   "setting.dashboard.layouts",
+  "setting.development.goalLimit",
+  "setting.development.goalLimit.description",
+  "setting.development.hideNumbersUnderAge",
+  "setting.development.hideNumbersUnderAge.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
@@ -9330,6 +9641,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.kiosk.autoSignOutMinutes.description",
   "setting.frontDesk.pickup.lateAlertMinutes",
   "setting.frontDesk.pickup.lateAlertMinutes.description",
+  "setting.frontDesk.pickup.offlineFallback",
+  "setting.frontDesk.pickup.offlineFallback.description",
   "setting.frontDesk.scanner.feedback",
   "setting.frontDesk.scanner.feedback.description",
   "setting.frontDesk.sharedDesk.allowedActions",
@@ -9564,6 +9877,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.taxPriceEntry.net",
   "setting.option.taxRounding.document",
   "setting.option.taxRounding.line",
+  "setting.option.taxVatPeriod.monthly",
+  "setting.option.taxVatPeriod.quarterly",
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
@@ -9631,6 +9946,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",
   "setting.retention.financial.years.description",
+  "setting.retention.purge.enabled",
+  "setting.retention.purge.enabled.description",
   "setting.retention.safeguarding.yearsAfterClose",
   "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
@@ -9649,6 +9966,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.studio.eventMaps.purge.enabled",
+  "setting.studio.eventMaps.purge.enabled.description",
+  "setting.studio.eventMaps.retentionMonths",
+  "setting.studio.eventMaps.retentionMonths.description",
   "setting.support.chat.consent",
   "setting.support.chat.consent.description",
   "setting.support.chat.enabled",
@@ -9669,6 +9990,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.rounding.description",
   "setting.tax.showTaxNumber",
   "setting.tax.showTaxNumber.description",
+  "setting.tax.vat.period",
+  "setting.tax.vat.period.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
@@ -9680,6 +10003,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.hours",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
+  "setting.unit.months",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",

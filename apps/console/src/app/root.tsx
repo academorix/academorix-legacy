@@ -22,16 +22,19 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
+import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -79,6 +82,8 @@ function ConfiguredRoot() {
         <ConfigGate>
           <ConsoleSessionProvider>
             <Outlet />
+            {/* Row 20.7: the enrolment prompt a refused money moment opens. */}
+            <SecondFactorPromptHost />
           </ConsoleSessionProvider>
         </ConfigGate>
       </ConsoleAnalytics>
@@ -142,6 +147,8 @@ export function ConsoleGate() {
   const { status, me, ended } = useConsoleSession();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
+  // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
+  useConsoleActivityBeacon();
 
   useEffect(() => {
     if (status !== "signed_out") return;
@@ -164,6 +171,7 @@ export function ConsoleGate() {
           {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
           <ThemeSync />
           <PreferencesSync />
+          <ActivityPing tenantId={me?.activeTenantId ?? null} />
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
@@ -186,6 +194,12 @@ export function ConsoleGate() {
       </ConsoleTenancy>
     </ConsoleRefine>
   );
+}
+
+/** Tells the academy's activity record the console is open (ANALYTICS.md `comm.app_active_families`). */
+function ActivityPing({ tenantId }: { tenantId: string | null }) {
+  useAppActivityPing("console", !!tenantId);
+  return null;
 }
 
 /**

@@ -1,6 +1,8 @@
 import type { SmsProviderId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
+import { assertFakesAllowed } from "../../../lib/provider-mode";
+
 /*
  * The SMS port (spec 048, design "ChannelProvider" narrowed to SMS for Phase 1). One interface,
  * two adapters — Unifonic and Twilio — so switching an academy's provider changes no campaign,
@@ -97,8 +99,7 @@ let testFetch: FetchLike | null = null;
 
 /** Tests only: route provider HTTP calls to a fake. `null` restores the default. */
 export function setProviderFetchForTests(f: FetchLike | null) {
-  if (appMeta().environment.type !== "test")
-    throw new Error("setProviderFetchForTests is for tests only");
+  assertFakesAllowed("setProviderFetchForTests");
   testFetch = f;
 }
 

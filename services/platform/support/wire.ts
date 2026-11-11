@@ -221,6 +221,47 @@ export interface OperatorPaymentsSummaryWire {
   fees30d: OperatorFeeTotalWire[];
 }
 
+/** One currency of an academy's Stripe balance, as Stripe reports it now. */
+export interface OperatorBalanceLineWire {
+  currency: string;
+  /** Ready to pay out. */
+  availableMinor: number;
+  /** Charged, not yet settled. */
+  pendingMinor: number;
+}
+
+/** One payout of an academy's connected account to its bank: amount, status and dates only. */
+export interface OperatorPayoutWire {
+  /** `po_…` masked to its last 4. */
+  ref: string;
+  amountMinor: number;
+  currency: string;
+  /** Stripe's payout status: paid · pending · in_transit · canceled · failed. */
+  status: string;
+  /** The day the bank should have it (YYYY-MM-DD). */
+  arrivalDate: string;
+  createdAt: string;
+}
+
+/**
+ * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+ * and statuses only: no bank account, no destination, no person.
+ */
+export interface OperatorTenantPaymentsWire {
+  tenantId: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  payoutsEnabled: boolean;
+  /** False when the academy has no connected account or Stripe could not be read just now. */
+  live: boolean;
+  balances: OperatorBalanceLineWire[];
+  /** Newest first, at most 25. */
+  payouts: OperatorPayoutWire[];
+  /** When Stripe was read. */
+  fetchedAt: string;
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**

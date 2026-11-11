@@ -53,7 +53,9 @@ import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { ResourceColumn, ResourceTable, useResource } from "../crud";
+import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { EnumCombobox } from "../pickers";
+import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
@@ -607,9 +609,66 @@ function ProspectsTable({
     module: "M11",
     list,
   });
+  const setEntry = useSetWatchListEntry();
+  // Add the selection to one watch list (with an optional shared note). Prospects already on
+  // that list are skipped; the server checks the caller may write to it.
+  const [watching, setWatching] = useState<readonly ProspectView[] | null>(null);
+  const [listId, setListId] = useState<string | null>(null);
+  const bulkActions: readonly BulkAction<ProspectView>[] =
+    o.can.write && o.watchLists.length > 0
+      ? [
+          {
+            id: "watch",
+            label: t("console.development.pathways.addToWatchList"),
+            onAction: (picked) => {
+              setListId(o.watchLists[0]!.id);
+              setWatching(picked);
+            },
+          },
+        ]
+      : [];
+  const target = o.watchLists.find((w) => w.id === listId) ?? null;
 
   return (
     <section aria-label={t("console.development.pathways.prospects")} className="space-y-2">
+      <ReasonDialog
+        confirmLabel={t("console.development.pathways.addToWatchList")}
+        extra={
+          <EnumCombobox
+            label={t("console.development.pathways.watchList")}
+            options={o.watchLists.map((w) => ({ id: w.id, label: w.name }))}
+            value={listId}
+            onChange={setListId}
+          />
+        }
+        isOpen={watching !== null}
+        reasonLabel={t("console.development.pathways.watchNote")}
+        reasonRequired={false}
+        title={t("console.development.pathways.addToWatchListTitle", {
+          count: watching?.length ?? 0,
+        })}
+        tone="default"
+        onConfirm={async (note) => {
+          if (!watching?.length || !target) return;
+          await runBulk(
+            t,
+            watching,
+            (p) =>
+              setEntry.mutateAsync({
+                watchListId: target.id,
+                subject: { kind: "prospect", prospectId: p.id },
+                on: true,
+                note: note || null,
+              }),
+            {
+              applies: (p) => !p.watchLists.includes(target.name),
+              done: (count) =>
+                t("console.development.pathways.addedToWatchList", { count, list: target.name }),
+            },
+          );
+        }}
+        onOpenChange={(open) => !open && setWatching(null)}
+      />
       <h2 className="type-heading-sm">{t("console.development.pathways.prospects")}</h2>
       <ResourceKpis
         label={t("console.kpi.prospects.label")}
@@ -652,9 +711,9 @@ function ProspectsTable({
             </Button>
           ) : undefined,
         }}
+        bulkActions={bulkActions}
         getRowId={(r) => r.id}
         resource={resource}
-        selectable={false}
         rowActions={[
           ...(o.can.write
             ? [

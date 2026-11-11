@@ -228,6 +228,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /reports/analytics/enrollment",
     impl: (c) => (q) => wire(c.enc.reports.enrollmentStats(viewQuery(q))),
   },
+  engagementStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/engagement",
+    impl: (c) => () => wire(c.enc.reports.engagementStats()),
+  },
   developmentStats: {
     service: "development",
     endpoint: "GET /development/goals-overview",
@@ -241,8 +246,9 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           behind: g.behind,
           dueSoon: g.dueSoon,
           proposed: g.counts["proposed"] ?? 0,
-          // Goals carry no achieved date yet, so there is no previous period (ANALYTICS.md).
-          achieved: { value: g.recentlyAchieved.length, previous: null },
+          // Goals keep their achieved / missed dates (ANALYTICS.md `dev.goals_achieved`).
+          achieved: { value: g.settled.achieved.value, previous: g.settled.achieved.previous },
+          missed: { value: g.settled.missed.value, previous: g.settled.missed.previous },
         },
       };
     },

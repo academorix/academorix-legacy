@@ -7,6 +7,7 @@ import { careFiles } from "../../platform/files/bucket";
 import type { AuthData } from "../../lib/auth-data";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../../lib/testing";
+import { runExportJob } from "../../platform/files/export-testing";
 import { getOrm } from "./orm";
 
 /*
@@ -351,22 +352,28 @@ describe("payroll", () => {
     );
     expect(approved.status).toBe("approved");
     expect(approved.net.amountMinor).toBeGreaterThanOrEqual(1_350_000);
-    const csv = await finance.exportPayRun(
-      { idempotencyKey: idem(), id: run.id, format: "bank_csv" },
-      { authData: W.finance },
-    );
+    // Row 20.14: the request answers a job; finance's worker builds the file for the starter.
+    const exported = async (format: "bank_csv" | "wps_sif") => {
+      const q = await finance.exportPayRun(
+        { idempotencyKey: idem(), id: run.id, format },
+        { authData: W.finance },
+      );
+      const file = await runExportJob(W.finance, q.jobId, () =>
+        finance.runFinanceJob({ jobId: q.jobId }, { authData: W.finance }),
+      );
+      if (!file) throw new Error(`the ${format} export made no file`);
+      return file;
+    };
+    const csv = await exported("bank_csv");
     expect(csv.content).toContain(IBAN);
-    const sif = await finance.exportPayRun(
-      { idempotencyKey: idem(), id: run.id, format: "wps_sif" },
-      { authData: W.finance },
-    );
+    const sif = await exported("wps_sif");
     expect(sif.content).toMatch(/^EDR,10020030040050,302620122,AE070331234567890123456/m);
     expect(sif.content).toMatch(/^SCR,1000000000123,/m);
     // The full values never reach the idempotency store or the audit outbox.
     const leaked = await withTenant(await getOrm(), W.owner, (em) =>
       em.execute<{ n: string }[]>(
         `SELECT ((SELECT COUNT(*) FROM financial_idempotency WHERE response::text LIKE ?) +
-                 (SELECT COUNT(*) FROM outbox WHERE message::text LIKE ?))::text AS n`,
+                 (SELECT COUNT(*) FROM event_outbox WHERE payload::text LIKE ?))::text AS n`,
         [`%${IBAN}%`, `%${IBAN}%`],
       ),
     );
@@ -518,7 +525,11 @@ describe("ledger journal export (row 2.60)", () => {
   it("one row per entry; debits equal credits for the period", async () => {
     const from = "2026-01-01";
     const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-    const f = await finance.exportLedgerJournal({ from, to }, { authData: W.owner });
+    const q = await finance.exportLedgerJournal({ from, to }, { authData: W.owner });
+    const f = await runExportJob(W.owner, q.jobId, () =>
+      finance.runFinanceJob({ jobId: q.jobId }, { authData: W.owner }),
+    );
+    if (!f) throw new Error("the ledger export made no file");
     expect(f.contentType).toBe("text/csv");
     expect(f.filename).toBe(`ledger-${from}-to-${to}.csv`);
     const rows = f.content

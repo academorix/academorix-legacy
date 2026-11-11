@@ -12,6 +12,7 @@ import { useT } from "./i18n";
 import type { T } from "./message";
 
 import { PAYMENTS_KEY, UNLOCK_KEY } from "./biometric-keys";
+import { noteDeskActivity } from "./desk-activity";
 import { biometricGate } from "./identity";
 
 /*
@@ -152,6 +153,8 @@ export function BiometricLock({
       allowPasscode: deskRef.current.active ? deskRef.current.allowPasscode : undefined,
     });
     prompting.current = false;
+    // A real unlock is use of the desk (its idle sign-out counts from here).
+    if (r.ok) noteDeskActivity();
     if (r.ok || r.reason === "unavailable" || r.reason === "not_enrolled") setLocked(false);
   }, [setLocked, t]);
 
@@ -204,13 +207,18 @@ export function BiometricLock({
       if (idleTimer.current) clearTimeout(idleTimer.current);
     };
   }, [touched]);
+  // A touch also restarts the desk's idle sign-out count (`SharedDeskIdleSignOut`).
+  const onDeskTouch = useCallback(() => {
+    noteDeskActivity();
+    touched();
+  }, [touched]);
 
   useEffect(() => {
     if (locked) void unlock();
   }, [locked, unlock]);
 
   return (
-    <View className="flex-1" onTouchStart={deskIdle ? touched : undefined}>
+    <View className="flex-1" onTouchStart={deskIdle ? onDeskTouch : undefined}>
       {children}
       {locked ? (
         <View

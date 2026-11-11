@@ -5,7 +5,7 @@ import { error } from "encore.dev/log";
 import { connectRow } from "./api-connect";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
-import { paymentProvider, type ConnectBalanceLine, type ConnectPayout } from "./stripe";
+import { paymentProviderFor, type ConnectBalanceLine, type ConnectPayout } from "./stripe";
 
 /*
  * Row 2.46 — Stripe ↔ ledger reconciliation of the academy's connected account (ADR 0006: the
@@ -122,7 +122,7 @@ export async function reconcileTenant(tenantId: string, day: string): Promise<Re
   const row = await withTenant(await getOrm(), { tenantID: tenantId }, connectRow);
   if (!row) return { lines: [] };
   // Stripe first, outside the transaction (a network call never holds the tenant's lock).
-  const provider = paymentProvider();
+  const provider = await paymentProviderFor(tenantId);
   const [stripe, payouts] = await Promise.all([
     provider.retrieveBalance(row.account_ref),
     provider.listPayouts(row.account_ref, 100),

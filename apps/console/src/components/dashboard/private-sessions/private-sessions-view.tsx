@@ -39,7 +39,10 @@ import {
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  bulkConfirm,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
 } from "../crud";
 import {
@@ -148,6 +151,7 @@ export function PrivateSessionsView() {
     "bookings",
   );
   const [cancelling, setCancelling] = useState<PrivateBookingView | null>(null);
+  const [cancellingMany, setCancellingMany] = useState<readonly PrivateBookingView[] | null>(null);
   const cancel = useCancelPrivateBooking();
   const noShow = useMarkPrivateNoShow();
 
@@ -418,7 +422,39 @@ export function PrivateSessionsView() {
           ]}
           search={(b) => `${b.coach.name} ${b.athletes.map((a) => a.name).join(" ")} ${b.venue}`}
           searchPlaceholder={t("console.enrollment.privateSessions.searchPlaceholder")}
-          selectable={false}
+          bulkActions={
+            [
+              {
+                id: "noShow",
+                label: t("console.enrollment.privateSessions.markNoShow"),
+                confirm: (picked) =>
+                  bulkConfirm(
+                    t,
+                    t("console.enrollment.privateSessions.markNoShow"),
+                    picked.filter((b) => b.can.markNoShow).length,
+                  ),
+                onAction: (picked) =>
+                  runBulk(t, picked, (b) => noShow.mutateAsync({ bookingId: b.id }), {
+                    applies: (b) => b.can.markNoShow,
+                  }),
+              },
+              ...(board?.can.book
+                ? [
+                    {
+                      id: "cancel",
+                      label: t("console.enrollment.privateSessions.cancelSession"),
+                      tone: "danger" as const,
+                      onAction: (picked: readonly PrivateBookingView[]) => {
+                        const eligible = picked.filter((b) => b.can.cancel);
+                        if (eligible.length === 0)
+                          notify.info(t("console.enrollment.privateSessions.onlyUpcoming"));
+                        else setCancellingMany(eligible);
+                      },
+                    },
+                  ]
+                : []),
+            ] satisfies BulkAction<PrivateBookingView>[]
+          }
           onView={(b) => void navigate(b.id)}
         />
       )}
@@ -426,6 +462,22 @@ export function PrivateSessionsView() {
         booking={cancelling}
         onClose={() => setCancelling(null)}
         run={cancel.mutateAsync}
+      />
+      <ReasonDialog
+        body={t("console.enrollment.privateSessions.cancelBody")}
+        confirmLabel={t("console.enrollment.privateSessions.cancelSession")}
+        isOpen={cancellingMany !== null}
+        reasonHint={t("console.enrollment.privateSessions.cancelHint")}
+        title={t("console.enrollment.privateSessions.cancelBulkTitle", {
+          count: cancellingMany?.length ?? 0,
+        })}
+        onConfirm={async (reason) => {
+          if (!cancellingMany?.length) return;
+          await runBulk(t, cancellingMany, (b) => cancel.mutateAsync({ bookingId: b.id, reason }), {
+            done: (count) => t("console.enrollment.privateSessions.cancelledBulk", { count }),
+          });
+        }}
+        onOpenChange={(o) => !o && setCancellingMany(null)}
       />
     </div>
   );

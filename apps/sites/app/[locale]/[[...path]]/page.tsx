@@ -3,6 +3,7 @@ import {
   sitePage,
   siteSeoFor,
   siteText,
+  upcomingSiteEvents,
   type SiteLocale,
   type SitePage,
 } from "@academorix/domain";
@@ -11,7 +12,7 @@ import { notFound } from "next/navigation";
 
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
-import { academyLd, ldJson } from "@/lib/ld";
+import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import { currentSite, requestHost, type PublicSite } from "@/lib/site";
 import { httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
 
@@ -73,27 +74,65 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/**
+ * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
+ * other page, and one SportsEvent per upcoming event the page lists. Public content only.
+ */
+function ldNodes(host: string | null, r: Resolved, now: Date): object[] {
+  if (!host) return [];
+  const { found, page, locale, fallback } = r;
+  const origin = `https://${host}`;
+  const abs = (path: string) => {
+    const href = localizeHref(path, locale, fallback);
+    return `${origin}${href === "/" ? "/" : href}`;
+  };
+  const events = upcomingSiteEvents(
+    page.sections.flatMap((s) => (s.kind === "events" ? s.items : [])),
+    now,
+  );
+  const trail = pageTrail({
+    site: found.site,
+    path: page.path,
+    locale,
+    abs,
+    home: LABELS[locale].home,
+  });
+  return [
+    ...(page.path === "/"
+      ? academyLd({
+          name: found.academy.name,
+          logo: httpsUrl(found.academy.logoUrl),
+          origin,
+          url: abs("/"),
+          site: found.site,
+          locale,
+        })
+      : []),
+    ...(trail.length > 1 ? [breadcrumbLd(trail)] : []),
+    ...eventsLd({
+      events,
+      organizer: { name: found.academy.name, origin, url: abs("/") },
+      pageUrl: abs(page.path),
+      abs,
+      locale,
+      fallback,
+    }),
+  ];
+}
+
 export default async function SitePageRoute({ params }: Props) {
   const r = await resolve(params);
   if (!r) notFound();
   const { found, page, locale, fallback } = r;
   const labels = LABELS[locale];
-  const ctx = { locale, fallback, labels };
+  const now = new Date();
+  const ctx = { locale, fallback, labels, now };
   const logo = httpsUrl(found.academy.logoUrl);
   const { header, footer } = found.site.menus;
   const languages = pageLocales(page, fallback);
   const first = page.sections[0];
   const firstHeading = !!first && "title" in first && !!siteText(first.title, locale, fallback);
-  const host = page.path === "/" ? await requestHost() : null;
-  const ld = host
-    ? academyLd({
-        name: found.academy.name,
-        logo,
-        url: `https://${host}${localizeHref("/", locale, fallback)}`,
-        site: found.site,
-        locale,
-      })
-    : null;
+  const ld = ldNodes(await requestHost(), r, now);
 
   return (
     <>
@@ -120,7 +159,7 @@ export default async function SitePageRoute({ params }: Props) {
 
       <main className="frame" id="content">
         {/* A string child: React writes it verbatim (only `</script` is neutralised), no HTML. */}
-        {ld ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
+        {ld.length ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
         {/* A page whose first section has no heading still gets an h1, for screen readers. */}
         {firstHeading ? null : (
           <h1 className="visually-hidden">{siteText(page.title, locale, fallback)}</h1>

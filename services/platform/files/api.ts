@@ -16,6 +16,7 @@ import { isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
+import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
 import { issueUploadUrl } from "./upload";
@@ -30,7 +31,8 @@ import { issueUploadUrl } from "./upload";
  * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
- * receipts and finance documents).
+ * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
+ * uploader only — the member who started the export — and is removed after a day (`exports.ts`).
  *
  * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
  * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
@@ -63,6 +65,9 @@ const PURPOSES = [
   "entity_document",
   // medical: an injury's scan / photo on its recovery timeline (row 12.5), special category.
   "medical_media",
+  // studio: the reference image of a prop (kit, ball, cones, trophy — row 12.25); an object,
+  // never a person. Studio attaches it to the prop it made from it.
+  "studio_prop_image",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -99,11 +104,15 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   purpose: f.purpose,
 });
 
-/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+/**
+ * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
+ * and an export's file is gone within a day, so neither counts against the plan.
+ */
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
+        AND purpose <> 'export'
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return Number(r?.used ?? 0);
@@ -296,8 +305,15 @@ export const downloadUrl = api(
           // The academy logo, once the saved theme attached it, brands every member's shell.
           (f.purpose === "brand_logo" && f.ownerId !== null) ||
           // A stylised avatar's render / model (row 12.25), once development attached it to the
-          // athlete: development only hands the id to members who can see that athlete.
+          // athlete: development only hands the id to members who can see that athlete (studio
+          // passes it on to the staff of a team the athlete is rostered in), and only while
+          // photo consent stands — a withdrawal removes both files.
           ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
+          // A Studio prop's reference image and model (row 12.25), once studio attached them to
+          // the prop: the academy's Studio users, who list and place props.
+          ((f.purpose === "studio_prop_image" || f.purpose === "studio_prop_model") &&
+            f.ownerId !== null &&
+            can(a, "studio.use", null)) ||
           // Safety staff read credential scans and incident / clearance attachments (special
           // category: the safety service grants no wider reader).
           ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
@@ -446,10 +462,11 @@ export const fileInfo = api(
 );
 
 /**
- * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar provider
- * (row 12.25) and commerce's dispute evidence submission to Stripe (row 2.2): base64, never a
- * URL, and only when the caller names the file's own uploader (OCR passes the job's submitter),
- * so an internal caller can't read an arbitrary file of the academy. Neither caller stores the bytes.
+ * The bytes of a clean file, for OCR's extraction (ADR 0024 decision 6), development's avatar
+ * provider and studio's prop provider (row 12.25) and commerce's dispute evidence submission to
+ * Stripe (row 2.2): base64, never a URL, and only when the caller names the file's own uploader
+ * (OCR passes the job's submitter), so an internal caller can't read an arbitrary file of the
+ * academy. No caller stores the bytes.
  */
 export const fileContent = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/content" },
@@ -468,15 +485,24 @@ export const fileContent = api(
 );
 
 /**
- * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render).
- * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
- * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal.
+ * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
+ * a Studio prop's GLB model; row 20.14: an export job's file, `ownerId` = the background job,
+ * kept one day). Never a client upload purpose; the bytes take the same scan queue as an upload,
+ * and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete them on
+ * consent withdrawal.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
   avatar_render: ["image/png"],
+  studio_prop_model: ["model/gltf-binary"],
+  // Row 20.14: a queued export's file (report / ledger / marketing CSV, a pay run's bank CSV or
+  // WPS SIF). Read only by the member who started the export (`downloadUrl`: its uploader, no
+  // permission bypass), and removed after a day (`exports.ts`).
+  export: ["text/csv", "text/plain"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
+/** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
+const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 
 export const storeGenerated = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/generated" },
@@ -492,11 +518,12 @@ export const storeGenerated = api(
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw APIError.invalidArgument("unknown generated file kind");
       const bytes = Buffer.from(req.base64, "base64");
-      if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
+      const isExport = req.purpose === EXPORT_PURPOSE;
+      if (bytes.length === 0 || bytes.length > (isExport ? EXPORT_MAX_BYTES : GENERATED_MAX_BYTES))
         throw APIError.invalidArgument("generated file is empty or too large");
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = isExport ? null : storageAllowance((await tenancy.planLimits()).plan);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       let event: FileUploadedV1 | null = null;
       const f = await withTenant(await getOrm(), a, async (em) => {
@@ -521,6 +548,8 @@ export const storeGenerated = api(
           scannedAt: null,
         });
         await enqueueScan(a.tenantID, id, key, em);
+        if (req.purpose === EXPORT_PURPOSE)
+          await scheduleExportExpiry(em, a.tenantID, id, key, now);
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${id}`,

@@ -37,12 +37,21 @@ function ctx() {
     id: "vpt_1",
     role: "authorized_representative",
     userId: "usr_a",
+    source: "declared",
     required: true,
     caseId: "vcs_rep",
     status: "not_started",
   };
-  const getBusinessCase = vi.fn(async () => ({ businessCase: null, parties: [] }));
-  const openBusinessCase = vi.fn(async () => ({ businessCase: bizCase, parties: [party] }));
+  const getBusinessCase = vi.fn(async () => ({
+    businessCase: null,
+    parties: [],
+    missingRoles: [],
+  }));
+  const openBusinessCase = vi.fn(async () => ({
+    businessCase: bizCase,
+    parties: [party],
+    missingRoles: ["ubo"],
+  }));
   const recordConsent = vi.fn(async (id: string) => {
     calls.push(`consent:${id}`);
     return { ...bizCase, consented: true };
@@ -79,6 +88,7 @@ describe("business verification routes (row 17.6)", () => {
     expect(await VERIFICATION_ROUTES.businessVerification!.impl(c)()).toEqual({
       businessCase: null,
       parties: [],
+      missingRoles: [],
     });
     const r = await VERIFICATION_ROUTES.openBusinessVerification!.impl(c)({ idempotencyKey: "k2" });
     expect(openBusinessCase).toHaveBeenCalledWith({ idempotencyKey: "k2" });

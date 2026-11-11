@@ -12,6 +12,7 @@ import {
   LineupRow,
   MapEventRow,
   PlanRow,
+  StudioPropRow,
 } from "./entities";
 import { getOrm } from "./orm";
 
@@ -205,6 +206,7 @@ describe("studio isolation", () => {
       "board_documents",
       "studio_formations",
       "map_events",
+      "studio_props",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -218,5 +220,6 @@ describe("studio isolation", () => {
     await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(FormationRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(MapEventRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(StudioPropRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

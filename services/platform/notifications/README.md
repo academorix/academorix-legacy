@@ -58,6 +58,15 @@ in-app + email, to the academy's billing managers (mandatory; deduped per trial 
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 
+**Staff push (spec 054 B5, row 15.12).** Front desk (approval requested), finance (expense
+submitted), people (registration submitted), medical (clearance due, daily) and safety (incident
+reported) call `emitIntents` with the domain's `staffIntents`, recipients from
+`iam.permissionHolders` in the record's scope. The copy is kind-only: push / SMS / WhatsApp send
+`STAFF_TEMPLATE_COPY` (templates.ts) in the recipient's language and email renders `staff-task`
+(en / ar / ru), unless the academy published its own wording. Every push's `data` carries
+`notificationId`, `deepLink`, `consoleLink`, `tenantId` and `persona` (`staff` for this
+category): the app switches academy (membership-checked) and persona before it opens the record.
+
 **Announcements.** Audience = personas × scopes from iam grants (guardian / athlete grants sit on
 the root), or team rosters (people) → guardians; recipients are resolved when sent or scheduled;
 the deliveries cron releases scheduled ones.

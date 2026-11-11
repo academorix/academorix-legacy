@@ -21,9 +21,9 @@ import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-nati
 import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme, View } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AssistantProvider } from "@/components/ai/assistant";
+import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
   MaintenanceScreen,
@@ -39,6 +39,7 @@ import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
+import { AppActivityPing } from "@/lib/activity-ping";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
@@ -54,7 +55,8 @@ import { queryClient } from "@/lib/query";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
-import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
+import { SupportChatRuntime } from "@/lib/support-chat-runtime";
+import { SharedDeskIdleSignOut, SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
@@ -303,6 +305,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="assess"
+            options={{
+              title: t("mobile.coach.assess.closeLabel"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="player-card/award-special"
             options={{
               title: t("mobile.ui.award.title"),
@@ -385,6 +397,14 @@ function RootStack() {
           <Stack.Screen
             name="front-desk/gate"
             options={{ title: t("mobile.header.gateCheckIn") }}
+          />
+          <Stack.Screen
+            name="front-desk/visitors"
+            options={{ title: t("mobile.header.visitors") }}
+          />
+          <Stack.Screen
+            name="front-desk/credentials"
+            options={{ title: t("mobile.header.credentials") }}
           />
           <Stack.Screen
             name="enrollment/index"
@@ -866,6 +886,8 @@ function RootStack() {
       <PrivacyCover signedIn={signedIn} coverAll={desk.active && desk.privacyCover} />
       {/* Shared desk: the academy's end-of-shift sign-out. */}
       {signedIn ? <SharedDeskShiftEnd /> : null}
+      {/* Shared desk: signs out after the academy's idle time (also forgets it on sign-out). */}
+      <SharedDeskIdleSignOut />
     </BiometricLock>
   );
 }
@@ -877,6 +899,8 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      {signedIn ? <SupportChatRuntime /> : null}
+      {signedIn ? <AppActivityPing /> : null}
       <MotionConfig />
       {children}
     </ThemeRuntime>
@@ -887,7 +911,7 @@ export default withErrorReporting(RootLayout);
 
 function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <KeyboardRoot>
       <AppI18n>
         {/* Raw provider: no built-in PortalHost / toasts. Sheets, dialogs and toasts read
             session, tenant, query and assistant context, so both mount inside every app
@@ -912,6 +936,8 @@ function RootLayout() {
                                 >
                                   <MutationQueueProvider>
                                     <RootStack />
+                                    {/* Formatting bar pinned above the keyboard (row 4.23). */}
+                                    <KeyboardBarHost />
                                   </MutationQueueProvider>
                                 </ToastProvider>
                               </AssistantProvider>
@@ -927,6 +953,6 @@ function RootLayout() {
           </QueryClientProvider>
         </HeroUINativeProviderRaw>
       </AppI18n>
-    </GestureHandlerRootView>
+    </KeyboardRoot>
   );
 }

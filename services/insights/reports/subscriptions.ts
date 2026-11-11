@@ -6,7 +6,13 @@ import {
   attendanceSubmitted,
   type AttendanceHistoryImportedV1,
 } from "../../academy/attendance/events";
-import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../../money/commerce/events";
+import {
+  invoiceChanged,
+  paymentAttemptRecorded,
+  refundChanged,
+  type PaymentAttemptRecordedV1,
+  type RefundChangedV1,
+} from "../../money/commerce/events";
 import {
   athleteRegistered,
   enrollmentChanged,
@@ -33,6 +39,7 @@ import {
   applyInvoiceChanged,
   applyLead,
   applyPerson,
+  applyPaymentAttempt,
   applyRefundChanged,
   applySessionChanged,
   applySessionHistoryImported,
@@ -85,6 +92,16 @@ export const onRefundChanged = async (m: RefundChangedV1) =>
 export const _refunds = new Subscription(refundChanged, "reports-refunds", {
   handler: onRefundChanged,
 });
+
+/** Handler of `reports-payment-attempts` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+export const onPaymentAttempt = async (m: PaymentAttemptRecordedV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applyPaymentAttempt(em, m)) : undefined;
+
+export const _paymentAttempts = new Subscription(
+  paymentAttemptRecorded,
+  "reports-payment-attempts",
+  { handler: onPaymentAttempt },
+);
 
 export const _athletes = new Subscription(athleteRegistered, "reports-athletes", {
   handler: async (m) => inTenant(m.tenantId, (em) => applyAthleteRegistered(em, m)),

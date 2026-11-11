@@ -6,6 +6,7 @@ import {
   formatMoney,
   MESSAGE_EMAIL_WINDOW_MS,
   NOTIFICATION_CATEGORIES,
+  notificationPersona,
   buildIcs,
   nextRetryAt,
   recordDelivery,
@@ -30,6 +31,7 @@ import {
   type EventNoticeKind,
   type RenderedEmail,
   type SafeguardingNoticeKind,
+  type StaffTaskKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -50,6 +52,7 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { staffCopy } from "./templates";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -1003,6 +1006,15 @@ export async function emailFor(
         preferencesUrl: e.mandatory ? null : preferencesUrl,
       });
     }
+    case "staff.clearance_due":
+      // Spec 054 B5: kind-only, in the recipient's language; the record opens in the console.
+      return renderEmail("staff-task", {
+        ...frame,
+        recipientFirstName: first,
+        kind: n.kind as StaffTaskKind,
+        url: `${APP_URL}${n.deepLink?.console ?? "/notifications"}`,
+        preferencesUrl,
+      });
     case "marketing.promotion":
       // Spec 048: the academy's own words (already personalised by marketing) with the
       // unsubscribe link every marketing email carries.
@@ -1145,6 +1157,42 @@ export async function fallbackAfterAsyncFailure(
   return out;
 }
 
+/**
+ * The words one channel sends: the academy's published copy for the recipient's language (2.47),
+ * else — for a staff kind — the kind-only staff copy in that language (row 15.12, templates.ts),
+ * else the producer's text. `context` resolves the language once, only when it is needed.
+ */
+export async function channelText(
+  em: EntityManager,
+  n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data">,
+  channel: string,
+  context: Parameters<typeof renderCopy>[3],
+): Promise<{ title: string; body: string; overridden: boolean }> {
+  const copy = await renderCopy(em, n, channel, context);
+  if (copy.overridden || n.category !== "staff") return copy;
+  const staff = staffCopy(n.category, n.kind, (await context()).locale);
+  return staff ? { ...staff, overridden: false } : copy;
+}
+
+/**
+ * A push's `data` (spec 050 16.4, spec 054 B5): ids only, never a name. The app opens
+ * `deepLink`; `tenantId` is the academy it came from (the app switches to it only when the
+ * member belongs there, checked against `/identity/me` and again by `identity.switchTenant`) and
+ * `persona` the experience that owns the screen (`staff` for a staff kind).
+ */
+export function pushData(
+  tenantId: string,
+  n: Pick<NotificationE, "id" | "category" | "deepLink">,
+): Record<string, string | null> {
+  return {
+    notificationId: n.id,
+    deepLink: n.deepLink?.mobile ?? null,
+    consoleLink: n.deepLink?.console ?? null,
+    tenantId,
+    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
+  };
+}
+
 const attempt = async (
   em: EntityManager,
   tenantId: string,
@@ -1183,18 +1231,15 @@ async function attemptOn(
       userId: dl.recipientUserId as never,
       revokedAt: null,
     });
-    const copy = await renderCopy(em, n, "push", context);
+    const copy = await channelText(em, n, "push", context);
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
       title: copy.title,
       academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
       platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
-      data: {
-        notificationId: n.id,
-        deepLink: n.deepLink?.mobile ?? null,
-        consoleLink: n.deepLink?.console ?? null,
-      },
+      data: pushData(tenantId, n),
+      inbox: { tenantId, userId: dl.recipientUserId as string },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -1289,7 +1334,7 @@ async function messageText(
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
-  const { body } = await renderCopy(em, n, channel, context);
+  const { body } = await channelText(em, n, channel, context);
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -1652,6 +1697,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
+          inbox: { tenantId, userId: batch.recipientUserId as string },
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.

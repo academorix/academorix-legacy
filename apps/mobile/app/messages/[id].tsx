@@ -27,21 +27,13 @@ import { useRef, useState } from "react";
 import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
-import {
-  ActionSheetIOS,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  type TextInput,
-  View,
-} from "react-native";
+import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
 import { ThreadAiActions } from "@/components/ai/thread-ai-actions";
 import { pickFile } from "@/components/care/pick-file";
 import { headerAction } from "@/components/header-toolbar";
+import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -143,7 +135,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const [note, setNote] = useState("");
   const [cursor, setCursor] = useState(0);
-  const inputRef = useRef<TextInput>(null);
+  const keyboardUp = useKeyboardState((s) => s.isVisible);
+  const { ref: inputRef, apply: applyFormat, inputProps } = useTextFormat(body, setBody, setCursor);
   const privateReply = t.canReplyPrivately;
   const canWrite = t.postBlocked === null || privateReply;
   const pending = send.isPending || reply.isPending;
@@ -286,13 +279,10 @@ function Conversation({ t }: { t: ThreadDetail }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={90}
-      className="flex-1 bg-background"
-    >
+    <View className="flex-1 bg-background">
       <ScrollView
         {...verticalScrollProps()}
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-3 px-4 pb-6 pt-2"
       >
@@ -348,109 +338,112 @@ function Conversation({ t }: { t: ThreadDetail }) {
           </View>
         </View>
       ) : canWrite ? (
-        <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
-          {/* Typing indicator */}
-          {typingNames.length > 0 ? (
-            <Text className="font-body text-xs text-muted" accessibilityLiveRegion="polite">
-              {tr("mobile.messages.typing", {
-                names: typingNames.join(", "),
-              })}
-            </Text>
-          ) : null}
-          {/* @mention suggestions strip */}
-          {showMentions ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-2 pb-2"
-            >
-              {mentionMembers.map((m) => (
-                <Pressable
-                  key={m.userId}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr("mobile.messages.mentionSuggestion", { name: m.name })}
-                  onPress={() => handleMention(m)}
-                  className="rounded-full bg-surface-secondary px-3 py-1.5"
-                >
-                  <Text className="font-body text-xs text-foreground">@{m.name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-          {privateReply ? (
-            <Text className="font-body text-xs text-muted">
-              {tr("mobile.messages.replyGoesTo", {
-                name:
-                  t.members.find((m) => m.kind === "staff")?.name ??
-                  tr("mobile.messages.theSender"),
-              })}
-            </Text>
-          ) : null}
-          {files.length ? (
-            <View className="flex-row flex-wrap gap-2">
-              {files.map((f, i) => (
-                <Pressable
-                  key={`${f.name}-${i}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr("mobile.messages.removeFile", { name: f.name })}
-                  onPress={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
-                  className="rounded-full bg-surface-secondary px-3 py-1.5"
-                >
-                  <Text className="font-body text-xs text-foreground">{f.name} ×</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          <View className="flex-row items-end gap-2">
-            {!privateReply ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={tr("mobile.messages.attach")}
-                hitSlop={8}
-                onPress={() => void attach()}
-                className="pb-3"
-              >
-                <Icon as={Paperclip} size={22} color="muted" />
-              </Pressable>
+        <KeyboardStickyView>
+          <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
+            {keyboardUp ? <FormatBar mention onAction={applyFormat} /> : null}
+            {/* Typing indicator */}
+            {typingNames.length > 0 ? (
+              <Text className="font-body text-xs text-muted" accessibilityLiveRegion="polite">
+                {tr("mobile.messages.typing", {
+                  names: typingNames.join(", "),
+                })}
+              </Text>
             ) : null}
-            <TextField className="flex-1">
-              <TextArea
-                ref={inputRef}
-                value={body}
-                onChangeText={handleBodyChange}
-                onBlur={handleBlur}
-                onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
-                placeholder={
-                  privateReply
-                    ? tr("mobile.messages.replyPlaceholder")
-                    : tr("mobile.messages.message")
-                }
-                accessibilityLabel={tr("mobile.messages.message")}
-                numberOfLines={3}
-                className="font-body"
-              />
-            </TextField>
-            <Button
-              isIconOnly
-              accessibilityLabel={tr("mobile.messages.send")}
-              isDisabled={pending || (!body.trim() && !files.length)}
-              onPress={() => void submit()}
-            >
-              {pending ? (
-                <ButtonSpinner />
-              ) : (
-                <Icon as={Send} mirror size={18} color="accent-foreground" />
-              )}
-            </Button>
+            {/* @mention suggestions strip */}
+            {showMentions ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerClassName="gap-2 pb-2"
+              >
+                {mentionMembers.map((m) => (
+                  <Pressable
+                    key={m.userId}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr("mobile.messages.mentionSuggestion", { name: m.name })}
+                    onPress={() => handleMention(m)}
+                    className="rounded-full bg-surface-secondary px-3 py-1.5"
+                  >
+                    <Text className="font-body text-xs text-foreground">@{m.name}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+            {privateReply ? (
+              <Text className="font-body text-xs text-muted">
+                {tr("mobile.messages.replyGoesTo", {
+                  name:
+                    t.members.find((m) => m.kind === "staff")?.name ??
+                    tr("mobile.messages.theSender"),
+                })}
+              </Text>
+            ) : null}
+            {files.length ? (
+              <View className="flex-row flex-wrap gap-2">
+                {files.map((f, i) => (
+                  <Pressable
+                    key={`${f.name}-${i}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr("mobile.messages.removeFile", { name: f.name })}
+                    onPress={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
+                    className="rounded-full bg-surface-secondary px-3 py-1.5"
+                  >
+                    <Text className="font-body text-xs text-foreground">{f.name} ×</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <View className="flex-row items-end gap-2">
+              {!privateReply ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tr("mobile.messages.attach")}
+                  hitSlop={8}
+                  onPress={() => void attach()}
+                  className="pb-3"
+                >
+                  <Icon as={Paperclip} size={22} color="muted" />
+                </Pressable>
+              ) : null}
+              <TextField className="flex-1">
+                <TextArea
+                  ref={inputRef}
+                  value={body}
+                  onChangeText={handleBodyChange}
+                  onBlur={handleBlur}
+                  {...inputProps}
+                  placeholder={
+                    privateReply
+                      ? tr("mobile.messages.replyPlaceholder")
+                      : tr("mobile.messages.message")
+                  }
+                  accessibilityLabel={tr("mobile.messages.message")}
+                  numberOfLines={3}
+                  className="font-body"
+                />
+              </TextField>
+              <Button
+                isIconOnly
+                accessibilityLabel={tr("mobile.messages.send")}
+                isDisabled={pending || (!body.trim() && !files.length)}
+                onPress={() => void submit()}
+              >
+                {pending ? (
+                  <ButtonSpinner />
+                ) : (
+                  <Icon as={Send} mirror size={18} color="accent-foreground" />
+                )}
+              </Button>
+            </View>
           </View>
-        </View>
+        </KeyboardStickyView>
       ) : (
         <Text className="border-t border-border px-4 pb-8 pt-3 font-body text-sm text-muted">
           {t.postBlocked}
         </Text>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -4,6 +4,7 @@ import type { SiteDocument, SiteLocale } from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
+import { siteTag } from "./revalidate";
 import { normalizeHost } from "./site-url";
 
 /**
@@ -23,7 +24,10 @@ export interface PublicSite {
   site: SiteDocument;
 }
 
-/** Seconds a resolved site is reused before the next visit asks the API again. */
+/**
+ * Seconds a resolved site is reused before the next visit asks the API again. A publish does not
+ * wait for it: marketing posts the academy's hosts to /api/revalidate, which expires their tag.
+ */
 const REVALIDATE_SECONDS = 60;
 
 function apiOrigin(): string | null {
@@ -52,7 +56,7 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
     headers: ip ? { "X-Forwarded-For": ip } : undefined,
-    next: { revalidate: REVALIDATE_SECONDS, tags: [`site:${host}`] },
+    next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
   });
   if (res.status === 404) return null;
   // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.

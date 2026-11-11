@@ -14,7 +14,10 @@
   a client secret or a card reference beyond `pm_…` / last4.
 - The ZATCA certificate / CSID and every provider key are application secrets (`secret()`), set
   by a human. Tests need none. Declared: `StripeSecretKey`, `StripeWebhookSecret`,
-  `StripeConnectWebhookSecret` (the Connect endpoint's signing secret), `ZatcaCredentialKey`
+  `StripeConnectWebhookSecret` (the Connect endpoint's signing secret), `StripeTestSecretKey` /
+  `StripeTestWebhookSecret` / `StripeTestConnectWebhookSecret` (sandbox academies only, Stripe
+  test mode in every environment: use `paymentProviderFor(tenantId)`, never `paymentProvider()`,
+  for anything done on behalf of an academy), `ZatcaCredentialKey`
   (keyring `<kid>:<base64 32 bytes>[,…]` sealing each entity's ZATCA EGS private key + CSID
   secret; local / test use the development keyring).
 - ZATCA Phase 2 lives in `zatca/`: never log or return the OTP, the private key, the CSID

@@ -1,6 +1,7 @@
 import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
 import { notify, Notice } from "@/components/platform";
+import { isSecondFactorRequired } from "@/components/platform/errors";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -259,6 +260,12 @@ export function useCommerceToasts() {
       return t("console.commerce.kit.error.generic");
     };
     const toastErrorT = (e: unknown, title?: string) => {
+      // Row 20.7: a payroll / ledger export refused for want of a second factor opens the
+      // security enrolment prompt (notify.apiError) instead of this toast.
+      if (isSecondFactorRequired(e)) {
+        notify.apiError(e);
+        return;
+      }
       notify.danger(title ?? t("console.commerce.kit.error.couldntSave"), {
         description: errorTextT(e),
       });

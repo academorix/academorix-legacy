@@ -3,6 +3,8 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 
 import { envConfig } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import { recordedProviders } from "./recorded-calendar";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
@@ -20,7 +22,9 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
  * provides no arbitrary process env vars, so nothing here reads `process.env`.
  *
  * Tests need none: local / test use a development keyring and placeholder client ids, and every
- * provider call goes through `setCalendarFetchForTests` (recorded payloads, zero network).
+ * provider call goes through `setCalendarFetchForTests` (recorded payloads, zero network;
+ * `fakeCalendar()` in fake-calendar.ts records and asserts them). A preview environment runs the
+ * same sandbox against the recorded payloads (services/lib/provider-mode.ts, row 14.25).
  */
 
 const googleSecret = secret("GoogleCalendarClientSecret");
@@ -35,8 +39,6 @@ export function isLocal(): boolean {
   return env.cloud === "local" || env.type === "test";
 }
 
-const isTest = () => appMeta().environment.type === "test";
-
 export interface ProviderConfig {
   clientId: string;
   clientSecret: () => string;
@@ -44,15 +46,21 @@ export interface ProviderConfig {
   notifyUrl: string;
 }
 
+/** Where a sandbox client (placeholder secret, development keyring) is enough: local, test, previews. */
+const sandboxAllowed = () => isLocal() || fakeProviders();
+
 export function providerConfig(p: Provider): ProviderConfig {
   const cfg = envConfig();
   const base = cfg.apiBaseUrl;
   return {
-    clientId: cfg.calendar[p],
+    // A preview (row 14.25) runs a sandbox client against the recorded providers.
+    clientId: cfg.calendar[p] || (fakeProviders() ? `academorix-preview-${p}` : ""),
     clientSecret: () => {
-      const v = readAppSecret(p === "google" ? googleSecret : microsoftSecret);
+      const v = fakeProviders()
+        ? undefined
+        : readAppSecret(p === "google" ? googleSecret : microsoftSecret);
       if (v) return v;
-      if (isLocal()) return "local-sandbox-not-a-secret";
+      if (sandboxAllowed()) return "local-sandbox-not-a-secret";
       throw new Error(
         `${p === "google" ? "GoogleCalendarClientSecret" : "MicrosoftCalendarClientSecret"} is not set`,
       );
@@ -82,7 +90,7 @@ let ring: Keyring | null = null;
 export function tokenKeyring(): Keyring {
   ring ??= keyringFrom({
     value: readAppSecret(tokenKey),
-    allowDevKey: isLocal(),
+    allowDevKey: sandboxAllowed(),
     name: "CalendarTokenEncryptionKey",
   });
   return ring;
@@ -91,11 +99,19 @@ export function tokenKeyring(): Keyring {
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 let fetchOverride: FetchLike | null = null;
 
-/** Tests only: route every provider call to recorded payloads. */
+/** Tests only (and `fakeCalendar()`): route every provider call to recorded payloads. */
 export function setCalendarFetchForTests(f: FetchLike | null): void {
-  if (!isTest()) throw new Error("setCalendarFetchForTests is for tests only");
+  if (f) assertFakesAllowed("setCalendarFetchForTests");
   fetchOverride = f;
 }
 
+/**
+ * Every Google / Graph call. A preview (row 14.25, services/lib/provider-mode.ts) answers from
+ * the recorded payloads (test-recordings.ts), so connect, sync and push work without a provider.
+ */
 export const calendarFetch: FetchLike = (input, init) =>
-  fetchOverride ? fetchOverride(input, init) : fetch(input, init);
+  fetchOverride
+    ? fetchOverride(input, init)
+    : fakeProviders()
+      ? recordedProviders().fetch(input, init)
+      : fetch(input, init);

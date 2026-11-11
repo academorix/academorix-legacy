@@ -7,10 +7,18 @@ import {
   CASE_STATUSES,
   canTransition,
   evaluatePolicy,
+  missingRequiredRoles,
   POLICY_VERSION,
   returnUrlAllowed,
 } from "./domain";
-import { diditKyb, diditKyc, diditSignature, mapDiditStatus } from "./providers/didit";
+import {
+  diditKyb,
+  diditKyc,
+  diditSignature,
+  mapDiditRole,
+  mapDiditStatus,
+  parseDiditKybPeople,
+} from "./providers/didit";
 
 describe("KYB aggregation", () => {
   const req = (status: Parameters<typeof aggregateKyb>[2][number]["status"]) => ({
@@ -237,5 +245,55 @@ describe("returnUrlAllowed (ACA-262)", () => {
     expect(returnUrlAllowed("http://localhost.evil.test/me", false)).toBe(false);
     expect(returnUrlAllowed("javascript:alert(1)", false)).toBe(false);
     expect(returnUrlAllowed("not a url", false)).toBe(false);
+  });
+});
+
+describe("KYB people from the provider's result", () => {
+  const body = JSON.stringify({
+    session_id: "s1",
+    decision: {
+      key_people: [
+        { id: "p1", full_name: "Una Owner", email: "Una@Example.test", roles: ["UBO", "Director"] },
+        { full_name: "Ravi Doc", role: "Authorised signatory", source: "document" },
+        { full_name: "No Role", roles: ["janitor"] },
+      ],
+    },
+  });
+
+  it("maps provider role words to ours", () => {
+    expect(mapDiditRole("Ultimate beneficial owner")).toBe("ubo");
+    expect(mapDiditRole("Company secretary")).toBe("officer");
+    expect(mapDiditRole("janitor")).toBeNull();
+  });
+
+  it("keeps only an opaque ref, the role and the source; drops names", () => {
+    const people = parseDiditKybPeople("sentinel-kyb-0a1b-never-printed", body);
+    expect(people.map((p) => [p.role, p.source])).toEqual([
+      ["ubo", "registry"],
+      ["director", "registry"],
+      ["authorized_representative", "document"],
+    ]);
+    expect(people[0]!.email).toBe("una@example.test");
+    expect(JSON.stringify(people)).not.toContain("Una Owner");
+    expect(people[0]!.ref).toBe(people[1]!.ref);
+    expect(people[0]!.ref).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it("ignores bodies without people", () => {
+    expect(parseDiditKybPeople("s", "not json")).toEqual([]);
+    expect(parseDiditKybPeople("s", JSON.stringify({ decision: {} }))).toEqual([]);
+  });
+});
+
+describe("KYB required roles with no member", () => {
+  it("names the required roles no member holds yet", () => {
+    expect(
+      missingRequiredRoles([
+        { role: "authorized_representative", hasSubject: true },
+        { role: "ubo", hasSubject: false },
+        { role: "director", hasSubject: true },
+      ]),
+    ).toEqual(["ubo"]);
+    expect(missingRequiredRoles([])).toEqual(["authorized_representative", "ubo"]);
   });
 });

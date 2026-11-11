@@ -8,6 +8,11 @@ import type { HttpRoute } from "./routes";
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
 
 export const ACTIVITY_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
+  appPing: {
+    service: "activity",
+    endpoint: "POST /activity/app-ping",
+    impl: (c) => (surface) => wire(c.enc.activity.appPing({ surface })),
+  },
   recordRefs: {
     service: "activity",
     endpoint: "PUT /records/refs",

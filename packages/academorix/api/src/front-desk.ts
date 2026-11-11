@@ -93,6 +93,8 @@ export interface ReceptionSession {
 
 export interface ReceptionBoard {
   date: IsoDate;
+  /** The branch the sessions are narrowed to (`frontDesk.defaultBranch`); null = no filter. */
+  branchId: Id<"scope"> | null;
   sessions: readonly ReceptionSession[];
   totals: ArrivalCounts;
   visitorsOnSite: number;
@@ -306,7 +308,8 @@ export interface TillReceipt extends TillMovement {
 
 export interface FrontDeskApi {
   // reception
-  receptionBoard(query?: { date?: IsoDate }): Promise<ReceptionBoard>;
+  /** `branchScopeId` narrows the sessions to one branch's subtree (a filter inside the grants). */
+  receptionBoard(query?: { date?: IsoDate; branchScopeId?: Id<"scope"> }): Promise<ReceptionBoard>;
   /** Arrived / Checked in on safety's session timeline — never starts or ends a session. */
   deskCheckIn(input: DeskCheckInInput): Promise<ReceptionSession>;
   /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */

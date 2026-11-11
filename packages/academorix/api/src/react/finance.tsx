@@ -26,6 +26,7 @@ import type {
 } from "../finance";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useFollowJobs } from "./notifications";
 
 /*
  * Finance-ops hooks (expenses, payroll, P&L). Every key sits under "finance"; money
@@ -134,10 +135,17 @@ export const useSaveBudget = () => {
   );
 };
 
-/** A read (GET, audited server-side) — a mutation only so it runs on press, not on mount. */
+/**
+ * Queues the ledger journal export (row 20.14; audited server-side) — a mutation so it runs on
+ * press, not on mount. Answers the job; the notification centre shows it, then offers the file.
+ */
 export const useExportLedgerJournal = () => {
   const api = useApi();
-  return useMutation({ mutationFn: (input: LedgerExportInput) => api.exportLedgerJournal(input) });
+  const follow = useFollowJobs();
+  return useMutation({
+    mutationFn: (input: LedgerExportInput) => api.exportLedgerJournal(input),
+    onSuccess: () => follow(),
+  });
 };
 
 export const useSubmitExpense = () => {
@@ -215,11 +223,19 @@ export const useApprovePayRun = () => {
   );
 };
 
+/**
+ * Queues the bank CSV / WPS SIF (row 20.14): answers the job at once; the worker moves the run
+ * to exported and the notification centre offers the file (the member's alone, kept one day).
+ * The run's reads refresh again when the job finishes.
+ */
 export const useExportPayRun = () => {
   const api = useApi();
-  return useFinanceMutation((input: { runId: PayRunId; format: PayrollExportFormat }) =>
-    api.exportPayRun({ ...input, idempotencyKey: newIdempotencyKey() }),
-  );
+  const follow = useFollowJobs();
+  return useFinanceMutation(async (input: { runId: PayRunId; format: PayrollExportFormat }) => {
+    const queued = await api.exportPayRun({ ...input, idempotencyKey: newIdempotencyKey() });
+    void follow();
+    return queued;
+  });
 };
 
 export const useMarkPayRunPaid = () => {

@@ -59,3 +59,13 @@ tenant (`<runId>:<tenantID>`), each in its own `withTenant`.
 ## Tests
 
 `@academorix/workflows/testing`: `memoryStore()`, `fakeClock()`, `drain(engine, mem, clock)`.
+
+## Standalone outbox (BL 14.18)
+
+A service that only needs "publish this event after the write commits" does not wrap the write in a
+one-step workflow. `createOutbox({ getOrm, publish })` gives `emit(em, tenantId, topic, payload)`
+(inside the write's own `withTenant`), `drain(tenantId)` / `drainSoon` (after commit) and
+`drainAll(tenantIds)` (the service's one-minute CronJob). Rows live in `event_outbox` (RLS ENABLE +
+FORCE; `outboxTableSql()` for a new service, `adoptLegacyOutboxSql()` to turn an old `outbox`
+table in place). A drain publishes a tenant's rows in `seq` order under an advisory lock and stops
+at the first failure, so order holds per tenant; delivery is at-least-once with a stable `eventId`.

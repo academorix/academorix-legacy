@@ -19,7 +19,8 @@ import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
 import { ResourceTable } from "../crud/resource-table";
-import type { FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
+import { runBulk } from "../crud/run-bulk";
+import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
@@ -84,6 +85,27 @@ export function ApiKeysPanel() {
       refetch: () => keys.refetch(),
     },
   });
+
+  const bulkActions: readonly BulkAction<ApiKeyView>[] = [
+    {
+      id: "revoke",
+      label: t("console.settings.apiKeys.revoke"),
+      tone: "danger",
+      confirm: (rows) => ({
+        title: t("console.settings.apiKeys.revokeBulkTitle", {
+          count: rows.filter((k) => keyStatus(k, now) === "active").length,
+        }),
+        body: t("console.settings.apiKeys.revokeBody"),
+        confirmLabel: t("console.settings.apiKeys.revoke"),
+        tone: "danger",
+      }),
+      onAction: (rows) =>
+        runBulk(t, rows, (k) => revoke.mutateAsync({ keyId: k.id }), {
+          applies: (k) => keyStatus(k, now) === "active",
+          done: (count) => t("console.settings.apiKeys.revokedBulk", { count }),
+        }),
+    },
+  ];
 
   const columns: readonly ResourceColumn<ApiKeyView>[] = [
     {
@@ -193,6 +215,7 @@ export function ApiKeysPanel() {
 
       <ResourceTable
         ariaLabel={t("console.settings.apiKeys.plural")}
+        bulkActions={bulkActions}
         columns={columns}
         csvFilename="api-keys"
         empty={{
@@ -224,7 +247,6 @@ export function ApiKeysPanel() {
           },
         ]}
         search={(k) => `${k.name} ${k.prefix}`}
-        selectable={false}
       />
 
       <OverlaySheet

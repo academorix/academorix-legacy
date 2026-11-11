@@ -93,6 +93,14 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         stage: payload.stage,
         observedAt: payload.observedAt,
       });
+    } else if (payload.kind === "test.record") {
+      await api.recordTestResults({
+        idempotencyKey: entry.key,
+        ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
+        teamId: payload.teamId,
+        testedOn: payload.testedOn,
+        results: payload.results,
+      });
     } else {
       // Exhaustive check
       const _exhaustive: never = payload;
@@ -105,7 +113,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
   const tenantId = tenant.tenant?.id ?? null;
 
   const [queue_, setQueue_] = useState<MutationQueue | null>(null);
-  const [, forceUpdate] = useState(0);
+  const [version, forceUpdate] = useState(0);
 
   // Create the queue when signed in
   useEffect(() => {
@@ -160,6 +168,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
             "family",
             "frontDesk",
             "safety",
+            "development",
           ].map((root) => qc.invalidateQueries({ queryKey: [root] })),
         );
       }
@@ -213,6 +222,8 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
   }, [queue_]);
 
   const contextValue = useMemo((): QueueContextValue => {
+    // The queue mutates in place; `version` is what tells this memo it changed.
+    void version;
     if (!queue_) {
       // Inert (signed out): empty lists, enqueue throws
       return {
@@ -237,7 +248,7 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
       retry: (k) => queue_.retry(k),
       flush: () => queue_.flush(),
     };
-  }, [queue_]);
+  }, [queue_, version]);
 
   return <QueueContext.Provider value={contextValue}>{children}</QueueContext.Provider>;
 }

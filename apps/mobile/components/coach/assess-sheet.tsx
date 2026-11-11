@@ -12,7 +12,6 @@ import { TriangleAlert, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -42,42 +41,11 @@ type Draft = Record<string, Value | undefined>;
  * registry — rating → stepper, number/duration → numeric field, select → chips,
  * boolean → yes/no. The server validates again and is the authority.
  *
- * Presented as a native page sheet; errors render inline because a toast would
- * sit underneath the modal.
+ * The body of the native formSheet route `/assess` (row 4.34 C: it was an RN `Modal`; a sheet
+ * over the pushed athlete screen is a route, as for `pay/[invoiceId]` and `goals/action`).
+ * Errors render inline because a toast would sit underneath the sheet.
  */
-export function AssessSheet({
-  open,
-  onClose,
-  enrollment,
-  athleteName,
-  teamName,
-}: {
-  open: boolean;
-  onClose: () => void;
-  enrollment: Pick<Enrollment, "id" | "athleteId" | "sportKey" | "attributes">;
-  athleteName: string;
-  teamName: string;
-}) {
-  return (
-    <Modal
-      visible={open}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      {open ? (
-        <Editor
-          onClose={onClose}
-          enrollment={enrollment}
-          athleteName={athleteName}
-          teamName={teamName}
-        />
-      ) : null}
-    </Modal>
-  );
-}
-
-function Editor({
+export function AssessEditor({
   onClose,
   enrollment,
   athleteName,
@@ -170,6 +138,7 @@ function Editor({
           </Text>
         </View>
         <Pressable
+          testID="coach.assess.close"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.coach.assess.closeLabel")}
           hitSlop={10}
@@ -227,7 +196,7 @@ function Editor({
           </View>
         ) : null}
 
-        <Button onPress={save} isDisabled={update.isPending}>
+        <Button testID="coach.assess.save" onPress={save} isDisabled={update.isPending}>
           {update.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {changeCount

@@ -10,6 +10,7 @@ import type {
 } from "../reports";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useFollowJobs } from "./notifications";
 
 /*
  * Reports & analytics hooks. Every read sits under "reports"; the figures are derived at
@@ -163,6 +164,16 @@ export const useEnrollmentStats = (q?: AnalyticsQuery, enabled = true) => {
   });
 };
 
+export const useEngagementStats = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("engagement"),
+    queryFn: () => api.engagementStats(),
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
 export const useDevelopmentStats = (q?: AnalyticsQuery, enabled = true) => {
   const api = useApi();
   return useQuery({
@@ -195,12 +206,17 @@ function useReportsWrite<I extends { idempotencyKey: string }, O>(fn: (input: I)
   });
 }
 
-/** CSV export (audited). The console turns the result into a download. */
+/**
+ * CSV export (audited) — a background job (row 20.14): answers the job at once and refreshes the
+ * notification centre, where it runs and then offers the file.
+ */
 export const useExportReport = () => {
   const api = useApi();
+  const follow = useFollowJobs();
   return useMutation({
     mutationFn: (input: RunReportInput & { idempotencyKey?: string }) =>
       api.exportReport({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSuccess: () => follow(),
   });
 };
 

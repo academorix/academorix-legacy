@@ -1,5 +1,6 @@
-import type { StudioBoardView, StudioPlayer } from "@academorix/api";
+import type { StudioBoardView, StudioPlayer, StudioProp } from "@academorix/api";
 import {
+  useFlag,
   useLiveBoardsEnabled,
   usePresenceRoom,
   useRecordActivity,
@@ -39,6 +40,7 @@ import {
   patchesAt,
   placeFormation,
   positionsAt,
+  PROP_EQUIPMENT_KIND,
   receiveRemote,
   redoBatch,
   removeFromBoard,
@@ -133,6 +135,7 @@ import { RemoteDeleteDialog } from "./remote-delete-dialog";
 import { SurfaceSvg } from "./surface-svg";
 import { ElementInspector, LayersPanel } from "./inspector";
 import { tokenRadius } from "./palette";
+import { PropsPanel } from "./props-panel";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
 import { SelectInput, TextInput, toastError } from "./studio-kit";
@@ -246,7 +249,7 @@ function BoardDrop({ children }: { children: ReactNode }) {
   );
 }
 
-type RightTab = "props" | "formation" | "layers" | "board";
+type RightTab = "props" | "formation" | "layers" | "studioProps" | "board";
 
 function BoardEditor({
   board,
@@ -387,6 +390,8 @@ function BoardEditor({
     if (liveOn) live.setAwareness(pointerRef.current, selection);
   }, [selection, liveOn]);
   const s = content.surfaceId ? surfaceOf(content.surfaceId) : null;
+  // Studio props (row 12.25) run on the local fake provider only: the tab is behind a capability.
+  const studioPropsOn = useFlag("studio.props");
   // The academy's own formations (row 2.67) sit beside the built-in library everywhere.
   const formationsQ = useStudioFormations(board.sportKey, !readOnly);
   const academyFormations = useMemo(() => formationsQ.data ?? [], [formationsQ.data]);
@@ -611,6 +616,28 @@ function BoardEditor({
         },
       ]);
     }
+  };
+
+  /**
+   * A Studio prop (row 12.25) goes on the middle of the surface as equipment that shows the
+   * prop's picture; where the picture can't be shown it is drawn as its equipment glyph.
+   */
+  const placeProp = (prop: StudioProp) => {
+    if (!s) return;
+    const id = nextElementId(content, live.idPrefix("e"));
+    addElements([
+      {
+        el: "equipment",
+        id,
+        layerId: DEFAULT_LAYER_FOR.equipment,
+        kind: PROP_EQUIPMENT_KIND[prop.kind],
+        x: s.field.x + s.field.w / 2,
+        y: s.field.y + s.field.h / 2,
+        rotation: 0,
+        prop: { id: prop.id, name: prop.name, imageFileId: prop.imageFileId },
+      },
+    ]);
+    setAnnouncement(tr("console.studio.props.placed", { name: prop.name }));
   };
 
   const onArrow = (type: ArrowType, points: number[], from: string | null, to: string | null) => {
@@ -1707,25 +1734,28 @@ function BoardEditor({
             ["props", "console.studio.board.tab.props"],
             ["formation", "console.studio.board.tab.formation"],
             ["layers", "console.studio.board.tab.layers"],
+            ["studioProps", "console.studio.board.tab.studioProps"],
             ["board", "console.studio.board.tab.board"],
           ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            aria-selected={tab === id}
-            className={clsx(
-              "rounded-full px-2.5 py-1 type-caption font-semibold",
-              tab === id
-                ? "bg-foreground text-background"
-                : "text-muted hover:bg-surface-secondary",
-            )}
-            role="tab"
-            type="button"
-            onClick={() => setTab(id)}
-          >
-            {tr(label)}
-          </button>
-        ))}
+        )
+          .filter(([id]) => id !== "studioProps" || (studioPropsOn && s !== null))
+          .map(([id, label]) => (
+            <button
+              key={id}
+              aria-selected={tab === id}
+              className={clsx(
+                "rounded-full px-2.5 py-1 type-caption font-semibold",
+                tab === id
+                  ? "bg-foreground text-background"
+                  : "text-muted hover:bg-surface-secondary",
+              )}
+              role="tab"
+              type="button"
+              onClick={() => setTab(id)}
+            >
+              {tr(label)}
+            </button>
+          ))}
       </div>
       <div role="tabpanel">
         {tab === "props" ? (
@@ -1858,6 +1888,8 @@ function BoardEditor({
           </div>
         ) : tab === "layers" ? (
           <LayersPanel content={content} exec={execAs("layer")} readOnly={readOnly} />
+        ) : tab === "studioProps" && studioPropsOn && s ? (
+          <PropsPanel readOnly={readOnly} onPlace={placeProp} />
         ) : (
           boardSettings
         )}

@@ -4,6 +4,7 @@ import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -496,10 +497,12 @@ function stripeBilling(key: string): BillingProvider {
 
 let billingOverride: BillingProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside
+ * `encore test` and previews.
+ */
 export function overrideBillingProvider(impl: BillingProvider | null) {
-  if (impl && appMeta().environment.type !== "test")
-    throw new Error("overrideBillingProvider is for tests only");
+  if (impl) assertFakesAllowed("overrideBillingProvider");
   billingOverride = impl;
 }
 
@@ -509,6 +512,8 @@ export function overrideBillingProvider(impl: BillingProvider | null) {
  */
 export function billingProvider(): BillingProvider | null {
   if (billingOverride) return billingOverride;
+  // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
+  if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
   const key = readAppSecret(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
@@ -521,4 +526,5 @@ export function billingProvider(): BillingProvider | null {
 }
 
 /** The billing webhook's signing secret, or undefined (then every delivery is refused). */
-export const billingWebhookSecret = () => readAppSecret(billingWebhookSecretValue);
+export const billingWebhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(billingWebhookSecretValue);

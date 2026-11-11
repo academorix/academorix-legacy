@@ -1,0 +1,21 @@
+{
+  "id": "evt_preview_{{nonce}}",
+  "object": "event",
+  "api_version": "2024-06-20",
+  "created": 1793000000,
+  "livemode": false,
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_preview_{{nonce}}",
+      "object": "payment_intent",
+      "amount": 45000,
+      "amount_received": 45000,
+      "currency": "aed",
+      "status": "succeeded",
+      "livemode": false,
+      "latest_charge": "ch_preview_{{nonce}}",
+      "metadata": { "tenant_id": "{{tenantId}}", "invoice_id": "{{invoiceId}}" }
+    }
+  }
+}

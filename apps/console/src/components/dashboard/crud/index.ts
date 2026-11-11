@@ -8,6 +8,7 @@ export { ResourceTable, type ResourceTableProps } from "./resource-table";
 export { SavedViewsMenu, type ViewOption } from "./saved-views-menu";
 export { ShortcutButton } from "./shortcut-button";
 export { FilterBar } from "./filter-bar";
+export { bulkConfirm, runBulk, type BulkOutcome } from "./run-bulk";
 export type * from "./types";
 export { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 export {

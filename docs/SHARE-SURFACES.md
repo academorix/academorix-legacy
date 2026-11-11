@@ -22,6 +22,27 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 | App store listings        | `NEXT_PUBLIC_APP_STORE_URL`, `NEXT_PUBLIC_PLAY_STORE_URL`                                                                              | anyone         | whatever the store shows (11.16)                    | `apps/web/lib/marketing/site.ts`       |
 | Status page               | `status.academorix.com`                                                                                                                | anyone         | provider's                                          | `site.ts` `STATUS_URL`                 |
 
+## Academy websites (indexable unless the academy turns it off)
+
+Host: `<slug>.academorix.com` or the academy's verified custom domain (Next.js on Workers,
+`apps/sites`, ADR-0021). Everything on it is the published `SiteDocument`: the academy's own public
+words, served by the PUBLIC `GET /sites/resolve?host=`. No sign-in, no member data.
+
+| Surface                      | URL                                                                   | Audience       | Preview may show                                                                                                                                                                                                                                              | Source                                                                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Academy site pages           | `https://<academy host>/`, `/<page>`, `/{en,ar,ru}/…`                 | anyone, search | page title, description, the academy's sharing image; JSON-LD `SportsOrganization` + `SportsActivityLocation` (name, logo, address, phone, email, social profiles) on the home page, `BreadcrumbList` on every other page; `noindex` when the academy says so | `apps/sites/app/[locale]/[[...path]]/page.tsx`, `apps/sites/lib/ld.ts`, `services/comms/marketing/site.ts` (`GET /sites/resolve`)      |
+| Public sessions, camps, trials | any site page with an `events` section (for example `/events`)      | anyone, search | what the academy typed: event name, details, venue-local start and end, venue and address, price, booking link, cancelled or not; one JSON-LD `SportsEvent` per upcoming event. Never an athlete, guardian, roster or head count                              | `packages/academorix/domain/src/site.ts` (`SiteEventsSection`), `apps/sites/components/sections.tsx`, `apps/sites/lib/ld.ts` (`eventsLd`) |
+| Academy sitemap, robots      | `https://<academy host>/sitemap.xml`, `/robots.txt`                   | crawlers       | n/a                                                                                                                                                                                                                                                           | `apps/sites/app/sitemap.ts`, `robots.ts`                                                                                               |
+
+No `WebSite` `SearchAction` is emitted on either host: neither has a search endpoint.
+
+## Short links and QR posters (row 11.7)
+
+| Surface            | URL                                                                              | Audience                       | Preview may show                                                                                                                                                                             | Source                                                                             |
+| ------------------ | -------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Campaign short link | `<api>/go/l/:code` (older codes: `<api>/public/marketing/l/:code`)              | whoever sees the flyer or post | nothing of its own: 302 to the academy's target (its preview is the target's), 410 once expired or revoked, 404 otherwise; `no-store`, `no-referrer`. A scan counts +1 for (link, UTC day) only | `services/comms/marketing/short-links.ts`                                          |
+| Branded QR poster  | printed or saved PNG of a short link (the code is the short link's URL)         | whoever scans it               | same as the short link; the poster shows the academy name, the label and the URL                                                                                                             | `apps/console/src/components/dashboard/marketing/short-links-view.tsx`             |
+
 ## Share links minted by the app
 
 | Surface                            | URL                                            | Audience                                    | Preview may show                                                                                                                                                                                                | Source                                                                                                                                                              |
@@ -65,8 +86,7 @@ Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `conso
 
 ## Not shareable yet (no URL exists)
 
-Public academy page, trial / camp / event public pages, short links, branded QR, per-member calendar
-feed. 11.3, 11.4, 11.7 and 11.14 must add them and a row here, with the preview rule above.
+Per-member calendar feed. 11.14 must add it and a row here, with the preview rule above.
 
 ## Gaps found
 

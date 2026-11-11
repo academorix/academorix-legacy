@@ -15,10 +15,13 @@ import { CircleCheck, CircleXmark, ShieldCheck } from "@gravity-ui/icons";
 import { useState } from "react";
 
 import {
+  bulkConfirm,
   errorMessage,
   Field,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type FieldValue,
   type FormField,
   type ResourceColumn,
@@ -212,6 +215,29 @@ export function GlobalIdLinksView() {
         ]
       : [];
 
+  // Sent requests: withdraw (or end) many at once; each link's `canWithdraw` decides.
+  const bulkActions: readonly BulkAction<PersonLinkView>[] =
+    tab === "sent"
+      ? [
+          {
+            id: "withdraw",
+            label: t("console.facilities.globalIdLinks.withdrawEndLink"),
+            tone: "danger",
+            confirm: (picked) =>
+              bulkConfirm(
+                t,
+                t("console.facilities.globalIdLinks.withdrawEndLink"),
+                picked.filter((l) => l.canWithdraw).length,
+                "danger",
+              ),
+            onAction: (picked) =>
+              runBulk(t, picked, (l) => withdraw.mutateAsync({ linkId: l.id }), {
+                applies: (l) => l.canWithdraw,
+              }),
+          },
+        ]
+      : [];
+
   return (
     <PageShell
       actions={
@@ -300,6 +326,7 @@ export function GlobalIdLinksView() {
           ]}
           getRowId={(l) => l.id}
           initialSort={{ column: "created", direction: "descending" }}
+          bulkActions={bulkActions}
           resource={resource}
           rowActions={rowActions}
           searchPlaceholder={t("console.facilities.globalIdLinks.nameIdOrAcademy")}

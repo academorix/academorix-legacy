@@ -783,7 +783,13 @@ async function AppDownloadsBlock({ section, site }: SectionProps<AppDownloadsSec
     return { ...base, kind: "store", href, label, comingSoon: false };
   });
   return (
-    <SectionShell section={section}>
+    <SectionShell className="relative isolate" section={section}>
+      {/* Brand tick rows behind the section head, fading out before the platform cards (the
+          pricing page's treatment). */}
+      <div
+        aria-hidden
+        className="brand-pattern-tick-rows brand-pattern-fade-down pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] opacity-60"
+      />
       <AppDownloads
         actions={actions}
         copy={{

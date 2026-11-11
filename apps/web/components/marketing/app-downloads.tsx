@@ -127,9 +127,19 @@ export function AppDownloads({
     <div className="flex flex-col gap-8" data-cta-area="download">
       <div
         aria-live="polite"
-        className="flex min-h-44 flex-col items-start gap-4 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:flex-row md:items-center md:justify-between md:p-8"
+        className="relative isolate flex min-h-44 flex-col items-start gap-4 overflow-hidden rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:flex-row md:items-center md:justify-between md:p-8"
         data-testid="download-lead"
       >
+        {/* The trial band's treatment: brand lanes fading in from the end side, the mark's bar
+            at the start. Decorative, static, and mirrored by the logical sides in RTL. */}
+        <div
+          aria-hidden
+          className="brand-pattern-lanes brand-pattern-fade-end pointer-events-none absolute inset-y-0 end-0 -z-[1] w-2/3 opacity-70 sm:w-1/2"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-y-0 start-0 w-1 bg-mark [transform:skewX(var(--lean))]"
+        />
         <div className="flex min-w-0 items-start gap-4">
           {LeadLogo ? (
             <span className="flex size-12 shrink-0 items-center justify-center rounded-(--radius) bg-surface-secondary">

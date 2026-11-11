@@ -12664,7 +12664,6 @@
   "mobile.documents.sigDetailDue": "{athlete} · {status} · до {date}",
   "mobile.documents.sign": "Подписать",
   "mobile.documents.signForm.agree": "Я прочитал(а) эту форму и согласен(на) с ней от имени спортсмена: {athlete}.",
-  "mobile.documents.signForm.agreeA11y": "Я прочитал(а) форму и согласен(на)",
   "mobile.documents.signForm.decline": "Я не согласен(на) — отклонить",
   "mobile.documents.signForm.declineReason": "Отклонено в приложении — я свяжусь с академией",
   "mobile.documents.signForm.documentFingerprint": "Отпечаток документа {hash}… — ваша подпись привязана именно к этому тексту.",

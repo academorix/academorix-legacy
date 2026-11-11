@@ -12664,7 +12664,6 @@
   "mobile.documents.sigDetailDue": "{athlete} · {status} · by {date}",
   "mobile.documents.sign": "Sign",
   "mobile.documents.signForm.agree": "I've read this form and agree to it on behalf of {athlete}.",
-  "mobile.documents.signForm.agreeA11y": "I've read the form and agree",
   "mobile.documents.signForm.decline": "I don't agree — decline",
   "mobile.documents.signForm.declineReason": "Declined in the app — I'll talk to the academy",
   "mobile.documents.signForm.documentFingerprint": "Document fingerprint {hash}… — your signature is tied to exactly this text.",

@@ -12664,7 +12664,6 @@
   "mobile.documents.sigDetailDue": "{athlete} · {status} · قبل {date}",
   "mobile.documents.sign": "وقّع",
   "mobile.documents.signForm.agree": "قرأت هذا النموذج وأوافق عليه نيابةً عن {athlete}.",
-  "mobile.documents.signForm.agreeA11y": "قرأت النموذج وأوافق",
   "mobile.documents.signForm.decline": "لا أوافق — رفض",
   "mobile.documents.signForm.declineReason": "رُفض من التطبيق — سأتحدث مع الأكاديمية",
   "mobile.documents.signForm.documentFingerprint": "بصمة المستند {hash}… — توقيعك مرتبط بهذا النص تحديدًا.",

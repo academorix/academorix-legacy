@@ -21,13 +21,14 @@ import {
 } from "@academorix/domain";
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Lock, Medal, Plus } from "@gravity-ui/icons";
+import { Ban, CircleCheck, Lock, Medal, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip, TextArea, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { StatusChip } from "@/components/platform/status";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
@@ -311,23 +312,25 @@ function useAwardColumns(): readonly ResourceColumn<AwardView>[] {
               ? t("console.development.awards.shareable")
               : t("console.development.awards.needsConsent"),
         cell: (r) =>
+          // Tone + icon + word for every sharing state (S7): revoked, shareable, needs consent.
           r.revokedAt ? (
-            <Chip color="danger" size="sm" variant="soft">
-              <Chip.Label>{t("console.development.awards.revoked")}</Chip.Label>
-            </Chip>
+            <StatusChip icon={Ban} label={t("console.development.awards.revoked")} tone="danger" />
           ) : r.share.allowed ? (
-            <Chip color="success" size="sm" variant="soft">
-              <Chip.Label>
-                {r.share.minor
+            <StatusChip
+              icon={CircleCheck}
+              label={
+                r.share.minor
                   ? t("console.development.awards.firstNameOnly")
-                  : t("console.development.awards.shareable")}
-              </Chip.Label>
-            </Chip>
+                  : t("console.development.awards.shareable")
+              }
+              tone="success"
+            />
           ) : (
-            <Chip color="warning" size="sm" variant="soft">
-              <Lock aria-hidden className="size-3" />
-              <Chip.Label>{t("console.development.awards.needsConsent")}</Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={Lock}
+              label={t("console.development.awards.needsConsent")}
+              tone="warning"
+            />
           ),
       },
     ],

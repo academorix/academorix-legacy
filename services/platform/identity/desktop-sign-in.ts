@@ -5,7 +5,7 @@ import { workspaceSlugProblem } from "@academorix/domain";
 import { appMeta, currentRequest } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
@@ -19,8 +19,7 @@ import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { cleanHost } from "./custom-host-sign-in";
 import { db } from "./db";
-import { isOperatorCached } from "./impersonation";
-import { membershipOf } from "./membership-store";
+import { activeMembershipsOf, membershipOf } from "./membership-store";
 import { asSecondFactor } from "./second-factor";
 import { isLocal } from "./secrets";
 import { sessionMaxAgeHoursFor } from "./security-settings";
@@ -170,14 +169,17 @@ export interface DesktopOriginRules {
   local: boolean;
   /** The academy a verified custom domain belongs to, or null. */
   customHostTenant(host: string): Promise<string | null>;
+  /** The workspace addresses (slugs) of the academies the caller belongs to. */
+  memberSlugs(): Promise<readonly string[]>;
 }
 
 /**
  * Whether `origin` (the request's `Origin` header) is a console page that may ask for a code:
- * this environment's console (`app.` in production, the staging console), an academy's
- * workspace host (`<slug>.<apex>`, never a reserved label such as `www`, `auth`, `ops`, `api`),
- * or a verified custom domain of the caller's active academy. The apex, the landing and every
- * other site are refused. Exported for tests.
+ * this environment's console (`app.` in production, the staging console), the workspace host
+ * (`<slug>.<apex>`) of an academy the caller belongs to (never a reserved label such as `www`,
+ * `auth`, `ops`, `api`, and never another academy's address), or a verified custom domain of
+ * the caller's active academy. The apex, the landing and every other site are refused; so is
+ * anything a lookup could not confirm. Exported for tests.
  */
 export async function desktopOriginAllowedBy(
   rules: DesktopOriginRules,
@@ -198,14 +200,19 @@ export async function desktopOriginAllowedBy(
   const apex = rules.apex;
   if (apex && (host === apex || host.endsWith(`.${apex}`))) {
     const label = host === apex ? "" : host.slice(0, -(apex.length + 1));
-    return label !== "" && !label.includes(".") && workspaceSlugProblem(label) === null;
+    if (label === "" || label.includes(".") || workspaceSlugProblem(label) !== null) return false;
+    // A well-formed address is not enough: it must be one of the caller's own academies'.
+    return (await rules.memberSlugs().catch(() => [] as string[])).includes(label);
   }
   const custom = cleanHost(host);
   if (!custom || !tenantID) return false;
   return (await rules.customHostTenant(custom).catch(() => null)) === tenantID;
 }
 
-const desktopOriginAllowed = (origin: string | undefined, tenantID: string | null) => {
+const desktopOriginAllowed = (
+  origin: string | undefined,
+  a: Pick<AuthData, "userID" | "tenantID">,
+) => {
   const env = envConfig();
   return desktopOriginAllowedBy(
     {
@@ -213,11 +220,43 @@ const desktopOriginAllowed = (origin: string | undefined, tenantID: string | nul
       apex: env.sessionCookieDomain,
       local: isLocal(),
       customHostTenant: async (host) => (await tenancy.customHostTenant({ host })).tenantId,
+      memberSlugs: async () => {
+        const ids = (await activeMembershipsOf(a.userID)).map((m) => m.tenantId);
+        return (await tenancy.tenantSummaries({ ids })).tenants.map((t) => t.slug);
+      },
     },
     origin,
-    tenantID,
+    a.tenantID,
   );
 };
+
+/**
+ * The two things the exchange and the mint ask of other parts, behind one object so tests can
+ * stand in for them (the roster is the support service's; the mail is the notifications
+ * service's). Production code never assigns to it.
+ */
+export const desktopSignInDeps = {
+  /** Whether the user is on the operator roster, asked directly: an error is an error. */
+  isOperator: async (userID: string): Promise<boolean> =>
+    (await support.isOperator({ userId: userID })).operator,
+  /** The new-sign-in mail for the app's session. */
+  alert: sendSignInAlert,
+};
+
+/**
+ * Operators use the ops site in a browser: the app never holds an operator's session. Asked of
+ * the roster directly (not the authHandler's cached flag, which reads "not an operator" when
+ * the roster can't be reached): if the roster does not answer, the answer is no.
+ */
+async function refuseOperator(userID: string, refusal: () => APIError): Promise<void> {
+  let operator: boolean;
+  try {
+    operator = await desktopSignInDeps.isOperator(userID);
+  } catch {
+    throw refusal();
+  }
+  if (operator) throw refusal();
+}
 
 function requestOrigin(): string | undefined {
   const req = currentRequest();
@@ -308,54 +347,64 @@ export const authorizeDesktop = api(
   },
   async (req: DesktopAuthorizeRequest): Promise<DesktopAuthorizeResponse> =>
     guard(async () => {
-      const a = caller();
-      if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
-      // Operators use the ops site in a browser; the app never holds an operator's session.
-      if (a.operator) throw APIError.permissionDenied("not available for this account");
-      if (a.method !== "session_cookie" || !a.sessionID)
-        throw coded.unauthenticated("sign_in_required", "sign in on the web to continue");
-      // A missing Origin is refused too; only `encore test` calls carry no headers at all.
-      const origin = requestOrigin();
-      if (
-        !(origin === undefined && appMeta().environment.type === "test") &&
-        !(await desktopOriginAllowed(origin, a.tenantID))
-      )
-        throw APIError.permissionDenied("not available from this page");
-      if (!STATE.test(req.state ?? "") || !CHALLENGE.test(req.codeChallenge ?? ""))
-        throw APIError.invalidArgument(
-          "the sign-in request is not valid; start again from the app",
-        );
-      const uid = fromPublicId("user", a.userID);
-      await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
-      const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
-      const chain = await sessionChain(a.sessionID, uid);
-      const self = chain[0];
-      // The row decides, not the header that carried the credential.
-      if (!self || !isBrowserSignIn(chain)) throw again();
-      const signedInAt = Math.min(...chain.map((r) => new Date(r.createdAt).getTime()));
-      const fresh = desktopFreshMs(await sessionMaxAgeHoursFor(uid));
-      const now = Date.now();
-      if (!(now - signedInAt <= fresh)) throw again();
-      const user = await db.queryRow<{ totp: boolean | null }>`
-        SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${uid}`;
-      if (user?.totp === true) {
-        const provedAt = self.secondFactorAt ? new Date(self.secondFactorAt).getTime() : 0;
-        if (!asSecondFactor(self.secondFactor) || !(now - provedAt <= fresh))
-          throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
-      }
-      const code = randomBytes(32).toString("base64url");
-      const expiresAt = new Date(now + DESKTOP_CODE_TTL_MS);
-      await db.exec`
-        INSERT INTO desktop_sign_in_codes
-          (code_hash, session_id, tenant_id, state_hash, code_challenge, signed_in_at,
-           custom_host, expires_at)
-        VALUES (${desktopHash(code)}, ${a.sessionID}, ${a.tenantID}, ${desktopHash(req.state)},
-                ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt})`;
-      // Housekeeping: expired codes are useless; keep the table small.
-      await db.exec`DELETE FROM desktop_sign_in_codes WHERE expires_at < now() - interval '1 hour'`;
-      return { code, expiresAt: expiresAt.toISOString() };
+      // `encore test` calls carry no headers at all: they stand for the console's own page.
+      // Anywhere else a missing Origin is refused like a foreign one.
+      const origin =
+        requestOrigin() ??
+        (appMeta().environment.type === "test"
+          ? new URL(envConfig().consoleUrl).origin
+          : undefined);
+      return authorizeDesktopFrom(caller(), req, origin);
     }),
 );
+
+/**
+ * The mint itself, apart from the endpoint so tests can pass the request's `Origin`. Every
+ * check is here; the endpoint only reads the header.
+ */
+export async function authorizeDesktopFrom(
+  a: AuthData,
+  req: DesktopAuthorizeRequest,
+  origin: string | undefined,
+): Promise<DesktopAuthorizeResponse> {
+  if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
+  if (a.method !== "session_cookie" || !a.sessionID)
+    throw coded.unauthenticated("sign_in_required", "sign in on the web to continue");
+  if (!(await desktopOriginAllowed(origin, a)))
+    throw APIError.permissionDenied("not available from this page");
+  await refuseOperator(a.userID, () => APIError.permissionDenied("not available for this account"));
+  if (!STATE.test(req.state ?? "") || !CHALLENGE.test(req.codeChallenge ?? ""))
+    throw APIError.invalidArgument("the sign-in request is not valid; start again from the app");
+  const uid = fromPublicId("user", a.userID);
+  await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
+  const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
+  const chain = await sessionChain(a.sessionID, uid);
+  const self = chain[0];
+  // The row decides, not the header that carried the credential.
+  if (!self || !isBrowserSignIn(chain)) throw again();
+  const signedInAt = Math.min(...chain.map((r) => new Date(r.createdAt).getTime()));
+  const fresh = desktopFreshMs(await sessionMaxAgeHoursFor(uid));
+  const now = Date.now();
+  if (!(now - signedInAt <= fresh)) throw again();
+  const user = await db.queryRow<{ totp: boolean | null }>`
+    SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${uid}`;
+  if (user?.totp === true) {
+    const provedAt = self.secondFactorAt ? new Date(self.secondFactorAt).getTime() : 0;
+    if (!asSecondFactor(self.secondFactor) || !(now - provedAt <= fresh))
+      throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+  }
+  const code = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(now + DESKTOP_CODE_TTL_MS);
+  await db.exec`
+    INSERT INTO desktop_sign_in_codes
+      (code_hash, session_id, tenant_id, state_hash, code_challenge, signed_in_at,
+       custom_host, expires_at)
+    VALUES (${desktopHash(code)}, ${a.sessionID}, ${a.tenantID}, ${desktopHash(req.state)},
+            ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt})`;
+  // Housekeeping: expired codes are useless; keep the table small.
+  await db.exec`DELETE FROM desktop_sign_in_codes WHERE expires_at < now() - interval '1 hour'`;
+  return { code, expiresAt: expiresAt.toISOString() };
+}
 
 interface DesktopExchangeRequest {
   code: string;
@@ -415,7 +464,7 @@ export async function exchangeDesktopCode(
   if (!from) throw refused();
   const userID = toPublicId("user", from.userId);
   if (!isBrowserSignIn(await sessionChain(used.session_id, from.userId))) throw refused();
-  if (await isOperatorCached(userID)) throw refused();
+  await refuseOperator(userID, refused);
   const ctx = await getAuth().$context;
   // Better Auth's hooks run here: a deleted account is refused, the sign-in is recorded.
   const session = await ctx.internalAdapter
@@ -454,7 +503,7 @@ export async function exchangeDesktopCode(
     throw refused();
   }
   // Always tell the member, known device or not (the same mail is never sent twice).
-  await sendSignInAlert({
+  await desktopSignInDeps.alert({
     id: session.id,
     userId: from.userId,
     userAgent,

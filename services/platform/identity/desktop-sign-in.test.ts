@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { envConfig } from "../../lib/env-config";
 import { consume } from "../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
@@ -22,7 +23,9 @@ import {
   DESKTOP_USER_AGENT,
   desktopFreshMs,
   desktopHash,
+  authorizeDesktopFrom,
   desktopOriginAllowedBy,
+  desktopSignInDeps,
   desktopUserAgent,
   desktopVerifierMatches,
   exchangeDesktopCode,
@@ -50,6 +53,12 @@ const APP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AcademorixDeskto
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const PHONE = "Academorix/1.4.0 CFNetwork/1568.200.51 Darwin/24.1.0";
+
+const realDeps = { ...desktopSignInDeps };
+afterEach(() => {
+  Object.assign(desktopSignInDeps, realDeps);
+  vi.useRealTimers();
+});
 
 const pkce = () => {
   const verifier = randomBytes(32).toString("base64url");
@@ -268,18 +277,21 @@ describe("the page that asks must be a console page", () => {
     apex: "academorix.com",
     local: false,
     customHostTenant: custom,
+    memberSlugs: async () => ["elite"],
   };
   const staging: DesktopOriginRules = {
     consoleUrl: "https://staging.console.academorix.com",
     apex: "",
     local: false,
     customHostTenant: custom,
+    memberSlugs: async () => ["elite"],
   };
   const local: DesktopOriginRules = {
     consoleUrl: "http://localhost:3200",
     apex: "",
     local: true,
     customHostTenant: custom,
+    memberSlugs: async () => ["elite"],
   };
 
   it("the console, workspace hosts and a verified custom domain of the active academy", async () => {
@@ -317,6 +329,24 @@ describe("the page that asks must be a console page", () => {
       "academorix://auth",
     ])
       expect(await desktopOriginAllowedBy(production, bad, "ten_a"), String(bad)).toBe(false);
+    // A workspace address counts only when it is one of the caller's own academies'.
+    expect(await desktopOriginAllowedBy(production, "https://rival.academorix.com", "ten_a")).toBe(
+      false,
+    );
+    expect(
+      await desktopOriginAllowedBy(
+        { ...production, memberSlugs: async () => [] },
+        "https://elite.academorix.com",
+        "ten_a",
+      ),
+    ).toBe(false);
+    expect(
+      await desktopOriginAllowedBy(
+        { ...production, memberSlugs: () => Promise.reject(new Error("down")) },
+        "https://elite.academorix.com",
+        "ten_a",
+      ),
+    ).toBe(false);
     // A custom domain counts only for the academy it belongs to, and only when verified.
     expect(await desktopOriginAllowedBy(production, "https://portal.example.com", "ten_b")).toBe(
       false,
@@ -460,17 +490,64 @@ describe("POST /identity/desktop/authorize", () => {
     expect(desktopFreshMs(1)).toBe(3_600_000);
   });
 
-  it("operators are refused: they use the ops site in a browser", async () => {
-    const { token } = await person("dsg");
+  it("operators are refused, and so is anyone while the roster can't be reached", async () => {
+    const { token, userId } = await person("dsg");
     const p = pkce();
+    const req = { state: p.state, codeChallenge: p.challenge };
+    const asked: string[] = [];
+    desktopSignInDeps.isOperator = async (id) => {
+      asked.push(id);
+      return true;
+    };
+    expect(await codeOf(identity.authorizeDesktop(req, { authData: await browser(token) }))).toBe(
+      "permission_denied",
+    );
+    expect(asked).toEqual([userId]);
+    // The roster is asked directly: no answer is a refusal, never "not an operator".
+    desktopSignInDeps.isOperator = () => Promise.reject(new Error("support is down"));
+    expect(await codeOf(identity.authorizeDesktop(req, { authData: await browser(token) }))).toBe(
+      "permission_denied",
+    );
+    // The flag the authHandler put on AuthData is not what decides.
+    desktopSignInDeps.isOperator = async () => false;
     expect(
       await codeOf(
-        identity.authorizeDesktop(
-          { state: p.state, codeChallenge: p.challenge },
-          { authData: { ...(await browser(token)), operator: true } },
-        ),
+        identity.authorizeDesktop(req, {
+          authData: { ...(await browser(token)), operator: true },
+        }),
       ),
-    ).toBe("permission_denied");
+    ).toBe("ok");
+    const none = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM desktop_sign_in_codes c
+      JOIN "session" s ON s.id = c.session_id WHERE s.token = ${token}`;
+    expect(none?.n).toBe(1);
+  });
+
+  it("the request's Origin must be a console page (the endpoint's own path, with a header)", async () => {
+    const { token } = await person("dsh");
+    const a = await browser(token);
+    const p = pkce();
+    const req = { state: p.state, codeChallenge: p.challenge };
+    const consoleOrigin = new URL(envConfig().consoleUrl).origin;
+    for (const bad of [
+      undefined,
+      "https://evil.example",
+      "https://academorix.com",
+      "https://www.academorix.com",
+      "null",
+      `${consoleOrigin}.evil.example`,
+      "tauri://localhost",
+    ])
+      expect(await codeOf(authorizeDesktopFrom(a, req, bad)), String(bad)).toBe(
+        "permission_denied",
+      );
+    // Nothing was minted for any of them.
+    const none = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM desktop_sign_in_codes c
+      JOIN "session" s ON s.id = c.session_id WHERE s.token = ${token}`;
+    expect(none?.n).toBe(0);
+    const ok = await authorizeDesktopFrom(a, req, consoleOrigin);
+    expect(ok.code).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
   it("is limited per member", async () => {
@@ -802,24 +879,82 @@ describe("POST /identity/desktop/exchange", () => {
     expect(left?.n).toBe(0);
   });
 
-  it("the member is always told, known device or not", async () => {
-    const { token, uuid, email } = await person("dxg");
+  it("the member is told at every exchange, known device or not", async () => {
+    const { token, uuid } = await person("dxg");
     await db.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${uuid}`;
-    const first = await mint(token);
-    await exchangeDesktopCode(
-      { code: first.code, codeVerifier: first.verifier, state: first.state },
-      APP_UA,
+    const told: { id: string; userId: string; userAgent?: string | null }[] = [];
+    desktopSignInDeps.alert = async (session) => {
+      told.push(session);
+      return realDeps.alert(session);
+    };
+    const signIn = async () => {
+      const m = await mint(token);
+      const out = await exchangeDesktopCode(
+        { code: m.code, codeVerifier: m.verifier, state: m.state },
+        APP_UA,
+      );
+      return (await resolveAuth({ authorization: `Bearer ${out.token}` })).sessionID;
+    };
+    const first = await signIn();
+    // The same kind of device again: its label is known, and the member is still told.
+    const second = await signIn();
+    expect(told.map((t) => t.id)).toEqual([first, second]);
+    expect(told.every((t) => t.userId === uuid && t.userAgent === APP_UA)).toBe(true);
+    // A refused exchange tells nobody.
+    const m = await mint(token);
+    await codeOf(
+      exchangeDesktopCode({ code: m.code, codeVerifier: pkce().verifier, state: m.state }, APP_UA),
     );
-    // A second sign-in from the same kind of device: the label is known, the mail still goes.
+    expect(told).toHaveLength(2);
+    // The mail itself: sent for a verified address, never for an unverified one.
     expect(await sendSignInAlert({ id: "s-known", userId: uuid, userAgent: APP_UA })).toBe(
       "alerted",
     );
-    // An unverified address is never mailed.
     await db.exec`UPDATE "user" SET "emailVerified" = false WHERE id = ${uuid}`;
     expect(await sendSignInAlert({ id: "s-unverified", userId: uuid, userAgent: APP_UA })).toBe(
       "skipped",
     );
-    expect(email).toContain("@example.test");
+  });
+
+  it("someone on the operator roster by the exchange, or an unreachable roster, gets no session", async () => {
+    const { token, uuid } = await person("dxh");
+    const count = async () =>
+      (
+        await db.queryRow<{ n: number }>`
+          SELECT count(*)::int AS n FROM "session" WHERE "userId" = ${uuid} AND "client" = 'desktop'`
+      )?.n;
+    const first = await mint(token);
+    desktopSignInDeps.isOperator = async () => true;
+    expect(
+      await codeOf(
+        exchangeDesktopCode(
+          { code: first.code, codeVerifier: first.verifier, state: first.state },
+          APP_UA,
+        ),
+      ),
+    ).toBe("permission_denied");
+    desktopSignInDeps.isOperator = realDeps.isOperator;
+    const second = await mint(token);
+    desktopSignInDeps.isOperator = () => Promise.reject(new Error("support is down"));
+    expect(
+      await codeOf(
+        exchangeDesktopCode(
+          { code: second.code, codeVerifier: second.verifier, state: second.state },
+          APP_UA,
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(await count()).toBe(0);
+    // The codes were burnt all the same.
+    desktopSignInDeps.isOperator = realDeps.isOperator;
+    expect(
+      await codeOf(
+        exchangeDesktopCode(
+          { code: second.code, codeVerifier: second.verifier, state: second.state },
+          APP_UA,
+        ),
+      ),
+    ).toBe("permission_denied");
   });
 
   it("is limited per network", async () => {
@@ -832,9 +967,6 @@ describe("POST /identity/desktop/exchange", () => {
 
 describe("ending the desktop session", () => {
   let tenantId = "";
-  afterEach(() => {
-    vi.useRealTimers();
-  });
 
   beforeAll(async () => {
     ({ tenantId } = await tenancy.provisionTenant({

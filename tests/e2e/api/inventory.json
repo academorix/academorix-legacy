@@ -88399,7 +88399,7 @@
     ],
     "name": "DesktopAuthorizeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:301"
+   "source": "services/platform/identity/desktop-sign-in.ts:340"
   },
   {
    "service": "identity",
@@ -88461,7 +88461,7 @@
     ],
     "name": "DesktopExchangeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:472"
+   "source": "services/platform/identity/desktop-sign-in.ts:521"
   },
   {
    "service": "identity",
@@ -88492,7 +88492,7 @@
      "ok"
     ]
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:493"
+   "source": "services/platform/identity/desktop-sign-in.ts:542"
   },
   {
    "service": "identity",

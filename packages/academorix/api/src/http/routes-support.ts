@@ -373,6 +373,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "DELETE /support/operator/academy-invites/:id",
     impl: (c) => (id) => wire(c.enc.support.revokeAcademyInvite(id)),
   },
+  releaseFoundingOfferPlace: {
+    service: "support",
+    endpoint: "POST /support/operator/academy-invites/:id/release-offer-place",
+    impl: (c) => (i) => wire(c.enc.support.releaseFoundingOfferPlace(i.id, { reason: i.reason })),
+  },
   operatorTrail: {
     service: "support",
     endpoint: "GET /support/operator/trail",

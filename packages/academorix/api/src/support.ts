@@ -790,6 +790,12 @@ export interface SupportApi {
   }): Promise<{ invite: OperatorAcademyInvite; code: string; emailSent: boolean }>;
   /** Roster `support`; false when the invite was not open any more. */
   revokeAcademyInvite(id: string): Promise<{ revoked: boolean }>;
+  /**
+   * Roster `support`: free the founding offer place held by a redeemed invite whose academy was
+   * never created. A reason (10-500) is required and lands in the operator trail; `released` is
+   * false when the invite held no place.
+   */
+  releaseFoundingOfferPlace(input: { id: string; reason: string }): Promise<{ released: boolean }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */
   operatorJobs(): Promise<OperatorJobs>;
   /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */

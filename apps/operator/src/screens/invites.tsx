@@ -2,6 +2,7 @@ import type { OperatorAcademyInvite } from "@academorix/api";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
+  useReleaseFoundingOfferPlace,
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
 import {
@@ -19,14 +20,17 @@ import {
   FieldError,
   Input,
   Label,
+  TextArea,
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { matchesText } from "@/lib/filter";
+import { reasonOk } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import {
+  canReleaseOfferPlace,
   canRevoke,
   EMAIL_LANGUAGES,
   EXPIRY_DAYS,
@@ -295,6 +299,7 @@ function InviteList() {
   const [filter, setFilter] = useState<InviteFilter>("all");
   const [search, setSearch] = useState("");
   const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
+  const [releasing, setReleasing] = useState<OperatorAcademyInvite | null>(null);
   const [viewing, setViewing] = useState<OperatorAcademyInvite | null>(null);
   const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
 
@@ -360,6 +365,16 @@ function InviteList() {
               onPress={() => setRevoking(i)}
             >
               {t("ops.invites.revoke")}
+            </Button>
+          ) : null}
+          {canReleaseOfferPlace(i) ? (
+            <Button
+              aria-label={t("ops.invites.releaseOf", { email: who(i) })}
+              size="sm"
+              variant="secondary"
+              onPress={() => setReleasing(i)}
+            >
+              {t("ops.invites.release")}
             </Button>
           ) : null}
         </div>
@@ -434,6 +449,17 @@ function InviteList() {
             >
               {t("ops.invites.revoke")}
             </Button>
+          ) : viewing && canReleaseOfferPlace(viewing) ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setReleasing(viewing);
+                setViewing(null);
+              }}
+            >
+              {t("ops.invites.release")}
+            </Button>
           ) : null
         }
         isOpen={!!viewing}
@@ -473,6 +499,9 @@ function InviteList() {
       {revoking ? (
         <RevokeDialog invite={revoking} who={who(revoking)} onClose={() => setRevoking(null)} />
       ) : null}
+      {releasing ? (
+        <ReleaseDialog invite={releasing} who={who(releasing)} onClose={() => setReleasing(null)} />
+      ) : null}
     </Section>
   );
 }
@@ -511,6 +540,84 @@ function RevokeDialog({
             >
               {t("ops.invites.revoke")}
             </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}
+
+/** Frees the founding place of a redeemed invite whose academy was never created. */
+function ReleaseDialog({
+  invite,
+  who,
+  onClose,
+}: {
+  invite: OperatorAcademyInvite;
+  who: string;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const release = useReleaseFoundingOfferPlace();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const valid = reasonOk(reason);
+  const answer = release.data;
+  return (
+    <AlertDialog.Backdrop isOpen onOpenChange={(open) => (open ? null : onClose())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status="warning" />
+            <AlertDialog.Heading>{t("ops.invites.releaseOf", { email: who })}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            {answer ? (
+              <p className="text-sm" role="status">
+                {t(answer.released ? "ops.invites.releaseDone" : "ops.invites.releaseNone")}
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-muted">{t("ops.invites.releaseBody")}</p>
+                <TextField
+                  className="w-full"
+                  isInvalid={tried && !valid}
+                  isRequired
+                  name="reason"
+                  value={reason}
+                  onChange={setReason}
+                >
+                  <Label>{t("ops.invites.releaseReason")}</Label>
+                  <TextArea className="w-full" maxLength={500} rows={3} />
+                  <Description>{t("ops.invites.releaseReasonHint")}</Description>
+                  <FieldError>{t("ops.invites.releaseReasonRequired")}</FieldError>
+                </TextField>
+                <ActionError error={release.error} />
+              </>
+            )}
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            {answer ? (
+              <Button slot="close" variant="primary">
+                {t("ops.invites.releaseClose")}
+              </Button>
+            ) : (
+              <>
+                <Button slot="close" variant="tertiary">
+                  {t("ops.tenants.cancel")}
+                </Button>
+                <Button
+                  isPending={release.isPending}
+                  variant="primary"
+                  onPress={() => {
+                    setTried(true);
+                    if (valid) release.mutate({ id: invite.id, reason: reason.trim() });
+                  }}
+                >
+                  {t("ops.invites.release")}
+                </Button>
+              </>
+            )}
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>

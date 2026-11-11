@@ -629,3 +629,21 @@ export const useCreateBusinessEntity = () => {
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };
+
+/** Edit the academy's invoicing entity in place (the fees step); the server checks the VAT number. */
+export const useUpdateBusinessEntity = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: Omit<Parameters<AcademorixClient["updateBusinessEntity"]>[0], "idempotencyKey"> & {
+        idempotencyKey?: string;
+      },
+    ) =>
+      api.updateBusinessEntity({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};

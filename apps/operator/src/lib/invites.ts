@@ -79,6 +79,13 @@ export function visibleInvites<T extends { status: string; expiresAt?: string }>
   return invites.filter((i) => filter === "all" || i.status === filter);
 }
 
+/**
+ * A redeemed invite that carried a founding offer may hold a place the academy never used (founding
+ * failed after the code was redeemed). The server decides whether one is held; this only offers it.
+ */
+export const canReleaseOfferPlace = (invite: { status: string; offer?: string | null }): boolean =>
+  invite.status === "redeemed" && Boolean(invite.offer);
+
 /** Only an open invite can be revoked (the server ignores the rest). */
 export const canRevoke = (invite: { status: string }): boolean => invite.status === "open";
 

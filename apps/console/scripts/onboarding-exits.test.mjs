@@ -22,8 +22,6 @@ const ALLOWED = new Map([
   ["personal-journey.tsx:PersonalCelebration", "finish page"],
   ["finish-extras.tsx:NextStepCards", "finish page next steps"],
   ["finish-extras.tsx:AppQrCodes", "finish page store links, new tab"],
-  // Part two (fees and Stripe) keeps its exits until it is rebuilt.
-  ["academy-journey.tsx:FeesStep", "part two: Settings → Invoicing link, Stripe redirect"],
   // Not steps: the gate that opens a journey and the resume card on the dashboard.
   ["journey-gate.tsx:*", "opens a journey from console routes"],
   ["resume-card.tsx:*", "dashboard resume entry"],

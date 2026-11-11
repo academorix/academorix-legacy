@@ -1,7 +1,3 @@
-import {
-  useConnectOAuthReturn,
-  useLinkExistingStripe,
-} from "@/components/dashboard/settings/connect-oauth";
 import type { Answers } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import {
@@ -10,9 +6,6 @@ import {
   useAdminSports,
   useAdminStructure,
   useBackgroundJobs,
-  useBusinessEntities,
-  useConnectStatus,
-  useCreateBusinessEntity,
   useCreateStaffInvite,
   useLoadSampleData,
   useMySecurity,
@@ -20,7 +13,6 @@ import {
   useSampleData,
   useSaveSettingsValues,
   useSetSportEnabled,
-  useStartConnectOnboarding,
   useTenantTheme,
   type UseJourney,
 } from "@academorix/api/react";
@@ -34,9 +26,6 @@ import {
   formatMoney,
   money,
   MOST_POPULAR_PLAN,
-  normaliseVatNumber,
-  onboardingTax,
-  ONBOARDING_PAYMENT_METHODS,
   parseInviteEmails,
   quotedPeriodMinor,
   roleAllowedFor,
@@ -47,16 +36,11 @@ import {
   sport,
   STAFF_BANDS,
   TRIAL_DAYS,
-  vatNumberValid,
-  vatRegistrable,
-  VAT_STATUSES,
   type AcademyPlanId,
   type BusinessType,
-  type OnboardingPaymentMethod,
   type SampleSize,
   type SignupCountry,
   type SportKey,
-  type VatStatus,
 } from "@academorix/domain";
 import {
   brandPalette,
@@ -68,20 +52,10 @@ import {
   type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
-import {
-  ArrowRightArrowLeft,
-  Check,
-  CircleCheckFill,
-  CreditCard,
-  LogoApple,
-  ShieldCheck,
-  TriangleExclamation,
-  Wallet,
-} from "@gravity-ui/icons";
+import { Check, CircleCheckFill, ShieldCheck, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Alert,
   Button,
-  Checkbox,
   Chip,
   ColorArea,
   ColorPicker,
@@ -96,22 +70,13 @@ import {
   Radio,
   RadioGroup,
   Spinner,
-  Switch,
   Tag,
   TagGroup,
   TextField,
 } from "@heroui/react";
 import { clsx } from "clsx";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentType,
-  type SVGProps,
-} from "react";
-import { Link, useNavigate } from "react-router";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { LabelAdornment } from "@/components/dashboard/help/field-help";
@@ -119,7 +84,6 @@ import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
-import { isSecondFactorRequired } from "@/components/platform/errors";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -151,6 +115,8 @@ import { pricingQuote } from "../dashboard/settings/plan-shared";
 import { ErrorNote } from "../dashboard/ui";
 import { SecurityCards } from "./security-cards";
 import { StructureStep } from "./structure-step";
+import { FeesStep } from "./fees-step";
+import { CURRENCY_COUNTRY, errorText, list, RadioCard, str } from "./journey-shared";
 import { ContextNote, StepShell } from "./wizard-frame";
 
 /*
@@ -211,16 +177,6 @@ export function AcademyJourneyPage() {
   );
 }
 
-const str = (a: Answers | null, k: string): string | null =>
-  a && typeof a[k] === "string" ? (a[k] as string) : null;
-const list = (a: Answers | null, k: string): string[] | null =>
-  a && Array.isArray(a[k]) ? [...(a[k] as readonly string[])] : null;
-const errorText = (e: unknown, fallback: string) => (isApiError(e) ? e.message : fallback);
-
-const CURRENCY_COUNTRY = Object.fromEntries(
-  Object.entries(SIGNUP_COUNTRY_CURRENCY).map(([c, cur]) => [cur, c]),
-) as Record<string, SignupCountry>;
-
 /** Compact radio "chips" for a short, mutually exclusive form choice. */
 function ChipRadios<T extends string>({
   label,
@@ -253,43 +209,6 @@ function ChipRadios<T extends string>({
         </Radio>
       ))}
     </RadioGroup>
-  );
-}
-
-/** A radio drawn as a card: the selected one carries the accent border. */
-function RadioCard({
-  value,
-  title,
-  description,
-  badge,
-}: {
-  value: string;
-  title: string;
-  description?: string;
-  badge?: string;
-}) {
-  return (
-    <Radio
-      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
-      value={value}
-    >
-      <Radio.Content className="w-full items-start gap-3 p-4">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Label className="flex flex-wrap items-center gap-2 font-semibold">
-            {title}
-            {badge ? (
-              <Chip color="accent" size="sm" variant="soft">
-                {badge}
-              </Chip>
-            ) : null}
-          </Label>
-          {description ? <p className="type-small text-muted">{description}</p> : null}
-        </span>
-      </Radio.Content>
-    </Radio>
   );
 }
 
@@ -1369,373 +1288,6 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
         ) : null}
       </div>
       <p className="type-caption text-muted">{t("console.onb.staff.hint")}</p>
-    </StepShell>
-  );
-}
-
-// --- fees (rows 20.6, 20.12) ------------------------------------------------------------------
-
-const METHOD_ICON: Record<OnboardingPaymentMethod, ComponentType<SVGProps<SVGSVGElement>>> = {
-  card: CreditCard,
-  apple_pay: LogoApple,
-  bank_transfer: ArrowRightArrowLeft,
-  cash: Wallet,
-};
-const ONLINE = (m: string) => m === "card" || m === "apple_pay";
-
-function FeesStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
-  const run = ctx.journey.run;
-  const structure = useAdminStructure();
-  const entities = useBusinessEntities();
-  const createEntity = useCreateBusinessEntity();
-  const save = useSaveSettingsValues();
-  const startConnect = useStartConnectOnboarding();
-  const existingStripe = useLinkExistingStripe("/onboarding/academy");
-  useConnectOAuthReturn();
-  const security = useMySecurity().data;
-  const secured = (security?.passkeys ?? 0) > 0 || security?.totp === true;
-  const country =
-    (run?.answers.profile?.country as SignupCountry | undefined) ??
-    CURRENCY_COUNTRY[structure.data?.tenant.reportingCurrency ?? ""] ??
-    "AE";
-  const tax = onboardingTax(country);
-  const registrable = vatRegistrable(country);
-  const a = ctx.answers;
-  const [methods, setMethods] = useState<string[]>(list(a, "methods") ?? ["card", "cash"]);
-  const [offline, setOffline] = useState(a?.offline === true);
-  const [legalName, setLegalName] = useState(
-    str(a, "legalName") ?? structure.data?.tenant.name ?? "",
-  );
-  const [vatStatus, setVatStatus] = useState<VatStatus>(
-    (str(a, "vatStatus") as VatStatus | null) ?? "not_registered",
-  );
-  const [taxNumber, setTaxNumber] = useState(str(a, "taxNumber") ?? "");
-  const [taxTouched, setTaxTouched] = useState(false);
-  const [proration, setProration] = useState(str(a, "proration") ?? "daily");
-  const wantsCard = methods.includes("card") && !offline;
-  const connect = useConnectStatus(wantsCard);
-  const hasEntity = (entities.data ?? []).length > 0;
-
-  const answers = (over: Record<string, unknown> = {}): Answers =>
-    ({
-      methods,
-      offline,
-      legalName,
-      vatStatus,
-      taxNumber,
-      proration,
-      country,
-      ...over,
-    }) as Answers;
-  const toggleMethod = (m: string, on: boolean) => {
-    const next = on ? [...methods, m] : methods.filter((x) => x !== m);
-    setMethods(next);
-    ctx.setAnswers(answers({ methods: next }));
-  };
-
-  async function openConnect() {
-    try {
-      const back = `${window.location.origin}/onboarding/academy`;
-      const r = await startConnect.mutateAsync({ returnUrl: back, refreshUrl: back, country });
-      window.location.assign(r.url);
-    } catch (e) {
-      // Row 20.7: skipped security — say what to set up (the enrolment prompt opens too).
-      throw new Error(
-        isSecondFactorRequired(e)
-          ? t("console.error.secondFactor.body")
-          : errorText(e, t("console.onb.fees.connectUnavailable")),
-        { cause: e },
-      );
-    }
-  }
-  const [connectError, setConnectError] = useState<string | null>(null);
-
-  const usedMethods = offline ? methods.filter((m) => !ONLINE(m)) : methods;
-  // VAT is optional: only a registered academy gives a number, checked against its country's
-  // format once typed — never red before the founder has said they're registered.
-  const askNumber = registrable && vatStatus === "registered" && !hasEntity;
-  const numberValid = !askNumber || vatNumberValid(country, taxNumber);
-  const showNumberError = askNumber && (taxTouched || taxNumber.length > 0) && !numberValid;
-
-  return (
-    <StepShell
-      canContinue={usedMethods.length > 0 && numberValid}
-      context={
-        <>
-          <ContextNote title={t("console.onb.fees.whyTitle")}>
-            {t("console.onb.fees.why")}
-          </ContextNote>
-          <ContextNote title={t("console.onb.fees.taxWhyTitle")}>
-            {t("console.onb.fees.taxWhy")}
-          </ContextNote>
-        </>
-      }
-      illustration="fees"
-      subtitle={t("console.onb.fees.subtitle")}
-      title={t("console.onb.fees.title")}
-      onContinue={async () => {
-        await save.mutateAsync({
-          key: "tenant:payments",
-          values: { methods: usedMethods, collectOffline: offline },
-          idempotencyKey: ctx.writeKey(
-            `payments:${payloadDigest({ methods: usedMethods, offline })}`,
-          ),
-        });
-        await save.mutateAsync({
-          key: "tenant:memberships",
-          values: { proration },
-          idempotencyKey: ctx.writeKey(`memberships:${payloadDigest({ proration })}`),
-        });
-        if (!hasEntity && legalName.trim())
-          await createEntity.mutateAsync({
-            legalName: legalName.trim(),
-            country,
-            type: "company",
-            vatNumber: askNumber ? normaliseVatNumber(taxNumber) : null,
-            crNumber: null,
-            address: "",
-            idempotencyKey: ctx.writeKey("entity"),
-          });
-        await ctx.complete(answers({ methods: usedMethods }));
-      }}
-    >
-      <section aria-labelledby="onb-methods" className="space-y-3">
-        <h2 className="type-small font-medium" id="onb-methods">
-          {t("console.onb.fees.methods")}
-        </h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ONBOARDING_PAYMENT_METHODS.map((m) => {
-            const Icon = METHOD_ICON[m];
-            const off = offline && ONLINE(m);
-            return (
-              <Checkbox
-                key={m}
-                className="rounded-lg border border-separator data-[selected=true]:border-accent"
-                isDisabled={off}
-                isSelected={methods.includes(m) && !off}
-                onChange={(on) => toggleMethod(m, on)}
-              >
-                <Checkbox.Content className="flex w-full flex-1 items-center gap-2 p-3">
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-                  <Label className="flex-1">{t(`console.onb.fees.method.${m}`)}</Label>
-                  {ONLINE(m) ? (
-                    <Chip size="sm" variant="soft">
-                      {t("console.onb.fees.viaStripe")}
-                    </Chip>
-                  ) : null}
-                </Checkbox.Content>
-              </Checkbox>
-            );
-          })}
-        </div>
-        <div className="rounded-lg border border-separator p-3">
-          <Switch
-            className="flex-row items-start gap-3"
-            isSelected={offline}
-            onChange={(on) => {
-              setOffline(on);
-              ctx.setAnswers(answers({ offline: on }));
-            }}
-          >
-            <Switch.Content className="items-start">
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <span className="flex flex-col gap-0.5">
-                <Label>{t("console.onb.fees.offline")}</Label>
-                <Description>{t("console.onb.fees.offlineHint")}</Description>
-              </span>
-            </Switch.Content>
-          </Switch>
-        </div>
-        {usedMethods.length === 0 ? (
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t("console.onb.fees.noMethod")}</Alert.Title>
-            </Alert.Content>
-          </Alert>
-        ) : null}
-      </section>
-
-      {wantsCard ? (
-        <Alert status={connect.data?.state === "active" ? "success" : "accent"}>
-          <Alert.Indicator>
-            <CreditCard aria-hidden className="size-4" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>{t("console.onb.fees.connect")}</Alert.Title>
-            <Alert.Description>
-              {connect.data?.state === "active"
-                ? t("console.onb.fees.connectActive")
-                : !secured
-                  ? t("console.onb.fees.connectNeedsSecurity")
-                  : connect.data?.state === "onboarding" || connect.data?.state === "restricted"
-                    ? `${t("console.onb.fees.connectInProgress", {
-                        due: connect.data.currentlyDue.length,
-                      })} ${t("console.onb.fees.connectLater")}`
-                    : t("console.onb.fees.connectHint")}
-            </Alert.Description>
-            {connectError ? (
-              <p className="type-small text-danger" role="alert">
-                {connectError}
-              </p>
-            ) : null}
-          </Alert.Content>
-          {connect.data?.state === "active" ? (
-            <Chip color="success" size="sm" variant="soft">
-              {t("console.onb.fees.connected")}
-            </Chip>
-          ) : (
-            <Button
-              // Money moment: Connect needs a passkey or two-step verification first.
-              isDisabled={!secured}
-              isPending={startConnect.isPending}
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                setConnectError(null);
-                openConnect().catch((e: unknown) =>
-                  setConnectError(e instanceof Error ? e.message : String(e)),
-                );
-              }}
-            >
-              {connect.data && connect.data.state !== "not_started"
-                ? t("console.onb.fees.connectContinue")
-                : t("console.onb.fees.connectStart")}
-            </Button>
-          )}
-          {connect.data?.state === "not_started" ? (
-            <Button
-              isDisabled={!secured}
-              isPending={existingStripe.isPending}
-              size="sm"
-              variant="tertiary"
-              onPress={() => void existingStripe.open()}
-            >
-              {t("console.settings.connect.haveAccount")}
-            </Button>
-          ) : null}
-        </Alert>
-      ) : null}
-
-      <section aria-labelledby="onb-tax" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-tax">
-          {t("console.onb.fees.tax")}
-          <InlineHelp
-            label={t("console.onb.fees.tax")}
-            whatItIs={
-              <>
-                {tax.rateBps > 0
-                  ? t("console.onb.fees.taxRate", {
-                      rate: tax.rateBps / 100,
-                      country: t.dynamic(`console.signup.country.${country}`, country),
-                    })
-                  : t("console.onb.fees.taxNone", {
-                      country: t.dynamic(`console.signup.country.${country}`, country),
-                    })}
-                {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
-              </>
-            }
-          />
-        </h2>
-        {hasEntity ? (
-          <div className="space-y-1">
-            <p className="type-small flex items-center gap-1.5">
-              <Check aria-hidden className="size-4 text-success" />
-              {t("console.onb.fees.entityExists", { name: entities.data?.[0]?.legalName ?? "" })}
-            </p>
-            {registrable ? (
-              <p className="type-small text-muted">
-                {entities.data?.[0]?.vatNumber
-                  ? t("console.onb.fees.vatSummaryRegistered", {
-                      number: entities.data[0].vatNumber,
-                    })
-                  : t(`console.onb.fees.vatSummary.${vatStatus}`)}
-              </p>
-            ) : null}
-            <Link className="type-small text-accent underline" to="/settings/invoicing">
-              {t("console.onb.fees.entityEdit")}
-            </Link>
-          </div>
-        ) : (
-          <>
-            <TextField
-              value={legalName}
-              onChange={(v) => {
-                setLegalName(v);
-                ctx.setAnswers(answers({ legalName: v }));
-              }}
-            >
-              <Label>{t("console.onb.fees.legalName")}</Label>
-              <Input autoComplete="organization" />
-            </TextField>
-            {registrable ? (
-              <RadioGroup
-                aria-label={t("console.onb.fees.vatStatus")}
-                className="grid gap-2 sm:grid-cols-3"
-                value={vatStatus}
-                onChange={(v) => {
-                  setVatStatus(v as VatStatus);
-                  ctx.setAnswers(answers({ vatStatus: v }));
-                }}
-              >
-                {VAT_STATUSES.map((s) => (
-                  <RadioCard key={s} title={t(`console.onb.fees.vat.${s}`)} value={s} />
-                ))}
-              </RadioGroup>
-            ) : null}
-            {askNumber ? (
-              <TextField
-                isInvalid={showNumberError}
-                value={taxNumber}
-                onBlur={() => setTaxTouched(true)}
-                onChange={(v) => {
-                  setTaxNumber(v);
-                  ctx.setAnswers(answers({ taxNumber: v }));
-                }}
-              >
-                <Label>{t("console.onb.fees.taxNumber")}</Label>
-                <Input dir="ltr" inputMode="text" />
-                <Description>{t.dynamic(`console.onb.fees.vatFormat.${country}`, "")}</Description>
-                <FieldError>{t("console.onb.fees.taxNumberInvalid")}</FieldError>
-              </TextField>
-            ) : null}
-            {registrable && vatStatus !== "registered" ? (
-              <Chip size="sm" variant="soft">
-                {vatStatus === "exempt"
-                  ? t("console.onb.fees.vatExempt")
-                  : t("console.onb.fees.vatLater")}
-              </Chip>
-            ) : null}
-          </>
-        )}
-      </section>
-
-      <EnumCombobox
-        description={t("console.onb.fees.prorationHint")}
-        label={t("console.onb.fees.proration")}
-        options={(["daily", "none", "next"] as const).map((k) => ({
-          id: k,
-          label: t(`console.onb.fees.proration.${k}`),
-        }))}
-        value={proration}
-        onChange={(id) => {
-          if (!id) return;
-          setProration(id);
-          ctx.setAnswers(answers({ proration: id }));
-        }}
-      />
-      <Alert>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>{t("console.onb.fees.plansLater")}</Alert.Description>
-        </Alert.Content>
-      </Alert>
     </StepShell>
   );
 }

@@ -46,6 +46,7 @@ import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { MotionConfig } from "@/lib/motion";
+import { CommunitySoundSync } from "@/components/community/sound-sync";
 import { PreferencesSync } from "@/lib/preferences-sync";
 import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
 import { backend } from "@/lib/live";
@@ -448,6 +449,15 @@ function RootStack() {
           <Stack.Screen
             name="community/story"
             options={{ headerShown: false, presentation: "fullScreenModal", animation: "fade" }}
+          />
+          <Stack.Screen
+            name="community/player"
+            options={{
+              headerShown: false,
+              presentation: "fullScreenModal",
+              animation: "fade",
+              statusBarHidden: true,
+            }}
           />
           <Stack.Screen
             name="community/blocked"
@@ -990,6 +1000,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
     <ThemeRuntime signedIn={signedIn}>
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
+      {signedIn ? <CommunitySoundSync /> : null}
       <MotionConfig />
       {children}
     </ThemeRuntime>

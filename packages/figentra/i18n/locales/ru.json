@@ -18930,5 +18930,9 @@
   "mobile.community.live.replays": "Записи",
   "mobile.community.live.replayUntil": "Запись до {date}",
   "mobile.community.live.close": "Выйти из эфира",
-  "mobile.community.strip.seeAll": "Все"
+  "mobile.community.strip.seeAll": "Все",
+  "mobile.community.clip.fullScreen": "На весь экран",
+  "mobile.community.clip.closeFullScreen": "Закрыть полноэкранный режим",
+  "mobile.settings.communitySounds": "Звуки сообщества",
+  "mobile.settings.communitySoundsDescription": "Короткий звук при реакции, публикации или начале эфира. Не звучит, когда телефон в беззвучном режиме."
 }

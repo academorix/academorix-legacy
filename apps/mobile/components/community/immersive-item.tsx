@@ -1,12 +1,6 @@
 import type { CommunityPostView } from "@academorix/api";
 import { router } from "expo-router";
-import {
-  EllipsisVertical,
-  MessageCircle,
-  Share2,
-  Users,
-  type LucideIcon,
-} from "lucide-react-native";
+import { EllipsisVertical, MessageCircle, Share2, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -16,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
+import { AudienceGlyph } from "./audience-glyph";
 import { useReact } from "./hooks";
 import { MediaCarousel } from "./media";
 import { HeldNotice, SharedEmbed } from "./post-card";
@@ -225,11 +220,10 @@ export function ImmersiveItem({
               onMedia ? "bg-black/45" : "bg-surface"
             }`}
           >
-            <Icon
-              as={Users}
-              size={12}
+            <AudienceGlyph
+              audience={post.audience}
               color={onMedia ? "foreground" : "muted"}
-              rawColor={onMedia ? "white" : undefined}
+              {...(onMedia ? { rawColor: "white" } : {})}
             />
             <Text className={`shrink font-body-semibold text-xs ${ink}`} numberOfLines={1}>
               {post.audience.label}

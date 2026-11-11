@@ -12,6 +12,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { useReachableAudiences } from "@/components/community/hooks";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -34,7 +35,8 @@ export default function GoLive() {
   const [title, setTitle] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [started, setStarted] = useState<CommunityLiveStart | null>(null);
-  const scopePath = path ?? home.data?.livePaths[0] ?? null;
+  const livePaths = useReachableAudiences(home.data?.livePaths);
+  const scopePath = path ?? livePaths[0] ?? null;
 
   const { mutate: check } = preflight;
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function GoLive() {
           {(h) => (
             <View className="gap-4">
               <AudiencePicker
-                paths={h.livePaths}
+                paths={livePaths}
                 value={scopePath}
                 onChange={(p) => {
                   setPath(p);

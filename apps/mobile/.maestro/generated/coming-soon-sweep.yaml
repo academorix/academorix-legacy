@@ -117,6 +117,18 @@ tags: [sweep, production-flags]
     timeout: 15000
     label: "/community/moderation should be Coming soon (community is off in production)"
 - takeScreenshot: sweep-community-moderation
+- openLink: academorix://community/player
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "comingSoon.module.community"
+    timeout: 15000
+    label: "/community/player should be Coming soon (community is off in production)"
+- takeScreenshot: sweep-community-player
 - openLink: academorix://community/reactions
 - runFlow:
     when:

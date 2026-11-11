@@ -50,6 +50,7 @@ export function MediaSlot({
     return (
       <ClipPlayer
         url={media.url}
+        expiresAt={media.expiresAt}
         active={active}
         className={className}
         adaptive={controlsTop !== undefined}

@@ -2,14 +2,7 @@ import type { CommunityAuthor, CommunityPostView, CommunitySharedPost } from "@a
 import type { AvatarRole } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import {
-  EllipsisVertical,
-  Lock,
-  MessageCircle,
-  Share2,
-  ShieldAlert,
-  Users,
-} from "lucide-react-native";
+import { EllipsisVertical, Lock, MessageCircle, Share2, ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -19,6 +12,7 @@ import { RoleAvatar } from "@/components/ui/role-avatar";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
+import { AudienceGlyph } from "./audience-glyph";
 import { HOLD_TEXT } from "./labels";
 import { MediaCarousel } from "./media";
 import * as Haptics from "@/lib/haptics";
@@ -135,7 +129,7 @@ export function PostCard({
         <View className="flex-1 gap-0.5">
           <Text className="font-body-semibold text-base text-foreground">{post.author.name}</Text>
           <View className="flex-row items-center gap-1.5">
-            <Icon as={Users} size={12} color="muted" />
+            <AudienceGlyph audience={post.audience} />
             <Text className="flex-1 font-body text-xs text-muted" numberOfLines={1}>
               {post.audience.label} · {relativeFromNow(post.createdAt)}
               {post.editedAt ? ` · ${t("mobile.community.edited")}` : ""}

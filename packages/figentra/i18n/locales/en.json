@@ -18930,5 +18930,9 @@
   "mobile.community.live.replays": "Replays",
   "mobile.community.live.replayUntil": "Replay until {date}",
   "mobile.community.live.close": "Leave the live session",
-  "mobile.community.strip.seeAll": "See all"
+  "mobile.community.strip.seeAll": "See all",
+  "mobile.community.clip.fullScreen": "Full screen",
+  "mobile.community.clip.closeFullScreen": "Close full screen",
+  "mobile.settings.communitySounds": "Community sounds",
+  "mobile.settings.communitySoundsDescription": "A short sound when you react, post or a live starts. Off while your phone is on silent."
 }

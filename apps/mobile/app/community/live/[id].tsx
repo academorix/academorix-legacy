@@ -18,6 +18,7 @@ import { ReactButton, ReactionSummary, useFloaters } from "@/components/communit
 import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
+import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
@@ -104,6 +105,7 @@ export default function LiveSession() {
     if (!state || state === "scheduled" || joined.current) return;
     joined.current = true;
     track("community_live_joined", { state: state === "live" ? "live" : "replay" });
+    if (state === "live") playCommunitySound("liveStart");
   }, [state, track]);
 
   const flat: {
@@ -143,6 +145,8 @@ export default function LiveSession() {
               <View className="absolute inset-0 bg-black">
                 <ClipPlayer
                   url={s.playback.url}
+                  expiresAt={s.playback.expiresAt}
+                  live={s.state === "live"}
                   active
                   loop={false}
                   controlsTop={insets.top + 56 + 108}

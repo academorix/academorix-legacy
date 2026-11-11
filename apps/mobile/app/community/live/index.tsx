@@ -14,6 +14,7 @@ import { RoleAvatar } from "@/components/ui/role-avatar";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { sportPictogram } from "@/lib/programme";
 
 /** A small red "LIVE" pill: the word and the radio glyph, never colour alone. */
 function LivePill({ label }: { label: string }) {
@@ -189,7 +190,11 @@ function LiveCard({ s }: { s: CommunityLive }) {
       className="overflow-hidden rounded-md border border-border bg-surface"
     >
       <View className="aspect-[4/5] items-center justify-center bg-programme-team">
-        <Pictogram name="programme-team" size={32} rawColor="white" />
+        <Pictogram
+          name={s.audience.sportKey ? sportPictogram(s.audience.sportKey) : "programme-team"}
+          size={32}
+          rawColor="white"
+        />
         <View className="absolute start-2 top-2">
           {s.state === "live" ? (
             <LivePill label={t("mobile.community.live.state.live")} />

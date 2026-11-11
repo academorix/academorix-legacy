@@ -8,6 +8,7 @@ import { Segment } from "heroui-native-pro";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { CommunitySoundsRow } from "@/components/settings/community-sounds-row";
 import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
@@ -171,6 +172,7 @@ export default function Settings() {
         {staff ? <BrandingReadOnly /> : null}
         <ToursSettings />
         <UserSettings groups={groups("appearance")} />
+        <CommunitySoundsRow />
       </SettingsBlock>
 
       {/*

@@ -1,12 +1,15 @@
 import { communityKeys } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEvent } from "expo";
+import { router, useIsFocused } from "expo-router";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { Pause, Play, Volume2, VolumeX } from "lucide-react-native";
+import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { setClipHandoff } from "@/lib/clip-handoff";
+import { pickPlaybackUrl, EXPIRY_MARGIN_MS, type SignedUrl } from "@/lib/clip-url";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -14,8 +17,13 @@ import { useReducedMotion } from "@/lib/motion";
  * Plays a signed HLS URL (Cloudflare Stream, ADR 0035) with `expo-video`. Autoplays muted while
  * `active` (the visible page of the immersive feed) and pauses when it leaves; with reduced motion
  * it never autoplays, the member presses play. A mute / play button is always on screen (labelled,
- * never colour alone). Signed URLs last a few minutes to an hour: when playback fails, the
- * community queries are refetched once for a fresh URL.
+ * never colour alone).
+ *
+ * Signed URLs last a few minutes to an hour, and Cloudflare Stream signs a NEW url on every API
+ * read. The player therefore keeps playing the URL it started with and moves to a newer one only
+ * when playback errors or the current one is within a minute of expiring (`pickPlaybackUrl`); a
+ * clip keeps its position across the switch, a live stream just reloads. When playback fails (or
+ * expiry is near) the owner of the URL is asked to refetch once.
  */
 export function ClipPlayer({
   url,
@@ -28,7 +36,13 @@ export function ClipPlayer({
   onPlaybackError,
   tapCount = 0,
   adaptive = false,
+  expiresAt,
+  live = false,
 }: {
+  /** When `url` stops working (ISO). Drives the switch to a newer URL near expiry. */
+  expiresAt?: string | null;
+  /** A live stream: a URL switch reloads instead of resuming a position. */
+  live?: boolean;
   /** Each increase toggles play / pause (a tap on the media). */
   tapCount?: number;
   /** Full-screen use: landscape video sits centred on a dark backdrop, portrait covers. */
@@ -51,12 +65,20 @@ export function ClipPlayer({
   const [muted, setMuted] = useState(true);
   const [userPlaying, setUserPlaying] = useState(false);
   const refetched = useRef<string | null>(null);
+  const focused = useIsFocused();
+  const [current, setCurrent] = useState<SignedUrl>({ url, expiresAt });
+  const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const lastTime = useRef(0);
 
-  const player = useVideoPlayer(url, (p) => {
+  // The player is built once; a URL change goes through `replaceAsync` so nothing is rebuilt.
+  const [first] = useState(url);
+  const player = useVideoPlayer(first, (p) => {
     p.loop = loop;
     p.muted = true;
   });
-  const playing = (active && !reduce) || userPlaying;
+  const playing = ((active && !reduce) || userPlaying) && focused;
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const lastTap = useRef(tapCount);
@@ -73,6 +95,7 @@ export function ClipPlayer({
   useEffect(() => {
     player.timeUpdateEventInterval = 0.25;
     const sub = player.addListener("timeUpdate", (e) => {
+      lastTime.current = e.currentTime;
       const d = player.duration;
       setProgress(d > 0 ? Math.min(1, e.currentTime / d) : 0);
     });
@@ -87,21 +110,80 @@ export function ClipPlayer({
 
   const status = useEvent(player, "statusChange", { status: player.status });
   useEffect(() => {
-    if (status.status === "error" && refetched.current !== url) {
-      refetched.current = url;
-      if (onPlaybackError) onPlaybackError();
-      else
-        for (const queryKey of [
-          communityKeys.feed("all"),
-          communityKeys.feed("following"),
-          communityKeys.stories(),
-        ])
-          void qc.invalidateQueries({ queryKey });
+    if (status.status === "error") {
+      setFailed(true);
+      if (refetched.current !== current.url) {
+        refetched.current = current.url;
+        askForFresh();
+      }
     }
-  }, [status.status, url, qc, onPlaybackError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status.status, current.url]);
+
+  function askForFresh() {
+    if (onPlaybackError) onPlaybackError();
+    else
+      for (const queryKey of [
+        communityKeys.feed("all"),
+        communityKeys.feed("following"),
+        communityKeys.stories(),
+      ])
+        void qc.invalidateQueries({ queryKey });
+  }
+
+  // Near expiry: ask once for a fresh URL, and re-check when the margin is reached.
+  useEffect(() => {
+    if (!current.expiresAt) return;
+    const at = Date.parse(current.expiresAt);
+    if (!Number.isFinite(at)) return;
+    const wait = Math.max(0, at - EXPIRY_MARGIN_MS - Date.now());
+    const id = setTimeout(() => setTick((n) => n + 1), Math.min(wait, 2_147_000_000));
+    return () => clearTimeout(id);
+  }, [current.expiresAt, current.url]);
+  useEffect(() => {
+    if (tick > 0 && refetched.current !== current.url) {
+      refetched.current = current.url;
+      askForFresh();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+
+  // Which URL to play: keep the current one unless it failed or is about to expire.
+  useEffect(() => {
+    const next = pickPlaybackUrl({
+      current,
+      incoming: { url, expiresAt },
+      failed,
+      now: Date.now(),
+    });
+    if (next.url === current.url) return;
+    const at = lastTime.current;
+    setCurrent(next);
+    setFailed(false);
+    void (async () => {
+      try {
+        await player.replaceAsync(next.url);
+        if (!live && at > 0) player.currentTime = at;
+        if (playingRef.current) player.play();
+      } catch {
+        // Nothing to log: a failed switch leaves the error state, and the next read retries.
+      }
+    })();
+  }, [url, expiresAt, failed, tick, current, live, player]);
+
+  const openFullScreen = () => {
+    setClipHandoff({ url: current.url, at: lastTime.current, muted });
+    router.push("/community/player");
+  };
+  const frameH =
+    landscape && size && box.w > 0 ? Math.min(box.h, (box.w * size.height) / size.width) : 0;
 
   return (
-    <View className={`${className} ${landscape ? "bg-black" : ""}`} testID={testID}>
+    <View
+      className={`${className} ${landscape ? "bg-black" : ""}`}
+      testID={testID}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
       <VideoView
         player={player}
         nativeControls={false}
@@ -120,6 +202,27 @@ export function ClipPlayer({
           style={{ backgroundColor: "rgba(255,255,255,0.25)" }}
         >
           <View className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
+        </View>
+      ) : null}
+      {landscape && frameH > 0 ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute inset-x-0 items-center"
+          style={{ top: (box.h + frameH) / 2 + 12 }}
+        >
+          <Pressable
+            testID={`${testID}.fullscreen`}
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.community.clip.fullScreen")}
+            hitSlop={8}
+            onPress={openFullScreen}
+            className="flex-row items-center gap-1.5 rounded-full bg-black/55 px-3 py-2"
+          >
+            <Icon as={Maximize2} size={16} rawColor="white" />
+            <Text className="font-body-semibold text-sm text-white">
+              {t("mobile.community.clip.fullScreen")}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
       <View

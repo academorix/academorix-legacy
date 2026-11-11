@@ -4,9 +4,10 @@ import type { CommunityReactionSummary } from "@academorix/domain";
 import { COMMUNITY_QUICK_REACTIONS } from "@academorix/domain";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { router } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { errorText } from "@/components/safety/labels";
+import { expandAudiencePaths } from "@/lib/audience-paths";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -22,6 +23,18 @@ export function useAudienceInfo() {
       return node ? { name: node.name, level: label(node.type) } : { name: path, level: "" };
     },
     [scopes, label],
+  );
+}
+
+const NO_PATHS: readonly string[] = [];
+
+/** Every node of the academy at or under the paths I may post / go live to, in tree order. */
+export function useReachableAudiences(paths: readonly string[] | undefined): string[] {
+  const { scopes } = useScopeLevels();
+  const given = paths ?? NO_PATHS;
+  return useMemo(
+    () => expandAudiencePaths(given, scopes as readonly { path: string; status?: string }[]),
+    [scopes, given],
   );
 }
 

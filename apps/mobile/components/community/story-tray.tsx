@@ -1,6 +1,6 @@
 import type { CommunityStoryGroup } from "@academorix/api";
 import { router } from "expo-router";
-import { Plus } from "lucide-react-native";
+import { Camera, Plus } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -38,7 +38,13 @@ export function StoryTray({
           className="w-[72px] items-center gap-1"
         >
           <View className="size-16 items-center justify-center rounded-full border border-dashed border-border bg-surface">
-            <Icon as={Plus} size={24} color="muted" />
+            <Icon as={Camera} size={24} color="muted" />
+            <View
+              testID="community.stories.add.badge"
+              className="absolute -bottom-0.5 -end-0.5 size-6 items-center justify-center rounded-full border-2 border-background bg-accent"
+            >
+              <Icon as={Plus} size={14} color="accent-foreground" />
+            </View>
           </View>
           <Text className="font-body text-xs text-muted" numberOfLines={1}>
             {t("mobile.community.story.add")}

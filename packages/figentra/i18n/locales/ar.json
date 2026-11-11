@@ -18930,5 +18930,9 @@
   "mobile.community.live.replays": "الإعادات",
   "mobile.community.live.replayUntil": "إعادة حتى {date}",
   "mobile.community.live.close": "مغادرة البث المباشر",
-  "mobile.community.strip.seeAll": "عرض الكل"
+  "mobile.community.strip.seeAll": "عرض الكل",
+  "mobile.community.clip.fullScreen": "ملء الشاشة",
+  "mobile.community.clip.closeFullScreen": "إغلاق ملء الشاشة",
+  "mobile.settings.communitySounds": "أصوات المجتمع",
+  "mobile.settings.communitySoundsDescription": "صوت قصير عند التفاعل أو النشر أو بدء بث مباشر. لا يُشغَّل والهاتف على الوضع الصامت."
 }

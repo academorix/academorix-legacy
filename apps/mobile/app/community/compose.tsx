@@ -17,7 +17,7 @@ import { pickFile } from "@/components/care/pick-file";
 import { pickClip } from "@/components/community/pick-clip";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { AudiencePicker } from "@/components/community/audience-picker";
-import { useRulesGate } from "@/components/community/hooks";
+import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -88,7 +88,8 @@ export default function Compose() {
   const [error, setError] = useState<string | null>(null);
 
   const hasMedia = editId ? (existing.data?.media.length ?? 0) > 0 : photos.length > 0 || !!clip;
-  const audience = editId ? existing.data?.audience.scopePath : (path ?? home.data?.postPaths[0]);
+  const postPaths = useReachableAudiences(home.data?.postPaths);
+  const audience = editId ? existing.data?.audience.scopePath : (path ?? postPaths[0]);
   const taggable = useCommunityTaggable(hasMedia ? audience : null);
 
   const loaded = useRef(false);
@@ -247,7 +248,7 @@ export default function Compose() {
               ) : null}
               {!editId ? (
                 <AudiencePicker
-                  paths={h.postPaths}
+                  paths={postPaths}
                   value={audience ?? null}
                   onChange={(p) => {
                     setPath(p);

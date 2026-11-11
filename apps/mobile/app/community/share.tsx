@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { AudiencePicker } from "@/components/community/audience-picker";
-import { useRulesGate } from "@/components/community/hooks";
+import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryState } from "@/components/ui/screen";
@@ -30,6 +30,7 @@ export default function ShareSheet() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const home = useCommunityHome();
   const create = useCreatePost();
+  const postPaths = useReachableAudiences(home.data?.postPaths);
   const [path, setPath] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +83,8 @@ export default function ShareSheet() {
         {(h) => (
           <View className="gap-4">
             <AudiencePicker
-              paths={h.postPaths}
-              value={path ?? h.postPaths[0] ?? null}
+              paths={postPaths}
+              value={path ?? postPaths[0] ?? null}
               onChange={setPath}
             />
             {h.postsHeld ? (
@@ -110,10 +111,10 @@ export default function ShareSheet() {
             ) : null}
             <Button
               size="lg"
-              isDisabled={create.isPending || h.postPaths.length === 0}
+              isDisabled={create.isPending || postPaths.length === 0}
               testID="community.share.submit"
               accessibilityLabel={t("mobile.community.share.submit")}
-              onPress={() => submit(h.postPaths, h.postsHeld)}
+              onPress={() => submit(postPaths, h.postsHeld)}
             >
               {create.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">

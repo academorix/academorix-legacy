@@ -1,6 +1,12 @@
 import { isApiError, type DemoAccount } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
-import { themingKeys, useApi, useDemoAccounts, useSignupAvailability } from "@academorix/api/react";
+import {
+  themingKeys,
+  useApi,
+  useDemoAccounts,
+  useFlag,
+  useSignupAvailability,
+} from "@academorix/api/react";
 import {
   isIdentityError,
   passkeyErrorName,
@@ -119,6 +125,9 @@ export default function SignInPage() {
   const academy = useAuthAcademy();
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
   const signupClosed = useSignupAvailability().data?.open === false;
+  // The quick methods above the email field (Google, Apple, passkey first) change how people sign
+  // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
+  const quick = useFlag("earlyAccess");
 
   const hint = currentWorkspaceHint();
   /** The email handed over by /session-expired (router state — never the URL). */
@@ -139,7 +148,9 @@ export default function SignInPage() {
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
-  const [providers, setProviders] = useState<readonly SocialProvider[]>(["google", "apple"]);
+  const [providers, setProviders] = useState<readonly SocialProvider[]>(
+    quick ? ["google", "apple"] : [],
+  );
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -626,6 +637,17 @@ export default function SignInPage() {
               <span className="h-px flex-1 bg-separator" />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
+              {!quick && methods.includes("passkey") ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "passkey"}
+                  variant="secondary"
+                  onPress={() => void complete("passkey", chosen)}
+                >
+                  <Fingerprint aria-hidden className="size-4" />
+                  {t("auth.signIn.passkey")}
+                </Button>
+              ) : null}
               {methods.includes("magic_link") ? (
                 <Button
                   fullWidth
@@ -637,15 +659,32 @@ export default function SignInPage() {
                   {t("auth.signIn.magicLink")}
                 </Button>
               ) : null}
-              {providers.includes("uaepass") ? (
-                <div className="space-y-1">
-                  <UaePassButton
-                    isPending={busy === "uaepass"}
-                    onPress={() => void signInSocial("uaepass")}
-                  />
-                  <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
-                </div>
-              ) : null}
+              {providers
+                // With the quick methods on, Google and Apple sit above the email field instead.
+                .filter((p) => !quick || p === "uaepass")
+                .map((p) =>
+                  p === "uaepass" ? (
+                    <div className="space-y-1" key={p}>
+                      <UaePassButton isPending={busy === p} onPress={() => void signInSocial(p)} />
+                      <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+                    </div>
+                  ) : (
+                    <Button
+                      fullWidth
+                      key={p}
+                      isPending={busy === p}
+                      variant="secondary"
+                      onPress={() => void signInSocial(p)}
+                    >
+                      {p === "google" ? (
+                        <GoogleMark className="size-4" />
+                      ) : (
+                        <AppleMark className="size-4" />
+                      )}
+                      {t(p === "google" ? "auth.signIn.google" : "auth.signIn.apple")}
+                    </Button>
+                  ),
+                )}
             </div>
           </>
         )}
@@ -677,44 +716,48 @@ export default function SignInPage() {
             </p>
           </div>
         ) : null}
-        <div className="space-y-2" data-testid="quick-sign-in">
-          {providers.includes("google") ? (
-            <Button
-              fullWidth
-              isPending={busy === "google"}
-              variant="secondary"
-              onPress={() => void signInSocial("google")}
-            >
-              <GoogleMark className="size-4" />
-              {t("auth.signIn.google")}
-            </Button>
-          ) : null}
-          {providers.includes("apple") ? (
-            <Button
-              fullWidth
-              isPending={busy === "apple"}
-              variant="secondary"
-              onPress={() => void signInSocial("apple")}
-            >
-              <AppleMark className="size-4" />
-              {t("auth.signIn.apple")}
-            </Button>
-          ) : null}
-          <Button
-            fullWidth
-            isPending={busy === "passkey"}
-            variant="secondary"
-            onPress={() => void complete("passkey", anonymous)}
-          >
-            <Fingerprint aria-hidden className="size-4" />
-            {t("auth.signIn.passkey")}
-          </Button>
-        </div>
-        <div aria-hidden className="my-4 flex items-center gap-3 text-muted">
-          <span className="h-px flex-1 bg-separator" />
-          <span className="type-caption">{t("auth.signIn.or")}</span>
-          <span className="h-px flex-1 bg-separator" />
-        </div>
+        {quick ? (
+          <>
+            <div className="space-y-2" data-testid="quick-sign-in">
+              {providers.includes("google") ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "google"}
+                  variant="secondary"
+                  onPress={() => void signInSocial("google")}
+                >
+                  <GoogleMark className="size-4" />
+                  {t("auth.signIn.google")}
+                </Button>
+              ) : null}
+              {providers.includes("apple") ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "apple"}
+                  variant="secondary"
+                  onPress={() => void signInSocial("apple")}
+                >
+                  <AppleMark className="size-4" />
+                  {t("auth.signIn.apple")}
+                </Button>
+              ) : null}
+              <Button
+                fullWidth
+                isPending={busy === "passkey"}
+                variant="secondary"
+                onPress={() => void complete("passkey", anonymous)}
+              >
+                <Fingerprint aria-hidden className="size-4" />
+                {t("auth.signIn.passkey")}
+              </Button>
+            </div>
+            <div aria-hidden className="my-4 flex items-center gap-3 text-muted">
+              <span className="h-px flex-1 bg-separator" />
+              <span className="type-caption">{t("auth.signIn.or")}</span>
+              <span className="h-px flex-1 bg-separator" />
+            </div>
+          </>
+        ) : null}
         <form
           noValidate
           className="space-y-4"
@@ -750,6 +793,18 @@ export default function SignInPage() {
             {t("auth.signIn.continue")}
           </Button>
         </form>
+        {!quick ? (
+          <Button
+            fullWidth
+            className="mt-3"
+            isPending={busy === "passkey"}
+            variant="secondary"
+            onPress={() => void complete("passkey", anonymous)}
+          >
+            <Fingerprint aria-hidden className="size-4" />
+            {t("auth.signIn.passkey")}
+          </Button>
+        ) : null}
         <p className="mt-4 text-center">
           <Link className="text-sm" onPress={() => setStep({ kind: "find" })}>
             {t("auth.signIn.findAcademy")}

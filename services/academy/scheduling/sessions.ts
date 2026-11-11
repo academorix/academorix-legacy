@@ -21,7 +21,7 @@ import {
 } from "@academorix/domain";
 import { newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import { EventRow, RosterRow, RsvpRow, SeriesRow, type Event, type Team } from "./entities";
 import {
@@ -146,9 +146,13 @@ export function movePreview(
   now: Date,
 ): SessionMovePreviewWire {
   if (Number.isNaN(Date.parse(input.start)) || Number.isNaN(Date.parse(input.end)))
-    throw APIError.invalidArgument("start and end are required");
+    throw coded.invalidArgument(
+      "scheduling_start_and_end_are_required",
+      "start and end are required",
+    );
   for (const r of input.resourceIds ?? [])
-    if (!eng.resources.some((x) => x.id === r)) throw APIError.notFound("resource not found");
+    if (!eng.resources.some((x) => x.id === r))
+      throw coded.notFound("scheduling_resource_not_found", "resource not found");
   const extra: Conflict[] = [];
   if (e.status !== "scheduled")
     extra.push({ kind: "in_the_past", severity: "block", message: `This session is ${e.status}` });
@@ -380,7 +384,7 @@ export async function applyMove(
     },
     { now, newSeriesId: newPublicId("series") },
   );
-  if (!r.ok) throw APIError.failedPrecondition(r.reason);
+  if (!r.ok) throw coded.failedPrecondition("scheduling_failed_precondition", r.reason);
   if (r.appliedScope === "this") {
     await saveSeries(em, tenantId, r.updated, team);
     return direct();

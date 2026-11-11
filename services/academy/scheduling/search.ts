@@ -1,10 +1,10 @@
 import { withScope } from "@academorix/db";
 import { likePattern, parseSearchRequest } from "@academorix/domain";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { staffReadScope } from "../../lib/coach-scope";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { EventRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -37,7 +37,8 @@ export const searchSessions = api(
     guard(async () => {
       const a = tenantCaller();
       const parsed = parseSearchRequest(req.q, req.limit);
-      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      if ("error" in parsed)
+        throw coded.invalidArgument("scheduling_invalid_argument", parsed.error);
       requirePermission(a, "console.access", null);
       const reach = staffReadScope(a, "teams.view");
       if (!reach.paths.length) return { items: [] };

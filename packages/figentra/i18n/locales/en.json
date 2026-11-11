@@ -19011,5 +19011,12 @@
   "console.pay.methods.cardBrands": "Visa, Mastercard and other major cards",
   "console.pay.methods.walletsHint": "Shown at checkout where the phone or browser supports them.",
   "console.settings.connect.walletUnavailable": "We couldn't load the balance from Stripe. Try again in a few minutes.",
-  "console.settings.connect.payoutsUnavailable": "We couldn't load payouts from Stripe. Try again in a few minutes."
+  "console.settings.connect.payoutsUnavailable": "We couldn't load payouts from Stripe. Try again in a few minutes.",
+  "console.onb.stepToFinish": "to finish",
+  "console.onb.stepsToFinish": "To finish: {count}",
+  "console.onb.resume.counts": "{done} done, {toFinish} to finish",
+  "console.onb.notifications.quiet.invalid": "Enter a time, for example 22:00.",
+  "console.onb.notifications.reason.safeguarding": "Safeguarding notices keep children safe and are always delivered, even in quiet hours.",
+  "console.onb.notifications.reason.account": "Security alerts protect your account and are always delivered.",
+  "console.onb.notifications.reason.staff": "Incident reports to staff follow the safeguarding rules and are always sent."
 }

@@ -19011,5 +19011,12 @@
   "console.pay.methods.cardBrands": "فيزا وماستركارد وبطاقات رئيسية أخرى",
   "console.pay.methods.walletsHint": "تظهر عند الدفع حيث يدعمها الهاتف أو المتصفح.",
   "console.settings.connect.walletUnavailable": "تعذّر تحميل الرصيد من Stripe. حاول مرة أخرى بعد بضع دقائق.",
-  "console.settings.connect.payoutsUnavailable": "تعذّر تحميل الدفعات من Stripe. حاول مرة أخرى بعد بضع دقائق."
+  "console.settings.connect.payoutsUnavailable": "تعذّر تحميل الدفعات من Stripe. حاول مرة أخرى بعد بضع دقائق.",
+  "console.onb.stepToFinish": "للإكمال",
+  "console.onb.stepsToFinish": "للإكمال: {count}",
+  "console.onb.resume.counts": "{done} مكتملة، {toFinish} للإكمال",
+  "console.onb.notifications.quiet.invalid": "أدخل وقتًا صحيحًا، مثل 22:00.",
+  "console.onb.notifications.reason.safeguarding": "إشعارات الحماية تُبقي الأطفال بأمان، وتصلك دائمًا حتى في ساعات الهدوء.",
+  "console.onb.notifications.reason.account": "تنبيهات الأمان تحمي حسابك، وتصلك دائمًا.",
+  "console.onb.notifications.reason.staff": "تقارير الحوادث المرسلة إلى الموظفين تتبع قواعد الحماية، وتُرسل دائمًا."
 }

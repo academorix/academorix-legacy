@@ -8,6 +8,7 @@ import {
 } from "@academorix/api/react";
 import {
   COLOUR_PRESETS,
+  CATEGORY_INFO,
   isColourPresetId,
   isLockedCell,
   ONBOARDING_NOTIFICATION_CATEGORIES,
@@ -18,30 +19,34 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
+import { Bell, Check, Lock, ShieldCheck } from "@gravity-ui/icons";
+import { Time } from "@internationalized/date";
 import {
-  Bell,
-  Check,
-  CircleCheckFill,
-  Fingerprint,
-  Key,
-  Lock,
-  ShieldCheck,
-} from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from "@heroui/react";
+  Alert,
+  Chip,
+  FieldError,
+  Label,
+  Radio,
+  RadioGroup,
+  Switch,
+  TimeField,
+} from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
+import { InlineHelp } from "@/components/platform/inline-help";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import { SECURITY_ROUTES, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
+import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import { SecurityCards } from "./security-cards";
 import { tourSteps } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
 
@@ -321,6 +326,10 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
 
 // --- notifications ----------------------------------------------------------------------------
 
+const clock = (v: string) => new Time(Number(v.slice(0, 2)), Number(v.slice(3, 5)));
+const hhmm = (v: { hour: number; minute: number }) =>
+  `${String(v.hour).padStart(2, "0")}:${String(v.minute).padStart(2, "0")}`;
+
 type Matrix = Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>;
 
 function NotificationsStep({ ctx }: { ctx: StepContext }) {
@@ -371,14 +380,16 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
   }
 
   const timeOk = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const quietOk = !quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end));
 
   return (
     <StepShell
-      canContinue={!quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end))}
       illustration="notifications"
       subtitle={t("console.onb.notifications.subtitle")}
       title={t("console.onb.notifications.title")}
       onContinue={async () => {
+        // Continue is never silently disabled: the fields show their own error, and so does the step.
+        if (!quietOk) throw new Error(t("console.onb.notifications.quiet.invalid"));
         const patchMatrix: Matrix = {};
         for (const c of ONBOARDING_NOTIFICATION_CATEGORIES)
           for (const ch of ONBOARDING_NOTIFICATION_CHANNELS)
@@ -420,7 +431,20 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => (
               <tr key={c} className="border-b border-separator last:border-0">
                 <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
+                    {/* Locked rows say why (S13): the lock stays a state mark. */}
+                    {ONBOARDING_NOTIFICATION_CHANNELS.some((ch) => isLockedCell(c, ch)) ? (
+                      <InlineHelp
+                        label={t.dynamic(`common.onb.category.${c}`, c)}
+                        testId={`locked-reason-${c}`}
+                        whatItIs={t.dynamic(
+                          `console.onb.notifications.reason.${c}`,
+                          CATEGORY_INFO[c].mandatoryReason ?? "",
+                        )}
+                      />
+                    ) : null}
+                  </span>
                 </th>
                 {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => {
                   const locked = isLockedCell(c, ch);
@@ -478,21 +502,29 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
           </Switch.Content>
         </Switch>
         {quiet.enabled ? (
-          <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
             {(["start", "end"] as const).map((k) => (
-              <TextField
+              <TimeField
                 key={k}
+                isRequired
+                // The 12 or 24 hour cycle follows the language (the console's I18nProvider).
                 isInvalid={!timeOk(quiet[k])}
-                value={quiet[k]}
+                value={timeOk(quiet[k]) ? clock(quiet[k]) : null}
+                validationBehavior="aria"
                 onChange={(v) => {
-                  const q = { ...quiet, [k]: v };
+                  const q = { ...quiet, [k]: v ? hhmm(v) : "" };
                   setQuiet(q);
                   ctx.setAnswers(answers({ quiet: q }));
                 }}
               >
                 <Label>{t(`console.onb.notifications.quiet.${k}`)}</Label>
-                <Input dir="ltr" type="time" />
-              </TextField>
+                <TimeField.Group>
+                  <TimeField.Input>
+                    {(segment) => <TimeField.Segment segment={segment} />}
+                  </TimeField.Input>
+                </TimeField.Group>
+                <FieldError>{t("console.onb.notifications.quiet.invalid")}</FieldError>
+              </TimeField>
             ))}
           </div>
         ) : null}
@@ -618,44 +650,42 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
 function SecurityStep({ ctx }: { ctx: StepContext }) {
   const { t, locale } = useI18n();
-  const navigate = useNavigate();
   const status = useMySecurity().data;
   const required = status?.requirement === "required";
   const passkeys = status?.passkeys ?? 0;
-  const enrolled = passkeys > 0 || status?.totp === true;
+  const totp = status?.totp === true;
+  const enrolled = passkeys > 0 || totp;
   const graceEnds = status?.graceEndsAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
     : null;
 
-  const cards = [
-    {
-      id: "passkey" as const,
-      icon: Fingerprint,
-      done: passkeys > 0,
-      to: SECURITY_ROUTES.passkey,
-    },
-    {
-      id: "twoFactor" as const,
-      icon: Key,
-      done: status?.totp === true,
-      to: SECURITY_ROUTES.twoFactor,
-    },
-  ];
-
   return (
     <StepShell
+      // Enrolment happens in place (the cards hold their own forms), so the step has none.
+      formless
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
       illustration="security"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required
+            ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
+            : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
-      onContinue={() => ctx.complete({ later: !enrolled, required })}
+      // "I'll do it later" is a skip, never a completion: the step stays "to finish" until
+      // something is enrolled.
+      onContinue={() => (enrolled ? ctx.complete({ later: false, required }) : ctx.skip())}
     >
-      {status && status.requirement !== "none" ? (
+      {enrolled ? (
+        <Alert status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("console.onb.security.enrolled")}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      ) : status && status.requirement !== "none" ? (
         <div className="flex">
           <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
             <ShieldCheck aria-hidden className="size-3.5" />
@@ -663,35 +693,10 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {cards.map((c) => (
-          <li key={c.id} className="flex flex-col gap-3 rounded-lg border border-separator p-4">
-            <div className="flex items-center gap-2">
-              <c.icon aria-hidden className="size-5 text-accent" />
-              <p className="font-semibold">{t(`console.onb.security.${c.id}`)}</p>
-              {c.done ? (
-                <CircleCheckFill
-                  aria-label={t("console.onb.security.done")}
-                  className="ms-auto size-4 text-success"
-                />
-              ) : null}
-            </div>
-            <p className="type-small flex-1 text-muted">
-              {t(`console.onb.security.${c.id}Benefit`)}
-            </p>
-            <Button
-              size="sm"
-              variant={c.done ? "ghost" : "secondary"}
-              onPress={() =>
-                void navigate(`${c.to}?return=${encodeURIComponent("/onboarding/personal")}`)
-              }
-            >
-              {c.done ? t("console.onb.security.manage") : t("console.onb.security.setUp")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      <SecurityCards passkeys={passkeys} totp={totp} />
+      <p className="type-caption text-muted">
+        {enrolled ? t("console.onb.security.moreLater") : t("console.onb.security.reminder")}
+      </p>
     </StepShell>
   );
 }

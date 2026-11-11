@@ -120,6 +120,8 @@ async function send(api: AcademorixClient, runId: string, op: PendingOp): Promis
 export interface JourneyView extends RunState {
   runId: string | null;
   steps: readonly StepId[];
+  /** The step last on screen (R10 / S16, `useSaveJourneyPosition`); null when never recorded. */
+  lastStep: StepId | null;
 }
 
 export interface UseJourney {
@@ -307,6 +309,7 @@ export function useJourney(
       draft: pickDraft(state.draft, local.draft),
       runId: base?.id ?? null,
       steps,
+      lastStep: base?.lastStep ?? null,
     };
   }, [local, runQuery.data, runQuery.isLoading, offline, journey]);
 

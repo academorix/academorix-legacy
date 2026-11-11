@@ -247,6 +247,18 @@ shows at once and nothing needs a scroll up. Tabs in the preview switch the surf
 parent app, coach app, email). Below 1180 px the preview becomes a collapsible section above the
 controls. Use `SettingsPage wide` for such a page; ordinary settings pages keep the normal width.
 
+### Guided journeys: four step states
+
+A guided journey (onboarding) shows each step as one of four states, decided by `stepState` in
+`@academorix/domain`, never from "is it before the current step": **done** (a tick), **to finish**
+(a hollow ring and the words "to finish", visible and not only for screen readers: the step was put
+off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
+never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
+done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
+finish pages read the same function. The journey frame wears the theme runtime's colours (Academorix's
+until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
+(the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

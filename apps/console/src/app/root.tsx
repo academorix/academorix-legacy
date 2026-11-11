@@ -195,16 +195,28 @@ export function ConsoleGate() {
 export function OnboardingGate() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { status } = useConsoleSession();
+  const { status, me } = useConsoleSession();
   useEffect(() => {
     if (status === "signed_out")
       void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
   }, [status, pathname, search, navigate]);
   if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <Suspense fallback={<FullScreenSpinner />}>
-      <Outlet />
-    </Suspense>
+    <>
+      {/*
+        Map S15: the journeys are fed the same theme as the console. Without these two the theme
+        runtime was unfed here, so "Academy colours" painted the sign-in page's brand or the
+        baseline, and a choice made here was saved to the server but never reached the stored
+        Member Config the dashboard starts from (it then overwrote the choice). Same components,
+        same keys as ConsoleGate: nothing new is fetched, nothing about auth changes.
+      */}
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
+      {/* A choice previewed in a step is saved by that step's Continue, not by the preview. */}
+      <ThemeSync persist={false} />
+      <Suspense fallback={<FullScreenSpinner />}>
+        <Outlet />
+      </Suspense>
+    </>
   );
 }
 

@@ -19011,5 +19011,12 @@
   "console.pay.methods.cardBrands": "Visa, Mastercard и другие основные карты",
   "console.pay.methods.walletsHint": "Показываются при оплате, если их поддерживает телефон или браузер.",
   "console.settings.connect.walletUnavailable": "Не удалось загрузить баланс из Stripe. Повторите попытку через несколько минут.",
-  "console.settings.connect.payoutsUnavailable": "Не удалось загрузить выплаты из Stripe. Повторите попытку через несколько минут."
+  "console.settings.connect.payoutsUnavailable": "Не удалось загрузить выплаты из Stripe. Повторите попытку через несколько минут.",
+  "console.onb.stepToFinish": "нужно завершить",
+  "console.onb.stepsToFinish": "Нужно завершить: {count}",
+  "console.onb.resume.counts": "Готово: {done}, нужно завершить: {toFinish}",
+  "console.onb.notifications.quiet.invalid": "Введите время, например 22:00.",
+  "console.onb.notifications.reason.safeguarding": "Уведомления о безопасности защищают детей и приходят всегда, даже в тихие часы.",
+  "console.onb.notifications.reason.account": "Оповещения безопасности защищают вашу учётную запись и приходят всегда.",
+  "console.onb.notifications.reason.staff": "Сообщения о происшествиях для сотрудников подчиняются правилам защиты детей и отправляются всегда."
 }

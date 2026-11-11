@@ -232,6 +232,28 @@ Owner decisions (recommended default in brackets; work starts on the default):
 | Workflow | Contents |
 | --- | --- |
 | `ai-assistant-phases` (running) | phases 1–3 above, one test pass, safety review |
-| Phase 4 (next) | brand AI mark + `AiAction`, hints, credits ledger and screens, client UI tools, AI participant on Live Boards, persona additions, access-log line, preferences, operator feedback and spend views; one test pass, safety review |
+| Phase 4 (next) | brand AI mark + `AiAction`, hints, credits ledger and screens, client UI tools, AI participant on Live Boards, persona additions, access-log line, preferences, operator feedback and spend views, Coach Studio redesign (section 13); one test pass, safety review |
 | Drafts | section 10 documents, written as drafts for the owner |
 | Phase 5 | starts with the video DPIA, the detector licence decision and a labelled test set; then 5a |
+
+## 13. Coach Studio redesign (owner request, 2026-11-11)
+
+The owner approved the fresh Studio look in the preview canvas (artboard "Coach Studio"): keep every
+existing tool (players, opponents, coach, ball, cones, pass / run / dribble / shot arrows, zones, draw,
+text, measure, formation picker, inspector, roster, plan, lineup, replay, Live Boards, comments,
+export) and move them into the new layout:
+
+- Header: session title, mode tabs (Board · Plan · Lineup · Replay), presence avatars (people + AI),
+  Undo / Redo, Share, Export.
+- Left tool rail grouped by kind, with the AI tool at the bottom on the `AiAction` edge.
+- Context bar over the board: pitch type and size, shape (formation) chips, AI status.
+- A realistic pitch drawn to scale (105 x 68 m and the other sports' grounds from `sport(key)`):
+  regulation markings, goals with nets, mowing stripes, subtle grain and floodlight shading; tokens with
+  depth, numbers and first names; real cone shapes; curved pass / run arrows; selection handles with a
+  live position readout in metres; zoom and Fit controls; a legend.
+- Session strip under the board (warm-up and drills as steps, play through).
+- Side panel tabs: Inspector · Roster · AI · Comments; AI drafts on its own layer with Keep / Stop.
+- Live cursors for people and for Academorix AI (section 7).
+
+Pitch paint stays content (fixed colours in light and dark, `palette.ts`), so exports match the screen.
+

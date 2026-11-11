@@ -1,5 +1,5 @@
-import { ArrowLeft, Check, CircleInfo, CloudSlash } from "@gravity-ui/icons";
-import { Button, Card, Tooltip } from "@heroui/react";
+import { ArrowLeft, Check, CloudSlash } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
 import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -163,23 +163,6 @@ function WizardProgress({ nav }: { nav: WizardNav }) {
         })}
       </ol>
     </nav>
-  );
-}
-
-/** An info button with a tooltip, for the questions that need a word of explanation. */
-export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip delay={150}>
-      <Tooltip.Trigger
-        aria-label={label}
-        className="inline-grid size-5 place-items-center rounded-full align-middle text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        <CircleInfo aria-hidden className="size-3.5" />
-      </Tooltip.Trigger>
-      <Tooltip.Content className="max-w-xs" placement="top">
-        {children}
-      </Tooltip.Content>
-    </Tooltip>
   );
 }
 

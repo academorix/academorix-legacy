@@ -18573,5 +18573,9 @@
   "console.settings.users.drawer.inviteStatus.accepted": "Accepted",
   "console.settings.users.drawer.inviteStatus.revoked": "Revoked",
   "console.settings.users.drawer.inviteStatus.expired": "Expired",
-  "console.settings.users.drawer.inviteRow": "{role}, invited by {by} on {date}"
+  "console.settings.users.drawer.inviteRow": "{role}, invited by {by} on {date}",
+  "platform.help.about": "About {label}",
+  "platform.help.changes": "What it changes",
+  "platform.help.example": "Example",
+  "platform.help.learnMore": "Learn more"
 }

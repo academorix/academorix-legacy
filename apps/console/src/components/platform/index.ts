@@ -91,6 +91,7 @@ export { BrandSample } from "./brand-sample";
 export { BrandStatusNote } from "./brand-status-note";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
+export { InlineHelp, LabelWithHelp, type InlineHelpContent } from "./inline-help";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.

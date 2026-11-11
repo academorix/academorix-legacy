@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 
@@ -301,13 +302,14 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
 
       {readOnly ? null : (
         <div className="flex justify-end gap-2">
-          <Button
+          {/* Throws away edits you can retype: press twice, no dialog (ui.md, "Confirming"). */}
+          <ConfirmPressButton
+            armedLabel={t("console.confirmPress.discard")}
             isDisabled={!dirty || save.isPending}
+            label={t("marketing.common.discard")}
             variant="secondary"
-            onPress={() => setD(initial)}
-          >
-            {t("marketing.common.discard")}
-          </Button>
+            onConfirm={() => setD(initial)}
+          />
           <Button isDisabled={!dirty || !valid} isPending={save.isPending} type="submit">
             {t("marketing.settings.save")}
           </Button>

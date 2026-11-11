@@ -251,6 +251,14 @@ in `LabelAdornment`. Section titles use the same primitive beside the title. Tex
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
 with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
 
+**Why is this locked?** A lock on a row or value that the person cannot change (an always-on
+notification, a setting the academy enforces) is `LockedReason` from the same file, never a bare lock
+glyph. It is the same 16px muted icon button and the same Popover card, with a lock icon, named "Why
+<label> is locked"; the card's title says the state ("Always on") and its body gives the reason the
+server sends (fall back to the catalogue's general reason). Put it right after the label, like
+`InlineHelp`. A lock inside a pressable row (a notification in the bell, a clickable table row) stays a
+labelled glyph, because a button cannot sit inside another button; the row's own detail explains it.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /

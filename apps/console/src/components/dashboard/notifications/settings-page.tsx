@@ -1,4 +1,5 @@
 import { AudienceNote } from "@/components/platform/audience-note";
+import { LockedReason } from "@/components/platform/inline-help";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
@@ -8,7 +9,6 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Lock } from "@gravity-ui/icons";
 import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -182,9 +182,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     <span className="flex items-center gap-1.5 font-medium">
                       {t(`notifications.category.${cat.category}`)}
                       {cat.mandatory ? (
-                        <Lock
-                          aria-label={t("console.ops.notifications.settings.alwaysOn")}
-                          className="size-3.5 text-muted"
+                        <LockedReason
+                          label={t(`notifications.category.${cat.category}`)}
+                          reason={cat.mandatoryReason ?? t("console.onb.notifications.lockedHint")}
+                          title={t("console.ops.notifications.settings.alwaysOn")}
                         />
                       ) : null}
                     </span>

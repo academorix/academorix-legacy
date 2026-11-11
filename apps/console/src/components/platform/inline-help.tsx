@@ -1,4 +1,4 @@
-import { CircleInfo } from "@gravity-ui/icons";
+import { CircleInfo, Lock } from "@gravity-ui/icons";
 import { Button, Link, Popover } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
@@ -117,6 +117,61 @@ export function InlineHelp({
 }
 
 /** A label or section title with its help button right after the text, on the same line. */
+/**
+ * "Why is this locked?" (docs/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
+ * or value the person can't change. Same button and card as `InlineHelp`; the card's title says
+ * the state ("Always on") and the body gives the reason the server sent.
+ */
+export function LockedReason({
+  label,
+  title,
+  reason,
+  className,
+  testId = "locked-reason-button",
+}: {
+  /** What is locked (the row's visible label) — names the button. */
+  label: string;
+  /** The state, e.g. "Always on". */
+  title: string;
+  /** Why it is locked, from the server when it gives one. */
+  reason: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <Popover>
+      <Button
+        isIconOnly
+        aria-label={t("platform.help.lockedWhy", { label })}
+        className={clsx(
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          className,
+        )}
+        data-testid={testId}
+        size="sm"
+        variant="ghost"
+      >
+        <Lock aria-hidden className="size-3.5" />
+      </Button>
+      <Popover.Content
+        className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+        placement="top"
+      >
+        <Popover.Dialog aria-label={title} className="flex outline-none">
+          <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
+          <div className="min-w-0 flex-1 space-y-2 p-3">
+            <Popover.Heading className="type-title text-base leading-tight">
+              {title}
+            </Popover.Heading>
+            <p className="type-small">{reason}</p>
+          </div>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
 export function LabelWithHelp({
   label,
   as: Tag = "span",

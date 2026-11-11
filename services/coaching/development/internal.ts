@@ -12,6 +12,7 @@ import {
   DevTenantRow,
 } from "./entities";
 import type { Em } from "./model";
+import { isStaleAthleteFact } from "./athlete-facts";
 import { getOrm } from "./orm";
 
 /*
@@ -50,6 +51,8 @@ export interface DevAthleteSync {
   /** The athlete's own login; omitted keeps what is stored. */
   selfUserId?: string | null;
   status?: string;
+  /** When these facts were true (a dated message); an older one than stored changes nothing. */
+  at?: Date;
 }
 
 export interface DevEnrollmentSync {
@@ -108,7 +111,10 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
 export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) {
   fromPublicId("athlete", x.id);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
+  if (row && isStaleAthleteFact(row.factsAt, x.at)) return;
   if (row) {
+    if (x.at) row.factsAt = x.at;
     Object.assign(row, {
       firstName: x.firstName,
       lastName: x.lastName,
@@ -131,6 +137,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
       selfUserId: (x.selfUserId ?? null) as never,
       status: x.status ?? "active",
       updatedAt: new Date(),
+      factsAt: x.at ?? null,
     });
   await em.flush();
 }

@@ -39,7 +39,7 @@ import { Picker } from "@/components/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, StatusNote } from "@/ui";
 
 type T = ReturnType<typeof useI18n>["t"];
 
@@ -503,16 +503,12 @@ function StatusChip({ c }: { c: { status: string; escalated: boolean } }) {
 
 function Notice({ title, body }: { title: string; body: string }) {
   return (
-    <div
-      className="mx-auto flex max-w-2xl items-start gap-3 rounded-lg border border-separator px-4 py-4"
-      role="status"
-    >
-      <ShieldKeyhole aria-hidden className="size-5 text-muted" />
-      <div className="space-y-1">
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="text-sm text-muted">{body}</p>
-      </div>
-    </div>
+    <StatusNote
+      body={body}
+      className="mx-auto max-w-2xl"
+      icon={<ShieldKeyhole aria-hidden className="size-5" />}
+      title={title}
+    />
   );
 }
 

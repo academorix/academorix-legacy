@@ -1,6 +1,7 @@
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import {
+  Alert,
   AlertDialog,
   Button,
   Description,
@@ -189,6 +190,34 @@ export function Empty({
         <EmptyState.Description>{children}</EmptyState.Description>
       </EmptyState.Header>
     </EmptyState>
+  );
+}
+
+/**
+ * A short notice in the page (a result just recorded, why a page is closed to this operator):
+ * HeroUI Alert in a status region. `icon` replaces the status's default indicator.
+ */
+export function StatusNote({
+  title,
+  body,
+  status = "default",
+  icon,
+  className,
+}: {
+  title: ReactNode;
+  body?: ReactNode;
+  status?: "default" | "accent" | "success" | "warning" | "danger";
+  icon?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Alert className={className} role="status" status={status}>
+      <Alert.Indicator>{icon}</Alert.Indicator>
+      <Alert.Content>
+        <Alert.Title>{title}</Alert.Title>
+        {body ? <Alert.Description>{body}</Alert.Description> : null}
+      </Alert.Content>
+    </Alert>
   );
 }
 

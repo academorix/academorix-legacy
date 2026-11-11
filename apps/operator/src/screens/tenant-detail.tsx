@@ -44,6 +44,7 @@ import {
   PageHeader,
   RefreshAction,
   Section,
+  StatusNote,
 } from "@/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";
@@ -137,9 +138,10 @@ export function TenantDetailScreen() {
         title={a.name}
       />
       {live ? (
-        <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
-          {t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
-        </p>
+        <StatusNote
+          status={live.changed ? "success" : "default"}
+          title={t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
+        />
       ) : null}
       {line ? (
         // Live: a statement, not an action. There is no way back to setup from ops (the backend

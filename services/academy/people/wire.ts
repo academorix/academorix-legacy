@@ -403,11 +403,16 @@ export interface ImportResultWire {
     invalid: number;
   };
   dryRun: boolean;
+  /** Public athlete ids a commit created inside the request (empty on a dry run or when queued). */
   created: string[];
   /** Rows that were not created, each with a reason safe to show (empty on a dry run). */
   failed: { line: number; reason: string }[];
   /** Rows whose athlete was created but whose invite or notices did not all go out. */
   incomplete: { line: number; reason: string }[];
+  /** The commit's background job (row 20.14), to follow in the notification centre; null on a dry run. */
+  jobId: string | null;
+  /** True when the commit runs in the background: `created` is empty and the job reports the rest. */
+  queued: boolean;
 }
 
 export interface ArchiveResultWire {

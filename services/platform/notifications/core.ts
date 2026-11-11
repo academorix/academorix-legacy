@@ -1239,6 +1239,7 @@ async function attemptOn(
       platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
       data: pushData(tenantId, n),
+      inbox: { tenantId, userId: dl.recipientUserId as string },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -1696,6 +1697,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
+          inbox: { tenantId, userId: batch.recipientUserId as string },
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.

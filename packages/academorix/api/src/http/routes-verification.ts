@@ -30,12 +30,15 @@ const summary = (c: CaseWire): VerificationCaseSummary => ({
 const business = (b: {
   businessCase: CaseWire | null;
   parties: BusinessVerification["parties"];
+  missingRoles: BusinessVerification["missingRoles"];
 }): BusinessVerification => ({
   businessCase: b.businessCase ? summary(b.businessCase) : null,
+  missingRoles: b.missingRoles,
   parties: b.parties.map((p) => ({
     id: p.id,
     role: p.role,
     userId: p.userId,
+    source: p.source,
     required: p.required,
     caseId: p.caseId,
     status: p.status,
@@ -80,6 +83,17 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           subjectUserId: i.subjectUserId,
           role: i.role,
+        }),
+      ),
+  },
+  linkBusinessVerificationParty: {
+    service: "verification",
+    endpoint: "POST /verification/business/parties/:partyId/link",
+    impl: (c) => async (i) =>
+      business(
+        await c.enc.verification.linkBusinessParty(i.partyId, {
+          idempotencyKey: i.idempotencyKey,
+          subjectUserId: i.subjectUserId,
         }),
       ),
   },

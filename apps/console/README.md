@@ -180,6 +180,7 @@ Production builds require:
 | `VITE_APP_ENV` | `production` | Build mode |
 | `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
+| `VITE_META_PIXEL_ID` / `VITE_GOOGLE_ADS_ID` + `VITE_GOOGLE_ADS_SIGNUP_LABEL` | set by a human | Optional: the sign-up conversion pixels (Meta `CompleteRegistration`, the Google Ads sign-up label), fired once after the academy is created and only with the visitor's Advertising yes from the landing (`amx_ad` cookie), with the server's `conversionEventId` so the platform dedupes (`src/lib/signup-ads.ts`, row 20.16). Unset: no pixel; the server-side conversion still runs |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
 | `VITE_CONSOLE_APEX` | `academorix.com` | Optional: base domain of workspace hosts (`<slug>.<apex>`); defaults per `VITE_APP_ENV` (staging: none until it has its own domain). Must match the Worker's `APEX` var in `wrangler.jsonc` |
 | `VITE_APP_LINK_URL` | `https://go.academorix.com/app` | Optional: the app smart link in the onboarding QR; defaults to the landing's `/app` |

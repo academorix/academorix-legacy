@@ -358,6 +358,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           language: input.language,
           slug: input.slug,
           inviteCode: input.inviteCode,
+          ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
         }),
       ),
   },

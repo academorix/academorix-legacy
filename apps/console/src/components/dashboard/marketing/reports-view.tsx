@@ -7,15 +7,18 @@ import { useMemo, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 import { SummaryTable } from "@/components/platform";
+import { isSecondFactorRequired } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";
 
+import { exportQueuedMessage } from "../notifications/running-jobs";
 import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
 import { useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
  * /marketing/reports — campaigns aggregated by month × channel (5.3, Phase 1 basic): sent,
  * delivered, failed, opened, clicked, unsubscribed, and SMS units (segments — 8.5 basic;
- * Phase 2 meters them into credits). CSV export of the same range.
+ * Phase 2 meters them into credits). CSV export of the same range, queued as a background job
+ * (row 20.14) and offered for download in the notification centre.
  */
 
 const MEASURES = [
@@ -55,15 +58,14 @@ export function MarketingReportsView() {
 
   const exportCsv = async () => {
     try {
-      const file = await csv.mutateAsync(query);
-      const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.filename;
-      a.click();
-      URL.revokeObjectURL(url);
+      // Row 20.14: a background job — the bell's "Running" group follows it and the finished
+      // job offers the file there.
+      await csv.mutateAsync(query);
+      notify.info(exportQueuedMessage(t));
     } catch (e) {
-      notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
+      // Row 20.7: no second factor yet — the security enrolment prompt, not a generic error.
+      if (isSecondFactorRequired(e)) notify.apiError(e);
+      else notify.danger(t("marketing.report.exportFailed"), { description: errorText(e) });
     }
   };
 

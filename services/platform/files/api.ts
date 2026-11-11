@@ -18,6 +18,7 @@ import { isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
+import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
@@ -33,7 +34,8 @@ import { issueUploadUrl } from "./upload";
  * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
- * receipts and finance documents).
+ * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
+ * uploader only — the member who started the export — and is removed after a day (`exports.ts`).
  *
  * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
  * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
@@ -110,11 +112,15 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   purpose: f.purpose,
 });
 
-/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+/**
+ * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
+ * and an export's file is gone within a day, so neither counts against the plan.
+ */
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
+        AND purpose <> 'export'
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return Number(r?.used ?? 0);
@@ -503,16 +509,23 @@ export const fileContent = api(
 
 /**
  * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
- * a Studio prop's GLB model). Never a client upload purpose; the bytes take the same scan queue as
- * an upload, and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete
- * them on consent withdrawal.
+ * a Studio prop's GLB model; row 20.14: an export job's file, `ownerId` = the background job,
+ * kept one day). Never a client upload purpose; the bytes take the same scan queue as an upload,
+ * and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete them on
+ * consent withdrawal.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
   avatar_render: ["image/png"],
   studio_prop_model: ["model/gltf-binary"],
+  // Row 20.14: a queued export's file (report / ledger / marketing CSV, a pay run's bank CSV or
+  // WPS SIF). Read only by the member who started the export (`downloadUrl`: its uploader, no
+  // permission bypass), and removed after a day (`exports.ts`).
+  export: ["text/csv", "text/plain"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
+/** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
+const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 
 export const storeGenerated = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/generated" },
@@ -528,11 +541,12 @@ export const storeGenerated = api(
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw APIError.invalidArgument("unknown generated file kind");
       const bytes = Buffer.from(req.base64, "base64");
-      if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
+      const isExport = req.purpose === EXPORT_PURPOSE;
+      if (bytes.length === 0 || bytes.length > (isExport ? EXPORT_MAX_BYTES : GENERATED_MAX_BYTES))
         throw APIError.invalidArgument("generated file is empty or too large");
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = isExport ? null : storageAllowance((await tenancy.planLimits()).plan);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       let event: FileUploadedV1 | null = null;
       const f = await withTenant(await getOrm(), a, async (em) => {
@@ -557,6 +571,8 @@ export const storeGenerated = api(
           scannedAt: null,
         });
         await enqueueScan(a.tenantID, id, key, em);
+        if (req.purpose === EXPORT_PURPOSE)
+          await scheduleExportExpiry(em, a.tenantID, id, key, now);
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${id}`,

@@ -33,6 +33,12 @@
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
 | Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
+| Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/lib/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
+
+Preview fakes (row 14.25): where `fakeProviders()` holds (a preview), `providers/preview.ts` replaces the network send of
+SMS and WhatsApp, `channels.ts` that of email and push, and the managed SMS / WhatsApp accounts and the Resend Svix
+secret become the fixed `PREVIEW_SIGNING` values, so recorded callbacks replay through the real webhook code. The inbox
+id is the provider message id a delivery keeps.
 
 Inbound WhatsApp replies (backlog 13.6): a plain reply publishes `whatsapp-inbound` v1 (sender user id + the sender's
 own text, never a number or hash) for the academy that last messaged the number; `comms/messaging` appends it to the

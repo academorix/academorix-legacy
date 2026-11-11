@@ -1,3 +1,4 @@
+import { useJob } from "@academorix/api/react";
 import { parseCsv } from "@academorix/domain";
 import {
   ArrowDownToLine,
@@ -17,6 +18,7 @@ import {
   useRouteOverlay,
   type ProgressStatus,
 } from "@/components/dashboard/drawer";
+import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { SelectField } from "@/components/dashboard/pickers";
 import { useT } from "@/lib/i18n";
 
@@ -60,7 +62,12 @@ export interface ImportCheck {
   rows: readonly ImportRowReport[];
 }
 
-/** What a commit reports: the rows created, and the rows the server could not create (with why). */
+/**
+ * What a commit answers. A commit is a background job (row 20.14): a small file finishes inside
+ * the request (`created` counts it, with the rows the server could not create and why); a larger
+ * one is `queued` — `created` is 0 and the job (`jobId`) reports its progress, and any rows it
+ * could not import, here and in the notification centre's "Running" group.
+ */
 export interface ImportCommitResult {
   created: number;
   skipped: number;
@@ -68,6 +75,8 @@ export interface ImportCommitResult {
   failed?: readonly { line: number; reason: string }[];
   /** Created, but a follow-up (invite, notice) did not all go out. */
   incomplete?: readonly { line: number; reason: string }[];
+  jobId?: string | null;
+  queued?: boolean;
 }
 
 export interface ImportDrawerProps {
@@ -177,7 +186,9 @@ function Body(props: ImportDrawerProps) {
       try {
         const r = await commit(mapped, key.current);
         setDone(r);
-        notify.success(copy.imported(r.created));
+        // A queued import answers at once; the bell's "Running" group follows it from here.
+        if (r.queued) notify.info(t("console.import.queuedToast"));
+        else notify.success(copy.imported(r.created));
       } catch (e) {
         notify.danger(errorSentence(e));
         return;
@@ -378,7 +389,16 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
 
-      {step === 4 && done ? (
+      {step === 4 && done?.queued ? (
+        <QueuedImport
+          copy={copy}
+          extra={props.completeExtra}
+          jobId={done.jobId ?? null}
+          skipped={report?.invalid ?? 0}
+        />
+      ) : null}
+
+      {step === 4 && done && !done.queued ? (
         <div className="space-y-3" role="status">
           <p className="flex items-center gap-2 type-body font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
@@ -419,6 +439,55 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
     </ResourceDrawer>
+  );
+}
+
+/**
+ * The Complete step of a queued import (row 20.14): the job's live progress (the same bar as the
+ * bell's "Running" group), then its outcome. Closing the drawer doesn't stop it.
+ */
+function QueuedImport({
+  jobId,
+  skipped,
+  copy,
+  extra,
+}: {
+  jobId: string | null;
+  skipped: number;
+  copy: ImportDrawerProps["copy"];
+  /** Shown once the job finished (held invites: the "send now" button). */
+  extra?: ReactNode;
+}) {
+  const t = useT();
+  const { job } = useJob(jobId);
+  if (job?.status === "done")
+    return (
+      <div className="space-y-3" role="status">
+        <p className="flex items-center gap-2 type-body font-semibold text-success">
+          <CircleCheck aria-hidden className="size-5" />
+          {copy.imported(job.done)}
+        </p>
+        {skipped ? <p className="type-small text-muted">{copy.skipped(skipped)}</p> : null}
+        {extra}
+      </div>
+    );
+  if (job?.status === "failed")
+    return (
+      <div className="space-y-2" role="alert">
+        <p className="flex items-center gap-2 type-body font-semibold text-danger">
+          <CircleExclamation aria-hidden className="size-5" />
+          {t("console.import.queuedFailed")}
+        </p>
+        <p className="type-small text-muted">{job.error ?? t("console.import.queuedFailedHint")}</p>
+        {extra}
+      </div>
+    );
+  return (
+    <div aria-live="polite" className="space-y-4" role="status">
+      <p className="type-body font-medium">{t("console.import.queued")}</p>
+      {job ? <JobProgress job={job} /> : null}
+      <Notice kind="info">{t("console.import.queuedNote")}</Notice>
+    </div>
   );
 }
 

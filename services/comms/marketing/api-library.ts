@@ -7,18 +7,25 @@ import {
   validateContent,
   type AudienceFilters,
   type MarketingContent,
+  type QueuedJob,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { identity, marketing } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import { exportFiles, jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, jobInputs } from "./cache";
+import { marketingJobRequested } from "./events";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
 import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -593,49 +600,112 @@ const csvCell = (v: string | number) => {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
-/** `GET /marketing/reports/export` — the same rows as CSV (no personal data). */
+/**
+ * `GET /marketing/reports/export` — the same rows as CSV (no personal data). Row 20.14: a
+ * background job — the request answers the job at once; the worker below builds the file as the
+ * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
+ */
 export const marketingReportCsv = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/reports/export" },
-  async (q: ReportQueryWire): Promise<{ filename: string; csv: string }> =>
+  async (q: ReportQueryWire): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
       view(a);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const r = range(q);
-      const rows = await inTenant(a, (em) => reportRows(em, r));
-      const head = [
-        "month",
-        "channel",
-        "campaigns",
-        "sent",
-        "delivered",
-        "failed",
-        "opened",
-        "clicked",
-        "unsubscribed",
-        "units",
-      ];
-      const lines = [
-        head.join(","),
-        ...rows.map((x) =>
-          [
-            x.month,
-            x.channel,
-            x.campaigns,
-            x.sent,
-            x.delivered,
-            x.failed,
-            x.opened,
-            x.clicked,
-            x.unsubscribed,
-            x.units,
-          ]
-            .map(csvCell)
-            .join(","),
-        ),
-      ];
-      return { filename: `marketing-${r.from}-to-${r.to}.csv`, csv: `${lines.join("\n")}\n` };
+      return {
+        jobId: await queueJob({
+          jobs,
+          store: jobInputs,
+          actor: a,
+          kind: "export",
+          label: "Marketing report export",
+          total: null,
+          link: null,
+          op: "marketingReportCsv",
+          input: r,
+          publish: (m) => marketingJobRequested.publish(m),
+        }),
+      };
     }),
 );
+
+/** The background run of a queued marketing report export, as the member who started it. */
+async function runMarketingReportExport(
+  a: Caller,
+  jobId: string,
+  input: { from?: string; to?: string },
+): Promise<JobOutcome> {
+  view(a);
+  const r = range(input);
+  const rows = await inTenant(a, (em) => reportRows(em, r));
+  const head = [
+    "month",
+    "channel",
+    "campaigns",
+    "sent",
+    "delivered",
+    "failed",
+    "opened",
+    "clicked",
+    "unsubscribed",
+    "units",
+  ];
+  const lines = [
+    head.join(","),
+    ...rows.map((x) =>
+      [
+        x.month,
+        x.channel,
+        x.campaigns,
+        x.sent,
+        x.delivered,
+        x.failed,
+        x.opened,
+        x.clicked,
+        x.unsubscribed,
+        x.units,
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  const fileId = await storeExportFile(exportFiles, jobId, {
+    filename: `marketing-${r.from}-to-${r.to}.csv`,
+    contentType: "text/csv",
+    content: `${lines.join("\n")}\n`,
+  });
+  return { fileId };
+}
+
+/** Run one queued marketing job as its starter. Internal: only marketing's own worker calls it. */
+export const runMarketingJob = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/marketing/jobs/run" },
+  async (req: { jobId: string }): Promise<void> =>
+    guard(async () => {
+      const a = me();
+      await runQueuedJob({
+        jobs,
+        store: jobInputs,
+        actor: a,
+        jobId: req.jobId,
+        handlers: {
+          marketingReportCsv: (body) => runMarketingReportExport(a, req.jobId, JSON.parse(body)),
+        },
+      });
+    }),
+);
+
+export const _jobWorker = new Subscription(marketingJobRequested, "marketing-jobs", {
+  handler: async (msg) => {
+    await marketing.runMarketingJob({ jobId: msg.jobId }, { authData: msg.actor });
+  },
+  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
+  // shows as a failed (stale) job and the member exports again.
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
 
 // --- settings ------------------------------------------------------------------------------------
 

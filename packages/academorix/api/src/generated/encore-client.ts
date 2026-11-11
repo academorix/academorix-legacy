@@ -3618,17 +3618,27 @@ export namespace people {
         ignoredColumns: string[]
         rows: GuardianImportRowWire[]
         /**
-         * `athleteId:userId` of each link a commit made (empty on a dry run).
+         * `athleteId:userId` of each link a commit made inside the request (empty on a dry run or when queued).
          */
         created: string[]
 
         /**
-         * Rows not created, each with a reason safe to show (empty on a dry run).
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
          */
         failed: {
             line: number
             reason: string
         }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface GuardianImportRowWire {
@@ -3735,7 +3745,11 @@ export namespace people {
             invalid: number
         }
         dryRun: boolean
+        /**
+         * Public athlete ids a commit created inside the request (empty on a dry run or when queued).
+         */
         created: string[]
+
         /**
          * Rows that were not created, each with a reason safe to show (empty on a dry run).
          */
@@ -3751,6 +3765,16 @@ export namespace people {
             line: number
             reason: string
         }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface ImportRowWire {
@@ -5344,7 +5368,9 @@ export namespace people {
         }
 
         /**
-         * `importAthletes` — dry run = the validation report only; otherwise creates every valid row.
+         * `importAthletes` — dry run = the validation report only; a commit creates every valid row as a
+         * background job (row 20.14): a small file finishes inside the request, a larger one is queued
+         * and the response carries `queued: true` and the job to follow in the notification centre.
          */
         public async importAthletes(params: ImportRequest): Promise<ImportResultWire> {
             // Convert our params into the objects we need for the request
@@ -15863,12 +15889,11 @@ export namespace marketing {
         }
 
         /**
-         * `GET /marketing/reports/export` — the same rows as CSV (no personal data).
+         * `GET /marketing/reports/export` — the same rows as CSV (no personal data). Row 20.14: a
+         * background job — the request answers the job at once; the worker below builds the file as the
+         * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
          */
-        public async marketingReportCsv(params: ReportQueryWire): Promise<{
-    filename: string
-    csv: string
-}> {
+        public async marketingReportCsv(params: ReportQueryWire): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 from: params.from,
@@ -15877,10 +15902,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/reports/export`, undefined, {query})
-            return await resp.json() as {
-    filename: string
-    csv: string
-}
+            return await resp.json() as src.QueuedJob
         }
 
         /**
@@ -18227,13 +18249,16 @@ export namespace reports {
 
         /**
          * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+         * Row 20.14: the export is a background job — the request answers the job at once; the worker
+         * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
+         * and finishes the job with it. The notification centre shows it running, then the download.
          */
         public async exportReport(params: {
     key: string
     filters: ReportFiltersWire
     groupBy?: string
     idempotencyKey: string
-}): Promise<ReportExportWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -18248,7 +18273,7 @@ export namespace reports {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
-            return await resp.json() as ReportExportWire
+            return await resp.json() as src.QueuedJob
         }
 
         /**
@@ -19349,11 +19374,20 @@ export namespace commerce {
         ignoredColumns: string[]
         rows: OpeningBalanceRowWire[]
         /**
-         * Posted on a commit (0 on a dry run).
+         * Posted by a commit inside the request (0 on a dry run or when queued).
          */
         invoices: number
 
         credits: number
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: the counts are 0 and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface OrderLineOutWire {
@@ -21137,7 +21171,10 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage).
+         * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage). A
+         * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
+         * request; a larger one is queued, runs on the worker below as the same member and reports in
+         * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
          */
         public async importOpeningBalances(params: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> {
             // Convert our params into the objects we need for the request
@@ -22858,12 +22895,6 @@ export namespace finance {
         name: string
     }
 
-    export interface PayrollExportFileWire {
-        filename: string
-        contentType: string
-        content: string
-    }
-
     export interface PayslipCostShareWire {
         branch: FinanceRefWire
         ratio: number
@@ -23456,7 +23487,7 @@ export namespace finance {
     from: string
     to: string
     format?: string
-}): Promise<PayrollExportFileWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 format: params.format,
@@ -23466,19 +23497,21 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/finance/ledger/export`, undefined, {query})
-            return await resp.json() as PayrollExportFileWire
+            return await resp.json() as src.QueuedJob
         }
 
         /**
          * `POST /finance/pay-runs/:id/export` — the bank transfer CSV or the UAE WPS SIF. The only place
-         * full IBANs / MOL ids leave the service. The file is built in memory and returned — never stored
-         * (not even in the idempotency table); the audit records who, format and headcount only.
-         * Moves an approved run to exported.
+         * full IBANs / MOL ids leave the service. Row 20.14: a background job — the request checks the
+         * run and answers the job at once; finance's worker (`jobs.ts`) builds the file as the same
+         * member, stores it in platform/files (purpose `export`: downloadable by that member alone,
+         * removed after one day — never in the idempotency table) and moves an approved run to exported.
+         * The audit records who, format and headcount only.
          */
         public async exportPayRun(id: string, params: {
     idempotencyKey: string
     format: "bank_csv" | "wps_sif"
-}): Promise<PayrollExportFileWire> {
+}): Promise<src.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -23491,7 +23524,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/pay-runs/${encodeURIComponent(id)}/export`, JSON.stringify(body), {headers})
-            return await resp.json() as PayrollExportFileWire
+            return await resp.json() as src.QueuedJob
         }
 
         public async financeOverview(params: {
@@ -25265,17 +25298,27 @@ export namespace iam {
         ignoredColumns: string[]
         rows: StaffImportRowWire[]
         /**
-         * Public invite ids created by a commit (empty on a dry run).
+         * Public invite ids a commit created inside the request (empty on a dry run or when queued).
          */
         created: string[]
 
         /**
-         * Rows not created, each with a reason safe to show (empty on a dry run).
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
          */
         failed: {
             line: number
             reason: string
         }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface StaffImportRowWire {
@@ -29323,6 +29366,14 @@ export namespace support {
         reason: string
     }
 
+    export interface ClearRequest {
+        idempotencyKey: string
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+    }
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         scope: GrantScope
@@ -29487,6 +29538,28 @@ export namespace support {
          * A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it.
          */
         offer?: string | null
+    }
+
+    export interface ListRequest {
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+
+        /**
+         * sms | whatsapp | email | push
+         */
+        channel?: string
+
+        /**
+         * Exact recipient: an E.164 number, an address (any case) or a user id for push.
+         */
+        recipient?: string
+
+        /**
+         * Newest first, 1–200 (default 50).
+         */
+        limit?: number
     }
 
     /**
@@ -30377,6 +30450,21 @@ export namespace support {
         reason: string
     }
 
+    export interface TestOutboxMessageWire {
+        id: string
+        /**
+         * The academy (`ten_…`), or null for a message that belongs to no academy.
+         */
+        tenantId: string | null
+
+        provider: string
+        channel: string
+        recipient: string
+        body: string
+        metadata: { [key: string]: string | number | boolean | null }
+        createdAt: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -30385,6 +30473,7 @@ export namespace support {
             this.addOperatorNote = this.addOperatorNote.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
+            this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
@@ -30440,6 +30529,7 @@ export namespace support {
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
+            this.testOutbox = this.testOutbox.bind(this)
         }
 
         public async addOperatorNote(id: string, params: {
@@ -30510,6 +30600,26 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/plan`, JSON.stringify(body), {headers})
             return await resp.json() as {
     plan: string
+}
+        }
+
+        public async clearTestOutbox(params: ClearRequest): Promise<{
+    cleared: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academy: params.academy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/test/outbox/clear`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    cleared: number
 }
         }
 
@@ -31440,6 +31550,24 @@ export namespace support {
     status: string
 }
         }
+
+        public async testOutbox(params: ListRequest): Promise<{
+    messages: TestOutboxMessageWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                academy:   params.academy,
+                channel:   params.channel,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                recipient: params.recipient,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ops/test/outbox`, undefined, {query})
+            return await resp.json() as {
+    messages: TestOutboxMessageWire[]
+}
+        }
     }
 }
 
@@ -31847,6 +31975,12 @@ export namespace tenancy {
         slug: string
         name: string
         plan: AcademyPlanWire
+        /**
+         * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
+         * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
+         * platform counts the browser and the server event once. Null otherwise.
+         */
+        conversionEventId: string | null
     }
 
     export interface CustomDomainList {
@@ -32636,6 +32770,11 @@ export namespace tenancy {
          * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
          */
         gaClientId?: string
+
+        /**
+         * Google Ads click id (`gclid`), kept by the landing after the Advertising yes.
+         */
+        gclid?: string
     }
 
     export interface SlugAvailabilityWire {
@@ -32790,17 +32929,27 @@ export namespace tenancy {
         ignoredColumns: string[]
         rows: TeamImportRowWire[]
         /**
-         * Public team ids created by a commit (empty on a dry run).
+         * Public team ids a commit created inside the request (empty on a dry run or when queued).
          */
         created: string[]
 
         /**
-         * Rows not created, each with a reason safe to show (empty on a dry run).
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
          */
         failed: {
             line: number
             reason: string
         }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
     }
 
     export interface TeamImportRowWire {
@@ -35307,6 +35456,11 @@ export namespace verification {
     export interface BusinessCaseWire {
         businessCase: VerificationCaseWire | null
         parties: VerificationPartyWire[]
+        /**
+         * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+         * must invite and link someone, or link a registry-named person to a member.
+         */
+        missingRoles: PartyRole[]
     }
 
     /**
@@ -35334,6 +35488,14 @@ export namespace verification {
         notes?: string
     }
 
+    export interface LinkPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+    }
+
     export interface OpenCaseRequest {
         idempotencyKey: string
         /**
@@ -35351,6 +35513,11 @@ export namespace verification {
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
     export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
+    /**
+     * Where a party row came from: the provider's registry / document result, or an owner / admin.
+     */
+    export type PartySource = "registry" | "document" | "declared"
 
     export interface QueueRequest {
         cursor?: string
@@ -35509,7 +35676,16 @@ export namespace verification {
     export interface VerificationPartyWire {
         id: string
         role: PartyRole
-        userId: string
+        /**
+         * The academy member; null for a person the provider named that no member matched yet.
+         */
+        userId: string | null
+
+        /**
+         * declared (an owner / admin) | registry | document (the provider's KYB result).
+         */
+        source: PartySource
+
         /**
          * The KYB policy needs this person's own identity check.
          */
@@ -35536,6 +35712,7 @@ export namespace verification {
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.linkBusinessParty = this.linkBusinessParty.bind(this)
             this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
@@ -35653,6 +35830,27 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        /**
+         * Link a person the provider's registry / document result named (and no member matched) to an
+         * academy member. A required role opens the member's own KYC case; the business case waits for
+         * it. Owner / admin only; anything not in this academy's open business case answers `not_found`.
+         */
+        public async linkBusinessParty(partyId: string, params: LinkPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties/${encodeURIComponent(partyId)}/link`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         /**
@@ -37592,6 +37790,12 @@ export namespace src {
          */
         link: string | null
 
+        /**
+         * The file an export made (platform/files), or null. Only the member who started the job can
+         * download it: the console asks files for a freshly signed link when they click. Kept one day.
+         */
+        fileId: string | null
+
         error: string | null
         startedAt: string
         finishedAt: string | null
@@ -37795,6 +37999,14 @@ export namespace src {
     }
 
     export type PriceBookId = "high" | "low"
+
+    /**
+     * What an import or export endpoint answers when the work was queued: the job to follow in the
+     * notification centre's "Running" group.
+     */
+    export interface QueuedJob {
+        jobId: string
+    }
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 

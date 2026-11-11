@@ -8,6 +8,7 @@ import { api, backend } from "@/lib/api";
 import { APP_ENV } from "@/lib/config";
 import { reportRequestError } from "@/lib/error-reporting";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
+import { promptSecurityFor } from "@/components/platform/security-prompt";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -42,7 +43,14 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         // Server faults and bugs reach the error tracker; answers the member can act on don't.
         queryCache: new QueryCache({ onError: reportRequestError }),
-        mutationCache: new MutationCache({ onError: reportRequestError }),
+        // Row 20.7: a money moment refused for want of a second factor opens the enrolment
+        // prompt, whichever screen made the call.
+        mutationCache: new MutationCache({
+          onError: (error) => {
+            reportRequestError(error);
+            promptSecurityFor(error);
+          },
+        }),
         defaultOptions: {
           queries: {
             staleTime: 30_000,

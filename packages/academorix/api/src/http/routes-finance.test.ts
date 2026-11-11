@@ -16,11 +16,7 @@ const BUDGET = {
 function ctx() {
   const budgets = vi.fn(async () => ({ items: [BUDGET] }));
   const saveBudget = vi.fn(async () => BUDGET);
-  const exportLedgerJournal = vi.fn(async () => ({
-    filename: "ledger-2026-10-01-to-2026-10-31.csv",
-    contentType: "text/csv",
-    content: "date,transaction\n",
-  }));
+  const exportLedgerJournal = vi.fn(async () => ({ jobId: "job_ledger" }));
   const c = {
     enc: { finance: { budgets, saveBudget, exportLedgerJournal } },
     now: () => 0,
@@ -53,7 +49,7 @@ describe("finance budget + ledger routes (row 2.60)", () => {
     expect(r.amountMinor).toBe(500_000);
   });
 
-  it("exportLedgerJournal: asks for the period as CSV and returns the file", async () => {
+  it("exportLedgerJournal: asks for the period as CSV and returns the queued job", async () => {
     const { c, exportLedgerJournal } = ctx();
     const f = await FINANCE_ROUTES.exportLedgerJournal!.impl(c)({
       from: "2026-10-01",
@@ -64,6 +60,6 @@ describe("finance budget + ledger routes (row 2.60)", () => {
       to: "2026-10-31",
       format: "csv",
     });
-    expect(f.contentType).toBe("text/csv");
+    expect(f.jobId).toBe("job_ledger");
   });
 });

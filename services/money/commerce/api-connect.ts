@@ -6,9 +6,10 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { config, tenancy, verification } from "~encore/clients";
+import { config, identity, tenancy, verification } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
@@ -276,6 +277,8 @@ export const startConnectOnboarding = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       // A sandbox academy (tenancy/sandbox.ts, row 20.28) connects a Stripe TEST-mode account:
       // `paymentProviderFor` hands it the test client, so no real money and no live account.
       const sandbox = await isSandboxTenant(a.tenantID);
@@ -369,6 +372,8 @@ export const startConnectOAuth = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
@@ -496,6 +501,8 @@ export const completeConnectOAuth = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const used = await read(a, (em) =>
         em.execute<{ nonce: string }[]>(
           `DELETE FROM connect_oauth_states
@@ -565,6 +572,8 @@ export const connectPayouts = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const row = await read(a, connectRow);
       if (!row) return { payouts: [], status: statusWire(null) };
       // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause

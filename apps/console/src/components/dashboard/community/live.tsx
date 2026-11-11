@@ -26,7 +26,13 @@ import { DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../dra
 import { EnumCombobox } from "../pickers";
 import { RowsSkeleton } from "../ui";
 import { CommentsPanel } from "./comments";
-import { AudienceLabel, useAudienceInfo, useCommunity, type ReportTarget } from "./kit";
+import {
+  AudienceLabel,
+  useAudienceInfo,
+  useCommunity,
+  useReachableAudiences,
+  type ReportTarget,
+} from "./kit";
 import { VideoPlayer } from "./media";
 import { ReactionBar } from "./reactions";
 import { ReportSheet } from "./report";
@@ -170,7 +176,8 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
   const info = useAudienceInfo();
   const start = useStartLiveSession();
   const pre = useLivePreflight();
-  const [path, setPath] = useState<string | null>(home.livePaths[0] ?? null);
+  const reachable = useReachableAudiences(home.livePaths);
+  const [path, setPath] = useState<string | null>(reachable[0] ?? null);
   const [title, setTitle] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [shown, setShown] = useState(false);
@@ -187,11 +194,11 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
   const without = pre.data?.athletesWithoutConsent ?? null;
   const options = useMemo(
     () =>
-      home.livePaths.map((p) => {
+      reachable.map((p) => {
         const a = info(p);
         return { id: p, label: a.name, ...(a.level ? { description: a.level } : {}) };
       }),
-    [home.livePaths, info],
+    [reachable, info],
   );
   const problem = !path
     ? t("console.community.compose.noAudience")

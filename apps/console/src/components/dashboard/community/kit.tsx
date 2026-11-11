@@ -8,7 +8,7 @@ import type { CommunityHoldReason } from "@academorix/domain";
 import { Ellipsis } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
 import type { ContextMenuAction } from "@/components/platform";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
@@ -71,6 +71,25 @@ export function useAudienceInfo() {
     },
     [scopes, label],
   );
+}
+
+/**
+ * Every node of the academy at or under the paths the server says I may post (or go live) to,
+ * in tree order: an owner holds the academy root and may post to any team under it; a coach
+ * holds their team nodes. The server checks each choice again.
+ */
+export function useReachableAudiences(paths: readonly string[]): string[] {
+  const { scopes } = useScopeLevels();
+  return useMemo(() => {
+    const within = (p: string) => paths.some((g) => p === g || p.startsWith(`${g}.`));
+    const nodes = scopes
+      .filter((s) => (s as { status?: string }).status !== "archived" && within(s.path))
+      .map((s) => s.path)
+      .sort((a, b) => a.localeCompare(b));
+    // A path the tree doesn't know yet still shows (the server allowed it).
+    for (const g of paths) if (!nodes.includes(g)) nodes.unshift(g);
+    return nodes;
+  }, [scopes, paths]);
 }
 
 export const authorRole = (a: CommunityAuthor) =>

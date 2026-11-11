@@ -13,7 +13,7 @@ import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { RowsSkeleton } from "../ui";
-import { useAudienceInfo, useCommunity, type ComposerMode } from "./kit";
+import { useAudienceInfo, useCommunity, useReachableAudiences, type ComposerMode } from "./kit";
 import { SharedEmbed } from "./media";
 
 /*
@@ -68,7 +68,8 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const audience = editing?.audience.scopePath ?? path ?? home.postPaths[0] ?? null;
+  const reachable = useReachableAudiences(home.postPaths);
+  const audience = editing?.audience.scopePath ?? path ?? reachable[0] ?? null;
   const hasMedia = editing ? editing.media.length > 0 : photos.length > 0;
   const taggable = useCommunityTaggable(hasMedia && !sharing ? audience : null);
   const busy = create.isPending || update.isPending;
@@ -88,11 +89,11 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
 
   const options = useMemo(
     () =>
-      home.postPaths.map((p) => {
+      reachable.map((p) => {
         const a = info(p);
         return { id: p, label: a.name, ...(a.level ? { description: a.level } : {}) };
       }),
-    [home.postPaths, info],
+    [reachable, info],
   );
 
   const toggle = (id: string) =>

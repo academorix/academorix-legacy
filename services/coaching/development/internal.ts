@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   CardAvatarRow,
   CoachNoteRow,
@@ -154,7 +154,11 @@ export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollment
   // coach's grant is on the team, so an enrollment stored under the branch hid the athlete from
   // their own coach ("athlete not found").
   const scopePath = team?.scopePath ?? e.scopePath;
-  if (!scopePath) throw APIError.failedPrecondition("unknown team: sync the team first");
+  if (!scopePath)
+    throw coded.failedPrecondition(
+      "development_unknown_team_sync_team_first",
+      "unknown team: sync the team first",
+    );
   const row = await em.findOne(
     DevEnrollmentRow,
     { id: e.id as never },
@@ -333,7 +337,8 @@ export const digestCountsInternal = api(
   }> =>
     guard(async () => {
       const since = new Date(req.since);
-      if (Number.isNaN(since.getTime())) throw APIError.invalidArgument("since is not a date");
+      if (Number.isNaN(since.getTime()))
+        throw coded.invalidArgument("development_since_is_not_date", "since is not a date");
       const tenant = fromPublicId("tenant", req.tenantId);
       return inTenant(req.tenantId, async (em) => {
         const notes = await em.find(

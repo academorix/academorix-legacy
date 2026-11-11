@@ -1,3 +1,5 @@
+import { APIError } from "encore.dev/api";
+import { withCode } from "../../lib/errors";
 import {
   ageOn,
   cardProposalForPb,
@@ -14,7 +16,6 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { newPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 
 import {
   CardRow,
@@ -68,9 +69,12 @@ export async function storeResults(
   });
   const errs = Object.entries(errors);
   if (errs.length)
-    throw APIError.invalidArgument(errs[0]![1]).withDetails({
-      fields: errs.map(([field, message]) => ({ field, message })),
-    });
+    throw withCode(
+      APIError.invalidArgument(errs[0]![1]).withDetails({
+        fields: errs.map(([field, message]) => ({ field, message })),
+      }),
+      "development_results_invalid_input",
+    );
 
   const byAthlete = new Map<string, { testKey: string; value: number }[]>();
   for (const r of input.rows)

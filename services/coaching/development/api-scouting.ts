@@ -7,11 +7,11 @@ import {
   type ScoutingViewer,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
@@ -56,7 +56,8 @@ function viewerOf(a: Caller): ScoutingViewer {
   const canReadShared = mayHave(a, "scouting.read");
   const isPanel = mayHave(a, "scouting.panel");
   if (!canReadShared && !isPanel)
-    throw APIError.permissionDenied(
+    throw coded.permissionDenied(
+      "development_scouting_is_restricted_to_coaching_staff",
       "Scouting is restricted to coaching staff with scouting access",
     );
   return { userId: a.userID, canReadShared, isPanel };
@@ -74,7 +75,8 @@ const subjectId = (s: ScoutingSubjectWire) =>
 function parseSubject(s: ScoutingSubjectWire): ScoutingSubjectWire {
   if (s.kind === "athlete" && s.athleteId) return { kind: "athlete", athleteId: s.athleteId };
   if (s.kind === "prospect" && s.prospectId) return { kind: "prospect", prospectId: s.prospectId };
-  throw APIError.invalidArgument(
+  throw coded.invalidArgument(
+    "development_subject_is_kind_athlete_athleteid_or_kind",
     "subject is { kind: athlete, athleteId } or { kind: prospect, prospectId }",
   );
 }
@@ -139,7 +141,8 @@ async function subjectViews(ctx: Ctx, subjects: ScoutingSubjectWire[]): Promise<
 
 async function checkSubject(ctx: Ctx, s: ScoutingSubjectWire) {
   await subjectViews(ctx, [s]);
-  if (!ctx.subjects.has(subjectKey(s))) throw APIError.notFound(`${s.kind} not found`);
+  if (!ctx.subjects.has(subjectKey(s)))
+    throw coded.notFound("development_api_scouting_not_found", `${s.kind} not found`);
 }
 
 const noteView = (ctx: Ctx, n: ScoutingNoteRec): ScoutingNoteViewWire => {
@@ -312,14 +315,17 @@ export const addScoutingNote = api(
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);
             if (!canWrite(a))
-              throw APIError.permissionDenied("You can read scouting notes but not add them");
+              throw coded.permissionDenied(
+                "development_you_can_read_scouting_notes_but_not",
+                "You can read scouting notes but not add them",
+              );
             const s = parseSubject(req.subject);
             await checkSubject(ctx, s);
             const errors = validateScoutingNote(req);
             if (req.visibility === "panel" && !ctx.viewer.isPanel)
               errors.visibility = "Only panel members can write panel-only notes";
             const first = Object.values(errors)[0];
-            if (first) throw APIError.invalidArgument(first);
+            if (first) throw coded.invalidArgument("development_api_scouting_invalid_input", first);
             const n = em.create(ScoutingNoteRow, {
               id: newPublicId("scoutingNote"),
               tenantId: a.tenantID as never,
@@ -387,14 +393,29 @@ export const saveProspect = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);
-            if (!canWrite(a)) throw APIError.permissionDenied("You can't add prospects");
+            if (!canWrite(a))
+              throw coded.permissionDenied(
+                "development_you_cannot_add_prospects",
+                "You can't add prospects",
+              );
             const year = new Date().getUTCFullYear();
-            if (!req.firstName.trim()) throw APIError.invalidArgument("First name is required");
-            if (!req.lastName.trim()) throw APIError.invalidArgument("Last name is required");
+            if (!req.firstName.trim())
+              throw coded.invalidArgument(
+                "development_first_name_is_required",
+                "First name is required",
+              );
+            if (!req.lastName.trim())
+              throw coded.invalidArgument(
+                "development_last_name_is_required",
+                "Last name is required",
+              );
             if (req.birthYear !== null && (req.birthYear < year - 30 || req.birthYear > year - 3))
-              throw APIError.invalidArgument("Check the year of birth");
+              throw coded.invalidArgument(
+                "development_check_year_of_birth",
+                "Check the year of birth",
+              );
             if (req.contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req.contactEmail))
-              throw APIError.invalidArgument("Enter a valid email");
+              throw coded.invalidArgument("development_enter_valid_email", "Enter a valid email");
             const fields = {
               firstName: req.firstName.trim(),
               lastName: req.lastName.trim(),
@@ -406,7 +427,8 @@ export const saveProspect = api(
               contactEmail: req.contactEmail?.trim() || null,
             };
             let p = req.id ? await em.findOne(ProspectRow, { id: req.id as never }) : null;
-            if (req.id && !p) throw APIError.notFound("prospect not found");
+            if (req.id && !p)
+              throw coded.notFound("development_prospect_not_found", "prospect not found");
             if (p) Object.assign(p, fields);
             else
               p = em.create(ProspectRow, {
@@ -454,15 +476,26 @@ export const saveWatchList = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await context(em, a);
-            if (!canWrite(a)) throw APIError.permissionDenied("You can't manage watch lists");
-            if (!req.name.trim()) throw APIError.invalidArgument("Name the watch list");
+            if (!canWrite(a))
+              throw coded.permissionDenied(
+                "development_you_cannot_manage_watch_lists",
+                "You can't manage watch lists",
+              );
+            if (!req.name.trim())
+              throw coded.invalidArgument("development_name_watch_list", "Name the watch list");
             if (req.visibility !== "private" && req.visibility !== "coaches")
-              throw APIError.invalidArgument("visibility is private | coaches");
+              throw coded.invalidArgument(
+                "development_visibility_is_private_coaches",
+                "visibility is private | coaches",
+              );
             let w = req.id ? await em.findOne(WatchListRow, { id: req.id as never }) : null;
             if (req.id && (!w || !readableLists(ctx, [w]).length))
-              throw APIError.notFound("watch list not found");
+              throw coded.notFound("development_watch_list_not_found", "watch list not found");
             if (w && w.ownerUserId !== a.userID)
-              throw APIError.permissionDenied("Only the owner can rename or share this list");
+              throw coded.permissionDenied(
+                "development_only_owner_can_rename_or_share",
+                "Only the owner can rename or share this list",
+              );
             if (w) {
               w.name = req.name.trim();
               w.sportKey = req.sportKey;
@@ -522,8 +555,12 @@ export const setWatchListEntry = api(
             const ctx = await context(em, a);
             const w = await em.findOne(WatchListRow, { id: req.watchListId as never });
             if (!w || !readableLists(ctx, [w]).length)
-              throw APIError.notFound("watch list not found");
-            if (!canWrite(a)) throw APIError.permissionDenied("You can't change watch lists");
+              throw coded.notFound("development_watch_list_not_found", "watch list not found");
+            if (!canWrite(a))
+              throw coded.permissionDenied(
+                "development_you_cannot_change_watch_lists",
+                "You can't change watch lists",
+              );
             const s = parseSubject(req.subject);
             await checkSubject(ctx, s);
             const rest = w.entries.filter(
@@ -585,15 +622,20 @@ export const inviteProspectToTrial = api(
           const orm = await getOrm();
           const prospect = await withTenant(orm, a, async (em) => {
             await context(em, a);
-            if (!canWrite(a)) throw APIError.permissionDenied("You can't invite prospects");
+            if (!canWrite(a))
+              throw coded.permissionDenied(
+                "development_you_cannot_invite_prospects",
+                "You can't invite prospects",
+              );
             const p = await em.findOne(ProspectRow, { id: req.prospectId as never });
-            if (!p) throw APIError.notFound("prospect not found");
+            if (!p) throw coded.notFound("development_prospect_not_found", "prospect not found");
             const why = checkTrialInvite(
               { contactEmail: p.contactEmail ?? null, birthYear: p.birthYear ?? null },
               req.trialOn,
               today(),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why)
+              throw coded.failedPrecondition("development_api_scouting_not_allowed_now", why);
             return { ...p };
           });
           let leadId = prospect.leadId ?? null;

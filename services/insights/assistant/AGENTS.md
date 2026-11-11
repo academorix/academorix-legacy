@@ -19,6 +19,13 @@
   outside it. Only the asker reads a draft or leaves feedback (`drafts.ts`); drafts are purged
   after 90 days (`jobs.ts`). `ai` (os tier) never stores an output — drafts live here.
 - Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters.
+- The chat agent (`chat-agent.ts`, `agent/`): the loop core `agent/turn.ts` is pure and owns the
+  rules — at most 6 steps, `ask_user` ≤ 2 per question with server-built record options re-checked
+  on answer, writes only through the approval card, blocks only from the catalogue with values
+  read from tool results. Tools are a closed list (`agent/tools/names.ts`, `agent/tools.test.ts`):
+  never import `medical` or `messaging`, and `safety` only for AI consent. A tool's `model` output
+  names records by handle, never by id. Never put a token, a record id or untrusted text from a
+  client into the system text.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
@@ -36,6 +43,8 @@
 | Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
 | Billing context (`family.billing`: children's first names, unit balances, reservations, invoice lines and amounts) | memory only | personal | the caller's own wallet + invoices via commerce as the caller (`billingFacts` allow-list: no payer / lot / booking ids, no card details); never stored |
 | Chat history                                  | the client           | personal | sent per question; never stored server-side                 |
+| Chat agent paused question (protocol v2): the conversation the model saw (question, allow-listed tool results by handle, the model's text), handle → record id map, the pending ask's options or approval card's token + resolved write | cache `assistant/turn/:tenant/:user/:turn` (`chat-agent.ts`) | personal | the caller's own key; 15 minutes; deleted when the question ends, is stopped or the AI switch is off; never special-category (questions with health / safeguarding words are answered locally and never kept; free-text answers pass `specialTerms`) |
+| Chat agent answers (protocol v2) | `ai_drafts` (`capability = 'assistant.chat'`) | personal | as drafts above: the asker only, empty when held, 90 days; the page's record kind + id as subject |
 | Pending write confirmations (MCP billing tools, spec 058 E.42; the chat agent's approval card): channel, tool, canonical arguments, the resolved write (record ids), chat question + tool call ids, token | cache `assistant/confirm` (`confirmations.ts`) | internal | the caller's own, single-use (taken atomically), 15 minutes; reads reuse the `billingFacts` allow-list; writes run through scheduling's endpoints as the person only with a `ConfirmedWrite`, re-checked inside the write (`assertConfirmed`); audited `assistant.tool_executed` with tool, channel and record ids only |
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |

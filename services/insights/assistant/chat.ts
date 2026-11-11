@@ -3,6 +3,8 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { agentFlag, agentSession } from "./chat-agent";
+import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
 import { guard } from "../../lib/errors";
@@ -24,31 +26,15 @@ import {
  *
  * The page's record (athlete / session) is added through the same allow-listed
  * builders as the cards; safeguarding and medical kinds are refused.
+ *
+ * Protocol v2 (`ask` with `v: 2` and the agent frames, chat-dispatch.ts / chat-agent.ts) runs
+ * the tool-calling agent while `ai.agent` is on; with it off — and for every client that sends
+ * no `v` — this v1 path answers exactly as before.
  */
 
-export interface ChatInFrame {
-  t: string;
-  question?: string;
-  history?: { role: string; text: string }[];
-  context?: { route?: string; kind?: string | null; recordId?: string | null };
-  locale?: string;
-}
-
-interface ChatOutFrame {
-  /** delta | done | error */
-  t: string;
-  text?: string;
-  id?: string;
-  model?: string;
-  code?: string;
-  message?: string;
-}
+export { CHAT_HELD, type ChatInFrame };
 
 const MAX_TURNS = 12;
-
-/** The answer failed the output checks twice: nothing of it is shown. */
-export const CHAT_HELD =
-  "Academorix AI couldn't answer that safely. Try asking another way, or look it up in the app";
 
 /** One generation from the engine: the full text, then its `done` frame, or an `error` frame. */
 export type ChatAttempt = { text: string; done: ChatOutFrame } | { error: ChatOutFrame };
@@ -100,6 +86,68 @@ export function transcript(f: ChatInFrame): string {
   ].join("\n\n");
 }
 
+/** The v1 answer to one `ask` frame (frames to send), unchanged by protocol v2. */
+async function v1Answer(f: ChatInFrame): Promise<ChatOutFrame[]> {
+  try {
+    const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
+    if (!ASSISTANT_LOCALES.includes(locale))
+      throw APIError.invalidArgument("locale must be en, ar or ru");
+    const ask = transcript(f);
+    await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
+    const ctx = await guard(() =>
+      chatContext(f.context?.kind?.trim() || null, f.context?.recordId?.trim() || null),
+    );
+    const prompt = chatPrompt(ask, ctx);
+    const system = systemPrompt(locale);
+    // One engine generation, collected whole so it can be checked before anyone sees it.
+    const attempt = async (): Promise<ChatAttempt> => {
+      const up = await ai.stream();
+      try {
+        await up.send({
+          t: "generate",
+          capability: "assistant.chat",
+          system,
+          prompt,
+          maxOutputTokens: 1200,
+          contextRecords: ctx?.records ?? 0,
+        });
+        let text = "";
+        for await (const out of up) {
+          if (out.t === "delta") {
+            text += out.text ?? "";
+            continue;
+          }
+          if (out.t === "done")
+            return {
+              text,
+              done: {
+                t: "done",
+                ...(out.id !== undefined ? { id: out.id } : {}),
+                ...(out.model !== undefined ? { model: out.model } : {}),
+              },
+            };
+          return {
+            error: {
+              t: "error",
+              code: out.code ?? "internal",
+              message: out.message ?? "the assistant failed",
+            },
+          };
+        }
+        return {
+          error: { t: "error", code: "unavailable", message: "the assistant failed" },
+        };
+      } finally {
+        await up.close();
+      }
+    };
+    return await checkedAnswer(attempt, prompt, locale);
+  } catch (e) {
+    const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
+    return [{ t: "error", code: err.code, message: err.message }];
+  }
+}
+
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
   { expose: true, auth: true, path: "/assistant/chat" },
   async (stream) => {
@@ -111,68 +159,14 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       }
     };
     try {
-      tenantCaller();
-      for await (const f of stream) {
-        if (f.t !== "ask") continue;
-        try {
-          const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
-          if (!ASSISTANT_LOCALES.includes(locale))
-            throw APIError.invalidArgument("locale must be en, ar or ru");
-          const ask = transcript(f);
-          await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
-          const ctx = await guard(() =>
-            chatContext(f.context?.kind?.trim() || null, f.context?.recordId?.trim() || null),
-          );
-          const prompt = chatPrompt(ask, ctx);
-          const system = systemPrompt(locale);
-          // One engine generation, collected whole so it can be checked before anyone sees it.
-          const attempt = async (): Promise<ChatAttempt> => {
-            const up = await ai.stream();
-            try {
-              await up.send({
-                t: "generate",
-                capability: "assistant.chat",
-                system,
-                prompt,
-                maxOutputTokens: 1200,
-                contextRecords: ctx?.records ?? 0,
-              });
-              let text = "";
-              for await (const out of up) {
-                if (out.t === "delta") {
-                  text += out.text ?? "";
-                  continue;
-                }
-                if (out.t === "done")
-                  return {
-                    text,
-                    done: {
-                      t: "done",
-                      ...(out.id !== undefined ? { id: out.id } : {}),
-                      ...(out.model !== undefined ? { model: out.model } : {}),
-                    },
-                  };
-                return {
-                  error: {
-                    t: "error",
-                    code: out.code ?? "internal",
-                    message: out.message ?? "the assistant failed",
-                  },
-                };
-              }
-              return {
-                error: { t: "error", code: "unavailable", message: "the assistant failed" },
-              };
-            } finally {
-              await up.close();
-            }
-          };
-          for (const frame of await checkedAnswer(attempt, prompt, locale)) await send(frame);
-        } catch (e) {
-          const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
-          await send({ t: "error", code: err.code, message: err.message });
-        }
-      }
+      const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
+      const agent = agentSession(a, send);
+      await dispatchChat(stream, send, {
+        // Read per frame: an operator can turn the agent off mid-session.
+        agentOn: () => agentFlag(a).catch(() => false),
+        v1: v1Answer,
+        ...agent,
+      });
     } catch {
       // dropped connection / no tenant
     }

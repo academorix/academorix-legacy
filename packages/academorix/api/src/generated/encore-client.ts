@@ -17121,6 +17121,67 @@ export namespace assistant {
         reason: "minor_athlete" | "platform_off" | "academy_off" | null
     }
 
+    /**
+     * A next step the app runs through its own hook and screen (never a write here).
+     */
+    export interface AssistantBlockActionWire {
+        /**
+         * pay_invoice | open_record
+         */
+        kind: string
+
+        /**
+         * pay_invoice (today's AssistantAction shape)
+         */
+        invoiceId?: string
+
+        number?: string
+        amountDue?: src.Money
+        /**
+         * open_record
+         */
+        record?: AssistantBlockItemWire
+    }
+
+    /**
+     * One record in a block: the apps build the link from `{ kind, id }` through their own routes.
+     */
+    export interface AssistantBlockItemWire {
+        kind: string
+        id: string
+        label: string
+        sub?: string | null
+        at?: string | null
+    }
+
+    /**
+     * A resolved answer block (flat, for Encore's static types).
+     */
+    export interface AssistantBlockWire {
+        /**
+         * kpi | trend | record_list | timeline | action | source
+         */
+        kind: string
+
+        label?: string
+        title?: string
+        value?: number
+        /**
+         * Integer minor units; clients show it with formatMoney.
+         */
+        money?: src.Money
+
+        unit?: string
+        delta?: number
+        chart?: string
+        series?: {
+            x: string
+            y: number
+        }[]
+        items?: AssistantBlockItemWire[]
+        action?: AssistantBlockActionWire
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -17177,7 +17238,16 @@ export namespace assistant {
     }
 
     export interface ChatInFrame {
+        /**
+         * ask | regenerate | answer | approve | deny | cancel
+         */
         t: string
+
+        /**
+         * 2 = the agent protocol; absent = v1.
+         */
+        v?: number
+
         question?: string
         history?: {
             role: string
@@ -17189,20 +17259,26 @@ export namespace assistant {
             recordId?: string | null
         }
         locale?: string
-    }
-
-    export interface ChatOutFrame {
         /**
-         * delta | done | error
+         * answer / approve / deny / cancel: the turn they belong to.
          */
-        t: string
+        turnId?: string
 
+        /**
+         * answer
+         */
+        askId?: string
+
+        values?: string[]
         text?: string
-        id?: string
-        model?: string
-        code?: string
-        message?: string
+        skip?: boolean
+        /**
+         * approve / deny: the token on the approval card.
+         */
+        token?: string
     }
+
+    export type ChatOutFrame = agent.AgentOutFrame
 
     /**
      * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
@@ -35658,6 +35734,89 @@ export namespace webhooks {
             const resp = await this.baseClient.callTypedAPI("PATCH", `/webhooks/endpoints/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as WebhookEndpointWire
         }
+    }
+}
+
+export namespace agent {
+    /**
+     * Server → client frames of a v2 chat turn (flat, for Encore's static types).
+     */
+    export interface AgentOutFrame {
+        /**
+         * thread | step | ask | approval | delta | blocks | done | error
+         */
+        t: string
+
+        turnId?: string
+        /**
+         * step
+         */
+        step?: number
+
+        phase?: string
+        tools?: string[]
+        ms?: number
+        /**
+         * ask
+         */
+        askId?: string
+
+        question?: string
+        mode?: string
+        options?: AskOptionWire[]
+        defaultValues?: string[]
+        maxLength?: number
+        /**
+         * approval
+         */
+        token?: string
+
+        tool?: string
+        preview?: ApprovalPreview
+        expiresAt?: string
+        /**
+         * delta
+         */
+        text?: string
+
+        /**
+         * blocks (resolved, blocks.ts)
+         */
+        blocks?: assistant.AssistantBlockWire[]
+
+        /**
+         * done
+         */
+        id?: string
+
+        model?: string
+        draftId?: string
+        /**
+         * error
+         */
+        code?: string
+
+        message?: string
+    }
+
+    /**
+     * The server-built approval card (never written by the model).
+     */
+    export interface ApprovalPreview {
+        title: string
+        lines: string[]
+        /**
+         * What the write charges, in integer minor units (clients show it with formatMoney).
+         */
+        amount?: src.Money | null
+    }
+
+    /**
+     * An option the person can pick in an `ask` (records: the id is the record's handle).
+     */
+    export interface AskOptionWire {
+        id: string
+        label: string
     }
 }
 

@@ -481,6 +481,13 @@ Whatever the choice:
 - Non-streaming read: `GET /ai/drafts/:id` for reopening, and for the batch-generated family
   summaries.
 
+- **Chat protocol v2 (2026-11-12, `ai.agent`)**: the console / mobile chat runs a tool-calling agent
+  (`services/insights/assistant/chat-agent.ts`). The socket stays open for the question: `step`
+  frames show progress (tool names only), `ask` frames carry the question picker, `approval` frames
+  the server-built approval card, and the answer text is still sent once, after the checks, then
+  resolved `blocks` and `done` (with the `ai_drafts` id for thumbs up / down). A paused question is
+  kept 15 minutes. See docs/plans/ai-assistant-phases-2026-11-11.md §2.3.
+
 ### 2.10 Storage: tenant-owned, RLS
 
 | Table         | Key columns                                                                                                                                                 | Notes                                                                          |
@@ -520,6 +527,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Academy  | `ai_settings.enabled` (owner/admin, `ai.manage`)                  | engine off for the tenant; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
+| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---

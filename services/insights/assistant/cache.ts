@@ -37,3 +37,20 @@ export const confirmations = new StructKeyspace<ConfirmKey, Confirmation>(cluste
   keyPattern: "assistant/confirm/:tenant/:user/:token",
   defaultExpiry: expireInMinutes(15),
 });
+
+/**
+ * A chat agent question paused on the person (an `ask_user` question or an approval card),
+ * docs/plans/ai-assistant-phases-2026-11-11.md §2.3: the conversation so far as the model saw
+ * it (allow-listed tool results, never special-category content), the record handles and the
+ * pending question, so the answer can arrive on the same socket or a new one. The person's own;
+ * deleted when the question ends.
+ */
+export interface TurnKey {
+  tenant: string;
+  user: string;
+  turn: string;
+}
+export const agentTurns = new StructKeyspace<TurnKey, { state: string }>(cluster, {
+  keyPattern: "assistant/turn/:tenant/:user/:turn",
+  defaultExpiry: expireInMinutes(15),
+});

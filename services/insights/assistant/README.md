@@ -26,6 +26,17 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
   draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
   Drafts are purged after 90 days (`jobs.ts`).
+- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on, production off): the tool-calling agent
+  (`chat-agent.ts`, loop core `agent/turn.ts`). Read tools wrap the `context.ts` builders and the
+  owning services as the caller (`agent/tools/`); `ask_user` pauses on a server-built question
+  (≤ 2 per question; record options listed and re-checked as the caller); write tools
+  (`book_session`, `cancel_booking`, `ai.agent.writeTools`) pause on a server-built approval card
+  with a single-use token (`confirmations.ts`, shared with MCP); `show_blocks` returns catalogue
+  blocks resolved from the tools' raw results (`blocks.ts`). Frames: `step`, `ask`, `approval`,
+  `delta`, `blocks`, `done`, `error` out; `answer`, `approve`, `deny`, `cancel`, `regenerate` in.
+  Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
+  one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
+  With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
 - Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback` — tenant-owned,
   RLS ENABLE + FORCE; `known_tenants` is global (ids only).
 

@@ -2,6 +2,7 @@ import type { Money } from "@academorix/domain";
 import type { LanguageModel } from "ai";
 import type { z } from "zod";
 
+import type { AssistantBlockWire } from "../blocks";
 import type { ConfirmedWrite } from "../confirm-rule";
 import type { Handles } from "./handles";
 import type { ToolAudience } from "./profile";
@@ -115,7 +116,7 @@ export interface AgentOutFrame {
   /** delta */
   text?: string;
   /** blocks (resolved, blocks.ts) */
-  blocks?: unknown[];
+  blocks?: AssistantBlockWire[];
   /** done */
   id?: string;
   model?: string;

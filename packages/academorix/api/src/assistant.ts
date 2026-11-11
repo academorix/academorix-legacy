@@ -249,6 +249,129 @@ export interface AssistantApi {
   assistantRequests(q?: { limit?: number }): Promise<readonly AssistantSavedRequest[]>;
 }
 
+// --- the chat agent (protocol v2, docs/plans/ai-assistant-phases-2026-11-11.md §2.3–2.6) ----------
+
+/** The question picker and the answer block catalogue (zod schemas live in the domain). */
+export {
+  ASK_LIMIT_PER_TURN,
+  ASK_MAX_OPTIONS,
+  ASK_MODES,
+  ASK_RECORD_KINDS,
+  ASK_TEXT_MAX,
+  AskUserInput,
+  BLOCK_ACTIONS,
+  BLOCK_CHARTS,
+  BLOCK_KINDS,
+  BLOCK_UNITS,
+  BLOCK_WIRE_KINDS,
+  BlockInput,
+  MAX_BLOCKS,
+  MAX_BLOCK_ITEMS,
+  ShowBlocksInput,
+  type AskMode,
+  type AskRecordKind,
+  type BlockAction,
+  type BlockKind,
+} from "@academorix/domain";
+
+/** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
+export interface AssistantBlockItem {
+  /** team | athlete | session | invoice | booking | tool (source blocks: a tool's name) | event */
+  kind: string;
+  id: string;
+  label: string;
+  sub?: string | null;
+  at?: Iso | null;
+}
+
+/** A next step an answer block offers; the app runs it through its own hook and screen. */
+export type AssistantBlockAction =
+  | { kind: "pay_invoice"; invoiceId: string; number: string; amountDue: Money }
+  | { kind: "open_record"; record: AssistantBlockItem };
+
+/**
+ * A resolved answer block. Every number was read on the server from a tool result (never typed
+ * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
+ * carries an arrow and a sign, never colour alone.
+ */
+export interface AssistantBlock {
+  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source";
+  label?: string;
+  title?: string;
+  value?: number;
+  money?: Money;
+  unit?: "count" | "percent" | "minutes" | "money";
+  delta?: number;
+  chart?: "line" | "area" | "bar";
+  series?: readonly { x: string; y: number }[];
+  items?: readonly AssistantBlockItem[];
+  action?: AssistantBlockAction;
+}
+
+/** The server-built approval card for a write (book, cancel); never written by the model. */
+export interface AssistantApprovalPreview {
+  title: string;
+  lines: readonly string[];
+  amount?: Money | null;
+}
+
+/** Server → client frames of a v2 chat turn (`/assistant/chat`, `ask` with `v: 2`). */
+export type AssistantChatFrame =
+  | {
+      t: "step";
+      turnId: string;
+      step: number;
+      phase: "start" | "end";
+      tools: readonly string[];
+      ms?: number;
+    }
+  | {
+      t: "ask";
+      turnId: string;
+      askId: string;
+      question: string;
+      mode: "single" | "multiple" | "yes_no" | "text";
+      /** Record options: `id` is a per-question handle the server re-checks on answer. */
+      options: readonly { id: string; label: string }[];
+      defaultValues?: readonly string[];
+      maxLength?: number;
+    }
+  | {
+      t: "approval";
+      turnId: string;
+      /** Send back only from the person's press on the card (`approve` / `deny`). */
+      token: string;
+      tool: string;
+      preview: AssistantApprovalPreview;
+      expiresAt: Iso;
+    }
+  | { t: "delta"; turnId?: string; text: string }
+  | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
+  | { t: "done"; turnId?: string; id: string; model: string; draftId?: string }
+  /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */
+  | { t: "error"; turnId?: string; code: string; message: string };
+
+/** Client → server frames of a v2 turn. */
+export type AssistantChatRequest =
+  | {
+      t: "ask" | "regenerate";
+      v: 2;
+      question: string;
+      history: readonly { role: "user" | "assistant"; text: string }[];
+      context: { route: string; kind: string | null; recordId: string | null };
+      locale: AssistantLocale;
+    }
+  | {
+      t: "answer";
+      turnId: string;
+      askId: string;
+      values?: readonly string[];
+      text?: string;
+      skip?: boolean;
+    }
+  | { t: "approve" | "deny"; turnId: string; token: string }
+  | { t: "cancel"; turnId: string };
+
 // --- the context registry (shared by every client) ---------------------------------------
 
 /** What a page tells the assistant it is showing. */

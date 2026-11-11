@@ -262,7 +262,17 @@ on, becomes a small-model title after the first answer (`title_source`).
 
 ## 3. Items
 
-### Item 1 — Tool-calling agent on the server (Phase 1, builder A) — planned
+### Item 1 — Tool-calling agent on the server (Phase 1, builder A) — done (server)
+
+Built (2026-11-12): `ai.step` + `step-call.ts`, migration 3, `remote-model.ts`, `agent/turn.ts`
+(loop core), `agent/profile.ts`, `agent/handles.ts`, `agent/rows.ts`, `agent/instructions.ts`,
+`agent/tools/{read,billing,index,names}.ts`, `agent/ask-options.ts`, `chat-agent.ts`,
+`chat-dispatch.ts`. Deviation: the loop is a small explicit loop over the AI SDK's
+`LanguageModelV4` spec (the remote adapter) instead of `streamText` + `needsApproval`: asks and
+approvals pause across sockets and the approval must be enforced in our own code (a
+`ConfirmedWrite` checked inside the write). `state.ts` became the `TurnState` JSON in
+`agent/turn.ts` (cached by `chat-agent.ts`). The engine does not yet send `cacheControl`
+breakpoints (item 8, `ai.promptCaching`).
 
 Files:
 - add `services/platform/ai/step.ts` (`ai.step`, 2.1), `services/platform/ai/step-call.ts` (pure:
@@ -322,7 +332,11 @@ billing writes), `agent/tools/*.test.ts` (pure parts: allow-lists, consent split
 `chat-v2.test.ts` (unrun: v1 still works, v2 happy path with scripted steps, kill switch mid-turn,
 minor refused, `ai_usage` rows per step and one credit).
 
-### Item 2 — Write tools with approval (Phase 1, builder B) — planned
+### Item 2 — Write tools with approval (Phase 1, builder B) — done (server)
+
+Built: `confirm-rule.ts` (+ test) / `confirmations.ts` (atomic single use), writes take a
+`ConfirmedWrite` re-checked inside the write (`assertConfirmed`), approval frames, kill-switch
+check before a resumed approval runs. Approval card lines are English server text for now.
 
 Files: add `services/insights/assistant/confirmations.ts` (+ test), move `askToConfirm` /
 `consumeConfirmation` / `canonicalArgs` / `writeKey` there; change `mcp.ts` to use it
@@ -338,7 +352,10 @@ refused), `mcp.test.ts` stays green, `agent/approval.test.ts` (no execute withou
 text "yes, approved" ignored; `ask_user` answer never satisfies approval; deny path), Encore
 `chat-approval.test.ts` (unrun: idempotent replay, audit carries ids only).
 
-### Item 3 — `ask_user` (Phase 1, builder B) — planned
+### Item 3 — `ask_user` (Phase 1, builder B) — server done; client planned
+
+Built: domain schema, server-built record options re-listed on answer, free-text guard, ask
+frames. Left: `http/assistant-chat.ts` turn controller, console and mobile cards.
 
 Files: add `packages/academorix/domain/src/assistant-ask.ts` (+ test; export from the domain
 index); add `services/insights/assistant/agent/ask.ts` (validate, build record options as the
@@ -363,7 +380,12 @@ Tests: `assistant-ask.test.ts` (2–6 options, mode rules, default ⊂ ids), `ag
 (limit 2, record re-validation, consent filter, free-text guard), `assistant-chat.test.ts` (client
 frame handling).
 
-### Item 4 — Rich answer blocks + step progress (Phase 1, builder C) — planned
+### Item 4 — Rich answer blocks + step progress (Phase 1, builder C) — server done; client planned
+
+Built: domain catalogue, `blocks.ts` resolver, `show_blocks`, step frames, block labels in the
+checks, `raw` / `rows` beside `facts` in `context.ts`, wire types in `@academorix/api`
+(`AssistantBlock`, `AssistantChatFrame`). Left: `docs/standards/ui.md` pattern, console and
+mobile renderers, `assistant.tool.*` names.
 
 Files: add `packages/academorix/domain/src/assistant-blocks.ts` (+ test); add
 `services/insights/assistant/blocks.ts` (resolve refs, build sources and actions, drop invalid) +
@@ -389,7 +411,12 @@ Tests: `assistant-blocks.test.ts` (schema), `blocks.test.ts` (unresolved ref dro
 taken from model text, money from `raw` in minor units, ≤ 6 blocks, ≤ 8 items, labels checked),
 console component tests where the repo has them (`*.test.tsx` beside the panel).
 
-### Item 5 — Stop, Regenerate, feedback, sources (Phase 1, builder C) — planned
+### Item 5 — Stop, Regenerate, feedback, sources (Phase 1, builder C) — server done; client planned
+
+Built: `cancel` (aborts the running `ai.step`, metered `aborted`; drops a paused question and its
+token; error code `cancelled`, not `aborted`, so clients don't confuse it with the reload code),
+`regenerate` (a new turn; the client replaces the answer), every answer an `ai_drafts` row, a
+`source` block. Left: the feedback hook + contract method and the console / mobile controls.
 
 Files: `chat.ts` (`cancel` → `AbortController` passed to `streamText` and closing the `ai.step`
 socket; the engine meters the step `aborted`; `regenerate`), `agent/turn.ts`; save every v2 answer
@@ -728,6 +755,9 @@ Then: one test pass over everything, one independent safety review (the workflow
 ## 8. Open items and draft strings
 
 - Draft ar / ru keys: each builder appends its list here.
+  - Phase 1 backend (2026-11-12): no i18n catalog keys. Server strings `CANT_HELP.ar` and
+    `CANT_HELP.ru` in `services/insights/assistant/chat-agent.ts` (the local answer to a health /
+    safeguarding question) are DRAFT for native read.
 - Owner: sign the brand import DPIA draft before `branding.import.contextDev` turns on; confirm the
   workflow opt-in wording; confirm `ai.agent.turnTokenCap` (60 000 tokens: roughly $0.13 to $0.30 on Sonnet 5.5
   at the US price, depending on the output share) after a week of staging usage.

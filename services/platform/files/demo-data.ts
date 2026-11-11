@@ -1,6 +1,6 @@
 import { validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import {
   assertDemoSeedAllowed,
@@ -11,6 +11,7 @@ import {
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { storeUpload } from "./upload";
+import { coded } from "../../lib/errors";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -55,7 +56,8 @@ export const seedDemoFiles = api(
     assertDemoSeedAllowed();
     const purposes = ["document", "message", "signature", "pickup_photo", "template", "card_photo"];
     for (const f of req.files) {
-      if (!purposes.includes(f.purpose)) throw APIError.invalidArgument("unknown purpose");
+      if (!purposes.includes(f.purpose))
+        throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
       fromPublicId("user", f.uploadedBy);
       const why = validateFile({
         name: f.name,
@@ -63,7 +65,7 @@ export const seedDemoFiles = api(
         sizeBytes: f.sizeBytes,
         sha256: null,
       });
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("files_invalid_argument", why);
     }
     return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
       const fileIds: string[] = [];
@@ -117,7 +119,8 @@ export const seedDemoUpload = api(
     assertDemoSeedAllowed();
     const token = req.uploadUrl.split("?")[0]!.split("/").pop() ?? "";
     const out = await storeUpload(token, req.mime, Buffer.from(req.base64, "base64"));
-    if (out.status !== 200) throw APIError.failedPrecondition(out.message ?? "upload refused");
+    if (out.status !== 200)
+      throw coded.failedPrecondition("files_failed_precondition", out.message ?? "upload refused");
     return { ok: true };
   },
 );

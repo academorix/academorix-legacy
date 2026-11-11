@@ -7,7 +7,7 @@ import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
@@ -238,14 +238,14 @@ export const requestUpload = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
-        throw APIError.invalidArgument("unknown purpose");
+        throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
       const why = validateFile({
         name: req.name,
         mime: req.mime,
         sizeBytes: req.sizeBytes,
         sha256: req.sha256 ?? null,
       });
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("files_invalid_argument", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "requestUpload", key: req.idempotencyKey },
@@ -330,14 +330,21 @@ export const completeUpload = api(
       let event: FileUploadedV1 | null = null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
-        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (!f || f.uploadedBy !== a.userID)
+          throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
         if (!(await careFiles.exists(f.objectKey)))
-          throw APIError.failedPrecondition("The file hasn't been uploaded yet");
+          throw coded.failedPrecondition(
+            "files_file_has_not_been_uploaded_yet",
+            "The file hasn't been uploaded yet",
+          );
         const attrs = await careFiles.attrs(f.objectKey);
         if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
           await careFiles.remove(f.objectKey).catch(() => undefined);
-          throw APIError.invalidArgument("The uploaded file doesn't match what was declared");
+          throw coded.invalidArgument(
+            "files_uploaded_file_does_not_match_what",
+            "The uploaded file doesn't match what was declared",
+          );
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
@@ -447,13 +454,15 @@ export const downloadUrl = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", fileId);
-      if (variant != null && !isVariant(variant)) throw APIError.invalidArgument("unknown variant");
+      if (variant != null && !isVariant(variant))
+        throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw APIError.notFound("file not found");
+      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "files_failed_precondition",
           f.status === "infected"
             ? "This file failed the virus scan"
             : f.status === "unscannable"
@@ -487,7 +496,7 @@ export const fileStatus = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw APIError.notFound("file not found");
+      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
       return fileWire(f);
     }),
 );
@@ -510,13 +519,23 @@ export const attachFiles = api(
           fromPublicId("file", id);
           const f = await em.findOne(FileRow, { id: id as never });
           // Only the uploader's own files can be attached by their request.
-          if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+          if (!f || f.uploadedBy !== a.userID)
+            throw coded.notFound("files_file_not_found", "file not found");
           if (f.status === "pending")
-            throw APIError.failedPrecondition("Finish uploading the file first");
+            throw coded.failedPrecondition(
+              "files_finish_uploading_file_first",
+              "Finish uploading the file first",
+            );
           if (f.status === "infected")
-            throw APIError.failedPrecondition("This file failed the virus scan");
+            throw coded.failedPrecondition(
+              "files_this_file_failed_virus_scan",
+              "This file failed the virus scan",
+            );
           if (f.status === "unscannable")
-            throw APIError.failedPrecondition("This file couldn't be checked for viruses");
+            throw coded.failedPrecondition(
+              "files_this_file_could_not_be_checked",
+              "This file couldn't be checked for viruses",
+            );
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
           out.push(f);
@@ -611,8 +630,10 @@ export const fileContent = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: req.fileId as never }),
       );
-      if (!f || f.uploadedBy !== req.uploadedBy) throw APIError.notFound("file not found");
-      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      if (!f || f.uploadedBy !== req.uploadedBy)
+        throw coded.notFound("files_file_not_found", "file not found");
+      if (f.status !== "clean")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const bytes = await careFiles.download(f.objectKey);
       return { mime: f.mime, base64: Buffer.from(bytes).toString("base64") };
     }),
@@ -643,10 +664,16 @@ export const storeGenerated = api(
     guard(async () => {
       const a = tenantCaller();
       if (!GENERATED[req.purpose]?.includes(req.mime))
-        throw APIError.invalidArgument("unknown generated file kind");
+        throw coded.invalidArgument(
+          "files_unknown_generated_file_kind",
+          "unknown generated file kind",
+        );
       const bytes = Buffer.from(req.base64, "base64");
       if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
-        throw APIError.invalidArgument("generated file is empty or too large");
+        throw coded.invalidArgument(
+          "files_generated_file_is_empty_or_too",
+          "generated file is empty or too large",
+        );
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
       const allowance = storageAllowance((await tenancy.planLimits()).plan);
@@ -717,8 +744,9 @@ export const ownedFileUrl = api(
           purpose: req.purpose,
         }),
       );
-      if (!f) throw APIError.notFound("file not found");
-      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      if (!f) throw coded.notFound("files_file_not_found", "file not found");
+      if (f.status !== "clean")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,

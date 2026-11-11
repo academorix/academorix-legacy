@@ -79,4 +79,18 @@ export const PLATFORM_ERROR_CODES = [
   "config_updateurl_must_be_https",
   "config_userid_usr_is_required_for_user",
   "config_versions_must_be_version_numbers",
+  // files
+  "files_failed_precondition",
+  "files_file_has_not_been_uploaded_yet",
+  "files_file_not_found",
+  "files_finish_uploading_file_first",
+  "files_generated_file_is_empty_or_too",
+  "files_invalid_argument",
+  "files_this_file_could_not_be_checked",
+  "files_this_file_failed_virus_scan",
+  "files_this_file_is_not_ready",
+  "files_unknown_generated_file_kind",
+  "files_unknown_purpose",
+  "files_unknown_variant",
+  "files_uploaded_file_does_not_match_what",
 ] as const;

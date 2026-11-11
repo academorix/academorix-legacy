@@ -7,7 +7,8 @@
  * `light` / `dark` maps and `mode`.
  */
 
-import { formatOklch, toOklch } from "./color";
+import { formatOklch, toOklch, type Oklch } from "./color";
+import { adjustStatusColours } from "./status";
 import { gate } from "./contrast";
 import { BASELINE_DECLARED } from "./baseline";
 import {
@@ -105,6 +106,15 @@ export function stableHash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+/** The academy's own colours (primary, accent) as oklch; empty for the baseline. */
+function brandColours(input: TenantThemeInput | null): Oklch[] {
+  if (!input) return [];
+  return [input.primary, input.accent].flatMap((v) => {
+    const n = normaliseColor(v);
+    return n ? [toOklch(n)] : [];
+  });
+}
+
 export function computeTheme(
   input: TenantThemeInput | null,
   appearance: AppearancePreference | null,
@@ -167,9 +177,12 @@ export function computeTheme(
 
   // Locked semantics, always the baseline's (2.3), borderless filled fields, then the gate
   // (3.1–3.3, 8.9).
+  // A status colour near the academy's brand hue moves away from it (status.ts); the brand never does.
+  const status = adjustStatusColours(brandColours(input));
   for (const mode of MODES) {
     separateFieldFill(out[mode], mode);
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
+    Object.assign(out[mode], status.tokens[mode]);
     findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
   }
 

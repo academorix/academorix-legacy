@@ -62,6 +62,11 @@ interface ThemeState {
   output: ThemeOutput;
   /** Fed by <ThemeSync>. */
   feed(f: Feed): void;
+  /**
+   * Paint an unsaved theme over the academy's (the onboarding branding step's draft); null
+   * returns to the saved one. Never written to the pre-paint store: it is not the academy's yet.
+   */
+  setPreview(input: TenantThemeInput | null): void;
 }
 
 interface Feed {
@@ -108,6 +113,7 @@ export function ThemeProvider({
   const [explicit, setExplicit] = useState(initial.explicit);
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [tenantInput, setTenantInput] = useState<TenantThemeInput | null>(null);
+  const [previewInput, setPreviewInput] = useState<TenantThemeInput | null>(null);
   const [osDark, setOsDark] = useState(prefersDark);
   const persistRef = useRef<((a: AppearancePreference) => void) | null>(null);
   const applied = useRef(false);
@@ -127,11 +133,13 @@ export function ThemeProvider({
   const output = useMemo(
     () =>
       previewTheme(
-        tenantInput,
-        explicit ? appearance : { ...appearance, mode: tenantInput?.defaultMode ?? defaultTheme },
+        previewInput ?? tenantInput,
+        explicit
+          ? appearance
+          : { ...appearance, mode: (previewInput ?? tenantInput)?.defaultMode ?? defaultTheme },
         THEME_DEFS,
       ),
-    [tenantInput, appearance, explicit, defaultTheme],
+    [previewInput, tenantInput, appearance, explicit, defaultTheme],
   );
   const mode = resolveMode(output.mode, osDark);
 
@@ -150,7 +158,7 @@ export function ThemeProvider({
     // The browser chrome / installed-PWA title bar takes the academy's ground (11.17).
     applyThemeColor(document, themeColor(output, mode));
     applied.current = true;
-    if (tenantId) {
+    if (tenantId && !previewInput) {
       storage.write(tenantId, prePaintRecord(output));
       storage.setActive(tenantId);
     }
@@ -160,7 +168,7 @@ export function ThemeProvider({
       } catch {
         /* storage blocked: the choice lasts for this visit */
       }
-  }, [output, mode, tenantId, explicit, fed]);
+  }, [output, mode, tenantId, explicit, fed, previewInput]);
 
   const setAppearance = useCallback((patch: Partial<AppearancePreference>) => {
     setExplicit(true);
@@ -215,6 +223,7 @@ export function ThemeProvider({
       modeLocked: !!tenantInput && !tenantInput.allowUserMode,
       output,
       feed,
+      setPreview: setPreviewInput,
     }),
     [mode, appearance, explicit, setAppearance, tenantInput, output, feed],
   );

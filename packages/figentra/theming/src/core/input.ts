@@ -3,8 +3,8 @@
  * server (tenancy refuses an invalid save) and the Branding Page (findings beside controls).
  */
 
-import { formatOklch, hueDistance, parseColor, toOklch, type Oklch } from "./color";
-import { BASELINE_DECLARED } from "./baseline";
+import { formatOklch, parseColor } from "./color";
+import { collidingStatuses } from "./status";
 import type { Finding } from "./findings";
 import {
   MODE_PREFERENCES,
@@ -70,29 +70,6 @@ export function isBaselineInput(input: TenantThemeInput | null): boolean {
   );
 }
 
-/** The locked semantic colours an academy colour may not imitate (1.3). */
-const SEMANTIC_BASES = ["danger", "success", "warning"] as const;
-
-/** Hue within 25° AND lightness within 0.10 of a locked semantic colour → conflict. */
-export const SEMANTIC_HUE_DISTANCE = 25;
-export const SEMANTIC_LIGHTNESS_DISTANCE = 0.1;
-/** Below this chroma a colour has no meaningful hue (greys never conflict). */
-const ACHROMATIC = 0.04;
-
-export function semanticConflict(c: Oklch): (typeof SEMANTIC_BASES)[number] | null {
-  if (c.c < ACHROMATIC) return null;
-  for (const mode of ["light", "dark"] as const)
-    for (const name of SEMANTIC_BASES) {
-      const s = toOklch(BASELINE_DECLARED[mode][name]!);
-      if (
-        hueDistance(c.h, s.h) < SEMANTIC_HUE_DISTANCE &&
-        Math.abs(c.l - s.l) < SEMANTIC_LIGHTNESS_DISTANCE
-      )
-        return name;
-    }
-  return null;
-}
-
 const LOGO_REF = /^(fil_[A-Za-z0-9]{6,64}|https:\/\/[^\s"'<>]{4,2048})$/;
 
 /** Normalise a colour to oklch (1.1); null when it can't be parsed or is translucent. */
@@ -120,15 +97,16 @@ export function validateTenantTheme(input: TenantThemeInput, defs: { fonts: Font
       });
       continue;
     }
-    const conflict = semanticConflict(c);
-    if (conflict)
+    // A brand colour is never refused for sitting near a status colour: the status colour
+    // moves instead (status.ts). The finding is information, resolved by the shift.
+    for (const status of collidingStatuses(c))
       out.push({
-        code: "BRAND_TENANT_SEMANTIC_CONFLICT",
+        code: "BRAND_TENANT_STATUS_SHIFTED",
         subject,
-        severity: "error",
-        expected: conflict,
+        severity: "info",
+        expected: status,
         actual: formatOklch(c),
-        resolved: false,
+        resolved: true,
       });
   }
   if (input.fontId !== null && !defs.fonts.byId.has(input.fontId))

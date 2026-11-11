@@ -109,6 +109,25 @@ function linearRgb(c: Oklch): [number, number, number] {
   return [clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1)];
 }
 
+/** True when the colour is inside the sRGB gamut (so a display shows it as written). */
+export function inGamut(c: Oklch): boolean {
+  const eps = 1e-4;
+  return oklabToLinear(toOklab(c)).every((x) => x >= -eps && x <= 1 + eps);
+}
+
+/** The colour with its chroma eased down (lightness and hue held) until it is inside sRGB. */
+export function intoGamut(c: Oklch): Oklch {
+  if (inGamut(c)) return c;
+  let lo = 0;
+  let hi = c.c;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (inGamut({ ...c, c: mid })) lo = mid;
+    else hi = mid;
+  }
+  return { ...c, c: lo };
+}
+
 /** `#rrggbb`, or `#rrggbbaa` when alpha < 1. Out-of-gamut channels are clipped. */
 export function toHex(c: Oklch): string {
   const byte = (x: number) =>

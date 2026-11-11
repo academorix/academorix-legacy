@@ -87,9 +87,32 @@ describe("academy theme", () => {
     expect(summary?.brandColor).toBe("#2A0F0F");
   });
 
-  it("refuses a semantic conflict, an unknown font and a bad radius with findings (1.2, 1.3, 7.5)", async () => {
+  it("accepts a brand colour near a status colour and stores only the brand colour", async () => {
+    const G = await academy("thmg");
+    for (const primary of ["#E1AF34", "oklch(0.55 0.2 28)"]) {
+      const saved = await tenancy.saveTenantTheme(
+        { idempotencyKey: idem(), theme: theme({ primary }) },
+        G.owner,
+      );
+      expect(saved.theme?.primary).toMatch(/^oklch\(/);
+      // Status colours are derived on every surface, never stored.
+      expect(Object.keys(saved.theme ?? {}).sort()).toEqual(
+        [
+          "accent",
+          "allowUserMode",
+          "defaultMode",
+          "favicon",
+          "fontId",
+          "logo",
+          "primary",
+          "radius",
+        ].sort(),
+      );
+    }
+  });
+
+  it("refuses an unknown font, a bad radius and a bad logo with findings (1.2, 7.5)", async () => {
     for (const [over, finding] of [
-      [{ primary: "oklch(0.55 0.2 28)" }, "BRAND_TENANT_SEMANTIC_CONFLICT"],
       [{ fontId: "comic" }, "BRAND_TENANT_FONT_UNKNOWN"],
       [{ radius: "huge" }, "BRAND_TENANT_RADIUS_INVALID"],
       [{ logo: { light: "javascript:alert(1)", dark: null } }, "BRAND_TENANT_LOGO_INVALID"],

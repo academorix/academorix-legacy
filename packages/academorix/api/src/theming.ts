@@ -87,6 +87,18 @@ export function selectAcademyTheme(
   return r;
 }
 
+/**
+ * The Member Config with the academy's saved theme written in (a new object, so the selector
+ * above answers a new theme and `ThemeSync` repaints). Used after a theme save: nothing refetches
+ * Member Config, so without this the shell keeps the old brand until a reload.
+ */
+export function withAcademyTheme(
+  m: MemberConfig | undefined,
+  theme: TenantThemeInputWire | null,
+): MemberConfig | undefined {
+  return m?.academy ? { ...m, academy: { ...m.academy, theme } } : m;
+}
+
 /** Select the member's appearance from a Member Config for painting (spec 042). */
 export function selectAppearance(
   m: MemberConfig | undefined,

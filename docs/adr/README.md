@@ -35,3 +35,9 @@ Decision, Consequences, Revival trigger.
 | [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |
+| [0037](0037-ai-client-ui-tools.md) | AI moves around the app: client UI tools in four tiers, a typed route and drawer registry, the person's own session | Proposed |
+| [0038](0038-ai-credits-ledger.md) | AI credits ledger: integer credits per step from tokens × model price, allowances, caps, alerts and pause | Proposed |
+| [0039](0039-ai-live-board-participant.md) | Academorix AI on Live Boards: a participant for one member, drafting on its own layer | Proposed |
+| [0040](0040-ai-model-routing-and-prompt-caching.md) | Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags | Proposed |
+| [0041](0041-video-analysis-pipeline.md) | Video analysis pipeline: deterministic computer vision first, language only over structured stats | Proposed |
+| [0042](0042-object-detector-licence.md) | Object detector licence: an Apache-2.0 detector (RF-DETR first), not Ultralytics YOLO, unless an enterprise licence is bought | Proposed |

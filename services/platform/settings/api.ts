@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { caller, can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { buildChain, nodesUnder, parseSelector } from "./chain";
 import { isOperator } from "./operator";
 import { getOrm } from "./orm";
@@ -41,7 +41,10 @@ export const effective = api(
       const a = caller();
       const sel = parseSelector(req.scope);
       if (sel.scope === "platform" && !isOperator(a))
-        throw APIError.permissionDenied("platform settings are for operators");
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
       const set = await effectiveSet(a, sel);
       if (req.ifNoneMatch && req.ifNoneMatch === set.etag)
         return { ...set, entries: [], etagHeader: set.etag, notModified: true };
@@ -58,7 +61,10 @@ export const effectiveValue = api(
       definitionOf(req.key);
       const sel = parseSelector(req.scope);
       if (sel.scope === "platform" && !isOperator(a))
-        throw APIError.permissionDenied("platform settings are for operators");
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
       const set = await effectiveSet(a, sel);
       return set.entries.find((e) => e.key === req.key)!;
     }),
@@ -193,7 +199,10 @@ export const history = api(
       const def = definitionOf(req.key);
       const sel = parseSelector(req.scope);
       if (sel.scope !== "tenant" && sel.scope !== "node")
-        throw APIError.invalidArgument("history is kept per academy and scope node");
+        throw coded.invalidArgument(
+          "settings_history_is_kept_per_academy",
+          "history is kept per academy and scope node",
+        );
       const chain = await buildChain(a, sel);
       requirePermission(a, "settings.tenant.view", chain.scopePath);
       const ref = sel.scope === "node" ? chain.nodes.at(-1)!.uuid : "";

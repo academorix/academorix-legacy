@@ -7,11 +7,11 @@ import {
   withTenant,
 } from "@academorix/db";
 import { checkValue } from "@academorix/settings";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { publishChanged } from "./audit-publish";
 import { parseSelector } from "./chain";
 import { getOrm } from "./orm";
@@ -52,11 +52,18 @@ export const userValuesInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/user-values" },
   async (req: { keys: string[] }): Promise<{ entries: UserValueWire[] }> =>
     guard(async () => {
-      if (req.keys.length > 50) throw APIError.invalidArgument("50 keys per call at most");
+      if (req.keys.length > 50)
+        throw coded.invalidArgument(
+          "settings_50_keys_per_call_at_most",
+          "50 keys per call at most",
+        );
       const defs = req.keys.map(definitionOf);
       for (const d of defs)
         if (d.sensitivity !== "public" || d.perTenantUser || !d.scopes.includes("user"))
-          throw APIError.invalidArgument(`${d.key} is not a public user-scope setting`);
+          throw coded.invalidArgument(
+            "settings_is_not_public_user_scope_setting",
+            `${d.key} is not a public user-scope setting`,
+          );
       const a = caller();
       const rows = await withGlobal(await getOrm(), (em) =>
         em.execute<{ key: string; value: unknown; updated_at: Date }[]>(
@@ -102,11 +109,17 @@ export const tenantValues = api(
   async (req: TenantValuesRequest): Promise<TenantValuesResponse> =>
     guard(async () => {
       if (req.tenantIds.length > 50)
-        throw APIError.invalidArgument("50 academies per call at most");
+        throw coded.invalidArgument(
+          "settings_50_academies_per_call_at_most",
+          "50 academies per call at most",
+        );
       const defs = req.keys.map(definitionOf);
       for (const d of defs)
         if (d.sensitivity !== "public")
-          throw APIError.invalidArgument(`${d.key} is not a public setting`);
+          throw coded.invalidArgument(
+            "settings_is_not_public_setting",
+            `${d.key} is not a public setting`,
+          );
       const tenants: TenantValuesResponse["tenants"] = [];
       for (const tenantId of new Set(req.tenantIds)) {
         // Server-built reader for one academy's tenant scope: no grants, no user values.
@@ -172,9 +185,13 @@ export const readSecret = api(
 /** The secret key `req.key`, refused unless `req.caller` is the module that declared it. */
 function ownSecret(req: ReadSecretRequest) {
   const def = definitionOf(req.key);
-  if (def.sensitivity !== "secret") throw APIError.invalidArgument(`${req.key} is not a secret`);
+  if (def.sensitivity !== "secret")
+    throw coded.invalidArgument("settings_is_not_secret", `${req.key} is not a secret`);
   if (def.module !== req.caller)
-    throw APIError.permissionDenied(`${req.key} is readable by ${def.module} only`);
+    throw coded.permissionDenied(
+      "settings_is_readable_by_only",
+      `${req.key} is readable by ${def.module} only`,
+    );
   return def;
 }
 
@@ -260,7 +277,10 @@ export const importModuleSecret = api(
     guard(async () => {
       const def = ownSecret(req);
       if (!req.value.trim() || req.value.length > 8192)
-        throw APIError.invalidArgument(`${def.key} needs a non-empty value`);
+        throw coded.invalidArgument(
+          "settings_needs_non_empty_value",
+          `${def.key} needs a non-empty value`,
+        );
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const ciphertext = await sealSecret(em, req.tenantId, def.key, req.value);
         const rows = await em.execute<{ seq: string }[]>(
@@ -294,7 +314,10 @@ export const tenantValuesInternal = api(
   async (req: { tenantId: string; prefix: string }): Promise<{ entries: TenantValueWire[] }> =>
     guard(async () => {
       if (!/^[a-z][a-zA-Z0-9]*\.$/.test(req.prefix))
-        throw APIError.invalidArgument("prefix must be a module prefix such as `marketing.`");
+        throw coded.invalidArgument(
+          "settings_prefix_must_be_module_prefix_such",
+          "prefix must be a module prefix such as `marketing.`",
+        );
       const defs = Object.values(REGISTRY).filter((d) => d.key.startsWith(req.prefix));
       const keys = `{${defs.map((d) => d.key).join(",")}}`;
       const orm = await getOrm();
@@ -362,10 +385,13 @@ function legacyKey(row: LegacyOverrideRow) {
   const def = definitionOf(row.key);
   const scope = row.layer === "global" ? "platform" : row.layer;
   if (!(def.scopes as readonly string[]).includes(scope))
-    throw APIError.invalidArgument(`${row.key} cannot be set at the ${scope} scope`);
+    throw coded.invalidArgument(
+      "settings_cannot_be_set_at_scope",
+      `${row.key} cannot be set at the ${scope} scope`,
+    );
   if (row.value !== null) {
     const why = checkValue(def, row.value);
-    if (why) throw APIError.invalidArgument(`${row.key} ${why}`);
+    if (why) throw coded.invalidArgument("settings_invalid_argument", `${row.key} ${why}`);
   }
   return { def, scope };
 }
@@ -379,7 +405,11 @@ export const importLegacyOverrides = api(
     actor?: string;
   }): Promise<{ written: number; unchanged: number }> =>
     guard(async () => {
-      if (req.rows.length > 1000) throw APIError.invalidArgument("1000 rows per batch at most");
+      if (req.rows.length > 1000)
+        throw coded.invalidArgument(
+          "settings_1000_rows_per_batch_at_most",
+          "1000 rows per batch at most",
+        );
       for (const r of req.rows) legacyKey(r);
       const orm = await getOrm();
       let written = 0;
@@ -437,7 +467,11 @@ export const importLegacyOverrides = api(
             return Number(out!.seq);
           });
         } else {
-          if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          if (!row.tenantId)
+            throw coded.invalidArgument(
+              "settings_tenant_rows_need_tenantid",
+              "tenant rows need tenantId",
+            );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
           seq = await withTenant(orm, { tenantID: row.tenantId }, async (em) => {
             const [cur] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
@@ -521,7 +555,11 @@ export const compareLegacyOverrides = api(
                 [fromPublicId("user", row.userId ?? ""), row.key],
               ),
             );
-          if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          if (!row.tenantId)
+            throw coded.invalidArgument(
+              "settings_tenant_rows_need_tenantid",
+              "tenant rows need tenantId",
+            );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
           return withTenant(orm, { tenantID: row.tenantId }, (em) =>
             em.execute<{ value: unknown; cleared: boolean }[]>(

@@ -1,7 +1,6 @@
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@academorix/domain";
 import { confinedRole, fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { Layer, LayerValue, ScopeRef } from "@academorix/settings";
-import { APIError } from "encore.dev/api";
 import type { Transaction } from "encore.dev/storage/sqldb";
 import { tenancy } from "~encore/clients";
 
@@ -9,6 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenancyDb } from "./db";
 import { getOrm } from "./orm";
 import { hasPlanGates, REGISTRY } from "./registry";
+import { coded } from "../../lib/errors";
 
 /*
  * The Scope Chain (spec 049): platform → plan → tenant → node ancestors (root → leaf) → user,
@@ -36,7 +36,10 @@ export function parseSelector(raw: string | undefined): Selector {
   const v = (raw ?? "tenant").trim();
   if (v === "platform" || v === "tenant" || v === "user") return { scope: v };
   if (v.startsWith("node:") && v.length > 5) return { scope: "node", nodeId: v.slice(5) };
-  throw APIError.invalidArgument("scope must be platform, tenant, node:<scope id> or user");
+  throw coded.invalidArgument(
+    "settings_scope_must_be_platform_tenant_node",
+    "scope must be platform, tenant, node:<scope id> or user",
+  );
 }
 
 export interface ChainNode {
@@ -186,7 +189,10 @@ const PER_TENANT_USER = { has: (key: string) => !!REGISTRY[key]?.perTenantUser }
 
 export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
   if (sel.scope !== "platform" && sel.scope !== "user" && !a.tenantID)
-    throw APIError.failedPrecondition("no active tenant; switch tenant first");
+    throw coded.failedPrecondition(
+      "settings_no_active_tenant_switch_tenant_first",
+      "no active tenant; switch tenant first",
+    );
   const tenantId = a.tenantID;
   const userUuid = fromPublicId("user", a.userID);
 
@@ -195,7 +201,7 @@ export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
     const nodeUuid = fromPublicId("scope", sel.nodeId);
     nodes = await ancestors(tenantId!, { nodeUuid });
     if (!nodes.length || nodes.at(-1)!.uuid !== nodeUuid)
-      throw APIError.notFound("scope not found");
+      throw coded.notFound("settings_scope_not_found", "scope not found");
   } else if (sel.scope === "user" && tenantId && a.activeScopePath) {
     nodes = await ancestors(tenantId, { path: a.activeScopePath });
   }

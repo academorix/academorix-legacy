@@ -167,6 +167,14 @@ export interface StartMembershipRequest {
   promoCode?: string | null;
   /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
   sourceKey: string;
+  /**
+   * Start without the first invoice (backlog J4: a member migrating from another system, already
+   * paid up). The period that contains today becomes the current one — a start date in the past
+   * never bills a backlog — and the first bill is the next renewal. No promo code, no invoice.
+   * Always audited as "first invoice skipped", with `note` as the reason.
+   */
+  skipFirstInvoice?: boolean;
+  note?: string | null;
 }
 
 const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
@@ -190,8 +198,17 @@ export async function startMembershipCore(
       const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
       if (existing) return membershipWire(existing);
       const months = PERIOD_MONTHS[req.cadence];
+      // Skipping the first invoice: the cycle that contains today is the current one, so the
+      // renewal job never bills a backlog for a start date in the past.
+      let periodStart = req.startsOn;
+      if (req.skipFirstInvoice)
+        for (let k = 1; k <= 600; k++) {
+          const next = addMonthsIso(req.startsOn, k * months);
+          if (next > tx.today) break;
+          periodStart = next;
+        }
       const periodEnd = new Date(
-        Date.parse(`${addMonthsIso(req.startsOn, months)}T00:00:00Z`) - 86_400_000,
+        Date.parse(`${addMonthsIso(periodStart, months)}T00:00:00Z`) - 86_400_000,
       )
         .toISOString()
         .slice(0, 10);
@@ -207,9 +224,9 @@ export async function startMembershipCore(
         currency: issuer.currency,
         cadence: req.cadence,
         status: "active",
-        currentPeriodStart: req.startsOn,
+        currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
-        nextBillOn: addMonthsIso(req.startsOn, months),
+        nextBillOn: addMonthsIso(periodStart, months),
         siblingDiscountBps: req.siblingDiscountBps ?? 0,
         planId: (req.planId ?? null) as never,
         cancelAtPeriodEnd: false,
@@ -220,7 +237,24 @@ export async function startMembershipCore(
         updatedAt: tx.now,
       });
       await tx.em.flush();
-      await grantAllowanceForCycle(tx, m, req.startsOn, periodEnd);
+      await grantAllowanceForCycle(tx, m, periodStart, periodEnd);
+      if (req.skipFirstInvoice) {
+        await tx.audit({
+          action: "membership.created",
+          scopePath: m.scopePath,
+          target: { type: "membership", id: m.id, label: req.planName, athleteId: req.athleteId },
+          changes: [
+            { field: "priceMinor", after: req.priceMinor, class: "public" },
+            { field: "cadence", after: req.cadence, class: "public" },
+            { field: "firstInvoice", after: "skipped", class: "public" },
+            { field: "startsOn", after: req.startsOn, class: "public" },
+            { field: "currentPeriodStart", after: periodStart, class: "public" },
+          ],
+          reason: req.note?.trim() || "Started without a first invoice",
+          dedupeKey: `membership.created:${req.sourceKey}`,
+        });
+        return membershipWire(m);
+      }
       const s = await loadSettings(tx.em);
       const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
       const promo = req.promoCode?.trim()

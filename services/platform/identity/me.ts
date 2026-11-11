@@ -1,5 +1,6 @@
 import { STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
+import { avatarConfigWire, storedAvatar } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
@@ -9,6 +10,7 @@ import { guard } from "../../lib/errors";
 import { consoleRoleOf, domainRole, type DomainRole } from "./console-role";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
+import type { MemberAvatarWire } from "./profile";
 import { verifiedIdentitiesOf } from "./uae-pass-verification";
 
 /*
@@ -51,6 +53,8 @@ export interface MeWire {
     phone: string | null;
     /** What the member asked to be called (spec 057 V.35); null until set. */
     preferredName: string | null;
+    /** The character avatar the member built (preset ids); null = the one picked from their id. */
+    avatar: MemberAvatarWire | null;
     avatarUrl: string | null;
     locale: "en" | "ar" | "ru";
     /** false until the address is verified; the app offers a soft, skippable prompt. */
@@ -97,10 +101,14 @@ export const me = api(
         phoneNumber: string | null;
         phoneNumberVerified: boolean | null;
         preferredName: string | null;
+        avatarChoice: string | null;
+        avatar: unknown;
       }>`
         SELECT name, email, image, locale, "emailVerified", "phoneNumber", "phoneNumberVerified",
-               "preferredName"
+               "preferredName", "avatarChoice", "avatar"
           FROM "user" WHERE id = ${internalUserId}`;
+      // An old face id (migration 24) reads as its parts; anything off the allow-list is dropped.
+      const avatar = avatarConfigWire(storedAvatar(user?.avatar, user?.avatarChoice));
       const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
@@ -159,6 +167,7 @@ export const me = api(
           email: user?.email ?? "",
           phone: user?.phoneNumberVerified ? user.phoneNumber : null,
           preferredName: user?.preferredName ?? null,
+          avatar,
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,

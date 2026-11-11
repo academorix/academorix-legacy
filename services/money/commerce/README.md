@@ -238,3 +238,12 @@ clears standard (B2B) and reports simplified (B2C) documents with exponential ba
 → 6 h, 12 attempts); 400 = rejected, shown in the console. Environments: production → Fatoora
 `core`, other cloud environments → ZATCA's developer-portal sandbox, local / test → the offline
 fake. `zatca.test.ts` covers it all offline.
+
+## Start a membership without the first invoice (backlog J4) — `membership-start.ts`
+
+`POST /commerce/admin/memberships` (`orders.manage` on the athlete's node) starts a plan for an
+athlete already in the academy from `startsOn`. `skipFirstInvoice: true` is the explicit option for
+a member paid up elsewhere: no first invoice or promo, the cycle that contains today becomes the
+current period (a past start never bills a backlog), the first bill is the next renewal; the audit
+entry (`membership.created`) records `firstInvoice: skipped`, the dates and the `note`. One live
+membership per athlete and plan. The default start (athlete-registered flow) is unchanged.

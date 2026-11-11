@@ -21,3 +21,4 @@
 | Clearance cron marks (clearance id, step, time) | `clearance_reminders` | none (ids only) | tenant-owned, RLS ENABLE + FORCE; the reminder intents carry ids and the date, never an outcome, restriction or child's name |
 | Injury timeline: diagnosis, treatment, scan / photo file refs | `injury_entries`         | **special** | medical staff only; restrictive RLS; the scan is the medic's own `medical_media` upload, attached to the entry and downloadable with `medical.profile.read` only |
 | Injury timeline: restrictions, recovery updates              | `injury_entries`         | **special** | coach-safe words; whoever sees the injury history                   |
+| Medical-card prompt answer (child id, confirmed / later, who, when, reminder date) | `card_prompts` | none (ids + times only) | tenant-owned, RLS ENABLE + FORCE; J3 first-sign-in prompt, no card value stored; the guardian enters the card themselves, never an import; never in notifications or analytics |

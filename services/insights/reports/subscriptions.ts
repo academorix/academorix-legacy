@@ -1,7 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { attendanceSubmitted } from "../../academy/attendance/events";
+import {
+  attendanceHistoryImported,
+  attendanceSubmitted,
+  type AttendanceHistoryImportedV1,
+} from "../../academy/attendance/events";
 import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../../money/commerce/events";
 import {
   athleteRegistered,
@@ -9,7 +13,11 @@ import {
   leadChanged,
   type LeadChangedV1,
 } from "../../academy/people/events";
-import { sessionChanged } from "../../academy/scheduling/events";
+import {
+  sessionChanged,
+  sessionHistoryImported,
+  type SessionHistoryImportedV1,
+} from "../../academy/scheduling/events";
 import {
   scopeChanged,
   staffChanged,
@@ -19,6 +27,7 @@ import {
 } from "../../platform/tenancy/events";
 import {
   applyAthleteRegistered,
+  applyAttendanceHistoryImported,
   applyAttendanceSubmitted,
   applyEnrollmentChanged,
   applyInvoiceChanged,
@@ -26,6 +35,7 @@ import {
   applyPerson,
   applyRefundChanged,
   applySessionChanged,
+  applySessionHistoryImported,
   applyTeam,
 } from "./internal";
 import { getOrm } from "./orm";
@@ -47,6 +57,22 @@ export const _registers = new Subscription(attendanceSubmitted, "reports-attenda
 export const _sessions = new Subscription(sessionChanged, "reports-sessions", {
   handler: async (m) => inTenant(m.tenantId, (em) => applySessionChanged(em, m)),
 });
+
+/** Handlers of the history-import feeds (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+export const onSessionHistoryImported = async (m: SessionHistoryImportedV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applySessionHistoryImported(em, m)) : undefined;
+export const onAttendanceHistoryImported = async (m: AttendanceHistoryImportedV1) =>
+  m.version === 1 ? inTenant(m.tenantId, (em) => applyAttendanceHistoryImported(em, m)) : undefined;
+
+export const _sessionHistory = new Subscription(sessionHistoryImported, "reports-session-history", {
+  handler: onSessionHistoryImported,
+});
+
+export const _attendanceHistory = new Subscription(
+  attendanceHistoryImported,
+  "reports-attendance-history",
+  { handler: onAttendanceHistoryImported },
+);
 
 export const _invoices = new Subscription(invoiceChanged, "reports-invoices", {
   handler: async (m) => inTenant(m.tenantId, (em) => applyInvoiceChanged(em, m)),

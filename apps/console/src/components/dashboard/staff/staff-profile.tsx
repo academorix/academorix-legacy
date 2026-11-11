@@ -484,7 +484,7 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
               {f.expiries.slice(0, 6).map((x) => (
                 <li
                   key={`${x.source}-${x.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 type-small"
                 >
                   <span className="min-w-0">
                     <bdi dir="auto">

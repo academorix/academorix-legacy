@@ -194,7 +194,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           {(["month", "year"] as const).map((i) => (
             <Radio
               key={i}
-              className="cursor-pointer rounded-full border border-separator px-3 py-1 text-sm outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus data-[selected]:border-accent data-[selected]:bg-accent-soft data-[selected]:text-accent-soft-foreground"
+              className="cursor-pointer rounded-full border border-separator px-3 py-1 type-small outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus data-[selected]:border-accent data-[selected]:bg-accent-soft data-[selected]:text-accent-soft-foreground"
               value={i}
             >
               {i === "month" ? t("console.plan.page.monthly") : t("console.plan.page.yearly")}

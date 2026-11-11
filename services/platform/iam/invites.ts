@@ -20,6 +20,8 @@ import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { GrantRow } from "./entities";
 import { publishGrant } from "./events";
 import { staffLoginUserIds } from "./founder";
@@ -247,7 +249,9 @@ export async function inviteStaffAs(
   if (given && (given.length < 2 || given.length > 80))
     throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
   const name = given || email.split("@")[0]!;
-  if (!(INVITE_ROLES as readonly string[]).includes(req.role))
+  // A custom role (ADR 0032) is academy-wide and checked below against the inviter's own access.
+  const custom = isCustomRole(req.role);
+  if (!custom && !(INVITE_ROLES as readonly string[]).includes(req.role))
     throw APIError.invalidArgument(
       "Invite a coach, head coach, front-desk, admin, branch manager, finance or medical member",
     );
@@ -260,11 +264,18 @@ export async function inviteStaffAs(
     async () => {
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
+      let customName: string | null = null;
       // The academy's business type sets the grantable roles (decision D-1): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
-      const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-      if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
-        throw APIError.invalidArgument("This role isn't available for your type of business");
+      if (custom) {
+        const cr = await loadCustomRole(a, customRoleIdOf(req.role));
+        customName = cr.name;
+        refuseAbove(a, cr.permissions, root.path);
+      } else {
+        const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+        if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
+          throw APIError.invalidArgument("This role isn't available for your type of business");
+      }
       // No escalation (as for a direct grant): a role that carries a restricted permission, such
       // as medical staff's clinical records, is invited only by someone who holds it themself.
       const over = escalationsOf(a, role, root);
@@ -348,6 +359,7 @@ export async function inviteStaffAs(
         inviterName: a.displayName,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
+        ...(customName ? { roleName: customName } : {}),
         acceptUrl: link,
         expiresInDays: TTL_DAYS,
         locale: academy.locale,
@@ -574,24 +586,42 @@ export const acceptStaffInvite = api(
             await publishGrant(tenantId, "given", g);
           }
           // Their staff record, as themselves now that they hold the role.
+          // A custom role (ADR 0032) is presented as its permissions, as the resolver does.
+          const cr = isCustomRole(inv.role)
+            ? await loadCustomRole(bound, customRoleIdOf(inv.role)).catch(() => null)
+            : null;
           const withRole: AuthData = {
             ...bound,
-            grants: grants.map((g) => ({
-              id: g.id,
-              role: g.role ?? null,
-              permission: null,
-              scopePath: g.scopePath,
-              conditions: [],
-              startsAt: null,
-              expiresAt: null,
-            })),
+            grants: grants.flatMap<AuthData["grants"][number]>((g) =>
+              isCustomRole(inv.role)
+                ? resolvable(cr?.permissions ?? []).map((permission) => ({
+                    id: `${g.id}:${permission}`,
+                    role: null,
+                    permission,
+                    scopePath: g.scopePath,
+                    conditions: [],
+                    startsAt: null,
+                    expiresAt: null,
+                  }))
+                : [
+                    {
+                      id: g.id,
+                      role: g.role ?? null,
+                      permission: null,
+                      scopePath: g.scopePath,
+                      conditions: [],
+                      startsAt: null,
+                      expiresAt: null,
+                    },
+                  ],
+            ),
             grantedPaths: grants.map((g) => g.scopePath),
           };
           await tenancy
             .joinStaff(
               {
                 name: inv.name,
-                title: TITLE[inv.role as InviteRole] ?? "coach",
+                title: cr?.name ?? TITLE[inv.role as InviteRole] ?? "coach",
                 email: inv.email,
                 office: !TEAM_ROLES.includes(inv.role as InviteRole),
               },

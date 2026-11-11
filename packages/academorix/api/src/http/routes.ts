@@ -20,6 +20,7 @@ import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
+import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
@@ -239,6 +240,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /identity/me/profile",
     impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
   },
+  saveMyAvatar: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/avatar",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.saveMyAvatar({
+          idempotencyKey: input.idempotencyKey,
+          avatar: input.avatar as never,
+        }),
+      ),
+  },
   // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
   academyClosure: {
     service: "tenancy",
@@ -426,6 +438,29 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "iam",
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
+  },
+  customRoles: {
+    service: "iam",
+    endpoint: "GET /iam/custom-roles",
+    impl: (c) => async () => wire((await c.enc.iam.listCustomRoles()).items),
+  },
+  createCustomRole: {
+    service: "iam",
+    endpoint: "POST /iam/custom-roles",
+    impl: (c) => (input) => wire(c.enc.iam.createCustomRole(w({ ...input }))),
+  },
+  updateCustomRole: {
+    service: "iam",
+    endpoint: "PATCH /iam/custom-roles/:id",
+    impl: (c) => (input) => {
+      const { id, ...rest } = input;
+      return wire(c.enc.iam.updateCustomRole(id, w(rest)));
+    },
+  },
+  deleteCustomRole: {
+    service: "iam",
+    endpoint: "DELETE /iam/custom-roles/:id",
+    impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
   // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
   tenantTheme: {
@@ -878,6 +913,28 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /people/athletes/:athleteId/guardians/:userId",
     impl: (c) => (i) => wire(c.enc.people.removeGuardianLink(i.athleteId, i.userId, w(i))),
   },
+  suspendGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/suspend",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.suspendGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  reactivateGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/reactivate",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.reactivateGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   respondOffer: {
     service: "people",
     endpoint: "PUT /people/offers/:offerId/respond",
@@ -907,6 +964,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "PUT /people/athletes/:athleteId/preferences",
     impl: (c) => (i) => wire(c.enc.people.setGuardianPreferences(i.athleteId, w(i))),
+  },
+  saveAthleteAvatar: {
+    service: "people",
+    endpoint: "PATCH /people/athletes/:id/avatar",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.saveAthleteAvatar(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          avatar: i.avatar as never,
+        }),
+      ),
   },
   updateAthlete: {
     service: "people",
@@ -1335,6 +1403,25 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  lockAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/lock",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.lockAttendance(i.eventId, { idempotencyKey: i.idempotencyKey })),
+  },
+  correctAttendanceMark: {
+    service: "attendance",
+    endpoint: "POST /attendance/:eventId/marks/:athleteId/correct",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.correctMark(i.eventId, i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          minutesLate: i.minutesLate ?? null,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAttendance: {
     service: "attendance",
     endpoint: "POST /attendance/:eventId/marks",
@@ -1502,6 +1589,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
   ...INVITES_ROUTES,
+  // History import for a migrating academy: sessions, attendance, held invites, bulk season.
+  ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).

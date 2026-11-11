@@ -236,7 +236,7 @@ export function ChartWithTable({
   return (
     <div>
       {chart}
-      <details className="mt-3 text-sm print:hidden">
+      <details className="mt-3 type-small print:hidden">
         <summary className="type-small cursor-pointer text-muted select-none">
           {t("console.ops.reports.showAsTable")}
         </summary>
@@ -327,7 +327,7 @@ export function PrintHeader({
   return (
     <header className="mb-4 hidden border-b border-separator pb-2 print:block">
       <p className="type-label text-muted">{academy ? `${academy} · Academorix` : "Academorix"}</p>
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <h1 className="type-h3 font-semibold">{title}</h1>
       <p className="type-small text-muted">
         {scope} · {t("console.ops.reports.generated", { time: format.dateTime(generatedAt) })}
       </p>

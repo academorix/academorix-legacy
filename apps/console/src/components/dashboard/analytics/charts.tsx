@@ -242,7 +242,7 @@ export function RateRing({
         />
       </RadialChart>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-semibold tabular-nums">{f.value(value, "percent")}</span>
+        <span className="type-h2 font-semibold tabular-nums">{f.value(value, "percent")}</span>
         <span className="type-small text-muted">{label}</span>
       </div>
     </div>

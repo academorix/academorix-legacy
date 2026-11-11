@@ -202,7 +202,7 @@ export function RegionEditRoute() {
                 <Label>{t("console.regions.regions.regionName")}</Label>
                 <Input maxLength={80} />
                 {fieldErrors.name ? (
-                  <p className="text-xs text-danger">{fieldErrors.name}</p>
+                  <p className="type-caption text-danger">{fieldErrors.name}</p>
                 ) : null}
               </TextField>
             </DrawerSection>
@@ -238,7 +238,7 @@ export function RegionEditRoute() {
                   <Label>{t("console.regions.edit.taxRate")}</Label>
                   <Input type="number" min={0} max={100} step={0.01} />
                   {fieldErrors.taxBps ? (
-                    <p className="text-xs text-danger">{fieldErrors.taxBps}</p>
+                    <p className="type-caption text-danger">{fieldErrors.taxBps}</p>
                   ) : null}
                 </TextField>
                 <div className="pb-1.5 type-small text-muted">

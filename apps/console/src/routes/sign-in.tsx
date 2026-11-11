@@ -530,7 +530,7 @@ export default function SignInPage() {
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <span className="text-sm">{t("auth.twoFactor.trust")}</span>
+              <span className="type-small">{t("auth.twoFactor.trust")}</span>
             </Checkbox.Content>
           </Checkbox>
           <Button fullWidth isPending={busy === "two-factor"} type="submit">
@@ -620,7 +620,7 @@ export default function SignInPage() {
               {/* The email travels in router state, never in the URL. */}
               <p className="text-end">
                 <Link
-                  className="text-sm"
+                  className="type-small"
                   href="/forgot-password"
                   routerOptions={{ state: { email: chosen.email } }}
                 >
@@ -805,7 +805,7 @@ export default function SignInPage() {
           </Button>
         ) : null}
         <p className="mt-4 text-center">
-          <Link className="text-sm" onPress={() => setStep({ kind: "find" })}>
+          <Link className="type-small" onPress={() => setStep({ kind: "find" })}>
             {t("auth.signIn.findAcademy")}
           </Link>
         </p>
@@ -968,7 +968,7 @@ function MagicSent({
         {MAIL_APPS.map((m) => (
           <Link
             key={m.id}
-            className="justify-center rounded-md border border-separator px-3 py-2 text-sm no-underline"
+            className="justify-center rounded-md border border-separator px-3 py-2 type-small no-underline"
             href={m.href}
             rel="noopener noreferrer"
             target="_blank"

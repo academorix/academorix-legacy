@@ -398,7 +398,7 @@ export function FileDropzone(props: FileDropzoneProps) {
           onRetry={upload ? () => void run(upload) : undefined}
         />
         {errors.length > 0 ? (
-          <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+          <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">
             {errors.map((msg, i) => (
               <li key={i} className="flex items-start gap-1.5">
                 <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -445,7 +445,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       />
 
       {errors.length > 0 ? (
-        <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+        <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">
           {errors.map((msg, i) => (
             <li key={i} className="flex items-start gap-1.5">
               <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -602,7 +602,7 @@ function FileRow({
       {openUrl ? (
         <a
           aria-label={t("files.action.openNamed", { name })}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-mark underline-offset-4 hover:underline sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-2 type-small font-semibold text-mark underline-offset-4 hover:underline sm:min-h-9"
           href={openUrl}
           rel="noopener noreferrer"
           target="_blank"
@@ -693,7 +693,7 @@ function FileCard({
         />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium" title={name}>
+        <p className="truncate type-small font-medium" title={name}>
           <bdi>{name}</bdi>
         </p>
         <p className="type-caption text-muted">{sizeLabel(size)}</p>

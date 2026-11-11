@@ -121,7 +121,7 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
       >
         {due.length ? (
           <section aria-label={t("console.pay.due.title")} className="space-y-2">
-            <h3 className="text-sm font-medium">{t("console.pay.due.title")}</h3>
+            <h3 className="type-small font-medium">{t("console.pay.due.title")}</h3>
             <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
               {due.map((k) => (
                 <li key={k}>{humanise(k)}</li>

@@ -534,7 +534,7 @@ function Availability({
               {weekdays.map((d, i) => {
                 const windows = c.availability.filter((w) => w.weekday === i + 1);
                 return (
-                  <li key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <li key={d} className="flex items-center justify-between gap-3 py-2 type-small">
                     <span className="w-10 font-medium">{d}</span>
                     <span className="min-w-0 flex-1 text-end tabular-nums">
                       {windows.length ? (
@@ -697,7 +697,7 @@ export function PrivateBookingRoute() {
                     return (
                       <li
                         key={iso}
-                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 type-small"
                       >
                         <span className="tabular-nums">{label}</span>
                         {chosen ? (
@@ -751,7 +751,7 @@ export function PrivateBookingRoute() {
                     {b.payment.invoices.map((i) => (
                       <li
                         key={i.orderId}
-                        className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 type-small"
                       >
                         <span className="min-w-0">
                           <Link

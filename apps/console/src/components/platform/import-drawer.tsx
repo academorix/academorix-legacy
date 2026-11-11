@@ -8,7 +8,7 @@ import {
   Wrench,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
 import {
@@ -102,6 +102,12 @@ export interface ImportDrawerProps {
     skipped(count: number): string;
     confirmNote: string;
   };
+  /** The server writes nothing while any row has errors: Next waits for a clean file. */
+  allOrNothing?: boolean;
+  /** An option of this import (a switch), shown under the summary on the Confirm step. */
+  confirmExtra?: ReactNode;
+  /** A follow-up action, shown on the Complete step. */
+  completeExtra?: ReactNode;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -204,7 +210,12 @@ function Body(props: ImportDrawerProps) {
 
   const rowCount = Math.max(parsed.length - 1, 0);
   const tooMany = rowCount > props.maxRows;
-  const canLeaveValidate = Boolean(report) && !report!.fileErrors.length && report!.valid > 0;
+  const canLeaveValidate =
+    Boolean(report) &&
+    !report!.fileErrors.length &&
+    report!.valid > 0 &&
+    // An all-or-nothing import (the server refuses a file with errors) waits for a clean file.
+    (!props.allOrNothing || report!.invalid === 0);
 
   const next = async () => {
     setShowErrors(true);
@@ -352,7 +363,7 @@ function Body(props: ImportDrawerProps) {
             }}
           >
             <Label>{t("console.import.paste")}</Label>
-            <TextArea className="type-data w-full text-xs" rows={8} />
+            <TextArea className="type-data w-full type-caption" rows={8} />
             <Description>{t("console.import.headerRow")}</Description>
           </TextField>
           {stepError ? (
@@ -472,12 +483,13 @@ function Body(props: ImportDrawerProps) {
             {report?.invalid ? `; ${copy.willSkip(report.invalid)}` : ""}.
           </p>
           <Notice kind="info">{copy.confirmNote}</Notice>
+          {props.confirmExtra}
         </div>
       ) : null}
 
       {step === 4 && done ? (
         <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 text-base font-semibold text-success">
+          <p className="flex items-center gap-2 type-body font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
             {copy.imported(done.created)}
           </p>
@@ -512,6 +524,7 @@ function Body(props: ImportDrawerProps) {
               </ul>
             </div>
           ) : null}
+          {props.completeExtra}
         </div>
       ) : null}
     </ResourceDrawer>
@@ -611,7 +624,7 @@ function ValidateStep({
           ].map(([label, n]) => (
             <div key={label} className="rounded-md bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
-              <dd className="type-data text-lg">{n}</dd>
+              <dd className="type-data type-body-lg">{n}</dd>
             </div>
           ))}
         </dl>

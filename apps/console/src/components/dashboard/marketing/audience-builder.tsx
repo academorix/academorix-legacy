@@ -147,7 +147,7 @@ export function AudienceCounts({
   return (
     <div aria-live="polite" className="space-y-3" data-testid="audience-counts">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="type-data text-2xl font-semibold tabular-nums">{n(p.recipients)}</p>
+        <p className="type-data type-h2 font-semibold tabular-nums">{n(p.recipients)}</p>
         <p className="type-small">{t("marketing.audience.recipients", { count: p.recipients })}</p>
         {q.isFetching ? <Spinner aria-label={t("marketing.audience.counting")} size="sm" /> : null}
       </div>

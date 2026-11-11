@@ -135,7 +135,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Safeguar
     sortable: true,
     value: (r) => r.raisedAt,
     cell: (r) => (
-      <span className="text-sm">
+      <span className="type-small">
         {formatWhen(r.raisedAt)}
         <span className="type-small block text-muted">
           {t("console.care.safety.safeguarding.byName", { name: r.raisedByName })}
@@ -598,7 +598,7 @@ function CaseDetail({ id }: { id: string | null }) {
           {c.readers.length ? (
             <ul className="flex flex-wrap gap-1.5">
               {c.readers.map((r) => (
-                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 text-sm">
+                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 type-small">
                   {r.name}
                 </li>
               ))}

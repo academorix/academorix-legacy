@@ -139,7 +139,7 @@ export function ShortcutsSheet({
                     {g.rows.map((r) => (
                       <div key={r.id} className="flex items-start justify-between gap-4 py-2.5">
                         <div className="min-w-0">
-                          <dt className="text-sm">{t.dynamic(r.label, r.id)}</dt>
+                          <dt className="type-small">{t.dynamic(r.label, r.id)}</dt>
                           <dd className="type-small text-muted">{t.dynamic(r.hint, "")}</dd>
                         </div>
                         <div className="bidi-ltr shrink-0">{r.keys}</div>

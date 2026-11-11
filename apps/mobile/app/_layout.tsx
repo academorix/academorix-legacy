@@ -251,6 +251,17 @@ function RootStack() {
             {assistantToolbar}
           </Stack.Screen>
           <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
+          {/* Me: the member's own character avatar (docs/standards/ui.md, "Avatars"). */}
+          <Stack.Screen
+            name="avatar"
+            options={{
+              title: t("avatar.picker.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Goal sheets open over pushed screens, so they are routes, not HeroUI portals. */}
           <Stack.Screen
             name="goals/new"

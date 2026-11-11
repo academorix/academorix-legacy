@@ -330,7 +330,7 @@ export function CoachStudioShell({
       {/* Status bar */}
       {layout.statusBar && statusBar ? (
         <div
-          className="flex shrink-0 items-center gap-x-3 gap-y-1.5 border-t border-separator bg-surface px-3 py-1.5 text-xs text-muted"
+          className="flex shrink-0 items-center gap-x-3 gap-y-1.5 border-t border-separator bg-surface px-3 py-1.5 type-caption text-muted"
           role="status"
           data-slot="studio-status-bar"
         >

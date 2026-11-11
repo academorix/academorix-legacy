@@ -47,6 +47,7 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
@@ -160,6 +161,10 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"removeFromWaitlist">, Wire<"people", "removeFromWaitlist">>>(true),
   removeGuardianLink:
     fits<Fits<Out<"removeGuardianLink">, Wire<"people", "removeGuardianLink">>>(true),
+  suspendGuardianLink:
+    fits<Fits<Out<"suspendGuardianLink">, Wire<"people", "suspendGuardianLink">>>(true),
+  reactivateGuardianLink:
+    fits<Fits<Out<"reactivateGuardianLink">, Wire<"people", "reactivateGuardianLink">>>(true),
   replyToCase: fits<Fits<Out<"replyToCase">, Wire<"commerce", "replyToCase">>>(true),
   respondOffer: fits<Fits<Out<"respondOffer">, Wire<"people", "respondOffer">>>(true),
   revokeCalendarFeed:
@@ -175,6 +180,8 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"submitDisputeEvidence">, Wire<"commerce", "submitDisputeEvidence">>>(true),
   transitionOrders: fits<Fits<Out<"transitionOrders">, Wire<"commerce", "transitionOrders">>>(true),
   updateAthlete: fits<Fits<Out<"updateAthlete">, Wire<"people", "updateAthlete">>>(true),
+  saveAthleteAvatar:
+    fits<Serves<Wire<"people", "saveAthleteAvatar">, Out<"saveAthleteAvatar">>>(true),
   updateCase: fits<Fits<Out<"updateCase">, Wire<"commerce", "updateCase">>>(true),
   updateDocument: fits<Fits<Out<"updateDocument">, Wire<"people", "updateDocument">>>(true),
   updateFacility: fits<Fits<Out<"updateFacility">, Wire<"facilities", "updateFacility">>>(true),
@@ -325,6 +332,9 @@ export const ROUTE_SERVES = {
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
+  lockAttendance: fits<Serves<Wire<"attendance", "lockAttendance">, Out<"lockAttendance">>>(true),
+  correctAttendanceMark:
+    fits<Serves<Wire<"attendance", "correctMark">, Out<"correctAttendanceMark">>>(true),
   rejectAttendance:
     fits<Serves<Wire<"attendance", "rejectAttendance">, Out<"rejectAttendance">>>(true),
   scopeSettings:

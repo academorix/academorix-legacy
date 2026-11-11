@@ -229,7 +229,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
     value: (e) => e.receipt?.name ?? "",
     cell: (e) =>
       e.receipt ? (
-        <span className="inline-flex items-center gap-1 text-sm" title={e.receipt.name}>
+        <span className="inline-flex items-center gap-1 type-small" title={e.receipt.name}>
           <Paperclip aria-hidden className="size-3.5" />
           <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>

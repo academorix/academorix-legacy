@@ -75,7 +75,7 @@ export function BranchPage() {
       title={b.name}
       description={
         <span className="text-muted">
-          {node.organizationName} · <span className="font-mono text-xs">{node.path}</span>
+          {node.organizationName} · <span className="font-mono type-caption">{node.path}</span>
         </span>
       }
       actions={

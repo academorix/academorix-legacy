@@ -175,6 +175,10 @@ function Header({ d }: { d: AthleteDetail }) {
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}
         seed={athlete.id}
+        avatar={athlete.avatar}
+        sportKey={d.enrollments[0]?.sportKey}
+        dateOfBirth={athlete.dateOfBirth}
+        joinedOn={athlete.joinedOn}
         size="xl"
       />
       <View className="items-center gap-0.5">
@@ -185,6 +189,17 @@ function Header({ d }: { d: AthleteDetail }) {
           {t("mobile.players.detail.age", { age: d.age })}
         </Text>
       </View>
+      {/* The server decides: the child's guardians and the athlete themself (`can.editAvatar`). */}
+      {d.can.editAvatar ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          testID="player.avatar"
+          onPress={() => router.push({ pathname: "/avatar", params: { athleteId: athlete.id } })}
+        >
+          <Button.Label>{t("avatar.child.open")}</Button.Label>
+        </Button>
+      ) : null}
       <View className="flex-row flex-wrap justify-center gap-1.5">
         {d.enrollments.map((en) => {
           const role = SQUAD_ROLE[en.squadRole];

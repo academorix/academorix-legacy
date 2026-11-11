@@ -65,6 +65,7 @@ export default function InvoiceDetail() {
                       lastName={child.athlete.lastName}
                       photoUrl={child.athlete.photoUrl}
                       seed={child.athlete.id}
+                      avatar={child.athlete.avatar}
                       size="sm"
                     />
                     <Text className="font-body-medium text-sm text-foreground">

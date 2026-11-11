@@ -129,7 +129,23 @@ export const ClearanceReminderRow = defineEntity({
   },
 });
 
+/** J3: that a guardian answered the medical-card prompt, and when. No card value lives here. */
+export const CardPromptRow = defineEntity({
+  name: "CardPromptRow",
+  tableName: "card_prompts",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    state: p.text(),
+    answeredBy: publicIdRef("user"),
+    answeredAt: ts(),
+    remindAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
+  CardPromptRow,
   CardRow,
   ProfileRow,
   ClinicalRow,

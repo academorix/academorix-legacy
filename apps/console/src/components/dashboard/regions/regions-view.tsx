@@ -342,7 +342,7 @@ function LevelOff({ board }: { board: RegionsBoard }) {
           </p>
         )}
         <Link
-          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-link sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-2 type-small font-medium text-link sm:min-h-9"
           to="/settings/structure"
         >
           {t("help.related.structureSettings.label")}

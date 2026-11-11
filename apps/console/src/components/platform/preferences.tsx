@@ -27,7 +27,8 @@ export * from "./preferences-model";
 /*
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
  * user-scope keys (services/platform/identity/settings.ts) so they follow the person across devices,
- * and cached in localStorage so the first paint never waits on the network.
+ * and cached in localStorage so the first paint never waits on the network. A field the registry
+ * has no key for yet (`LOCAL_PREFERENCES`: auto-close) lives in localStorage only.
  *
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on
  * `<html data-density>`, date/time/zone on the shared formatters. `PreferencesSync` (inside
@@ -129,9 +130,11 @@ export function PreferencesSync() {
 
   useEffect(() => {
     if (!ctx) return;
-    ctx.setPersist((field, value) =>
-      mutate({ scope: "user", key: PREFERENCE_KEYS[field], value }, { onError: () => undefined }),
-    );
+    ctx.setPersist((field, value) => {
+      const key = PREFERENCE_KEYS[field];
+      // A field with no server key yet (LOCAL_PREFERENCES) stays in this browser's storage.
+      if (key) mutate({ scope: "user", key, value }, { onError: () => undefined });
+    });
     return () => ctx.setPersist(null);
   }, [ctx, mutate]);
 

@@ -19621,5 +19621,9 @@
   "console.teams.changeField.alreadySet": "Already set",
   "console.teams.changeField.notChanged": "Not changed",
   "console.teams.changeField.notFound": "Not found, or not yours to change",
-  "console.teams.changeField.failedList": "Teams not changed"
+  "console.teams.changeField.failedList": "Teams not changed",
+  "console.prefs.autoClose": "Close finished steps automatically",
+  "console.prefs.autoClose.hint": "When a drawer or wizard finishes and nothing failed, it closes itself after this long. Pressing anything in it keeps it open. Saved in this browser only.",
+  "console.prefs.autoClose.off": "Off",
+  "console.prefs.autoClose.seconds": "{seconds} s"
 }

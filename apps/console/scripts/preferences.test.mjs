@@ -16,6 +16,7 @@ import {
 } from "../src/components/dashboard/datetime.ts";
 import {
   DEFAULT_PREFERENCES,
+  LOCAL_PREFERENCES,
   PREFERENCE_KEYS,
   fromEntries,
   resolveSidebarOpen,
@@ -46,6 +47,13 @@ test("server entries map onto preference fields", () => {
   assert.equal(p.density, "dense");
   assert.equal(p.timezone, "Asia/Dubai");
   assert.equal(p.sidebar, "auto");
+});
+
+test("auto-close has no server key yet: it stays local and is never read from entries", () => {
+  assert.ok(LOCAL_PREFERENCES.includes("autoClose"));
+  assert.equal(PREFERENCE_KEYS.autoClose, undefined);
+  assert.ok(!LOCAL_PREFERENCES.includes("density"));
+  assert.equal(fromEntries([{ key: "ui.autoClose", value: "off" }]).autoClose, "10");
 });
 
 test("date format preference changes how calendar dates are written", () => {

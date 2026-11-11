@@ -10,6 +10,7 @@ import {
   LayoutRows,
   LayoutSideContentLeft,
   Palette,
+  Stopwatch,
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
@@ -30,7 +31,9 @@ import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
 
 import {
+  AUTO_CLOSE_OPTIONS,
   usePreferences,
+  type AutoClose,
   type DateFormat,
   type Density,
   type SidebarMode,
@@ -39,9 +42,9 @@ import {
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
- * density, sidebar, language, digits, date, time and time zone, each section with its own icon. It
- * also opens from the command palette and the shortcut (they open the account drawer on this
- * view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
+ * density, sidebar, language, digits, date, time and time zone, and how long a finished step stays
+ * open, each section with its own icon. It also opens from the command palette and the shortcut
+ * (they open the account drawer on this view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
  * are illustrated choice cards (row 20.34). Language and the light/dark choice live here only.
  */
 
@@ -260,6 +263,25 @@ export function PreferencesView({
             options={zoneOptions}
             value={prefs.timezone}
             onChange={(id) => setPreference("timezone", id ?? "academy")}
+          />
+        </Row>
+        <Row
+          hint={t("console.prefs.autoClose.hint")}
+          icon={Stopwatch}
+          label={t("console.prefs.autoClose")}
+        >
+          <ViewSegment<AutoClose>
+            ariaLabel={t("console.prefs.autoClose")}
+            options={AUTO_CLOSE_OPTIONS.map((id) => ({
+              id,
+              label:
+                id === "off"
+                  ? t("console.prefs.autoClose.off")
+                  : t("console.prefs.autoClose.seconds", { seconds: Number(id) }),
+            }))}
+            size="sm"
+            value={prefs.autoClose}
+            onChange={(v) => setPreference("autoClose", v)}
           />
         </Row>
         <PrinterPreferences />

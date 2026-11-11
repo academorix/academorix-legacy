@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  AUTO_CLOSE_OPTIONS,
+  DEFAULT_PREFERENCES,
+  autoCloseSeconds,
+  sanitizePreferences,
+} from "../src/components/platform/preferences-model.ts";
+import {
   autoDismisses,
+  resolveAutoDismissSeconds,
   shownCounts,
   successOutcome,
   tick,
@@ -37,4 +44,32 @@ test("the countdown holds while hidden and stops at zero", () => {
   assert.equal(tick(5, true), 4);
   assert.equal(tick(5, false), 5);
   assert.equal(tick(0, true), 0);
+});
+
+test("close finished steps: Off, 5, 10 (default) or 20 seconds", () => {
+  assert.deepEqual([...AUTO_CLOSE_OPTIONS], ["off", "5", "10", "20"]);
+  assert.equal(DEFAULT_PREFERENCES.autoClose, "10");
+  assert.equal(autoCloseSeconds("off"), 0);
+  assert.equal(autoCloseSeconds("5"), 5);
+  assert.equal(autoCloseSeconds(DEFAULT_PREFERENCES.autoClose), 10);
+  assert.equal(autoCloseSeconds("20"), 20);
+  assert.equal(sanitizePreferences({ autoClose: "15" }).autoClose, "10");
+  assert.equal(sanitizePreferences({ autoClose: "off" }).autoClose, "off");
+});
+
+test("the preference sets the countdown; Off and a step's own 0 keep it open", () => {
+  assert.equal(resolveAutoDismissSeconds(10), 10);
+  assert.equal(resolveAutoDismissSeconds(20, undefined), 20);
+  assert.equal(resolveAutoDismissSeconds(5, 10), 5);
+  assert.equal(resolveAutoDismissSeconds(0, 10), 0);
+  assert.equal(resolveAutoDismissSeconds(10, 0), 0);
+  assert.equal(resolveAutoDismissSeconds(-3), 0);
+  assert.equal(resolveAutoDismissSeconds(Number.NaN), 0);
+  // Off never closes, even when nothing failed.
+  assert.equal(
+    autoDismisses({ created: 3 }, resolveAutoDismissSeconds(autoCloseSeconds("off"))),
+    false,
+  );
+  // A failure still keeps the step open whatever the preference.
+  assert.equal(autoDismisses({ created: 3, failed: 1 }, resolveAutoDismissSeconds(20)), false);
 });

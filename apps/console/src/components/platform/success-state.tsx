@@ -8,8 +8,10 @@ import { KpiStrip } from "@/components/dashboard/analytics/kpi-strip";
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { useT } from "@/lib/i18n";
 
+import { autoCloseSeconds, usePreferences } from "./preferences";
 import {
   autoDismisses,
+  resolveAutoDismissSeconds,
   shownCounts,
   successOutcome,
   tick,
@@ -20,7 +22,8 @@ import {
  * SuccessState (T14, docs/standards/ui.md "The last step: one success state"): the completion
  * step of a drawer or wizard. Icon + what was done, the counts, what happens next, links to the
  * new records, the step's own follow-ups, and — when nothing failed — a countdown that closes the
- * step through `onFinish`. The countdown is text (no motion), announced once politely, paused
+ * step through `onFinish`. Its length is the person's "Close finished steps" preference (Off, 5,
+ * 10 or 20 s; Off means the step never closes itself). The countdown is text (no motion), announced once politely, paused
  * while the tab is hidden, and stopped for good by "Keep open" or any press or key in the step.
  */
 
@@ -40,7 +43,10 @@ export interface SuccessStateProps {
   children?: ReactNode;
   /** Closes the step (the drawer's Finish). Without it there is no countdown. */
   onFinish?: () => void;
-  /** Seconds before `onFinish` runs on its own; 0 turns the countdown off. */
+  /**
+   * 0 keeps this step open (no countdown). Any other value is ignored: the person's "Close
+   * finished steps" preference sets how long the countdown runs.
+   */
   autoDismissSeconds?: number;
   className?: string;
 }
@@ -59,14 +65,26 @@ export function SuccessState({
   links,
   children,
   onFinish,
-  autoDismissSeconds = 10,
+  autoDismissSeconds: requestedSeconds,
   className,
 }: SuccessStateProps) {
   const t = useT();
+  const { prefs } = usePreferences();
+  const autoDismissSeconds = resolveAutoDismissSeconds(
+    autoCloseSeconds(prefs.autoClose),
+    requestedSeconds,
+  );
   const outcome = successOutcome(counts);
   const { Icon, className: iconClass } = ICON[outcome];
   const counting = Boolean(onFinish) && autoDismisses(counts, autoDismissSeconds);
   const [remaining, setRemaining] = useState(autoDismissSeconds);
+  // The preference changed while the step is showing: restart from the new length (never from
+  // a stale 0, which would close the step at once).
+  const [startedWith, setStartedWith] = useState(autoDismissSeconds);
+  if (startedWith !== autoDismissSeconds) {
+    setStartedWith(autoDismissSeconds);
+    setRemaining(autoDismissSeconds);
+  }
   const [stopped, setStopped] = useState(false);
   const finish = useRef(onFinish);
   useEffect(() => {

@@ -19621,5 +19621,9 @@
   "console.teams.changeField.alreadySet": "Уже так",
   "console.teams.changeField.notChanged": "Не изменены",
   "console.teams.changeField.notFound": "Не найдена или у вас нет прав на изменение",
-  "console.teams.changeField.failedList": "Неизменённые команды"
+  "console.teams.changeField.failedList": "Неизменённые команды",
+  "console.prefs.autoClose": "Закрывать завершённые шаги автоматически",
+  "console.prefs.autoClose.hint": "Когда панель или мастер завершены без ошибок, они закрываются сами через это время. Любое нажатие внутри оставляет их открытыми. Сохраняется только в этом браузере.",
+  "console.prefs.autoClose.off": "Выкл.",
+  "console.prefs.autoClose.seconds": "{seconds} с"
 }

@@ -9,6 +9,10 @@ export type Density = "comfortable" | "compact" | "dense";
 export type SidebarMode = "auto" | "expanded" | "collapsed";
 export type DateFormat = "locale" | "dmy" | "mdy" | "ymd";
 export type TimeFormat = "locale" | "h12" | "h24";
+/** How long a finished drawer / wizard step waits before closing itself (seconds), or never. */
+export type AutoClose = "off" | "5" | "10" | "20";
+
+export const AUTO_CLOSE_OPTIONS = ["off", "5", "10", "20"] as const satisfies readonly AutoClose[];
 
 export interface Preferences {
   density: Density;
@@ -17,6 +21,8 @@ export interface Preferences {
   timeFormat: TimeFormat;
   /** "academy" or an IANA zone. */
   timezone: string;
+  /** "Close finished steps automatically" (owner decision 2026-11-11): 10 s unless changed. */
+  autoClose: AutoClose;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -25,22 +31,33 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dateFormat: "locale",
   timeFormat: "locale",
   timezone: "academy",
+  autoClose: "10",
 };
 
-/** Preference field → its settings key. */
-export const PREFERENCE_KEYS = {
+/**
+ * Preference field → its settings key (user scope, follows the person across devices). A field
+ * without one is kept on this browser only (`LOCAL_PREFERENCES`) until the identity settings
+ * registry declares a key for it.
+ */
+export const PREFERENCE_KEYS: Readonly<Partial<Record<keyof Preferences, SettingKey>>> = {
   density: "appearance.density",
   sidebar: "appearance.sidebar",
   dateFormat: "locale.dateFormat",
   timeFormat: "locale.timeFormat",
   timezone: "locale.timezone",
-} as const satisfies Record<keyof Preferences, SettingKey>;
+};
+
+/** Fields with no server key yet: saved in this browser's storage only. */
+export const LOCAL_PREFERENCES = (Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[]).filter(
+  (k) => !PREFERENCE_KEYS[k],
+);
 
 const ALLOWED: { [K in keyof Preferences]?: readonly string[] } = {
   density: ["comfortable", "compact", "dense"],
   sidebar: ["auto", "expanded", "collapsed"],
   dateFormat: ["locale", "dmy", "mdy", "ymd"],
   timeFormat: ["locale", "h12", "h24"],
+  autoClose: AUTO_CLOSE_OPTIONS,
 };
 
 export const PREFS_STORAGE_KEY = "academorix.console.prefs";
@@ -58,6 +75,11 @@ export function sanitizePreferences(raw: unknown): Preferences {
     (out as unknown as Record<string, string>)[k] = v;
   }
   return out;
+}
+
+/** The countdown a finished step starts with, in seconds; 0 when the person turned it off. */
+export function autoCloseSeconds(pref: AutoClose): number {
+  return pref === "off" ? 0 : Number(pref);
 }
 
 /** Below this width "Automatic" keeps the sidebar on its icon rail (px). */

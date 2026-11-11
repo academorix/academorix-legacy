@@ -142,10 +142,11 @@ export function SubscriptionRows() {
           description={t("console.settings.billing.notConfiguredBody")}
           label={t("console.settings.billing.subscription")}
           trailing={
+            // Billing not set up is a state to act on: warning with an icon, not grey (S7).
             <StatusChip
-              icon={CircleInfo}
+              icon={CircleExclamation}
               label={t("console.settings.billing.notConfigured")}
-              tone="default"
+              tone="warning"
             />
           }
         />

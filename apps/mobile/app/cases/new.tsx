@@ -9,6 +9,7 @@ import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
@@ -16,6 +17,8 @@ import { verticalScrollProps } from "@/lib/scroll";
 
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
 const RECENT_ORDERS = 6;
+/** The picker value for "not about a child" / "no order" (ids are never empty-ish words). */
+const NONE = "__none__";
 
 /**
  * Raise a help request: category, optionally which child and which order, a subject and what
@@ -103,21 +106,18 @@ export default function NewCase() {
         </ChoiceGroup>
 
         {children.length > 0 ? (
-          <ChoiceGroup label={t("mobile.cases.new.whichChild")}>
-            <ChoiceChip
-              label={t("mobile.cases.new.notAboutChild")}
-              selected={athleteId === null}
-              onPress={() => setAthleteId(null)}
-            />
-            {children.map((c) => (
-              <ChoiceChip
-                key={c.athlete.id}
-                label={c.athlete.firstName}
-                selected={athleteId === c.athlete.id}
-                onPress={() => setAthleteId(c.athlete.id)}
-              />
-            ))}
-          </ChoiceGroup>
+          // A searchable picker, not a wrap of chips (M4). "Not about a child" stays a choice of
+          // its own, so the closed field always says what was picked.
+          <SearchableSelect
+            clearable={false}
+            label={t("mobile.cases.new.whichChild")}
+            options={[
+              { value: NONE, label: t("mobile.cases.new.notAboutChild") },
+              ...children.map((c) => ({ value: c.athlete.id, label: c.athlete.firstName })),
+            ]}
+            value={athleteId ?? NONE}
+            onChange={(id) => setAthleteId(id && id !== NONE ? (id as Id<"athlete">) : null)}
+          />
         ) : null}
 
         {orderChoices.length > 0 ? (

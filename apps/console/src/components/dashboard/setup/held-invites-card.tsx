@@ -1,4 +1,4 @@
-import { useHeldInviteCount, useSendHeldInvites } from "@academorix/api/react";
+import { useHeldInviteCount, useSendHeldFamilyInvites } from "@academorix/api/react";
 import { Envelope } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
@@ -16,7 +16,7 @@ import { useT } from "@/lib/i18n";
 export function HeldInvitesCard({ className }: { className?: string }) {
   const t = useT();
   const count = useHeldInviteCount();
-  const send = useSendHeldInvites();
+  const send = useSendHeldFamilyInvites();
   const c = count.data;
   if (!c || !c.canSend || c.held === 0) return null;
 

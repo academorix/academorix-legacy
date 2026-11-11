@@ -11,7 +11,7 @@ export const useImportSessionHistory = () => usePageWrite("importSessionHistory"
 /** Marks of imported sessions (owner only): refreshes registers and attendance. */
 export const useImportAttendanceHistory = () =>
   usePageWrite("importAttendanceHistory", ["schedule", "attendance", "registers"]);
-/** "Send invites": releases the invites an import held back. */
+/** "Send invites now": releases held invites; refreshes the held count, the chase list and the athletes. */
 export const useSendHeldFamilyInvites = () =>
   usePageWrite("sendHeldFamilyInvites", ["invites", "athletes"]);
 /** Bulk "set season" for teams. */

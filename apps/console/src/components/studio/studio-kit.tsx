@@ -1,7 +1,16 @@
 import type { StudioPlayer, StudioSessionRef } from "@academorix/api";
 import { useAdminEvents, useAttachToSession } from "@academorix/api/react";
 import { eligibilityDimensions, type Id } from "@academorix/domain";
-import { CircleCheckFill, CircleExclamationFill, Clock, HeartCrack } from "@gravity-ui/icons";
+import {
+  ArrowsRotateRight,
+  CircleCheck,
+  CircleCheckFill,
+  CircleExclamationFill,
+  Clock,
+  HeartCrack,
+  Lock,
+  Pencil,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
@@ -13,6 +22,7 @@ import { errorMessage } from "@/components/dashboard/crud/use-resource";
 import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {
@@ -411,6 +421,25 @@ export function SessionAttach({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export type SaveState = "readOnly" | "saving" | "reconnecting" | "unsaved" | "saved";
+
+const SAVE_STYLE: Record<SaveState, { tone: ChipTone; icon: typeof CircleCheckFill }> = {
+  readOnly: { tone: "default", icon: Lock },
+  saving: { tone: "default", icon: ArrowsRotateRight },
+  reconnecting: { tone: "warning", icon: ArrowsRotateRight },
+  unsaved: { tone: "warning", icon: Pencil },
+  saved: { tone: "success", icon: CircleCheck },
+};
+
+/** The editor header's save state (board, plan): tone + icon + word, announced politely. */
+export function SaveStateChip({ state, label }: { state: SaveState; label: string }) {
+  return (
+    <span aria-live="polite">
+      <ToneChip {...SAVE_STYLE[state]} label={label} />
+    </span>
   );
 }
 

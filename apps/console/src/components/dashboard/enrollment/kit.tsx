@@ -24,10 +24,15 @@ import {
   type WaitlistStatus,
 } from "@academorix/domain";
 import {
+  Calendar,
   CircleCheck,
   CircleExclamation,
   CircleInfo,
+  CirclePlus,
   CircleXmark,
+  Comment,
+  Envelope,
+  Flag,
   Clock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
@@ -96,6 +101,22 @@ export function WaitlistChip({ status }: { status: WaitlistStatus }) {
     removed: t("console.enrollment.kit.waitlist.removed"),
   }[status];
   return <StatusChip {...WAIT[status]} label={label} />;
+}
+
+const LEAD_STAGE: Record<LeadStage, { tone: Tone; icon: Icon }> = {
+  new: { tone: "accent", icon: CirclePlus },
+  contacted: { tone: "default", icon: Comment },
+  trial_booked: { tone: "warning", icon: Calendar },
+  trial_done: { tone: "warning", icon: Flag },
+  offer: { tone: "accent", icon: Envelope },
+  won: { tone: "success", icon: CircleCheck },
+  lost: { tone: "danger", icon: CircleXmark },
+};
+
+/** A lead's pipeline stage: one chip for the list and the drawer (tone + icon + word). */
+export function LeadStageChip({ stage }: { stage: LeadStage }) {
+  const labels = useEnrollmentLabels();
+  return <StatusChip {...LEAD_STAGE[stage]} label={labels.leadStage(stage)} />;
 }
 
 export function FollowUpChip({ state }: { state: FollowUpState }) {

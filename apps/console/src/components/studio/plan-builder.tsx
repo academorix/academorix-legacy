@@ -67,6 +67,7 @@ import { useT } from "@/lib/i18n";
 import {
   fieldClass,
   minutesLabel,
+  SaveStateChip,
   SelectInput,
   SessionAttach,
   TextArea,
@@ -403,17 +404,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   );
 
   const statusChip = (
-    <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-      <Chip.Label aria-live="polite">
-        {readOnly
+    <SaveStateChip
+      label={
+        readOnly
           ? t("console.studio.common.readOnly")
           : save.isPending
             ? t("console.studio.common.saving")
             : dirty
               ? t("console.studio.common.unsaved")
-              : t("console.studio.common.allSaved")}
-      </Chip.Label>
-    </Chip>
+              : t("console.studio.common.allSaved")
+      }
+      state={readOnly ? "readOnly" : save.isPending ? "saving" : dirty ? "unsaved" : "saved"}
+    />
   );
 
   const headerActions = !readOnly ? (

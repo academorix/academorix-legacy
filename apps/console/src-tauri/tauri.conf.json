@@ -75,7 +75,7 @@
   },
   "plugins": {
     "updater": {
-      "endpoints": ["https://github.com/figentra/academorix/releases/latest/download/latest.json"],
+      "endpoints": ["https://downloads.academorix.com/updates/latest.json"],
       "pubkey": ""
     },
     "deep-link": {

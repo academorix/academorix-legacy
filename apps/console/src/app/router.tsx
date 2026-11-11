@@ -284,6 +284,7 @@ const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
+const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -544,6 +545,11 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
+      // The desktop app signing in through this browser (public; Continue needs the session).
+      {
+        path: "desktop/authorize",
+        element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,

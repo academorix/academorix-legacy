@@ -21,6 +21,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { DESKTOP_AUTHORIZE_NEXT, DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
+import { isDesktop } from "./desktop-env";
 import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
@@ -45,6 +47,8 @@ const SIGN_IN_PAGES = new Set([
   "/session-expired",
   "/signed-out",
   "/custom-host",
+  // The desktop app's sign-in, in the browser: it shows who continues and hands back to the app.
+  DESKTOP_AUTHORIZE_PATH,
 ]);
 
 /**
@@ -117,8 +121,20 @@ interface ConsoleSession {
     code: string;
     trustDevice?: boolean;
   }): Promise<SignInResult>;
+  /**
+   * The desktop app only: finishes a sign-in made in the system browser by trading the one-time
+   * code (with the PKCE verifier and state this window kept) for the app's own session.
+   */
+  completeDesktopSignIn(input: {
+    code: string;
+    codeVerifier: string;
+    state: string;
+  }): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
+
+/** Ends the session on the server: the app's own endpoint in the desktop app, Better Auth's on the web. */
+const endSession = () => (isDesktop() ? identity.signOutDesktop() : identity.signOut());
 
 const SessionContext = createContext<ConsoleSession | null>(null);
 
@@ -160,7 +176,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    */
   const clear = useCallback(() => {
     dropSupportToken();
-    void identity.signOut().catch(() => undefined);
+    void endSession().catch(() => undefined);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     void qc.cancelQueries().catch(() => undefined);
@@ -218,7 +234,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // invite page (lib/invite-flow.ts), which accepts and enters the academy.
         if (!pendingInvite()) refuseOnConsole(holdsConsoleSession(who));
       } catch {
-        await identity.signOut();
+        await endSession();
         await api.signOut();
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
@@ -288,6 +304,26 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     [finish],
   );
 
+  const completeDesktopSignIn = useCallback(
+    async (input: { code: string; codeVerifier: string; state: string }): Promise<SignInResult> => {
+      let exchanged = false;
+      try {
+        const outcome = await identity.exchangeDesktopCode(input);
+        exchanged = true;
+        return await finish(outcome);
+      } catch (e) {
+        // A session that can't open the console is ended, not left in the keychain.
+        if (exchanged) await endSession().catch(() => undefined);
+        if (isNetworkFailure(e)) return { ok: false, reason: "network" };
+        if (isIdentityError(e, "rate_limited"))
+          return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+        // Expired, used, or refused: one plain answer, the screen offers to start again.
+        return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
+      }
+    },
+    [finish],
+  );
+
   const signOut = useCallback(async () => {
     // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
     clearConsoleJourneys(me?.activeTenantId, me?.user.id);
@@ -298,7 +334,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     // This browser's push subscription goes too (row 11.17), revoked while the session still works.
     await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
     try {
-      await identity.signOut();
+      await endSession();
     } finally {
       setEnded("signed_out");
       clear();
@@ -334,9 +370,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       signIn,
       completeTwoFactor,
+      completeDesktopSignIn,
       signOut,
     }),
-    [status, me, path, ended, signIn, completeTwoFactor, signOut],
+    [status, me, path, ended, signIn, completeTwoFactor, completeDesktopSignIn, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -373,7 +410,10 @@ const CUSTOM_HOST_NEXT =
 /** Only same-app dashboard paths are accepted as a post-sign-in destination. */
 export function safeNext(next: string | null | undefined): string {
   return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) || INVITE_NEXT.test(next) || CUSTOM_HOST_NEXT.test(next)) &&
+    (/^(\/[\w-]+)*\/?$/.test(next) ||
+      INVITE_NEXT.test(next) ||
+      CUSTOM_HOST_NEXT.test(next) ||
+      DESKTOP_AUTHORIZE_NEXT.test(next)) &&
     !next.startsWith("//") &&
     next !== "/sign-in"
     ? next

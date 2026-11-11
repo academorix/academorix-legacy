@@ -10,7 +10,7 @@ import {
   type SignInOutcome,
 } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   createContext,
   useCallback,
@@ -180,6 +180,16 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
+
+  // Signed in, but the account has no academy yet (`me` answers permission_denied): an invited
+  // founder who signed in by email link, or a sign-up that stopped before step 3. Finish sign-up
+  // instead of showing a console in which every page says the role can't see it.
+  const navigate = useNavigate();
+  const noAcademy = isApiError(meQuery.error, "permission_denied");
+  useEffect(() => {
+    if (!signedIn || onSignup || !noAcademy || readSupportToken()) return;
+    void navigate("/sign-up?step=academy", { replace: true });
+  }, [signedIn, onSignup, noAcademy, navigate]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
   const finish = useCallback(

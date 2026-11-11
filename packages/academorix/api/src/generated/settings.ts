@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "n0s1bh";
+export const SETTINGS_REGISTRY_FINGERPRINT = "vf10vq";
 
 export type SettingKey =
   | "ai.enabled"
@@ -66,6 +66,10 @@ export type SettingKey =
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
+  | "finance.expenses.approvalThresholdMinor"
+  | "finance.expenses.receiptRequiredOverMinor"
+  | "finance.payroll.wpsEmployerId"
+  | "finance.payroll.wpsEmployerRoutingCode"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
@@ -292,6 +296,10 @@ export interface SettingValues {
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
+  "finance.expenses.approvalThresholdMinor": number;
+  "finance.expenses.receiptRequiredOverMinor": number;
+  "finance.payroll.wpsEmployerId": string;
+  "finance.payroll.wpsEmployerRoutingCode": string;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
@@ -2697,6 +2705,146 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "finance.expenses.approvalThresholdMinor": {
+    "key": "finance.expenses.approvalThresholdMinor",
+    "module": "finance",
+    "type": "integer",
+    "default": 500000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.approvalThresholdMinor",
+    "description": "setting.finance.expenses.approvalThresholdMinor.description",
+    "keywords": [
+      "expense",
+      "approval",
+      "threshold",
+      "owner",
+      "admin"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 1,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.expenses.receiptRequiredOverMinor": {
+    "key": "finance.expenses.receiptRequiredOverMinor",
+    "module": "finance",
+    "type": "integer",
+    "default": 10000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.receiptRequiredOverMinor",
+    "description": "setting.finance.expenses.receiptRequiredOverMinor.description",
+    "keywords": [
+      "expense",
+      "receipt",
+      "required"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.payroll.wpsEmployerId": {
+    "key": "finance.payroll.wpsEmployerId",
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.wpsEmployerId",
+    "description": "setting.finance.payroll.wpsEmployerId.description",
+    "keywords": [
+      "wps",
+      "mol",
+      "employer",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payroll",
+    "order": 1,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.payroll.wpsEmployerRoutingCode": {
+    "key": "finance.payroll.wpsEmployerRoutingCode",
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.wpsEmployerRoutingCode",
+    "description": "setting.finance.payroll.wpsEmployerRoutingCode.description",
+    "keywords": [
+      "wps",
+      "routing",
+      "bank",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payroll",
+    "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "frontDesk.defaultBranch": {
     "key": "frontDesk.defaultBranch",
@@ -9272,6 +9420,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "finance",
+    "groups": [
+      {
+        "id": "expenses",
+        "keys": [
+          "finance.expenses.approvalThresholdMinor",
+          "finance.expenses.receiptRequiredOverMinor"
+        ]
+      },
+      {
+        "id": "payroll",
+        "keys": [
+          "finance.payroll.wpsEmployerId",
+          "finance.payroll.wpsEmployerRoutingCode"
+        ]
+      }
+    ]
+  },
+  {
     "id": "financeEmails",
     "groups": [
       {
@@ -9941,6 +10108,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.currency.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
+  "setting.finance.expenses.approvalThresholdMinor",
+  "setting.finance.expenses.approvalThresholdMinor.description",
+  "setting.finance.expenses.receiptRequiredOverMinor",
+  "setting.finance.expenses.receiptRequiredOverMinor.description",
+  "setting.finance.payroll.wpsEmployerId",
+  "setting.finance.payroll.wpsEmployerId.description",
+  "setting.finance.payroll.wpsEmployerRoutingCode",
+  "setting.finance.payroll.wpsEmployerRoutingCode.description",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",

@@ -6,6 +6,7 @@ import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
+import finance from "../../money/finance/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
@@ -42,4 +43,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   studio,
   development,
   ai,
+  finance,
 ];

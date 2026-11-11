@@ -9,14 +9,23 @@ import {
 } from "@academorix/api/react";
 import {
   isIdentityError,
+  isUaePassSop1Error,
   passkeyErrorName,
   routeLookup,
+  uaePassAuthorizationParams,
   validateTenantSwitch,
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
 import { readTenantTheme } from "@academorix/theming";
-import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Envelope,
+  Fingerprint,
+  ShieldExclamation,
+  Smartphone,
+} from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -119,7 +128,7 @@ export default function SignInPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const { status, signIn, completeTwoFactor } = useConsoleSession();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const track = useTrack();
   const demo = useDemoAccounts();
   const academy = useAuthAcademy();
@@ -141,8 +150,12 @@ export default function SignInPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
   const returned = params.get("error");
+  /** UAE PASS answered an unverified (SOP1) account: not signed in; ask them to upgrade it. */
+  const [uaePassUpgrade, setUaePassUpgrade] = useState(isUaePassSop1Error(returned));
   const [error, setError] = useState<string | null>(
-    returned && returned !== "signup_disabled" ? t("auth.signIn.error.socialDenied") : null,
+    returned && returned !== "signup_disabled" && !isUaePassSop1Error(returned)
+      ? t("auth.signIn.error.socialDenied")
+      : null,
   );
   // The provider knew the person but no account matches: with sign-up closed that means an invitation.
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
@@ -361,12 +374,17 @@ export default function SignInPage() {
     setBusy(provider);
     setError(null);
     setNoAccount(false);
+    setUaePassUpgrade(false);
     try {
       const r = await identity.signInSocial({
         provider,
         errorCallbackURL: `${window.location.origin}/sign-in`,
         // Back to this page with the same destination, like the magic link.
         callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+        // UAE PASS pages in this page's language (EN / AR), the web login level.
+        ...(provider === "uaepass"
+          ? { authorizationParams: uaePassAuthorizationParams(locale) }
+          : {}),
       });
       if (r.status !== "redirect") throw new Error("no redirect");
       step$("method", "social", "shown");
@@ -818,6 +836,17 @@ export default function SignInPage() {
             title={t("auth.signIn.appOnlyTitle", { name: appOnly })}
           >
             {t("auth.signIn.appOnlyBody")}
+          </Notice>
+        ) : null}
+
+        {uaePassUpgrade ? (
+          <Notice
+            className="mt-4"
+            icon={ShieldExclamation}
+            kind="warning"
+            title={t("identity.uaePass.sop1.title")}
+          >
+            {t("identity.uaePass.sop1.body")}
           </Notice>
         ) : null}
       </Card>

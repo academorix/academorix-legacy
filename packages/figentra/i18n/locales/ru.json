@@ -11424,6 +11424,8 @@
   "help.related.wallets.desc": "Предоплаченные балансы семей.",
   "help.related.wallets.label": "Кошельки",
   "identity.uaePass.consent": "Academorix получит из UAE PASS ваше имя, email, номер мобильного телефона и уровень проверки. Мы не храним номер вашего Emirates ID в читаемом виде.",
+  "identity.uaePass.sop1.title": "Ваш аккаунт UAE PASS ещё не подтверждён.",
+  "identity.uaePass.sop1.body": "Чтобы войти с ним или привязать его, повысьте его до подтверждённого в приложении UAE PASS (подтвердите Emirates ID) и попробуйте снова. Вы по-прежнему можете войти по email.",
   "marketing.audience.allBranches": "Ничего не выбрано: вся академия.",
   "marketing.audience.approvalRequired": "Превышен порог одобрения: перед отправкой её должен одобрить второй сотрудник.",
   "marketing.audience.archive": "Архивировать",

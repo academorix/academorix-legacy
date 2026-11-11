@@ -18376,5 +18376,8 @@
   "ops.enrol.donePasskeyTitle": "Passkey added",
   "ops.enrol.donePasskeyBody": "Ops counts a second factor only when you use it to sign in. Sign out, then sign in with your passkey. You will land on the dashboard.",
   "ops.enrol.signInAgain": "Sign out and sign in",
-  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it."
+  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
+  "auth.security.optionalBackup": "Optional backup",
+  "console.onb.security.enrolledSubtitle": "Done. Your second sign-in step is set up, so nothing more is needed here.",
+  "console.onb.security.requiredNoDate": "Your academy requires this."
 }

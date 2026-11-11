@@ -352,7 +352,15 @@ export function TwoFactorCard() {
         flow.kind === "idle" ? (
           <div className="flex flex-wrap items-center gap-2">
             <Chip color={on ? "success" : "default"} size="sm" variant="soft">
-              <Chip.Label>{t(on ? "auth.security.on" : "auth.security.off")}</Chip.Label>
+              <Chip.Label>
+                {t(
+                  on
+                    ? "auth.security.on"
+                    : hasPasskey
+                      ? "auth.security.optionalBackup"
+                      : "auth.security.off",
+                )}
+              </Chip.Label>
             </Chip>
             {on && left != null ? (
               <span className="type-small text-muted">
@@ -377,7 +385,11 @@ export function TwoFactorCard() {
                 </Button>
               </>
             ) : (
-              <Button size="sm" onPress={() => setFlow({ kind: "password", action: "enable" })}>
+              <Button
+                size="sm"
+                variant={hasPasskey ? "secondary" : undefined}
+                onPress={() => setFlow({ kind: "password", action: "enable" })}
+              >
                 {t("auth.security.turnOn")}
               </Button>
             )}

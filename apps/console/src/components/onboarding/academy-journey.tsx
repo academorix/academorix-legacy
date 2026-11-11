@@ -315,9 +315,13 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
       illustration="onboarding"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required && graceEnds
+            ? t("console.onb.security.requiredHint", { date: graceEnds })
+            : required
+              ? t("console.onb.security.requiredNoDate")
+              : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
       onContinue={() => ctx.complete({ later: !enrolled, required })}
@@ -339,7 +343,9 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
       ) : null}
       <PasskeysCard />
       <TwoFactorCard />
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      {enrolled ? null : (
+        <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      )}
     </StepShell>
   );
 }

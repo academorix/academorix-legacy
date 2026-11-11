@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMAIL_LOCALES,
   EVENT_NOTICE_KINDS,
+  SAFEGUARDING_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
   otpSmsBody,
@@ -378,6 +379,42 @@ describe("templates", () => {
         });
         expect(bare.text).not.toMatch(/undefined|null|, ,/);
       }
+  });
+
+  it("a safeguarding notice says only its kind: no child, no detail, no way to turn it off", async () => {
+    const base = preview("staff-notice");
+    expect(Object.keys(base).sort()).toEqual(["academy", "kind", "recipientFirstName", "url"]);
+    expect([...SAFEGUARDING_NOTICE_KINDS].sort()).toEqual([
+      "concern_raised",
+      "concern_update",
+      "emergency_alert",
+      "late_pickup",
+      "pickup_blocked",
+      "welfare_check",
+    ]);
+    const subjects = new Set<string>();
+    for (const kind of SAFEGUARDING_NOTICE_KINDS)
+      for (const locale of EMAIL_LOCALES) {
+        const out = await renderEmail("staff-notice", {
+          ...base,
+          kind,
+          locale,
+          preferencesUrl: "https://app.academorix.com/notifications/preferences",
+        });
+        subjects.add(`${locale}:${out.subject}`);
+        // The props have nowhere to carry a name, a time, a count or the alert's text.
+        expect(out.html + out.text + out.subject).not.toMatch(
+          /athlete|child|ath_|undefined|\[object/i,
+        );
+        expect(out.text).toContain(base.url);
+        expect(out.text).toContain(base.academy.name);
+        // Mandatory: never a "manage notifications" link, even when one is passed.
+        expect(out.html).not.toContain("/notifications/preferences");
+      }
+    expect(subjects.size).toBe(SAFEGUARDING_NOTICE_KINDS.length * EMAIL_LOCALES.length);
+    const en = await renderEmail("staff-notice", { ...base, kind: "pickup_blocked" });
+    expect(en.subject).toBe("A pickup was stopped");
+    expect(en.text).toContain("can't be turned off");
   });
 
   it("the staff notice covers approvals and expenses without detail", async () => {

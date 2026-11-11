@@ -14,7 +14,6 @@ import {
   reachesBranch,
   scheduleConflictView,
   sortApprovals,
-  approvalDecidedIntent,
   staffIntents,
   type ApprovalKind,
   type NotificationIntent,
@@ -26,7 +25,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, iam, notifications, people, scheduling } from "~encore/clients";
+import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import {
   invoiceChanged,
@@ -45,6 +44,12 @@ import {
   type TransferChangedV1,
   type DocumentChangedV1,
 } from "../people/events";
+import {
+  approverIntents,
+  approversScope,
+  requesterIntents,
+  type DecidedApproval,
+} from "./approval-notices";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -617,9 +622,7 @@ export const decideApprovals = api(
           }
           // The requesters hear the outcome (in-app + push). After the decisions committed;
           // best effort, and never the decider themselves.
-          await notifyRequesters(
-            decided.filter((d) => d.requestedBy && d.requestedBy !== a.userID),
-          );
+          await notifyRequesters(decided, a.userID);
           return { ok, failed };
         },
       );
@@ -627,21 +630,10 @@ export const decideApprovals = api(
 );
 
 /** Approval decided: the requester is told approved / declined, nothing else (no names, no note). */
-async function notifyRequesters(
-  decided: { id: string; requestedBy: string | null; outcome: "approved" | "declined" }[],
-): Promise<void> {
-  if (!decided.length) return;
+async function notifyRequesters(decided: DecidedApproval[], deciderUserId: string): Promise<void> {
   try {
-    const at = new Date().toISOString();
-    const intents = decided.map((d) =>
-      approvalDecidedIntent({
-        recipientUserId: d.requestedBy!,
-        approvalId: d.id,
-        outcome: d.outcome,
-        at,
-      }),
-    );
-    await notifications.emitIntents({ intents: intents.map(wireOf) });
+    const intents = requesterIntents(decided, deciderUserId, new Date().toISOString());
+    if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
   } catch (e) {
     log.warn("frontdesk: approval decision notification hand-off failed", {
       error: e instanceof Error ? e.constructor.name : "error",
@@ -662,10 +654,11 @@ const wireOf = (i: NotificationIntent) => ({
 });
 
 /**
- * A request was raised: whoever can decide it (holders of `approvals.view` whose grant covers the
- * request's scope, or anywhere in the academy for a tenant-wide one) hears that one is waiting,
- * kind only. The requester is left out. A coach clash is addressed to the other branch's deciders
- * instead (`notifyClashDeciders`). Best effort, after the request committed.
+ * A request was raised: whoever can open and decide it hears that one is waiting, kind only:
+ * holders of `approvals.view` whose grant covers the request's scope. A tenant-wide request (no
+ * scope) is covered only by a grant on the academy root, so a branch-scoped approver is not told
+ * about it (`approversScope`). The requester is left out. A coach clash is addressed to the other
+ * branch's deciders instead (`notifyClashDeciders`). Best effort, after the request committed.
  */
 async function notifyApprovers(
   approvalId: string,
@@ -674,15 +667,16 @@ async function notifyApprovers(
   requesterUserId: string,
 ): Promise<void> {
   try {
-    const { holders } = await iam.permissionHolders({
-      permission: "approvals.view",
-      ...(scopePath ? { coversPath: scopePath } : {}),
-    });
-    const intents = staffIntents({
-      kind: "approval_requested",
-      recordId: approvalId,
-      data: { approvalId, kind },
-      recipientUserIds: holders.map((h) => h.userId).filter((u) => u !== requesterUserId),
+    const coversPath = await approversScope(
+      scopePath,
+      async () => (await tenancy.rootScope()).path,
+    );
+    const { holders } = await iam.permissionHolders({ permission: "approvals.view", coversPath });
+    const intents = approverIntents({
+      approvalId,
+      kind,
+      holderUserIds: holders.map((h) => h.userId),
+      requesterUserId,
       at: new Date().toISOString(),
     });
     if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });

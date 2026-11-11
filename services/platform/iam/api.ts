@@ -14,8 +14,8 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, notifications, tenancy } from "~encore/clients";
 
-import { roleChangedIntent } from "@academorix/domain";
 import { sendIntents } from "../../lib/notify-intents";
+import { roleChangeIntents } from "./role-notices";
 import { scopeChanged, type ScopeChangedV1 } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
 import {
@@ -306,18 +306,15 @@ async function tellSubject(
   g: { subjectUserId: string; role?: string | null; permission?: string | null },
   dedupeKey: string,
 ): Promise<void> {
-  if (g.subjectUserId === a.userID) return;
   await sendIntents(
     (r, o) => notifications.emitIntents(r, o),
-    [
-      roleChangedIntent({
-        recipientUserId: g.subjectUserId,
-        dedupeKey,
-        change,
-        role: g.role ?? g.permission ?? "access",
-        at: new Date().toISOString(),
-      }),
-    ],
+    roleChangeIntents({
+      actorUserId: a.userID,
+      change,
+      grant: g,
+      dedupeKey,
+      at: new Date().toISOString(),
+    }),
     "iam",
   );
 }

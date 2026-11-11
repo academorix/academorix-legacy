@@ -154,6 +154,11 @@ export { oklchToHex, parseOklch } from "./oklch";
 export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
+export {
+  SAFEGUARDING_NOTICE_KINDS,
+  type SafeguardingNoticeKind,
+  type StaffNoticeKind,
+} from "./emails/staff-notice";
 export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";

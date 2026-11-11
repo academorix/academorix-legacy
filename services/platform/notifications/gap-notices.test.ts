@@ -1,10 +1,11 @@
 import { newPublicId } from "@academorix/db";
 import { bookingIntents } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { CommerceNoticeV1 } from "../../money/commerce/events";
 import type { PrivateBookingChangedV1 } from "../../academy/scheduling/events";
 import { makeWorld, type World } from "../../money/commerce/test-world";
+import { recordChanged } from "../live/events";
 import type { AccountNoticeV1, TenantErasureRequestedV1 } from "../tenancy/events";
 import { accountNoticeIntents, closureIntents } from "./account-notices";
 import { eventNoticeOf, deliverIntent } from "./core";
@@ -68,6 +69,54 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
     expect((await deliverIntent(W.tenantId, intent!)).duplicate).toBe(true);
     // The same user id in another academy is a separate inbox row.
     expect((await deliverIntent(X.tenantId, intent!)).duplicate).toBe(false);
+  });
+
+  it("tells the recipient's own open apps at once: one member-targeted notice, ids only", async () => {
+    const spy = vi.spyOn(recordChanged, "publish").mockResolvedValue("msg");
+    try {
+      const u = owner();
+      const [intent] = accountNoticeIntents(
+        accountNotice({ dedupeKey: "trial-ended:live", recipientUserIds: [u] }),
+      );
+      const first = await deliverIntent(W.tenantId, intent!);
+      const mine = () =>
+        spy.mock.calls.map((c) => c[0]).filter((e) => e.resource === "notification");
+      expect(mine()).toHaveLength(1);
+      expect(mine()[0]).toMatchObject({
+        version: 1,
+        tenantId: W.tenantId,
+        // Only this member's connections hear it; the scope is a placeholder.
+        userId: u,
+        scopePath: "member",
+        resource: "notification",
+        id: first.notificationId,
+        op: "create",
+      });
+      // Ids and a time, nothing else: no title, body, kind or category.
+      expect(Object.keys(mine()[0]!).sort()).toEqual(
+        ["at", "id", "op", "resource", "scopePath", "tenantId", "userId", "version"].sort(),
+      );
+      expect(JSON.stringify(mine()[0])).not.toContain(intent!.title);
+      // A duplicate adds no inbox row, so nothing is announced again.
+      expect((await deliverIntent(W.tenantId, intent!)).duplicate).toBe(true);
+      expect(mine()).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a failed live publish never fails the delivery", async () => {
+    const spy = vi.spyOn(recordChanged, "publish").mockRejectedValue(new Error("bus down"));
+    try {
+      const [intent] = accountNoticeIntents(
+        accountNotice({ dedupeKey: "trial-ended:live-down", recipientUserIds: [owner()] }),
+      );
+      const r = await deliverIntent(W.tenantId, intent!);
+      expect(r.duplicate).toBe(false);
+      expect(decisionOf(r, "in_app").action).toBe("send");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("maps each account kind to one plain email with only system values", () => {

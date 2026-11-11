@@ -801,13 +801,19 @@ export function shouldDeliver(
   const urgent = isUrgent(intent);
   const quiet = inQuietHours(prefs.quietHours, prefs.timezone, now);
   const child = intent.athleteId ? prefs.children[intent.athleteId] : undefined;
+  const cap = kindChannels(intent);
 
   const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
+    if (intent.channels && !intent.channels.includes(channel))
+      return { channel, action: "skip", reason: "not_requested" };
     if (ctx.sandboxNonStaff && channel !== "in_app")
       return { channel, action: "skip", reason: "sandbox" };
     if (!(ctx.channelAvailable?.[channel] ?? CHANNEL_INFO[channel].available))
       return { channel, action: "skip", reason: "channel_unavailable" };
-    if (!(intent.channels ?? kindChannels(intent)).includes(channel))
+    // The per-kind cap covers only the kinds added with it (notification-policy.ts): a kind that
+    // existed before has none, so its matrix cells, SMS / WhatsApp and the mandatory forcing
+    // below are untouched.
+    if (!intent.channels && cap && !cap.includes(channel))
       return { channel, action: "skip", reason: "not_requested" };
     if (intent.category === "marketing" && !ctx.marketingConsent?.[channel])
       return { channel, action: "skip", reason: "no_consent" };

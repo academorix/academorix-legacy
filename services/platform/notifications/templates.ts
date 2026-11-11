@@ -375,7 +375,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "payments",
     name: "Payment disputed",
     description: "Finance staff: a chargeback with a reply deadline",
-    channels: ["in_app", "email"],
+    channels: ["in_app", "push", "email"],
     emailTemplate: "event-notice",
   },
   {
@@ -430,9 +430,9 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "safeguarding.concern_update",
     category: "safeguarding",
     name: "Case updated",
-    description: "Staff who hold the case: there is an update. Nothing else",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
+    description: "Staff who hold the case: there is an update. Nothing else. Always sent",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
   },
   {
     key: "announcements.transfer_update",

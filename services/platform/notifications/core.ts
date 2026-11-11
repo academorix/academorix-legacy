@@ -29,6 +29,7 @@ import {
   type EmailLocale,
   type EventNoticeKind,
   type RenderedEmail,
+  type SafeguardingNoticeKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -666,6 +667,13 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "messages.message",
   "messages.mention",
   "staff.incident_reported_staff",
+  // Safeguarding: the mandatory email says only what kind of notice it is (no child, no detail).
+  "safeguarding.emergency_alert",
+  "safeguarding.concern_raised",
+  "safeguarding.pickup_blocked",
+  "safeguarding.late_pickup",
+  "safeguarding.welfare_check",
+  "safeguarding.concern_update",
   // System notices: the email is fixed by the kind, never an academy's wording.
   "account.trial_ended",
   "account.subscription_payment_failed",
@@ -941,6 +949,22 @@ export async function emailFor(
         payUrl: str(d.invoiceId)?.startsWith("inv_")
           ? notificationLink(`/pay/${String(d.invoiceId)}`)
           : url,
+      });
+    case "safeguarding.emergency_alert":
+    case "safeguarding.concern_raised":
+    case "safeguarding.pickup_blocked":
+    case "safeguarding.late_pickup":
+    case "safeguarding.welfare_check":
+    case "safeguarding.concern_update":
+      // Mandatory on email like every safeguarding notice, and kind only: the title and body
+      // (a child's name, a time, a count, the alert's text) stay in the app, where access is
+      // checked and logged. No preferences link: it can't be turned off.
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as SafeguardingNoticeKind,
+        recipientFirstName: first,
+        url,
+        preferencesUrl: null,
       });
     case "staff.approval_requested":
     case "staff.expense_submitted":

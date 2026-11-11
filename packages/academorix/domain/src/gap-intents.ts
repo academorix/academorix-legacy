@@ -523,7 +523,8 @@ export function caseUpdatedIntents(input: {
       // No athlete: a case notice never ties a child to the push.
       dedupeKey: `case-updated:${input.caseId}:${input.version}:${recipientUserId}`,
       createdAt: input.at,
-      channels: ["in_app", "push"],
+      // No channel list: safeguarding is mandatory (in-app + push + email), and the email is the
+      // kind-only staff notice, never this title or body.
       title: "A case was updated",
       body: "Open the console to read the update.",
       data: { concernId: input.caseId, athleteId: "" },

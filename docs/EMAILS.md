@@ -258,7 +258,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `document-request` | academy | `emailFor()` ← `documents.document_expiring` / `document_rejected` / `signature_requested` | documents & forms |
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
-| `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` / `staff.approval_requested` / `staff.expense_submitted` | staff: a registration, an approval or an expense waits for review; an incident was reported for a session — **kind only, no child name, no detail** (the incident notice is mandatory) |
+| `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` / `staff.approval_requested` / `staff.expense_submitted`; `safeguarding.emergency_alert` / `concern_raised` / `pickup_blocked` / `late_pickup` / `welfare_check` / `concern_update` | staff: a registration, an approval or an expense waits for review; an incident was reported for a session; a safeguarding notice (also to the guardians it concerns) — **kind only, no child name, no detail** (the incident and safeguarding notices are mandatory) |
 | `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
 | `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
 | `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
@@ -334,8 +334,19 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 Every "Should" and most "Later" rows of `.claude/worktrees/NOTIFICATION-GAPS-2026-11-11.md` now tell
 someone. Pure builders live in `packages/academorix/domain/src/gap-intents.ts`; the per-kind channel
 cap in `notification-policy.ts` (in-app always; push for time-sensitive; email only for financial /
-legal / account matters and kinds with their own template; never email for special-category kinds,
-`DETAIL_FREE_KINDS`).
+legal / account matters and kinds with their own template; never email for the new special-category
+kinds, `DETAIL_FREE_KINDS`).
+
+**The cap lists only the kinds this pass added.** A kind that existed before has no row and keeps
+what it had: the preferences matrix (and a per-child opt-in) decides, safeguarding and
+account-security notices are forced on in-app + push + email, and SMS / WhatsApp go out for an
+academy that set them up and a member who turned them on. Never add a row for an older kind: it
+takes a channel away from people who have it today (`gap-intents.test.ts` pins the list).
+
+The mandatory email of a safeguarding notice (`emergency_alert`, `concern_raised`,
+`pickup_blocked`, `late_pickup`, `welfare_check`, `concern_update`) is the kind-only `staff-notice`:
+no child's name, no time, no count, none of the alert's text, no preferences link, and an academy
+cannot replace its wording (`NO_EMAIL_OVERRIDE`). The detail stays in the app.
 
 | Event | Who | Channels | Wired in |
 | --- | --- | --- | --- |
@@ -346,10 +357,10 @@ legal / account matters and kinds with their own template; never email for speci
 | Account deletion requested / erased | the member | email | `identity/account-deletion*.ts`, `account-erase-job.ts` |
 | Role granted / changed / revoked | the staff member | in-app + email | `iam/api.ts` (never when they did it themselves) |
 | Staff invite accepted | the inviter | in-app | `iam/invites.ts` |
-| Approval requested / decided | approvers / the requester | in-app + push (+ email for requested) | `front-desk/approvals.ts` |
+| Approval requested / decided | approvers whose grant covers the request's scope (the academy root for a tenant-wide one) / the requester; never the person who acted | in-app + push (+ email for requested) | `front-desk/approvals.ts`, `approval-notices.ts` |
 | Private session requested … no-show | guardian + coach, not the actor | in-app + push | `scheduling.private-booking-changed` → `notifications/scheduling-notices.ts` |
 | Seat booked / given back | guardians | in-app + push | `scheduling.session-booking-changed` → same file |
-| Chargeback opened | finance staff (`disputes.manage`) | in-app + email | `commerce.commerce-notice` → `notifications/money-notices.ts` |
+| Chargeback opened | finance staff (`disputes.manage`) | in-app + push + email | `commerce.commerce-notice` → `notifications/money-notices.ts` |
 | Invoice voided; plan cancelled; membership paused | the payer | in-app + email | `invoice-changed` / `commerce-notice` |
 | Return-to-play step / clearance | guardians + coaches | in-app + push, status word only | `safety/rtp-notices.ts` |
 | Assessment published | guardians + the athlete | in-app + push | `development.card-updated` → `notifications/development-notices.ts` |

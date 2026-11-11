@@ -211,6 +211,7 @@ export const saveAssessment = api(
               appliedSuggestions: applied,
               scopePath: team.scopePath,
               label: `${athlete.firstName} ${athlete.lastName}`,
+              athleteUserId: (athlete.selfUserId as string | null | undefined) ?? null,
             };
           });
           await cardUpdated.publish({
@@ -226,6 +227,7 @@ export const saveAssessment = api(
             changed: out.assessment.changed,
             evolvedTo: out.evolved?.to ?? null,
             assessmentId: out.assessment.id,
+            athleteUserId: out.athleteUserId,
             occurredAt: out.assessment.assessedAt,
           });
           await recordAudit(a, a.tenantID, {

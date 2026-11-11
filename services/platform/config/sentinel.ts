@@ -58,6 +58,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "SeedKey",
   "SettingsEnvelopeKey",
   "ShortLinkSigningKey",
+  "SitesRevalidateToken",
   "SlackOpsWebhook",
   "StripeBillingWebhookSecret",
   "StripeConnectClientId",

@@ -25,6 +25,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `devReplyToCode`            | GET    | `/dev/tenancy/reply-to-code`               | local    | LOCAL ONLY (`not_found` elsewhere): the last code for the caller's academy, since local sends no mail |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
 | `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `academySiteHosts`          | POST   | `/internal/tenancy/site-hosts`             | internal | the hosts serving an academy's website (slug host + verified website domains); marketing purges them on publish (row 15.22) |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |

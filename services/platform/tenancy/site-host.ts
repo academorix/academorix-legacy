@@ -1,8 +1,9 @@
 import { workspaceSlugProblem } from "@academorix/domain";
-import { toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 
 import { envConfig } from "../../lib/env-config";
 import { normaliseHostname } from "./domains";
+import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -51,4 +52,28 @@ export async function siteHostQuery(
   if ("slug" in parsed) return parsed;
   const tenantId = await websiteDomainTenant(parsed.hostname);
   return tenantId ? { tenantId } : null;
+}
+
+/**
+ * Every host that serves an academy's website now: `<slug>.<sites apex>` (when the apex is set)
+ * and its verified website custom domains. The inverse of `siteHostQuery`; an academy that isn't
+ * active has none. `tenantId` (`ten_…`) comes from the caller's session, never from client input.
+ */
+export async function siteHostsOf(tenantId: string): Promise<string[]> {
+  const orm = await getOrm();
+  const tenant = await withGlobal(orm, (em) =>
+    em.findOne(TenantRow, { id: tenantId as never, status: "active" }),
+  );
+  if (!tenant) return [];
+  // Tenant-owned rows: RLS context plus an explicit tenant filter.
+  const domains = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ hostname: string }[]>(
+      `SELECT hostname FROM custom_domains
+        WHERE tenant_id = ?::uuid AND status = 'verified' AND purpose = 'website'
+        ORDER BY hostname`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  const apex = envConfig().sites.apex;
+  return [...(apex ? [`${tenant.slug}.${apex}`] : []), ...domains.map((d) => d.hostname)];
 }

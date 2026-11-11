@@ -43,6 +43,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
+| `SitesRevalidateToken` | bearer token marketing sends to the academy-websites Worker (`apps/sites` `/api/revalidate`) when a site is published; the same value is the Worker secret `SITES_REVALIDATE_TOKEN` | unset: no purge, a publish shows within 60 s; rotate both places together |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |

@@ -64,7 +64,7 @@ flowchart LR
   end
   subgraph apps/mobile
     MC[walkthroughs/stories.ts\nmobile catalogue] --> F
-    MI[walkthroughs/illustrations.ts\nlazy require map]
+    MI[walkthroughs/story-art.ts\nbrand set drawing per slide]
     MS[app/story/[id].tsx\nStory Screen]
     MT[walkthroughs/use-tab-story.ts\nuseFocusEffect trigger]
     PP[components/notifications/push-primer.tsx]

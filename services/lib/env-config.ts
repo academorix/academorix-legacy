@@ -132,6 +132,13 @@ export interface EnvConfig {
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
    */
   readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
+  /**
+   * Row 20.28: sandbox academies take card payments on Stripe TEST mode (`paymentProviderFor`,
+   * secrets `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`).
+   * false = off: a sandbox academy takes no card payments and cannot connect Stripe, and the
+   * test-mode webhook secrets are ignored. On locally and in tests (the fake provider).
+   */
+  readonly stripeSandboxRouting: boolean;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -272,6 +279,12 @@ const AD_CONVERSIONS = {
   production: { metaPixelId: "", ga4MeasurementId: "" },
 } as const;
 
+/**
+ * Stripe test-mode routing for sandbox academies (row 20.28). OFF in staging and production
+ * until the owner has set the three test-mode secrets and turns it on here.
+ */
+const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
+
 const ORIGINS = {
   local: {
     consoleUrl: "http://localhost:3200",
@@ -388,6 +401,8 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
     shortLinkOrigin: sandbox
       ? ""
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
+    stripeSandboxRouting:
+      sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? { metaPixelId: "", ga4MeasurementId: "" }

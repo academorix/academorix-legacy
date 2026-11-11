@@ -81,7 +81,7 @@ import {
   DISPUTE_FILES_MAX_BYTES,
   disputeEvidenceFields,
   disputeEvidenceFileSlots,
-  paymentProvider,
+  paymentProviderFor,
 } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
@@ -951,7 +951,9 @@ export const submitDisputeEvidence = api(
           for (const [field, fileId] of Object.entries(slots)) {
             const e = d.evidence.find((x) => x.fileId === fileId)!;
             const content = await files.fileContent({ fileId, uploadedBy: e.addedByUserId });
-            const up = await paymentProvider().uploadDisputeFile({
+            const up = await (
+              await paymentProviderFor(tx.tenantID)
+            ).uploadDisputeFile({
               accountRef,
               name: e.name,
               mime: content.mime,
@@ -960,7 +962,9 @@ export const submitDisputeEvidence = api(
             });
             fileFields[field] = up.id;
           }
-          await paymentProvider().submitDisputeEvidence({
+          await (
+            await paymentProviderFor(tx.tenantID)
+          ).submitDisputeEvidence({
             disputeRef: d.providerRef,
             accountRef,
             evidence: { ...disputeEvidenceFields(d.evidence), ...fileFields },

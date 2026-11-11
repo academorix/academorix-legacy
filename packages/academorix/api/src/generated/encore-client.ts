@@ -31594,6 +31594,24 @@ export namespace tenancy {
          * Branding is left out when the live academy's plan doesn't include it.
          */
         skipped: SandboxCopiedPart[]
+
+        /**
+         * Settings keys written to live (a key the caller can't set, or already equal, is not counted).
+         */
+        settingsCopied: number
+
+        /**
+         * Settings keys left out because the caller can't set them on live (plan gate, lock, permission).
+         */
+        settingsSkipped: number
+
+        /**
+         * Catalogue definitions created on live; offers live already had are left as they are.
+         */
+        plansCopied: number
+
+        packsCopied: number
+        priceVersionsCopied: number
     }
 
     export interface CreateAcademyBody {
@@ -32251,7 +32269,7 @@ export namespace tenancy {
         slug: string
     }
 
-    export type SandboxCopiedPart = "branding" | "sports" | "levelLabels"
+    export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans"
 
     export interface SandboxStatusWire {
         /**

@@ -164,12 +164,19 @@ export interface SandboxStatus {
   canManage: boolean;
 }
 
-export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans";
 
 export interface SandboxCopyResult {
   copied: readonly SandboxCopiedPart[];
-  /** Branding is left out when the live academy's plan doesn't include it. */
+  /** Branding is left out when the live plan doesn't include it; settings / plans when nothing differed. */
   skipped: readonly SandboxCopiedPart[];
+  /** Settings keys written to live. */
+  settingsCopied: number;
+  /** Settings keys the caller can't set on live (plan gate, lock, permission). */
+  settingsSkipped: number;
+  plansCopied: number;
+  packsCopied: number;
+  priceVersionsCopied: number;
 }
 
 /** Everything people holds about one athlete (a JSON document for the person who asked). */

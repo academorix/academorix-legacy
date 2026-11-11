@@ -271,6 +271,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
@@ -296,13 +302,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "tenancy-org-owner-backfill",
-    title: "Organizations with no member: the user owning every academy becomes owner",
+    title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",
     service: "platform/tenancy",
   },
   {
     name: "tenancy-org-rollups",
-    title: "Organization home: refresh dirty and hour-old academy roll-ups",
+    title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
     service: "platform/tenancy",
   },

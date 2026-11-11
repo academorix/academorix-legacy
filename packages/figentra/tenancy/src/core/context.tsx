@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { localizeScopeOptions } from "./labels";
+import { localizeScopeOptions, scopeLevelWord } from "./labels";
 import {
   buildTenancyModel,
   resolveActiveScope,
@@ -234,6 +234,28 @@ export function useScopeLabel() {
     (key: string, opts?: { plural?: boolean }) =>
       model ? levelLabel(model.levels, key, opts) : key,
     [model],
+  );
+}
+
+/**
+ * Backlog J9: "All <the tenant's plural word for a level>" in the reader's language, worded exactly
+ * as the scope switcher words it (catalogue `scope.all`, the tenant's renames winning). For list
+ * filters ("All campuses", "All squads") so no screen hard-codes a level word (AGENTS.md rule 10).
+ * `fallback` is shown until the tenancy snapshot has loaded.
+ */
+export function useAllOfLevel() {
+  const { model } = useTenancyContext();
+  const { t, definition } = useI18n();
+  const language = definition.catalog;
+  return useCallback(
+    (key: string, fallback: string) => {
+      if (!model) return fallback;
+      const word = scopeLevelWord(model.levels, key, { t, language }, { plural: true });
+      return t.dynamic("scope.all", fallback, {
+        levelPlural: word.toLocaleLowerCase(language),
+      });
+    },
+    [model, t, language],
   );
 }
 

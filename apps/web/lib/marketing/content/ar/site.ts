@@ -212,7 +212,7 @@ export const STRINGS: Record<string, string> = {
   "App Store": "App Store",
   "Get it on": "احصل عليه من",
   "Google Play": "Google Play",
-  "/ month": "/ شهرياً",
+  "/ month, excl. VAT": "/ شهرياً، غير شامل ضريبة القيمة المضافة",
   "From {price} / month": "ابتداءً من {price} / شهرياً",
   "Priced with you": "سعر يُحدَّد معك",
   "Let’s talk": "لنتحدّث",

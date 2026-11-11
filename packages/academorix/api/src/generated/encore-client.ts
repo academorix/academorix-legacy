@@ -26822,7 +26822,9 @@ export namespace files {
         public async downloadUrl(fileId: string, params: {
     /**
      * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
-     * the original is signed while it has none (not derived yet, or not an image).
+     * the original is signed while it has none (not derived yet, or not an image). An SVG logo
+     * also has PNG copies: "favicon-16" | "favicon-32" | "favicon-48" | "apple-180" |
+     * "maskable-192" | "maskable-512" | "email".
      */
     variant?: string
 }): Promise<{
@@ -30226,7 +30228,22 @@ export namespace onboarding {
          */
         autoOpen: boolean
 
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
         done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
         total: number
         /**
          * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
@@ -30285,6 +30302,11 @@ export namespace onboarding {
         status: src.RunStatus
         currentStep: string | null
         /**
+         * The step the member last had on screen (resume); null until one is recorded.
+         */
+        lastStep: string | null
+
+        /**
          * The journey's steps, in order.
          */
         steps: string[]
@@ -30314,7 +30336,22 @@ export namespace onboarding {
          */
         autoOpen: boolean
 
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
         done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
         total: number
         /**
          * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
@@ -30341,6 +30378,15 @@ export namespace onboarding {
         arrival: ArrivalSummaryWire
 
         sample: SampleStateWire
+    }
+
+    export interface PositionRequest {
+        /**
+         * A step of the run's journey.
+         */
+        step: string
+
+        idempotencyKey: string
     }
 
     export interface RemoveRequest {
@@ -30385,6 +30431,7 @@ export namespace onboarding {
             this.onboardingSummary = this.onboardingSummary.bind(this)
             this.removeOnboardingSample = this.removeOnboardingSample.bind(this)
             this.saveOnboardingDraft = this.saveOnboardingDraft.bind(this)
+            this.saveOnboardingPosition = this.saveOnboardingPosition.bind(this)
             this.skipOnboardingStep = this.skipOnboardingStep.bind(this)
             this.startOnboardingRun = this.startOnboardingRun.bind(this)
         }
@@ -30491,6 +30538,26 @@ export namespace onboarding {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/onboarding/runs/${encodeURIComponent(runId)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        /**
+         * Resume on the step left: records `lastStep` only. The run's status, steps, answers and draft
+         * never change, and a complete run ignores it. Same ownership as every other run write.
+         */
+        public async saveOnboardingPosition(runId: string, params: PositionRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                step: params.step,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/onboarding/runs/${encodeURIComponent(runId)}/position`, JSON.stringify(body), {headers})
             return await resp.json() as JourneyRunWire
         }
 
@@ -31260,6 +31327,11 @@ export namespace support {
         id: string
         email: string | null
         note: string
+        /**
+         * The founding offer the invite carries (backlog L13), or null.
+         */
+        offer: string | null
+
         createdBy: string
         createdAt: string
         expiresAt: string
@@ -31469,6 +31541,11 @@ export namespace support {
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */
         language?: string
+
+        /**
+         * A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it.
+         */
+        offer?: string | null
     }
 
     export interface ListRequest {
@@ -31581,6 +31658,30 @@ export namespace support {
          * Plans that include it; null = every plan.
          */
         plans: string[] | null
+    }
+
+    /**
+     * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
+     * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
+     * screen as "no founding price set for this currency yet" (the academy is charged list price).
+     */
+    export interface OperatorFoundingOfferWire {
+        key: string
+        applies: boolean
+        notApplicable: "no_price_for_market" | "lock_ended" | null
+        /**
+         * ISO time the promised price ends; null without a grant time.
+         */
+        lockedUntil: string | null
+
+        monthly: {
+            amountMinor: number
+            currency: string
+        } | null
+        /**
+         * Checkout finished once: the offer can no longer be set or cleared from the ops console.
+         */
+        firstCheckoutDone: boolean
     }
 
     export interface OperatorGrantWire {
@@ -31962,6 +32063,11 @@ export namespace support {
             operatorName: string
             at: string
         } | null
+
+        /**
+         * The founding offer the academy holds (L13), or null without one.
+         */
+        offer: OperatorFoundingOfferWire | null
     }
 
     /**
@@ -32415,6 +32521,7 @@ export namespace support {
             this.operatorTrail = this.operatorTrail.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
+            this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
@@ -32427,6 +32534,7 @@ export namespace support {
             this.setOperatorRelease = this.setOperatorRelease.bind(this)
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
+            this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
@@ -33090,6 +33198,24 @@ export namespace support {
 }
         }
 
+        /**
+         * L13 re-review: free a founding offer place held by a grant no academy's plan holds: the academy
+         * was never created (founding failed after the invite was redeemed), or its plan record does not
+         * carry the offer. Operator + support capability, a reason, recorded in the operator trail.
+         * Answers whether a place was freed.
+         */
+        public async releaseFoundingOfferPlace(id: string, params: {
+    reason: string
+}): Promise<{
+    released: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/academy-invites/${encodeURIComponent(id)}/release-offer-place`, JSON.stringify(params))
+            return await resp.json() as {
+    released: boolean
+}
+        }
+
         public async removeOperatorRoster(userId: string, params: {
     idempotencyKey: string
     reason: string
@@ -33373,6 +33499,41 @@ export namespace support {
 }
         }
 
+        /**
+         * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
+         * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
+         * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
+         * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
+         * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+         */
+        public async setTenantFoundingOffer(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    offer: string | null
+}): Promise<{
+    offer: OperatorFoundingOfferWire | null
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                offer:  params.offer,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/founding-offer`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    offer: OperatorFoundingOfferWire | null
+    changed: boolean
+}
+        }
+
         public async supportSession(): Promise<SupportSessionWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/session`)
@@ -33489,6 +33650,30 @@ export namespace tenancy {
          * the console warns); null before the academy subscribed.
          */
         billingStatus: string | null
+
+        /**
+         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
+         */
+        offer: {
+            key: string
+            plan: string
+            monthly: {
+                amountMinor: number
+                currency: string
+            } | null
+            yearly: {
+                amountMinor: number
+                currency: string
+            } | null
+            lockMonths: number
+            lockedUntil: string | null
+            applies: boolean
+            notApplicable: "no_price_for_market" | "lock_ended" | null
+        } | null
 
         /**
          * The regional price book the academy is priced on (row 20.17): book, version and currency

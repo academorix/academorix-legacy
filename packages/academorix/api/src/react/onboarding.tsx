@@ -120,6 +120,8 @@ async function send(api: AcademorixClient, runId: string, op: PendingOp): Promis
 export interface JourneyView extends RunState {
   runId: string | null;
   steps: readonly StepId[];
+  /** The step last on screen (R10 / S16, `useSaveJourneyPosition`); null when never recorded. */
+  lastStep: StepId | null;
 }
 
 export interface UseJourney {
@@ -307,6 +309,7 @@ export function useJourney(
       draft: pickDraft(state.draft, local.draft),
       runId: base?.id ?? null,
       steps,
+      lastStep: base?.lastStep ?? null,
     };
   }, [local, runQuery.data, runQuery.isLoading, offline, journey]);
 
@@ -405,6 +408,36 @@ export const useStartJourney = () => {
     onSuccess: (run) => {
       qc.setQueryData(onboardingKeys.run(run.journey), run);
       void qc.invalidateQueries({ queryKey: onboardingKeys.summary });
+    },
+  });
+};
+
+/**
+ * Resume (map R10 / S16): record the step on screen. It writes the cached run's `lastStep` at once
+ * and never invalidates or refetches the run or the summary, so calling it on every step change
+ * cannot start a refetch loop. A failed save is dropped: the next step change records again.
+ */
+export const useSaveJourneyPosition = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      journey: JourneyId;
+      runId: string;
+      step: StepId;
+      idempotencyKey?: string;
+    }) =>
+      api.saveOnboardingPosition({
+        runId: input.runId,
+        step: input.step,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onMutate: (input) => {
+      qc.setQueryData<JourneyRunView>(onboardingKeys.run(input.journey), (run) =>
+        run && run.id === input.runId && run.status !== "complete"
+          ? { ...run, lastStep: input.step }
+          : run,
+      );
     },
   });
 };
@@ -590,6 +623,24 @@ export const useCreateBusinessEntity = () => {
       },
     ) =>
       api.createBusinessEntity({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};
+
+/** Edit the academy's invoicing entity in place (the fees step); the server checks the VAT number. */
+export const useUpdateBusinessEntity = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: Omit<Parameters<AcademorixClient["updateBusinessEntity"]>[0], "idempotencyKey"> & {
+        idempotencyKey?: string;
+      },
+    ) =>
+      api.updateBusinessEntity({
         ...input,
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),

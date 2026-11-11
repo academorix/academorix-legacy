@@ -34,6 +34,7 @@ import { formatShortDate, formatTime } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
 import { MatchDrawer } from "./match-drawer";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Schedule › Matches (/schedule/matches) — every match event on the schedule: competition
@@ -108,6 +109,7 @@ export function toMatchRow(
 
 export function MatchesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const qc = useQueryClient();
@@ -518,7 +520,7 @@ export function MatchesView() {
                 {
                   id: "team",
                   label: t("console.matches.col.team"),
-                  allLabel: t("console.matches.filter.allTeams"),
+                  allLabel: allOf("team", t("console.matches.filter.allTeams")),
                   options: teams,
                   match: (r: MatchRow, v: string) => r.summary.team.id === v,
                 },

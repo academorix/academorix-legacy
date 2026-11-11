@@ -29,6 +29,8 @@
     "mobile.marketing.changed",
     "mobile.goals.cheer.counter",
     "marketing.channel.sms",
+    "console.analytics.engagement.channel.sms",
+    "console.analytics.engagement.channel.whatsapp",
     "marketing.shortLinks.placement.sms",
     "marketing.shortLinks.placement.whatsapp",
     "mobile.header.academorixId",

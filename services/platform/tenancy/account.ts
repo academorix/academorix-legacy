@@ -1,4 +1,12 @@
-import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academorix/domain";
+import {
+  isValidIban,
+  maskIban,
+  missingTaxDetails,
+  normalizeIban,
+  normaliseVatNumber,
+  vatNumberValid,
+  vatRegistrable,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -169,6 +177,33 @@ export const businessEntities = api(
     }),
 );
 
+/** R8: what a VAT number looks like per country, said to the person who typed it. */
+const VAT_FORMAT_HINT: Readonly<Record<string, string>> = {
+  AE: "A UAE tax registration number (TRN) has 15 digits and starts with 100",
+  SA: "A Saudi VAT number has 15 digits, starting and ending with 3",
+  BH: "A Bahrain VAT number has 15 digits",
+  EG: "An Egyptian tax registration number has 9 digits",
+  OM: "An Omani VAT number is OM followed by 10 digits",
+};
+
+/**
+ * Backlog R8: a VAT number is checked against its country's format on the server too (the same
+ * rule the console shows, `vatNumberValid` in @academorix/domain) and stored normalised (no spaces
+ * or dashes, upper case). Empty means none. A country without a VAT format keeps the value as typed.
+ */
+export function checkedVatNumber(country: string, raw: string | null | undefined): string | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  if (!vatRegistrable(country)) return v;
+  if (!vatNumberValid(country, v))
+    throw APIError.invalidArgument(
+      VAT_FORMAT_HINT[country] ?? "The VAT number is not valid",
+    ).withDetails({
+      fields: [{ field: "vatNumber", message: VAT_FORMAT_HINT[country] ?? "not valid" }],
+    });
+  return normaliseVatNumber(v);
+}
+
 interface CreateEntityRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   legalName: string;
@@ -204,7 +239,7 @@ export const createBusinessEntity = api(
               legalName: req.legalName.trim(),
               country: req.country,
               type: req.type,
-              vatNumber: req.vatNumber?.trim() || null,
+              vatNumber: checkedVatNumber(req.country, req.vatNumber),
               crNumber: req.crNumber?.trim() || null,
               address: req.address.trim(),
               status: "active",
@@ -307,6 +342,10 @@ export const updateBusinessEntity = api(
               docsChanged ||
               (next !== undefined && next !== (e.iban ?? null)) ||
               legal.some((k) => req.patch[k] !== undefined && req.patch[k] !== (e[k] ?? null));
+            // R8: a VAT number that is set or changed must fit the entity's country; a stored one
+            // that is not touched is never re-judged.
+            if (rest.vatNumber !== undefined && (rest.vatNumber ?? null) !== (e.vatNumber ?? null))
+              rest.vatNumber = checkedVatNumber(rest.country ?? e.country, rest.vatNumber);
             em.assign(e, {
               ...rest,
               ...(next === undefined ? {} : { iban: next }),

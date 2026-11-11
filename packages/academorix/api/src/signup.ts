@@ -206,6 +206,23 @@ export interface AcademyPlanView {
     version: number;
     currency: string;
   };
+  /**
+   * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
+   * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
+   * server's figure). Show the offer only when `applies`; `notApplicable` says why not
+   * (`no_price_for_market`: no founding price set for this currency yet, amounts null;
+   * `lock_ended`). `lockedUntil` is when the promised price ends.
+   */
+  offer: {
+    key: string;
+    plan: string;
+    monthly: { amountMinor: number; currency: string } | null;
+    yearly: { amountMinor: number; currency: string } | null;
+    lockMonths: number;
+    lockedUntil: string | null;
+    applies: boolean;
+    notApplicable: "no_price_for_market" | "lock_ended" | null;
+  } | null;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

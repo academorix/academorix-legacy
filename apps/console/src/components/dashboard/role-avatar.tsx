@@ -1,4 +1,4 @@
-import { PICTOGRAMS, UI_PICTOGRAMS } from "@academorix/brand/pictograms";
+import { AVATAR_BUST_TRANSFORM, avatarCharacterShapes, avatarVar } from "@academorix/brand/avatars";
 import { SPORT_PATTERNS } from "@academorix/brand/sport-patterns";
 import {
   DEFAULT_AVATAR_GEOMETRY,
@@ -13,10 +13,6 @@ import {
 import clsx from "clsx";
 import { createElement, useId } from "react";
 
-const SHAPES: Record<string, readonly Record<string, string>[]> = {
-  ...PICTOGRAMS,
-  ...UI_PICTOGRAMS,
-};
 const BOX = ROLE_AVATAR_BOX;
 
 export interface RoleAvatarProps extends DefaultAvatarInput {
@@ -31,11 +27,12 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
 
 /**
  * The default avatar for a person without a photo (ACA-503, `docs/standards/ui.md` "Avatars"):
- * a tinted tile, the sport's surface lines, the role or sport pictogram (or `initials`) and the
- * leaning slash. `seed` is the person's stable public id and picks the tint, so the same person
- * looks the same everywhere; without it the role's own tint shows. The art is decorative; the
- * image is named by the person. The slash mirrors in RTL (two polygons, one hidden per
- * direction, so no script reads `dir`).
+ * the role's character (`@academorix/brand/avatars`) on the person's tint. `seed` is the
+ * person's stable public id and picks the face and the tint, so the same person looks the same
+ * everywhere; `choice` is the face the member picked themself. A row that is not one person
+ * passes `initials` and gets the lettered tile (sport surface lines, initials, the leaning
+ * slash, mirrored in RTL by two polygons so no script reads `dir`). The art is decorative; the
+ * image is named by the person.
  */
 export function RoleAvatar({
   name,
@@ -43,12 +40,13 @@ export function RoleAvatar({
   seed,
   sportKey,
   initials,
+  choice,
   shape = "squircle",
   decorative = false,
   className,
 }: RoleAvatarProps) {
   const clip = useId();
-  const a = defaultAvatar({ role, seed, sportKey, initials });
+  const a = defaultAvatar({ role, seed, sportKey, initials, choice });
   const g = DEFAULT_AVATAR_GEOMETRY[shape];
   const color = (c: { token: string }) => `var(${c.token})`;
   return (
@@ -67,56 +65,67 @@ export function RoleAvatar({
         )}
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        <rect fill={color(a.tint.ground)} height={BOX} width={BOX} />
-        <g
-          fill="none"
-          opacity={DEFAULT_AVATAR_PATTERN.opacity}
-          stroke={color(a.tint.pattern)}
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-          strokeWidth={DEFAULT_AVATAR_PATTERN.strokeWidth}
-          transform={`scale(${DEFAULT_AVATAR_PATTERN.scale})`}
-        >
-          {SPORT_PATTERNS[a.pattern].map((layer, i) => (
-            <path d={layer.d} key={i} opacity={layer.opacity} strokeDasharray={layer.dash} />
-          ))}
-        </g>
         {a.initials ? (
-          <text
-            className="font-display font-extrabold"
-            dominantBaseline="central"
-            fill={color(a.tint.ink)}
-            fontSize={g.initials.size}
-            textAnchor="middle"
-            x={g.initials.x}
-            y={g.initials.y}
-          >
-            {a.initials}
-          </text>
+          <>
+            <rect fill={color(a.tint.ground)} height={BOX} width={BOX} />
+            <g
+              fill="none"
+              opacity={DEFAULT_AVATAR_PATTERN.opacity}
+              stroke={color(a.tint.pattern)}
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              strokeWidth={DEFAULT_AVATAR_PATTERN.strokeWidth}
+              transform={`scale(${DEFAULT_AVATAR_PATTERN.scale})`}
+            >
+              {SPORT_PATTERNS[a.pattern].map((layer, i) => (
+                <path d={layer.d} key={i} opacity={layer.opacity} strokeDasharray={layer.dash} />
+              ))}
+            </g>
+            <text
+              className="font-display font-extrabold"
+              dominantBaseline="central"
+              fill={color(a.tint.ink)}
+              fontSize={g.initials.size}
+              textAnchor="middle"
+              x={g.initials.x}
+              y={g.initials.y}
+            >
+              {a.initials}
+            </text>
+            <polygon
+              className="rtl:hidden"
+              fill={color(a.tint.slash)}
+              points={defaultAvatarSlash(shape, false)}
+            />
+            <polygon
+              className="hidden rtl:inline"
+              fill={color(a.tint.slash)}
+              points={defaultAvatarSlash(shape, true)}
+            />
+          </>
         ) : (
-          <g
-            fill="none"
-            stroke={color(a.tint.ink)}
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            strokeWidth={2}
-            transform={`translate(${g.glyph.x} ${g.glyph.y}) scale(${g.glyph.scale})`}
-          >
-            {(SHAPES[a.pictogram] ?? []).map(({ tag, ...attrs }, i) =>
-              createElement(tag!, { key: i, ...attrs }),
-            )}
-          </g>
+          <>
+            <rect height={BOX} style={{ fill: avatarVar(`ground-${a.tint.key}`) }} width={BOX} />
+            <g transform={AVATAR_BUST_TRANSFORM}>
+              {avatarCharacterShapes(a.character).map((s, i) =>
+                createElement(s.tag, {
+                  key: i,
+                  ...s.attrs,
+                  fillRule: s.evenodd ? "evenodd" : undefined,
+                  style: s.cord
+                    ? {
+                        fill: "none",
+                        stroke: avatarVar(s.token),
+                        strokeWidth: s.cord,
+                        strokeLinejoin: "round",
+                        strokeLinecap: "round",
+                      }
+                    : { fill: avatarVar(s.token) },
+                }),
+              )}
+            </g>
+          </>
         )}
-        <polygon
-          className="rtl:hidden"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, false)}
-        />
-        <polygon
-          className="hidden rtl:inline"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, true)}
-        />
       </g>
       {shape === "circle" ? (
         <circle

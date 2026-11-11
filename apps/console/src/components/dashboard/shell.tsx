@@ -578,6 +578,7 @@ function UserMenu({ phone }: { phone: boolean }) {
       name={name}
       role={avatarRoleFor(me.consoleRole ?? "viewer")}
       seed={me.user.id}
+      choice={me.user.avatarChoice}
     />
   );
   const role = me.consoleRole
@@ -597,6 +598,7 @@ function UserMenu({ phone }: { phone: boolean }) {
         name={name}
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
         seed={me.user.id}
+        choice={me.user.avatarChoice}
       />
       <span className="hidden text-start lg:block">
         <span className="block text-sm leading-tight font-semibold">{name}</span>

@@ -31,6 +31,7 @@ export function Avatar({
   size = "md",
   seed,
   sportKey,
+  choice,
 }: {
   firstName: string;
   lastName: string;
@@ -40,12 +41,14 @@ export function Avatar({
   size?: keyof typeof SIZES;
   /** The person's stable public id (athlete, user or staff id): picks the tint. Never a name. */
   seed?: string | null;
-  /** The person's sport, when the screen has one: an athlete wears that sport's pictogram. */
+  /** The person's sport, when the screen has one: an athlete wears that sport's kit. */
   sportKey?: string | null;
+  /** The face the member chose (`me.user.avatarChoice`); only ever their own. */
+  choice?: string | null;
 }) {
   const s = SIZES[size];
   const label = `${firstName} ${lastName}`.trim();
-  const art = { role, seed, sportKey };
+  const art = { role, seed, sportKey, choice };
   if (!photoUrl) return <RoleAvatar name={label} {...art} className={s.box} />;
   return (
     <HeroAvatar

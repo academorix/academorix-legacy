@@ -98,6 +98,7 @@ export default function SwitchProfile() {
           photoUrl={me.user.avatarUrl}
           size="lg"
           seed={me.user.id}
+          choice={me.user.avatarChoice}
         />
         <View className="flex-1">
           <Text className="font-heading-semibold text-xl text-foreground">

@@ -75,6 +75,7 @@ export function ProfileAvatarButton() {
         photoUrl={me.user.avatarUrl}
         size="md"
         seed={me.user.id}
+        choice={me.user.avatarChoice}
       />
     </Pressable>
   );

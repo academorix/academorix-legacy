@@ -2,7 +2,7 @@ import { parseZatcaQr } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
@@ -791,6 +791,11 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
   });
 
   it("stores only brand / last 4 / expiry + provider ref; one default; one autopay", async () => {
+    // Autopay is off by default (money audit, B1): the academy turns it on first.
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "payments.autopay.allowed", value: true },
+      { authData: W.owner },
+    );
     const card = {
       provider: "stripe" as const,
       brand: "visa",

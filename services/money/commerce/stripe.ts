@@ -72,6 +72,11 @@ export interface PaymentProvider {
     onAccount?: ChargeAccount | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
+    /**
+     * A saved card charged with nobody present (the dunning run). Default false: the payer is in
+     * the app, the charge is on-session and may answer `requires_action` (3-D Secure).
+     */
+    offSession?: boolean;
   }): Promise<CreatedIntent>;
   /** A Stripe Customer for a payer on `accountRef` (null: platform); ids + metadata only. */
   createCustomer(p: {
@@ -211,6 +216,32 @@ export interface CardDetails {
   last4: string | null;
   expMonth: number | null;
   expYear: number | null;
+}
+
+/**
+ * What a failed charge call tells us: the provider's code (`card_declined`,
+ * `authentication_required`, ...) and, when Stripe left a PaymentIntent behind, its id and secret.
+ * Null when `e` is not a provider error. A decline or an authentication demand is a recorded
+ * attempt, never an exception that rolls back unrelated work.
+ */
+export function cardFailure(e: unknown): {
+  code: string;
+  intent: { id: string; clientSecret: string | null; status: string | null } | null;
+} | null {
+  if (!(e instanceof APIError) || !e.message.startsWith("card provider: ")) return null;
+  const d = e.details as {
+    paymentIntent?: { id: string; clientSecret: string | null; status?: string };
+  } | null;
+  return {
+    code: e.message.slice("card provider: ".length),
+    intent: d?.paymentIntent
+      ? {
+          id: d.paymentIntent.id,
+          clientSecret: d.paymentIntent.clientSecret ?? null,
+          status: d.paymentIntent.status ?? null,
+        }
+      : null,
+  };
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -420,8 +451,26 @@ export function stripeProvider(key: string): PaymentProvider {
       },
       body,
     });
-    const json = (await r.json()) as T & { error?: { message?: string; code?: string } };
-    if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+    const json = (await r.json()) as T & {
+      error?: {
+        message?: string;
+        code?: string;
+        decline_code?: string;
+        payment_intent?: { id?: string; client_secret?: string | null; status?: string };
+      };
+    };
+    if (!r.ok) {
+      const code = json.error?.decline_code ?? json.error?.code ?? String(r.status);
+      const err = APIError.unavailable(`card provider: ${code}`);
+      // A card error on a PaymentIntent leaves the intent behind (it can be confirmed again with
+      // another card): hand its id and secret to the caller, which records the failed attempt.
+      const pi = json.error?.payment_intent;
+      if (pi?.id)
+        throw err.withDetails({
+          paymentIntent: { id: pi.id, clientSecret: pi.client_secret ?? null, status: pi.status },
+        });
+      throw err;
+    }
     return json;
   }
   return {
@@ -435,7 +484,10 @@ export function stripeProvider(key: string): PaymentProvider {
           payment_method: p.paymentMethodRef ?? undefined,
           customer: p.customerRef ?? undefined,
           confirm: p.paymentMethodRef ? true : undefined,
-          off_session: p.paymentMethodRef ? true : undefined,
+          // Off-session only for the scheduled run (nobody is there to complete 3-D Secure). A
+          // payer paying in the app is on-session: `requires_action` comes back with the client
+          // secret and the device finishes the authentication.
+          off_session: p.paymentMethodRef && p.offSession ? true : undefined,
           "automatic_payment_methods[enabled]": p.paymentMethodRef ? undefined : true,
           application_fee_amount: p.onAccount?.applicationFeeMinor || undefined,
           metadata: p.metadata,

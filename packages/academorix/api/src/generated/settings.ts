@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "fj2gs3";
+export const SETTINGS_REGISTRY_FINGERPRINT = "725i74";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -6786,7 +6786,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "payments.autopay.allowed",
     "module": "commerce",
     "type": "boolean",
-    "default": true,
+    "default": false,
     "scopes": [
       "tenant"
     ],

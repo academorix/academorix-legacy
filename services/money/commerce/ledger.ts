@@ -175,6 +175,35 @@ export async function invoiceRefunded(em: EntityManager, invoiceId: string): Pro
   return num(rows[0]?.s);
 }
 
+/*
+ * Locks for money that two requests could move at once (audit 1, L5). Transaction-scoped advisory
+ * locks, taken before the amounts are read, so the second request waits for the first to commit and
+ * then sees its postings. Always take the wallet lock before the invoice lock (one order, no
+ * deadlock). The idempotency lock in `writeOp` only serialises the SAME key.
+ */
+
+/** Serialise every spend of one payer's wallet (lots are read, allocated and debited under it). */
+export async function lockPayerWallet(
+  em: EntityManager,
+  tenantId: string,
+  payerUserId: string,
+): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `${tenantId}|wallet|${payerUserId}`,
+  ]);
+}
+
+/** Serialise every payment, reversal and credit on one invoice (amount due is read under it). */
+export async function lockInvoice(
+  em: EntityManager,
+  tenantId: string,
+  invoiceId: string,
+): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `${tenantId}|invoice|${invoiceId}`,
+  ]);
+}
+
 /** Wallet-credit lots with what is left of each (amount − allocations), FIFO-ready. */
 export async function grantsRemaining(
   em: EntityManager,

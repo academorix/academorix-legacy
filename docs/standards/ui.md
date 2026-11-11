@@ -286,6 +286,21 @@ already loading, so it never blocks. Under reduced motion there is no scale or m
 0.8 s opacity fade of the final lockup. The lockup is drawn in the fixed Academorix colours (as
 `PoweredBy`). Web console only; the decision logic is `src/lib/logo-handover.ts`.
 
+## 5c. Celebration (confetti, once)
+
+The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
+confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
+only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
+and removes itself. It plays only when the run completed in this session (the person pressed the last
+step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
+Under reduced motion nothing moves: the pennant sits still and a static tick shows beside the title. The
+page leads with the academy's logo and name in the academy's colour and the small "by Academorix"
+lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
+steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
+the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /

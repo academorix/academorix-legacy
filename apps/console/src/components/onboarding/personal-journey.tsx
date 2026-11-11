@@ -19,7 +19,7 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Bell, Check, Lock, ShieldCheck } from "@gravity-ui/icons";
+import { Bell, Lock, ShieldCheck } from "@gravity-ui/icons";
 import { Time } from "@internationalized/date";
 import {
   Alert,
@@ -44,8 +44,14 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
+import { AcademyLead, FinishAppsSlot, FinishReady } from "./finish-extras";
 import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
-import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import {
+  JourneyRunner,
+  type FinishContext,
+  type StepContext,
+  type StepDefinition,
+} from "./journey-runner";
 import { SecurityCards } from "./security-cards";
 import { tourSteps } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
@@ -94,7 +100,7 @@ export function PersonalJourneyPage() {
   ];
   return (
     <JourneyRunner
-      celebrate={(j) => <PersonalCelebration j={j} />}
+      celebrate={(j, finish) => <PersonalCelebration finish={finish} j={j} />}
       docTitle={t("console.onb.personal.docTitle")}
       journey="personal"
       steps={steps}
@@ -703,22 +709,24 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
 
 // --- celebration ------------------------------------------------------------------------------
 
-function PersonalCelebration({ j }: { j: UseJourney }) {
+const PERSONAL_READY = [
+  "language",
+  "appearance",
+  "notifications",
+  "preferences",
+  "security",
+] as const;
+
+function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishContext }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
   const navigate = useNavigate();
   const run = j.run;
-  const done = (id: "language" | "appearance" | "notifications" | "preferences" | "security") =>
-    run?.completed.includes(id) ?? false;
-  const later = run?.answers.security?.later === true || run?.skipped.includes("security");
-  const items = [
-    { key: "language", ok: done("language") },
-    { key: "appearance", ok: done("appearance") },
-    { key: "notifications", ok: done("notifications") },
-    { key: "preferences", ok: done("preferences") },
-  ] as const;
+  const security = useMySecurity().data;
   return (
     <Celebration
+      burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
+      lead={<AcademyLead />}
       primary={{
         label: t("console.onb.celebrate.toDashboard"),
         onPress: () => void navigate("/", { replace: true }),
@@ -726,37 +734,17 @@ function PersonalCelebration({ j }: { j: UseJourney }) {
       subtitle={t("console.onb.personal.celebrateSubtitle")}
       title={t("console.onb.personal.celebrateTitle", { name: me?.user.firstName ?? "" })}
     >
-      <ul className="space-y-2">
-        {items.map((i) => (
-          <li key={i.key} className="flex items-center gap-2">
-            {i.ok ? (
-              <Check aria-hidden className="size-4 text-success" />
-            ) : (
-              <span
-                aria-hidden
-                className="inline-block size-4 rounded-full border border-separator"
-              />
-            )}
-            <span className={clsx(!i.ok && "text-muted")}>
-              {t(`console.onb.step.${i.key}`)}
-              <span className="sr-only">
-                {" "}
-                — {i.ok ? t("console.onb.stepDone") : t("console.onb.stepSkipped")}
-              </span>
-            </span>
-          </li>
-        ))}
-        <li className="flex items-center gap-2">
-          {later ? (
-            <ShieldCheck aria-hidden className="size-4 text-warning" />
-          ) : (
-            <Check aria-hidden className="size-4 text-success" />
-          )}
-          <span>
-            {later ? t("console.onb.celebrate.securityLater") : t("console.onb.step.security")}
-          </span>
-        </li>
-      </ul>
+      <div className="space-y-6">
+        {run ? (
+          <FinishReady
+            facts={{ securityEnrolled: (security?.passkeys ?? 0) > 0 || security?.totp === true }}
+            run={run}
+            steps={PERSONAL_READY}
+            onFinish={finish.openStep}
+          />
+        ) : null}
+        <FinishAppsSlot />
+      </div>
     </Celebration>
   );
 }

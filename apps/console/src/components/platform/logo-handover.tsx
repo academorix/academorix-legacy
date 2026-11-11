@@ -129,3 +129,26 @@ export function LogoHandover() {
     </motion.div>
   );
 }
+
+/**
+ * The small "by Academorix" lockup, drawn in the pinned Academorix colours (as `PoweredBy`, never the
+ * academy's brand). The finish pages lead with the academy and close the lead with it.
+ */
+export function ByAcademorix() {
+  const { output, resolvedTheme } = useTheme();
+  const { t } = useI18n();
+  const p = output.poweredBy[resolvedTheme];
+  const pinned = {
+    "--mark": p.mark,
+    "--foreground": p.foreground,
+    "--font-display": ACADEMORIX_FONT_BASELINE.display,
+    background: p.background,
+    color: p.foreground,
+  } as CSSProperties;
+  return (
+    <p className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs" style={pinned}>
+      <span>{t("theming.handover.by")}</span>
+      <Wordmark className="h-3.5 text-sm" />
+    </p>
+  );
+}

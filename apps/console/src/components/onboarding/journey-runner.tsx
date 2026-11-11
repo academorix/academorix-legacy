@@ -55,6 +55,14 @@ export interface StepContext {
   journey: UseJourney;
 }
 
+/** What the finish page needs from the runner. */
+export interface FinishContext {
+  /** The run completed in this session (the last Continue or Skip was pressed here). */
+  fresh: boolean;
+  /** Reopen a step inside the journey (the finish page's "Finish now"). */
+  openStep: (id: StepId) => void;
+}
+
 export interface StepDefinition {
   id: StepId;
   name: string;
@@ -83,7 +91,7 @@ export function JourneyRunner({
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
-  celebrate: (j: UseJourney) => ReactNode;
+  celebrate: (j: UseJourney, finish: FinishContext) => ReactNode;
   /** A small chip beside the Academorix wordmark (the academy being set up). */
   headerChip?: ReactNode;
   /**
@@ -103,6 +111,8 @@ export function JourneyRunner({
   const started = useRef(Date.now());
   /** Bumped when the guide applies answers: steps read their draft once, on mount. */
   const [revision, setRevision] = useState(0);
+  /** True only when the run completed in this session, so the finish page celebrates once. */
+  const [fresh, setFresh] = useState(false);
   const persona = me?.personas[0] ?? "staff";
   // Live truths for the step states: security counts once a passkey or two-step exists now.
   const security = useMySecurity().data;
@@ -175,6 +185,13 @@ export function JourneyRunner({
       setView({ step: next, dir: 1 });
       return;
     }
+    // A finish page reopened for a step ("Finish now") on an already complete run does not count
+    // again and does not celebrate again.
+    if (run.status === "complete") {
+      setView({ step: "celebrate", dir: 1 });
+      return;
+    }
+    setFresh(true);
     const startedAt = run.status !== "not_started" ? started.current : null;
     track("onboarding_completed", {
       journey,
@@ -249,7 +266,13 @@ export function JourneyRunner({
             <Fragment key={revision}>{def.render(ctx)}</Fragment>
           </>
         ) : (
-          celebrate(j)
+          celebrate(j, {
+            fresh,
+            openStep: (id) => {
+              setFresh(false);
+              setView({ step: id, dir: -1 });
+            },
+          })
         )}
       </WizardFrame>
     </WizardNavProvider>

@@ -118,5 +118,7 @@
   "console.desktop.welcome.privacy.ai": "Academorix AI متوقف ما لم تفعّله أكاديميتك، ويُدار من إعدادات الأكاديمية.",
   "console.desktop.welcome.login.loginItems": "عناصر تسجيل الدخول",
   "console.desktop.welcome.login.startupApps": "تطبيقات بدء التشغيل",
-  "console.desktop.menu.showWelcome": "إظهار الترحيب مجددًا"
+  "console.desktop.menu.showWelcome": "إظهار الترحيب مجددًا",
+  "console.desktop.signIn.note": "مفاتيح المرور والروابط المرسلة بالبريد وتسجيل الدخول عبر Google أو Apple أو UAE Pass تكتمل في المتصفح، لذلك يسجّل الدخول في هذه النافذة بكلمة المرور.",
+  "console.prefs.desktop.sounds": "تشغيل الأصوات"
 }

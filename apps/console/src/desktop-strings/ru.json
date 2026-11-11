@@ -118,5 +118,7 @@
   "console.desktop.welcome.privacy.ai": "Academorix AI выключен, пока его не включит академия, и управляется в настройках академии.",
   "console.desktop.welcome.login.loginItems": "Объекты входа",
   "console.desktop.welcome.login.startupApps": "Автозагрузка",
-  "console.desktop.menu.showWelcome": "Показать приветствие снова"
+  "console.desktop.menu.showWelcome": "Показать приветствие снова",
+  "console.desktop.signIn.note": "Ключи доступа, ссылки из письма и вход через Google, Apple или UAE Pass завершаются в браузере, поэтому в этом окне вход выполняется по паролю.",
+  "console.prefs.desktop.sounds": "Воспроизводить звуки"
 }

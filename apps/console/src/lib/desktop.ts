@@ -184,10 +184,12 @@ export interface ShellPrefs {
   tray: boolean;
   /** Show the unread count on the Dock icon / taskbar button. */
   badge: boolean;
+  /** Play the app's own sounds (the first-run opening); on unless switched off. */
+  sounds?: boolean;
 }
 
 export const desktopShellPrefs = async (): Promise<ShellPrefs> =>
-  (await invoke<ShellPrefs>("desktop_shell_prefs")) ?? { tray: true, badge: true };
+  (await invoke<ShellPrefs>("desktop_shell_prefs")) ?? { tray: true, badge: true, sounds: true };
 
 /** Saved and applied at once; resolves what the shell now holds. */
 export const setDesktopShellPrefs = async (prefs: ShellPrefs): Promise<ShellPrefs> =>

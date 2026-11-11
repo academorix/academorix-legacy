@@ -19,13 +19,16 @@ pub struct ShellPrefs {
   pub tray: bool,
   /// Show the unread count on the Dock icon / taskbar button.
   pub badge: bool,
+  /// Play the app's own sounds (today: the first-run opening). The system's volume and mute
+  /// still apply.
+  pub sounds: bool,
   /// The console's theme when it was last seen: the window's own colour before the page paints.
   pub dark: bool,
 }
 
 impl Default for ShellPrefs {
   fn default() -> Self {
-    Self { tray: true, badge: true, dark: true }
+    Self { tray: true, badge: true, sounds: true, dark: true }
   }
 }
 
@@ -66,11 +69,18 @@ pub fn desktop_shell_prefs(app: AppHandle) -> ShellPrefs {
 /// Change them: saved, and applied at once (the tray icon appears or goes, the badge is shown
 /// or cleared). Only the main window's word counts.
 #[tauri::command]
-pub fn desktop_set_shell_prefs(app: AppHandle, window: Window, tray: bool, badge: bool) -> ShellPrefs {
+pub fn desktop_set_shell_prefs(
+  app: AppHandle,
+  window: Window,
+  tray: bool,
+  badge: bool,
+  sounds: Option<bool>,
+) -> ShellPrefs {
   if window.label() != MAIN_WINDOW {
     return crate::native::prefs(&app);
   }
-  let prefs = ShellPrefs { tray, badge, ..crate::native::prefs(&app) };
+  let current = crate::native::prefs(&app);
+  let prefs = ShellPrefs { tray, badge, sounds: sounds.unwrap_or(current.sounds), ..current };
   save(&app, prefs);
   crate::native::set_prefs(&app, prefs);
   prefs
@@ -105,11 +115,12 @@ mod tests {
 
   #[test]
   fn defaults_are_on_and_a_partial_or_broken_file_keeps_them() {
-    assert_eq!(parse(""), ShellPrefs { tray: true, badge: true, dark: true });
-    assert_eq!(parse("{\"tray\":false}"), ShellPrefs { tray: false, badge: true, dark: true });
+    let on = ShellPrefs { tray: true, badge: true, sounds: true, dark: true };
+    assert_eq!(parse(""), on);
+    assert_eq!(parse("{\"tray\":false}"), ShellPrefs { tray: false, ..on });
     assert_eq!(
-      parse("{\"tray\":false,\"badge\":false,\"dark\":false}"),
-      ShellPrefs { tray: false, badge: false, dark: false }
+      parse("{\"tray\":false,\"badge\":false,\"sounds\":false,\"dark\":false}"),
+      ShellPrefs { tray: false, badge: false, sounds: false, dark: false }
     );
     assert_ne!(background(true), background(false));
     assert_eq!(parse("[1]"), ShellPrefs::default());

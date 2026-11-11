@@ -79,6 +79,9 @@ export function DesktopShellPreferences() {
         prefs.badge,
         (on) => change({ ...prefs, badge: on }),
       )}
+      {row(dt("console.prefs.desktop.sounds"), prefs.sounds !== false, (on) =>
+        change({ ...prefs, sounds: on }),
+      )}
     </div>
   );
 }

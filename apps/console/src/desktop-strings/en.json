@@ -118,5 +118,7 @@
   "console.desktop.welcome.privacy.ai": "Academorix AI is off unless your academy turns it on, and is managed in the academy's settings.",
   "console.desktop.welcome.login.loginItems": "Login Items",
   "console.desktop.welcome.login.startupApps": "Startup apps",
-  "console.desktop.menu.showWelcome": "Show welcome again"
+  "console.desktop.menu.showWelcome": "Show welcome again",
+  "console.desktop.signIn.note": "Passkeys, emailed links and Google, Apple or UAE Pass sign-in finish in a browser, so this window signs in with your password.",
+  "console.prefs.desktop.sounds": "Play sounds"
 }

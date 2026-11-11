@@ -85,12 +85,31 @@ type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 type Platform = ReturnType<typeof desktopPlatform>;
 
 /**
- * The opening's sound: one short, soft sound with the mark, on the first run only. OFF until
- * the owner approves a file (none is in the repo): set this to the file's URL to turn it on.
- * It never plays under reduced motion, and a muted computer stays silent by itself.
+ * The opening's sound: one short, soft sound with the opening, on the first run only (the
+ * opening itself never plays again). It follows the computer's volume and is silent when the
+ * computer is muted; it does not play under reduced motion, or when "Play sounds" is off in
+ * Preferences (on by default).
+ *
+ * The files are `src/desktop-assets/opening.m4a` and `opening.ogg` (the first one this webview
+ * can play is used). Until the owner's file is committed there the folder is empty, the glob
+ * below matches nothing, and the opening is simply silent: no missing-file error, no request.
  */
-const OPENING_SOUND_URL: string | null = null;
-const OPENING_SOUND_VOLUME = 0.4;
+const OPENING_SOUNDS = import.meta.glob<string>("../../desktop-assets/opening.{m4a,ogg}", {
+  query: "?url",
+  import: "default",
+});
+const OPENING_SOUND_VOLUME = 0.5;
+
+/** The opening sound's URL, or null when no file is there or this webview plays neither. */
+async function openingSound(): Promise<string | null> {
+  const probe = document.createElement("audio");
+  const playable = (path: string) =>
+    probe.canPlayType(path.endsWith(".ogg") ? 'audio/ogg; codecs="vorbis"' : "audio/mp4") !== "";
+  const path = Object.keys(OPENING_SOUNDS)
+    .sort() // m4a before ogg
+    .find(playable);
+  return path ? ((await OPENING_SOUNDS[path]?.()) ?? null) : null;
+}
 
 /** Sample values that are data, not copy (never translated). */
 const SAMPLE_FILE = "invoices.csv";
@@ -147,14 +166,22 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
     };
   }, [onDone]);
 
-  // The sound hook (see OPENING_SOUND_URL): silent until a file is approved.
+  // The sound (see OPENING_SOUNDS): played once the preference is known; a webview that
+  // refuses sound before the first click leaves the opening silent.
   useEffect(() => {
-    if (!OPENING_SOUND_URL || reduced) return;
-    const audio = new Audio(OPENING_SOUND_URL);
-    audio.volume = OPENING_SOUND_VOLUME;
-    // A webview may refuse sound before the first click: then the opening is simply silent.
-    void audio.play().catch(() => undefined);
-    return () => audio.pause();
+    if (reduced) return;
+    let audio: HTMLAudioElement | null = null;
+    let live = true;
+    void Promise.all([desktopShellPrefs(), openingSound()]).then(([prefs, url]) => {
+      if (!live || !url || prefs.sounds === false) return;
+      audio = new Audio(url);
+      audio.volume = OPENING_SOUND_VOLUME;
+      void audio.play().catch(() => undefined);
+    });
+    return () => {
+      live = false;
+      audio?.pause();
+    };
   }, [reduced]);
 
   return (

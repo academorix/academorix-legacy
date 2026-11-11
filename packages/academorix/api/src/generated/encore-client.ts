@@ -35176,6 +35176,11 @@ export namespace verification {
     export interface BusinessCaseWire {
         businessCase: VerificationCaseWire | null
         parties: VerificationPartyWire[]
+        /**
+         * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+         * must invite and link someone, or link a registry-named person to a member.
+         */
+        missingRoles: PartyRole[]
     }
 
     /**
@@ -35203,6 +35208,14 @@ export namespace verification {
         notes?: string
     }
 
+    export interface LinkPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+    }
+
     export interface OpenCaseRequest {
         idempotencyKey: string
         /**
@@ -35220,6 +35233,11 @@ export namespace verification {
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
      */
     export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
+    /**
+     * Where a party row came from: the provider's registry / document result, or an owner / admin.
+     */
+    export type PartySource = "registry" | "document" | "declared"
 
     export interface QueueRequest {
         cursor?: string
@@ -35378,7 +35396,16 @@ export namespace verification {
     export interface VerificationPartyWire {
         id: string
         role: PartyRole
-        userId: string
+        /**
+         * The academy member; null for a person the provider named that no member matched yet.
+         */
+        userId: string | null
+
+        /**
+         * declared (an owner / admin) | registry | document (the provider's KYB result).
+         */
+        source: PartySource
+
         /**
          * The KYB policy needs this person's own identity check.
          */
@@ -35405,6 +35432,7 @@ export namespace verification {
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
+            this.linkBusinessParty = this.linkBusinessParty.bind(this)
             this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
@@ -35522,6 +35550,27 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/cases/${encodeURIComponent(id)}`)
             return await resp.json() as VerificationCaseWire
+        }
+
+        /**
+         * Link a person the provider's registry / document result named (and no member matched) to an
+         * academy member. A required role opens the member's own KYC case; the business case waits for
+         * it. Owner / admin only; anything not in this academy's open business case answers `not_found`.
+         */
+        public async linkBusinessParty(partyId: string, params: LinkPartyRequest): Promise<BusinessCaseWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                subjectUserId: params.subjectUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties/${encodeURIComponent(partyId)}/link`, JSON.stringify(body), {headers})
+            return await resp.json() as BusinessCaseWire
         }
 
         /**

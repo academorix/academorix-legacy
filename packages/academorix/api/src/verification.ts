@@ -66,7 +66,10 @@ export type BusinessPartyRole = (typeof BUSINESS_PARTY_ROLES)[number];
 export interface BusinessVerificationParty {
   id: string;
   role: string;
-  userId: string;
+  /** The academy member; null for a person the provider named that no member matched yet. */
+  userId: string | null;
+  /** declared (an owner / admin) | registry | document (the provider's KYB result). */
+  source: "declared" | "registry" | "document";
   /** The KYB policy needs this person's own identity check. */
   required: boolean;
   /** Their own identity case (required people only). */
@@ -78,6 +81,8 @@ export interface BusinessVerificationParty {
 export interface BusinessVerification {
   businessCase: VerificationCaseSummary | null;
   parties: BusinessVerificationParty[];
+  /** Required roles no academy member holds yet: invite and link someone (or link a named person). */
+  missingRoles: BusinessPartyRole[];
 }
 
 /* ---- Manual review console (row 17.5): platform operators with `verification_review` + MFA ---- */
@@ -227,6 +232,13 @@ export interface VerificationApi {
    */
   addBusinessVerificationParty(
     input: Idempotent & { subjectUserId: string; role: BusinessPartyRole },
+  ): Promise<BusinessVerification>;
+  /**
+   * `POST /verification/business/parties/:partyId/link` — owner / admin links a person the
+   * provider's registry / document result named (no member matched) to an academy member.
+   */
+  linkBusinessVerificationParty(
+    input: Idempotent & { partyId: string; subjectUserId: string },
   ): Promise<BusinessVerification>;
   /**
    * Record the caller's consent to the notice they saw, then start a provider session for a

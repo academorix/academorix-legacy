@@ -19478,5 +19478,13 @@
   "mobile.desk.personal.prompt": "أكّد هويتك لفتح صفحتي",
   "mobile.desk.personal.unlock": "فتح القفل",
   "setting.frontDesk.pickup.offlineFallback": "تعليمات الاستلام عند انقطاع الاتصال",
-  "setting.frontDesk.pickup.offlineFallback.description": "التعليمات المكتوبة التي يعرضها تطبيق المكتب عندما يتعذر التحقق من الاستلام دون اتصال. لا يُحفظ الاستلام لوقت لاحق أبدًا، لذلك يتبع الموظفون هذه التعليمات بدلًا من ذلك."
+  "setting.frontDesk.pickup.offlineFallback.description": "التعليمات المكتوبة التي يعرضها تطبيق المكتب عندما يتعذر التحقق من الاستلام دون اتصال. لا يُحفظ الاستلام لوقت لاحق أبدًا، لذلك يتبع الموظفون هذه التعليمات بدلًا من ذلك.",
+  "console.verification.source.registry": "السجل التجاري",
+  "console.verification.source.document": "مستندات الشركة",
+  "console.verification.source.declared": "إدخالك أنت",
+  "console.verification.business.unmatchedTitle": "ربط {role}",
+  "console.verification.business.unmatchedBody": "وجد التحقق من النشاط التجاري شخصًا في {source} ليس عضوًا في هذه الأكاديمية بعد. اربطه بأحد الأعضاء أو ادعُه أولًا.",
+  "console.verification.business.link": "ربط",
+  "console.verification.business.missingTitle": "لا يوجد {role} بعد",
+  "console.verification.business.missingBody": "يتطلب التحقق أن يتحقق هذا الشخص من هويته. أضف عضوًا أدناه أو ادعُه أولًا."
 }

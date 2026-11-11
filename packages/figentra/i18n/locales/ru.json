@@ -19478,5 +19478,13 @@
   "mobile.desk.personal.prompt": "Подтвердите, что это вы, чтобы открыть профиль",
   "mobile.desk.personal.unlock": "Разблокировать",
   "setting.frontDesk.pickup.offlineFallback": "Инструкция по забору без сети",
-  "setting.frontDesk.pickup.offlineFallback.description": "Письменная инструкция, которую приложение стойки показывает, когда не может проверить забор без сети. Забор никогда не откладывается, поэтому сотрудники действуют по этой инструкции."
+  "setting.frontDesk.pickup.offlineFallback.description": "Письменная инструкция, которую приложение стойки показывает, когда не может проверить забор без сети. Забор никогда не откладывается, поэтому сотрудники действуют по этой инструкции.",
+  "console.verification.source.registry": "реестре компаний",
+  "console.verification.source.document": "документах компании",
+  "console.verification.source.declared": "вашей записи",
+  "console.verification.business.unmatchedTitle": "Привязать: {role}",
+  "console.verification.business.unmatchedBody": "Проверка бизнеса нашла человека в источнике «{source}», который ещё не участник этой академии. Привяжите его к участнику или сначала пригласите.",
+  "console.verification.business.link": "Привязать",
+  "console.verification.business.missingTitle": "Пока нет: {role}",
+  "console.verification.business.missingBody": "Этому человеку нужно пройти проверку личности. Добавьте участника ниже или сначала пригласите его."
 }

@@ -47,6 +47,10 @@ export const useOpenBusinessVerification = () =>
 export const useAddBusinessVerificationParty = () =>
   usePageWrite("addBusinessVerificationParty", ["verification"]);
 
+/** Link a person the provider's registry / document result named to a member (owner / admin). */
+export const useLinkBusinessVerificationParty = () =>
+  usePageWrite("linkBusinessVerificationParty", ["verification"]);
+
 /** Consent to the notice shown, then get the provider's launch URL for a case the caller acts for. */
 export const useStartVerificationCheck = () =>
   usePageWrite("startVerificationCheck", ["verification"]);

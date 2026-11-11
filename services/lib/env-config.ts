@@ -139,6 +139,13 @@ export interface EnvConfig {
    * test-mode webhook secrets are ignored. On locally and in tests (the fake provider).
    */
   readonly stripeSandboxRouting: boolean;
+  /**
+   * Row 17.4: read the people a KYB result names (registry / document sources) from the
+   * provider's webhook and add them to the business case as parties (`verification/webhook.ts`).
+   * false = off: the webhook still lands the case result, the people in it are ignored and
+   * parties are only the ones an owner / admin declares. On locally and in tests.
+   */
+  readonly kybPartySources: boolean;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -285,6 +292,13 @@ const AD_CONVERSIONS = {
  */
 const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
 
+/**
+ * KYB registry / document party sources (row 17.4). OFF in staging and production: the shape of
+ * the provider's people list is assumed (`providers/didit.ts`) and must be checked against a real
+ * KYB result before the owner turns it on here.
+ */
+const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
+
 const ORIGINS = {
   local: {
     consoleUrl: "http://localhost:3200",
@@ -403,6 +417,7 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
+    kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? { metaPixelId: "", ga4MeasurementId: "" }

@@ -318,7 +318,9 @@ pub fn desktop_set_attention(
 ) {
   if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
     let _ = w.set_badge_count(if count > 0 { Some(i64::from(count)) } else { None });
-    if cfg!(windows) {
+    // `set_overlay_icon` exists on Windows only, so this must be compiled out elsewhere.
+    #[cfg(windows)]
+    {
       let overlay = if count > 0 { Some(overlay_dot()) } else { None };
       let _ = w.set_overlay_icon(overlay);
     }

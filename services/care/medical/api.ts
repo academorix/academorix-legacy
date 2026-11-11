@@ -46,6 +46,7 @@ import {
   type Injury as InjuryEntity,
   type InjuryEntryEntity,
 } from "./entities";
+import { markCardPrompt } from "./card-prompt";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
 import type {
@@ -438,7 +439,11 @@ export const updateMedicalCard = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateMedicalCard", key: req.idempotencyKey },
         async () => {
-          await withTenant(await getOrm(), a, (em) => writeCard(em, a, x.id, c));
+          await withTenant(await getOrm(), a, async (em) => {
+            await writeCard(em, a, x.id, c);
+            // Saving the card answers the first-sign-in prompt (J3): only that, and when.
+            await markCardPrompt(em, a, x.id, "confirmed");
+          });
           await recordAudit(a, a.tenantID, {
             action: "medical_card.updated",
             scopePath: x.scopePath,

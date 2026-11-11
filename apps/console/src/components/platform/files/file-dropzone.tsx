@@ -7,6 +7,7 @@ import {
   UPLOAD_ACCEPTED_MIME,
   UPLOAD_MAX_BYTES,
   UPLOAD_MAX_FILES,
+  UPLOAD_SVG_MIME,
   type FileRef,
   type FileStatus,
   type UploadPurpose,
@@ -70,6 +71,11 @@ interface Common {
   description?: string;
   /** MIME types (or `image/*`), narrowed to what the service accepts. */
   accept?: readonly string[];
+  /**
+   * Academy logo slots only, while the `branding.svgLogo` flag is on: also take an SVG. The
+   * service stores a sanitised copy and says why when it refuses one.
+   */
+  allowSvg?: boolean;
   /** Per-file limit in bytes; never above the service's 10 MB. */
   maxSizeBytes?: number;
   isRequired?: boolean;
@@ -116,6 +122,7 @@ const FORMAT_LABEL: Readonly<Record<string, string>> = {
   "image/png": "PNG",
   "image/heic": "HEIC",
   "image/webp": "WebP",
+  [UPLOAD_SVG_MIME]: "SVG",
 };
 const FORMAT_COLOR: Readonly<Record<string, "red" | "blue" | "green" | "purple" | "gray">> = {
   "application/pdf": "red",
@@ -141,9 +148,13 @@ export function FileDropzone(props: FileDropzoneProps) {
   const fieldId = useId();
 
   // --- limits -------------------------------------------------------------------------------
+  const allowSvg = props.allowSvg === true && purpose === "brand_logo";
   const accept = useMemo(
-    () => UPLOAD_ACCEPTED_MIME.filter((m) => !props.accept || mimeAccepted(m, props.accept)),
-    [props.accept],
+    () =>
+      (allowSvg ? [...UPLOAD_ACCEPTED_MIME, UPLOAD_SVG_MIME] : UPLOAD_ACCEPTED_MIME).filter(
+        (m) => !props.accept || mimeAccepted(m, props.accept),
+      ),
+    [props.accept, allowSvg],
   );
   const maxSizeBytes = Math.min(props.maxSizeBytes ?? UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
   const maxFiles = multiple ? Math.max(1, props.maxFiles ?? UPLOAD_MAX_FILES) : 1;
@@ -223,6 +234,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       patch(u.key, { phase: "preparing", progress: 0, error: null });
       try {
         const ref = await uploader.upload(u.file, {
+          allowSvg,
           signal: ctl.signal,
           onProgress: (f) => patch(u.key, { phase: "uploading", progress: f }),
         });
@@ -250,7 +262,7 @@ export function FileDropzone(props: FileDropzoneProps) {
         controllers.current.delete(u.key);
       }
     },
-    [emit, multiple, patch, t, uploader],
+    [allowSvg, emit, multiple, patch, t, uploader],
   );
 
   const removeUpload = useCallback((u: Upload) => {
@@ -294,7 +306,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       const problems: string[] = [];
       const ok: File[] = [];
       for (const f of incoming) {
-        const why = checkUploadFile(f, { accept, maxSizeBytes });
+        const why = checkUploadFile(f, { accept, maxSizeBytes, allowSvg });
         if (why) problems.push(rejectionMessage(why, f.name));
         else ok.push(f);
       }
@@ -337,6 +349,7 @@ export function FileDropzone(props: FileDropzoneProps) {
     },
     [
       accept,
+      allowSvg,
       emit,
       isDisabled,
       maxFiles,

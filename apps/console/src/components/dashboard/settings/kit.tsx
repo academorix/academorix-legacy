@@ -36,8 +36,11 @@ export function SettingsPage({
   itemId,
   back,
   appliesTo,
+  wide,
 }: {
   title: string;
+  /** A wider column for a two-pane page (the Branding editor). */
+  wide?: boolean;
   description?: ReactNode;
   /** Replaces the "applies to" line; `null` hides it (a page with its own scope switcher). */
   appliesTo?: ReactNode | null;
@@ -50,7 +53,9 @@ export function SettingsPage({
 }) {
   const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[1024px] space-y-5 px-4 py-6 sm:px-6">
+    <div
+      className={`mx-auto w-full ${wide ? "max-w-[1360px]" : "max-w-[1024px]"} space-y-5 px-4 py-6 sm:px-6`}
+    >
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
       <SettingsPageHeader
         actions={actions}

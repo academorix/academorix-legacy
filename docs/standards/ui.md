@@ -172,6 +172,15 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   run by the console and operator `lint` scripts).
 - Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
 
+### Editors with a live result (brand editor)
+
+A settings page whose controls change something the person needs to see (Settings → Branding) is
+two panes: grouped controls on the left, a sticky preview on the right under the header, with its
+own scroll when taller than the window. The preview is drawn from the unsaved draft, so a change
+shows at once and nothing needs a scroll up. Tabs in the preview switch the surface (console,
+parent app, coach app, email). Below 1180 px the preview becomes a collapsible section above the
+controls. Use `SettingsPage wide` for such a page; ordinary settings pages keep the normal width.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

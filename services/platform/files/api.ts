@@ -88,6 +88,8 @@ export interface StoredFileWire {
   uploadedAt: string;
   status: string;
   purpose: string;
+  /** Voice notes only: the recording's length in whole seconds. */
+  durationSeconds?: number | null;
 }
 
 export const fileWire = (f: FileEntity): StoredFileWire => ({
@@ -102,6 +104,7 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
   purpose: f.purpose,
+  durationSeconds: f.durationSeconds ?? null,
 });
 
 /**
@@ -127,17 +130,25 @@ export const requestUpload = api(
     mime: string;
     sizeBytes: number;
     sha256?: string | null;
+    /** A voice note's length in whole seconds (message attachments only, 1 to 300). */
+    durationSeconds?: number | null;
   }): Promise<{ file: StoredFileWire; uploadUrl: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw APIError.invalidArgument("unknown purpose");
-      const why = validateFile({
-        name: req.name,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        sha256: req.sha256 ?? null,
-      });
+      // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
+      // same scan queue as every upload and is not attachable or downloadable before a verdict.
+      const why = validateFile(
+        {
+          name: req.name,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          sha256: req.sha256 ?? null,
+          durationSeconds: req.durationSeconds ?? null,
+        },
+        { voice: req.purpose === "message" },
+      );
       if (why) throw APIError.invalidArgument(why);
       return idempotent(
         idempotencyStore,
@@ -177,6 +188,7 @@ export const requestUpload = api(
               mime: req.mime,
               sizeBytes: req.sizeBytes,
               sha256: req.sha256 ?? null,
+              durationSeconds: req.durationSeconds ?? null,
               objectKey: key,
               status: "pending",
               uploadedBy: a.userID as never,
@@ -487,9 +499,10 @@ export const fileContent = api(
 /**
  * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
  * a Studio prop's GLB model; row 20.14: an export job's file, `ownerId` = the background job,
- * kept one day). Never a client upload purpose; the bytes take the same scan queue as an upload,
- * and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete them on
- * consent withdrawal.
+ * kept one day; row 2.70: the image of a link preview, fetched by messaging under its SSRF guard).
+ * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
+ * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal
+ * or when the message goes.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
@@ -499,6 +512,7 @@ const GENERATED: Record<string, readonly string[]> = {
   // WPS SIF). Read only by the member who started the export (`downloadUrl`: its uploader, no
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
+  link_preview: ["image/jpeg", "image/png", "image/webp"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */

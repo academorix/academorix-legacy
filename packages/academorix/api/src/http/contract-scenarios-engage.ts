@@ -132,6 +132,7 @@ export const ENGAGE_SCENARIOS: readonly Scenario[] = [
         sendMessage: sent,
         messageThread: await api.messageThread(thread.id),
         markThreadRead: await api.markThreadRead({ threadId: thread.id }),
+        markDelivered: await api.markDelivered({ threadId: thread.id }),
         messageInbox: await api.messageInbox({}),
         saveReport: saved,
         savedReports: await api.savedReports(),

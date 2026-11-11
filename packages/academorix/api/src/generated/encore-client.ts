@@ -17775,6 +17775,10 @@ export namespace messaging {
         url: string | null
         uploadedBy: string
         uploadedAt: string
+        /**
+         * Voice notes only: the recording's length in whole seconds.
+         */
+        durationSeconds?: number | null
     }
 
     export interface ContactWire {
@@ -17786,6 +17790,11 @@ export namespace messaging {
         minor: boolean
     }
 
+    /**
+     * Where one of the caller's own messages stands.
+     */
+    export type DeliveryState = "sent" | "delivered" | "read"
+
     export interface InboxWire {
         threads: ThreadSummaryWire[]
         unread: number
@@ -17796,7 +17805,24 @@ export namespace messaging {
             label: string
             recipients: number
         }[]
+        /**
+         * Staff may start a group conversation (2.70); a team conversation uses `broadcastTargets`.
+         */
+        canGroup: boolean
+
         canOversee: boolean
+    }
+
+    /**
+     * What a message shows under a link. `imageFileId` is a file in the academy's private bucket.
+     */
+    export interface LinkPreview {
+        url: string
+        host: string
+        title: string
+        description: string | null
+        siteName: string | null
+        imageFileId: string | null
     }
 
     export interface MemberWire {
@@ -17859,12 +17885,23 @@ export namespace messaging {
             at: string
         }[]
 
+        /**
+         * Previews of the https links in the body (2.70); images are files in the private bucket.
+         */
+        links: LinkPreview[]
+
         receipts: {
             userId: string
             name: string
+            deliveredAt: string | null
             readAt: string | null
         }[]
         receiptSummary: string | null
+        /**
+         * The caller's own message only: `sent`, `delivered` (every device has it) or `read`.
+         */
+        delivery: DeliveryState | null
+
         canHide: boolean
         canReport: boolean
         reportedByMe: boolean
@@ -17873,9 +17910,10 @@ export namespace messaging {
 
     export interface MessagingFrame {
         /**
-         * `hello` on connect, `message` / `read` / `update` per thread event, `ping` as a keep-alive.
+         * `hello` on connect, `message` / `read` / `update` / `delivered` per thread event, `ping` as
+         * a keep-alive.
          */
-        t: "hello" | "message" | "read" | "update" | "ping"
+        t: "hello" | "message" | "read" | "update" | "delivered" | "ping"
 
         threadId?: string
         messageId?: string
@@ -17995,6 +18033,7 @@ export namespace messaging {
             this.archiveThread = this.archiveThread.bind(this)
             this.editMessage = this.editMessage.bind(this)
             this.hideMessage = this.hideMessage.bind(this)
+            this.markDelivered = this.markDelivered.bind(this)
             this.markThreadRead = this.markThreadRead.bind(this)
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
@@ -18008,6 +18047,7 @@ export namespace messaging {
             this.searchMessages = this.searchMessages.bind(this)
             this.sendBroadcast = this.sendBroadcast.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
+            this.startGroup = this.startGroup.bind(this)
             this.startThread = this.startThread.bind(this)
             this.stream = this.stream.bind(this)
         }
@@ -18078,6 +18118,23 @@ export namespace messaging {
             const resp = await this.baseClient.callTypedAPI("PUT", `/messages/${encodeURIComponent(messageId)}/hide`, undefined, {headers})
             return await resp.json() as {
     hidden: boolean
+}
+        }
+
+        /**
+         * A device reports that it received new messages (a stream frame or a push arrived) without
+         * opening them (2.70): one thread, or every thread of the caller with something new. Moves
+         * the caller's delivery mark only; a repeat is a no-op. Never a read.
+         */
+        public async markDelivered(params: {
+    threadId?: string | null
+}): Promise<{
+    threads: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/delivered`, JSON.stringify(params))
+            return await resp.json() as {
+    threads: number
 }
         }
 
@@ -18187,6 +18244,10 @@ export namespace messaging {
 
         public async previewThread(params: {
     userIds: string[]
+    /**
+     * Plan a group conversation (2.70) instead of a direct thread.
+     */
+    group?: boolean
 }): Promise<{
     ok: boolean
     reason: string | null
@@ -18371,6 +18432,54 @@ export namespace messaging {
             return await resp.json() as MessageWire
         }
 
+        /**
+         * Starts a conversation where every member sees every reply (2.70): a `team` conversation
+         * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
+         * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
+         * family is never in one without staff.
+         */
+        public async startGroup(params: {
+    idempotencyKey: string
+    subject: string
+    /**
+     * A team conversation. Exactly one of `teamId` / `userIds`.
+     */
+    teamId?: string | null
+
+    /**
+     * A group of chosen people (two or more).
+     */
+    userIds?: string[]
+
+    athleteId?: string | null
+    body: string
+    fileIds?: string[]
+    /**
+     * Public user ids to mention (thread members only, max 20, validated).
+     */
+    mentions?: string[]
+}): Promise<ThreadDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                body:      params.body,
+                fileIds:   params.fileIds,
+                mentions:  params.mentions,
+                subject:   params.subject,
+                teamId:    params.teamId,
+                userIds:   params.userIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/groups`, JSON.stringify(body), {headers})
+            return await resp.json() as ThreadDetailWire
+        }
+
         public async startThread(params: {
     idempotencyKey: string
     subject: string
@@ -18408,8 +18517,8 @@ export namespace messaging {
         }
 
         /**
-         * The messaging stream: `hello`, then a `message` or `read` frame (ids only) for each
-         * committed write in the caller's tenant where the caller is a thread member, and `ping`
+         * The messaging stream: `hello`, then a `message`, `read`, `update` or `delivered` frame (ids
+         * only) for each committed write in the caller's tenant where the caller is a thread member, and `ping`
          * every 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on
          * mobile); the tenant and user are AuthData's — the client sends nothing.
          */
@@ -26176,6 +26285,10 @@ export namespace files {
         uploadedAt: string
         status: string
         purpose: string
+        /**
+         * Voice notes only: the recording's length in whole seconds.
+         */
+        durationSeconds?: number | null
     }
 
     export class ServiceClient {
@@ -26234,6 +26347,10 @@ export namespace files {
     mime: string
     sizeBytes: number
     sha256?: string | null
+    /**
+     * A voice note's length in whole seconds (message attachments only, 1 to 300).
+     */
+    durationSeconds?: number | null
 }): Promise<{
     file: StoredFileWire
     uploadUrl: string
@@ -26246,11 +26363,12 @@ export namespace files {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                mime:      params.mime,
-                name:      params.name,
-                purpose:   params.purpose,
-                sha256:    params.sha256,
-                sizeBytes: params.sizeBytes,
+                durationSeconds: params.durationSeconds,
+                mime:            params.mime,
+                name:            params.name,
+                purpose:         params.purpose,
+                sha256:          params.sha256,
+                sizeBytes:       params.sizeBytes,
             }
 
             // Now make the actual call to the API

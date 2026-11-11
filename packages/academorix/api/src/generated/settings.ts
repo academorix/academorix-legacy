@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "mymf2x";
+export const SETTINGS_REGISTRY_FINGERPRINT = "g57zp4";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -108,6 +108,8 @@ export type SettingKey =
   | "memberships.cancel.noticeDays"
   | "memberships.upgrade.effective"
   | "messaging.editWindowMinutes"
+  | "messaging.linkPreviews"
+  | "messaging.pushPreviews"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
   | "minor.ownLogin.minAge"
@@ -327,6 +329,8 @@ export interface SettingValues {
   "memberships.cancel.noticeDays": number;
   "memberships.upgrade.effective": "nextPeriod" | "immediate";
   "messaging.editWindowMinutes": number;
+  "messaging.linkPreviews": boolean;
+  "messaging.pushPreviews": boolean;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
   "minor.ownLogin.minAge": number;
@@ -4285,6 +4289,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 1440,
     "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "messaging.linkPreviews": {
+    "key": "messaging.linkPreviews",
+    "module": "messaging",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.messaging.linkPreviews",
+    "description": "setting.messaging.linkPreviews.description",
+    "keywords": [
+      "message",
+      "link",
+      "preview",
+      "url",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "messaging.pushPreviews": {
+    "key": "messaging.pushPreviews",
+    "module": "messaging",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.messaging.pushPreviews",
+    "description": "setting.messaging.pushPreviews.description",
+    "keywords": [
+      "message",
+      "push",
+      "notification",
+      "preview",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -9064,7 +9140,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "messaging",
         "keys": [
-          "messaging.editWindowMinutes"
+          "messaging.editWindowMinutes",
+          "messaging.pushPreviews",
+          "messaging.linkPreviews"
         ]
       },
       {
@@ -9703,6 +9781,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.memberships.upgrade.effective.description",
   "setting.messaging.editWindowMinutes",
   "setting.messaging.editWindowMinutes.description",
+  "setting.messaging.linkPreviews",
+  "setting.messaging.linkPreviews.description",
+  "setting.messaging.pushPreviews",
+  "setting.messaging.pushPreviews.description",
   "setting.minor.messaging.guardianCopy",
   "setting.minor.messaging.guardianCopy.description",
   "setting.minor.messaging.peers",

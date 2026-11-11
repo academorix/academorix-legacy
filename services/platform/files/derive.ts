@@ -35,6 +35,10 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "activity_attachment",
   // A Studio prop's reference image is drawn small on the board and in the prop list.
   "studio_prop_image",
+  // Messages (2.70): an image attachment and a link preview's image render through a variant,
+  // so a chat bubble never loads a full-size original and no EXIF / GPS reaches another member.
+  "message",
+  "link_preview",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

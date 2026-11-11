@@ -290,8 +290,8 @@ describe("mutation queue (brief 03)", () => {
     const result = await q.flush();
     expect(result.sent).toBe(2);
     expect(sent).toHaveLength(2);
-    expect(sent[0]!.payload.eventId).toBe("evt_test01");
-    expect(sent[1]!.payload.eventId).toBe("evt_test02");
+    expect(sent[0]!.payload).toMatchObject({ eventId: "evt_test01" });
+    expect(sent[1]!.payload).toMatchObject({ eventId: "evt_test02" });
   });
 
   // ——— Error Classification ——————————————————————————————————————————————

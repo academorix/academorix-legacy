@@ -109,6 +109,8 @@ export const ID_PREFIX = {
   fixture: "fxt",
   /** IAM: an access grant (a role or one permission on a scope path). */
   grant: "grt",
+  /** IAM: an academy-defined role (ADR 0032). */
+  customRole: "rol",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */

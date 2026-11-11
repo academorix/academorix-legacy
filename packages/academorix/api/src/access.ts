@@ -54,7 +54,45 @@ export interface ChangeAccessGrantInput {
   conditions?: readonly string[];
 }
 
+/** An academy-defined role (ADR 0032): permission groups at Manage (`full`) or View (`read`). */
+export interface CustomRoleView {
+  /** `rol_…`; a grant gives it as the role `custom:<id>`. */
+  id: string;
+  name: string;
+  description: string | null;
+  groups: Readonly<Record<string, string>>;
+  /** The permission keys the groups expanded to at the last save. */
+  permissions: readonly string[];
+  /** People holding it now. */
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveCustomRoleInput {
+  idempotencyKey: string;
+  name: string;
+  description?: string | null;
+  groups: Readonly<Record<string, string>>;
+}
+
+export interface UpdateCustomRoleInput {
+  idempotencyKey: string;
+  id: string;
+  name?: string;
+  description?: string | null;
+  groups?: Readonly<Record<string, string>>;
+}
+
 export interface AccessApi {
+  /** `GET /iam/custom-roles` — the academy's custom roles. Needs `iam.grants.view`. */
+  customRoles(): Promise<readonly CustomRoleView[]>;
+  /** `POST /iam/custom-roles` — needs `iam.grants.manage`; never more than you hold. */
+  createCustomRole(input: SaveCustomRoleInput): Promise<CustomRoleView>;
+  /** `PATCH /iam/custom-roles/:id` — holders get the change at once. */
+  updateCustomRole(input: UpdateCustomRoleInput): Promise<CustomRoleView>;
+  /** `DELETE /iam/custom-roles/:id` — refused while anyone holds it. */
+  deleteCustomRole(id: string): Promise<{ deleted: boolean }>;
   /** `GET /iam/grants` (all pages). Active grants unless `includeRevoked`. Needs `iam.grants.view`. */
   accessGrants(query?: {
     subjectUserId?: string;

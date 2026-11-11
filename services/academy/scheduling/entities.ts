@@ -227,6 +227,10 @@ export const EventRow = defineEntity({
     lastChasedAt: ts().nullable(),
     /** Spec 057 V.41: the one automatic smart RSVP reminder went out (smart-reminder.ts). */
     autoRemindedAt: ts().nullable(),
+    /** History import (J2): the session's id in the old system; unique per tenant. */
+    externalId: p.text().nullable(),
+    /** Set when the session was loaded as history: it was never announced to anyone. */
+    importedAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },

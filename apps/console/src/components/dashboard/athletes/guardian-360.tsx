@@ -2,7 +2,9 @@ import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import {
   useAdminInvoices,
+  useReactivateGuardianLink,
   useRemoveGuardianLink,
+  useSuspendGuardianLink,
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { channelLabel, CONSENT_KINDS, fullName, type Id } from "@academorix/domain";
@@ -21,6 +23,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { errorSentence, notify } from "@/components/platform/notify";
+import { LifecycleChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, useOverlayLayer, useStackedOverlay } from "../drawer";
@@ -88,6 +91,7 @@ export function GuardianBadges({ guardian: g }: { guardian: GuardianView }) {
           <Chip.Label>{t("console.athletes.guardians.paysMembership")}</Chip.Label>
         </Chip>
       ) : null}
+      {g.linkStatus === "suspended" ? <LifecycleChip status="suspended" /> : null}
       <VerifiedChip userId={g.userId} />
     </span>
   );
@@ -242,6 +246,8 @@ export function GuardianProfile({
   const stack = useStackedOverlay();
   const upsert = useUpsertGuardianLink();
   const remove = useRemoveGuardianLink();
+  const suspend = useSuspendGuardianLink();
+  const reactivate = useReactivateGuardianLink();
   const verify = useRequestVerificationAction(g.userId, "guardian_step_up");
   const [tab, setTab] = useState("overview");
   const [session, setSession] = useState(0);
@@ -277,6 +283,24 @@ export function GuardianProfile({
                     ]
                   : []),
                 ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
+                ...(g.linkStatus === "active"
+                  ? [
+                      {
+                        id: "suspend",
+                        label: t("console.athletes.guardians.suspend"),
+                        icon: CircleXmark,
+                        danger: true,
+                      },
+                    ]
+                  : g.linkStatus === "suspended"
+                    ? [
+                        {
+                          id: "reactivate",
+                          label: t("console.athletes.guardians.reactivate"),
+                          icon: CircleCheck,
+                        },
+                      ]
+                    : []),
                 {
                   id: "remove",
                   label: t("console.athletes.guardians.remove"),
@@ -298,6 +322,46 @@ export function GuardianProfile({
                 })
                 .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name })))
                 .catch((e: unknown) => notify.danger(errorSentence(e)));
+            else if (k === "suspend")
+              setConfirm({
+                title: t("console.athletes.guardians.suspendTitle", { name }),
+                body: t("console.athletes.guardians.suspendBody"),
+                confirmLabel: t("console.athletes.guardians.suspend"),
+                tone: "danger",
+                note: {
+                  label: t("console.athletes.guardians.linkReason"),
+                  required: false,
+                  description: t("console.athletes.guardians.linkReasonHint"),
+                },
+                run: async (reason) => {
+                  await suspend.mutateAsync({
+                    athleteId,
+                    userId: g.userId,
+                    ...(reason ? { reason } : {}),
+                  });
+                  notify.success(t("console.athletes.guardians.suspended", { name }));
+                },
+              });
+            else if (k === "reactivate")
+              setConfirm({
+                title: t("console.athletes.guardians.reactivateTitle", { name }),
+                body: t("console.athletes.guardians.reactivateBody"),
+                confirmLabel: t("console.athletes.guardians.reactivate"),
+                tone: "default",
+                note: {
+                  label: t("console.athletes.guardians.linkReason"),
+                  required: false,
+                  description: t("console.athletes.guardians.linkReasonHint"),
+                },
+                run: async (reason) => {
+                  await reactivate.mutateAsync({
+                    athleteId,
+                    userId: g.userId,
+                    ...(reason ? { reason } : {}),
+                  });
+                  notify.success(t("console.athletes.guardians.reactivated", { name }));
+                },
+              });
             else if (k === "remove")
               setConfirm({
                 title: t("console.athletes.guardians.removeTitle", { name }),

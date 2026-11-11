@@ -8,7 +8,8 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
-export type FamilyInviteStatus = "sent" | "accepted" | "revoked" | "expired";
+/** `held`: created by an import that held the emails; sent later (`sendHeldFamilyInvites`). */
+export type FamilyInviteStatus = "held" | "sent" | "accepted" | "revoked" | "expired";
 
 export interface FamilyInviteView {
   id: string;

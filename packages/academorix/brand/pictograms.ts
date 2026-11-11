@@ -342,6 +342,70 @@ export const PICTOGRAMS = {
       d: "M8 6h13v4H8zM10 10v11M19 10v11M8 21h4M17 21h4M3 13h2M3 17h2",
     },
   ],
+  "sport-volleyball": [
+    {
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
+    },
+    {
+      tag: "path",
+      d: "M12 12C12 8 10 5 6 3.8M12 12c3.5 1.5 4.5 4.5 4.5 7.8M12 12c-3.5 2-7 2-8.8 1",
+    },
+  ],
+  "sport-handball": [
+    {
+      tag: "circle",
+      cx: "8",
+      cy: "8",
+      r: "5",
+    },
+    {
+      tag: "path",
+      d: "M3 8h10M8 3c2 2.5 2 7.5 0 10",
+    },
+    {
+      tag: "path",
+      d: "M13 21v-9h8v9M13 16.5h8M17 12v9",
+    },
+  ],
+  "sport-padel": [
+    {
+      tag: "circle",
+      cx: "9.5",
+      cy: "9.5",
+      r: "6.5",
+    },
+    {
+      tag: "circle",
+      cx: "8",
+      cy: "8",
+      r: "0.5",
+    },
+    {
+      tag: "circle",
+      cx: "11",
+      cy: "8",
+      r: "0.5",
+    },
+    {
+      tag: "circle",
+      cx: "9.5",
+      cy: "11.5",
+      r: "0.5",
+    },
+    {
+      tag: "path",
+      d: "M14.2 14.2L19 19M17 21l4-4",
+    },
+    {
+      tag: "circle",
+      cx: "19",
+      cy: "5",
+      r: "2",
+    },
+  ],
   "sport-other": [
     {
       tag: "path",

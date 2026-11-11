@@ -70,6 +70,7 @@ export const importTeams = api(
             .filter((s) => s.enabled)
             .map((s) => ({ key: s.sportKey, name: sport(s.sportKey as SportKey).name })),
           existing: x.teams.map((t) => ({ branchScopeId: t.branchScopeId, name: t.name })),
+          seasons: x.seasons.map((s) => ({ id: s.id, name: s.name, status: s.status })),
         });
         const wire = {
           total: report.total,
@@ -92,9 +93,14 @@ export const importTeams = api(
         for (const r of report.rows) {
           if (!r.row) continue;
           try {
-            // People only enrols into a team that is in a season, so a team imported without one
-            // could not take athletes: place it in the academy's current season when that is clear.
-            const input = { ...r.row, seasonId: defaultImportSeasonId(x.seasons), coaches: [] };
+            // The file may name a season (J7). People only enrols into a team that is in a season,
+            // so a team imported without one could not take athletes: place it in the academy's
+            // current season when that is clear.
+            const input = {
+              ...r.row,
+              seasonId: r.row.seasonId ?? defaultImportSeasonId(x.seasons),
+              coaches: [],
+            };
             checkTeamInput(input);
             const team = await saveTeamAs(a, input, `${req.idempotencyKey}:${r.line}`);
             created.push(team.id);

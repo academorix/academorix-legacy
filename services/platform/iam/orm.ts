@@ -1,9 +1,9 @@
 import { serviceOrm } from "@academorix/db";
 
 import { db } from "./db";
-import { GrantRow, GrantVersion } from "./entities";
+import { CustomRoleRow, GrantRow, GrantVersion } from "./entities";
 
 export const getOrm = serviceOrm({
   connectionString: () => db.connectionString,
-  entities: [GrantRow, GrantVersion],
+  entities: [GrantRow, GrantVersion, CustomRoleRow],
 });

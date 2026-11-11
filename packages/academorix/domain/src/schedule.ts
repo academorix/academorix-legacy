@@ -84,6 +84,8 @@ export interface AttendanceSheet {
   rejectReason?: string | null;
   /** The server's answer: may this caller confirm or send it back (head coach / manager). */
   canConfirm?: boolean;
+  /** The server's answer: may this caller correct one mark after submit (head coach / manager). */
+  canCorrect?: boolean;
   /** Optimistic-lock version; a stale save is rejected. */
   version: number;
 }

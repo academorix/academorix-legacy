@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ChangeAccessGrantInput, GiveAccessGrantInput } from "../access";
+import type {
+  ChangeAccessGrantInput,
+  GiveAccessGrantInput,
+  SaveCustomRoleInput,
+  UpdateCustomRoleInput,
+} from "../access";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -12,6 +17,7 @@ import { useApi } from "./api-context";
 export const accessKeys = {
   grants: (q?: { subjectUserId?: string; includeRevoked?: boolean }) =>
     ["access", "grants", q ?? {}] as const,
+  customRoles: () => ["access", "custom-roles"] as const,
 };
 
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
@@ -53,6 +59,36 @@ export const useRevokeAccessGrant = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.revokeAccessGrant(id),
+    onSettled: () =>
+      Promise.all(["access", "me"].map((r) => qc.invalidateQueries({ queryKey: [r] }))),
+  });
+};
+
+/** Custom roles (ADR 0032). A write also refreshes grants (holders' roles and counts change). */
+export const useCustomRoles = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: accessKeys.customRoles(),
+    queryFn: () => api.customRoles(),
+    enabled,
+  });
+};
+
+export const useCreateCustomRole = () => {
+  const api = useApi();
+  return useAccessWrite((input: SaveCustomRoleInput) => api.createCustomRole(input));
+};
+
+export const useUpdateCustomRole = () => {
+  const api = useApi();
+  return useAccessWrite((input: UpdateCustomRoleInput) => api.updateCustomRole(input));
+};
+
+export const useDeleteCustomRole = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteCustomRole(id),
     onSettled: () =>
       Promise.all(["access", "me"].map((r) => qc.invalidateQueries({ queryKey: [r] }))),
   });

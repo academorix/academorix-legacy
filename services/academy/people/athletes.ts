@@ -672,6 +672,8 @@ export async function afterCreate(
     tenantId?: string;
     audit?: boolean;
     referralCode?: string | null;
+    /** Create the guardians' invites as held (an import's "hold invites" switch, J6). */
+    holdInvites?: boolean;
   },
 ): Promise<void> {
   const tenantId = a?.tenantID ?? o.tenantId!;
@@ -683,6 +685,7 @@ export async function afterCreate(
     athlete.id,
     { userId: a?.userID ?? null, name: a?.displayName ?? "" },
     a,
+    { hold: o.holdInvites },
   );
   await publishRegistered({
     tenantId,
@@ -1062,6 +1065,11 @@ interface ImportRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   csv: string;
   dryRun: boolean;
+  /**
+   * Hold the families' invite emails (J6): the guardians' links are created pending, but no
+   * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
+   */
+  holdInvites?: boolean;
 }
 
 const MAX_CSV_BYTES = 2_000_000;
@@ -1125,7 +1133,13 @@ export const importAthletes = api(
                 placed.placed.athlete,
                 placed.placed.enrollment,
                 placed.guardian ? [placed.guardian] : [],
-                { membership: null, source: "import", sourceId: null, audit: false },
+                {
+                  membership: null,
+                  source: "import",
+                  sourceId: null,
+                  audit: false,
+                  holdInvites: req.holdInvites === true,
+                },
               );
             } catch (e) {
               logInternal(e, "importAthletes afterCreate");
@@ -1144,7 +1158,12 @@ export const importAthletes = api(
               id: created[0] ?? "none",
               label: `${created.length} athletes`,
             },
-            changes: [{ field: "created", after: created.length, class: "internal" }],
+            changes: [
+              { field: "created", after: created.length, class: "internal" },
+              ...(req.holdInvites
+                ? [{ field: "invitesHeld", after: true, class: "public" as const }]
+                : []),
+            ],
             idempotencyKey: req.idempotencyKey,
           });
           return { report: reportWire(report), dryRun: false, created, failed, incomplete };

@@ -379,3 +379,47 @@ describe("saved conversations (ai.threads)", () => {
     expect(await threadRows(w.owner)).toBe(0);
   });
 });
+
+describe("model-written conversation titles (item 8, ai.routing.smallModel)", () => {
+  afterAll(async () => {
+    await flag("ai.routing.smallModel", null);
+    await tenantFlag("ai.threads", false);
+  });
+
+  it("off: no title step, the first-question title stays (exactly as before)", async () => {
+    await tenantFlag("ai.threads", true);
+    await flag("ai.routing.smallModel", false);
+    llm.scriptSteps([{ text: "You have two sessions this week." }, { text: "Weekly plan" }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    expect(llm.stepCalls()).toHaveLength(1);
+    expect(frames.filter((f) => f.t === "thread")).toHaveLength(1);
+    expect(frames[0]).toMatchObject({ t: "thread", title: "What is on this week?" });
+  });
+
+  it("on: one more step of the same question names the new conversation", async () => {
+    await tenantFlag("ai.threads", true);
+    await flag("ai.routing.smallModel", true);
+    llm.scriptSteps([{ text: "You have two sessions this week." }, { text: '"Weekly plan."' }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    expect(llm.stepCalls()).toHaveLength(2);
+    // The title step reads the question and the checked answer only: no tools.
+    expect(llm.stepCalls()[1]!.tools ?? []).toHaveLength(0);
+    const titled = frames.filter((f) => f.t === "thread");
+    expect(titled.at(-1)).toMatchObject({ title: "Weekly plan" });
+    // Sent before done, so the panel shows it without a reload.
+    expect(frames.findIndex((f) => f.t === "thread" && f.title === "Weekly plan")).toBeLessThan(
+      frames.findIndex((f) => f.t === "done"),
+    );
+    const threadId = frames[0]!.threadId!;
+    expect(
+      (await assistant.assistantThread({ id: threadId }, { authData: w.coach })).thread,
+    ).toMatchObject({ title: "Weekly plan" });
+    // A follow-up in the same conversation is never re-titled.
+    llm.scriptSteps([{ text: "Next week has three." }, { text: "Other title" }]);
+    frames.length = 0;
+    await s.startTurn({ ...ask("And next week?"), threadId }, signal);
+    expect(llm.stepCalls()).toHaveLength(1);
+  });
+});

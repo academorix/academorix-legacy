@@ -61,6 +61,11 @@ export interface ThreadStore {
   dropAfter(threadId: string, messageId: string): Promise<void>;
   /** Append one message (moves the thread's last-message time); returns its id. */
   append(threadId: string, m: NewThreadMessage): Promise<string>;
+  /**
+   * A model-written title (item 8), kept only while the thread still has its first-question
+   * title (a rename by the owner always wins). Returns whether it was kept.
+   */
+  retitle(threadId: string, title: string): Promise<boolean>;
 }
 
 /** A thread id or message id the client sent that the caller can't use. */
@@ -97,6 +102,8 @@ export interface ThreadTurn {
   history: { role: "user" | "assistant"; text: string }[];
   /** The question held special-category words: answer locally, no model call. */
   refused: boolean;
+  /** This question created the thread (its title may become a model-written one, item 8). */
+  created: boolean;
 }
 
 const cleanId = (v: unknown): string | null =>
@@ -132,6 +139,7 @@ export async function beginThreadTurn(
       question: refused ? "" : q.text,
       history: refused ? [] : await store.history(named, THREAD_HISTORY, q.id),
       refused,
+      created: false,
     };
   }
 
@@ -158,7 +166,14 @@ export async function beginThreadTurn(
     text: refused ? "" : question.slice(0, MAX_MESSAGE_TEXT),
     status: refused ? "refused" : "done",
   });
-  return { threadId: thread.id, title: thread.title, question, history, refused };
+  return {
+    threadId: thread.id,
+    title: thread.title,
+    question,
+    history,
+    refused,
+    created: !named,
+  };
 }
 
 /** The final answer of a turn as a thread message (text only when answered). */

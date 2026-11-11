@@ -161,6 +161,16 @@ export function threadStore(a: Caller): ThreadStore {
         await em.flush();
         return row.id;
       }),
+
+    retitle: (threadId, title) =>
+      tx(async (em) => {
+        const t = await ownThread(em, a, threadId);
+        // A rename by the owner (title_source "user") always wins over a model title.
+        if (!t || t.titleSource !== "question") return false;
+        em.assign(t, { title, titleSource: "model", updatedAt: nextAt() });
+        await em.flush();
+        return true;
+      }),
   };
 }
 

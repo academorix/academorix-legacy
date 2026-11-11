@@ -69,6 +69,12 @@ function memoryStore(owner = "me") {
       msgs.push(row);
       return row.id;
     },
+    async retitle(threadId, title) {
+      const t = threads.get(threadId);
+      if (!t || t.owner !== owner) return false;
+      t.title = title;
+      return true;
+    },
   };
   return { store, threads, msgs };
 }
@@ -91,7 +97,11 @@ describe("beginThreadTurn", () => {
       parsed: parsed("Who is missing on Tuesday?", [{ role: "user", text: "earlier" }]),
       special,
     });
-    expect(t).toMatchObject({ title: "Who is missing on Tuesday?", refused: false });
+    expect(t).toMatchObject({
+      title: "Who is missing on Tuesday?",
+      refused: false,
+      created: true,
+    });
     expect(t.threadId).toMatch(/^ait_/);
     // A new thread: the client's history still reaches the model, as without threads.
     expect(t.history).toEqual([{ role: "user", text: "earlier" }]);
@@ -210,7 +220,7 @@ describe("beginThreadTurn", () => {
       parsed: null,
       special,
     });
-    expect(r).toMatchObject({ question: "Q2", refused: false });
+    expect(r).toMatchObject({ question: "Q2", refused: false, created: false });
     expect(r.history).toEqual([
       { role: "user", text: "Q1" },
       { role: "assistant", text: "A1" },

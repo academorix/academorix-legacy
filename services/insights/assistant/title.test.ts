@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanTitle, NEW_CHAT, QUESTION_TITLE_MAX, threadTitle } from "./title";
+import {
+  cleanTitle,
+  modelTitle,
+  NEW_CHAT,
+  QUESTION_TITLE_MAX,
+  threadTitle,
+  titleRequest,
+  wantsModelTitle,
+} from "./title";
 
 describe("thread titles", () => {
   it("a short question is its own title, whitespace collapsed", () => {
@@ -38,5 +46,36 @@ describe("thread titles", () => {
 
   it("cleanTitle strips control characters", () => {
     expect(cleanTitle("a\u0000b\tc")).toBe("a b c");
+  });
+});
+
+describe("model-written titles (item 8)", () => {
+  const special = (t: string) => /injur|medical|safeguard/i.test(t);
+
+  it("are asked for only with routing on, for a new thread, with a step left", () => {
+    const base = { routingOn: true, newThread: true, stepsUsed: 2, maxSteps: 6 };
+    expect(wantsModelTitle(base)).toBe(true);
+    // The flag off: no title call at all (the first-question title stays).
+    expect(wantsModelTitle({ ...base, routingOn: false })).toBe(false);
+    expect(wantsModelTitle({ ...base, newThread: false })).toBe(false);
+    expect(wantsModelTitle({ ...base, stepsUsed: 6 })).toBe(false);
+  });
+
+  it("send only the question and a capped answer, in the person's language", () => {
+    const r = titleRequest("Who is   missing on Tuesday?", "x".repeat(2_000), "ar");
+    expect(r.system).toContain("Modern Standard Arabic");
+    expect(r.user).toContain("Question: Who is missing on Tuesday?");
+    expect(r.user.length).toBeLessThan(700);
+  });
+
+  it("clean the model's answer and refuse what isn't a short, safe title", () => {
+    expect(modelTitle('"Tuesday absences."\n', special)).toBe("Tuesday absences");
+    expect(modelTitle("Title: Weekly schedule", special)).toBe("Weekly schedule");
+    expect(modelTitle("Название: Расписание недели", special)).toBe("Расписание недели");
+    expect(modelTitle("", special)).toBeNull();
+    expect(modelTitle("   \n  ", special)).toBeNull();
+    expect(modelTitle("x".repeat(61), special)).toBeNull();
+    expect(modelTitle("<b>Schedule</b>", special)).toBeNull();
+    expect(modelTitle("Medical forms due", special)).toBeNull();
   });
 });

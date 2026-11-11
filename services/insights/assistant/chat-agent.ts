@@ -17,6 +17,7 @@ import {
   advance,
   answer,
   approve,
+  MAX_STEPS,
   newTurn,
   sentText,
   TurnInputError,
@@ -48,6 +49,7 @@ import {
   type ThreadStore,
 } from "./thread-turns";
 import { threadsFlag, threadStore } from "./threads";
+import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
 
 /*
  * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
@@ -95,6 +97,8 @@ interface TurnMeta {
   recordId: string | null;
   /** The saved conversation (only while `ai.threads` was on when the question started). */
   threadId?: string | null;
+  /** The question that created that conversation (for a model-written title, item 8). */
+  newThreadQuestion?: string | null;
 }
 
 interface Saved {
@@ -204,6 +208,56 @@ async function record(
     logWarn("assistant conversation message not saved", {
       error: e instanceof APIError ? e.code : "unknown",
     });
+    return null;
+  }
+}
+
+/**
+ * A model-written title for a new conversation (item 8): one more step of the same question on
+ * the small tier (no extra credit, inside the question's budget), only while the operator's
+ * `ai.routing.smallModel` is on. Best effort: any failure keeps the first-question title.
+ */
+async function titleStep(
+  a: Caller,
+  s: TurnState,
+  question: string,
+  answerText: string,
+): Promise<string | null> {
+  try {
+    if (
+      !wantsModelTitle({
+        routingOn: await flagOn(a, "ai.routing.smallModel"),
+        newThread: true,
+        stepsUsed: s.steps,
+        maxSteps: MAX_STEPS,
+      })
+    )
+      return null;
+    const r = titleRequest(question, answerText, s.locale);
+    const model = remoteModel({
+      open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
+      capability: TITLE_CAPABILITY,
+      turnId: s.turnId,
+      stepsUsed: s.steps,
+      tier: "small",
+    });
+    const res = await model.doStream({
+      prompt: [
+        { role: "system", content: r.system },
+        { role: "user", content: [{ type: "text", text: r.user }] },
+      ],
+      maxOutputTokens: 64,
+    });
+    const reader = res.stream.getReader();
+    let text = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.type === "text-delta") text += value.delta;
+      if (value.type === "error") return null;
+    }
+    return modelTitle(text, (t) => specialTerms(t).length > 0);
+  } catch {
     return null;
   }
 }
@@ -335,6 +389,12 @@ export function agentSession(
     await send({ t: "delta", turnId: s.turnId, text });
     if (resolved.blocks.length)
       await send({ t: "blocks", turnId: s.turnId, blocks: resolved.blocks });
+    if (store && meta.threadId && meta.newThreadQuestion) {
+      // Item 8: the new conversation's title from the small model (flag off: no call at all).
+      const title = await titleStep(a, s, meta.newThreadQuestion, text);
+      if (title && (await store.retitle(meta.threadId, title).catch(() => false)))
+        await send({ t: "thread", turnId: s.turnId, threadId: meta.threadId, title });
+    }
     await send({
       t: "done",
       turnId: s.turnId,
@@ -358,6 +418,7 @@ export function agentSession(
         let question: string;
         let history: { role: "user" | "assistant"; text: string }[];
         let turnId: string;
+        let created = false;
         if (!store) {
           // `ai.threads` off: exactly the behaviour before saved conversations.
           ({ question, history } = questionOf(f));
@@ -398,7 +459,7 @@ export function agentSession(
             });
             return;
           }
-          ({ question, history } = t);
+          ({ question, history, created } = t);
         }
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
@@ -417,7 +478,12 @@ export function agentSession(
           handles: screen ? [["r1", screen]] : [],
         });
         s.records = ctx?.records ?? 0;
-        const meta: TurnMeta = { kind, recordId, threadId: open?.threadId ?? null };
+        const meta: TurnMeta = {
+          kind,
+          recordId,
+          threadId: open?.threadId ?? null,
+          newThreadQuestion: open && created ? question : null,
+        };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);
         const turnStore = open?.store ?? null;

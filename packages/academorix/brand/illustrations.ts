@@ -26,6 +26,11 @@ export interface IllustrationShape {
   cut?: number;
   /** Geometry only (`d`, `x`, `points`, `transform` …): the same names in SVG, React and RN. */
   attrs: Readonly<Record<string, string | number>>;
+  /**
+   * A named half of the object a screen may paint in another tone (`perf-boots`: `left`,
+   * `right`); see `illustrationShapes`. Absent on every other shape.
+   */
+  part?: string;
 }
 
 export interface IllustrationArt {
@@ -85,6 +90,9 @@ const ring = (width: number, cx: number, cy: number, r: number): Shape => ({
   cut: width,
   attrs: { cx, cy, r },
 });
+/** Names the half of the object these shapes belong to (`IllustrationShape.part`). */
+const partOf = (part: string, shapes: readonly Shape[]): Shape[] =>
+  shapes.map((s) => ({ ...s, part }));
 
 /** The bars every illustration shares: backdrop first, then the three speed bars. */
 export const ILLUSTRATION_MOTIF: readonly IllustrationShape[] = [
@@ -111,6 +119,17 @@ const CLIPBOARD: readonly Shape[] = [
 /** A swatch card: square top, round foot, so the fan turns about the foot without a corner showing. */
 const SWATCH = "M96 58H136A6 6 0 0 1 142 64V172A26 26 0 0 1 90 172V64A6 6 0 0 1 96 58Z";
 const POLE = rect(88, 46, 12, 158, "shade-1");
+/** The ball of `sports` at another size: a disc with its two seams. */
+const ball = (cx: number, cy: number, r: number): Shape[] => {
+  const dx = +(r * 0.64).toFixed(2);
+  const dy = +(r * 0.768).toFixed(2);
+  const seam = +(r * 1.2).toFixed(2);
+  return [
+    disc(cx, cy, r),
+    cut(10, `M${cx - dx} ${cy - dy}A${seam} ${seam} 0 0 1 ${cx - dx} ${cy + dy}`),
+    cut(10, `M${cx + dx} ${cy - dy}A${seam} ${seam} 0 0 0 ${cx + dx} ${cy + dy}`),
+  ];
+};
 /** A racket or bat is drawn upright, then turned so its head leads. */
 const SWING = "rotate(28 142 125)";
 /** One lane of a track bend: a band between two radii about (124, 125), open to the left. */
@@ -119,6 +138,20 @@ const lane = (outer: number, inner: number, tone: Tone): Shape =>
     `M78 ${125 - outer}H124A${outer} ${outer} 0 0 1 124 ${125 + outer}H78V${125 + inner}H124A${inner} ${inner} 0 0 0 124 ${125 - inner}H78Z`,
     tone,
   );
+/** The left boot seen from above, toe up; the right boot is its mirror about x = 142. */
+const boot = (side: "left" | "right"): Shape[] => {
+  const x = (v: number) => (side === "left" ? v : 284 - v);
+  const lace = (y: number) => cut(10, `M${x(109) - 13} ${y}H${x(109) + 13}`);
+  return partOf(side, [
+    path(
+      `M${x(108)} 48C${x(126)} 48 ${x(136)} 64 ${x(136)} 88C${x(136)} 108 ${x(130)} 120 ${x(130)} 138C${x(130)} 152 ${x(134)} 162 ${x(134)} 178C${x(134)} 194 ${x(124)} 202 ${x(110)} 202C${x(96)} 202 ${x(86)} 194 ${x(86)} 178C${x(86)} 162 ${x(90)} 152 ${x(88)} 138C${x(86)} 120 ${x(80)} 108 ${x(80)} 86C${x(80)} 62 ${x(92)} 48 ${x(108)} 48Z`,
+    ),
+    oval(x(110), 166, 15, 24, "cutout"),
+    lace(84),
+    lace(104),
+    lace(124),
+  ]);
+};
 
 export const ILLUSTRATION_ART = {
   // ── Console and site ────────────────────────────────────────────────────────────────────
@@ -595,15 +628,99 @@ export const ILLUSTRATION_ART = {
       cut(10, "M94 184H150"),
     ],
   },
+  // ── Performance reports (athlete, parent, coach) ────────────────────────────────────────
+  "perf-boots": {
+    label: "A pair of boots seen from above",
+    shapes: [...boot("left"), ...boot("right")],
+  },
+  "perf-ball-speed": {
+    label: "A ball with speed bars behind it",
+    shapes: [
+      rect(84, 84, 50, 14, "shade-1"),
+      rect(78, 118, 40, 14, "shade-2"),
+      rect(92, 152, 42, 14, "shade-1"),
+      ...ball(160, 125, 46),
+    ],
+  },
+  "perf-heart": {
+    label: "A heart with a pulse line",
+    shapes: [
+      path(
+        "M142 196L92 140C72 118 76 84 98 70C116 58 134 64 142 82C150 64 168 58 186 70C208 84 212 118 192 140Z",
+      ),
+      cut(12, "90,126 120,126 132,102 150,150 162,126 194,126"),
+    ],
+  },
+  "perf-speed": {
+    label: "A speed gauge",
+    shapes: [
+      path("M96.75 170.25A64 64 0 1 1 187.25 170.25L173.1 156.1A44 44 0 1 0 110.9 156.1Z"),
+      path("M133 116L180 88L151 134Z", "shade-1"),
+      disc(142, 125, 14, "shade-1"),
+    ],
+  },
+  "perf-distance": {
+    label: "A route from its start to its end",
+    shapes: [
+      path(
+        "M100 62H166A35.5 35.5 0 0 1 166 133H116A19.5 19.5 0 0 0 116 172H184V188H116A35.5 35.5 0 0 1 116 117H166A19.5 19.5 0 0 0 166 78H100Z",
+      ),
+      disc(94, 70, 14, "shade-1"),
+      disc(190, 180, 14, "shade-1"),
+    ],
+  },
+  "perf-video": {
+    label: "A video camera",
+    shapes: [
+      disc(104, 72, 24, "shade-1"),
+      disc(104, 72, 8, "cutout"),
+      disc(150, 72, 24, "shade-1"),
+      disc(150, 72, 8, "cutout"),
+      path("M168 122L206 100V176L168 154Z", "shade-1"),
+      rect(78, 92, 96, 92, "primary", 10),
+      path("M112 116L146 138L112 160Z", "cutout"),
+    ],
+  },
+  "perf-match": {
+    label: "A scoreboard",
+    shapes: [
+      rect(98, 160, 14, 44, "shade-1"),
+      rect(172, 160, 14, 44, "shade-1"),
+      rect(78, 62, 128, 100, "primary", 8),
+      rect(92, 82, 36, 60, "cutout", 3),
+      rect(156, 82, 36, 60, "cutout", 3),
+      rect(136, 94, 12, 12, "cutout"),
+      rect(136, 118, 12, 12, "cutout"),
+    ],
+  },
 } as const satisfies Record<string, IllustrationArt>;
 
 export type BrandIllustrationName = keyof typeof ILLUSTRATION_ART;
 
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_ART) as BrandIllustrationName[];
 
-/** The motif followed by the object: every shape of one illustration, in paint order. */
-export function illustrationShapes(name: BrandIllustrationName): readonly IllustrationShape[] {
-  return [...ILLUSTRATION_MOTIF, ...ILLUSTRATION_ART[name].shapes];
+/** A tone per named part (`IllustrationShape.part`), e.g. `{ right: "shade-2" }` on `perf-boots`. */
+export type IllustrationPartTones = Readonly<Record<string, IllustrationTone>>;
+
+/**
+ * The motif followed by the object: every shape of one illustration, in paint order. `parts`
+ * repaints the filled shapes of a named part in another tone of the set (never a colour of the
+ * screen's own); cut-outs keep theirs. The right-to-left mirror swaps the sides of the drawing,
+ * not the names: the `left` part is then drawn on the right.
+ */
+export function illustrationShapes(
+  name: BrandIllustrationName,
+  parts?: IllustrationPartTones,
+): readonly IllustrationShape[] {
+  const object: readonly IllustrationShape[] = ILLUSTRATION_ART[name].shapes;
+  if (!parts) return [...ILLUSTRATION_MOTIF, ...object];
+  return [
+    ...ILLUSTRATION_MOTIF,
+    ...object.map((s) => {
+      const tone = s.part && s.tone !== "cutout" ? parts[s.part] : undefined;
+      return tone ? { ...s, tone } : s;
+    }),
+  ];
 }
 
 export type IllustrationToken = IllustrationTone | "panel";
@@ -669,7 +786,8 @@ function shapeMarkup(shape: IllustrationShape, colour: (tone: IllustrationTone) 
 /**
  * One illustration as standalone SVG markup. `colours` is a theme's resolved colours
  * (`illustrationColours`); `panel` paints the panel behind it (static files, contact sheet);
- * `mirrored` is the right-to-left drawing; `label` names it, otherwise it is `aria-hidden`.
+ * `mirrored` is the right-to-left drawing; `label` names it, otherwise it is `aria-hidden`;
+ * `parts` repaints a named part (see `illustrationShapes`).
  */
 export function illustrationSvg(
   name: BrandIllustrationName,
@@ -679,12 +797,13 @@ export function illustrationSvg(
     mirrored?: boolean;
     label?: string;
     width?: number;
+    parts?: IllustrationPartTones;
   },
 ): string {
   const { width: w, height: h } = ILLUSTRATION_CANVAS;
   const size = o.width ? ` width="${o.width}" height="${(o.width * h) / w}"` : "";
   const a11y = o.label ? ` role="img" aria-label="${o.label}"` : ` aria-hidden="true"`;
-  const body = illustrationShapes(name)
+  const body = illustrationShapes(name, o.parts)
     .map((s) => shapeMarkup(s, (tone) => o.colours[tone]))
     .join("");
   const lean = `<g transform="${ILLUSTRATION_LEAN}">${body}</g>`;

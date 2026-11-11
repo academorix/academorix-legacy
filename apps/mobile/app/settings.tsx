@@ -1,5 +1,6 @@
 import { useMyReferral, useMySecurity, useMyVerificationChecks } from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -35,6 +36,7 @@ import { staffLockRequired } from "@/lib/staff";
  */
 export default function Settings() {
   const { me, persona } = useSession();
+  const queryClient = useQueryClient();
   // 7.7: staff see the academy's branding read-only (it is edited in the console).
   const staff = !!me?.consoleRole || persona === "coach";
   const payer = persona === "family" || persona === "athlete";

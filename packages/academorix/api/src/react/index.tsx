@@ -500,6 +500,7 @@ export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
 export * from "./security";
+export * from "./policies";
 export * from "./onboarding";
 
 // Identity (account deletion)

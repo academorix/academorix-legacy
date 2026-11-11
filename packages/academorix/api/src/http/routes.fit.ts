@@ -338,6 +338,13 @@ export const ROUTE_SERVES = {
   myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
   mySecurity: fits<Serves<Wire<"identity", "mySecurity">, Out<"mySecurity">>>(true),
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),
+  policies: fits<Serves<Wire<"tenancy", "policies">, Out<"policies">>>(true),
+  policyVersions:
+    fits<Serves<Wire<"tenancy", "policyVersions">["versions"], Out<"policyVersions">>>(true),
+  savePolicyDraft: fits<Serves<Wire<"tenancy", "savePolicyDraft">, Out<"savePolicyDraft">>>(true),
+  startPolicyFromStarter:
+    fits<Serves<Wire<"tenancy", "startPolicyFromStarter">, Out<"startPolicyFromStarter">>>(true),
+  publishPolicy: fits<Serves<Wire<"tenancy", "publishPolicy">, Out<"publishPolicy">>>(true),
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),

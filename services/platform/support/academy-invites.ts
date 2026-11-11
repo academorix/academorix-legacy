@@ -198,9 +198,10 @@ export const revokeAcademyInvite = api(
 );
 
 /**
- * L13 re-review: free a founding offer place held by a grant whose academy was never created
- * (founding failed after the invite was redeemed). Operator + support capability, a reason,
- * recorded in the operator trail. Answers whether a place was freed.
+ * L13 re-review: free a founding offer place held by a grant no academy's plan holds: the academy
+ * was never created (founding failed after the invite was redeemed), or its plan record does not
+ * carry the offer. Operator + support capability, a reason, recorded in the operator trail.
+ * Answers whether a place was freed.
  */
 export const releaseFoundingOfferPlace = api(
   {

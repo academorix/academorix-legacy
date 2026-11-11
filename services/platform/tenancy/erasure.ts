@@ -16,7 +16,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
 import { ERASURE_SERVICES } from "./erasure-services";
-import { releaseErasedTenantGrant } from "./founding-grants";
+import { anonymiseErasedTenantGrant } from "./founding-grants";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -279,9 +279,10 @@ export const erasureSweep = api(
         await em.flush();
         return rows.map((t) => t.id as string);
       });
-      // L13 review: their founding offer places go back to the cap only once `erasing` has
-      // committed (erasure has no way back); idempotent, so a lost run is redone next sweep.
-      for (const id of dueIds) await releaseErasedTenantGrant(id);
+      // L13 confirming read: their founding offer places stay taken ("the first ten" is ten ever);
+      // once `erasing` has committed, the grants keep ids only (granted_by → erased). Idempotent,
+      // so a lost run is redone next sweep.
+      for (const id of dueIds) await anonymiseErasedTenantGrant(id);
       const due = dueIds.length;
       const erasing = await withGlobal(orm, (em) => em.find(TenantRow, { status: "erasing" }));
       let erased = 0;

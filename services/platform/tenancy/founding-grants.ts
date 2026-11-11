@@ -1,4 +1,4 @@
-import { uuidv7 } from "@academorix/db";
+import { uuidv7, withTenant } from "@academorix/db";
 import {
   foundingOffer,
   offerGrantRefusal,
@@ -8,6 +8,8 @@ import {
 import { APIError } from "encore.dev/api";
 
 import { db } from "./db";
+import { TenantPlanRow } from "./entities";
+import { getOrm } from "./orm";
 
 /*
  * Founding offer grants (L13 review, finding 2). The cap (`maxGrants`) counts the academies that hold
@@ -110,36 +112,44 @@ export async function clearTenantGrant(tx: GrantTx, tenantId: string): Promise<v
 }
 
 /**
- * An academy entering erasure (no way back) gives back its founding offer place (L13 review), so
- * the cap is never held by an academy that no longer exists, and its grants lose the granter's user
- * id. Idempotent. Called after the sweep's own transaction has committed (erasure.ts).
+ * An academy entering erasure keeps its founding offer place: "the first ten" means ten academies
+ * ever, so an erased academy never frees a place for an eleventh (L13 confirming read). Its grants
+ * keep only ids (offer key, academy public id, invite id, times); the person who redeemed or set
+ * them does not outlive the academy, so `granted_by` becomes `erased`. Idempotent. Called after the
+ * sweep's own transaction has committed (erasure.ts).
  */
-export async function releaseErasedTenantGrant(tenantId: string): Promise<void> {
-  // The row stays (it is the grant history the cap was counted from); the person who redeemed or
-  // set it does not outlive the academy (AGENTS.md PII table).
+export async function anonymiseErasedTenantGrant(tenantId: string): Promise<void> {
   await db.exec`
-    UPDATE founding_offer_grants
-       SET cleared_at = COALESCE(cleared_at, now()), granted_by = 'erased'
-     WHERE tenant_id = ${tenantId}`;
+    UPDATE founding_offer_grants SET granted_by = 'erased'
+     WHERE tenant_id = ${tenantId} AND granted_by <> 'erased'`;
 }
 
 /**
- * A grant made at redemption whose academy never came into being (founding failed after the code
- * was used): the operator frees the place by invite id. Only a grant naming no academy is cleared;
- * answers whether one was. Under the offer's lock, like every other change to the count.
+ * Free the place of a grant that no academy's plan holds, by invite id (operator). Two cases:
+ * founding failed after the code was used, so the grant names no academy; or the academy exists
+ * but its plan record does not carry the offer (L13 confirming read: a plan row written before the
+ * offer reached it). A grant whose academy's plan holds the offer is never cleared here. Answers
+ * whether one was. Under the offer's lock, like every other change to the count.
  */
 export async function releaseOrphanGrant(inviteId: string): Promise<boolean> {
   const g = await db.queryRow<{ offer: string }>`
     SELECT offer FROM founding_offer_grants
-     WHERE invite_id = ${inviteId}::uuid AND tenant_id IS NULL AND cleared_at IS NULL`;
+     WHERE invite_id = ${inviteId}::uuid AND cleared_at IS NULL`;
   if (!g) return false;
   return withOfferLock(g.offer, async (tx) => {
-    const r = await tx.queryRow<{ n: number }>`
-      WITH c AS (
-        UPDATE founding_offer_grants SET cleared_at = now()
-         WHERE invite_id = ${inviteId}::uuid AND tenant_id IS NULL AND cleared_at IS NULL
-        RETURNING 1)
-      SELECT count(*)::int AS n FROM c`;
-    return (r?.n ?? 0) > 0;
+    const grant = await tx.queryRow<{ id: string; tenant_id: string | null }>`
+      SELECT id, tenant_id FROM founding_offer_grants
+       WHERE invite_id = ${inviteId}::uuid AND cleared_at IS NULL FOR UPDATE`;
+    if (!grant) return false;
+    if (grant.tenant_id) {
+      const tenantId = grant.tenant_id;
+      const held = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+        const plan = await em.findOne(TenantPlanRow, {});
+        return plan?.offer === g.offer;
+      });
+      if (held) return false;
+    }
+    await tx.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE id = ${grant.id}`;
+    return true;
   });
 }

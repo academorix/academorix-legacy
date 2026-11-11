@@ -41,7 +41,7 @@ function SecondFactorPrompt() {
       <Modal.Container size="lg">
         <Modal.Dialog data-testid="second-factor-prompt">
           <Modal.Header className="flex-col items-start gap-1">
-            <Modal.Heading className="type-title text-xl">
+            <Modal.Heading className="type-title">
               {t("console.error.secondFactor.title")}
             </Modal.Heading>
             <p className="type-small text-muted">{t("console.error.secondFactor.body")}</p>

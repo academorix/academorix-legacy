@@ -3135,6 +3135,10 @@ export namespace people {
             editConsents: boolean
             editPreferences: boolean
             addDocument: boolean
+            /**
+             * The athlete's guardians and the athlete themself may change their avatar.
+             */
+            editAvatar: boolean
         }
     }
 

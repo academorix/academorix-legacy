@@ -73,6 +73,7 @@ import {
   type EnrollmentEntity,
   type TeamRef,
 } from "./entities";
+import { athleteAvatarEditor } from "./athlete-avatar";
 import { markSweepDue } from "./crm/shared";
 import { inviteGuardians } from "./invites";
 import { assertAthleteRoom } from "./plan-limits";
@@ -340,6 +341,8 @@ export const athleteProfile = api(
             editConsents: guardian,
             editPreferences: guardian,
             addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
+            // The athlete's guardians and the athlete themself (athlete-avatar.ts).
+            editAvatar: athleteAvatarEditor(v, athlete.id) !== null,
           },
         };
       });

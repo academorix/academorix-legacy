@@ -239,6 +239,8 @@ export interface AthleteDetail {
     editPreferences: boolean;
     /** Guardians and front desk: add a document record (the file arrives with Documents & Media). */
     addDocument: boolean;
+    /** Guardians and the athlete themself: change the athlete's character avatar. */
+    editAvatar?: boolean;
   };
 }
 

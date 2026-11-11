@@ -308,7 +308,13 @@ export interface AthleteProfileWire {
   eligibility: AthleteEligibilityWire;
   /** staff | guardian | coach | self */
   viewer: string;
-  can: { editConsents: boolean; editPreferences: boolean; addDocument: boolean };
+  can: {
+    editConsents: boolean;
+    editPreferences: boolean;
+    addDocument: boolean;
+    /** The athlete's guardians and the athlete themself may change their avatar. */
+    editAvatar: boolean;
+  };
 }
 
 export interface EligibilityPreviewWire {

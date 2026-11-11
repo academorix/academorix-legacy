@@ -4038,6 +4038,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4052,11 +4055,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:723"
+   "source": "services/academy/attendance/api.ts:731"
   },
   {
    "service": "attendance",
@@ -4213,6 +4217,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4227,11 +4234,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:787"
+   "source": "services/academy/attendance/api.ts:795"
   },
   {
    "service": "attendance",
@@ -4397,6 +4405,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4411,11 +4422,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:587"
+   "source": "services/academy/attendance/api.ts:595"
   },
   {
    "service": "attendance",
@@ -4543,6 +4555,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4557,11 +4572,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:639"
+   "source": "services/academy/attendance/api.ts:647"
   },
   {
    "service": "attendance",
@@ -4671,6 +4687,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4685,11 +4704,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:468"
+   "source": "services/academy/attendance/api.ts:476"
   },
   {
    "service": "attendance",
@@ -4862,6 +4882,9 @@
      },
      "canConfirm": {
       "type": "boolean"
+     },
+     "canCorrect": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -4876,11 +4899,12 @@
      "version",
      "locked",
      "canTake",
-     "canConfirm"
+     "canConfirm",
+     "canCorrect"
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:495"
+   "source": "services/academy/attendance/api.ts:503"
   },
   {
    "service": "attendance",
@@ -4958,7 +4982,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/attendance/api.ts:868"
+   "source": "services/academy/attendance/api.ts:876"
   },
   {
    "service": "attendance",
@@ -5943,7 +5967,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:940"
+   "source": "services/academy/attendance/api.ts:948"
   },
   {
    "service": "attendance",

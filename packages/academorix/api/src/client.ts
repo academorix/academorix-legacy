@@ -469,6 +469,21 @@ export interface AcademorixClient
   rejectAttendance(
     input: Idempotent & { eventId: Id<"event">; reason: string },
   ): Promise<AttendanceSheet>;
+  /** Confirm + lock a submitted register (head coach / manager); a second call is a no-op. */
+  lockAttendance(input: Idempotent & { eventId: Id<"event"> }): Promise<AttendanceSheet>;
+  /**
+   * Correct one mark on a submitted or confirmed register. The server decides who may
+   * (`AttendanceSheet.canCorrect`); `reason` is required (3 to 280 characters) and audited.
+   */
+  correctAttendanceMark(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      athleteId: Id<"athlete">;
+      status: AttendanceStatus;
+      minutesLate?: number | null;
+      reason: string;
+    },
+  ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
     input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
@@ -726,6 +741,14 @@ export interface AcademorixClient
   removeGuardianLink(
     input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user"> },
   ): Promise<{ removed: true }>;
+  /** Suspend an active guardian link (custody change): the guardian loses access until reactivated. */
+  suspendGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
+  /** Bring a suspended guardian link back. */
+  reactivateGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
   /** Guardians record their own decision; staff record one on a guardian's behalf (`guardianUserId`). */
   setConsents(
     input: Idempotent & {

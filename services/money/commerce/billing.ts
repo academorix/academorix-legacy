@@ -29,7 +29,7 @@ import {
   type Invoice,
   type Order,
 } from "./entities";
-import type { Issuer } from "./issuer";
+import { assertCanIssue, type Issuer } from "./issuer";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, lockInvoice, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
@@ -76,6 +76,8 @@ export interface IssueInput {
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
 export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
   const { em } = tx;
+  // An opening balance migrates a balance taxed elsewhere; every other invoice needs a complete entity.
+  if (!input.openingBalance) assertCanIssue(input.issuer);
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const policy = await salesPolicyAt(tx.actor, input.scopeId);

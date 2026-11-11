@@ -1,4 +1,11 @@
-import { maskTaxNumber, missingTaxDetails, taxRegimeFor, type TaxRegime } from "@academorix/domain";
+import {
+  entityTaxRegime,
+  maskTaxNumber,
+  missingTaxDetails,
+  taxRegimeFor,
+  type TaxRegime,
+} from "@academorix/domain";
+import { APIError } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
@@ -24,6 +31,11 @@ export interface Issuer {
   } | null;
   inheritedFrom: string | null;
   regime: TaxRegime;
+  /**
+   * `registered`: the entity has a valid tax number, VAT is charged. `not_registered`: no number,
+   * rate 0 and no VAT row. `invalid`: a number that does not fit the country, issuing is refused.
+   */
+  vatStatus: "registered" | "not_registered" | "invalid";
   currency: string;
   missing: string[];
   scopePath: string;
@@ -65,6 +77,7 @@ export async function resolveIssuer(
       entity: null,
       inheritedFrom: null,
       regime: { ...taxRegimeFor(""), name: "No invoicing entity" },
+      vatStatus: "not_registered",
       currency: fallbackCurrency,
       missing: ["Invoicing entity"],
       scopePath: r.scopePath,
@@ -72,6 +85,7 @@ export async function resolveIssuer(
       regionId: r.regionId,
     };
   const e = r.entity;
+  const tax = entityTaxRegime(e.country, e.vatNumber);
   return {
     entity: {
       id: e.id,
@@ -83,7 +97,9 @@ export async function resolveIssuer(
       address: e.address,
     },
     inheritedFrom: r.inheritedFrom,
-    regime: taxRegimeFor(e.country),
+    // VAT only when the entity has a tax number (the fees-step answer): else rate 0, no VAT row.
+    regime: tax.regime,
+    vatStatus: tax.vatStatus,
     currency: CURRENCY_BY_COUNTRY[e.country] ?? fallbackCurrency,
     missing: missingTaxDetails({
       country: e.country,
@@ -108,4 +124,28 @@ export function issuerView(i: Issuer): IssuerViewWire | null {
     inheritedFrom: i.inheritedFrom,
     missing: i.missing,
   };
+}
+
+/**
+ * What the invoicing entity still lacks before an invoice may be issued: its legal name, its
+ * address, and — when it gave a tax number — a number that fits its country. Empty = may issue. A
+ * scope with NO entity keeps billing at 0% (the existing behaviour); an academy that has an entity
+ * must complete it. The names are plain words for the error a person reads.
+ */
+export function issueBlockers(i: Issuer): string[] {
+  if (!i.entity) return [];
+  const out: string[] = [];
+  if (!i.entity.legalName.trim()) out.push("legal name");
+  if (!i.entity.address.trim()) out.push("address");
+  if (i.vatStatus === "invalid") out.push("a valid tax number for its country");
+  return out;
+}
+
+/** Refuse issuing with a stable, actionable error naming what is missing. */
+export function assertCanIssue(i: Issuer): void {
+  const missing = issueBlockers(i);
+  if (missing.length)
+    throw APIError.failedPrecondition(
+      `Complete the invoicing entity before issuing invoices: it still needs ${missing.join(", ")} (Settings → Business entities).`,
+    ).withDetails({ code: "invoicing_entity_incomplete", missing });
 }

@@ -1,4 +1,4 @@
-import { taxRegimeFor } from "./commerce/tax";
+import { taxRegimeFor, type TaxRegime } from "./commerce/tax";
 import {
   DEFAULT_QUIET_HOURS,
   type NotificationCategory,
@@ -386,6 +386,30 @@ export const vatRegistrable = (country: string): boolean => country in VAT_NUMBE
 export function vatNumberValid(country: string, raw: string): boolean {
   const rule = VAT_NUMBER_RULES[country];
   return rule ? rule.test(normaliseVatNumber(raw)) : false;
+}
+
+/**
+ * What an invoicing entity charges (money audit D-B1). VAT applies only when the entity has a tax
+ * number — the answer the onboarding fees step stores (`registered` keeps the number; `not_registered`
+ * and `exempt` keep none). No number: rate 0, regime "No VAT", no e-invoicing, so a UAE academy that is
+ * not registered issues 500.00 as 500.00. A number that does not fit the country's format is
+ * `invalid`: the regime stays the country's but issuing is refused (see `issueBlockers`), never a
+ * silent 0% from a typo.
+ */
+export function entityTaxRegime(
+  country: string,
+  vatNumber: string | null | undefined,
+): { regime: TaxRegime; vatStatus: "registered" | "not_registered" | "invalid" } {
+  const base = taxRegimeFor(country);
+  const given = vatNumber?.trim();
+  if (!given)
+    return {
+      regime: { ...base, rateBps: 0, name: "No VAT", eInvoicing: null },
+      vatStatus: "not_registered",
+    };
+  if (vatRegistrable(country) && !vatNumberValid(country, given))
+    return { regime: base, vatStatus: "invalid" };
+  return { regime: base, vatStatus: "registered" };
 }
 
 // --- academy: staff invites (owner asks 2026-10-17 §5, Linear-style) ---------------------------

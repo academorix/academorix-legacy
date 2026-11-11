@@ -49,7 +49,7 @@ import {
   stateCounts,
   subscriptionsByTenant,
 } from "@/lib/lifecycle";
-import { PageHeader, Section } from "@/ui";
+import { Empty, LoadError, PageHeader, Section } from "@/ui";
 
 /*
  * The landing page: what an operator needs at the start of a shift, from data the operator API
@@ -154,26 +154,14 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 function BlockError({ onRetry }: { onRetry: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col items-start gap-2 text-sm" role="alert">
-      <p className="flex items-center gap-2">
-        <CircleExclamation aria-hidden className="size-4 shrink-0 text-danger" />
-        {t("ops.state.error")}
-      </p>
-      <Button size="sm" variant="secondary" onPress={onRetry}>
-        {t("ops.state.retry")}
-      </Button>
-    </div>
-  );
+  return <LoadError size="sm" onRetry={onRetry} />;
 }
 
 function BlockEmpty({ children, ok = false }: { children: ReactNode; ok?: boolean }) {
   return (
-    <p className="flex items-center gap-2 py-4 text-sm text-muted">
-      {ok ? <CircleCheck aria-hidden className="size-5 shrink-0 text-success" /> : null}
+    <Empty announce={false} icon={ok ? "ok" : "none"} size="sm">
       {children}
-    </p>
+    </Empty>
   );
 }
 

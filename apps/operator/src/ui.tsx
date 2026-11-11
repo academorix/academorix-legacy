@@ -1,4 +1,5 @@
-import { ArrowRotateRight, CircleExclamation, Magnifier } from "@gravity-ui/icons";
+import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
+import { EmptyState } from "@heroui-pro/react/empty-state";
 import {
   AlertDialog,
   Button,
@@ -128,25 +129,66 @@ export function Loading({ rows = 6 }: { rows?: number }) {
   );
 }
 
-export function LoadError({ onRetry }: { onRetry: () => void }) {
+/**
+ * A read that failed, with a retry: HeroUI Pro EmptyState (ui.md §3 empty / error). `size="sm"`
+ * for a block inside a page (the dashboard), the default for a whole page or panel.
+ */
+export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?: "sm" | "lg" }) {
   const t = useT();
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center" role="alert">
-      <CircleExclamation aria-hidden className="size-6 text-danger" />
-      <p className="text-sm">{t("ops.state.error")}</p>
-      <Button size="sm" variant="secondary" onPress={onRetry}>
-        {t("ops.state.retry")}
-      </Button>
-    </div>
+    <EmptyState role="alert" size={size}>
+      <EmptyState.Header>
+        <EmptyState.Media>
+          <CircleExclamation
+            aria-hidden
+            className={`${size === "sm" ? "size-5" : "size-6"} text-danger`}
+          />
+        </EmptyState.Media>
+        <EmptyState.Description className="text-foreground">
+          {t("ops.state.error")}
+        </EmptyState.Description>
+      </EmptyState.Header>
+      <EmptyState.Content>
+        <Button size="sm" variant="secondary" onPress={onRetry}>
+          {t("ops.state.retry")}
+        </Button>
+      </EmptyState.Content>
+    </EmptyState>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/**
+ * Nothing to show: HeroUI Pro EmptyState with the reason as its line. `icon` is the search glass
+ * (a list or filter came back empty), a success tick (nothing needs attention) or none.
+ * `announce={false}` drops the status role for a block that should not be read out on load.
+ */
+export function Empty({
+  children,
+  icon = "search",
+  size = "lg",
+  announce = true,
+}: {
+  children: ReactNode;
+  icon?: "search" | "ok" | "none";
+  size?: "sm" | "lg";
+  announce?: boolean;
+}) {
+  const iconSize = size === "sm" ? "size-5" : "size-6";
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-center" role="status">
-      <Magnifier aria-hidden className="size-6 text-muted" />
-      <p className="text-sm text-muted">{children}</p>
-    </div>
+    <EmptyState role={announce ? "status" : undefined} size={size}>
+      <EmptyState.Header>
+        {icon === "none" ? null : (
+          <EmptyState.Media>
+            {icon === "ok" ? (
+              <CircleCheck aria-hidden className={`${iconSize} text-success`} />
+            ) : (
+              <Magnifier aria-hidden className={`${iconSize} text-muted`} />
+            )}
+          </EmptyState.Media>
+        )}
+        <EmptyState.Description>{children}</EmptyState.Description>
+      </EmptyState.Header>
+    </EmptyState>
   );
 }
 

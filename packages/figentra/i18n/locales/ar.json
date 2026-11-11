@@ -17074,6 +17074,7 @@
   "mobile.staff.athletes.emptyBody": "تحقق من الإملاء أو جرّب جزءًا من الاسم.",
   "mobile.staff.athletes.age": "العمر {age}",
   "mobile.staff.athletes.more": "{count, plural, zero {لا توجد نتائج أخرى.} one {نتيجة أخرى واحدة. اكتب المزيد من الاسم لتضييق البحث.} two {نتيجتان أخريان. اكتب المزيد من الاسم لتضييق البحث.} few {# نتائج أخرى. اكتب المزيد من الاسم لتضييق البحث.} many {# نتيجة أخرى. اكتب المزيد من الاسم لتضييق البحث.} other {# نتيجة أخرى. اكتب المزيد من الاسم لتضييق البحث.}}",
+  "mobile.list.loadingMore": "جارٍ تحميل المزيد",
   "mobile.staff.athlete.title": "الرياضي",
   "mobile.staff.athlete.guardians": "أولياء الأمور",
   "mobile.staff.inbox.emergency": "طوارئ",

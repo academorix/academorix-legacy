@@ -17074,6 +17074,7 @@
   "mobile.staff.athletes.emptyBody": "Check the spelling or try part of the name.",
   "mobile.staff.athletes.age": "Age {age}",
   "mobile.staff.athletes.more": "{count, plural, one {# more match. Type more of the name to narrow it down.} other {# more matches. Type more of the name to narrow them down.}}",
+  "mobile.list.loadingMore": "Loading more",
   "mobile.staff.athlete.title": "Athlete",
   "mobile.staff.athlete.guardians": "Guardians",
   "mobile.staff.inbox.emergency": "Emergency",

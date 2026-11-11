@@ -1,6 +1,7 @@
 import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -50,6 +51,7 @@ export const queryKeys = {
   adminSports: ["admin", "sports"] as const,
   // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
   adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
+  adminAthletePages: (q?: AdminAthleteQuery) => ["admin", "athletePages", q ?? {}] as const,
   adminAthlete: (id: string) => ["admin", "athlete", id] as const,
   /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
   adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
@@ -308,6 +310,16 @@ export const useAdminAthletePage = (q?: AdminAthleteQuery) => {
     queryKey: queryKeys.adminAthletePage(q),
     queryFn: () => api.adminAthletePage(q),
     placeholderData: keepPreviousData,
+  });
+};
+/** Endless-scroll form of the athlete list: `fetchNextPage` follows the server's `nextCursor`. */
+export const useAdminAthleteInfinite = (q?: Omit<AdminAthleteQuery, "cursor">) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKeys.adminAthletePages(q),
+    queryFn: ({ pageParam }) => api.adminAthletePage({ ...q, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 };
 /** Families: households with guardians, children, payers, balance, contact and consents. */

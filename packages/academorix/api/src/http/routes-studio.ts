@@ -166,6 +166,34 @@ export const STUDIO_ROUTES: HttpRoutes = {
     },
   },
 
+  // --- studio props (row 12.25) -------------------------------------------------------------
+  studioProps: {
+    service: "studio",
+    endpoint: "GET /studio/props",
+    impl: (c) => async () => wire<R<"studioProps">>((await c.enc.studio.studioProps()).props),
+  },
+  createStudioProp: {
+    service: "studio",
+    endpoint: "POST /studio/props",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.createStudioProp({
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          name: i.name,
+          imageFileId: i.imageFileId,
+        }),
+      ),
+  },
+  archiveStudioProp: {
+    service: "studio",
+    endpoint: "PUT /studio/props/:id/archive",
+    impl: (c) => async (i) => {
+      await c.enc.studio.archiveStudioProp(i.id, { idempotencyKey: i.idempotencyKey });
+      return { archived: true } as const;
+    },
+  },
+
   // --- archive, sessions -------------------------------------------------------------------
   archiveStudioItem: {
     service: "studio",

@@ -52,7 +52,7 @@ export function GuardianDocuments({
         <DrawerSection
           action={
             <Link
-              className="text-sm font-medium text-link underline-offset-4 hover:underline"
+              className="type-small font-medium text-link underline-offset-4 hover:underline"
               to="/people/documents"
             >
               {t("console.people360.guardian.documents.queue")}
@@ -134,7 +134,7 @@ export function GuardianDocuments({
       <DrawerSection
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to="/people/documents?tab=signatures"
           >
             {t("console.people360.guardian.documents.allForms")}

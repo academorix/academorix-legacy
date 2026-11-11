@@ -339,6 +339,20 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Studio props (row 12.25): the Props tab in a Coach Studio board, which makes a prop (kit,
+   * ball, cones, trophy) from a picture of an object. Only the local fake provider exists, so it
+   * is on in development and off in staging / production until the owner picks an image-to-3D
+   * provider; a Platform Operator can turn it on for one academy. With it off the tab is hidden.
+   */
+  "studio.props": {
+    label: "Coach Studio props",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */

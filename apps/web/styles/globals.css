@@ -8,6 +8,8 @@
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
+/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
 

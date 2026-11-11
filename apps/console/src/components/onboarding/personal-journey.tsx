@@ -155,7 +155,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="language"
       subtitle={t("console.onb.language.subtitle")}
       title={t("console.onb.language.title")}
       onContinue={async () => {
@@ -246,7 +246,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="appearance"
       subtitle={t("console.onb.appearance.subtitle")}
       title={t("console.onb.appearance.title")}
       onContinue={async () => {
@@ -375,7 +375,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       canContinue={!quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end))}
-      illustration="empty-schedule"
+      illustration="notifications"
       subtitle={t("console.onb.notifications.subtitle")}
       title={t("console.onb.notifications.title")}
       onContinue={async () => {
@@ -564,7 +564,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="attendance"
+      illustration="preferences"
       subtitle={t("console.onb.preferences.subtitle")}
       title={t("console.onb.preferences.title")}
       onContinue={async () => {
@@ -645,7 +645,7 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
         required

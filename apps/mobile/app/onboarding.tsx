@@ -617,7 +617,7 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
         {...verticalScrollProps()}
         contentContainerClassName="items-center gap-6 px-5 pb-6 pt-10"
       >
-        <Illustration name="team-pennant" width={260} />
+        <Illustration name="team-pennant" width={200} />
         <View className="items-center gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">
             <Title className="text-center">

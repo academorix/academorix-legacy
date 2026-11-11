@@ -668,7 +668,7 @@ export function AthletesView() {
         <EmptyState.Header>
           {nothing ? (
             <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name="onboarding" />
+              <SpotIllustration className="max-w-[168px]" name="onboarding" />
             </EmptyState.Media>
           ) : null}
           <EmptyState.Title>

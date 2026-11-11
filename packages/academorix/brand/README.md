@@ -16,7 +16,9 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `assets/crest.placeholder.svg`            | tenant-overridable crest slot — a design placeholder, never shipped as a favicon or crest                                                                                                            |
 | `patterns.css`                            | `apps/web`, `apps/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
 | `assets/patterns/*.svg`                   | the brand kit's 4 tileable patterns × night / paper / volt, full tiles and ink-only tiles                                                                                                            |
-| `assets/illustrations/*.svg`              | the kit's 6 spot illustrations, light + dark (empty-schedule, pennant-win, attendance, payment, error, onboarding). attendance / payment / error / onboarding are kit additions pending brand review |
+| `illustrations.ts`, `illustrations.css`  | the illustration set (32 drawings) as shape data, its tokens per theme and `illustrationSvg()`; the `--illustration-*` CSS variables for web surfaces (generated). See "Illustrations" |
+| `assets/illustrations/*.svg`              | every illustration on its panel, light + dark, colours resolved. Generated; the apps draw the same shapes inline, these files are for design, docs and email |
+| `docs/generated/illustrations.html`       | contact sheet: every illustration on its panel at 280 / 160 / 120 px, on the page surface and mirrored for right-to-left, light and dark, with the token swatches. Open it in a browser |
 | `assets/avatars/*.svg`                    | the default avatar set: `default`, `role-{athlete,guardian,coach,admin}`, `sport-<key>` for every sport in the registry. Generated (see "Default avatars"); the apps draw the same art inline, these files are for design, docs and email                                                           |
 | `docs/generated/avatars.html`                       | contact sheet: every avatar at 24 / 32 / 40 / 64 px, rounded square and circle, on Paper and Night, plus the six tints with pictogram and initials. Open it in a browser                                                                                                                             |
 | `assets/logos/*.svg`                      | the kit's **outlined** wordmarks (EN/AR, light/dark), the EN full logo and the symbol in four colours — no live text, no fonts needed                                                                |
@@ -43,14 +45,39 @@ body, **Geist** for endorsed headings/captions, **Changa/Tajawal** for Arabic. R
 (`--radius` 4px). Programmes (sport families) have their own colours: `--programme-team`,
 `-aquatic`, `-individual`, `-academic`, `-combat`, `-youth`, `-elite`, `-community`.
 
-## Pictograms + illustrations (`@academorix/brand/pictograms`)
+## Pictograms (`@academorix/brand/pictograms`)
 
 `pictograms.ts` holds the brand's pictogram system v2, extracted verbatim from the Brand System
 page: the 8 programme icons (`programme-*`), sport icons (`sport-*`), the core product set
 (`session`, `attendance`, `athlete`, `coach`, `guardian`, `invoice`, `schedule`, `venue`,
-`report`, `message`, `payment`, `next`, `class`, `exam`) and the `symbol`; plus two spot
-illustrations (`empty-week`, `team-pennant`) and the app icon as SVG markup. Render with square
-caps / miter joins and `strokeForSize(size)`.
+`report`, `message`, `payment`, `next`, `class`, `exam`) and the `symbol`; plus the app icon as SVG
+markup. Render with square caps / miter joins and `strokeForSize(size)`. `ILLUSTRATIONS` keeps its
+name and now holds the bold set's markup (see "Illustrations") beside `app-icon`.
+
+## Illustrations (`@academorix/brand/illustrations`)
+
+The owner's direction of 2026-11-11 (rule: `docs/standards/ui.md`, "Illustrations"): solid filled
+shapes with no outlines, the whole drawing leaning forward by `skewX(-10)` like the wordmark, brand
+lime on near-black with darker limes for depth (ink on a pale lime panel in the light theme), one
+motif of slanted bars (three speed bars trailing the object, four backdrop bars behind it) and one
+object per drawing on a 280 × 240 canvas. It replaces the kit's thin-outline spot drawings.
+
+`illustrations.ts` is the only hand-written file: `ILLUSTRATION_ART` (the shapes, each painted with a
+tone: `primary`, `shade-1`, `shade-2`, `cutout`), `ILLUSTRATION_MOTIF`, `ILLUSTRATION_TOKENS` (each
+token's CSS value and its resolved colour, light and dark) and `illustrationSvg()`. The console and
+the site draw the shapes inline with the `--illustration-*` variables from `illustrations.css`; the
+mobile app draws them with react-native-svg and the resolved colours. They stay brand colours inside
+an academy.
+
+`illustrations.css`, `assets/illustrations/*.svg` and `docs/generated/illustrations.html` are
+**generated** by `apps/mobile/lib/illustration-set.test.ts`, which fails when they drift. To redraw:
+
+```bash
+UPDATE_ILLUSTRATION_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/illustration-set
+```
+
+A new subject is added to `ILLUSTRATION_ART` in the same grammar (object inside x 78–206, y 44–206;
+cut-out strokes 10–16 wide that end inside the shape or flush with its edge), never drawn in a screen.
 
 ## Default avatars
 

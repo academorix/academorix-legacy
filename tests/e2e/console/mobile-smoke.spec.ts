@@ -136,7 +136,7 @@ test("375px: the language switcher sits in the nav sheet header (row 12.35)", as
   const box = (await language.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(43.5);
   await language.click();
-  await expect(page.getByRole("menu", { name: "Language" })).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Language" })).toBeVisible();
 });
 
 test("375px: the account sheet opens with the academy's brand banner (row 12.35)", async ({

@@ -55,7 +55,7 @@ function RawJson({ label, value }: { label: string; value: unknown }) {
           return m ? (
             <span key={i} className="block">
               {m[1]}
-              <span className="text-accent">{m[2]}</span>
+              <span className="text-mark">{m[2]}</span>
               {m[3]}
               {m[4]}
             </span>

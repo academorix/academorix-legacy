@@ -1,5 +1,4 @@
 import { useTrack } from "@academorix/analytics/react";
-import { avatarRoleFor } from "@academorix/domain";
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -7,7 +6,6 @@ import { clsx } from "clsx";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
-import { useConsoleSession } from "@/lib/console-session";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { useCanOpen } from "@/lib/access";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
@@ -15,7 +13,6 @@ import { useI18n, useLabel, useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
-import { RoleAvatar } from "../role-avatar";
 import { InitialsAvatar, FormSkeleton } from "../ui";
 import {
   SETTINGS_GROUPS,
@@ -65,16 +62,21 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
       <NavLink
         className={({ isActive }) =>
           clsx(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
+            "flex items-start gap-3 rounded-md px-2.5 py-2 text-sm",
             "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
-            isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
+            isActive ? "bg-surface-secondary font-semibold" : "text-foreground",
           )
         }
         to={settingsHref(item)}
         onClick={onNavigate}
       >
-        <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">
+        <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+        {/* Long names ("Membership plans & discounts") wrap to a second line instead of
+            being cut; the full name is also the tooltip. */}
+        <span
+          className="line-clamp-2 min-w-0 flex-1 leading-snug break-words"
+          title={label("settings.item", item.id, item.label)}
+        >
           {label("settings.item", item.id, item.label)}
         </span>
       </NavLink>
@@ -106,7 +108,6 @@ function IndexRow({ item }: { item: SettingsItem }) {
 }
 
 function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
-  const { me } = useConsoleSession();
   const { structure, scopes, scope, setScope } = useSettingsScope();
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
   const [filter, setFilter] = useState("");
@@ -234,7 +235,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             >
               {t.dynamic(`console.settings.group.${g}`, g)}
             </h2>
-            <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
+            <List className={variant === "sidebar" ? "space-y-1" : undefined}>
               {items.map((i) => (
                 <Row key={i.id} item={i} />
               ))}
@@ -269,29 +270,6 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       {!shown.length && !hits.length ? (
         <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
-
-      {variant === "index" ? <SettingsUser /> : null}
-    </div>
-  );
-}
-
-/** The signed-in person, under the settings nav (sidebar footer, or the end of the index). */
-function SettingsUser() {
-  const { me } = useConsoleSession();
-  if (!me) return null;
-  return (
-    <div className="flex min-w-0 items-center gap-3 px-1.5">
-      <RoleAvatar
-        name={`${me.user.firstName} ${me.user.lastName}`}
-        role={avatarRoleFor(me.consoleRole ?? "viewer")}
-        seed={me.user.id}
-      />
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">
-          {me.user.firstName} {me.user.lastName}
-        </span>
-        <span className="type-caption block truncate text-muted">{me.user.email}</span>
-      </span>
     </div>
   );
 }
@@ -332,16 +310,15 @@ export function SettingsLayout() {
         <div className="flex min-h-0 flex-1">
           <aside
             aria-label={t("console.settings.title")}
-            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-64 shrink-0 flex-col border-e border-separator"
+            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-72 shrink-0 flex-col overflow-x-hidden border-e border-separator"
           >
-            {/* Only the nav scrolls; the footer (setup card + user) is pinned below it, so a
-                long nav can never run underneath it. */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {/* Only the nav scrolls; the footer (the setup card) is pinned below it, so a long
+                nav can never run underneath it. The signed-in person lives in the header. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
               <SettingsNav variant="sidebar" />
             </div>
             <div className="flex shrink-0 flex-col gap-4 border-t border-separator p-3">
               <OnboardingResumeCard always compact />
-              <SettingsUser />
             </div>
           </aside>
           <div className="min-w-0 flex-1">

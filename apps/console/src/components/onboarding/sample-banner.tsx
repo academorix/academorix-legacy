@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
@@ -31,19 +32,21 @@ export function SampleBanner() {
   if (loading) {
     const job = jobs.data?.items.find((j) => j.kind === "sample_data" && j.status === "running");
     return (
-      <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent/30 bg-accent-soft px-4 py-2 text-accent-soft-foreground"
+      <Notice
+        actions={
+          job ? (
+            <div className="w-full sm:w-64">
+              <JobProgress job={job} />
+            </div>
+          ) : null
+        }
         data-testid="sample-banner-loading"
-        role="status"
+        icon={Flask}
+        kind="info"
+        layout="banner"
       >
-        <Flask aria-hidden className="size-4 shrink-0" />
-        <p className="type-small min-w-0 flex-1 font-medium">{t("console.onb.banner.loading")}</p>
-        {job ? (
-          <div className="w-full sm:w-64">
-            <JobProgress job={job} />
-          </div>
-        ) : null}
-      </div>
+        <span className="font-medium">{t("console.onb.banner.loading")}</span>
+      </Notice>
     );
   }
   if (!s || s.status !== "loaded") return null;
@@ -60,18 +63,22 @@ export function SampleBanner() {
   }
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/30 bg-warning-soft px-4 py-2 text-warning-soft-foreground"
-      data-testid="sample-banner"
-      role="status"
-    >
-      <Flask aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1 font-medium">{t("console.onb.banner.text")}</p>
-      {canRemove ? (
-        <>
+    <Notice
+      actions={
+        canRemove ? (
           <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
             {t("console.onb.banner.remove")}
           </Button>
+        ) : null
+      }
+      data-testid="sample-banner"
+      icon={Flask}
+      kind="warning"
+      layout="banner"
+    >
+      <span className="font-medium">{t("console.onb.banner.text")}</span>
+      {canRemove ? (
+        <>
           <AlertDialog.Backdrop isOpen={open} onOpenChange={setOpen}>
             <AlertDialog.Container>
               <AlertDialog.Dialog className="sm:max-w-[420px]">
@@ -99,6 +106,6 @@ export function SampleBanner() {
           </AlertDialog.Backdrop>
         </>
       ) : null}
-    </div>
+    </Notice>
   );
 }

@@ -70,6 +70,7 @@ export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory }
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
+export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {

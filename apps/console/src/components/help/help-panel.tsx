@@ -5,17 +5,17 @@ import {
   ArrowUpRightFromSquare,
   BookOpen,
   ChevronLeft,
+  ChevronRight,
   CircleQuestion,
   Comment,
   ListUl,
-  LockOpen,
   Magnifier,
   ShieldKeyhole,
   Xmark,
 } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button } from "@heroui/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
@@ -24,7 +24,6 @@ import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { useI18n } from "@/lib/i18n";
 
 import { ContactSupportForm } from "./contact-form";
-import { GrantAccessForm } from "./grant-access";
 import { MyRequests, RequestThread } from "./my-requests";
 
 /*
@@ -35,7 +34,7 @@ import { MyRequests, RequestThread } from "./my-requests";
  * page. Opening it records `help_opened`.
  */
 
-type View = "home" | "contact" | "grant" | "requests" | "ticket";
+type View = "home" | "contact" | "requests" | "ticket";
 
 const EXTERNAL = "noopener noreferrer";
 
@@ -105,14 +104,12 @@ function HelpPanel({
   const title =
     view === "contact"
       ? t("support.ticket.title")
-      : view === "grant"
-        ? t("support.grant.title")
-        : view === "requests" || view === "ticket"
-          ? t("support.requests.title")
-          : t("support.help.title");
+      : view === "requests" || view === "ticket"
+        ? t("support.requests.title")
+        : t("support.help.title");
 
   return (
-    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
       <HelpPanelContent
         chat={chat}
         contact={contact}
@@ -189,11 +186,9 @@ function HelpPanelContent({
           <Xmark aria-hidden className="size-4" />
         </Button>
       </Sheet.Header>
-      <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {view === "contact" ? (
           <ContactSupportForm initialCategory={contact} onDone={done} />
-        ) : view === "grant" ? (
-          <GrantAccessForm onDone={done} />
         ) : view === "requests" ? (
           <MyRequests enabled={enabled} onOpen={onOpenTicket} />
         ) : view === "ticket" && ticketId ? (
@@ -203,6 +198,62 @@ function HelpPanelContent({
         )}
       </Sheet.Body>
     </>
+  );
+}
+
+const TINTS = {
+  accent: "bg-accent-soft text-accent-soft-foreground",
+  success: "bg-success-soft text-success-soft-foreground",
+  warning: "bg-warning-soft text-warning-soft-foreground",
+} as const;
+
+/**
+ * A full-width action card: a tinted icon tile, a title and a one-line description. Tints are
+ * the soft semantic pairs (AA-gated); the icon and the words carry the meaning, not the tint.
+ */
+function ActionCard({
+  title,
+  description,
+  icon,
+  tint,
+  onPress,
+  to,
+  testId,
+}: {
+  title: string;
+  description: string;
+  icon: ReactNode;
+  tint: keyof typeof TINTS;
+  onPress: () => void;
+  /** A page: the card is a link. */
+  to?: string;
+  testId: string;
+}) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={`grid size-12 shrink-0 place-items-center rounded-lg ${TINTS[tint]}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="type-body block font-semibold">{title}</span>
+        <span className="type-small block text-muted">{description}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+    </>
+  );
+  const cls =
+    "flex min-h-16 w-full items-center gap-4 rounded-xl border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
+  return to ? (
+    <Link className={cls} data-testid={testId} to={to} onClick={onPress}>
+      {body}
+    </Link>
+  ) : (
+    <button className={cls} data-testid={testId} type="button" onClick={onPress}>
+      {body}
+    </button>
   );
 }
 
@@ -223,7 +274,7 @@ function HelpHome({
   const data = help.data;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section aria-labelledby="help-articles" className="space-y-2">
         <h3 className="type-label text-muted" id="help-articles">
           {t("support.help.articles")}
@@ -237,7 +288,7 @@ function HelpHome({
             {data.articles.map((a) => (
               <li key={a.id}>
                 <a
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  className="type-body flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
                   href={a.url}
                   rel={EXTERNAL}
                   target="_blank"
@@ -289,39 +340,34 @@ function HelpHome({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
+      <section aria-label={t("support.help.actions")} className="flex flex-col gap-3">
+        <ActionCard
+          description={t("support.help.contactHint")}
+          icon={<Comment aria-hidden className="size-5" />}
+          testId="help-contact"
+          tint="accent"
+          title={t("support.help.contact")}
           onPress={() => onView("contact")}
-        >
-          <Comment aria-hidden className="size-4" />
-          {t("support.help.contact")}
-        </Button>
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
+        />
+        <ActionCard
+          description={t("support.help.requestsHint")}
+          icon={<ListUl aria-hidden className="size-5" />}
+          testId="help-requests"
+          tint="success"
+          title={t("support.requests.title")}
           onPress={() => onView("requests")}
-        >
-          <ListUl aria-hidden className="size-4" />
-          {t("support.requests.title")}
-        </Button>
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
-          onPress={() => onView("grant")}
-        >
-          <LockOpen aria-hidden className="size-4" />
-          {t("support.help.grantAccess")}
-        </Button>
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+        />
+        {/* One entry for "grant support access" and "support access": the page lists the grants
+            and has Grant support access as its primary action. */}
+        <ActionCard
+          description={t("support.help.accessHint")}
+          icon={<ShieldKeyhole aria-hidden className="size-5" />}
+          testId="help-support-access"
+          tint="warning"
+          title={t("support.help.manageAccess")}
           to="/help/support-access"
-          onClick={onClose}
-        >
-          <ShieldKeyhole aria-hidden className="size-4" />
-          {t("support.help.manageAccess")}
-        </Link>
+          onPress={onClose}
+        />
       </section>
 
       {chat?.enabled ? (

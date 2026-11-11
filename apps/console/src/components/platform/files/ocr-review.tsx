@@ -136,7 +136,7 @@ export function OcrReview({
         ))}
       </dl>
       {unsure.length ? (
-        <p className="type-small text-warning">
+        <p className="type-small text-warning-text">
           {t("console.ocr.check", {
             fields: unsure.map((f) => t.dynamic(`console.ocr.field.${f.key}`, f.key)).join(", "),
           })}

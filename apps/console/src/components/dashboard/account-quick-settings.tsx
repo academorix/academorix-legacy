@@ -1,52 +1,49 @@
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import type { ModePreference } from "@academorix/theming";
+import { Display, Moon, Sun } from "@gravity-ui/icons";
 
-import { SHOW_QA_LOCALES, useI18n } from "@/lib/i18n";
+import { LanguageMenu } from "@/components/platform/language-menu";
+import { useI18n } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 
 import { ViewSegment } from "./layout/view-segment";
 
 /*
- * The account menu's quick settings (launch feedback #33): theme and language one tap away,
- * on the phone sheet and in the desktop dropdown's header. The full Appearance editor stays in
- * Preferences; an academy that locks the mode shows no theme switch.
+ * The account menu's quick settings (launch feedback #33): appearance and language one tap away,
+ * on the phone sheet and in the desktop menu, each under its own heading. The full Appearance
+ * editor stays in Preferences; an academy that locks the mode shows no theme switch. Language is
+ * the same searchable combobox as the header's (no segmented control that stops scaling at four).
  */
 export function AccountQuickSettings() {
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const { output, setAppearance, modeLocked } = useTheme();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-4">
       {modeLocked ? null : (
-        <ViewSegment<ModePreference>
-          fullWidth
-          ariaLabel={t("theming.mode.label")}
-          options={(["light", "dark", "system"] as const).map((id) => ({
-            id,
-            label: t(`theming.mode.${id}`),
-          }))}
-          size="sm"
-          value={output.mode}
-          onChange={(mode) => setAppearance({ mode })}
-        />
+        <section aria-labelledby="account-appearance" className="flex flex-col gap-2">
+          <h3 className="type-label text-muted" id="account-appearance">
+            {t("console.shell.menu.appearance")}
+          </h3>
+          <ViewSegment<ModePreference>
+            fullWidth
+            ariaLabel={t("theming.mode.label")}
+            options={(["light", "dark", "system"] as const).map((id) => ({
+              id,
+              label: t(`theming.mode.${id}`),
+              icon: id === "light" ? Sun : id === "dark" ? Moon : Display,
+            }))}
+            size="md"
+            value={output.mode}
+            onChange={(mode) => setAppearance({ mode })}
+          />
+        </section>
       )}
-      {languages.length > 1 ? (
-        <ViewSegment<string>
-          fullWidth
-          ariaLabel={t("console.shell.language")}
-          options={languages.map((l) => ({
-            id: l.code,
-            label: <span lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</span>,
-            textValue: l.nativeLabel,
-          }))}
-          size="sm"
-          value={locale}
-          onChange={(code) => {
-            if (ACADEMORIX_LOCALES.isLocale(code)) setLocale(code as AcademorixLocale);
-          }}
-        />
-      ) : null}
+      <section aria-labelledby="account-language" className="flex flex-col gap-2">
+        <h3 className="type-label text-muted" id="account-language">
+          {t("console.shell.language")}
+        </h3>
+        <LanguageMenu className="w-full" compact={false} />
+      </section>
     </div>
   );
 }

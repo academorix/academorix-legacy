@@ -31,7 +31,7 @@ import {
 } from "./entities";
 import type { Issuer } from "./issuer";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments, lockInvoice, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { salesPolicyAt } from "./tax-policy";
@@ -277,6 +277,19 @@ export type PaymentKind =
   | { kind: "manual"; method: "transfer" | "cash"; reference: string };
 
 /**
+ * Take the invoice lock and bring the loaded row's status up to date (another transaction may have
+ * paid or voided it since it was read). Every money move on an invoice calls this first.
+ */
+export async function syncInvoiceUnderLock(tx: Pick<Tx, "em" | "tenantID">, inv: Invoice) {
+  await lockInvoice(tx.em, tx.tenantID, inv.id);
+  const rows = await tx.em.execute<{ status: string }[]>(
+    `SELECT status FROM invoices WHERE id = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [fromPublicId("invoice", inv.id)],
+  );
+  if (rows[0] && rows[0].status !== inv.status) inv.status = rows[0].status as Invoice["status"];
+}
+
+/**
  * Post a payment against an invoice (never more than is due), then move the invoice — and its
  * order, instalment plan and membership — along. Idempotent on `key`.
  */
@@ -290,6 +303,9 @@ export async function applyPayment(
   stripeFx?: { settlementCurrency: string; exchangeRate: number | null } | null,
 ): Promise<{ posted: boolean; due: number }> {
   const { em } = tx;
+  // Serialise payments on one invoice (two staff, a payer and a webhook): the amount due is read
+  // under the lock, after any earlier payment committed (audit 1, L5).
+  await syncInvoiceUnderLock(tx, inv);
   if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
   const before = await invoicePayments(em, inv.id);
   const due = inv.totalMinor - before.total;

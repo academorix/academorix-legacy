@@ -327,6 +327,20 @@ export const manualPaymentEntries = (
 ];
 
 /**
+ * A card payment that cannot be applied to its invoice (already paid, void, more than is due):
+ * the money is in the academy's Stripe balance, so it is booked as wallet credit owed to the payer
+ * (Dr cash, Cr wallet) until staff refund it or the family uses it.
+ */
+export const unappliedCardPaymentEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+): LedgerEntry[] => [
+  { account: "cash", amountMinor: amount, currency },
+  { account: walletAccount(payerUserId), amountMinor: -amount, currency },
+];
+
+/**
  * Void an unpaid invoice: the exact reverse of `invoiceIssuedEntries` (posted as an
  * `invoice_issued` transaction with the opposite signs — history is never edited).
  */

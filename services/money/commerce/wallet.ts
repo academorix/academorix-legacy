@@ -12,7 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { money } from "./billing";
 import { CreditGrantRow, type CreditGrantE } from "./entities";
-import { grantsRemaining, post, walletBalance } from "./ledger";
+import { grantsRemaining, lockPayerWallet, post, walletBalance } from "./ledger";
 import { actorUserId, tenantRoot, type Tx } from "./op";
 import type { CreditGrantWire, WalletViewWire } from "./wire";
 
@@ -176,6 +176,7 @@ export async function expireCredit(tx: Tx): Promise<number> {
   const root = await tenantRoot(tx);
   for (const p of payers) {
     const payer = toPublicId("user", p.payer);
+    await lockPayerWallet(tx.em, tx.tenantID, payer);
     for (const g of grantsToExpire(await grantsRemaining(tx.em, payer, p.currency, tx.today))) {
       const r = await post(tx.em, {
         kind: "credit_expiry",

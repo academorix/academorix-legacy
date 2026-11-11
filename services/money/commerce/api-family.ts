@@ -18,7 +18,8 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { guard } from "../../lib/errors";
-import { applyPayment, invoiceWire, money, PAYABLE } from "./billing";
+import { applyPayment, invoiceWire, money, PAYABLE, syncInvoiceUnderLock } from "./billing";
+import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { attachNoteFiles, noteFiles } from "./case-files";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
@@ -27,21 +28,19 @@ import {
   InvoiceRow,
   MembershipRow,
   OrderRow,
-  PaymentIntentRow,
   PaymentMethodRow,
   ReturnRow,
   type Invoice,
   type Membership,
   type PaymentMethodE,
 } from "./entities";
-import { allocate, grantsRemaining, walletBalance } from "./ledger";
+import { allocate, grantsRemaining, lockPayerWallet, walletBalance } from "./ledger";
 import { userActor, writeOp } from "./op";
 import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
-import { paymentProviderFor } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
 import {
@@ -452,12 +451,16 @@ export const payWithSplit = api(
       const a = me();
       if (!Number.isSafeInteger(req.walletMinor) || req.walletMinor < 0)
         throw APIError.invalidArgument("Wallet amount must be whole minor units ≥ 0");
-      const paid = await writeOp(
+      const paid1 = await writeOp(
         userActor(a),
         { op: "payWithSplit", key: req.idempotencyKey, request: req },
         async (tx) => {
           const { em } = tx;
+          // Two devices of one payer spend one wallet one after the other (lock before any read of
+          // the lots), and the invoice's amount due is read under its own lock (audit 1, L5).
+          await lockPayerWallet(em, tx.tenantID, a.userID);
           const inv = await payableInvoice(em, a.userID, req);
+          await syncInvoiceUnderLock(tx, inv);
           if (!PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
           const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
@@ -498,29 +501,22 @@ export const payWithSplit = api(
             );
           }
           let intent: PaymentResultWire["paymentIntent"] = null;
+          let charge: ChargeParams | null = null;
           if (card > 0) {
             const onAccount = await chargeAccount(em, tx.tenantID, card);
-            const row = em.create(PaymentIntentRow, {
-              id: newPublicId("paymentIntent"),
-              tenantId: tx.tenantID as never,
-              invoiceId: inv.id as never,
-              payerUserId: a.userID as never,
-              providerRef: "pending",
-              clientSecret: null,
+            // Our row first: it commits with this request BEFORE the provider is called, so the
+            // provider's webhook (which can arrive any moment after) always finds it.
+            const row = createIntentRow(tx, {
+              invoiceId: inv.id,
+              payerUserId: a.userID,
               amountMinor: card,
               currency: inv.currency,
-              status: "creating",
-              paymentMethodId: (pm?.id ?? null) as never,
-              accountRef: onAccount?.accountRef ?? null,
-              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
-              createdAt: tx.now,
-              updatedAt: tx.now,
+              paymentMethodId: pm?.id ?? null,
+              onAccount,
             });
-            // Last step inside the transaction: nothing after it can fail but the commit itself, and
-            // the webhook reconciles from the intent's metadata (tenant_id + invoice_id) regardless.
-            const created = await (
-              await paymentProviderFor(tx.tenantID)
-            ).createPaymentIntent({
+            charge = {
+              rowId: row.id,
+              invoiceId: inv.id,
               amountMinor: card,
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,
@@ -533,19 +529,14 @@ export const payWithSplit = api(
                 payer_user_id: a.userID,
               },
               idempotencyKey: `${tx.tenantID}:${tx.key}`,
-            });
-            row.providerRef = created.id;
-            row.clientSecret = created.clientSecret;
-            row.status = created.status;
-            await em.execute(
-              `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
-              [created.id, fromPublicId("tenant", tx.tenantID)],
-            );
+              // The payer is in the app: on-session, so 3-D Secure can be completed on the device.
+              offSession: false,
+            };
             intent = {
               id: row.id,
-              providerRef: created.id,
-              clientSecret: created.clientSecret,
-              status: created.status,
+              providerRef: "",
+              clientSecret: null,
+              status: "creating",
               stripeAccountId: onAccount?.accountRef ?? null,
             };
           }
@@ -556,9 +547,32 @@ export const payWithSplit = api(
             byCard: money(card, inv.currency),
             walletBalance: money(await walletBalance(em, a.userID, inv.currency), inv.currency),
             paymentIntent: intent,
+            charge,
           };
         },
       );
+      const { charge, ...result } = paid1;
+      let paid: PaymentResultWire = result;
+      if (charge && result.paymentIntent) {
+        // Step two, after commit: the provider call. A decline is answered, never a rollback.
+        const out = await chargeIntent(a.tenantID, charge);
+        if (out.failureCode && !out.providerRef)
+          throw APIError.failedPrecondition(
+            `The card was not charged (${out.failureCode}). ${
+              req.walletMinor > 0 ? "The wallet credit you chose was applied to the invoice. " : ""
+            }Try another card.`,
+          );
+        paid = {
+          ...result,
+          paymentIntent: {
+            ...result.paymentIntent,
+            providerRef: out.providerRef ?? "",
+            clientSecret: out.clientSecret,
+            // `requires_action`: the device finishes 3-D Secure with this secret.
+            status: out.status,
+          },
+        };
+      }
       const orderId = paid.invoice.orderId;
       const [order] = orderId
         ? await presentOrderRows(a, async (em) => {

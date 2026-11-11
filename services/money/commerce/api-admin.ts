@@ -48,6 +48,7 @@ import {
   allocate,
   grantsRemaining,
   invoiceDeskRounding,
+  lockPayerWallet,
   post,
   trialBalance,
   walletBalance,
@@ -1360,6 +1361,7 @@ export const adjustWallet = api(
             postingKey = `credit_grant:${g.id}`;
           } else {
             // A debit consumes lots FIFO like a spend, so what's left per lot stays exact.
+            await lockPayerWallet(tx.em, tx.tenantID, req.payerUserId);
             const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
             if (-req.amountMinor > usableCredit(lots))
               throw APIError.failedPrecondition("A debit can't take the wallet below zero");

@@ -106,9 +106,9 @@ function manager(): AuthData & { tenantID: string } {
 
 /**
  * The audit entry for a created key. The audit is published after the key is committed (a
- * different system, so not the same transaction); every entry carries an idempotency key, so a
- * retry with the same `Idempotency-Key` re-publishes it (`replayAudit`) and the audit trail is
- * never left without the key it describes.
+ * different system, so not the same transaction); every entry carries a stable `dedupeKey`, so a
+ * retry with the same `Idempotency-Key` re-publishes it and the audit consumer seals it exactly
+ * once: the trail is never left without the key and never shows it created twice.
  */
 async function auditCreated(a: AuthData & { tenantID: string }, r: Row, key: string) {
   await recordAudit(a, a.tenantID, {
@@ -130,6 +130,7 @@ async function auditCreated(a: AuthData & { tenantID: string }, r: Row, key: str
         : []),
     ],
     idempotencyKey: key,
+    dedupeKey: `api_key.created:${key}`,
   });
 }
 
@@ -148,6 +149,7 @@ async function auditRotated(
     changes: [{ field: "rotatedTo", after: toPublicId("apiKey", fresh.id), class: "public" }],
     reason: "rotated",
     idempotencyKey: `${key}:revoked`,
+    dedupeKey: `api_key.rotated:${key}:revoked`,
   });
   await recordAudit(a, a.tenantID, {
     action: "api_key.created",
@@ -161,6 +163,7 @@ async function auditRotated(
     ],
     reason: "rotated",
     idempotencyKey: `${key}:created`,
+    dedupeKey: `api_key.rotated:${key}:created`,
   });
 }
 

@@ -229,7 +229,8 @@ function create() {
         }
         // The ops host's page is for operators: an account that isn't on the roster gets the
         // sign-in host's page even when the request asked for ops.
-        const onOps = requestedOrigin !== null && (await isOperatorCached(user.id));
+        const onOps =
+          requestedOrigin !== null && (await isOperatorCached(toPublicId("user", user.id)));
         const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });

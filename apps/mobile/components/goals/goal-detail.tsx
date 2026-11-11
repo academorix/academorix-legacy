@@ -199,7 +199,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
               return (
                 <View key={`${e.kind}-${e.at}`} accessible className="flex-row gap-3">
                   <View className="items-center">
-                    <View className="size-7 items-center justify-center rounded-full border border-border bg-surface">
+                    <View className="size-7 items-center justify-center rounded-full border border-border bg-surface-secondary">
                       <Icon as={spec.icon} size={14} color="muted" />
                     </View>
                     {!last ? (

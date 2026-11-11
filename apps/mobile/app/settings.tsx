@@ -73,7 +73,10 @@ export default function Settings() {
   };
 
   return (
-    <Screen contentClassName="gap-10">
+    <Screen
+      contentClassName="gap-10"
+      onRefresh={() => queryClient.refetchQueries({ type: "active" })}
+    >
       {/* 1. Account: personal setup, Academorix ID, sign-in and security, linked academies. */}
       <SettingsBlock title={t("mobile.settings.section.account")}>
         {/* Spec 045: finish the personal setup; the security reminder. */}

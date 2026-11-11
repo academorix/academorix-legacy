@@ -60,6 +60,27 @@ export function Screen({
 }
 
 /**
+ * Pull-to-refresh props for a hand-built `ScrollView` / `FlatList` that is not `Screen`: spread
+ * the result (`<ScrollView {...usePullRefresh(q.refetch)}>`). Includes the iOS bounce the pull
+ * needs when the content is short.
+ */
+export function usePullRefresh(onRefresh: () => Promise<unknown>) {
+  const [refreshing, setRefreshing] = useState(false);
+  return {
+    ...verticalScrollProps({ refreshable: true }),
+    refreshControl: (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          void onRefresh().finally(() => setRefreshing(false));
+        }}
+      />
+    ),
+  };
+}
+
+/**
  * `Screen` for a long list (spec 050, 19.1): the rows are virtualised (FlatList), with the
  * screen's other content above (`header`) and below (`footer`). While `data` is undefined it
  * shows `pending` (usually `<QueryState query={q}>{() => null}</QueryState>` for the skeleton,

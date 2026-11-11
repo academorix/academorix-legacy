@@ -7,7 +7,7 @@ import { RELATIONSHIP_KEY } from "@/components/athlete-profile/labels";
 import { OpenInConsoleRow } from "@/components/staff/open-in-console-row";
 import { RowGroup } from "@/components/safety/link-row";
 import { Avatar } from "@/components/ui/avatar";
-import { QueryState } from "@/components/ui/screen";
+import { QueryState, usePullRefresh } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
@@ -21,8 +21,9 @@ export default function StaffAthleteSheet() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: Id<"athlete"> }>();
   const q = useAdminAthlete(id ?? null);
+  const refresh = usePullRefresh(() => q.refetch());
   return (
-    <ScrollView contentContainerClassName="gap-4 p-4" testID="staffAthlete.sheet">
+    <ScrollView {...refresh} contentContainerClassName="gap-4 p-4" testID="staffAthlete.sheet">
       <QueryState query={q}>
         {(d) => {
           const teams = d.enrollments.filter((e) => e.endedOn === null).map((e) => e.team.name);

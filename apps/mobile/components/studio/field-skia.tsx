@@ -13,7 +13,7 @@ import {
 } from "@shopify/react-native-skia";
 import { useEffect, useMemo } from "react";
 import { Platform } from "react-native";
-import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSharedValue, withSpring } from "react-native-reanimated";
 
 import {
   ARROW_PAINT,
@@ -55,8 +55,8 @@ function ArrowPath({ arrow, animate }: { arrow: Arrow; animate: boolean }) {
   const headOpacity = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
     if (!animate) return;
-    end.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.cubic) });
-    headOpacity.value = withTiming(1, { duration: 450, easing: Easing.in(Easing.cubic) });
+    end.value = withSpring(1, { damping: 22, stiffness: 120, overshootClamping: true });
+    headOpacity.value = withSpring(1, { damping: 26, stiffness: 140, overshootClamping: true });
   }, [animate, end, headOpacity]);
 
   return (

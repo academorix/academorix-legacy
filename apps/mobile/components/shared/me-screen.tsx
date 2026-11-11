@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
 import { useTenantContext } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
@@ -38,6 +39,7 @@ import { useSignedIn } from "@/lib/session";
 export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const t = useT();
   const pathname = usePathname();
@@ -70,7 +72,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   };
 
   return (
-    <Screen onRefresh={() => tenant.refetch()}>
+    <Screen onRefresh={() => queryClient.refetchQueries({ type: "active" })}>
       <View
         accessible
         accessibilityLabel={t("mobile.me.profileA11y", {

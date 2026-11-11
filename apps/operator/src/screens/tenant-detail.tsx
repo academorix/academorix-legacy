@@ -30,12 +30,12 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { Picker } from "@/components/picker";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
 import {
   ActionError,
-  Choice,
   Empty,
   Facts,
   LoadError,
@@ -695,11 +695,15 @@ function ActionDialog({
               </TextField>
             ) : null}
             {kind === "plan" ? (
-              <Choice
+              <Picker
+                isRequired
                 label={t("ops.tenants.col.plan")}
                 options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
                 value={plan}
-                onChange={setPlan}
+                onChange={(id) => {
+                  // A plan is a money change: only a listed plan id, and clearing keeps the pick.
+                  if (isAcademyPlanId(id)) setPlan(id);
+                }}
               />
             ) : null}
             {kind === "credit" ? (

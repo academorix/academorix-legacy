@@ -1,7 +1,7 @@
 import type { OperatorReviewSeedRun } from "@academorix/api";
 import { useOperatorHealth } from "@academorix/api/react";
-import { KPI } from "@heroui-pro/react/kpi";
 
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { useI18n } from "@/lib/i18n";
 import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
 
@@ -39,18 +39,11 @@ export function HealthScreen() {
         description={t("ops.desc.health")}
         title={t("ops.health.title")}
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <KpiTiles>
         {tiles.map((x) => (
-          <KPI key={x.id} className="min-w-0 bg-surface">
-            <KPI.Header>
-              <KPI.Title className="truncate">{x.label}</KPI.Title>
-            </KPI.Header>
-            <KPI.Content className="grid-cols-1">
-              <span className="text-2xl leading-tight tabular-nums">{x.value}</span>
-            </KPI.Content>
-          </KPI>
+          <KpiTile key={x.id} label={x.label} value={x.value} />
         ))}
-      </div>
+      </KpiTiles>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.health.deploy")}>
           <Facts

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "smy82v";
+export const SETTINGS_REGISTRY_FINGERPRINT = "mymf2x";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -53,6 +53,8 @@ export type SettingKey =
   | "credits.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
+  | "development.goalLimit"
+  | "development.hideNumbersUnderAge"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -270,6 +272,8 @@ export interface SettingValues {
   "credits.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
+  "development.goalLimit": number;
+  "development.hideNumbersUnderAge": number;
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -2190,6 +2194,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": null,
     "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "development.goalLimit": {
+    "key": "development.goalLimit",
+    "module": "development",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.goalLimit",
+    "description": "setting.development.goalLimit.description",
+    "keywords": [
+      "goals",
+      "limit",
+      "active",
+      "athlete"
+    ],
+    "page": "development",
+    "group": "goals",
+    "order": 1,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": 1,
+    "max": 10,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "development.hideNumbersUnderAge": {
+    "key": "development.hideNumbersUnderAge",
+    "module": "development",
+    "type": "integer",
+    "default": -1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.hideNumbersUnderAge",
+    "description": "setting.development.hideNumbersUnderAge.description",
+    "keywords": [
+      "card",
+      "numbers",
+      "junior",
+      "privacy",
+      "age"
+    ],
+    "page": "development",
+    "group": "playerCard",
+    "order": 2,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": -1,
+    "max": 18,
     "unit": null,
     "surfaces": [
       "console"
@@ -8855,6 +8930,23 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "development",
+    "groups": [
+      {
+        "id": "goals",
+        "keys": [
+          "development.goalLimit"
+        ]
+      },
+      {
+        "id": "playerCard",
+        "keys": [
+          "development.hideNumbersUnderAge"
+        ]
+      }
+    ]
+  },
+  {
     "id": "documents",
     "groups": [
       {
@@ -9523,6 +9615,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.currency.default",
   "setting.currency.default.description",
   "setting.dashboard.layouts",
+  "setting.development.goalLimit",
+  "setting.development.goalLimit.description",
+  "setting.development.hideNumbersUnderAge",
+  "setting.development.hideNumbersUnderAge.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",

@@ -5,7 +5,6 @@ import {
   checkInTotal,
   computeGoalProgress,
   GOAL_AWARD_TEMPLATE_NAME,
-  GOAL_LIMIT_DEFAULT,
   goalMetric,
   goalTargetSummary,
   hideGoalNumbers,
@@ -17,10 +16,11 @@ import {
   type GoalTarget,
   type GoalType,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId, toPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
+import { developmentConfig, resolveDevelopmentConfig } from "./settings-read";
 import { systemAuditMessage } from "../../lib/system-audit";
 import {
   AssessmentRow,
@@ -79,13 +79,23 @@ export interface DevSettings {
   hideNumbersUnderAge: number | null;
 }
 
+/**
+ * The academy's goal limit and card privacy age: the Settings Service's `development.*` keys, over
+ * the former `dev_settings` / `card_settings` rows until `moveDevelopmentToRegistry` has run. The
+ * tenant is the one the transaction is bound to (`withTenant`), never client input.
+ */
 export async function devSettings(em: Em): Promise<DevSettings> {
-  const s = await em.findOne(DevSettingsRow, {});
-  const card = await em.findOne(CardSettingsRow, {});
-  return {
-    goalLimit: s?.goalLimit ?? GOAL_LIMIT_DEFAULT,
-    hideNumbersUnderAge: card?.hideNumbersUnderAge ?? null,
+  const [bound] = await em.execute<{ t: string | null }[]>(
+    `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+  );
+  const legacyDev = await em.findOne(DevSettingsRow, {});
+  const legacyCard = await em.findOne(CardSettingsRow, {});
+  const legacy = {
+    goalLimit: legacyDev?.goalLimit ?? null,
+    hideNumbersUnderAge: legacyCard?.hideNumbersUnderAge ?? null,
   };
+  if (!bound?.t) return resolveDevelopmentConfig([], legacy);
+  return developmentConfig(toPublicId("tenant", bound.t), legacy);
 }
 
 // --- who may do what ---------------------------------------------------------------------------------

@@ -40,7 +40,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -70,6 +69,7 @@ import {
   visibleGoal,
   type GoalOutbox,
 } from "./goals";
+import { saveGoalLimit } from "./settings-read";
 import {
   activeEnrollments,
   athleteOr404,
@@ -885,21 +885,9 @@ export const saveGoalSettings = api(
         { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.goalLimit ?? null;
-            if (row) {
-              row.goalLimit = req.goalLimit;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
-                goalLimit: req.goalLimit,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const current = await withTenant(orm, a, (em) => devSettings(em));
+          const before = current.goalLimit;
+          await saveGoalLimit(a.tenantID, a.userID, req.goalLimit);
           await recordAudit(a, a.tenantID, {
             action: "goal_settings.updated",
             scopePath: rootOf(a),

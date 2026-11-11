@@ -34,7 +34,18 @@ describe("transfer notices", () => {
       expect(i).toMatchObject({ athleteId: "ath_1", data: { change: "approved" } });
   });
 
-  it("rejected, cancelled and completed tell nobody", () => {
+  it("the requester is never sent their own request, and hears the decision (NL3)", () => {
+    const withRequester = (status: string) => ({ ...m(status), requestedByUserId: "usr_hc" });
+    expect(transferNoticeIntents(withRequester("requested"), who)).toEqual([]);
+    const approved = transferNoticeIntents(withRequester("approved"), who);
+    expect(approved.map((i) => i.recipientUserId).sort()).toEqual(["usr_dad", "usr_hc", "usr_mum"]);
+    const declined = transferNoticeIntents(withRequester("rejected"), who);
+    expect(declined.map((i) => i.recipientUserId)).toEqual(["usr_hc"]);
+    expect(declined[0]).toMatchObject({ data: { transferId: "trf_1", change: "declined" } });
+    expect(JSON.stringify(declined)).not.toMatch(/usr_mum|usr_dad/);
+  });
+
+  it("without a requester id, rejected, cancelled and completed tell nobody", () => {
     for (const s of ["rejected", "cancelled", "completed"]) {
       expect(transferNoticeIntents(m(s), who)).toEqual([]);
       expect(transferAudience(s)).toBeNull();

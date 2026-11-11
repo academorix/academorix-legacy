@@ -18,7 +18,8 @@ import { transferAudience, transferNoticeIntents } from "./transfer-notices";
 export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
   if (m.version !== 1) return;
   const audience = transferAudience(m.status);
-  if (!audience) return;
+  // A rejection needs no lookup: it reaches the requester only (transfer-notices.ts).
+  if (!audience && m.status !== "rejected") return;
   let approverUserIds: string[] = [];
   let guardianUserIds: string[] = [];
   if (audience === "approvers") {
@@ -27,7 +28,8 @@ export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
       { authData: authAs({ tenantID: m.tenantId, name: "Transfer notices" }) },
     );
     approverUserIds = holders.map((h) => h.userId);
-  } else guardianUserIds = (await guardiansOf(m.tenantId, [m.athleteId])).get(m.athleteId) ?? [];
+  } else if (audience === "guardians")
+    guardianUserIds = (await guardiansOf(m.tenantId, [m.athleteId])).get(m.athleteId) ?? [];
   for (const intent of transferNoticeIntents(m, { approverUserIds, guardianUserIds }))
     await deliverIntent(m.tenantId, intent).catch((e: unknown) =>
       warn("transfer notice not delivered", {

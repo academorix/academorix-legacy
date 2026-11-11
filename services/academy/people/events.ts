@@ -194,6 +194,8 @@ export interface TransferChangedV1 {
   toBranchName: string;
   effectiveOn: string;
   requestedByName: string;
+  /** The requester's user id (NL3: told of the decision); optional, so older messages still parse. */
+  requestedByUserId?: string | null;
   requestedAt: string;
   occurredAt: string;
 }

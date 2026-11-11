@@ -501,6 +501,7 @@ async function publishTransferChanged(
     status: string;
     effectiveOn: string;
     requestedByName?: string | null;
+    requestedBy?: string | null;
     requestedAt: Date;
   },
   view: {
@@ -526,6 +527,7 @@ async function publishTransferChanged(
     toBranchName: view.toBranchName,
     effectiveOn: t.effectiveOn,
     requestedByName: t.requestedByName ?? "",
+    requestedByUserId: t.requestedBy ?? null,
     requestedAt: t.requestedAt.toISOString(),
     occurredAt: new Date().toISOString(),
   });

@@ -67,6 +67,11 @@ export interface Me {
   consoleRole: Role | null;
   /** A platform operator suspended the active academy: show "Suspended — contact support". */
   academySuspended?: boolean;
+  /**
+   * The academy requires a second factor, the grace period is over and the member has none: the
+   * server has emptied `grants` (`consoleRole` is kept) until they enrol (BL 3.1).
+   */
+  factorEnrolmentDue?: boolean;
 }
 
 export type Gender = "male" | "female";

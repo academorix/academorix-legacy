@@ -110,6 +110,9 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
       grantedPaths: [],
       permissions: [],
     });
+    // `me` tells the console this is staff in enrolment, without handing back any grant.
+    const asMe = await identity.me({ authData: blocked });
+    expect(asMe).toMatchObject({ factorEnrolmentDue: true, consoleRole: "admin", grants: [] });
     // The account and enrolment endpoints still answer, from iam's roles.
     expect(await identity.mySecurity({ authData: blocked })).toMatchObject({
       requirement: "required",

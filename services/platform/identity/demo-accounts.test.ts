@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 
+import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
+
+import { testSlug } from "../../lib/testing";
 
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { withUser } from "./membership-store";
 
 /*
  * The demo accounts' credential (identity/demo-accounts.ts): only demo-world addresses, an email
@@ -109,5 +113,72 @@ describe("ensureDemoAccount", () => {
         identity.ensureDemoAccount({ ...MAYA, password: "short", useDemoPasswordSecret: false }),
       ),
     ).toBe("invalid_argument");
+  });
+});
+
+describe("seed: restartFactorGrace on addMembership (BL 3.1)", () => {
+  // memberships is under FORCE row level security: read and write it as the member, the way
+  // graceStart does. user_id and tenant_id are uuid columns; the API ids are public ids.
+  const graceOf = (userId: string, tenantId: string) =>
+    withUser(userId, async (em) => {
+      const rows = await em.execute<{ at: Date | null }[]>(
+        `SELECT factor_grace_started_at AS at FROM memberships
+         WHERE user_id = ?::uuid AND tenant_id = ?::uuid`,
+        [fromPublicId("user", userId), fromPublicId("tenant", tenantId)],
+      );
+      return (rows as { at: Date | null }[])[0]?.at ?? null;
+    });
+  const setGrace = (userId: string, tenantId: string, at: string) =>
+    withUser(userId, (em) =>
+      em.execute(
+        `UPDATE memberships SET factor_grace_started_at = ?::timestamptz
+         WHERE user_id = ?::uuid AND tenant_id = ?::uuid`,
+        [at, fromPublicId("user", userId), fromPublicId("tenant", tenantId)],
+      ),
+    );
+
+  it("restarts the grace period of a demo-world account, and of nobody else", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Grace group",
+      slug: testSlug("grace"),
+      name: "Grace academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "team"] },
+    });
+    const maya = await identity.ensureDemoAccount({
+      ...MAYA,
+      password: null,
+      useDemoPasswordSecret: false,
+    });
+    const other = await identity.createUser({
+      email: `${testSlug("grace")}@example.test`,
+      name: "Not Demo",
+      password: null,
+      givenName: "Not",
+      familyName: "Demo",
+    });
+    const join = (userId: string, restartFactorGrace: boolean) =>
+      identity.addMembership({
+        userId,
+        tenantId: t.tenantId,
+        personas: [],
+        requireVerified: false,
+        restartFactorGrace,
+      });
+    await join(maya.userId, false);
+    await join(other.userId, false);
+    const stale = "2020-01-01T00:00:00Z";
+    await setGrace(maya.userId, t.tenantId, stale);
+    await setGrace(other.userId, t.tenantId, stale);
+
+    await join(maya.userId, true);
+    await join(other.userId, true);
+    expect(await graceOf(maya.userId, t.tenantId)).toBeNull();
+    expect(await graceOf(other.userId, t.tenantId)).not.toBeNull();
   });
 });

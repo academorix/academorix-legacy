@@ -19,6 +19,7 @@ import {
 } from "./api-key-lookup";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
+import { consoleRoleOf } from "./console-role";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
@@ -219,6 +220,8 @@ export async function authDataFor(
       tenantReadOnly: readOnly,
       ...suspended,
       factorEnrolmentDue: true,
+      // The role name only: `me` keeps answering "this is console staff" while they enrol.
+      factorEnrolmentConsoleRole: consoleRoleOf(r.grants.map((g) => g.role)),
     };
   const activeScopePath =
     scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))

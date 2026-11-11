@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { roleless, sessionStatus } from "../src/lib/session-status.ts";
+import { holdsConsoleSession, roleless, sessionStatus } from "../src/lib/session-status.ts";
 
 const base = { signedIn: true, hasMe: true, hasRole: false, meFailed: false };
 
@@ -24,5 +24,17 @@ describe("sessionStatus", () => {
   });
   it("roleless pages", () => {
     assert.ok(roleless("/onboarding/academy") && roleless("/sign-up") && !roleless("/athletes"));
+  });
+});
+
+describe("holdsConsoleSession", () => {
+  it("keeps console staff, including one whose second factor is due", () => {
+    assert.equal(holdsConsoleSession({ consoleRole: "owner" }), true);
+    assert.equal(holdsConsoleSession({ consoleRole: "owner", factorEnrolmentDue: true }), true);
+  });
+  it("refuses a guardian or athlete, due or not", () => {
+    assert.equal(holdsConsoleSession({ consoleRole: null }), false);
+    assert.equal(holdsConsoleSession({ consoleRole: null, factorEnrolmentDue: true }), false);
+    assert.equal(holdsConsoleSession(null), false);
   });
 });

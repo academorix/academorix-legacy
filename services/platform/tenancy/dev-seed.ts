@@ -309,6 +309,7 @@ export async function seedDemoTenancy(
           tenantId,
           personas: [...personas],
           requireVerified: false,
+          restartFactorGrace: true,
         });
         // A coach's console access is their team grants (below) — never a tenant-wide grant,
         // which would put every team inside their `own-teams` reach.
@@ -351,6 +352,7 @@ export async function seedDemoTenancy(
           tenantId,
           personas: [...m.personas],
           requireVerified: false,
+          restartFactorGrace: true,
         });
         for (const g of m.grants) await give(userId, g.role, g.scopePath);
       }

@@ -25187,6 +25187,13 @@ export namespace identity {
         staffId: string | null
         consoleRole: string | null
         /**
+         * BL 3.1: the academy requires a second factor, the grace period is over and the member has
+         * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
+         * console keeps the session and sends them to the security page.
+         */
+        factorEnrolmentDue: boolean
+
+        /**
          * A platform operator suspended the active academy: the apps show the "Suspended" screen.
          */
         academySuspended: boolean

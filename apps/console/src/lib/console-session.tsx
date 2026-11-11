@@ -28,7 +28,7 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSession } from "./session-check";
-import { roleless, sessionStatus } from "./session-status";
+import { holdsConsoleSession, roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -161,7 +161,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
-  const notConsole = me !== null && !me.consoleRole;
+  const notConsole = me !== null && !holdsConsoleSession(me);
   // How the last session ended — the gate routes to the session-expired or signed-out screen.
   const [ended, setEnded] = useState<SessionEnd>(null);
   const lastEmail = meQuery.data?.user.email ?? null;
@@ -191,7 +191,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       try {
         // An invitee accepting a staff invite has no academy yet: keep the session for the
         // invite page (lib/invite-flow.ts), which accepts and enters the academy.
-        if (!pendingInvite()) refuseOnConsole(Boolean(who.consoleRole));
+        if (!pendingInvite()) refuseOnConsole(holdsConsoleSession(who));
       } catch {
         await identity.signOut();
         await api.signOut();
@@ -292,7 +292,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const status: ConsoleStatus = sessionStatus({
     signedIn,
     hasMe: me !== null,
-    hasRole: Boolean(me?.consoleRole),
+    hasRole: holdsConsoleSession(me),
     meFailed: meQuery.isError && !unauthenticated,
     path,
   });
@@ -305,7 +305,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ConsoleSession>(
     () => ({
       status,
-      me: me?.consoleRole || (me && roleless(path)) ? me : null,
+      me: holdsConsoleSession(me) || (me && roleless(path)) ? me : null,
       ended,
       signIn,
       completeTwoFactor,

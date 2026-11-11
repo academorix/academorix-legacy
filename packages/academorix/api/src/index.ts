@@ -1,4 +1,12 @@
 export * from "./client";
+export {
+  CONTRACT_METHODS,
+  CONTRACT_METHOD_NAMES,
+  CONTRACT_PARTS,
+  SESSION_METHODS,
+  type ContractMethod,
+  type ContractMethodName,
+} from "./generated/academorix-client";
 export * from "./errors";
 export { newIdempotencyKey } from "./idempotency";
 export * from "./endpoint-registry";

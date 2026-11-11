@@ -88,8 +88,15 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
 
 - Hooks that combine several endpoints or hold client state (e.g. `batched-refresh`,
   `useAssistantChat`) live in `react/custom/` and may import generated hooks.
-- The `AcademorixClient` interface shrinks to what the fixture adapter needs during the transition; the end
-  state is generated (step 4).
+- The contract parts: `CoreApi` and each domain's `*Api` interface in `packages/academorix/api/src`. They hold
+  the narrowed signatures (branded ids, closed unions, read models shaped for a screen). The generated Encore
+  client only has the widened wire types, so a signature derived from it would not type-check in the screens.
+- Since row 14.6 the `AcademorixClient` interface itself is generated
+  (`packages/academorix/api/scripts/gen-contract.mjs` → `src/generated/academorix-client.ts`): it composes the
+  parts and emits `CONTRACT_METHODS` (service, endpoint, the Encore client functions, idempotent write, and the
+  registry's `resource` / `sensitive` once `services/endpoints.json` exists) plus the fixture-adapter skeleton
+  (`src/generated/fixture-client.ts`, `@academorix/api/fixture-client`). `gen:contract:check` reports drift; it moves
+  under the single `figentra encore compose --check` with row 14.2.
 
 ## Migration (no screen changes)
 

@@ -118,7 +118,7 @@ export interface PlanAnswer {
 export interface PaymentAnswer {
   connect: "none" | "pending" | "active" | "restricted";
   currencies: string[];
-  methods: ("card" | "desk" | "wallet")[];
+  methods: ("card" | "applePay" | "desk" | "wallet")[];
   prices: MemberConfig["payments"]["prices"];
 }
 

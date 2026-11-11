@@ -310,6 +310,15 @@ describe("templates", () => {
         expect(out.html).not.toContain("console.academorix.com");
         expect(out.subject).toContain(base.academy.name);
         expect(out.text).toContain(base.recipientFirstName);
+        // Without a name (an unverified address) the greeting is generic and nothing is blank.
+        const plain = await renderEmail("registration-notice", {
+          ...base,
+          kind,
+          locale,
+          recipientFirstName: null,
+        });
+        expect(plain.text).not.toContain(base.recipientFirstName);
+        expect(plain.text).not.toMatch(/undefined|null|, ,/);
       }
   });
 

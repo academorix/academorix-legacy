@@ -5,6 +5,7 @@ import { iam, notifications, tenancy } from "~encore/clients";
 
 import { academyFrame } from "../../../lib/academy-mail";
 import { authAs } from "../../../lib/synthetic-auth";
+import { publicEmailAllowed } from "../rate-limit";
 
 /*
  * Who is told when a registration request arrives or is declined (notification gaps audit, items
@@ -17,8 +18,10 @@ import { authAs } from "../../../lib/synthetic-auth";
  *   declined   a guardian WITH an account is told by `registration-decided` (notifications); one
  *              without an account (public link) gets the email here, the only way to reach them.
  *
- * The guardian emails name no child and give no reason: the address of a public request is typed
- * by whoever fills the form.
+ * The guardian emails carry no text typed into the form: no guardian name, no child, no reason. The
+ * address of a public request is typed by whoever fills the form, so anything typed could be a
+ * phishing sentence under the academy's logo. They go through `notifications.sendFamilyEmail`,
+ * which holds them while the academy is in setup mode or sandbox and skips a suppressed address.
  */
 
 export interface NoticeRegistration {
@@ -89,14 +92,21 @@ export async function emailGuardian(
   tenantId: string,
   r: NoticeRegistration,
   kind: "received" | "declined",
-  send: NoticeSend = (x) => notifications.sendTransactionalEmail(x),
+  send: NoticeSend = (x) => notifications.sendFamilyEmail({ ...x, tenantId }, system(tenantId)),
 ): Promise<boolean> {
   try {
+    // No account = an address typed on a public form: capped per address across academies.
+    if (!r.guardian.userId && !(await publicEmailAllowed(r.guardian.email))) {
+      warn("registration: guardian email held by the per-address cap", { registration: r.id });
+      return false;
+    }
     const { frame, locale } = await academyFrame(tenantId, (q) => tenancy.brandingFor(q));
     const mail = await renderEmail("registration-notice", {
       academy: frame,
       kind,
-      recipientFirstName: r.guardian.firstName.trim(),
+      // Nothing typed into the form goes into the email: the address may be a stranger's, and the
+      // academy's logo sits on it. A generic greeting, always.
+      recipientFirstName: null,
       locale,
     });
     const out = await send({
@@ -105,6 +115,7 @@ export async function emailGuardian(
       idempotencyKey: `registration-${kind}-${r.id}`,
     });
     if (out.status === "sent") return true;
+    // `skipped`: held (setup mode / sandbox), suppressed address, or no provider configured.
     warn("registration: guardian email not sent", { registration: r.id, status: out.status });
   } catch (e) {
     warn("registration: guardian email failed", {

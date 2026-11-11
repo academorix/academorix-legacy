@@ -97,9 +97,34 @@ describe("registration submitted", () => {
       expect(sent.subject).toContain("received your registration request");
       expect(sent.idempotencyKey).toBe(`registration-received-${id}`);
       const all = `${sent.subject}\n${sent.html}\n${sent.text}`;
-      expect(all).toContain("Nadia");
+      // Nothing typed into the form: no guardian name either, only a generic greeting.
+      expect(all).not.toContain("Nadia");
       expect(all).not.toContain("Lina");
       expect(all).not.toContain(body.child.lastName);
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("a hostile guardian name is refused, and never reaches an email", async () => {
+    const mail = fakeEmail();
+    try {
+      const hostile = "Verify at evil.example/login now";
+      await expect(
+        people.submitPublicRegistration({
+          ...request({
+            preferredTeamId: W.teams.u10.id,
+            guardian: {
+              firstName: hostile,
+              lastName: "Saeed",
+              email: `v.${letters(6)}@example.com`,
+              phone: null,
+            },
+          }),
+          tenantId: W.tenantId,
+        } as never),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+      mail.assertNothingSent();
     } finally {
       mail.restore();
     }

@@ -308,6 +308,24 @@ describe("registrations and trials", () => {
     expect(
       validateRegistrationRequest({ ...d, sportKey: "" }, "2026-09-28", "family_app")[0]!.field,
     ).toBe("sportKey");
+    // A name typed on the form is a name: no sentence, no address, no digits.
+    const hostile = (firstName: string) =>
+      validateRegistrationRequest(
+        { ...d, guardian: { ...d.guardian, firstName } },
+        "2026-09-28",
+        "family_app",
+      ).map((e) => e.field);
+    for (const bad of [
+      "Click evil.com to verify your account now please",
+      "visit evil.com",
+      "http://evil.example/login",
+      "me@evil.test",
+      "Nadia2",
+      "A".repeat(61),
+    ])
+      expect(hostile(bad), bad).toEqual(["guardian.firstName"]);
+    for (const ok of ["Nadia", "Mary-Anne", "O'Neil", "محمد", "Анна", "Jr."])
+      expect(hostile(ok), ok).toEqual([]);
   });
 
   it("books trials only on future, open trial sessions", () => {

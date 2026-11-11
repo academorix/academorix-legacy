@@ -11,7 +11,8 @@ import { bilingual, type EmailLocale } from "../i18n";
 export interface RegistrationNoticeEmailProps {
   academy: Academy;
   kind: "received" | "declined";
-  recipientFirstName: string;
+  /** Omit (or null) for a generic greeting; never pass text typed by an unverified address. */
+  recipientFirstName?: string | null;
   locale?: EmailLocale;
 }
 
@@ -32,8 +33,8 @@ const copy = bilingual({
     },
     body: (p: RegistrationNoticeEmailProps) =>
       p.kind === "received"
-        ? `Hi ${p.recipientFirstName}, thank you. ${p.academy.name} has your registration request and will review it. We'll email you as soon as there's a decision.`
-        : `Hi ${p.recipientFirstName}, ${p.academy.name} can't offer a place for this registration request. Please contact the academy if you'd like to talk it through.`,
+        ? `${p.recipientFirstName ? `Hi ${p.recipientFirstName}` : "Hi"}, thank you. ${p.academy.name} has your registration request and will review it. We'll email you as soon as there's a decision.`
+        : `${p.recipientFirstName ? `Hi ${p.recipientFirstName}` : "Hi"}, ${p.academy.name} can't offer a place for this registration request. Please contact the academy if you'd like to talk it through.`,
     reason: (p: RegistrationNoticeEmailProps) =>
       `You're getting this because this address was used for a registration request with ${p.academy.name}.`,
   },
@@ -51,8 +52,8 @@ const copy = bilingual({
     },
     body: (p: RegistrationNoticeEmailProps) =>
       p.kind === "received"
-        ? `مرحباً ${p.recipientFirstName}، شكراً لك. وصل طلب التسجيل إلى ${p.academy.name} وستراجعه. سنراسلك فور اتخاذ القرار.`
-        : `مرحباً ${p.recipientFirstName}، تعذّر على ${p.academy.name} تقديم مكان لطلب التسجيل هذا. يُرجى التواصل مع الأكاديمية إن رغبت في مناقشة الأمر.`,
+        ? `${p.recipientFirstName ? `مرحباً ${p.recipientFirstName}` : "مرحباً"}، شكراً لك. وصل طلب التسجيل إلى ${p.academy.name} وستراجعه. سنراسلك فور اتخاذ القرار.`
+        : `${p.recipientFirstName ? `مرحباً ${p.recipientFirstName}` : "مرحباً"}، تعذّر على ${p.academy.name} تقديم مكان لطلب التسجيل هذا. يُرجى التواصل مع الأكاديمية إن رغبت في مناقشة الأمر.`,
     reason: (p: RegistrationNoticeEmailProps) =>
       `تصلك هذه الرسالة لأن هذا العنوان استُخدم في طلب تسجيل لدى ${p.academy.name}.`,
   },
@@ -72,8 +73,8 @@ const copy = bilingual({
     },
     body: (p: RegistrationNoticeEmailProps) =>
       p.kind === "received"
-        ? `Привет, ${p.recipientFirstName}! Спасибо. ${p.academy.name} получила вашу заявку на регистрацию и рассмотрит её. Мы напишем вам, как только будет решение.`
-        : `Привет, ${p.recipientFirstName}! ${p.academy.name} не может предложить место по этой заявке. Свяжитесь с академией, если хотите обсудить это.`,
+        ? `${p.recipientFirstName ? `Привет, ${p.recipientFirstName}` : "Здравствуйте"}! Спасибо. ${p.academy.name} получила вашу заявку на регистрацию и рассмотрит её. Мы напишем вам, как только будет решение.`
+        : `${p.recipientFirstName ? `Привет, ${p.recipientFirstName}` : "Здравствуйте"}! ${p.academy.name} не может предложить место по этой заявке. Свяжитесь с академией, если хотите обсудить это.`,
     reason: (p: RegistrationNoticeEmailProps) =>
       `Вы получили это письмо, потому что этот адрес был указан в заявке на регистрацию в ${p.academy.name}.`,
   },

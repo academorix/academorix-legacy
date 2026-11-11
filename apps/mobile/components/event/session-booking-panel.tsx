@@ -13,6 +13,7 @@ import { Button, Switch } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, TextInput, View } from "react-native";
 
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import * as Haptics from "@/lib/haptics";
@@ -143,35 +144,25 @@ function ChildBooking({
           <Text className="font-body-semibold text-base text-foreground">{name}</Text>
           <Pill label={t("mobile.event.booking.booked")} tone="success" />
         </View>
-        <Button
-          size="sm"
-          variant="danger-soft"
+        <MorphConfirmButton
+          testID={`event.booking.cancel.${booking.id}`}
+          direction="top-end"
           isDisabled={cancel.isPending}
+          label={t("mobile.event.booking.cancel")}
           accessibilityLabel={t("mobile.event.booking.cancelA11y", { name })}
-          onPress={() =>
-            Alert.alert(
-              t("mobile.event.booking.cancelTitle", { name }),
-              t("mobile.event.booking.cancelBody"),
-              [
-                { text: t("mobile.event.booking.keep"), style: "cancel" },
-                {
-                  text: t("mobile.event.booking.cancel"),
-                  style: "destructive",
-                  onPress: () =>
-                    cancel.mutate(
-                      { bookingId: booking.id },
-                      {
-                        onSuccess: () => done(t("mobile.event.booking.cancelled")),
-                        onError: failed,
-                      },
-                    ),
-                },
-              ],
+          prompt={`${t("mobile.event.booking.cancelTitle", { name })} ${t("mobile.event.booking.cancelBody")}`}
+          confirmLabel={t("mobile.event.booking.cancel")}
+          keepLabel={t("mobile.event.booking.keep")}
+          onConfirm={() =>
+            cancel.mutate(
+              { bookingId: booking.id },
+              {
+                onSuccess: () => done(t("mobile.event.booking.cancelled")),
+                onError: failed,
+              },
             )
           }
-        >
-          <Button.Label>{t("mobile.event.booking.cancel")}</Button.Label>
-        </Button>
+        />
       </View>
     );
 

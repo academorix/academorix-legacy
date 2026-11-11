@@ -21,7 +21,8 @@ import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { canSlideToPay } from "@/components/commerce/slide-to-pay";
+import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
+import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
 import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -34,6 +35,7 @@ import { confirmWithBiometrics } from "@/lib/biometrics";
 import { payWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
@@ -62,6 +64,7 @@ export default function PaySplit() {
   const [methodId, setMethodId] = useState("");
   const slideFlag = useFlag("earlyAccess");
   const screenReader = useScreenReader();
+  const reduceMotion = useReducedMotion();
 
   const qd = quote.data;
   const today = toIsoDate(new Date());
@@ -327,7 +330,19 @@ export default function PaySplit() {
           </Text>
         </Card>
 
-        {canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
+        {canHoldToPay({
+          flagOn: slideFlag,
+          isRTL: I18nManager.isRTL,
+          screenReader,
+          reduceMotion,
+        }) ? (
+          <HoldToPayButton
+            label={t("mobile.pay.split.hold", { amount: formatMoney(qd.amountDue) })}
+            hint={t("mobile.pay.split.holdHint")}
+            disabled={blocked || pay.isPending || sheetBusy}
+            onConfirm={() => void submit()}
+          />
+        ) : canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
           <SlideToPayButton
             label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
             disabled={blocked || pay.isPending || sheetBusy}

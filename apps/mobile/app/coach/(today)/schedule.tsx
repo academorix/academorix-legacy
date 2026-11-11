@@ -2,10 +2,13 @@ import type { EventSummary } from "@academorix/api";
 import { useEvents, useMyTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
+import { Segment } from "heroui-native-pro";
 import { ScrollView, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { ScheduleAgenda } from "@/components/coach/schedule-agenda";
 import { DayStrip, dayKey } from "@/components/schedule/day-strip";
+import { SwipeableDays } from "@/components/schedule/swipeable-days";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
 import { EventCard } from "@/components/event-card";
 import { Empty } from "@/components/ui/empty";
@@ -15,6 +18,15 @@ import { dayLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 const DAYS = 14;
+
+/** "list": sessions grouped by day · "days": swipe day to day · "agenda": Pro day / week / month grid. */
+type Mode = "list" | "days" | "agenda";
+const MODES: readonly Mode[] = ["list", "days", "agenda"];
+const MODE_KEY = {
+  list: "mobile.coach.schedule.mode.list",
+  days: "mobile.coach.schedule.mode.days",
+  agenda: "mobile.coach.schedule.mode.agenda",
+} as const;
 
 const startOfDay = (d: Date) => {
   const x = new Date(d);
@@ -39,6 +51,8 @@ export default function CoachSchedule() {
   }, []);
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
   const [day, setDay] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("list");
+  const [swipeDay, setSwipeDay] = useState(() => dayKey(new Date()));
 
   const query = useMemo(
     () => ({
@@ -70,30 +84,65 @@ export default function CoachSchedule() {
         .filter(({ k }) => byDay.has(k) && (!day || k === day))
     : undefined;
 
+  // The pager and the agenda are one fixed-height row each; the list is one row per day.
+  const rows = eventsQ.data
+    ? mode === "list"
+      ? (days ?? [])
+      : [{ d: range.days[0]!, k: mode }]
+    : undefined;
+
   return (
     <ListScreen
-      data={days}
+      data={rows}
       keyExtractor={({ k }) => k}
-      renderItem={({ d, k }) => (
-        <Section title={dayLabel(d.toISOString())}>
-          <View className="gap-3">
-            {(byDay.get(k) ?? []).map((s) => (
-              <EventCard key={s.event.id} summary={s} mode="coach" />
-            ))}
-          </View>
-        </Section>
-      )}
+      renderItem={({ d, k }) =>
+        mode === "agenda" ? (
+          <ScheduleAgenda summaries={eventsQ.data ?? []} />
+        ) : mode === "days" ? (
+          <SwipeableDays
+            days={range.days}
+            value={swipeDay}
+            onValueChange={setSwipeDay}
+            byDay={byDay}
+          />
+        ) : (
+          <Section title={dayLabel(d.toISOString())}>
+            <View className="gap-3">
+              {(byDay.get(k) ?? []).map((s) => (
+                <EventCard key={s.event.id} summary={s} mode="coach" />
+              ))}
+            </View>
+          </Section>
+        )
+      }
       wideGap
       onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}
       pending={<QueryState query={eventsQ}>{() => null}</QueryState>}
       header={
         <>
-          <DayStrip
-            days={range.days}
-            selected={day}
-            countFor={(k) => byDay.get(k)?.length ?? 0}
-            onSelect={setDay}
-          />
+          <Segment
+            value={mode}
+            onValueChange={(v: string) => setMode(v as Mode)}
+            accessibilityLabel={t("mobile.coach.schedule.modeA11y")}
+            testID="coach.schedule.mode"
+          >
+            <Segment.Group>
+              <Segment.Indicator />
+              {MODES.map((m) => (
+                <Segment.Item key={m} value={m} testID={`coach.schedule.mode.${m}`}>
+                  <Segment.Label className="font-body-semibold">{t(MODE_KEY[m])}</Segment.Label>
+                </Segment.Item>
+              ))}
+            </Segment.Group>
+          </Segment>
+          {mode === "list" ? (
+            <DayStrip
+              days={range.days}
+              selected={day}
+              countFor={(k) => byDay.get(k)?.length ?? 0}
+              onSelect={setDay}
+            />
+          ) : null}
           {teamsQ.data && teamsQ.data.length > 1 ? (
             <ScrollView
               horizontal

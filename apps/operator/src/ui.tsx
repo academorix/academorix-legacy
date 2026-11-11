@@ -6,9 +6,11 @@ import {
   FieldError,
   Label,
   SearchField,
-  Spinner,
+  Skeleton,
   TextArea,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
@@ -108,11 +110,19 @@ export function Toolbar({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-x-6 gap-y-3">{children}</div>;
 }
 
-export function Loading() {
+/** A page or grid loading: skeleton rows in one status region (ui.md §5; backlog T2). */
+export function Loading({ rows = 6 }: { rows?: number }) {
   const t = useT();
   return (
-    <div className="flex justify-center py-16">
-      <Spinner aria-label={t("ops.state.loading")} />
+    <div
+      aria-busy="true"
+      aria-label={t("ops.state.loading")}
+      className="space-y-3 py-6"
+      role="status"
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-9 w-full rounded-md" />
+      ))}
     </div>
   );
 }
@@ -184,7 +194,7 @@ export function Facts({
   );
 }
 
-/** One choice out of a few, as pressed buttons (accessible: `aria-pressed`, a group label). */
+/** One choice out of a few: HeroUI ToggleButtonGroup (single), with a visible group label. */
 export function Choice<T extends string>({
   label,
   value,
@@ -199,19 +209,25 @@ export function Choice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
-        {options.map((o) => (
-          <Button
-            key={o.id}
-            aria-pressed={value === o.id}
-            size="sm"
-            variant={value === o.id ? "primary" : "secondary"}
-            onPress={() => onChange(o.id)}
-          >
+      <ToggleButtonGroup
+        disallowEmptySelection
+        aria-label={label}
+        className="flex-wrap"
+        selectedKeys={value === null ? [] : [value]}
+        selectionMode="single"
+        size="sm"
+        onSelectionChange={(keys) => {
+          const [next] = [...keys] as T[];
+          if (next !== undefined && next !== value) onChange(next);
+        }}
+      >
+        {options.map((o, i) => (
+          <ToggleButton key={o.id} id={o.id}>
+            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
             {o.label}
-          </Button>
+          </ToggleButton>
         ))}
-      </div>
+      </ToggleButtonGroup>
     </div>
   );
 }
@@ -233,7 +249,7 @@ export function ActionError({ error }: { error: unknown }) {
   );
 }
 
-/** Several choices, as toggle buttons (`aria-pressed`, a group label). */
+/** Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. */
 export function MultiChoice<T extends string>({
   label,
   value,
@@ -248,22 +264,25 @@ export function MultiChoice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
-        {options.map((o) => {
-          const on = value.includes(o.id);
-          return (
-            <Button
-              key={o.id}
-              aria-pressed={on}
-              size="sm"
-              variant={on ? "primary" : "secondary"}
-              onPress={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}
-            >
-              {o.label}
-            </Button>
-          );
-        })}
-      </div>
+      <ToggleButtonGroup
+        aria-label={label}
+        className="flex-wrap"
+        selectedKeys={value}
+        selectionMode="multiple"
+        size="sm"
+        onSelectionChange={(keys) => {
+          // Keep the options' order, so the saved list does not depend on press order.
+          const on = new Set(keys);
+          onChange(options.filter((o) => on.has(o.id)).map((o) => o.id));
+        }}
+      >
+        {options.map((o, i) => (
+          <ToggleButton key={o.id} id={o.id}>
+            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
+            {o.label}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
     </div>
   );
 }

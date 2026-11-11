@@ -24,6 +24,8 @@ describe("support migrations (criterion 8.1)", () => {
     expect(global).toEqual(
       [
         "account_grants",
+        // I3: hourly health counts, operators only (no academy or person in a row).
+        "health_samples",
         "impersonation_requests",
         "impersonation_sessions",
         "operator_roster",

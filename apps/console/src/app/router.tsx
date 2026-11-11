@@ -285,6 +285,8 @@ const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
+// "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
+const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -1106,6 +1108,7 @@ export const routes: RouteObject[] = [
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
           { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
           { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
           {
             path: "me/notifications",
             element: page("console.me.notifications.title", <MyNotifications />),

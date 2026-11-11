@@ -4,6 +4,7 @@ import {
   defaultMatrix,
   defaultPreference,
   formatMoney,
+  MESSAGE_EMAIL_WINDOW_MS,
   NOTIFICATION_CATEGORIES,
   buildIcs,
   nextRetryAt,
@@ -189,6 +190,38 @@ async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promi
   return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
 }
 
+/**
+ * Has this member already been queued a message email for the same thread within the last hour?
+ * (Inside withTenant: RLS scopes the read to the academy.) Any status counts, so a failed send
+ * waiting to retry still holds the next one back; the retry is the same single message.
+ */
+async function messageEmailRecent(
+  em: EntityManager,
+  intent: NotificationIntent,
+  now: Date,
+): Promise<boolean> {
+  const threadId = (intent.data as { threadId?: unknown }).threadId;
+  if (typeof threadId !== "string") return false;
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT count(*)::int AS n
+       FROM deliveries d
+       JOIN notifications n ON n.id = d.notification_id AND n.tenant_id = d.tenant_id
+      WHERE d.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND d.recipient_user_id = ?
+        AND d.channel = 'email'
+        AND n.category = 'messages'
+        AND n.data->>'threadId' = ?
+        AND d.created_at > ?::timestamptz - (? || ' milliseconds')::interval`,
+    [
+      fromPublicId("user", intent.recipientUserId),
+      threadId,
+      now.toISOString(),
+      String(MESSAGE_EMAIL_WINDOW_MS),
+    ],
+  );
+  return (rows[0]?.n ?? 0) > 0;
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -207,6 +240,10 @@ export async function deliverIntent(
     });
     const plan = shouldDeliver(intent, prefs, now, {
       pushPermitted: devices > 0,
+      messageEmailRecent:
+        intent.category === "messages" && devices === 0
+          ? await messageEmailRecent(em, intent, now)
+          : undefined,
       channelAvailable: await channelAvailability(em),
       marketingConsent:
         intent.category === "marketing"
@@ -603,6 +640,13 @@ async function reminderPayLink(
   }
 }
 
+/** Kinds whose email an academy's copy override can never replace (message text, incident). */
+export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
+  "messages.message",
+  "messages.mention",
+  "staff.incident_reported_staff",
+]);
+
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: AcademyInfo | Omit<AcademyInfo, "defaultLocale">,
@@ -739,6 +783,36 @@ export async function emailFor(
         recipientFirstName: first,
         url,
         preferencesUrl,
+      });
+    case "staff.registration_submitted":
+    case "staff.incident_reported_staff":
+      // Kind only, like the staff push: no child, no session, no detail. Staff open the record in
+      // the console, so the link is the console route (not the mobile one).
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as "registration_submitted" | "incident_reported_staff",
+        recipientFirstName: first,
+        url: `${APP_URL}${n.deepLink?.console ?? "/notifications"}`,
+        preferencesUrl,
+      });
+    case "messages.message":
+    case "messages.mention":
+      // Only that a message is waiting. The title names the sender and the thread, the body is
+      // the text preview: neither may reach an email (messages can be safeguarding evidence).
+      return renderEmail("new-message", {
+        ...frame,
+        recipientFirstName: first,
+        url,
+        preferencesUrl,
+      });
+    case "payments.membership_suspended":
+      return renderEmail("membership-suspended", {
+        ...frame,
+        payerFirstName: first,
+        bookingsCancelled: Number(d.bookingsCancelled ?? 0),
+        payUrl: str(d.invoiceId)?.startsWith("inv_")
+          ? notificationLink(`/pay/${String(d.invoiceId)}`)
+          : url,
       });
     case "marketing.promotion":
       // Spec 048: the academy's own words (already personalised by marketing) with the
@@ -943,10 +1017,14 @@ async function attemptOn(
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const suppressed = await emailSuppressed(em, c.email, n.category);
     if (suppressed) return { status: "bounced", error: `suppressed: ${suppressed}` };
-    const copy = await renderCopy(em, n, "email", async () => ({
-      locale: c.locale,
-      academyName: academy.name,
-    }));
+    // These two emails are fixed by the privacy rules: an academy's own wording (which may place
+    // `{{defaultBody}}`, the message preview) never replaces them.
+    const copy = NO_EMAIL_OVERRIDE.has(`${n.category}.${n.kind}`)
+      ? { title: n.title, body: n.body, overridden: false }
+      : await renderCopy(em, n, "email", async () => ({
+          locale: c.locale,
+          academyName: academy.name,
+        }));
     // An academy's own email copy goes out in the announcement frame (headline + intro) instead
     // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
     const mail = await emailFor(

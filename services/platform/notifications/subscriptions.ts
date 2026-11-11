@@ -1,10 +1,13 @@
 import {
+  coachSessionIntents,
   formatMoney,
+  membershipSuspendedIntent,
   notificationIntent,
   type NotificationChannel,
   type NotificationIntent,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { scheduling, settings } from "~encore/clients";
 
@@ -18,10 +21,12 @@ import {
 } from "../../academy/attendance/events";
 import {
   invoiceChanged,
+  membershipSuspended,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
   type InvoiceChangedV1,
+  type MembershipSuspendedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
@@ -49,7 +54,9 @@ import { getOrm } from "./orm";
  *   commerce.wallet-credited   payments: wallet_credit_added
  *   commerce.session-units-expiring  payments: session_units_expiring → the lot's payer
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
- *                              → the athletes' guardians (guardian_links read model)
+ *                              → the athletes' guardians (guardian_links read model); a moved or
+ *                              cancelled one also → the session's coaches (in-app + push)
+ *   commerce.membership-suspended  payments: membership_suspended → the payer (mandatory)
  *   attendance.attendance-submitted  attendance: marked_absent → guardians of absent athletes
  *   competition.fixture-changed  schedule: fixture_result / fixture_moved → the team's guardians,
  *                              adult athletes and coaches (scheduling.teamAudience)
@@ -296,6 +303,31 @@ export const _unitsExpiring = new Subscription(
   },
 );
 
+/**
+ * Handler of `notifications-membership-suspended` (exported for tests): one mandatory notice to
+ * the payer, deduped on the event's key (membership + invoice). No child name.
+ */
+export async function onMembershipSuspended(m: MembershipSuspendedV1): Promise<void> {
+  await deliverIntent(
+    m.tenantId,
+    membershipSuspendedIntent({
+      dedupeKey: m.dedupeKey,
+      payerUserId: m.payerUserId,
+      athleteId: m.athleteId,
+      membershipId: m.membershipId,
+      invoiceId: m.invoiceId,
+      bookingsCancelled: m.bookingsCancelled,
+      at: m.occurredAt,
+    }),
+  );
+}
+
+export const _membershipSuspended = new Subscription(
+  membershipSuspended,
+  "notifications-membership-suspended",
+  { handler: onMembershipSuspended },
+);
+
 /** Handler of `notifications-sessions` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onSessions(m: SessionChangedV1): Promise<void> {
   const guardians = await guardiansOf(m.tenantId, m.athleteIds);
@@ -357,6 +389,46 @@ export async function onSessions(m: SessionChangedV1): Promise<void> {
                 });
       await deliverIntent(m.tenantId, intent);
     }
+  await notifyCoaches(m, new Set([...guardians.values()].flat()));
+}
+
+/**
+ * A moved or cancelled session also reaches the session's coaches (in-app + push; the families
+ * above are told as before). Coaches are resolved server-side, inside the tenant, from the
+ * session's own staff ids; one who is also a guardian of an athlete in it already has a notice.
+ * Best effort: a failure here never undoes the families' notices or fails the event.
+ */
+async function notifyCoaches(m: SessionChangedV1, alreadyTold: ReadonlySet<string>): Promise<void> {
+  if ((m.kind !== "moved" && m.kind !== "cancelled") || !m.coachStaffIds?.length) return;
+  try {
+    const { users } = await scheduling.staffUsers(
+      { staffIds: m.coachStaffIds },
+      { authData: authAs({ tenantID: m.tenantId, name: "Notifications" }) },
+    );
+    const intents = coachSessionIntents({
+      kind: m.kind,
+      dedupeKey: m.dedupeKey,
+      eventId: m.eventId,
+      title: m.title,
+      startsAt: m.startsAt,
+      endsAt: m.endsAt,
+      previousStartsAt: m.previousStartsAt,
+      venue: m.venue,
+      reason: m.reason,
+      coachUserIds: users.map((u) => u.userId).filter((id) => !alreadyTold.has(id)),
+      at: m.occurredAt,
+    });
+    for (const intent of intents)
+      await deliverIntent(m.tenantId, intent).catch((e: unknown) =>
+        warn("coach session notice not delivered", {
+          error: e instanceof Error ? e.constructor.name : "error",
+        }),
+      );
+  } catch (e) {
+    warn("coach session notice not delivered", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
 }
 
 export const _sessions = new Subscription(sessionChanged, "notifications-sessions", {

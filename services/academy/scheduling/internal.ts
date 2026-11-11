@@ -492,6 +492,37 @@ export const teamAudience = api(
     }),
 );
 
+/**
+ * The login of each staff member (coach) among `staffIds`, from the staff person links
+ * (notifications: who hears about a moved or cancelled session). Ids only. Tenant from AuthData;
+ * a staff id from another academy matches nothing (RLS).
+ */
+export const staffUsers = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/staff-users" },
+  async (req: { staffIds: string[] }): Promise<{ users: { staffId: string; userId: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.staffIds)].slice(0, 200);
+      for (const id of ids) fromPublicId("staff", id);
+      if (!ids.length) return { users: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const links = await em.find(PersonLinkRow, {
+          relation: "staff",
+          targetId: { $in: ids },
+        });
+        const seen = new Set<string>();
+        const users: { staffId: string; userId: string }[] = [];
+        for (const l of links) {
+          const key = `${l.targetId}:${l.userId}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          users.push({ staffId: l.targetId as string, userId: l.userId as string });
+        }
+        return { users };
+      });
+    }),
+);
+
 /** Sessions overlapping [from, to) (front desk's day board). */
 export const sessionsBetween = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },

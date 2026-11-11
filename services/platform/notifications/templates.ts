@@ -153,17 +153,45 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "messages.message",
     category: "messages",
     name: "New message",
-    description: "A staff member wrote to you",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
+    description:
+      "A staff member wrote to you. Email only when you have no push device (once an hour per thread), and never the message",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "new-message",
   },
   {
     key: "messages.mention",
     category: "messages",
     name: "You were mentioned",
-    description: "Someone mentioned you in a message",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
+    description:
+      "Someone mentioned you in a message. Email only when you have no push device, and never the message",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "new-message",
+  },
+  {
+    key: "staff.registration_submitted",
+    category: "staff",
+    name: "New registration",
+    description: "Staff who review registrations: a request is waiting",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
+  },
+  {
+    key: "staff.incident_reported_staff",
+    category: "staff",
+    name: "Incident reported (staff)",
+    description:
+      "Welfare lead and the session's head coach: an incident was reported for a session. No child name, no detail",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
+  },
+  {
+    key: "payments.membership_suspended",
+    category: "payments",
+    name: "Membership on hold",
+    description:
+      "The payer: a membership was suspended for an unpaid invoice and its sessions cancelled",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "membership-suspended",
   },
   {
     key: "safeguarding.pickup_notice",

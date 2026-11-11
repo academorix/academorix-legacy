@@ -1,0 +1,27 @@
+/*
+ * Academorix avatar tokens (docs/standards/ui.md, "Avatars"). Generated from avatars.ts by
+ * apps/mobile/lib/default-avatar-set.test.ts; do not edit by hand. Import after tokens.css.
+ * One set for light and dark: an avatar is a brand mark and looks the same in both. An
+ * academy's accent never replaces these.
+ */
+:root {
+  --avatar-ground-mint: var(--volt-100);
+  --avatar-ground-grass: var(--volt-300);
+  --avatar-ground-volt: var(--volt);
+  --avatar-ground-chalk: var(--chalk);
+  --avatar-ground-pine: oklch(0.94 0.075 150);
+  --avatar-ground-night: oklch(0.93 0.05 110);
+  --avatar-skin-1: #e8b48a;
+  --avatar-skin-2: #d39b6c;
+  --avatar-skin-3: #b97c4f;
+  --avatar-skin-4: #94603a;
+  --avatar-skin-5: #7a4d2d;
+  --avatar-hair-1: var(--ink);
+  --avatar-hair-2: #5b3b22;
+  --avatar-hair-3: #a9aaa4;
+  --avatar-garment: var(--volt-900);
+  --avatar-trim: var(--volt-700);
+  --avatar-accent: var(--volt);
+  --avatar-light: var(--chalk);
+  --avatar-feature: var(--ink);
+}

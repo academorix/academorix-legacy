@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { providerAmountProblem } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
@@ -476,6 +477,9 @@ export function stripeProvider(key: string): PaymentProvider {
   return {
     name: "stripe",
     async createPaymentIntent(p) {
+      // Never changed at charge time: an amount the provider would refuse is refused here.
+      const bad = providerAmountProblem(p.amountMinor, p.currency);
+      if (bad) throw APIError.invalidArgument(bad);
       const pi = await call<{ id: string; client_secret: string | null; status: string }>(
         "payment_intents",
         form({

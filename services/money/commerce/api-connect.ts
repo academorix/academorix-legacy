@@ -165,10 +165,15 @@ export async function chargeAccount(
   em: EntityManager,
   tenantID: string,
   amountMinor: number,
+  /** The charge currency: a KWD / BHD / OMR fee must end in 0 like the charge. */
+  currency?: string,
 ): Promise<ChargeAccount | null> {
   const accountRef = await chargeAccountRef(em);
   return accountRef
-    ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID)) }
+    ? {
+        accountRef,
+        applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID), currency),
+      }
     : null;
 }
 

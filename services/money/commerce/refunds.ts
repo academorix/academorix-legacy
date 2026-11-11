@@ -12,6 +12,7 @@ import {
   refundToPayoutEntries,
   refundedApplicationFee,
   resolveRefundDestination,
+  providerAmountProblem,
   isManualRefundDestination,
   PAYOUT_SOURCE_ACCOUNT,
   type RefundDestination,
@@ -239,6 +240,11 @@ export async function createRefund(
     throw APIError.failedPrecondition(route.problem).withDetails({
       code: "refund_destination_exceeds_paid",
     });
+  const cardAmountProblem =
+    route.destination === "card"
+      ? providerAmountProblem(input.amountMinor, o?.currency ?? inv!.currency)
+      : null;
+  if (cardAmountProblem) throw APIError.invalidArgument(cardAmountProblem);
   if (input.requestedBy === "family") {
     const window = refundWindowBlocker(
       (await refundCancelPolicyAt(tx.actor, (inv ?? o!).scopeId)).refundWindowDays,

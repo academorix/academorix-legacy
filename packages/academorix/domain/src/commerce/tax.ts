@@ -1,7 +1,7 @@
 import type { Id, Iso, IsoDate } from "../ids";
 import type { Money } from "../billing";
 import { invoicingEntityFor, missingTaxDetails, type BusinessEntity } from "../entities";
-import { bpsOf, mulDivRound } from "./amounts";
+import { bpsOf, mulDivRound, providerStepMinor, roundToStepMinor } from "./amounts";
 import type { CreditNoteId, RefundId } from "./ids";
 
 /*
@@ -111,17 +111,25 @@ export function computeTax(
   lines: readonly TaxLineInput[],
   rateBps: number,
   policy: TaxPolicy = DEFAULT_TAX_POLICY,
+  /**
+   * The invoice currency. KWD / BHD / OMR (…) take card amounts ending in 0: unit price, discount,
+   * net and VAT are each rounded half-up to the provider step here, at price entry / invoice
+   * total, so every figure shown or charged already ends in 0. Omitted or 2-decimal: unchanged.
+   */
+  currency?: string,
 ): TaxTotals {
   const gross = policy.entry === "gross";
+  const step = providerStepMinor(currency);
   const out = lines.map((l) => {
     if (!Number.isInteger(l.quantity) || l.quantity < 1)
       throw new Error("Quantity must be a whole number ≥ 1");
-    const g = l.quantity * l.unitMinor;
-    const discount = Math.min(l.discountMinor, g);
+    const g = l.quantity * roundToStepMinor(l.unitMinor, step);
+    const discount = Math.min(roundToStepMinor(l.discountMinor, step), g);
     const due = g - discount;
-    const { net, tax } = gross
-      ? splitGross(due, rateBps)
-      : { net: due, tax: vatOnNet(due, rateBps) };
+    const split = gross ? splitGross(due, rateBps) : { net: due, tax: vatOnNet(due, rateBps) };
+    // Net is already on the step in net entry; in gross entry the net is rounded and VAT is the rest.
+    const net = step > 1 && gross ? roundToStepMinor(split.net, step) : split.net;
+    const tax = step > 1 ? (gross ? due - net : roundToStepMinor(split.tax, step)) : split.tax;
     return {
       grossMinor: g,
       discountMinor: discount,
@@ -134,7 +142,10 @@ export function computeTax(
     const sumNet = out.reduce((s, l) => s + l.netMinor, 0);
     const sumTax = out.reduce((s, l) => s + l.taxMinor, 0);
     // Inclusive entry: the gross is fixed, so the document VAT comes from the gross total.
-    const target = gross ? splitGross(sumNet + sumTax, rateBps).tax : vatOnNet(sumNet, rateBps);
+    const target = roundToStepMinor(
+      gross ? splitGross(sumNet + sumTax, rateBps).tax : vatOnNet(sumNet, rateBps),
+      step,
+    );
     const diff = target - sumTax;
     const last = out[out.length - 1]!;
     last.taxMinor += diff;

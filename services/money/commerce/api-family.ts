@@ -12,6 +12,7 @@ import {
   freezeDays,
   parseIsoDate,
   type PaymentMethodBrand,
+  providerAmountProblem,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -467,6 +468,9 @@ export const payWithSplit = api(
           if (req.walletMinor > due)
             throw APIError.invalidArgument("That's more credit than the amount due");
           const card = due - req.walletMinor;
+          // KWD / BHD / OMR: the card takes only amounts ending in 0; refused, never rounded here.
+          const cardProblem = card > 0 ? providerAmountProblem(card, inv.currency) : null;
+          if (cardProblem) throw APIError.invalidArgument(cardProblem);
           const methods = await refundCancelPolicyAt(tx.actor, inv.scopeId);
           const off =
             (req.walletMinor > 0 ? methodBlocker(methods, "wallet") : null) ??
@@ -503,7 +507,7 @@ export const payWithSplit = api(
           let intent: PaymentResultWire["paymentIntent"] = null;
           let charge: ChargeParams | null = null;
           if (card > 0) {
-            const onAccount = await chargeAccount(em, tx.tenantID, card);
+            const onAccount = await chargeAccount(em, tx.tenantID, card, inv.currency);
             // Our row first: it commits with this request BEFORE the provider is called, so the
             // provider's webhook (which can arrive any moment after) always finds it.
             const row = createIntentRow(tx, {

@@ -79,7 +79,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const policy = await salesPolicyAt(tx.actor, input.scopeId);
-  const tax = computeTax(input.lines, rate, policy);
+  const tax = computeTax(input.lines, rate, policy, currency);
   const id = newPublicId("invoice");
   const numbering = await numberingAt(tx.actor, input.scopeId, input.settings);
   const number = await takeNumber(em, numbering, "invoice", input.issuer.entity?.id ?? null);
@@ -98,7 +98,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     lines: input.lines.map((l, i) => ({
       description: l.description,
       quantity: l.quantity,
-      unitMinor: l.unitMinor,
+      // The unit price as rounded to the provider step (KWD / BHD / OMR), so rows add up.
+      unitMinor: tax.lines[i]!.grossMinor / l.quantity,
       discountMinor: tax.lines[i]!.discountMinor,
       netMinor: tax.lines[i]!.netMinor,
       taxMinor: tax.lines[i]!.taxMinor,

@@ -1,6 +1,6 @@
 import type { Id, Iso, IsoDate } from "../ids";
 import { isIsoDate } from "../athletes";
-import { assertMinor } from "./amounts";
+import { assertMinor, providerStepMinor, roundToStepMinor } from "./amounts";
 import type { CreditGrantId, LedgerTxnId } from "./ids";
 
 /*
@@ -254,9 +254,12 @@ export const cardPaymentEntries = (
  * top). `bps` is the academy's plan rate (`payFeeBpsFor`, academy-plans.ts); rounded half up,
  * never above the payment.
  */
-export function academorixPayFee(amountMinor: number, bps: number): number {
+export function academorixPayFee(amountMinor: number, bps: number, currency?: string): number {
   assertMinor(amountMinor);
-  return Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
+  const fee = Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
+  // KWD / BHD / OMR: the application fee must end in 0 too (never above the payment).
+  const step = providerStepMinor(currency);
+  return Math.min(amountMinor, roundToStepMinor(fee, step));
 }
 
 /**

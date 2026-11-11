@@ -665,7 +665,7 @@ async function dunningInvoiceStep(
         ),
       });
     else if (step.action === "retry" && card) {
-      const onAccount = await chargeAccount(em, tx.tenantID, due);
+      const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
       // Our row first: it commits with this step, before the provider is called.
       const row = createIntentRow(tx, {
         invoiceId: inv.id,

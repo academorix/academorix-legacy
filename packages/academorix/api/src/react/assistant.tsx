@@ -1,15 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import type { AssistantRunInput, UpdateAiSettingsInput } from "../assistant";
+import type {
+  AssistantRunInput,
+  DeleteAssistantThreadInput,
+  RenameAssistantThreadInput,
+  UpdateAiSettingsInput,
+} from "../assistant";
+import type { EndpointSpec } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
+import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Assistant hooks (services/insights/assistant over services/platform/ai). A capability run is a draft — it
  * writes nothing, so nothing is invalidated but this month's usage. Chat is a socket per
- * question (`Realtime.assistantChat`), null where no realtime connection exists.
+ * question (`Realtime.assistantChat`), null where no realtime connection exists. Saved
+ * conversations (`ai.threads`) are the caller's own, on the generator's runtime half (keys
+ * `["assistantThreads", op, params]`; rename / delete refresh every "assistantThreads" read).
  */
 
 export const assistantKeys = {
@@ -68,3 +77,58 @@ export function useAssistantChat() {
   const realtime = useRealtime();
   return useMemo(() => realtime?.assistantChat() ?? null, [realtime]);
 }
+
+const threadList: EndpointSpec = {
+  resource: "assistantThreads",
+  op: "list",
+  method: "GET",
+  params: ["limit", "before"],
+  paginated: "cursor",
+};
+const threadDetail: EndpointSpec = {
+  resource: "assistantThreads",
+  op: "get",
+  method: "GET",
+  params: ["id"],
+};
+const renameThread: EndpointSpec = {
+  resource: "assistantThreads",
+  op: "update",
+  method: "PATCH",
+  invalidates: ["assistantThreads"],
+};
+const deleteThread: EndpointSpec = {
+  resource: "assistantThreads",
+  op: "delete",
+  method: "DELETE",
+  invalidates: ["assistantThreads"],
+};
+
+/** The caller's saved conversations, most recent first (empty while `ai.threads` is off). */
+export const useAssistantThreads = (
+  opts: { limit?: number; before?: string | null; enabled?: boolean } = {},
+) =>
+  useEndpointQuery(
+    threadList,
+    { limit: opts.limit ?? 20, before: opts.before ?? null },
+    (api, p) => api.assistantThreads({ limit: p.limit, ...(p.before ? { before: p.before } : {}) }),
+    { enabled: opts.enabled ?? true },
+  );
+
+/** One saved conversation with its messages (a null id fetches nothing). */
+export const useAssistantThread = (id: string | null, enabled = true) =>
+  useEndpointQuery(threadDetail, { id: id ?? "" }, (api, p) => api.assistantThread(p.id), {
+    enabled: enabled && !!id,
+  });
+
+/** Rename a saved conversation (the owner's own). */
+export const useRenameAssistantThread = () =>
+  useEndpointMutation(renameThread, (api, input: RenameAssistantThreadInput) =>
+    api.renameAssistantThread(input),
+  );
+
+/** Delete a saved conversation and its messages (the owner's own). */
+export const useDeleteAssistantThread = () =>
+  useEndpointMutation(deleteThread, (api, input: DeleteAssistantThreadInput) =>
+    api.deleteAssistantThread(input),
+  );

@@ -15,6 +15,7 @@
  */
 import {
   isDeniedAssistantKind,
+  type Id,
   type Iso,
   type Money,
   type StructureDraft,
@@ -247,6 +248,81 @@ export interface AssistantApi {
    * else's, and never a "notify me" with no prompt.
    */
   assistantRequests(q?: { limit?: number }): Promise<readonly AssistantSavedRequest[]>;
+  /**
+   * The caller's own saved conversations, most recent first (`ai.threads`; empty while it is
+   * off). `before` is the previous page's `nextCursor`.
+   */
+  assistantThreads(q?: { limit?: number; before?: string }): Promise<AssistantThreadPage>;
+  /** One of the caller's conversations with its messages, oldest first (anyone else's: not_found). */
+  assistantThread(id: string): Promise<AssistantThreadDetail>;
+  /** Rename the caller's conversation (1–80 characters, no health or safeguarding details). */
+  renameAssistantThread(input: RenameAssistantThreadInput): Promise<AssistantThread>;
+  /** Delete the caller's conversation and its messages (works whatever `ai.threads` says). */
+  deleteAssistantThread(input: DeleteAssistantThreadInput): Promise<{ deleted: boolean }>;
+}
+
+// --- saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7) -------------
+
+/** One saved conversation in the caller's list. */
+export interface AssistantThreadSummary {
+  id: Id<"aiThread">;
+  title: string;
+  updatedAt: Iso;
+  lastMessageAt: Iso;
+  messageCount: number;
+}
+
+export interface AssistantThreadPage {
+  threads: readonly AssistantThreadSummary[];
+  /** Pass as `before` for the next page; null on the last page. */
+  nextCursor: string | null;
+}
+
+export interface AssistantThread {
+  id: Id<"aiThread">;
+  title: string;
+  /** The first question's words, a model title (later), or the owner's own name. */
+  titleSource: "question" | "model" | "user";
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/**
+ * One message of a saved conversation. Only a `done` message has text: a refused question (it
+ * held health or safeguarding words) and a held / failed / cancelled answer are empty; the apps
+ * show their own line for those.
+ */
+export interface AssistantThreadMessage {
+  id: Id<"aiMessage">;
+  role: "user" | "assistant";
+  /** message, or the question picker's question (ask) and the person's answer (answer). */
+  kind: "message" | "ask" | "answer";
+  text: string;
+  blocks: readonly AssistantBlock[] | null;
+  status: "done" | "held" | "refused" | "failed" | "cancelled";
+  /** Tool names only (for the "Worked for" line and sources), never arguments or results. */
+  toolNames: readonly string[];
+  /** The answer's AI draft: thumbs up / down go to the drafts feedback endpoint. */
+  draftId: string | null;
+  /** The caller's own verdict on that draft. */
+  feedback: string | null;
+  createdAt: Iso;
+}
+
+export interface AssistantThreadDetail {
+  thread: AssistantThread;
+  messages: readonly AssistantThreadMessage[];
+}
+
+export interface RenameAssistantThreadInput {
+  idempotencyKey: string;
+  id: string;
+  title: string;
+}
+
+export interface DeleteAssistantThreadInput {
+  idempotencyKey: string;
+  id: string;
 }
 
 // --- the chat agent (protocol v2, docs/plans/ai-assistant-phases-2026-11-11.md §2.3–2.6) ----------
@@ -317,6 +393,8 @@ export interface AssistantApprovalPreview {
 
 /** Server → client frames of a v2 chat turn (`/assistant/chat`, `ask` with `v: 2`). */
 export type AssistantChatFrame =
+  /** `ai.threads` on: the saved conversation this question belongs to (sent first). */
+  | { t: "thread"; turnId: string; threadId: string; title: string }
   | {
       t: "step";
       turnId: string;
@@ -347,7 +425,16 @@ export type AssistantChatFrame =
     }
   | { t: "delta"; turnId?: string; text: string }
   | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
-  | { t: "done"; turnId?: string; id: string; model: string; draftId?: string }
+  | {
+      t: "done";
+      turnId?: string;
+      id: string;
+      model: string;
+      draftId?: string;
+      /** `ai.threads` on: the conversation and this answer's message. */
+      threadId?: string;
+      messageId?: string;
+    }
   /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */
   | { t: "error"; turnId?: string; code: string; message: string };
 
@@ -360,6 +447,12 @@ export type AssistantChatRequest =
       history: readonly { role: "user" | "assistant"; text: string }[];
       context: { route: string; kind: string | null; recordId: string | null };
       locale: AssistantLocale;
+      /**
+       * `ai.threads` on: the conversation to continue (null or absent starts a new one). A
+       * `regenerate` with it re-runs that conversation's last question (question / history are
+       * then ignored).
+       */
+      threadId?: string | null;
     }
   | {
       t: "answer";

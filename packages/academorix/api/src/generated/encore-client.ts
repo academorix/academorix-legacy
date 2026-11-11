@@ -17231,6 +17231,63 @@ export namespace assistant {
         kind: string | null
     }
 
+    export interface AssistantThreadMessageWire {
+        id: string
+        /**
+         * user | assistant
+         */
+        role: string
+
+        /**
+         * message | ask | answer
+         */
+        kind: string
+
+        /**
+         * Empty unless done (a refused question, a held / failed / cancelled answer).
+         */
+        text: string
+
+        blocks: AssistantBlockWire[] | null
+        /**
+         * done | held | refused | failed | cancelled
+         */
+        status: string
+
+        toolNames: string[]
+        /**
+         * The answer's AI draft (thumbs up / down use the drafts feedback endpoint).
+         */
+        draftId: string | null
+
+        /**
+         * The caller's verdict on that draft, if any.
+         */
+        feedback: string | null
+
+        createdAt: string
+    }
+
+    export interface AssistantThreadSummaryWire {
+        id: string
+        title: string
+        updatedAt: string
+        lastMessageAt: string
+        messageCount: number
+    }
+
+    export interface AssistantThreadWire {
+        id: string
+        title: string
+        /**
+         * question | model | user
+         */
+        titleSource: string
+
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface AttributeSuggestion {
         key: string
         label: string
@@ -17259,6 +17316,12 @@ export namespace assistant {
             recordId?: string | null
         }
         locale?: string
+        /**
+         * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
+         * starts a new one. A regenerate with it re-runs that conversation's last question.
+         */
+        threadId?: string | null
+
         /**
          * answer / approve / deny / cancel: the turn they belong to.
          */
@@ -17345,6 +17408,14 @@ export namespace assistant {
         notify: boolean
     }
 
+    export interface RenameRequest {
+        idempotencyKey: string
+        /**
+         * 1–80 characters.
+         */
+        title: string
+    }
+
     export interface RunRequest {
         idempotencyKey: string
         capability: string
@@ -17400,8 +17471,12 @@ export namespace assistant {
             this.assistantInterest = this.assistantInterest.bind(this)
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
+            this.assistantThread = this.assistantThread.bind(this)
+            this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
+            this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.renameAssistantThread = this.renameAssistantThread.bind(this)
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -17507,6 +17582,45 @@ export namespace assistant {
             return await resp.json() as AssistantRunWire
         }
 
+        /**
+         * GET /assistant/threads/:id — one of the caller's threads with its messages, oldest first.
+         */
+        public async assistantThread(id: string): Promise<{
+    thread: AssistantThreadWire
+    messages: AssistantThreadMessageWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/threads/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    thread: AssistantThreadWire
+    messages: AssistantThreadMessageWire[]
+}
+        }
+
+        /**
+         * GET /assistant/threads — the caller's own threads, most recent first.
+         */
+        public async assistantThreads(params: {
+    limit?: number
+    before?: string
+}): Promise<{
+    threads: AssistantThreadSummaryWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                before: params.before,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/threads`, undefined, {query})
+            return await resp.json() as {
+    threads: AssistantThreadSummaryWire[]
+    nextCursor: string | null
+}
+        }
+
         public async assistantWaitlist(): Promise<{
     notifying: boolean
 }> {
@@ -17518,10 +17632,49 @@ export namespace assistant {
         }
 
         /**
+         * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
+         */
+        public async deleteAssistantThread(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    deleted: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/threads/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    deleted: boolean
+}
+        }
+
+        /**
          * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        /**
+         * PATCH /assistant/threads/:id — the owner renames their thread.
+         */
+        public async renameAssistantThread(id: string, params: RenameRequest): Promise<AssistantThreadWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                title: params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/threads/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AssistantThreadWire
         }
     }
 }
@@ -35791,6 +35944,13 @@ export namespace agent {
 
         model?: string
         draftId?: string
+        /**
+         * thread / done, only while `ai.threads` is on: the saved conversation and the answer's message.
+         */
+        threadId?: string
+
+        title?: string
+        messageId?: string
         /**
          * error
          */

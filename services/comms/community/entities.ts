@@ -170,6 +170,21 @@ export const StoryViewRow = defineEntity({
   },
 });
 
+/** An issued clip upload (finding 2): usable once, by the member it was issued to. */
+export const ClipUploadRow = defineEntity({
+  name: "ClipUploadRow",
+  tableName: "clip_uploads",
+  filters: tenantFilters(),
+  properties: {
+    assetRef: p.text().primary().fieldName("asset_ref"),
+    ...tenantColumns(),
+    userId: publicIdRef("user").fieldName("user_id"),
+    issuedAt: ts().fieldName("issued_at"),
+    usedAt: ts().nullable().fieldName("used_at"),
+    postId: publicIdRef("communityPost").nullable().fieldName("post_id"),
+  },
+});
+
 export const RulesRow = defineEntity({
   name: "RulesRow",
   tableName: "rules_acceptances",
@@ -250,6 +265,7 @@ export const ENTITIES = [
   RulesRow,
   LiveRow,
   AthleteFactRow,
+  ClipUploadRow,
 ];
 
 /** Every tenant-owned table (RLS ENABLE + FORCE); `known_tenants` is the one global table. */
@@ -265,6 +281,7 @@ export const TENANT_TABLES = [
   "rules_acceptances",
   "live_sessions",
   "athlete_facts",
+  "clip_uploads",
 ] as const;
 
 export type Post = InferEntity<typeof PostRow>;

@@ -38,6 +38,7 @@ import {
 } from "./context";
 import {
   AthleteFactRow,
+  ClipUploadRow,
   PostRow,
   ReportRow,
   StoryViewRow,
@@ -360,6 +361,7 @@ const taggableOn = (athletePath: string, audiencePath: string) =>
 // --- writes -----------------------------------------------------------------------------------------
 
 async function mediaFor(
+  em: Em,
   c: Ctx,
   fileIds: readonly string[] | undefined,
   clipAssetRef: string | undefined,
@@ -382,6 +384,15 @@ async function mediaFor(
   if (clipAssetRef) {
     const provider = videoProvider();
     if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
+    // Only an unused upload issued to the caller in this academy (finding 2). Another academy's
+    // video, someone else's, a used one, a live input or a replay are all "not found".
+    const issued = await em.findOne(ClipUploadRow, {
+      assetRef: clipAssetRef,
+      userId: c.a.userID as never,
+      usedAt: null,
+    });
+    if (!issued) throw APIError.notFound("video not found");
+    issued.usedAt = new Date();
     const asset = await provider.asset(clipAssetRef);
     if (asset.status === "failed") throw APIError.invalidArgument("That video couldn't be used");
     // A clip still being prepared can be posted: it shows as "preparing" until the provider is done.
@@ -457,7 +468,7 @@ export const createPost = api(
             }
 
             const body = (req.body ?? "").trim();
-            const media = original ? [] : await mediaFor(c, req.fileIds, req.clipAssetRef);
+            const media = original ? [] : await mediaFor(em, c, req.fileIds, req.clipAssetRef);
             const why = communityCheckContent({
               kind,
               body,
@@ -823,7 +834,7 @@ export const requestClipUpload = api(
       const a = await gatedCaller();
       const provider = videoProvider();
       await countWrite("post", a.tenantID, a.userID);
-      return run(a, async (_em, c) => {
+      return run(a, async (em, c) => {
         if (c.postPaths.length === 0)
           throw APIError.permissionDenied("Your role can't post in the community");
         if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
@@ -831,6 +842,16 @@ export const requestClipUpload = api(
           tenantId: a.tenantID,
           maxSeconds: COMMUNITY_LIMITS.clipSeconds,
         });
+        // Bound to this member and academy, single use (finding 2).
+        em.create(ClipUploadRow, {
+          assetRef: up.assetRef,
+          tenantId: a.tenantID as never,
+          userId: a.userID as never,
+          issuedAt: new Date(),
+          usedAt: null,
+          postId: null,
+        });
+        await em.flush();
         return { ...up, maxSeconds: COMMUNITY_LIMITS.clipSeconds };
       });
     }),

@@ -394,6 +394,26 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     out.comments = comments;
   });
 
+  // 3b. Clip uploads issued but never posted within a day: the video goes from the provider.
+  const unused = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ asset_ref: string }[]>(
+      `SELECT asset_ref FROM clip_uploads
+        WHERE tenant_id = ?::uuid AND used_at IS NULL AND issued_at <= ?::timestamptz - interval '1 day'
+        LIMIT 500`,
+      [t, now],
+    ),
+  );
+  for (const u of unused) {
+    await videoProvider()?.deleteAsset(u.asset_ref);
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute("DELETE FROM clip_uploads WHERE tenant_id = ?::uuid AND asset_ref = ?", [
+        t,
+        u.asset_ref,
+      ]),
+    );
+    out.media++;
+  }
+
   // 4. Live replays past the academy's window: every recording of the stream, and the stream
   //    itself, are deleted at the provider.
   const replays = await withTenant(orm, { tenantID: tenantId }, (em) =>
@@ -533,6 +553,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
         "DELETE FROM follows WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
         "DELETE FROM story_views WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
         "DELETE FROM rules_acceptances WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
+        "DELETE FROM clip_uploads WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
         "DELETE FROM blocks WHERE tenant_id = ?::uuid AND (user_id = ?::uuid OR blocked_user_id = ?::uuid)",
       ]) {
         const r = await em.execute<{ n: number }[]>(

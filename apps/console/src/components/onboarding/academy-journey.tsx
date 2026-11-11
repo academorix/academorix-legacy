@@ -239,7 +239,7 @@ function ChipRadios<T extends string>({
       {options.map((o) => (
         <Radio
           key={o.id}
-          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 text-sm transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
           value={o.id}
         >
           <Radio.Content>
@@ -622,7 +622,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         </LabelAdornment>
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.athletes")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.athletes")}</p>
         <ChipRadios
           label={t("console.onb.profile.athletes")}
           options={ATHLETE_BANDS.map((b) => ({
@@ -637,7 +637,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         />
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.staff")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.staff")}</p>
         <ChipRadios
           label={t("console.onb.profile.staff")}
           options={STAFF_BANDS.map((b) => ({ id: b, label: t(`console.onb.band.staff.${b}`) }))}
@@ -652,7 +652,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         aria-labelledby="onb-you"
         className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
       >
-        <h2 className="text-sm font-semibold sm:col-span-2" id="onb-you">
+        <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
         </h2>
         <EnumCombobox
@@ -670,7 +670,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           }}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("console.onb.step.appearance")}</p>
+          <p className="type-small font-medium">{t("console.onb.step.appearance")}</p>
           <ViewSegment<Theme>
             ariaLabel={t("console.onb.step.appearance")}
             options={(["light", "dark"] as const).map((m) => ({
@@ -899,7 +899,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <section aria-labelledby="onb-colour" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-colour">
+        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-colour">
           {t("console.onb.branding.colour")}
           <InlineHelp
             label={t("console.onb.branding.colour")}
@@ -933,7 +933,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           >
             <ColorPicker.Trigger className="gap-3">
               <ColorSwatch size="lg" />
-              <span className="text-start text-sm">{t("console.onb.branding.custom")}</span>
+              <span className="text-start type-small">{t("console.onb.branding.custom")}</span>
             </ColorPicker.Trigger>
             <ColorPicker.Popover className="gap-2">
               <ColorArea
@@ -1000,7 +1000,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
 
       {palette ? (
         <section aria-labelledby="onb-palette" className="space-y-2">
-          <h2 className="text-sm font-medium" id="onb-palette">
+          <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
           <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
@@ -1057,7 +1057,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           onChange={(id) => edit({ fontId: id || null })}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+          <p className="type-small font-medium">{t("theming.branding.radius")}</p>
           <ViewSegment<RadiusStep>
             ariaLabel={t("theming.branding.radius")}
             options={RADIUS_STEP_IDS.map((r) => ({
@@ -1101,7 +1101,9 @@ function BrandPreviewPanel({
   const [open, setOpen] = useState(false);
   return (
     <figure aria-label={t("console.onb.branding.preview")} className="space-y-2">
-      <figcaption className="text-sm font-semibold">{t("console.onb.branding.preview")}</figcaption>
+      <figcaption className="type-small font-semibold">
+        {t("console.onb.branding.preview")}
+      </figcaption>
       <div className="hidden lg:block">
         <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
       </div>
@@ -1439,7 +1441,7 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <section aria-labelledby="onb-methods" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-methods">
+        <h2 className="type-small font-medium" id="onb-methods">
           {t("console.onb.fees.methods")}
         </h2>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -1562,7 +1564,7 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       ) : null}
 
       <section aria-labelledby="onb-tax" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-tax">
+        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-tax">
           {t("console.onb.fees.tax")}
           <InlineHelp
             label={t("console.onb.fees.tax")}
@@ -1857,7 +1859,7 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
           </div>
         ) : null}
         <section aria-labelledby="onb-next" className="space-y-2">
-          <h2 className="text-sm font-semibold" id="onb-next">
+          <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
           <NextStepCards invitedStaff={invited} sample={sample} />

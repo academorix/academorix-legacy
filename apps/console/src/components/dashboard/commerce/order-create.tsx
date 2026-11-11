@@ -243,7 +243,7 @@ function QuoteTotals({ quote }: { quote: OrderQuote }) {
   return (
     <dl
       aria-live="polite"
-      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 text-sm sm:grid-cols-4"
+      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 type-small sm:grid-cols-4"
     >
       <div>
         <dt className="type-label text-muted">
@@ -364,7 +364,7 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
         </h4>
         {quote.issuer ? (
           <>
-            <p className="text-sm font-medium">{quote.issuer.legalName}</p>
+            <p className="type-small font-medium">{quote.issuer.legalName}</p>
             <p className="type-small text-muted">
               {quote.issuer.regime.name} · {quote.issuer.regime.rateBps / 100}% ·{" "}
               {quote.issuer.regime.taxNumberLabel}{" "}

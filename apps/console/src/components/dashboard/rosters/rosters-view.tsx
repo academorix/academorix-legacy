@@ -31,6 +31,7 @@ import {
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   useResource,
   type ResourceColumn,
 } from "../crud";
@@ -92,7 +93,8 @@ export function RostersView() {
   const board = useAdminRosters(seasonId as Id<"season"> | null);
   const teamId = params.get("team");
   const [editing, setEditing] = useState<Row | null>(null);
-  const [removing, setRemoving] = useState<Row | null>(null);
+  /** The entries being taken off: one from the row menu, several from the bulk bar. */
+  const [removing, setRemoving] = useState<readonly Row[] | null>(null);
   const [endReason, setEndReason] = useState<string>("left");
   const remove = useRemoveFromRoster();
   const [focus, setFocus] = useState(false);
@@ -286,6 +288,21 @@ export function RostersView() {
         ]}
         getRowId={(r) => r.enrollmentId}
         initialSort={{ column: "number", direction: "ascending" }}
+        bulkActions={
+          manage
+            ? [
+                {
+                  id: "remove",
+                  label: t("console.athletes.rosters.takeOff"),
+                  tone: "danger",
+                  onAction: (picked) => {
+                    setEndReason("left");
+                    setRemoving(picked);
+                  },
+                },
+              ]
+            : []
+        }
         resource={resource}
         rowActions={
           manage
@@ -301,7 +318,7 @@ export function RostersView() {
                   tone: "danger",
                   onAction: (r) => {
                     setEndReason("left");
-                    setRemoving(r);
+                    setRemoving([r]);
                   },
                 },
               ]
@@ -335,21 +352,33 @@ export function RostersView() {
         reasonLabel={t("console.athletes.rosters.note")}
         reasonRequired={false}
         title={
-          removing
+          removing?.length === 1
             ? t("console.athletes.rosters.takeOffTitle", {
-                name: removing.name,
-                team: removing.team.name,
+                name: removing[0]!.name,
+                team: removing[0]!.team.name,
               })
-            : ""
+            : removing
+              ? t("console.athletes.rosters.takeOffBulkTitle", { count: removing.length })
+              : ""
         }
         onConfirm={async (note) => {
-          if (!removing) return;
-          await remove.mutateAsync({
-            enrollmentId: removing.enrollmentId,
-            reason: endReason as Exclude<EnrollmentEndReason, "transfer">,
-            note: note || null,
+          if (!removing?.length) return;
+          const takeOff = (r: Row) =>
+            remove.mutateAsync({
+              enrollmentId: r.enrollmentId,
+              reason: endReason as Exclude<EnrollmentEndReason, "transfer">,
+              note: note || null,
+            });
+          if (removing.length === 1) {
+            await takeOff(removing[0]!);
+            notify.success(t("console.athletes.rosters.takenOff"), {
+              description: removing[0]!.name,
+            });
+            return;
+          }
+          await runBulk(t, removing, takeOff, {
+            done: (count) => t("console.athletes.rosters.takenOffBulk", { count }),
           });
-          notify.success(t("console.athletes.rosters.takenOff"), { description: removing.name });
         }}
         onOpenChange={(o) => !o && setRemoving(null)}
       />
@@ -396,7 +425,7 @@ function TeamStrip({
                     {t.branchName} · {tr(LEVEL_KEY[t.level])}
                   </span>
                 </span>
-                <span className="type-data shrink-0 text-sm tabular-nums">
+                <span className="type-data shrink-0 type-data tabular-nums">
                   {t.players.length}/{t.capacity}
                 </span>
               </span>
@@ -433,7 +462,7 @@ function StaffLine({ team }: { team: RosterTeam }) {
   return (
     <section
       aria-label={t("console.athletes.rosters.teamStaff", { team: team.name })}
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 type-small"
     >
       <span className="type-label text-muted">{t("console.athletes.rosters.staff")}</span>
       {team.staff.length ? (

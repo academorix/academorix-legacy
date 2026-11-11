@@ -40,7 +40,7 @@ export function EmailSample({
             style={{ background: band, color: bandText }}
           >
             <Crest academyName={academyName} mode="light" output={output} size={34} />
-            <span className="min-w-0 truncate text-sm font-bold">{academyName}</span>
+            <span className="min-w-0 truncate type-small font-bold">{academyName}</span>
             <span aria-hidden className="ms-auto flex items-start gap-1">
               {BAR_DROPS.map((drop, i) => (
                 <span
@@ -61,15 +61,15 @@ export function EmailSample({
             >
               {t("theming.branding.preview.email.kicker")}
             </span>
-            <p className="m-0 text-sm font-bold">{t("theming.branding.preview.emailHeading")}</p>
-            <p className="mt-1.5 mb-0 text-xs">
+            <p className="m-0 type-small font-bold">{t("theming.branding.preview.emailHeading")}</p>
+            <p className="mt-1.5 mb-0 type-caption">
               {t("theming.branding.preview.email.body", {
                 training: words.training,
                 venue: words.venue,
               })}
             </p>
             <span
-              className="mt-3 mb-4 inline-block rounded-lg px-4 py-2 text-xs font-semibold"
+              className="mt-3 mb-4 inline-block rounded-lg px-4 py-2 type-caption font-semibold"
               style={{ background: button, color: buttonText }}
             >
               {t("theming.branding.preview.emailLink")}

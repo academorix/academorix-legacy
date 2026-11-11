@@ -991,7 +991,7 @@ function EligibilityPanel({
           aria-label={t("console.athletes.register.requiredDocuments")}
         >
           {p.result.requirements.map((r) => (
-            <li key={r.id} className="flex items-center gap-1.5 text-sm">
+            <li key={r.id} className="flex items-center gap-1.5 type-small">
               {r.label}
               <DocumentStatusChip status={r.state === "ok" ? "valid" : r.state} />
             </li>
@@ -1033,7 +1033,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
       className="rounded-lg border border-separator p-4"
     >
       <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
-      <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
+      <dl className="mt-2 grid grid-cols-2 gap-3 type-small">
         <div>
           <dt className="type-label text-muted">{t("console.athletes.register.plan")}</dt>
           <dd>{plan.name}</dd>

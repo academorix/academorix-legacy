@@ -245,7 +245,7 @@ export function AccountDrawer({
               >
                 <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
                 <span
-                  className="bidi-name block min-w-0 flex-1 truncate text-base font-semibold"
+                  className="bidi-name block min-w-0 flex-1 truncate type-body font-semibold"
                   dir="auto"
                 >
                   {academy.name}

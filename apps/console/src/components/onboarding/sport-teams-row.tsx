@@ -109,7 +109,7 @@ export function SportTeamsRow({
                 key={g}
                 aria-pressed={on}
                 className={clsx(
-                  "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                  "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 type-small outline-none focus-visible:ring-2 focus-visible:ring-focus",
                   on
                     ? "border-accent bg-accent-soft font-semibold"
                     : "border-separator text-muted hover:text-foreground",

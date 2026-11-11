@@ -3,11 +3,11 @@ import type { OrderStatus } from "@academorix/domain";
 import { Stack } from "expo-router";
 import { ShoppingBag } from "lucide-react-native";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { ORDER_STATUS } from "@/components/commerce/labels";
 import { OrderRow } from "@/components/commerce/order-row";
-import { FilterChip } from "@/components/coach/filter-chip";
 import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
@@ -28,9 +28,20 @@ export default function Orders() {
   const { t } = useI18n();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const q = useMyOrders(status === "all" ? undefined : status);
+  // iOS: status filter in the bottom toolbar (row 4.23); Android keeps the chips.
+  const options = FILTERS.map((f) => ({
+    value: f,
+    label: f === "all" ? t("mobile.orders.list.all") : t(ORDER_STATUS[f].labelKey),
+  }));
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.orders") }} />
+      {filterToolbar({
+        title: t("mobile.orders.list.filterA11y"),
+        options,
+        value: status,
+        onChange: setStatus,
+      })}
       <ListScreen
         data={q.data}
         grouped
@@ -43,24 +54,7 @@ export default function Orders() {
         )}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}
-        header={
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="gap-2 px-4"
-            className="-mx-4 grow-0"
-            accessibilityLabel={t("mobile.orders.list.filterA11y")}
-          >
-            {FILTERS.map((f) => (
-              <FilterChip
-                key={f}
-                label={f === "all" ? t("mobile.orders.list.all") : t(ORDER_STATUS[f].labelKey)}
-                selected={status === f}
-                onPress={() => setStatus(f)}
-              />
-            ))}
-          </ScrollView>
-        }
+        header={<FilterSegment options={options} value={status} onChange={setStatus} />}
         empty={
           <Empty
             icon={ShoppingBag}

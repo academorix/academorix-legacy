@@ -1,4 +1,6 @@
+import type { ConnectStatus } from "@academorix/api";
 import { useConnectStatus } from "@academorix/api/react";
+import { isCapabilityUnlocked, stripeIntegrationState } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo, CircleXmark, Clock } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
@@ -38,9 +40,9 @@ export function OnOffChip({ on }: { on: boolean }) {
 }
 
 /** The Academorix Pay status: Active, Not active, In review or Needs information (N). */
-export function HeroChip({ status }: { status: Parameters<typeof heroOf>[0] }) {
+export function HeroChip({ status }: { status: ConnectStatus }) {
   const t = useT();
-  const hero = heroOf(status);
+  const hero = heroOf(status, cardPaymentsOn(status.state));
   return (
     <ViewChip
       label={t.dynamic(`console.pay.hero.${hero}`, hero, { count: status.currentlyDue.length })}
@@ -83,3 +85,10 @@ export function PayEntryRows() {
     </SettingsRows>
   );
 }
+
+/**
+ * Card payments are on: the shared integrations rule (`@academorix/domain` capability unlock, the
+ * same answer the integrations directory gives), never a check of the Pay page's own.
+ */
+export const cardPaymentsOn = (state: ConnectStatus["state"]): boolean =>
+  isCapabilityUnlocked({ stripe: stripeIntegrationState({ state }) }, "card_payments");

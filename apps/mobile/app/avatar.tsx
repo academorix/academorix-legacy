@@ -181,6 +181,7 @@ function Builder({
               key={s}
               testID={`avatar.step.${s}`}
               accessibilityRole="tab"
+              accessibilityLabel={t(`avatar.step.${s}` as never)}
               accessibilityState={{ selected }}
               onPress={() => setStep(s)}
               className={`rounded-full border px-4 py-2 ${

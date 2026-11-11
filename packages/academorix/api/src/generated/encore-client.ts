@@ -8738,16 +8738,22 @@ export namespace documents {
             return await resp.json() as SignatureRequestWire
         }
 
+        /**
+         * The review queue. `uploadedBy` narrows it to the records one person added (a guardian's
+         * Documents tab, 12.28) — a filter inside what the caller may already review, never a wider read.
+         */
         public async documentQueue(params: {
     state?: string
     expiring?: boolean
     athleteId?: string
+    uploadedBy?: string
 }): Promise<DocumentQueueWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId: params.athleteId,
-                expiring:  params.expiring === undefined ? undefined : String(params.expiring),
-                state:     params.state,
+                athleteId:  params.athleteId,
+                expiring:   params.expiring === undefined ? undefined : String(params.expiring),
+                state:      params.state,
+                uploadedBy: params.uploadedBy,
             })
 
             // Now make the actual call to the API
@@ -8947,19 +8953,23 @@ export namespace documents {
 
         /**
          * Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them.
+         * `signerUserId` narrows the list to one signer (a guardian's Documents tab, 12.28); a caller
+         * who is not staff still reads only the requests addressed to themselves.
          */
         public async signatureRequests(params: {
     status?: string
     athleteId?: string
     templateId?: string
+    signerUserId?: string
 }): Promise<{
     requests: SignatureRequestWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                athleteId:  params.athleteId,
-                status:     params.status,
-                templateId: params.templateId,
+                athleteId:    params.athleteId,
+                signerUserId: params.signerUserId,
+                status:       params.status,
+                templateId:   params.templateId,
             })
 
             // Now make the actual call to the API
@@ -13082,6 +13092,16 @@ export namespace studio {
         slots: FormationSlotWire[]
     }
 
+    export interface CreateStudioPropRequest {
+        idempotencyKey: string
+        kind: string
+        name: string
+        /**
+         * The reference image, uploaded by the caller to platform/files (`studio_prop_image`).
+         */
+        imageFileId: string
+    }
+
     export interface EventMapWire {
         sportKey: string
         events: MapEventWire[]
@@ -13503,6 +13523,33 @@ export namespace studio {
         availabilityNote: string | null
         medicalStatus?: string | null
         eligibility: string | null
+        /**
+         * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
+         * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
+         */
+        avatarFileId?: string | null
+    }
+
+    /**
+     * A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider.
+     */
+    export interface StudioPropWire {
+        id: string
+        kind: string
+        name: string
+        /**
+         * The reference image of the object; the client signs it through `downloadUrl`.
+         */
+        imageFileId: string
+
+        /**
+         * The provider's model (GLB).
+         */
+        modelFileId: string
+
+        createdBy: string
+        createdAt: string
+        canEdit: boolean
     }
 
     export interface StudioSessionRefWire {
@@ -13576,9 +13623,11 @@ export namespace studio {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.archiveStudioItem = this.archiveStudioItem.bind(this)
+            this.archiveStudioProp = this.archiveStudioProp.bind(this)
             this.athleteEventMap = this.athleteEventMap.bind(this)
             this.attachToSession = this.attachToSession.bind(this)
             this.createStudioFormation = this.createStudioFormation.bind(this)
+            this.createStudioProp = this.createStudioProp.bind(this)
             this.forkStudioDrill = this.forkStudioDrill.bind(this)
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
@@ -13597,6 +13646,7 @@ export namespace studio {
             this.studioLineups = this.studioLineups.bind(this)
             this.studioPlan = this.studioPlan.bind(this)
             this.studioPlans = this.studioPlans.bind(this)
+            this.studioProps = this.studioProps.bind(this)
             this.studioSquad = this.studioSquad.bind(this)
             this.studioTeams = this.studioTeams.bind(this)
             this.tagMapEvent = this.tagMapEvent.bind(this)
@@ -13620,6 +13670,26 @@ export namespace studio {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/studio/items/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as {
+    archived: boolean
+}
+        }
+
+        /**
+         * Archive a prop: it leaves the list. A second call is not_found.
+         */
+        public async archiveStudioProp(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    archived: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/studio/props/${encodeURIComponent(id)}/archive`, undefined, {headers})
             return await resp.json() as {
     archived: boolean
 }
@@ -13690,6 +13760,27 @@ export namespace studio {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/studio/formations`, JSON.stringify(body), {headers})
             return await resp.json() as StudioFormationWire
+        }
+
+        /**
+         * Make a prop from a reference image of the object.
+         */
+        public async createStudioProp(params: CreateStudioPropRequest): Promise<StudioPropWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                imageFileId: params.imageFileId,
+                kind:        params.kind,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/props`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioPropWire
         }
 
         /**
@@ -14040,6 +14131,19 @@ export namespace studio {
             const resp = await this.baseClient.callTypedAPI("GET", `/studio/plans`, undefined, {query})
             return await resp.json() as {
     plans: StudioPlanSummaryWire[]
+}
+        }
+
+        /**
+         * The academy's props, by name. Archived props are left out.
+         */
+        public async studioProps(): Promise<{
+    props: StudioPropWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/props`)
+            return await resp.json() as {
+    props: StudioPropWire[]
 }
         }
 

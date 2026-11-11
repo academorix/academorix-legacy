@@ -228,7 +228,7 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
           <SettingsCard title={t("theming.branding.shape.title")}>
             <div className="space-y-5">
               <div className="space-y-2">
-                <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+                <p className="type-small font-medium">{t("theming.branding.radius")}</p>
                 <ViewSegment<RadiusStep>
                   ariaLabel={t("theming.branding.radius")}
                   options={RADIUS_STEP_IDS.map((r) => ({
@@ -256,7 +256,7 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
           <SettingsCard title={t("theming.branding.mode.title")}>
             <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-sm font-medium">{t("theming.branding.defaultMode")}</p>
+                <p className="type-small font-medium">{t("theming.branding.defaultMode")}</p>
                 <ViewSegment<ModePreference>
                   ariaLabel={t("theming.branding.defaultMode")}
                   options={(["light", "dark", "system"] as const).map((m) => ({

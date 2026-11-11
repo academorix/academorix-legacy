@@ -31,7 +31,7 @@ import {
   SettingsRows,
 } from "./kit";
 import { heroOf, isBusinessVerified } from "./pay-model";
-import { HeroChip, OnOffChip } from "./pay-parts";
+import { cardPaymentsOn, HeroChip, OnOffChip } from "./pay-parts";
 
 /*
  * Academorix Pay (feedback #49, backlog S6): a financial page, top to bottom. Status (Active ·
@@ -85,7 +85,7 @@ export function PayPage() {
 
 function PayBody({ status: s }: { status: ConnectStatus }) {
   const { t } = useI18n();
-  const hero = heroOf(s);
+  const hero = heroOf(s, cardPaymentsOn(s.state));
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
   const goToCheck = useGoToBusinessCheck();
   // Read only to say the business check comes first. Unknown (not read, not allowed): no note.

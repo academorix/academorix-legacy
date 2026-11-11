@@ -84,6 +84,10 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   `styles.css`; a unit test keeps them equal): spacing (`stack`), control height, row height, card padding
   and type step. Cards, forms, lists, menus, tables and settings pages read the tokens, so a screen never
   hard-codes padding that density should own (use `px-(--density-card-p)` and friends).
+- **Surface levels (dark mode).** Page `bg-background`, cards and grouped rows `bg-surface`, anything nested
+  inside a card (chips, toggles, pads, badges) `bg-surface-secondary`, a third level `bg-surface-tertiary`;
+  never `bg-surface` inside `bg-surface`. **Motion (mobile):** Reanimated springs (interruptible), not timing
+  curves, except linear progress that tracks real time; honour reduced motion.
 - **Account drawer.** The account menu is a drawer (a bottom sheet on phones), not a popover: identity
   block, then My profile and Sign-in and security (pages), Preferences, My notifications and Privacy
   choices (views inside the drawer, each with a back control), Switch academy, Help, Keyboard shortcuts,

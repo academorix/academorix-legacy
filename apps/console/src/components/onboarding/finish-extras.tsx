@@ -154,7 +154,7 @@ export function FinishReady({
   const name = (id: StepId) => t.dynamic(`console.onb.step.${id}`, id);
   return (
     <section aria-labelledby="onb-ready" className="space-y-3">
-      <h2 className="text-sm font-semibold" id="onb-ready">
+      <h2 className="type-small font-semibold" id="onb-ready">
         {t("console.onb.finish.ready")}
       </h2>
       {done.length ? (
@@ -217,7 +217,7 @@ export function AcademyLead(): ReactNode {
   return (
     <div className="flex flex-col items-center gap-2" data-testid="onboarding-academy-lead">
       <BrandLogo fallback={<WorkspaceLogo size={64} workspace={academy} />} size={64} />
-      <span className="bidi-name max-w-full truncate font-display text-2xl font-black" dir="auto">
+      <span className="bidi-name max-w-full truncate type-title" dir="auto">
         {academy.name}
       </span>
       <span aria-hidden className="h-1 w-12 rounded-full bg-accent" />
@@ -261,7 +261,7 @@ export function AppQrCodes(): ReactNode {
   }, []);
   return (
     <li className="space-y-2 rounded-md border border-separator px-3 py-2">
-      <span className="block text-sm font-medium">{t("console.onb.finish.app")}</span>
+      <span className="block type-small font-medium">{t("console.onb.finish.app")}</span>
       <ul className="flex flex-wrap gap-4">
         {PLATFORMS.map((p) => {
           const name = t(`console.onb.finish.platform.${p}`);

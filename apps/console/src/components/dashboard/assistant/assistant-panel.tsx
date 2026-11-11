@@ -350,7 +350,7 @@ export function AssistantPanel() {
                 className="space-y-2 rounded-lg bg-surface-secondary px-4 py-3"
                 data-testid="ai-off"
               >
-                <h3 className="text-sm font-semibold" id="ai-off-title">
+                <h3 className="type-small font-semibold" id="ai-off-title">
                   {t("console.assistant.settings.off")}
                 </h3>
                 {ai.canManage ? (
@@ -624,7 +624,7 @@ function Suggestions({
     <PromptSuggestion aria-label={compact ? t("console.assistant.suggested") : undefined}>
       {compact ? null : (
         <PromptSuggestion.Header>
-          <PromptSuggestion.Title className="text-base">
+          <PromptSuggestion.Title className="type-body">
             {t("console.assistant.suggested")}
           </PromptSuggestion.Title>
           <PromptSuggestion.Description>

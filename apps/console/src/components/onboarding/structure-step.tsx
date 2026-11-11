@@ -606,7 +606,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
       ) : null}
 
       <section aria-labelledby="onb-branches" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-branches">
+        <h2 className="type-small font-medium" id="onb-branches">
           {t("console.onb.structure.branches")}
         </h2>
         <ul className="space-y-2">
@@ -769,14 +769,14 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
       </section>
 
       <section aria-labelledby="onb-season" className="space-y-2">
-        <h2 className="text-sm font-medium" id="onb-season">
+        <h2 className="type-small font-medium" id="onb-season">
           {t("console.onb.structure.season")}
         </h2>
         <div className="rounded-lg border border-separator p-3">{seasonView}</div>
       </section>
 
       <section aria-labelledby="onb-teams" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-teams">
+        <h2 className="type-small font-medium" id="onb-teams">
           {t("console.onb.structure.teams")}
         </h2>
         {enabledSports.length === 0 ? (

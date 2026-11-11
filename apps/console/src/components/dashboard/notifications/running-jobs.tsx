@@ -27,7 +27,7 @@ export function JobProgress({ job }: { job: BackgroundJob }) {
     >
       <div className="flex items-center justify-between gap-3 type-small">
         <Label className="min-w-0 truncate font-medium">{job.label}</Label>
-        <ProgressBar.Output className="shrink-0 text-xs text-muted tabular-nums" />
+        <ProgressBar.Output className="shrink-0 type-data text-muted tabular-nums" />
       </div>
       <ProgressBar.Track>
         <ProgressBar.Fill />
@@ -46,7 +46,7 @@ export function RunningJobs({ jobs }: { jobs: readonly BackgroundJob[] }) {
       aria-label={t("console.ops.notifications.running")}
       className="border-b border-separator/60 px-5 py-3"
     >
-      <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+      <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
         {t("console.ops.notifications.running")}
       </h3>
       <ul className="space-y-3">

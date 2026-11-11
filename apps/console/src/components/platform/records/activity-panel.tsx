@@ -56,7 +56,7 @@ import { notify } from "../notify";
  * Timeline of its comments and its audit history, newest first. Comments take one level of
  * replies, mentions (picked from the people who can read Activity), attachments (private files),
  * reactions, edit / delete / resolve / pin. Mounted on athlete, team, session, document,
- * invoice, order, staff and coach records. Readers without access get a quiet note.
+ * invoice, order, staff, coach and guardian records. Readers without access get a quiet note.
  */
 
 const TOKEN = /@\[([^\]\n]{1,80})\]\((usr_[A-Za-z0-9]+)\)/g;
@@ -218,7 +218,7 @@ export function ActivityPanel({
                       variant="ghost"
                       onPress={() => setOpenEvent(e.event)}
                     >
-                      <span className="block text-sm font-medium">{actionLabel(e.event)}</span>
+                      <span className="block type-small font-medium">{actionLabel(e.event)}</span>
                       <span className="type-small block text-muted">
                         <bdi>{e.event.actor.name}</bdi> · {roleLabel(t, e.event.actor.role)} ·{" "}
                         <When iso={e.event.occurredAt} />
@@ -318,7 +318,7 @@ function CommentView({
       id={`activity-comment-${c.id}`}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-sm font-semibold">
+        <span className="type-small font-semibold">
           <bdi>{c.author.name}</bdi>
         </span>
         <span className="type-small text-muted">
@@ -344,7 +344,7 @@ function CommentView({
                 ? t("console.activity.showPin", { n: pinNo })
                 : t("console.activity.onBoard")
             }
-            className="h-6 px-1.5 text-xs"
+            className="h-6 px-1.5 type-caption"
             size="sm"
             variant="secondary"
             onPress={() => pins.onShowPin(c)}
@@ -490,7 +490,7 @@ function Attachment({ id, name }: { id: Id<"file">; name: string }) {
     </>
   );
   const cls =
-    "inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-separator px-2 py-1 text-xs";
+    "inline-flex max-w-[16rem] items-center gap-1 rounded-md border border-separator px-2 py-1 type-caption";
   return url.data ? (
     <a
       aria-label={t("console.activity.openFile", { name })}
@@ -547,7 +547,7 @@ function Reactions({ comment: c }: { comment: ActivityComment }) {
             >
               {unused.map((e) => (
                 <Dropdown.Item key={e} id={e} textValue={e}>
-                  <span className="text-lg">{e}</span>
+                  <span className="type-body-lg">{e}</span>
                 </Dropdown.Item>
               ))}
             </Dropdown.Menu>

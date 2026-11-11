@@ -27,7 +27,7 @@ import {
   needsBusinessCheck,
   payoutView,
 } from "./pay-model";
-import { OnOffChip, ViewChip } from "./pay-parts";
+import { cardPaymentsOn, OnOffChip, ViewChip } from "./pay-parts";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state
@@ -117,7 +117,7 @@ export function StripeConnectRows() {
   const chip = (
     <ViewChip
       label={t.dynamic(`console.settings.connect.state.${s.state}`, s.state)}
-      view={connectStateView(s.state)}
+      view={connectStateView(s.state, cardPaymentsOn(s.state))}
     />
   );
 
@@ -147,7 +147,7 @@ export function StripeConnectRows() {
             description={
               inSandbox
                 ? t("console.settings.connect.sandboxBody")
-                : s.state === "active"
+                : cardPaymentsOn(s.state)
                   ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
                   : s.state === "not_started"
                     ? t("console.settings.connect.startBody")
@@ -157,7 +157,7 @@ export function StripeConnectRows() {
             trailing={
               <span className="flex flex-wrap items-center justify-end gap-2">
                 {chip}
-                {s.state === "active" || inSandbox ? null : (
+                {cardPaymentsOn(s.state) || inSandbox ? null : (
                   <Button
                     isPending={start.isPending}
                     size="sm"

@@ -22,10 +22,15 @@ export interface ConnectStateLike {
 export type Hero = "not_started" | "in_review" | "needs_info" | "live";
 
 /** Active · Not active · In review · Needs information. */
-export const heroOf = (s: ConnectStateLike): Hero =>
+/**
+ * `cardsOn`: card payments are unlocked, as the screens ask the shared integrations rule
+ * (`cardPaymentsOn` in pay-parts.tsx). Defaults to the account being active, which is what that rule
+ * answers today; kept as a parameter so this file stays import-free for its node tests.
+ */
+export const heroOf = (s: ConnectStateLike, cardsOn: boolean = s.state === "active"): Hero =>
   s.state === "not_started"
     ? "not_started"
-    : s.state === "active" && !s.paused
+    : cardsOn && !s.paused
       ? "live"
       : s.currentlyDue.length > 0
         ? "needs_info"
@@ -40,8 +45,8 @@ export const HERO_VIEW: Readonly<Record<Hero, StatusView>> = {
 };
 
 /** The Stripe account chip ("Connected", "Not connected", "Setup in progress", "Needs attention"). */
-export function connectStateView(state: string): StatusView {
-  if (state === "active") return { tone: "success", icon: "check" };
+export function connectStateView(state: string, cardsOn: boolean = state === "active"): StatusView {
+  if (cardsOn) return { tone: "success", icon: "check" };
   // Not connected is the state that stops card payments: a warning, not a neutral grey.
   return { tone: "warning", icon: state === "not_started" ? "alert" : "clock" };
 }

@@ -466,7 +466,7 @@ export function DrillLibraryRoute() {
                   <p className="type-label text-muted">
                     {t("console.studio.drills.coachingPoints")}
                   </p>
-                  <ul className="list-disc ps-5 text-sm">
+                  <ul className="list-disc ps-5 type-small">
                     {open.coachingPoints.map((c) => (
                       <li key={c}>{c}</li>
                     ))}

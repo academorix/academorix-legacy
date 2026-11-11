@@ -136,7 +136,7 @@ export function SettingsRow({
         {description ? <span className="type-small block text-muted">{description}</span> : null}
       </span>
       {value !== undefined ? (
-        <span className="min-w-0 truncate text-end text-sm text-muted">{value}</span>
+        <span className="min-w-0 truncate text-end type-small text-muted">{value}</span>
       ) : null}
       {trailing}
       {to ? (

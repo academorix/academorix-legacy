@@ -96,3 +96,15 @@ export const useCardPortrait = (
   const render = useFileDownloadUrl(x?.photoConsent ? x.avatarFileId : null);
   return x ? portraitWithAvatar(x, render.data?.url) : undefined;
 };
+
+/**
+ * The athlete's stylised avatar render as a short-lived signed URL (row 12.25), for a profile
+ * header: null without photo consent, without an avatar (or once a withdrawal removed it), and
+ * while the render is still unsigned — show the usual photo / role avatar then. Shares the
+ * extras query the player card already reads, so it costs no extra request on the profile.
+ */
+export const useAthleteAvatarUrl = (athleteId: Id<"athlete">): string | null => {
+  const x = usePlayerCardExtras(athleteId).data;
+  const render = useFileDownloadUrl(x?.photoConsent ? x.avatarFileId : null);
+  return x?.photoConsent && x.avatarFileId ? (render.data?.url ?? null) : null;
+};

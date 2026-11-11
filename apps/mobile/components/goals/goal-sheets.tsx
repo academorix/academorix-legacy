@@ -9,7 +9,8 @@ import {
 import { GOAL_CHEER_MAX, validateCheer, validateCheckIn } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label, TextArea, TextField } from "heroui-native";
+import { NumberField } from "heroui-native-pro";
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text } from "react-native";
 
@@ -148,20 +149,25 @@ export function CheckInForm({
   return (
     <Frame title={t("mobile.goals.checkIn.title")} description={goal.title}>
       {askValue ? (
-        <TextField>
+        <NumberField
+          value={value.trim() === "" ? Number.NaN : Number(value.replace(",", "."))}
+          onChange={(n) => setValue(Number.isNaN(n) ? "" : String(n))}
+          formatOptions={{ maximumFractionDigits: 3 }}
+        >
           <Label className="font-body-semibold">
             {goal.target.unit
               ? t("mobile.goals.checkIn.valueUnit", { unit: goal.target.unit })
               : t("mobile.goals.checkIn.value")}
           </Label>
-          <Input
-            value={value}
-            onChangeText={setValue}
-            keyboardType="decimal-pad"
-            placeholder={t("mobile.goals.checkIn.valuePlaceholder")}
-            className="font-body"
-          />
-        </TextField>
+          <NumberField.Group>
+            <NumberField.DecrementButton accessibilityLabel={t("mobile.goals.form.less")} />
+            <NumberField.Input
+              placeholder={t("mobile.goals.checkIn.valuePlaceholder")}
+              className="font-body"
+            />
+            <NumberField.IncrementButton accessibilityLabel={t("mobile.goals.form.more")} />
+          </NumberField.Group>
+        </NumberField>
       ) : null}
       <TextField>
         <Label className="font-body-semibold">{t("mobile.goals.checkIn.note")}</Label>

@@ -25,7 +25,7 @@ export function EventRow({ item, compact = false }: { item: EventSummary; compac
       )}
       <div className="min-w-0 flex-1">
         {compact ? (
-          <p className="type-data text-xs text-muted">
+          <p className="type-data type-caption text-muted">
             {formatTimeRange(event.startsAt, event.endsAt)}
           </p>
         ) : null}

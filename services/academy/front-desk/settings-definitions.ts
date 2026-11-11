@@ -17,6 +17,10 @@ export const SHARED_DESK_ACTIONS = [
   "incidents",
 ] as const;
 
+/** What the desk shows when it can't verify a pickup offline (OD-5); the academy may reword it. */
+export const DEFAULT_PICKUP_OFFLINE_FALLBACK =
+  "Pickup can't be checked without a connection. Do not release the child. Ask the collector to wait, confirm them with the coach and the child's guardian by phone, and follow the academy's pickup policy.";
+
 /** The registered device list: `id` is the app's random install id, `name` the device's name. */
 export function validateDeskDevices(v: unknown): string | null {
   if (!Array.isArray(v)) return "must be a list of devices";
@@ -140,6 +144,29 @@ export default defineSettings("frontdesk", {
     order: 1,
     ui: { min: 0, max: 120, unit: "setting.unit.minutes" },
     surfaces: ["console"],
+  },
+  // Owner decision OD-5 (spec 054, 2026-10-18): pickup is never verified or queued offline. The
+  // desk shows this written instruction instead, until the connection is back.
+  "frontDesk.pickup.offlineFallback": {
+    type: "string",
+    default: DEFAULT_PICKUP_OFFLINE_FALLBACK,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      typeof v === "string" && v.trim().length > 0 && v.length <= 500
+        ? null
+        : "Write 1 to 500 characters",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.frontDesk.pickup.offlineFallback",
+      description: "setting.frontDesk.pickup.offlineFallback.description",
+    },
+    keywords: ["pickup", "offline", "collection", "fallback", "instruction"],
+    page: "frontDesk",
+    group: "pickup",
+    order: 2,
+    ui: { control: "textarea" },
+    surfaces: ["console", "mobile"],
   },
   "reception.checkin.requireCode": {
     type: "boolean",

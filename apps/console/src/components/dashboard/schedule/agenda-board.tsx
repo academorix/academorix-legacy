@@ -69,7 +69,7 @@ function EventBody({ session, timeZone }: { session: BoardSession; timeZone: str
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="bidi-name truncate text-xs font-semibold" dir="auto">
+        <span className="bidi-name truncate type-caption font-semibold" dir="auto">
           {session.teamName}
         </span>
         <SessionMarks session={session} />

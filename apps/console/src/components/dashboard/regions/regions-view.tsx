@@ -20,11 +20,14 @@ import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
+  bulkConfirm,
   ConfirmDialog,
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
 } from "../crud";
 import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
@@ -67,7 +70,31 @@ export function RegionsView() {
   const t = useT();
   const navigate = useNavigate();
   const board = useAdminRegions();
+  const archive = useArchiveRegion();
   const data = board.data;
+  // Archive only empty, active regions — the same rule as the drawer's archive button.
+  const archivable = (r: RegionRow) =>
+    r.branchCount === 0 && (r.node.status ?? "active") === "active";
+  const bulkActions: readonly BulkAction<RegionRow>[] = data?.canManage
+    ? [
+        {
+          id: "archive",
+          label: t("console.athletes.statusAction.archive"),
+          tone: "danger",
+          confirm: (rows) =>
+            bulkConfirm(
+              t,
+              t("console.athletes.statusAction.archive"),
+              rows.filter(archivable).length,
+              "danger",
+            ),
+          onAction: (rows) =>
+            runBulk(t, rows, (r) => archive.mutateAsync({ regionId: r.node.id }), {
+              applies: archivable,
+            }),
+        },
+      ]
+    : [];
   const resource = useResource<RegionRow>({
     noun: "region",
     plural: "regions",
@@ -210,6 +237,7 @@ export function RegionsView() {
           </KpiStrip>
           <ResourceTable<RegionRow>
             ariaLabel={pluralLabel}
+            bulkActions={bulkActions}
             columns={columns}
             csvFilename="regions"
             empty={{
@@ -235,7 +263,6 @@ export function RegionsView() {
             resource={resource}
             search={(r) => `${r.node.name} ${r.branches.map((b) => b.name).join(" ")}`}
             searchPlaceholder={t("console.regions.regions.labelOrBranch", { label })}
-            selectable={false}
             rowActions={
               data?.canManage
                 ? [
@@ -342,7 +369,7 @@ function LevelOff({ board }: { board: RegionsBoard }) {
           </p>
         )}
         <Link
-          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-link sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-2 type-small font-medium text-link sm:min-h-9"
           to="/settings/structure"
         >
           {t("help.related.structureSettings.label")}

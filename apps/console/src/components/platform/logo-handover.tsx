@@ -108,22 +108,19 @@ export function LogoHandover() {
           transition={reduce ? { duration: 0 } : step(0.35, 0.65)}
         >
           <BrandLogo fallback={<WorkspaceLogo size={96} workspace={academy} />} size={96} />
-          <span
-            className="bidi-name max-w-[80vw] truncate font-display text-2xl font-black"
-            dir="auto"
-          >
+          <span className="bidi-name max-w-[80vw] truncate type-title" dir="auto">
             {academy.name}
           </span>
         </motion.div>
         <motion.p
           animate={{ opacity: 1 }}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs"
+          className="flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption"
           initial={{ opacity: reduce ? 1 : 0 }}
           style={pinned}
           transition={reduce ? { duration: 0 } : step(0.5, 0.7)}
         >
           <span>{t("theming.handover.by")}</span>
-          <Wordmark className="h-3.5 text-sm" />
+          <Wordmark className="h-3.5 type-small" />
         </motion.p>
       </div>
     </motion.div>
@@ -146,9 +143,9 @@ export function ByAcademorix() {
     color: p.foreground,
   } as CSSProperties;
   return (
-    <p className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs" style={pinned}>
+    <p className="flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption" style={pinned}>
       <span>{t("theming.handover.by")}</span>
-      <Wordmark className="h-3.5 text-sm" />
+      <Wordmark className="h-3.5 type-small" />
     </p>
   );
 }

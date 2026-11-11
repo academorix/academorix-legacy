@@ -46,7 +46,7 @@ export function ConsoleSample({
         </aside>
         <div className="flex-1 space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-sm font-black uppercase italic">
+            <span className="font-display type-small font-black uppercase italic">
               {words.sessions}
             </span>
             <span

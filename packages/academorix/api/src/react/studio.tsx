@@ -26,6 +26,7 @@ export const studioKeys = {
   lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
   lineup: (id: string) => ["studio", "lineup", id] as const,
   formations: (sportKey?: string) => ["studio", "formations", sportKey ?? "all"] as const,
+  props: ["studio", "props"] as const,
   session: (eventId: string) => ["studio", "session", eventId] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
@@ -115,6 +116,12 @@ export const useStudioFormations = (sportKey?: SportKey, enabled = true) => {
     queryFn: () => api.studioFormations({ sportKey }),
     enabled,
   });
+};
+
+/** The academy's Studio props (row 12.25) — staff only, pass `enabled` false otherwise. */
+export const useStudioProps = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: studioKeys.props, queryFn: () => api.studioProps(), enabled });
 };
 
 export const useSessionStudio = (eventId: Id<"event"> | null | undefined) => {
@@ -236,6 +243,11 @@ export const useRecordStudioBoardBatches = () => {
 
 export const useSaveStudioFormation = () =>
   useStudioWrite("saveStudioFormation", (api, i) => api.saveStudioFormation(i));
+/** Makes a prop from a clean `studio_prop_image` upload (the provider runs server-side). */
+export const useCreateStudioProp = () =>
+  useStudioWrite("createStudioProp", (api, i) => api.createStudioProp(i));
+export const useArchiveStudioProp = () =>
+  useStudioWrite("archiveStudioProp", (api, i) => api.archiveStudioProp(i));
 export const useArchiveStudioItem = () =>
   useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
 export const useAttachToSession = () =>

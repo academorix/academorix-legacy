@@ -40,6 +40,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "profile_photo",
   "brand_logo",
   "activity_attachment",
+  // A Studio prop's reference image is drawn small on the board and in the prop list.
+  "studio_prop_image",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

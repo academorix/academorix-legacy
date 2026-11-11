@@ -19,7 +19,14 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { TrendChart } from "../analytics";
-import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
+import {
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+  type RowAction,
+} from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { PrintStyles } from "../reports/kit";
 import { ToneChip, type ChipTone } from "../tone-chip";
@@ -90,7 +97,7 @@ export function ShortLinksView() {
       card: "subtitle",
       value: (r) => r.url,
       cell: (r) => (
-        <span className="font-mono text-xs" dir="ltr" translate="no">
+        <span className="font-mono type-caption" dir="ltr" translate="no">
           {r.url}
         </span>
       ),
@@ -181,6 +188,29 @@ export function ShortLinksView() {
     },
   ];
 
+  const bulkActions: readonly BulkAction<ShortLink>[] = mayManage
+    ? [
+        {
+          id: "revoke",
+          label: t("marketing.shortLinks.revoke.action"),
+          tone: "danger",
+          confirm: (rows) => ({
+            title: t("marketing.shortLinks.revoke.bulkTitle", {
+              count: rows.filter((r) => r.status === "active").length,
+            }),
+            body: t("marketing.shortLinks.revoke.bulkBody"),
+            confirmLabel: t("marketing.shortLinks.revoke.confirm"),
+            tone: "danger",
+          }),
+          onAction: (rows) =>
+            runBulk(t, rows, (r) => revoke.mutateAsync({ linkId: r.id }), {
+              applies: (r) => r.status === "active",
+              done: (count) => t("marketing.shortLinks.revoke.bulkDone", { count }),
+            }),
+        },
+      ]
+    : [];
+
   const kpis: readonly KpiSpec<ShortLink>[] = useMemo(
     () => [
       {
@@ -221,6 +251,7 @@ export function ShortLinksView() {
       ) : (
         <ResourceTable
           ariaLabel={t("marketing.shortLinks.pageTitle")}
+          bulkActions={bulkActions}
           columns={columns}
           csvFilename="marketing-short-links"
           empty={{
@@ -232,7 +263,6 @@ export function ShortLinksView() {
           initialSort={{ column: "created", direction: "descending" }}
           resource={links}
           rowActions={rowActions}
-          selectable={false}
         />
       )}
       <PosterDialog link={poster} onClose={() => setPoster(null)} />
@@ -337,12 +367,12 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                       fallback={<WorkspaceLogo size={48} workspace={tenant} />}
                       size={48}
                     />
-                    <span className="bidi-name text-xl font-semibold" dir="auto">
+                    <span className="bidi-name type-h3 font-semibold" dir="auto">
                       {tenant.name}
                     </span>
                   </div>
                 ) : null}
-                <p className="type-heading text-2xl" dir="auto">
+                <p className="type-heading type-h2" dir="auto">
                   {link.label}
                 </p>
                 {src ? (
@@ -356,7 +386,7 @@ function PosterDialog({ link, onClose }: { link: ShortLink | null; onClose: () =
                 )}
                 <figcaption className="space-y-1">
                   <span className="type-small block">{t("marketing.shortLinks.poster.scan")}</span>
-                  <span className="block font-mono text-sm" dir="ltr" translate="no">
+                  <span className="block font-mono type-small" dir="ltr" translate="no">
                     {link.url}
                   </span>
                 </figcaption>

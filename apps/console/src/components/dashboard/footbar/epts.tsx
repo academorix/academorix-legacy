@@ -52,7 +52,7 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
       ) : tl.status === "preparing" ? (
         <div
           aria-live="polite"
-          className="flex items-center gap-3 rounded-md bg-surface-secondary p-3 text-sm"
+          className="flex items-center gap-3 rounded-md bg-surface-secondary p-3 type-small"
           role="status"
         >
           <Spinner size="sm" />
@@ -97,13 +97,13 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
             ]}
           />
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">
+            <h4 className="type-small font-semibold">
               {t("console.development.footbar.epts.speedBands")}
             </h4>
             <SpeedBands bands={tl.summary.speedBands} />
           </div>
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">
+            <h4 className="type-small font-semibold">
               {t("console.development.footbar.epts.gamePhases")}
             </h4>
             <PhasesTimeline
@@ -115,10 +115,10 @@ export function EptsSection({ session }: { session: WearableSessionDetail }) {
           </div>
           {tl.summary.shots.length ? (
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold">
+              <h4 className="type-small font-semibold">
                 {t("console.development.footbar.epts.shots")}
               </h4>
-              <ol className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums sm:grid-cols-3">
+              <ol className="grid grid-cols-2 gap-x-6 gap-y-1 type-data tabular-nums sm:grid-cols-3">
                 {tl.summary.shots.map((s, i) => (
                   <li key={`${s.at}-${i}`} className="flex justify-between gap-3">
                     <span className="text-muted">
@@ -215,7 +215,7 @@ export function EptsCostDrawer({
           <div className="space-y-4">
             <div className="rounded-md bg-surface-secondary p-4">
               <p className="type-label text-muted">{t("console.development.footbar.epts.cost")}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{price}</p>
+              <p className="mt-1 type-h2 font-semibold tabular-nums">{price}</p>
               <p className="type-small mt-1 text-muted">
                 {q.units > 1
                   ? t("console.development.footbar.epts.priceUnits", { price, units: q.units })

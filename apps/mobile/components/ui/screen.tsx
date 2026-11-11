@@ -4,7 +4,7 @@ import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  FlatList,
+  ActivityIndicator,
   RefreshControl,
   ScrollView,
   View,
@@ -17,6 +17,7 @@ import { groupedCellClass } from "@/lib/list";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
+import { FlashList } from "./styled";
 import { firstPending, queryView } from "./query-view";
 
 /**
@@ -60,7 +61,28 @@ export function Screen({
 }
 
 /**
- * `Screen` for a long list (spec 050, 19.1): the rows are virtualised (FlatList), with the
+ * Pull-to-refresh props for a hand-built `ScrollView` / `FlatList` that is not `Screen`: spread
+ * the result (`<ScrollView {...usePullRefresh(q.refetch)}>`). Includes the iOS bounce the pull
+ * needs when the content is short.
+ */
+export function usePullRefresh(onRefresh: () => Promise<unknown>) {
+  const [refreshing, setRefreshing] = useState(false);
+  return {
+    ...verticalScrollProps({ refreshable: true }),
+    refreshControl: (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          void onRefresh().finally(() => setRefreshing(false));
+        }}
+      />
+    ),
+  };
+}
+
+/**
+ * `Screen` for a long list (spec 050, 19.1): the rows are virtualised (FlashList), with the
  * screen's other content above (`header`) and below (`footer`). While `data` is undefined it
  * shows `pending` (usually `<QueryState query={q}>{() => null}</QueryState>` for the skeleton,
  * error and offline states), and `empty` once the list is known to be empty. `grouped` draws the
@@ -77,6 +99,8 @@ export function ListScreen<T>({
   grouped = false,
   wideGap = false,
   onRefresh,
+  onEndReached,
+  loadingMore = false,
   testID,
   contentClassName = "",
 }: {
@@ -91,13 +115,18 @@ export function ListScreen<T>({
   /** Section-sized spacing between rows (24 px instead of 12). */
   wideGap?: boolean;
   onRefresh?: () => Promise<unknown>;
+  /** Called near the end of the list: fetch the next page. */
+  onEndReached?: () => void;
+  /** Shows a spinner row under the list while the next page loads. */
+  loadingMore?: boolean;
   testID?: string;
   contentClassName?: string;
 }) {
+  const t = useT();
   const [refreshing, setRefreshing] = useState(false);
   const count = data?.length ?? 0;
   return (
-    <FlatList
+    <FlashList
       testID={testID}
       data={data}
       keyExtractor={keyExtractor}
@@ -108,9 +137,20 @@ export function ListScreen<T>({
           renderItem(item, index)
         )
       }
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.5}
       ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
       ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
-      ListFooterComponent={footer ? <View className="gap-6 pt-6">{footer}</View> : null}
+      ListFooterComponent={
+        footer || loadingMore ? (
+          <View className="gap-6 pt-6">
+            {footer}
+            {loadingMore ? (
+              <ActivityIndicator accessibilityLabel={t("mobile.list.loadingMore")} />
+            ) : null}
+          </View>
+        ) : null
+      }
       ListEmptyComponent={<>{data === undefined ? pending : empty}</>}
       {...verticalScrollProps({ refreshable: !!onRefresh })}
       contentInsetAdjustmentBehavior="automatic"
@@ -145,7 +185,13 @@ export function QueryState<T>({
   children,
   skeleton,
 }: {
-  query: UseQueryResult<T>;
+  query: {
+    data: T | undefined;
+    isError: boolean;
+    error: unknown;
+    fetchStatus: string;
+    refetch: () => unknown;
+  };
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;
 }) {

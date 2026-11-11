@@ -34,7 +34,7 @@ function Phone({
           <span className="truncate text-[10px] font-semibold">{academyName}</span>
         </div>
         <div className="flex-1 space-y-2 px-3">
-          <span className="block font-display text-base font-black uppercase italic">{title}</span>
+          <span className="block font-display type-body font-black uppercase italic">{title}</span>
           {children}
         </div>
         <div aria-hidden className="flex justify-around border-t border-separator bg-surface py-2">

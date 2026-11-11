@@ -338,7 +338,6 @@ function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
         description: t("console.development.performance.noSessionsBody"),
       }}
       resource={sessions}
-      selectable={false}
       search={false}
       onView={(s) => void navigate(`sessions/${s.id}`)}
     />
@@ -480,7 +479,7 @@ export function AthletePerformanceRoute() {
                     lowerIsBetter={t.test.lowerIsBetter}
                     points={t.history.map((h) => ({ value: h.value, pb: h.pb }))}
                   />
-                  <dl className="grid flex-1 grid-cols-3 gap-3 text-sm">
+                  <dl className="grid flex-1 grid-cols-3 gap-3 type-small">
                     <div>
                       <dt className="type-label text-muted">
                         {tr("console.development.performance.latest")}
@@ -1021,7 +1020,7 @@ function ResultsGrid({
         {tr("console.development.performance.swimTimesRest")}
       </p>
       <div className="overflow-x-auto rounded-md border border-separator">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[560px] type-small">
           <thead>
             <tr className="bg-surface-secondary">
               <th className="px-3 py-2 text-start font-medium" scope="col">

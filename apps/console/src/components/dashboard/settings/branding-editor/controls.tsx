@@ -83,7 +83,7 @@ export function BrandingHealthCard({
     >
       <ul className="space-y-2" data-testid="branding-health">
         {checks.map((c) => (
-          <li key={c.id} className="flex items-start gap-2 text-sm">
+          <li key={c.id} className="flex items-start gap-2 type-small">
             {c.ok ? (
               <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             ) : (

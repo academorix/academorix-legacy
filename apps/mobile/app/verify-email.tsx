@@ -3,12 +3,11 @@ import { useResendVerification } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { MailCheck } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { Illustration } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { consoleUrl } from "@/lib/console-url";
 import { setFirstRunFlag } from "@/lib/first-run-store";
@@ -50,9 +49,7 @@ export default function VerifyEmail() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
-          <Icon as={MailCheck} size={30} />
-        </View>
+        <Illustration name="empty-inbox" width={160} />
         <Title className="text-center">{t("mobile.verify.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {t("mobile.verify.body", { email })}

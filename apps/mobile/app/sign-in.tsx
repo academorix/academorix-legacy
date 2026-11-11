@@ -6,10 +6,11 @@ import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
-import { ChevronLeft, ChevronRight, KeyRound, Mail, MailCheck } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, KeyRound, Mail } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame, useAuthLayout } from "@/components/auth/auth-frame";
 import { SocialButtons } from "@/components/auth/social-buttons";
 import { TipLine } from "@/components/auth/tip-line";
@@ -491,9 +492,7 @@ function MagicLinkSent({
   }, [wait]);
   return (
     <View className="gap-4" testID="signIn.magicSent">
-      <View className="size-14 items-center justify-center rounded-full bg-accent-soft">
-        <Icon as={MailCheck} size={26} />
-      </View>
+      <Illustration name="empty-inbox" width={120} />
       <Text accessibilityRole="header" className="font-display text-3xl uppercase text-foreground">
         {t("mobile.auth.magicSent.title")}
       </Text>

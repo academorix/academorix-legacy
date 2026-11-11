@@ -14,10 +14,11 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Label, Radio, RadioGroup, TextArea, TextField } from "heroui-native";
-import { Lock, ShieldCheck } from "lucide-react-native";
+import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
@@ -273,7 +274,7 @@ function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
         })}
         className="items-center gap-3"
       >
-        <Icon as={ShieldCheck} size={52} color="success" />
+        <Illustration name="security" width={160} />
         <Title className="text-center">{t("mobile.safety.concern.sent")}</Title>
       </View>
       <View className="w-full items-center gap-1 rounded-md border border-border bg-surface p-5">

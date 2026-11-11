@@ -16,7 +16,7 @@ import {
 import { requestLog } from "@academorix/backend-kit/request-log";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { UniqueConstraintViolationException, type EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -25,7 +25,7 @@ import { files, iam, notifications, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
@@ -470,7 +470,7 @@ export const rejectDocument = api(
       const a = tenantCaller();
       fromPublicId("document", req.documentId);
       const why = validateRejectionReason(req.reason);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("documents_invalid_argument", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
@@ -478,13 +478,13 @@ export const rejectDocument = api(
           const d0 = await withTenant(await getOrm(), a, (em) =>
             em.findOne(DocRow, { id: req.documentId as never }),
           );
-          if (!d0) throw APIError.notFound("document not found");
+          if (!d0) throw coded.notFound("documents_document_not_found", "document not found");
           requirePermission(a, "documents.manage", d0.scopePath);
           const block = checkReviewDecision(
             { verifiedAt: d0.state === "verified" ? "x" : null } as never,
             "reject",
           );
-          if (block) throw APIError.failedPrecondition(block);
+          if (block) throw coded.failedPrecondition("documents_failed_precondition", block);
           // people owns the record: the rejection is made there, then mirrored here.
           await people.rejectDocument({
             idempotencyKey: req.idempotencyKey,
@@ -556,11 +556,11 @@ export const attachDocumentFile = api(
           const d0 = await withTenant(await getOrm(), a, (em) =>
             em.findOne(DocRow, { id: req.documentId as never }),
           );
-          if (!d0) throw APIError.notFound("document not found");
+          if (!d0) throw coded.notFound("documents_document_not_found", "document not found");
           const x = (await careAthletes([d0.athleteId])).get(d0.athleteId);
           const guardian = !!x?.guardianUserIds.includes(a.userID);
           if (!guardian && !can(a, "documents.manage", d0.scopePath))
-            throw APIError.notFound("document not found");
+            throw coded.notFound("documents_document_not_found", "document not found");
           await files.attachFiles({
             fileIds: [req.fileId],
             ownerId: req.documentId,
@@ -774,7 +774,10 @@ export const documentTemplates = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "documents.templates.manage", null) && !can(a, "documents.signatures.send", null))
-        throw APIError.permissionDenied("missing permission documents.templates.manage");
+        throw coded.permissionDenied(
+          "documents_missing_permission_documents_templates_manage",
+          "missing permission documents.templates.manage",
+        );
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(TemplateRow, q.includeArchived ? {} : { status: "active" }, {
           orderBy: { updatedAt: "desc" },
@@ -803,9 +806,9 @@ export const saveDocumentTemplate = api(
       const a = tenantCaller();
       requirePermission(a, "documents.templates.manage", null);
       const why = validateTemplate(req as never);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("documents_invalid_argument", why);
       if (req.status && req.status !== "active" && req.status !== "archived")
-        throw APIError.invalidArgument("unknown status");
+        throw coded.invalidArgument("documents_unknown_status", "unknown status");
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey },
@@ -816,7 +819,7 @@ export const saveDocumentTemplate = api(
             if (req.templateId) {
               fromPublicId("documentTemplate", req.templateId);
               t = await em.findOne(TemplateRow, { id: req.templateId as never });
-              if (!t) throw APIError.notFound("template not found");
+              if (!t) throw coded.notFound("documents_template_not_found", "template not found");
             }
             const now = new Date();
             const prev = t ? await versionOf(em, t, t.currentVersion) : null;
@@ -907,7 +910,7 @@ export const documentTemplateVersions = api(
       fromPublicId("documentTemplate", id);
       return withTenant(await getOrm(), a, async (em) => {
         const t = await em.findOne(TemplateRow, { id: id as never });
-        if (!t) throw APIError.notFound("template not found");
+        if (!t) throw coded.notFound("documents_template_not_found", "template not found");
         const versions = await em.find(
           VersionRow,
           { templateId: t.id as never },
@@ -1005,9 +1008,12 @@ export const sendForSignature = api(
       requirePermission(a, "documents.signatures.send", null);
       fromPublicId("documentTemplate", req.templateId);
       if (req.athleteIds.length === 0 || req.athleteIds.length > 200)
-        throw APIError.invalidArgument("Choose 1–200 athletes");
+        throw coded.invalidArgument("documents_choose_1_200_athletes", "Choose 1–200 athletes");
       if (req.dueOn && (!/^\d{4}-\d{2}-\d{2}$/.test(req.dueOn) || req.dueOn < today()))
-        throw APIError.invalidArgument("The due date must be today or later");
+        throw coded.invalidArgument(
+          "documents_due_date_must_be_today",
+          "The due date must be today or later",
+        );
       const kids = await careAthletes(req.athleteIds);
       const intents: NotificationIntent[] = [];
       const notices: ReturnType<typeof recordChange>[] = [];
@@ -1018,8 +1024,12 @@ export const sendForSignature = api(
           withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);
             const t = await em.findOne(TemplateRow, { id: req.templateId as never });
-            if (!t) throw APIError.notFound("template not found");
-            if (t.status !== "active") throw APIError.failedPrecondition("This form is archived");
+            if (!t) throw coded.notFound("documents_template_not_found", "template not found");
+            if (t.status !== "active")
+              throw coded.failedPrecondition(
+                "documents_this_form_is_archived",
+                "This form is archived",
+              );
             const v = await versionOf(em, t, t.currentVersion);
             const sent: Request_[] = [];
             const skipped: { athleteId: string; reason: string }[] = [];
@@ -1147,7 +1157,7 @@ async function requestOr404(em: Em, a: Caller, id: string): Promise<Request_> {
   fromPublicId("signatureRequest", id);
   const r = await em.findOne(RequestRow, { id: id as never });
   if (!r || !(r.signerUserIds.includes(a.userID) || can(a, "documents.signatures.send", null)))
-    throw APIError.notFound("form not found");
+    throw coded.notFound("documents_form_not_found", "form not found");
   return r;
 }
 
@@ -1213,7 +1223,10 @@ export const signDocument = api(
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
             if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
-              throw APIError.permissionDenied("missing permission documents.sign");
+              throw coded.permissionDenied(
+                "documents_missing_permission_documents_sign",
+                "missing permission documents.sign",
+              );
             const mine = await em.findOne(SignatureRow, {
               requestId: r.id as never,
               signerUserId: a.userID as never,
@@ -1230,14 +1243,14 @@ export const signDocument = api(
               a.userID,
               today(),
             );
-            if (block) throw APIError.failedPrecondition(block);
+            if (block) throw coded.failedPrecondition("documents_failed_precondition", block);
             const why = validateSignature({
               typedName: req.typedName,
               drawnSvgPath: req.drawnSvgPath,
               signerName: doc.signerName!,
               agreed: req.agreed,
             });
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("documents_invalid_argument", why);
             const v = await versionOf(em, { id: r.templateId as never }, r.templateVersion);
             const signedAt = new Date();
             em.create(SignatureRow, {
@@ -1315,7 +1328,10 @@ export const declineSignature = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.reason.trim().length < 5)
-        throw APIError.invalidArgument("Tell the academy why (at least a few words)");
+        throw coded.invalidArgument(
+          "documents_tell_academy_why_at_least",
+          "Tell the academy why (at least a few words)",
+        );
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey },
@@ -1331,7 +1347,7 @@ export const declineSignature = api(
               a.userID,
               today(),
             );
-            if (block) throw APIError.failedPrecondition(block);
+            if (block) throw coded.failedPrecondition("documents_failed_precondition", block);
             r.status = "declined";
             r.declineReason = req.reason.trim();
             r.updatedAt = new Date();
@@ -1381,7 +1397,10 @@ export const cancelSignatureRequest = api(
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
             if (r.status === "signed")
-              throw APIError.failedPrecondition("A signed form can't be withdrawn — it's a record");
+              throw coded.failedPrecondition(
+                "documents_signed_form_cannot_be",
+                "A signed form can't be withdrawn — it's a record",
+              );
             if (r.status === "pending") {
               r.status = "cancelled";
               r.updatedAt = new Date();

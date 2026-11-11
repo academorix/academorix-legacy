@@ -119,6 +119,15 @@
   "console.desktop.welcome.login.loginItems": "Объекты входа",
   "console.desktop.welcome.login.startupApps": "Автозагрузка",
   "console.desktop.menu.showWelcome": "Показать приветствие снова",
-  "console.desktop.signIn.note": "Ключи доступа, ссылки из письма и вход через Google, Apple или UAE Pass завершаются в браузере, поэтому в этом окне вход выполняется по паролю.",
+  "console.desktop.signIn.browser": "Войти через браузер",
+  "console.desktop.signIn.body": "Откроется браузер, и вы войдёте привычным способом: ключ доступа, Google, Apple, ссылка из письма или пароль. Затем он вернёт вас сюда.",
+  "console.desktop.signIn.waiting": "Ждём браузер…",
+  "console.desktop.signIn.waitingBody": "Завершите вход там и нажмите «Продолжить». Это окно продолжит само.",
+  "console.desktop.signIn.finishing": "Выполняем вход…",
+  "console.desktop.signIn.again": "Открыть браузер ещё раз",
+  "console.desktop.signIn.cancel": "Отмена",
+  "console.desktop.signIn.failed": "Вход не завершился. Возможно, время истекло. Попробуйте ещё раз.",
+  "console.desktop.signIn.timedOut": "Браузер не вернулся. Попробуйте ещё раз.",
+  "console.desktop.signIn.network": "Сейчас не удаётся связаться с Academorix. Проверьте подключение и попробуйте ещё раз.",
   "console.prefs.desktop.sounds": "Воспроизводить звуки"
 }

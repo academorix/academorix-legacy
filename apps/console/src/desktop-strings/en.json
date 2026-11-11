@@ -119,6 +119,15 @@
   "console.desktop.welcome.login.loginItems": "Login Items",
   "console.desktop.welcome.login.startupApps": "Startup apps",
   "console.desktop.menu.showWelcome": "Show welcome again",
-  "console.desktop.signIn.note": "Passkeys, emailed links and Google, Apple or UAE Pass sign-in finish in a browser, so this window signs in with your password.",
+  "console.desktop.signIn.browser": "Sign in with your browser",
+  "console.desktop.signIn.body": "Your browser opens so you can sign in the way you usually do: a passkey, Google, Apple, an emailed link or your password. Then it brings you back here.",
+  "console.desktop.signIn.waiting": "Waiting for your browser…",
+  "console.desktop.signIn.waitingBody": "Finish signing in there and choose Continue. This window carries on by itself.",
+  "console.desktop.signIn.finishing": "Signing you in…",
+  "console.desktop.signIn.again": "Open the browser again",
+  "console.desktop.signIn.cancel": "Cancel",
+  "console.desktop.signIn.failed": "That sign-in didn't finish. It may have expired. Try again.",
+  "console.desktop.signIn.timedOut": "Your browser didn't come back. Try again.",
+  "console.desktop.signIn.network": "We can't reach Academorix right now. Check your connection and try again.",
   "console.prefs.desktop.sounds": "Play sounds"
 }

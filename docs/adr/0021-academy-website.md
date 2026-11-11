@@ -105,6 +105,24 @@ separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in
     `apps/sites/lib/site-url.ts`): the browser would fetch it with the visitor's cookie.
   What all this does not remove: the cookie still travels to site hosts over TLS, so the
   separate domain remains the goal.
+- **Known limits, recorded for after launch (re-review 2026-11-12).**
+  - *Inline script is still allowed* (`script-src 'self' 'unsafe-inline'`). If script ever ran on
+    a site host it could not read the API or post a form, but it could set cookies for
+    `Domain=academorix.com` (cookie tossing against the console), read the non-HttpOnly cookies
+    and send them out through an image URL, and fire blind same-site GETs through images.
+    Follow-up: a per-request nonce minted in the Worker wrapper
+    (`script-src 'nonce-…' 'strict-dynamic'`, passed to Next as a request header and sent on the
+    response), which removes `'unsafe-inline'`.
+  - *An image on a foreign host can redirect to one of ours.* `httpsUrl` checks the URL as
+    typed; a 302 from `https://elsewhere.example/r` to an `academorix.com` host is followed by
+    the browser, in some browsers with the session cookie. A blind GET only. There is no small
+    fix short of proxying images, so API GETs must stay free of side effects.
+  - `Origin: null` sent with the session cookie is refused by `/auth/*` and the authHandler.
+    Requests that carry no `Origin` at all (plain image or navigation GETs) are not seen by
+    the guard.
+  - The build gate (`scripts/check-worker-entry.mjs`) runs the edge helpers on real requests,
+    but no gate can stop a branch that edits the gate; staging deploys need no approval.
+  All four end when the sites move to their own registrable domain.
 - **Website custom domains stay off (review S2).** `sites.domainTarget` is `""` in staging and
   production, so tenancy refuses `purpose: "website"`: the zone's catch-all route sends an
   academy's own domain to the console Worker, not to the sites Worker. When they are switched on

@@ -50,7 +50,8 @@ by the zone routes in `wrangler.jsonc`. Production's console session cookie is
 runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
 Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`). The production cookie also
 reaches the staging hosts (same parent domain), so the wrapper is the entry in every environment
-and `build:cf` refuses to build without it (`scripts/check-worker-entry.mjs`).
+and `build:cf` refuses to build without it (`scripts/check-worker-entry.mjs` checks the
+wiring and runs the edge helpers on real requests).
 
 Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), HSTS and `nosniff`,
 plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets

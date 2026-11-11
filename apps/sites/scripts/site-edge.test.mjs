@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import * as edge from "../lib/edge-request.ts";
 import {
   CREDENTIAL_HEADERS,
   headersToDrop,
@@ -22,7 +23,7 @@ import {
   responseHeaders,
   withResponseHeaders,
 } from "../security-headers.mjs";
-import { workerEntryProblems } from "./check-worker-entry.mjs";
+import { edgeBehaviourProblems, workerEntryProblems } from "./check-worker-entry.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -114,7 +115,61 @@ test("the Worker entry is the credential-stripping wrapper in every environment 
   assert.match(code(entry), /export \* from "\.\/\.open-next\/worker\.js"/);
   // The Worker build runs the gate first, so a deploy without the wrapper fails.
   const pkg = JSON.parse(read("package.json"));
-  assert.match(pkg.scripts["build:cf"], /^node scripts\/check-worker-entry\.mjs && /);
+  assert.match(
+    pkg.scripts["build:cf"],
+    /^node --experimental-transform-types [^&]*scripts\/check-worker-entry\.mjs && /,
+  );
+});
+
+test("the build gate checks what the edge helpers do, not what they are called (review R3)", () => {
+  assert.deepEqual(edgeBehaviourProblems(edge), []);
+  // A pass-through under the right name is caught.
+  const passThrough = edgeBehaviourProblems({ ...edge, withoutCredentials: (req) => req });
+  assert.ok(passThrough.some((p) => /keeps Cookie/.test(p)));
+  assert.ok(passThrough.some((p) => /keeps Authorization/.test(p)));
+  // Dropping only one of the two is caught.
+  const cookieOnly = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(cookieOnly.some((p) => /GET \/ keeps Authorization/.test(p)));
+  assert.equal(
+    cookieOnly.some((p) => /keeps Cookie/.test(p)),
+    false,
+  );
+  // A purge rule that is too wide (any path starting with it, any method) is caught.
+  const wide = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      if (!new URL(req.url).pathname.startsWith("/api/revalidate")) headers.delete("authorization");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(wide.some((p) => /GET \/api\/revalidate keeps Authorization/.test(p)));
+  assert.ok(wide.some((p) => /POST \/api\/revalidate\/extra keeps Authorization/.test(p)));
+  // Stripping the purge's own token, or leaving Set-Cookie, is caught too.
+  const noPurge = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      headers.delete("authorization");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(noPurge.some((p) => /loses Authorization/.test(p)));
+  assert.ok(
+    edgeBehaviourProblems({ ...edge, withoutSetCookie: (res) => res }).some((p) =>
+      /keeps Set-Cookie/.test(p),
+    ),
+  );
+  assert.notDeepEqual(edgeBehaviourProblems({}), []);
 });
 
 test("every answer carries a CSP that keeps a page from calling the API (review S1)", () => {
@@ -172,6 +227,9 @@ test("pages and static assets get the same headers", () => {
     "X-Frame-Options",
   ])
     assert.ok(file.includes(`  ${name}: ${SECURITY_HEADERS[name]}`), name);
+  // Assets are the frame's own files (never academy content): not listed in search in any
+  // environment, so staging assets are covered without a per-environment file (review R6).
+  assert.ok(file.includes("  X-Robots-Tag: noindex"));
 });
 
 test("the app itself never reads a cookie, and reads Authorization only for the purge", () => {

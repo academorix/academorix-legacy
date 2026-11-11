@@ -15,7 +15,6 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
-import { FilterChip } from "@/components/coach/filter-chip";
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -23,6 +22,7 @@ import { Icon } from "@/components/ui/icon";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Title } from "@/components/ui/typography";
+import { ViewSegment } from "@/components/ui/view-segment";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 
@@ -92,18 +92,14 @@ export default function NewMessage() {
       >
         <Title>{t("mobile.messages.new")}</Title>
         {inbox.data?.canBroadcast ? (
-          <View className="flex-row gap-2" accessibilityRole="tablist">
-            <FilterChip
-              label={t("mobile.messages.people")}
-              selected={mode === "direct"}
-              onPress={() => setMode("direct")}
-            />
-            <FilterChip
-              label={t("mobile.messages.wholeTeam")}
-              selected={mode === "team"}
-              onPress={() => setMode("team")}
-            />
-          </View>
+          <ViewSegment
+            options={[
+              { value: "direct", label: t("mobile.messages.people") },
+              { value: "team", label: t("mobile.messages.wholeTeam") },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
         ) : null}
 
         {mode === "team" ? (

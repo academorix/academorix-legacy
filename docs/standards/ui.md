@@ -262,6 +262,10 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   searches (message recipients) use `SearchableMultiSelect` from
   `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
   with remove buttons).
+- Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
+  a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
+  haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
+  to it as they are touched.
 
 ## 5a. Inline help (the info icon)
 

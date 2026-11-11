@@ -3,8 +3,7 @@
  * scripts/indexing.test.mjs loads this file directly.
  *
  *   L2  An Arabic or Russian page that stands in English (the dataset has no document in that
- *       language) is a copy of the English page: `noindex`, canonical to the English URL, no
- *       hreflang, not in the sitemap.
+ *       language) is a copy of the English page: `noindex`, no hreflang, not in the sitemap.
  *   L3  A translated legal document is a draft (English prevails): `noindex`, decided here and
  *       never by a field an editor can forget.
  *   L4  A sitemap entry's `lastmod` is the document's own date, never "now".
@@ -30,7 +29,9 @@ export interface DocIndexing {
 
 /** How one document is indexed in one locale. */
 export function docIndexing(doc: IndexDoc, locale: LocaleKey): DocIndexing {
-  if (locale !== BASE && doc.englishFallback) return { noIndex: true, canonicalLocale: BASE };
+  // One signal only: `noindex`, self-canonical. (A canonical to the English URL beside a
+  // `noindex` reads as a contradiction to search engines.)
+  if (locale !== BASE && doc.englishFallback) return { noIndex: true, canonicalLocale: locale };
   if (locale !== BASE && doc._type === "legal") return { noIndex: true, canonicalLocale: locale };
   return { noIndex: !!doc.seo.noIndex, canonicalLocale: locale };
 }

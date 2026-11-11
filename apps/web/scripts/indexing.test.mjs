@@ -13,10 +13,14 @@ const LOCALES = ["en", "ar", "ru"];
 const page = (extra = {}) => ({ _type: "page", seo: {}, ...extra });
 const legal = (extra = {}) => ({ _type: "legal", seo: {}, ...extra });
 
-test("L2: a page standing in English is noindex with the English canonical", () => {
+test("L2: a page standing in English is noindex, with no cross-language canonical", () => {
   const fallback = page({ translationPending: true, englishFallback: true });
-  assert.deepEqual(docIndexing(fallback, "ar"), { noIndex: true, canonicalLocale: "en" });
-  assert.deepEqual(docIndexing(fallback, "ru"), { noIndex: true, canonicalLocale: "en" });
+  // One signal: noindex. The canonical stays its own URL (review C3).
+  assert.deepEqual(docIndexing(fallback, "ar"), { noIndex: true, canonicalLocale: "ar" });
+  assert.deepEqual(docIndexing(fallback, "ru"), { noIndex: true, canonicalLocale: "ru" });
+  for (const doc of [fallback, legal(), page(), page({ seo: { noIndex: true } })])
+    for (const l of LOCALES)
+      assert.equal(docIndexing(doc, l).canonicalLocale, l, "a canonical never crosses languages");
   // The English page itself, and a real translation, are indexable and self-canonical.
   assert.deepEqual(docIndexing(page(), "en"), { noIndex: false, canonicalLocale: "en" });
   assert.deepEqual(docIndexing(page(), "ar"), { noIndex: false, canonicalLocale: "ar" });

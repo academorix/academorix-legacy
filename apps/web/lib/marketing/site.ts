@@ -44,12 +44,11 @@ export const LEGAL_ENTITY = {
 } as const;
 
 /**
- * Academorix's own social profiles (owner decision 2026-11-11: the handle `academorix` on every
- * platform). The one list behind the Organization JSON-LD `sameAs`; profiles added in Sanity
- * (`siteSettings.social`) join it. Delete a line for a profile that does not exist — `sameAs`
- * must only name pages that are really ours.
+ * Academorix's social profiles as the owner named them (2026-11-11: the handle `academorix` on
+ * every platform). **Not confirmed yet**: nobody has checked that each page exists and is ours,
+ * and `sameAs` vouches for whatever it lists. Delete a line for a profile that does not exist.
  */
-export const SOCIAL_PROFILES: readonly string[] = [
+export const SOCIAL_PROFILE_CANDIDATES: readonly string[] = [
   "https://www.linkedin.com/company/academorix",
   "https://www.instagram.com/academorix",
   "https://x.com/academorix",
@@ -57,6 +56,18 @@ export const SOCIAL_PROFILES: readonly string[] = [
   "https://www.facebook.com/academorix",
   "https://www.tiktok.com/@academorix",
 ];
+
+/**
+ * The switch: `false` until the owner has opened every URL above and confirmed it is our
+ * profile. Set it to `true` (after trimming the list) to publish them in the Organization
+ * JSON-LD `sameAs`.
+ */
+export const SOCIAL_PROFILES_CONFIRMED: boolean = false;
+
+/** The profiles the site vouches for today: none until confirmed. Sanity's `social` joins it. */
+export const SOCIAL_PROFILES: readonly string[] = SOCIAL_PROFILES_CONFIRMED
+  ? SOCIAL_PROFILE_CANDIDATES
+  : [];
 
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {

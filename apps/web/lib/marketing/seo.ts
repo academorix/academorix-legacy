@@ -1,4 +1,4 @@
-import { PRICE_BOOK_MARKETS } from "@academorix/domain";
+import { MARKET_CURRENCY } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { stegaClean } from "next-sanity";
 
@@ -16,6 +16,7 @@ import type {
 import { getLibraryEntry, getPage, getSiteSettings, pathOf } from "./content";
 import { docIndexing, indexableLocales, type IndexDoc } from "./indexing";
 import {
+  countriesOfCurrencies,
   mobileAppLd,
   offersLd,
   organizationId,
@@ -124,8 +125,8 @@ export async function docMetadata(
 
 /**
  * Metadata for any page served at `base` (an English path) with its own SEO fields. With `doc`,
- * the indexing rules of `./indexing` apply: a page standing in English is `noindex` with the
- * English URL as canonical, and a translated legal document is `noindex`.
+ * the indexing rules of `./indexing` apply: a page standing in English and a translated legal
+ * document are `noindex`.
  */
 export function pathMetadata(
   base: string,
@@ -168,11 +169,11 @@ export function pathMetadata(
 
 /**
  * Organization JSON-LD (audit L13): one node with a stable `@id`, the registered company and its
- * seat, the countries the price books cover as `areaServed`, and `sameAs` only from configured
- * profiles: `SOCIAL_PROFILES` plus `siteSettings.social` (none configured: no `sameAs`). The
- * description is `siteSettings.seoDefaults`.
+ * seat, `areaServed` (`pricingCountries`: the countries the pricing page names, no more), and
+ * `sameAs` only from confirmed profiles: `SOCIAL_PROFILES` plus `siteSettings.social` (none: no
+ * `sameAs`). The description is `siteSettings.seoDefaults`.
  */
-export function organizationLd(settings: SiteSettingsDoc) {
+export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly string[] = []) {
   return orgLd({
     id: organizationId(SITE_URL),
     name: SITE_NAME,
@@ -185,11 +186,27 @@ export function organizationLd(settings: SiteSettingsDoc) {
       addressLocality: LEGAL_ENTITY.addressLocality,
       addressCountry: LEGAL_ENTITY.addressCountry,
     },
-    areaServed: Object.keys(PRICE_BOOK_MARKETS),
+    areaServed,
     sameAs: [
       ...new Set([...SOCIAL_PROFILES, ...(settings.social ?? []).map((s) => stegaClean(s.url))]),
     ],
   });
+}
+
+/**
+ * The countries the pricing page names, as ISO codes: each priced region's currency is the
+ * currency of one price-book market (AED → AE). A region that is not one country ("Other
+ * regions", USD) adds nothing, so the Organization's `areaServed` never says more than the site.
+ */
+export async function pricingCountries(): Promise<string[]> {
+  const pricing = await getPage("page", "pricing", "en");
+  const section = pricing?.sections.find(
+    (s): s is PricingPlansSection => s._type === "pricingPlans",
+  );
+  return countriesOfCurrencies(
+    (section?.regions ?? []).map((r) => r.currency),
+    MARKET_CURRENCY,
+  );
 }
 
 /**

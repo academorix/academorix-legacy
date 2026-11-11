@@ -104,6 +104,23 @@ export function organizationLd(o: {
   };
 }
 
+/**
+ * The countries a list of priced currencies stands for: a currency that is the billing currency
+ * of exactly one market country names that country; one shared by several (USD) names none.
+ * `marketCurrency` is country → currency. Order follows `currencies`; no duplicates.
+ */
+export function countriesOfCurrencies(
+  currencies: readonly string[],
+  marketCurrency: Readonly<Record<string, string>>,
+): string[] {
+  const out: string[] = [];
+  for (const currency of currencies) {
+    const countries = Object.keys(marketCurrency).filter((c) => marketCurrency[c] === currency);
+    if (countries.length === 1 && !out.includes(countries[0]!)) out.push(countries[0]!);
+  }
+  return out;
+}
+
 /** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
 export const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);
 

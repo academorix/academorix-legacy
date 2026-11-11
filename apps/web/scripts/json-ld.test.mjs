@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   breadcrumbLd,
+  countriesOfCurrencies,
   faqLd,
   ldPrice,
   mobileAppLd,
@@ -100,7 +101,14 @@ test("website and software application point at the organization by @id", () => 
 
 test("the site's organization node uses the price-book countries and configured profiles only", () => {
   const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
-  assert.match(seo, /areaServed: Object\.keys\(PRICE_BOOK_MARKETS\)/);
+  // areaServed comes from the pricing page's regions (review C1), not the whole price book.
+  assert.match(
+    seo,
+    /countriesOfCurrencies\(\s*\(section\?\.regions \?\? \[\]\)\.map\(\(r\) => r\.currency\),\s*MARKET_CURRENCY,?\s*\)/,
+  );
+  assert.equal(/PRICE_BOOK_MARKETS/.test(seo), false);
+  const shell = readFileSync(new URL("../components/site/root-shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /organizationLd\(settings, areaServed\)/);
   assert.match(seo, /\.\.\.SOCIAL_PROFILES, \.\.\.\(settings\.social \?\? \[\]\)\.map/);
   assert.match(seo, /legalName: LEGAL_ENTITY\.legalName/);
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
@@ -109,9 +117,19 @@ test("the site's organization node uses the price-book countries and configured 
   assert.match(site, /addressCountry: "AE"/);
 });
 
-test("social profiles: one list, the owner's handle on each platform, https only", () => {
+test("areaServed names only the countries the pricing page names (review C1)", () => {
+  const market = { AE: "AED", SA: "SAR", QA: "QAR", EG: "EGP", MA: "USD", TN: "USD", PK: "USD" };
+  // The pricing page's regions: Gulf currencies plus "Other regions (USD)".
+  assert.deepEqual(countriesOfCurrencies(["AED", "SAR", "QAR", "USD"], market), ["AE", "SA", "QA"]);
+  // USD is several countries' currency: it names none. A currency of no market names none.
+  assert.deepEqual(countriesOfCurrencies(["USD", "EUR"], market), []);
+  // A market the page does not price (EGP here) is never listed; no duplicates.
+  assert.deepEqual(countriesOfCurrencies(["AED", "AED"], market), ["AE"]);
+});
+
+test("social profiles are held back until the owner confirms them (review C2)", () => {
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
-  const block = site.slice(site.indexOf("export const SOCIAL_PROFILES"));
+  const block = site.slice(site.indexOf("export const SOCIAL_PROFILE_CANDIDATES"));
   const urls = [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(urls.length > 0 && new Set(urls).size === urls.length);
   for (const u of urls) {
@@ -124,7 +142,14 @@ test("social profiles: one list, the owner's handle on each platform, https only
     );
     assert.match(pathname, /^\/(company\/)?@?academorix$/, u);
   }
-  // The list reaches the page as `sameAs`, unchanged.
+  // The flag is off, so the published list is empty and the page carries no sameAs.
+  assert.match(site, /export const SOCIAL_PROFILES_CONFIRMED: boolean = false;/);
+  assert.match(
+    site,
+    /SOCIAL_PROFILES: readonly string\[\] = SOCIAL_PROFILES_CONFIRMED\s*\? SOCIAL_PROFILE_CANDIDATES\s*: \[\];/,
+  );
+  assert.equal("sameAs" in organizationLd({ ...ORG, sameAs: [] }), false);
+  // Once confirmed, the list reaches the page as `sameAs`, unchanged.
   assert.deepEqual(organizationLd({ ...ORG, sameAs: urls }).sameAs, urls);
 });
 

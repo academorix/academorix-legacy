@@ -2,7 +2,8 @@ import type { AssistantCapability } from "@academorix/api";
 
 /*
  * The card topics the screens pass are the server's capability ids (services/insights/assistant).
- * Each says whether it needs the record on screen.
+ * Each says whether it needs the record on screen. Message summaries and translations are not
+ * here: the server refuses them (MESSAGES_OFF), since message text is never sent to Academorix AI.
  */
 const TOPICS: Record<string, { capability: AssistantCapability; needsRecord: boolean }> = {
   "coach.brief": { capability: "coach.brief", needsRecord: false },
@@ -12,8 +13,6 @@ const TOPICS: Record<string, { capability: AssistantCapability; needsRecord: boo
   "athlete.progress": { capability: "athlete.progress", needsRecord: true },
   "athlete.drill": { capability: "athlete.drill", needsRecord: true },
   "family.week": { capability: "family.week", needsRecord: false },
-  "family.thread-summary": { capability: "family.thread-summary", needsRecord: true },
-  "family.translate": { capability: "family.translate", needsRecord: true },
   "family.billing": { capability: "family.billing", needsRecord: false },
 };
 

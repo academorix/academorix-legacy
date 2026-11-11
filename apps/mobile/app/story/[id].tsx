@@ -33,7 +33,8 @@ import { Icon } from "@/components/ui/icon";
 import { useI18n, useScript } from "@/lib/i18n";
 import { routeOn } from "@/lib/modules";
 import { arabicTextStyle } from "@/lib/typography";
-import { illustrationFor } from "@/walkthroughs/illustrations";
+import { STAND_IN_ICONS, illustrationFor } from "@/walkthroughs/illustrations";
+import { Illustration as BrandIllustration } from "@/components/brand/illustration";
 import { FIRST_TAB_STORIES, MOBILE_STORIES } from "@/walkthroughs/stories";
 import { useStories } from "@/walkthroughs/use-stories";
 
@@ -226,7 +227,7 @@ export default function StoryScreen() {
     slide.cta && routeOn(slide.cta.kind === "route" ? slide.cta.href : "") ? slide.cta : null;
   const title = t(slide.title);
   const body = t(slide.body);
-  const Illustration = illustrationFor(slide.illustration);
+  const art = illustrationFor(slide.illustration);
 
   const runCta = () => {
     if (!cta || cta.kind !== "route") return;
@@ -281,11 +282,15 @@ export default function StoryScreen() {
           }
         >
           <View
-            className="aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center rounded-xl bg-accent-soft"
+            className={`aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center rounded-xl ${art.kind === "art" ? "bg-surface" : "bg-accent-soft"}`}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Icon as={Illustration} size={96} color="accent" strokeWidth={1.25} />
+            {art.kind === "art" ? (
+              <BrandIllustration name={art.name} width={240} />
+            ) : (
+              <Icon as={STAND_IN_ICONS[art.icon]} size={96} color="accent" strokeWidth={1.25} />
+            )}
           </View>
           <Text
             accessibilityElementsHidden

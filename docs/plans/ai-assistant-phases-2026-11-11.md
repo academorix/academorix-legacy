@@ -352,10 +352,11 @@ refused), `mcp.test.ts` stays green, `agent/approval.test.ts` (no execute withou
 text "yes, approved" ignored; `ask_user` answer never satisfies approval; deny path), Encore
 `chat-approval.test.ts` (unrun: idempotent replay, audit carries ids only).
 
-### Item 3 — `ask_user` (Phase 1, builder B) — server done; client planned
+### Item 3 — `ask_user` (Phase 1, builder B) — server, API client and console done; mobile planned
 
 Built: domain schema, server-built record options re-listed on answer, free-text guard, ask
-frames. Left: `http/assistant-chat.ts` turn controller, console and mobile cards.
+frames; `http/assistant-chat.ts` `turn()` controller (answer / approve / deny / cancel, reconnect
+while paused); console `ask-card.tsx` and `approval-card.tsx` (2026-11-12). Left: mobile cards.
 
 Files: add `packages/academorix/domain/src/assistant-ask.ts` (+ test; export from the domain
 index); add `services/insights/assistant/agent/ask.ts` (validate, build record options as the
@@ -384,8 +385,11 @@ frame handling).
 
 Built: domain catalogue, `blocks.ts` resolver, `show_blocks`, step frames, block labels in the
 checks, `raw` / `rows` beside `facts` in `context.ts`, wire types in `@academorix/api`
-(`AssistantBlock`, `AssistantChatFrame`). Left: `docs/standards/ui.md` pattern, console and
-mobile renderers, `assistant.tool.*` names.
+(`AssistantBlock`, `AssistantChatFrame`); `docs/standards/ui.md` "Assistant answers"; console
+`answer-blocks.tsx`, `step-progress.tsx`, `answer-text.tsx`; `assistant.tool.*` names
+(2026-11-12). Left: mobile renderers; answer text moves to HeroUI Pro `Markdown` once its peers
+(`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the console
+bundle (today a plain-text renderer: paragraphs, lists, bold; no HTML or links).
 
 Files: add `packages/academorix/domain/src/assistant-blocks.ts` (+ test); add
 `services/insights/assistant/blocks.ts` (resolve refs, build sources and actions, drop invalid) +
@@ -416,7 +420,9 @@ console component tests where the repo has them (`*.test.tsx` beside the panel).
 Built: `cancel` (aborts the running `ai.step`, metered `aborted`; drops a paused question and its
 token; error code `cancelled`, not `aborted`, so clients don't confuse it with the reload code),
 `regenerate` (a new turn; the client replaces the answer), every answer an `ai_drafts` row, a
-`source` block. Left: the feedback hook + contract method and the console / mobile controls.
+`source` block; `assistantDraftFeedback` contract + `useAssistantDraftFeedback`; console Stop,
+Regenerate, thumbs and sources (2026-11-12). Left: mobile controls; a contract scenario for the
+feedback route (needs a recording run).
 
 Files: `chat.ts` (`cancel` → `AbortController` passed to `streamText` and closing the `ai.step`
 socket; the engine meters the step `aborted`; `regenerate`), `agent/turn.ts`; save every v2 answer
@@ -439,8 +445,10 @@ the four endpoints), `thread-turns.ts` (pure rules, `thread-turns.test.ts`), `ti
 `thread-retention.ts` + cron, member + tenant erasure, frames `thread` and `done.threadId /
 messageId`, flag `ai.threads`, contract methods + routes + fit, hooks on the endpoint-hook runtime
 (resource `assistantThreads`, not `["assistant","threads"]`). With the flag off the list is empty,
-get / rename answer not_found, delete still works (the person's own data). Left: console panel
-("+ New chat", title menu), mobile sheet, contract scenarios (need a recording run), i18n.
+get / rename answer not_found, delete still works (the person's own data). Console panel done
+(2026-11-12): "Conversations" menu with "+ New chat", title menu (rename inline, delete with
+ConfirmDialog), only the open conversation's id in sessionStorage. Left: mobile sheet, contract
+scenarios (need a recording run).
 
 Migration `services/insights/assistant/migrations/3_assistant_threads.up.sql`:
 
@@ -767,6 +775,17 @@ Then: one test pass over everything, one independent safety review (the workflow
   - Phase 1 backend (2026-11-12): no i18n catalog keys. Server strings `CANT_HELP.ar` and
     `CANT_HELP.ru` in `services/insights/assistant/chat-agent.ts` (the local answer to a health /
     safeguarding question) are DRAFT for native read.
+  - Phase 1 console (2026-11-12), ar + ru DRAFT for native read: `assistant.tool.*` (13 keys:
+    ask_user, athlete_summary, billing_overview, book_session, booking_quote, cancel_booking,
+    children, family_week, my_schedule, my_teams, other, session_details, show_blocks);
+    `console.assistant.approval.{amount,approve,approved,cancel,declined,expires,label,note}`;
+    `console.assistant.ask.{answered,chooseAny,chooseOne,label,no,send,skip,skipped,textLabel,yes}`;
+    `console.assistant.blocks.{figures,minutes,open,payInvoice,sources,trend}`;
+    `console.assistant.error.stopped`; `console.assistant.feedback.{down,failed,thanks,up}`;
+    `console.assistant.regenerate`; `console.assistant.steps.{label,step,thinking,worked,working}`;
+    `console.assistant.stop`; `console.assistant.threads.{cancel,delete,deleteBody,deleteConfirm,
+    deleteTitle,deleted,loadFailed,loading,menu,messages,new,notKept,options,refused,rename,
+    renameLabel,renamed,save,saved}`.
 - Owner: sign the brand import DPIA draft before `branding.import.contextDev` turns on; confirm the
   workflow opt-in wording; confirm `ai.agent.turnTokenCap` (60 000 tokens: roughly $0.13 to $0.30 on Sonnet 5.5
   at the US price, depending on the output share) after a week of staging usage.

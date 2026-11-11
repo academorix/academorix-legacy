@@ -45,6 +45,7 @@ export default function SignUpPage() {
   const planParam = params.get("plan");
   const verified = params.get("verified") === "1";
   const navigate = useNavigate();
+  const { t } = useI18n();
   // A staff invitee (`?invite=` from the invite page or their verification link): after the
   // account is verified they go back to the invite, never on to creating an academy.
   const inviteParam = params.get("invite");
@@ -67,6 +68,25 @@ export default function SignUpPage() {
     resumeAcademy ? "academy" : verified || readPending() ? "verify" : "account",
   );
   const [created, setCreated] = useState<string | null>(null);
+  // The academy step needs a session. A founder opening the invite link signed out (the link
+  // carries no credential) goes to sign-in first; sign-in sends an academy-less account back here.
+  const [sessionChecked, setSessionChecked] = useState(!resumeAcademy);
+  useEffect(() => {
+    if (!resumeAcademy) return;
+    let live = true;
+    identity
+      .session()
+      .then((s) => {
+        if (!live) return;
+        if (s === null) void navigate("/sign-in", { replace: true });
+        else setSessionChecked(true);
+      })
+      // Unreachable server: show the step; creating the academy reports the failure itself.
+      .catch(() => live && setSessionChecked(true));
+    return () => {
+      live = false;
+    };
+  }, [resumeAcademy, navigate]);
   // Invite-only (staging, production): no account form; invited people sign in instead.
   const availability = useSignupAvailability();
   const closed = availability.data?.open === false;
@@ -82,6 +102,15 @@ export default function SignUpPage() {
   // Enterprise is sold through a demo; every other plan starts with the trial.
   if (planParam && !isSelfServePlan(planParam))
     return <DemoPlan plan={isAcademyPlanId(planParam) ? planParam : null} />;
+
+  if (!sessionChecked)
+    return (
+      <SignupShell>
+        <div className="flex justify-center p-8">
+          <Spinner aria-label={t("console.signup.checkingSession")} />
+        </div>
+      </SignupShell>
+    );
 
   return (
     <SignupShell wide={step === "academy"}>

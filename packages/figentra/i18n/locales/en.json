@@ -18359,6 +18359,7 @@
   "ops.enrol.donePasskeyBody": "Ops counts a second factor only when you use it to sign in. Sign out, then sign in with your passkey. You will land on the dashboard.",
   "ops.enrol.signInAgain": "Sign out and sign in",
   "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
+  "console.signup.checkingSession": "Checking your sign-in",
   "ops.invites.language": "Email language",
   "ops.invites.language.en": "English",
   "ops.invites.language.ar": "العربية",

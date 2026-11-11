@@ -10,7 +10,7 @@ import {
   type SignInOutcome,
 } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   createContext,
   useCallback,
@@ -36,6 +36,16 @@ import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
+
+/** Pages of the sign-in host: they decide where a signed-in person goes next. */
+const SIGN_IN_PAGES = new Set([
+  "/sign-in",
+  "/reset-password",
+  "/forgot-password",
+  "/session-expired",
+  "/signed-out",
+  "/custom-host",
+]);
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
@@ -180,6 +190,21 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     }
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
+
+  // Signed in, but the account has no academy yet (`me` answers permission_denied): an invited
+  // founder who signed in by email link, or a sign-up that stopped before step 3. Finish sign-up
+  // instead of showing a console in which every page says the role can't see it.
+  const navigate = useNavigate();
+  const noAcademy = isApiError(meQuery.error, "permission_denied");
+  // Not on the sign-in host's own pages (they route the person themselves: sign-in honours
+  // `next`, a reset link must stay on its page), and not for a staff invitee, whose academy
+  // arrives when they accept the invite.
+  const ownRouting = SIGN_IN_PAGES.has(path);
+  useEffect(() => {
+    if (!signedIn || onSignup || ownRouting || !noAcademy) return;
+    if (readSupportToken() || pendingInvite()) return;
+    void navigate("/sign-up?step=academy", { replace: true });
+  }, [signedIn, onSignup, ownRouting, noAcademy, navigate]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
   const finish = useCallback(

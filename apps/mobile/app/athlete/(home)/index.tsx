@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 
+import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { TeamCard } from "@/components/athlete/team-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
@@ -79,6 +80,7 @@ function AthleteHomeBody({
         >
           <AcademyHeader title={t("mobile.athlete.home.greeting", { name: firstName })} />
           <FirstRunChecklist />
+          <CommunityStrip />
 
           {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
               the end (mirrored in Arabic). Phones: the two groups stack in this exact order, as before. */}

@@ -60,11 +60,13 @@ export function useReact() {
       targetId: string,
       emoji: string,
       reactions: readonly CommunityReactionSummary[],
-      opts: { onlyAdd?: boolean } = {},
+      opts: { onlyAdd?: boolean; strong?: boolean } = {},
     ) => {
       const mine = myReaction(reactions);
       if (opts.onlyAdd && mine === emoji) return;
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(
+        opts.strong ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light,
+      );
       playCommunitySound("react");
       set
         .mutateAsync({ targetType, targetId, emoji: mine === emoji ? null : emoji })

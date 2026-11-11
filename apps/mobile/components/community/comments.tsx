@@ -9,8 +9,16 @@ import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button, Input } from "heroui-native";
 import { EllipsisVertical, Reply, Send, X } from "lucide-react-native";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 import { errorText } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
@@ -21,18 +29,37 @@ import { playCommunitySound } from "@/lib/community-sound";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 
 import { useActionMenu } from "./action-menu";
-import { myReaction, useReact, useRulesGate } from "./hooks";
+import { useRulesGate } from "./hooks";
 import { HOLD_TEXT } from "./labels";
 import { AuthorAvatar } from "./post-card";
 import { useBlockMember } from "./post-menu";
-import { ReactionBar } from "./reaction-bar";
+import { ReactButton, ReactionSummary } from "./reaction-ui";
 
 export type CommentTarget = { targetType: "post" | "live"; targetId: string };
 
 type Row = CommunityReply | CommunityCommentView;
+
+/** A comment I just sent, shown greyed at once until the server has confirmed it. */
+export interface PendingComment {
+  key: string;
+  body: string;
+  parentId: string | null;
+}
+
+export function usePendingComments() {
+  const [pending, setPending] = useState<PendingComment[]>([]);
+  const add = useCallback((p: PendingComment) => setPending((c) => [...c, p]), []);
+  const remove = useCallback(
+    (key: string) => setPending((c) => c.filter((p) => p.key !== key)),
+    [],
+  );
+  return { pending, add, remove };
+}
+type Pending = ReturnType<typeof usePendingComments>;
 
 /** The comment composer: disabled with the server's own words when the caller can't comment. */
 export function CommentComposer({
@@ -42,7 +69,11 @@ export function CommentComposer({
   replyTo,
   onCancelReply,
   onSent,
+  pending,
+  pill = false,
 }: {
+  pill?: boolean;
+  pending?: Pending;
   target: CommentTarget;
   canComment: boolean;
   blockedText?: string | null;
@@ -58,24 +89,40 @@ export function CommentComposer({
   const [body, setBody] = useState("");
   const limit = home.data?.limits.commentChars ?? 500;
 
+  const sendScale = useSharedValue(1);
+  const reduce = useReducedMotion();
+  const sendStyle = useAnimatedStyle(() => ({ transform: [{ scale: sendScale.value }] }));
+
   const send = () =>
     guard(() => {
       const text = body.trim();
       if (!text) return;
+      const key = `pending-${Date.now()}`;
+      const parent = replyTo;
+      if (!reduce)
+        sendScale.value = withSequence(
+          withTiming(0.8, { duration: 80 }),
+          withSpring(1, { damping: 6 }),
+        );
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      // Optimistic: the words leave the field and show up greyed in the list straight away.
+      pending?.add({ key, body: text, parentId: parent?.id ?? null });
+      setBody("");
+      onCancelReply?.();
       add
         .mutateAsync({
           ...target,
           body: text,
-          ...(replyTo ? { parentCommentId: replyTo.id } : {}),
+          ...(parent ? { parentCommentId: parent.id } : {}),
         })
         .then(() => {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           playCommunitySound("postSent");
-          setBody("");
-          onCancelReply?.();
+          pending?.remove(key);
           onSent?.();
         })
         .catch((e: unknown) => {
+          pending?.remove(key);
+          setBody((cur) => cur || text);
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
@@ -116,26 +163,30 @@ export function CommentComposer({
           </Button>
         </View>
       ) : null}
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-end gap-2">
         <Input
-          className="flex-1 font-body"
+          className={`flex-1 font-body ${pill ? "rounded-3xl" : ""}`}
           value={body}
           onChangeText={setBody}
           maxLength={limit}
           multiline
+          numberOfLines={1}
+          style={{ maxHeight: 4 * 22 + 24 }}
           testID="community.comment.input"
           placeholder={t("mobile.community.comments.placeholder")}
           accessibilityLabel={t("mobile.community.comments.inputLabel")}
         />
-        <Button
-          isIconOnly
-          isDisabled={!body.trim() || add.isPending}
-          testID="community.comment.send"
-          accessibilityLabel={t("mobile.community.comments.send")}
-          onPress={send}
-        >
-          <Icon as={Send} mirror size={18} color="accent-foreground" />
-        </Button>
+        <Animated.View style={sendStyle}>
+          <Button
+            isIconOnly
+            isDisabled={!body.trim()}
+            testID="community.comment.send"
+            accessibilityLabel={t("mobile.community.comments.send")}
+            onPress={send}
+          >
+            <Icon as={Send} mirror size={18} color="accent-foreground" />
+          </Button>
+        </Animated.View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -153,11 +204,10 @@ function CommentLine({
   onMenu: (c: Row) => void;
 }) {
   const { t } = useI18n();
-  const { react, quick } = useReact();
   const id = `community.comment.${c.id}`;
   const canReply = "canReply" in c && c.canReply;
   return (
-    <View testID={id} className={`gap-2 ${reply ? "ms-10" : ""}`}>
+    <View testID={id} className="gap-2">
       <View className="flex-row items-start gap-3">
         <AuthorAvatar author={c.author} className={reply ? "size-7" : "size-9"} />
         <View className="flex-1 gap-1">
@@ -189,41 +239,63 @@ function CommentLine({
             </View>
           ) : null}
           <Text className="font-body text-base text-foreground">{c.body}</Text>
-          <ReactionBar
-            testID={id}
-            reactions={c.reactions}
-            quick={[quick]}
-            canReact
-            onReact={(e) => react("comment", c.id, e, c.reactions)}
-            onMore={() =>
-              router.push({
-                pathname: "/community/emoji",
-                params: {
-                  targetType: "comment",
-                  targetId: c.id,
-                  current: myReaction(c.reactions) ?? "",
-                },
-              })
-            }
-          />
-          {canReply && onReply ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              testID={`${id}.reply`}
-              accessibilityLabel={t("mobile.community.comments.replyTo", { name: c.author.name })}
-              onPress={onReply}
-            >
-              <Icon as={Reply} mirror size={16} color="muted" />
-              <Button.Label className="font-body-semibold text-sm">
-                {t("mobile.community.comments.reply")}
-              </Button.Label>
-            </Button>
-          ) : null}
+          <View className="flex-row items-center gap-2">
+            <ReactButton
+              testID={`${id}.react`}
+              targetType="comment"
+              targetId={c.id}
+              reactions={c.reactions}
+              size={32}
+              trayAlign="start"
+            />
+            <ReactionSummary testID={id} reactions={c.reactions} />
+            <View className="flex-1" />
+            {canReply && onReply ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                testID={`${id}.reply`}
+                accessibilityLabel={t("mobile.community.comments.replyTo", { name: c.author.name })}
+                onPress={onReply}
+              >
+                <Icon as={Reply} mirror size={16} color="muted" />
+                <Button.Label className="font-body-semibold text-sm">
+                  {t("mobile.community.comments.reply")}
+                </Button.Label>
+              </Button>
+            ) : null}
+          </View>
         </View>
       </View>
     </View>
+  );
+}
+
+function PendingLine({ p }: { p: PendingComment }) {
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
+  return (
+    <Animated.View
+      entering={reduce ? undefined : FadeInDown.duration(220)}
+      testID={`community.comment.${p.key}`}
+      accessible
+      accessibilityLabel={`${t("mobile.community.comments.sending")}. ${p.body}`}
+      className="flex-row items-start gap-3 opacity-50"
+    >
+      <View className="size-9 items-center justify-center rounded-full bg-surface-secondary">
+        <Icon as={Send} mirror size={14} color="muted" />
+      </View>
+      <View className="flex-1 gap-1">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.community.comments.you")}
+          <Text className="font-body text-xs text-muted">
+            {" "}
+            · {t("mobile.community.comments.sending")}
+          </Text>
+        </Text>
+        <Text className="font-body text-base text-foreground">{p.body}</Text>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -252,6 +324,7 @@ export function CommentsPanel({
   const del = useDeleteComment();
   const menu = useActionMenu();
   const block = useBlockMember();
+  const pending = usePendingComments();
   const [replyTo, setReplyTo] = useState<{ id: Id<"communityComment">; name: string } | null>(null);
 
   const open = (c: Row) => {
@@ -333,7 +406,7 @@ export function CommentsPanel({
       <View className="flex-1">
         <QueryState query={q}>
           {(comments) =>
-            comments.length === 0 ? (
+            comments.length === 0 && pending.pending.length === 0 ? (
               <Empty
                 compact
                 illustration="team-pennant"
@@ -354,11 +427,28 @@ export function CommentsPanel({
                       onMenu={open}
                       onReply={() => setReplyTo({ id: c.id, name: c.author.name })}
                     />
-                    {c.replies.map((r) => (
-                      <CommentLine key={r.id} c={r} reply onMenu={open} />
-                    ))}
+                    {c.replies.length || pending.pending.some((p) => p.parentId === c.id) ? (
+                      <View
+                        className="ms-4 gap-4 border-s-2 border-border ps-4"
+                        testID={`community.comment.${c.id}.replies`}
+                      >
+                        {c.replies.map((r) => (
+                          <CommentLine key={r.id} c={r} reply onMenu={open} />
+                        ))}
+                        {pending.pending
+                          .filter((p) => p.parentId === c.id)
+                          .map((p) => (
+                            <PendingLine key={p.key} p={p} />
+                          ))}
+                      </View>
+                    ) : null}
                   </View>
                 ))}
+                {pending.pending
+                  .filter((p) => !p.parentId)
+                  .map((p) => (
+                    <PendingLine key={p.key} p={p} />
+                  ))}
               </View>
             )
           }
@@ -368,6 +458,7 @@ export function CommentsPanel({
         target={target}
         canComment={canComment}
         blockedText={blockedText}
+        pending={pending}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
       />

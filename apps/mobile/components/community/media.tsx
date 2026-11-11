@@ -19,7 +19,11 @@ export function MediaSlot({
   total,
   className,
   active = false,
+  controlsTop,
+  tapCount,
 }: {
+  tapCount?: number;
+  controlsTop?: number;
   media: CommunityMedia;
   index: number;
   total: number;
@@ -43,14 +47,49 @@ export function MediaSlot({
       </View>
     );
   if (media.kind === "video")
-    return <ClipPlayer url={media.url} active={active} className={className} />;
+    return (
+      <ClipPlayer
+        url={media.url}
+        active={active}
+        className={className}
+        adaptive={controlsTop !== undefined}
+        {...(tapCount !== undefined ? { tapCount } : {})}
+        {...(controlsTop !== undefined ? { controlsTop } : {})}
+      />
+    );
+  return (
+    <ImageSlot
+      url={media.url}
+      label={label}
+      className={className}
+      adaptive={controlsTop !== undefined}
+    />
+  );
+}
+
+/** A photo: covers the frame; in the full-screen view a landscape photo is centred on a dark backdrop. */
+function ImageSlot({
+  url,
+  label,
+  className,
+  adaptive,
+}: {
+  url: string;
+  label: string;
+  className: string;
+  adaptive: boolean;
+}) {
+  const [landscape, setLandscape] = useState(false);
   return (
     <Image
-      source={{ uri: media.url }}
-      contentFit="cover"
+      source={{ uri: url }}
+      onLoad={(e: { source: { width: number; height: number } }) =>
+        setLandscape(adaptive && e.source.width > e.source.height)
+      }
+      contentFit={landscape ? "contain" : "cover"}
       accessible
       accessibilityLabel={label}
-      className={className}
+      className={`${className} ${landscape ? "bg-black" : ""}`}
     />
   );
 }
@@ -61,7 +100,12 @@ export function MediaCarousel({
   fill = false,
   slotClass = "aspect-[4/3]",
   active = false,
+  overlayTop,
+  tapCount,
 }: {
+  tapCount?: number;
+  /** Full-bleed under a floating bar: where the counter and the clip buttons start. */
+  overlayTop?: number;
   media: readonly CommunityMedia[];
   active?: boolean;
   /** Full-bleed in the immersive view: each slot fills the parent. */
@@ -81,6 +125,8 @@ export function MediaCarousel({
           total={1}
           className="h-full w-full"
           active={active}
+          {...(tapCount !== undefined ? { tapCount } : {})}
+          {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
         />
       </View>
     );
@@ -106,13 +152,18 @@ export function MediaCarousel({
                 index={index}
                 total={media.length}
                 active={active && index === page}
+                {...(tapCount !== undefined ? { tapCount } : {})}
+                {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
                 className={fill ? "h-full w-full" : cls}
               />
             </View>
           )}
         />
       ) : null}
-      <View className="absolute end-3 top-3 rounded-full bg-black/55 px-2.5 py-1">
+      <View
+        className="absolute end-3 rounded-full bg-black/55 px-2.5 py-1"
+        style={{ top: overlayTop ?? 12 }}
+      >
         <Text className="font-body-semibold text-xs text-white">
           {page + 1} / {media.length}
         </Text>

@@ -10,6 +10,7 @@ import {
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { optimisticUpdate } from "./optimistic";
 
 /*
  * Academy community (spec 055) hooks. Reads sit under "community"; a write refreshes them, the
@@ -51,10 +52,14 @@ type Result<K extends keyof AcademorixClient> = Awaited<
 >;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-function useCommunityWrite<K extends keyof AcademorixClient>(method: K) {
+function useCommunityWrite<K extends keyof AcademorixClient>(
+  method: K,
+  optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...optimistic,
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -237,7 +242,88 @@ export const useDeletePost = () => useCommunityWrite("deletePost");
 export const useRequestClipUpload = () => useCommunityWrite("requestClipUpload");
 export const useAddComment = () => useCommunityWrite("addComment");
 export const useDeleteComment = () => useCommunityWrite("deleteComment");
-export const useSetReaction = () => useCommunityWrite("setReaction");
+/*
+ * A reaction answers at once: the summary on the post, comment or live session is patched in every
+ * cached list (feed, post, stories, comments, live) before the server replies; an error puts the
+ * snapshot back, and the usual invalidation then settles on the server's numbers.
+ */
+interface ReactionSummaryLike {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** Move my reaction to `emoji` (or remove it with `null`) in one summary list. */
+export function withMyReaction<T extends ReactionSummaryLike>(
+  list: readonly T[],
+  emoji: string | null,
+): T[] {
+  const out: T[] = [];
+  for (const r of list) {
+    if (r.mine) {
+      if (r.count > 1) out.push({ ...r, count: r.count - 1, mine: false });
+    } else out.push(r);
+  }
+  if (emoji) {
+    const i = out.findIndex((r) => r.emoji === emoji);
+    if (i >= 0) out[i] = { ...out[i]!, count: out[i]!.count + 1, mine: true };
+    else out.push({ emoji, count: 1, mine: true } as T);
+  }
+  return out;
+}
+
+/** Rebuild `data` with `patch` applied to every object carrying `id` and `reactions`; same ref when untouched. */
+function patchReactions(data: unknown, id: string, emoji: string | null): unknown {
+  if (Array.isArray(data)) {
+    let changed = false;
+    const next = data.map((d) => {
+      const n = patchReactions(d, id, emoji);
+      if (n !== d) changed = true;
+      return n;
+    });
+    return changed ? next : data;
+  }
+  if (data && typeof data === "object") {
+    const o = data as Record<string, unknown>;
+    let changed = false;
+    const next: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(o)) {
+      const n = patchReactions(v, id, emoji);
+      if (n !== v) changed = true;
+      next[k] = n;
+    }
+    if (o.id === id && Array.isArray(o.reactions)) {
+      next.reactions = withMyReaction(o.reactions as ReactionSummaryLike[], emoji);
+      changed = true;
+    }
+    return changed ? next : data;
+  }
+  return data;
+}
+
+export const useSetReaction = () => {
+  const qc = useQueryClient();
+  return useCommunityWrite(
+    "setReaction",
+    optimisticUpdate(
+      qc,
+      [
+        ["community", "feed"],
+        ["community", "post"],
+        ["community", "stories"],
+        ["community", "comments"],
+        ["community", "live"],
+      ],
+      (input: WithoutKey<Arg<"setReaction">>) => {
+        const roots = ["feed", "post", "stories", "comments", "live"];
+        for (const r of roots)
+          qc.setQueriesData({ queryKey: ["community", r] }, (old: unknown) =>
+            old === undefined ? old : patchReactions(old, input.targetId, input.emoji ?? null),
+          );
+      },
+    ),
+  );
+};
 export const useSetFollow = () => useCommunityWrite("setFollow");
 export const useSetBlock = () => useCommunityWrite("setBlock");
 export const useAcceptCommunityRules = () => useCommunityWrite("acceptCommunityRules");

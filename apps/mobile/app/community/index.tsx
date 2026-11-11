@@ -1,12 +1,26 @@
 import type { CommunityPostView } from "@academorix/api";
-import { useCommunityFeed, useCommunityHome, useCommunityStories } from "@academorix/api/react";
+import {
+  useCommunityFeed,
+  useCommunityHome,
+  useCommunityStories,
+  useLiveSessions,
+} from "@academorix/api/react";
 import { router, Stack } from "expo-router";
-import { Button } from "heroui-native";
-import { Ellipsis, LayoutList, Rows3, SquarePen, Radio } from "lucide-react-native";
+import { Ellipsis, LayoutList, Radio, Rows3, SquarePen } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, FlatList, RefreshControl, View } from "react-native";
+import {
+  AccessibilityInfo,
+  FlatList,
+  I18nManager,
+  Pressable,
+  RefreshControl,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FilterChip } from "@/components/coach/filter-chip";
 import { useActionMenu } from "@/components/community/action-menu";
 import { asQuery, useRulesGate } from "@/components/community/hooks";
 import { ImmersiveItem } from "@/components/community/immersive-item";
@@ -21,6 +35,8 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
+const TABS = ["forYou", "following", "teams"] as const;
+
 /*
  * Community (spec 055): the academy's members-only feed. Default view is immersive (one post per
  * screen, snap paging, action rail); "List" is the compact card feed, which is also what a screen
@@ -29,14 +45,20 @@ import { verticalScrollProps } from "@/lib/scroll";
 export default function CommunityFeed() {
   const { t } = useI18n();
   const home = useCommunityHome();
-  const [filter, setFilter] = useState<"all" | "following">("all");
+  // "My teams" is the same query as "Following" for now: the server has no separate team feed.
+  const [tab, setTab] = useState<(typeof TABS)[number]>("forYou");
+  const filter = tab === "forYou" ? "all" : "following";
+  const sessions = useLiveSessions();
+  const anyLive = sessions.data?.sessions.some((x) => x.state === "live") ?? false;
   const [mode, setMode] = useState<"immersive" | "list">("immersive");
   const feed = useCommunityFeed({ filter });
   const stories = useCommunityStories();
   const postMenu = usePostMenu();
   const moreMenu = useActionMenu();
   const guard = useRulesGate();
-  const [height, setHeight] = useState(0);
+  const insets = useSafeAreaInsets();
+  // The page is the whole screen: media runs under the transparent header and the home indicator.
+  const { height } = useWindowDimensions();
   const lastPage = useRef(0);
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -81,50 +103,97 @@ export default function CommunityFeed() {
         : []),
     ]);
 
+  const immersive = mode === "immersive";
+  // Native header (44) + the floating bar (48). Stories live in the list view and on Home.
+  const topChrome = insets.top + 44 + 48;
+
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-30, 30])
+    .failOffsetY([-25, 25])
+    .onEnd((e) => {
+      if (Math.abs(e.translationX) < 60) return;
+      const dir = (e.translationX < 0 ? 1 : -1) * (I18nManager.isRTL ? -1 : 1);
+      const next = TABS[Math.min(TABS.length - 1, Math.max(0, TABS.indexOf(tab) + dir))]!;
+      if (next !== tab) {
+        void Haptics.selectionAsync();
+        setTab(next);
+      }
+    });
+
+  const ink = immersive ? "text-white" : "text-foreground";
+  const bar = (
+    <View className="flex-row items-center gap-2 px-3 pt-2">
+      <Pressable
+        testID="community.live"
+        accessibilityRole="button"
+        accessibilityLabel={
+          anyLive ? t("mobile.community.live.nowLabel") : t("mobile.community.live.title")
+        }
+        hitSlop={8}
+        onPress={() => router.push("/community/live")}
+        className="size-10 items-center justify-center"
+      >
+        <Icon as={Radio} size={24} {...(immersive ? { rawColor: "white" } : {})} />
+        {anyLive ? (
+          <View className="absolute end-1.5 top-1.5 size-2.5 rounded-full border border-black bg-danger" />
+        ) : null}
+      </Pressable>
+      <View
+        className="flex-1 flex-row items-center justify-center gap-5"
+        accessibilityRole="tablist"
+      >
+        {TABS.map((k) => (
+          <Pressable
+            key={k}
+            testID={`community.tab.${k}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === k }}
+            accessibilityLabel={t(`mobile.community.tab.${k}`)}
+            hitSlop={6}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setTab(k);
+            }}
+            className="items-center gap-1 py-1.5"
+          >
+            <Text
+              className={`text-base ${ink} ${tab === k ? "font-body-bold" : "font-body opacity-70"}`}
+            >
+              {t(`mobile.community.tab.${k}`)}
+            </Text>
+            <View
+              className={`h-0.5 w-6 rounded-full ${tab === k ? "bg-accent" : "bg-transparent"}`}
+            />
+          </Pressable>
+        ))}
+      </View>
+      <Pressable
+        testID="community.viewToggle"
+        accessibilityRole="button"
+        accessibilityLabel={
+          mode === "immersive"
+            ? t("mobile.community.view.toList")
+            : t("mobile.community.view.toImmersive")
+        }
+        hitSlop={8}
+        onPress={() => {
+          void Haptics.selectionAsync();
+          setMode(mode === "immersive" ? "list" : "immersive");
+        }}
+        className="size-10 items-center justify-center"
+      >
+        <Icon
+          as={immersive ? LayoutList : Rows3}
+          size={22}
+          {...(immersive ? { rawColor: "white" } : {})}
+        />
+      </Pressable>
+    </View>
+  );
   const controls = (
     <View className="gap-1">
-      <View className="flex-row flex-wrap items-center gap-2 px-4 pt-2">
-        <FilterChip
-          label={t("mobile.community.filter.all")}
-          selected={filter === "all"}
-          onPress={() => setFilter("all")}
-        />
-        <FilterChip
-          label={t("mobile.community.filter.following")}
-          selected={filter === "following"}
-          onPress={() => setFilter("following")}
-        />
-        <View className="flex-1" />
-        <Button
-          variant="secondary"
-          size="sm"
-          testID="community.live"
-          accessibilityLabel={t("mobile.community.live.title")}
-          onPress={() => router.push("/community/live")}
-        >
-          <Icon as={Radio} size={16} />
-          <Button.Label className="font-body-semibold">
-            {t("mobile.community.live.title")}
-          </Button.Label>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          isIconOnly
-          testID="community.viewToggle"
-          accessibilityLabel={
-            mode === "immersive"
-              ? t("mobile.community.view.toList")
-              : t("mobile.community.view.toImmersive")
-          }
-          onPress={() => {
-            void Haptics.selectionAsync();
-            setMode(mode === "immersive" ? "list" : "immersive");
-          }}
-        >
-          <Icon as={mode === "immersive" ? LayoutList : Rows3} size={20} />
-        </Button>
-      </View>
+      {bar}
       <StoryTray groups={stories.data ?? []} canPost={canPost} />
     </View>
   );
@@ -133,24 +202,32 @@ export default function CommunityFeed() {
     <Empty
       illustration="team-pennant"
       title={
-        filter === "following"
+        tab !== "forYou"
           ? t("mobile.community.empty.followingTitle")
           : t("mobile.community.empty.title")
       }
       description={
-        filter === "following"
+        tab !== "forYou"
           ? t("mobile.community.empty.followingBody")
           : canPost
             ? t("mobile.community.empty.postBody")
             : t("mobile.community.empty.readBody")
       }
-      actionLabel={canPost && filter === "all" ? t("mobile.community.compose.open") : undefined}
+      actionLabel={canPost && tab === "forYou" ? t("mobile.community.compose.open") : undefined}
       onAction={canPost ? () => guard(() => router.push("/community/compose")) : undefined}
     />
   );
 
   return (
     <>
+      <Stack.Screen
+        options={{
+          title: immersive ? "" : t("mobile.community.title"),
+          headerTransparent: immersive,
+          headerShadowVisible: !immersive,
+          ...(immersive ? { headerStyle: { backgroundColor: "transparent" } } : {}),
+        }}
+      />
       <Stack.Toolbar placement="right">
         {headerAction({
           sf: "square.and.pencil",
@@ -180,49 +257,65 @@ export default function CommunityFeed() {
           empty={empty}
         />
       ) : (
-        <View className="flex-1 bg-background">
-          {controls}
-          <View className="flex-1" onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-            {items === undefined ? (
+        <View className="flex-1 bg-black" testID="community.immersive">
+          {items === undefined ? (
+            <View style={{ paddingTop: topChrome }}>
               <QueryState query={asQuery(feed)}>{() => null}</QueryState>
-            ) : items.length === 0 ? (
-              empty
-            ) : height > 0 ? (
-              <FlatList
-                testID="community.feed"
-                data={items}
-                keyExtractor={(p) => p.id}
-                renderItem={({ item }) => (
-                  <ImmersiveItem
-                    post={item}
-                    height={height}
-                    active={(activeId ?? items[0]?.id) === item.id}
-                    onMenu={postMenu.open}
-                  />
-                )}
-                pagingEnabled
-                snapToInterval={height}
-                decelerationRate="fast"
-                showsVerticalScrollIndicator={false}
-                windowSize={3}
-                maxToRenderPerBatch={2}
-                initialNumToRender={1}
-                removeClippedSubviews
-                getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-                onEndReached={more}
-                onEndReachedThreshold={1.5}
-                onMomentumScrollEnd={(e) => {
-                  const page = Math.round(e.nativeEvent.contentOffset.y / height);
-                  setActiveId(items[page]?.id ?? null);
-                  if (page !== lastPage.current) {
-                    lastPage.current = page;
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  }
-                }}
-                {...verticalScrollProps({ refreshable: true })}
-                refreshControl={<RefreshControlFor onRefresh={refresh} />}
-              />
-            ) : null}
+            </View>
+          ) : items.length === 0 ? (
+            <View className="flex-1 bg-background" style={{ paddingTop: topChrome }}>
+              {empty}
+            </View>
+          ) : (
+            <GestureDetector gesture={swipe}>
+              <View className="flex-1">
+                <FlatList
+                  testID="community.feed"
+                  data={items}
+                  keyExtractor={(p) => p.id}
+                  renderItem={({ item }) => (
+                    <ImmersiveItem
+                      post={item}
+                      height={height}
+                      topInset={topChrome}
+                      active={(activeId ?? items[0]?.id) === item.id}
+                      onMenu={postMenu.open}
+                    />
+                  )}
+                  pagingEnabled
+                  snapToInterval={height}
+                  decelerationRate="fast"
+                  showsVerticalScrollIndicator={false}
+                  contentInsetAdjustmentBehavior="never"
+                  automaticallyAdjustContentInsets={false}
+                  windowSize={3}
+                  maxToRenderPerBatch={2}
+                  initialNumToRender={1}
+                  removeClippedSubviews
+                  getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+                  onEndReached={more}
+                  onEndReachedThreshold={1.5}
+                  onMomentumScrollEnd={(e) => {
+                    const page = Math.round(e.nativeEvent.contentOffset.y / height);
+                    setActiveId(items[page]?.id ?? null);
+                    if (page !== lastPage.current) {
+                      lastPage.current = page;
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    }
+                  }}
+                  {...verticalScrollProps({ refreshable: true })}
+                  refreshControl={<RefreshControlFor onRefresh={refresh} />}
+                />
+              </View>
+            </GestureDetector>
+          )}
+          {/* Floating bar: filters, Live and the view toggle over a scrim, below the native header. */}
+          <View
+            pointerEvents="box-none"
+            className="absolute inset-x-0 top-0 bg-black/40 pb-2"
+            style={{ paddingTop: insets.top + 44 }}
+          >
+            {bar}
           </View>
         </View>
       )}

@@ -376,6 +376,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="community/reactions"
+            options={{
+              title: t("mobile.community.reactions.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.4, 0.7],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="community/compose"
             options={{
               title: t("mobile.community.compose.title"),

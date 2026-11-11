@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Users,
 } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -20,8 +21,10 @@ import { useI18n } from "@/lib/i18n";
 
 import { HOLD_TEXT } from "./labels";
 import { MediaCarousel } from "./media";
-import { ReactionBar } from "./reaction-bar";
+import * as Haptics from "@/lib/haptics";
+
 import { myReaction, useReact } from "./hooks";
+import { ReactButton, ReactionSummary, ReactionTray } from "./reaction-ui";
 
 export const avatarRoleOf = (kind: CommunityAuthor["kind"]): AvatarRole =>
   kind === "staff" ? "coach" : kind;
@@ -108,6 +111,8 @@ export function PostCard({
 }) {
   const { t } = useI18n();
   const { react, quickAll } = useReact();
+  const [tray, setTray] = useState(false);
+  const mine = myReaction(post.reactions);
   const open = () => router.push({ pathname: "/community/[id]", params: { id: post.id } });
   const id = `community.post.${post.id}`;
   return (
@@ -116,8 +121,13 @@ export function PostCard({
       accessibilityRole="button"
       accessibilityLabel={t("mobile.community.post.open", { name: post.author.name })}
       accessibilityHint={t("mobile.community.menu.hint")}
-      onPress={open}
-      onLongPress={() => onMenu(post)}
+      onPress={() => (tray ? setTray(false) : open())}
+      onLongPress={() => {
+        // A long-press on the card offers the reaction tray (pick one); the menu is the `•••` button.
+        if (!post.canReact) return onMenu(post);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        setTray(true);
+      }}
       className="gap-3 rounded-md border border-border bg-surface p-4"
     >
       <View className="flex-row items-center gap-3">
@@ -158,24 +168,18 @@ export function PostCard({
       ) : null}
       <MediaCarousel media={post.media} />
       {post.sharedPost ? <SharedEmbed shared={post.sharedPost} /> : null}
-      <ReactionBar
-        testID={id}
-        reactions={post.reactions}
-        quick={quickAll}
-        canReact={post.canReact}
-        onReact={(e) => react("post", post.id, e, post.reactions)}
-        onMore={() =>
-          router.push({
-            pathname: "/community/emoji",
-            params: {
-              targetType: "post",
-              targetId: post.id,
-              current: myReaction(post.reactions) ?? "",
-            },
-          })
-        }
-      />
       <View className="flex-row items-center gap-2">
+        <ReactButton
+          testID={`${id}.react`}
+          targetType="post"
+          targetId={post.id}
+          reactions={post.reactions}
+          canReact={post.canReact}
+          size={36}
+          trayAlign="start"
+        />
+        <ReactionSummary testID={id} reactions={post.reactions} />
+        <View className="flex-1" />
         <Button
           variant="ghost"
           size="sm"
@@ -200,6 +204,27 @@ export function PostCard({
           </Button>
         ) : null}
       </View>
+      {tray ? (
+        <View className="absolute start-4 bottom-14 z-20">
+          <ReactionTray
+            emojis={quickAll}
+            hover={-1}
+            mine={mine}
+            testID={id}
+            onPick={(e) => {
+              setTray(false);
+              react("post", post.id, e, post.reactions, { strong: true });
+            }}
+            onMore={() => {
+              setTray(false);
+              router.push({
+                pathname: "/community/emoji",
+                params: { targetType: "post", targetId: post.id, current: mine ?? "" },
+              });
+            }}
+          />
+        </View>
+      ) : null}
     </Pressable>
   );
 }

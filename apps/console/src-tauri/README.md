@@ -1,6 +1,12 @@
-# Academorix Console — desktop shell (Tauri 2)
+# Academorix — desktop app (Tauri 2 shell around the console)
 
-`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications (see the console README, "Native shell"), `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
+The person sees **Academorix** (production) and **Academorix Staging** (staging) as the app name, Dock
+label, menu-bar name, About item and window title (`productName` in `tauri.conf.json` /
+`tauri.staging.conf.json`; Rust reads it for the window title, the application menu and the tray). The
+bundle identifiers stay `app.academorix.console` / `app.academorix.console.staging`, so keychain entries
+and deep links keep working.
+
+`src/lib.rs` wires the plugins; `src/shell.rs` owns links and the updater, `src/native.rs` the menu, tray, badge and notifications, `src/dock.rs` the macOS Dock menu, `src/startup.rs` "Open at login", `src/files.rs` the save and print dialogs (README, "Files and printing"); the SPA in `../src` is unchanged and runs the same in a browser.
 
 ## Develop
 
@@ -39,6 +45,7 @@ id, installs next to production). Local builds are unsigned and have no updater:
 | `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
 | `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
 | `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
+| `autostart` | "Open at login", off until the person turns it on (the welcome's last page). Driven from Rust only (`startup::desktop_open_at_login`, `desktop_set_open_at_login`); a LaunchAgent on macOS, so no permission prompt. |
 | `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
 ## Links
@@ -57,11 +64,65 @@ reaches the page, and anything that is not ours is dropped.
 
 Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (version). Page → Rust:
 `desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
-`install_update`. The page side is `../src/lib/desktop-shell.ts`.
+`install_update`. The page side is `listenShell` in `../src/lib/desktop.ts`, mounted once by
+`DesktopBridge` (`../src/components/dashboard/desktop-menu.tsx`).
 
 The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
-`desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the page side is
-`../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
+`desktop_set_menu_state`, `desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the
+page side is `../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
+
+## Menus follow the session
+
+The window menu, the tray menu and the macOS Dock menu are rebuilt from one state in `src/native.rs`, so
+they never disagree. The page sends that state over the one channel it already had:
+
+- `desktop_menu_text` — every label in the person's language (en / ar / ru, `console.desktop.menu.*` and
+  the shortcuts sheet's own `console.shortcuts.*` words) and each accelerator from the console's shortcut
+  table (`MENU_SHORTCUTS` in `command-center/shortcuts.ts`; `scripts/shortcuts.test.mjs` checks the Rust
+  defaults agree).
+- `desktop_set_menu_state` — `signedIn`, `enabled` (the optional items the server's answers allow:
+  `new-athlete`, `today`, `reception`, `schedule-window`; computed with `useCanOpen`, never from a role
+  name) and `academies` (the person's memberships). An item the page did not enable is not built.
+
+| Menu | Signed out | Signed in |
+| --- | --- | --- |
+| Academorix (macOS) | About, Check for Updates… (updater builds), Services, Hide…, Quit | + Preferences… ⌘, |
+| File | Close Window | Register an athlete ⌘N (if allowed), Open schedule in a new window (if allowed), Sign out, Close Window |
+| Edit | Undo, Redo, Cut, Copy, Paste, Select All | same |
+| View | Reload ⌘R, Actual size ⌘0, Zoom in ⌘=, Zoom out ⌘-, Enter Full Screen | + Collapse or expand the sidebar ⌘B |
+| Go | not shown | Open the command centre ⌘K, Search ⇧⌘F, Ask the assistant ⌘J, Today's schedule, Reception, Switch academy ▸ (two or more) |
+| Window | Minimise, Zoom, Bring All to Front (macOS) | same |
+| Help | (Windows / Linux: Check for updates… in updater builds) | Keyboard shortcuts, Help centre |
+| Tray | Open Academorix, Quit | + Search, Today's schedule, Reception, Register an athlete, Switch academy ▸ |
+| Dock (macOS) | the Dock's own rows only | Search, Today's schedule, Reception, Register an athlete, the academies |
+
+Switching academy from a menu sends `academy:<id>` back to the page, which calls `identity.switchTenant`;
+the id is a hint the server checks against the person's memberships (AGENTS.md rule 10). "Check for
+Updates…" exists only when the updater is registered (`ACADEMORIX_UPDATER_PUBKEY`).
+
+The Dock menu is `src/dock.rs`: Tauri 2 has no API for it, so the module adds `applicationDockMenu:` to
+tao's application delegate with `objc2` and builds an `NSMenu` whose items run the same ids as the menu
+(unit-tested in the file). Windows jump-list tasks are not built (no Tauri API; the tray carries the same
+quick actions there). The check-in station item (`kiosk`) is supported by the shell but the console does
+not enable it until the station page (`/front-desk/kiosk`) is on `main`.
+
+## Icons and installer art
+
+`node apps/console/scripts/desktop-art.mjs` (needs `rsvg-convert` + ImageMagick) draws everything from
+`packages/academorix/brand/assets`: the icon set (`tauri icon`: `.icns`, `.ico`, PNG sizes), the
+monochrome macOS menu-bar template (`icons/tray-template.png`), the DMG background
+(`installer/dmg-background.tiff`, 1x + 2x in one file; window size and icon positions under
+`bundle.macOS.dmg`) and the NSIS header and sidebar (`installer/nsis-*.bmp`, `bundle.windows.nsis`).
+Never edit those binaries by hand: change the script and run it. Staging uses the same icon (the brand
+kit has no staging marker); its name says "Staging".
+
+## First-run welcome
+
+`../src/components/onboarding/desktop-welcome.tsx`, shown once per install before sign-in, only in the
+desktop app (`docs/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications
+(`desktop_allow_notifications` from a button, or "Not now"), the analytics choice (the web banner's own
+consent store, so the floating card does not also appear) and "Open at login" (off). Nothing else is
+asked: the app requests no camera, microphone or location permission, and the bundle declares none.
 
 ## Windows: the check-in station and the schedule (backlog 3D.7)
 
@@ -94,8 +155,9 @@ end each code with Enter (or Tab) and with no prefix or suffix characters.
 - `desktop_print` — the OS print dialog for the main window (macOS: the webview's native print;
   Windows / Linux: `window.print()` in the webview). The document is mounted by the page first.
 
-No capability is added: the webview calls both through app commands, so a webview (or a script in it)
-can never choose a path or reach the dialog / fs plugin directly.
+No plugin permission is added: the webview calls both through app commands (granted by name, see
+Capabilities), so a webview (or a script in it) can never choose a path or reach the dialog / fs plugin
+directly.
 
 ## Silent printing (3D.16)
 
@@ -116,11 +178,15 @@ desktop-only "Printers on this computer" rows in Preferences (`../src/components
 ## Capabilities (least privilege)
 
 The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
-pass the guard. `capabilities/default.json` grants window `main` only `core:event:allow-listen` /
-`allow-unlisten`; plugins are driven from Rust and are not granted to any webview. A new window gets
+pass the guard. `capabilities/default.json` grants window `main` `core:event:allow-listen` /
+`allow-unlisten`, the WebSocket plugin, and the shell's own app commands by name; every other plugin is
+driven from Rust and is not granted to any webview. `build.rs` lists the app commands: once one is
+listed, Tauri refuses any app command a capability does not grant, so **every** command in
+`generate_handler!` must be in `build.rs` and in the capability of the window that calls it. A new window gets
 its **own** capability file naming just what it uses; remote origins get none. `capabilities/kiosk.json`
-covers `kiosk` and `schedule`: event listen / unlisten only. Add a new app command
-to `generate_handler!` in `src/lib.rs`.
+covers `kiosk` and `schedule`: events, silent printing, the station's lock / exit commands and the save
+and print dialogs. Add a new app command to `generate_handler!` in `src/lib.rs`, to `APP_COMMANDS` in
+`build.rs` and to the capability of the window that calls it.
 
 `src/telemetry.rs` starts Sentry for the Rust side only when `ACADEMORIX_DESKTOP_SENTRY_DSN` was baked in at
 build time (release workflow, repository variable `DESKTOP_SENTRY_DSN`; backlog 3D.10, ADR-0025): no user,
@@ -186,7 +252,12 @@ previous release), then ship a fixed higher version.
 4. Export a CSV and an invoice: the native "Save as" appears; print an invoice, a badge, a pickup slip: the
    print dialog shows only that document.
 5. Disconnect the network: the banner appears after about 10 s, Retry works, reconnecting refreshes the screen.
-6. Menu shortcuts (⌘/Ctrl+K, ⌘/Ctrl+N), tray click restores the window, the approvals badge matches the inbox.
+6. Signed out: File has only Close Window, there is no Go menu, the Dock menu has only the Dock's own rows.
+   Signed in: menu shortcuts work (⌘/Ctrl+K, ⌘/Ctrl+N, ⌘/Ctrl+B), the Dock menu (right-click) lists Search,
+   Today's schedule, Reception and the academies; a role that can't register athletes has no such item; tray
+   click restores the window; the Dock badge matches the unread count on the bell.
+6a. A fresh install (or after deleting the app's webview data) shows the welcome once; Skip and Get started
+   both end on the sign-in screen with no consent card when a choice was made.
 7. A newer build on the channel: "Restart to update" installs and relaunches.
 8. Arabic: the layout mirrors in the app.
 
@@ -202,6 +273,8 @@ Window geometry (`window-state`, per window label) and log files (scheme-only li
 status), plus one entry in the OS keychain under the app identifier: the session token (`session-token`).
 The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter) sits in the
 webview's storage for that member and academy; the printer chosen per paper kind (3D.16) sits in
-`localStorage`; no personal data. Nothing else is written: no API
+`localStorage`, next to the flag that the first-run welcome was seen and the analytics consent choice;
+no personal data. "Open at login", when turned on, is a login item for this app (a LaunchAgent on
+macOS). Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
 [ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).

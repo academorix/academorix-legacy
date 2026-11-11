@@ -109,6 +109,15 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
     player card. Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
+- **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
+  pattern: full window, one idea per page (four or five pages), a row of dashes for progress (the current
+  one longer, in the accent), the brand pattern fading from the top, a spot illustration on the first page
+  and one icon tile (`bg-accent-soft`) on the others, a `type-h1` heading and one `text-muted` sentence.
+  One primary button at the end side with a Return hint (`Kbd`), Back at the start side, Skip in the
+  header. A permission is asked only by a button on a page that explains why, with "Not now" beside it;
+  a consent choice is two equal `secondary` buttons with no Return default. Shown once per install
+  (device storage), never on the web. Camera, microphone and location are never asked up front: a
+  feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.

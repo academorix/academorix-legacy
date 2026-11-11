@@ -31,7 +31,6 @@ import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
-import { listenMenu } from "@/lib/desktop";
 import { promptInstall, useCanInstall } from "@/lib/install-prompt";
 import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/web-push";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
@@ -58,6 +57,7 @@ import {
   useShortcuts,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
+import { useDesktopMenu } from "./desktop-menu";
 import { PoweredBy } from "@/components/appearance/powered-by";
 import {
   CommandCenter,
@@ -829,8 +829,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
 
-  // Desktop app: native menu items (⌘N, ⌘K …) arrive as events; a no-op in a browser.
-  useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
+  // Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …) arrive as
+  // events; a no-op in a browser.
+  useDesktopMenu({ assistant: toggleAssistant, "toggle-sidebar": toggleSidebar });
 
   useEffect(() => {
     const open = () => setShortcutsOpen(true);

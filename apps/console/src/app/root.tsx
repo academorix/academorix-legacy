@@ -15,12 +15,14 @@ import {
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
+import { DesktopBridge } from "@/components/dashboard/desktop-menu";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
@@ -76,11 +78,16 @@ function ConfiguredRoot() {
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
       <ConsoleAnalytics>
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
-        <ConfigGate>
-          <ConsoleSessionProvider>
-            <Outlet />
-          </ConsoleSessionProvider>
-        </ConfigGate>
+        {/* Desktop app only: the first-run welcome, once per install, before sign-in. */}
+        <DesktopWelcomeGate>
+          <ConfigGate>
+            <ConsoleSessionProvider>
+              {/* Desktop app only: native menus, links opened in the app, updates. */}
+              <DesktopBridge />
+              <Outlet />
+            </ConsoleSessionProvider>
+          </ConfigGate>
+        </DesktopWelcomeGate>
       </ConsoleAnalytics>
     </AriaRouterProvider>
   );

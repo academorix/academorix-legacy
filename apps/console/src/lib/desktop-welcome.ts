@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { invokeShell, isDesktop } from "@/lib/desktop-env";
+import { invokeShell, isDesktop, tauriGlobal } from "@/lib/desktop-env";
 
 /*
  * The desktop app's first-run welcome is shown once per install. The shell decides it when it
@@ -45,6 +45,17 @@ export function finishWelcome(): void {
   void invokeShell("desktop_welcome_done");
   listeners.forEach((l) => l());
 }
+
+// Non-production builds: Help → "Show welcome again" (the shell forgets it was seen and says so).
+void tauriGlobal()?.event.listen("desktop:welcome", () => {
+  try {
+    window.sessionStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked */
+  }
+  pending = true;
+  listeners.forEach((l) => l());
+});
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

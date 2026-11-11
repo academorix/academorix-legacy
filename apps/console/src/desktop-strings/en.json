@@ -105,5 +105,18 @@
   "console.desktop.menu.openAtLogin": "Open at login",
   "console.shortcuts.desktopGroup": "In the desktop app",
   "console.prefs.desktop": "This computer",
-  "console.prefs.desktop.hint": "How the desktop app behaves here. Kept on this computer only."
+  "console.prefs.desktop.hint": "How the desktop app behaves here. Kept on this computer only.",
+  "console.desktop.welcome.notifications.on": "Notifications are on.",
+  "console.desktop.welcome.notifications.alert.registrationBody": "Review it in Registrations.",
+  "console.desktop.welcome.notifications.alert.paymentBody": "An invoice was paid in full.",
+  "console.desktop.welcome.notifications.alert.pickupsBody": "Two pickups are waiting at the desk.",
+  "console.desktop.welcome.privacy.necessaryIncludes1": "Signing in",
+  "console.desktop.welcome.privacy.necessaryIncludes2": "Your settings on this computer",
+  "console.desktop.welcome.privacy.improveIncludes1": "Everything in Necessary",
+  "console.desktop.welcome.privacy.improveIncludes2": "Which screens are opened",
+  "console.desktop.welcome.privacy.improveIncludes3": "No session recordings",
+  "console.desktop.welcome.privacy.ai": "Academorix AI is off unless your academy turns it on, and is managed in the academy's settings.",
+  "console.desktop.welcome.login.loginItems": "Login Items",
+  "console.desktop.welcome.login.startupApps": "Startup apps",
+  "console.desktop.menu.showWelcome": "Show welcome again"
 }

@@ -984,3 +984,15 @@ html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
   height: 24px;
   z-index: 40;
 }
+
+/*
+ * The desktop first-run welcome covers the app while it boots underneath. It sits above
+ * everything in the page, and anything the app portals to <body> meanwhile (a dialog, a toast)
+ * stays hidden until the welcome is over.
+ */
+.desktop-welcome {
+  z-index: 2147483000;
+}
+html[data-welcome] body > :not(#root, script, style) {
+  visibility: hidden;
+}

@@ -20,6 +20,7 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_set_attention",
   "desktop_notify",
   "desktop_allow_notifications",
+  "desktop_notification_state",
   "desktop_open_notification_settings",
   "open_kiosk",
   "open_schedule_window",

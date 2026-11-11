@@ -210,6 +210,19 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
   - **Timing:** a page that only tells may move on by itself after six seconds while the active dash
     fills; hover or focus pauses it and reduced motion turns it off. A page that asks for a decision
     never moves by itself.
+  - **Motion:** restrained and purposeful, transform and opacity only, 200 to 400 ms, staggered,
+    interruptible, none under reduced motion. A page slides in the reading direction (mirrored in RTL);
+    its start column and its cards enter in sequence; each sample does the one thing it shows (a figure
+    counts up, an alert arrives, a badge appears, a preview follows its switch).
+  - **Samples look like the platform:** an alert is drawn as that system draws one (macOS: rounded
+    translucent card, app icon, app name, time; Windows: a toast), never with a name.
+  - **Live state:** a page that shows a system permission reads it on entry and whenever the window
+    regains the focus, and shows what the system says now (on / not decided / refused), never what it
+    remembers having asked.
+  - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
+    screen is there when the welcome ends: no loader in between.
+  - **Sound:** none. The opening has a hook for one short soft sound, off until the owner approves a
+    file; it never plays under reduced motion.
   - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
     beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
     where the app is listed there). A consent choice is two selectable cards of equal weight, none

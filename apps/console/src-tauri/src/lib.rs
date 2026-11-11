@@ -112,6 +112,7 @@ pub fn run() {
       native::desktop_set_attention,
       native::desktop_notify,
       permission::desktop_allow_notifications,
+      permission::desktop_notification_state,
       permission::desktop_open_notification_settings,
       kiosk::open_kiosk,
       kiosk::open_schedule_window,

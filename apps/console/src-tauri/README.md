@@ -171,6 +171,10 @@ permission, and the bundle declares none.
   `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
   (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
   test.
+- **Seeing it again** (non-production builds only: staging's identifier or a debug build). Help →
+  "Show welcome again", or launch with `ACADEMORIX_SHOW_WELCOME=1`. A production build has neither.
+- **Live permission.** `desktop_notification_state` reads what the OS says now without asking; the
+  page calls it on entering the notifications page and whenever the window regains the focus.
 - **Notifications** (`src/permission.rs`). "Turn on notifications" calls `desktop_allow_notifications`,
   which asks macOS itself, so the system prompt appears on a fresh install. It answers `granted`,
   `denied` (the person refused, now or earlier) or `unavailable` (macOS would not ask: an unsigned local

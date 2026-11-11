@@ -100,6 +100,8 @@ const SHELL_ITEMS: &[(&str, &str)] = &[
   ("mute-day", "Pause notifications until tomorrow"),
   ("open-at-login", "Open at login"),
   (TRAY_OPEN, "Open Academorix"),
+  // Non-production builds only.
+  ("show-welcome", "Show welcome again"),
 ];
 
 /// Pages of ours outside the console, opened in the browser. The landing's address can be set
@@ -148,6 +150,8 @@ struct Inner {
   name: String,
   /// Whether this build has an updater (`ACADEMORIX_UPDATER_PUBKEY`).
   updater: bool,
+  /// A staging or debug build: Help offers "Show welcome again".
+  testing: bool,
   shortcuts: Shortcuts,
   labels: HashMap<String, String>,
   state: MenuState,
@@ -262,6 +266,7 @@ impl Inner {
     Self {
       name,
       updater,
+      testing: false,
       shortcuts: shortcuts(),
       labels: HashMap::new(),
       state: MenuState::default(),
@@ -433,6 +438,9 @@ impl Inner {
       Row::item("privacy-policy"),
       Row::item("terms"),
     ];
+    if self.testing {
+      help.extend([Row::Separator, Row::item("show-welcome")]);
+    }
     // The Mac keeps Check for Updates in the application menu; elsewhere it lives in Help.
     if self.updater && !mac {
       help.extend([Row::Separator, Row::item("check-updates")]);
@@ -731,6 +739,7 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
     "zoom-in" => set_zoom(app, Some(ZOOM_STEP)),
     "zoom-out" => set_zoom(app, Some(-ZOOM_STEP)),
     "help-site" => open_in_browser(app, HELP_SITE),
+    "show-welcome" => crate::welcome::show_again(app),
     "privacy-policy" => open_in_browser(app, &landing("/legal/privacy")),
     "terms" => open_in_browser(app, &landing("/legal/terms")),
     // Signed in, the console's own contact form; signed out, the landing's.
@@ -811,6 +820,7 @@ pub fn setup(app: &tauri::App, updater: bool, prefs: ShellPrefs) -> tauri::Resul
   let h = app.handle();
   let name = app.config().product_name.clone().unwrap_or_else(|| app.package_info().name.clone());
   let mut inner = Inner::new(name, updater, prefs);
+  inner.testing = crate::welcome::testing_build(h);
   match build_tray(h, &inner) {
     Ok(tray) => {
       // Built either way, so turning it on later needs no rebuild; hidden when switched off.

@@ -11,6 +11,8 @@
 //!   quit during the welcome saves nothing. Window state is remembered from the next launch.
 //! * `desktop_welcome_done` (the page calls it when the welcome is finished or skipped) writes
 //!   the marker.
+//! * Non-production builds can show it again, to review it without reinstalling: launch with
+//!   `ACADEMORIX_SHOW_WELCOME=1`, or Help → "Show welcome again" (`desktop:welcome` to the page).
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -20,6 +22,9 @@ use crate::MAIN_WINDOW;
 
 const MARKER: &str = "welcomed";
 const SKIP_ENV: &str = "ACADEMORIX_SKIP_WELCOME";
+/// Non-production builds only: show the welcome again at this launch (any value).
+const SHOW_ENV: &str = "ACADEMORIX_SHOW_WELCOME";
+const EVENT_SHOW: &str = "desktop:welcome";
 /// Room left around the window on a small screen (menu bar, Dock, taskbar).
 const SCREEN_MARGIN: (f64, f64) = (48.0, 96.0);
 /// Runs before any page script of the main window, on every load.
@@ -44,9 +49,35 @@ fn marker(app: &AppHandle) -> Option<PathBuf> {
 /// `ACADEMORIX_SKIP_WELCOME` (any value) turns the welcome off for a run: the automated smoke
 /// test starts a fresh install and expects the sign-in screen (`e2e/wdio.conf.mjs`).
 pub fn begin(app: &AppHandle) -> bool {
+  if testing_build(app) && std::env::var_os(SHOW_ENV).is_some() {
+    forget(app);
+  }
   let pending = std::env::var_os(SKIP_ENV).is_none() && marker(app).is_some_and(|m| !m.exists());
   FIRST_RUN.store(pending, Ordering::SeqCst);
   pending
+}
+
+/// A build that is not production (staging's identifier, or a debug build): the only builds
+/// where the welcome can be shown again on request, so the owner can review it.
+pub fn testing_build(app: &AppHandle) -> bool {
+  cfg!(debug_assertions) || app.config().identifier.ends_with(".staging")
+}
+
+fn forget(app: &AppHandle) {
+  if let Some(file) = marker(app) {
+    let _ = std::fs::remove_file(file);
+  }
+}
+
+/// Help → "Show welcome again" (non-production builds): forget it was seen and show it now.
+pub fn show_again(app: &AppHandle) {
+  use tauri::Emitter;
+  if !testing_build(app) {
+    return;
+  }
+  forget(app);
+  crate::shell::focus_main(app);
+  let _ = app.emit_to(MAIN_WINDOW, EVENT_SHOW, true);
 }
 
 /// `wanted` (logical points) made to fit a screen of `screen` logical points, with a margin.

@@ -26,6 +26,19 @@ pub enum Permission {
   Unavailable,
 }
 
+/// What the OS says right now, without asking (the welcome reads it on every page entry and
+/// whenever the window regains the focus, because the person can change it in System Settings).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Current {
+  Granted,
+  Denied,
+  /// Not asked yet: the prompt can still be shown.
+  Prompt,
+  /// The OS cannot say (the binary run outside its `.app`).
+  Unavailable,
+}
+
 #[cfg(target_os = "macos")]
 mod macos {
   use std::ptr::NonNull;
@@ -40,7 +53,7 @@ mod macos {
     UNUserNotificationCenter,
   };
 
-  use super::Permission;
+  use super::{Current, Permission};
 
   /// The settings read answers at once; the prompt waits for the person.
   const SETTINGS_TIMEOUT: Duration = Duration::from_secs(5);
@@ -61,6 +74,21 @@ mod macos {
     });
     center.getNotificationSettingsWithCompletionHandler(&done);
     rx.recv_timeout(SETTINGS_TIMEOUT).ok().map(UNAuthorizationStatus)
+  }
+
+  /// What the system has on record; never prompts.
+  pub fn current() -> Current {
+    if !bundled() {
+      return Current::Unavailable;
+    }
+    match status(&UNUserNotificationCenter::currentNotificationCenter()) {
+      Some(UNAuthorizationStatus::Authorized | UNAuthorizationStatus::Provisional) => {
+        Current::Granted
+      }
+      Some(UNAuthorizationStatus::Denied) => Current::Denied,
+      Some(_) => Current::Prompt,
+      None => Current::Unavailable,
+    }
   }
 
   /// Blocks until the person answers the prompt (or it cannot be shown). Call off the main
@@ -114,6 +142,19 @@ pub async fn desktop_allow_notifications() -> Permission {
   }
 }
 
+/// The notification permission as the OS has it now; never asks.
+#[tauri::command]
+pub async fn desktop_notification_state() -> Current {
+  #[cfg(target_os = "macos")]
+  {
+    tauri::async_runtime::spawn_blocking(macos::current).await.unwrap_or(Current::Unavailable)
+  }
+  #[cfg(not(target_os = "macos"))]
+  {
+    Current::Granted
+  }
+}
+
 /// Open the OS's notification settings (the fallback when the OS will not prompt).
 #[tauri::command]
 pub fn desktop_open_notification_settings(app: AppHandle) -> Result<(), String> {
@@ -146,5 +187,6 @@ mod tests {
   #[test]
   fn outside_an_app_bundle_the_answer_is_unavailable() {
     assert_eq!(macos::request(), Permission::Unavailable);
+    assert_eq!(macos::current(), Current::Unavailable);
   }
 }

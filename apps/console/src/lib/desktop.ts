@@ -155,6 +155,11 @@ export type NotificationPermission = "granted" | "denied" | "unavailable";
 export const allowDesktopNotifications = async (): Promise<NotificationPermission> =>
   (await invoke<NotificationPermission>("desktop_allow_notifications")) ?? "unavailable";
 
+/** What the OS has on record for notifications right now; never asks. */
+export type OsNotificationState = "granted" | "denied" | "prompt" | "unavailable";
+export const desktopNotificationState = async (): Promise<OsNotificationState> =>
+  (await invoke<OsNotificationState>("desktop_notification_state")) ?? "unavailable";
+
 /** Open the OS's notification settings. */
 export const openDesktopNotificationSettings = () => invoke("desktop_open_notification_settings");
 

@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { community, iam } from "~encore/clients";
+import { community, iam, safety } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
@@ -8,6 +8,7 @@ import { idem } from "../../lib/testing";
 import { PostRow } from "./entities";
 import * as fanout from "./fanout";
 import * as notify from "./notify";
+import { resetReadinessCache } from "./readiness";
 import { getOrm } from "./orm";
 import { communityWorld, post, setSetting, type CommunityWorld } from "./test-world";
 
@@ -234,7 +235,7 @@ describe("the safeguarding lead's notice (finding E)", () => {
   it("every child-safety report notifies again, even on an item the lead cleared", async () => {
     const holders = vi
       .spyOn(iam, "permissionHolders")
-      .mockResolvedValue({ holders: [{ userId: W.dsl.userID } as never] });
+      .mockResolvedValue({ holders: [{ userId: W.owner.userID } as never] });
     const sent = vi.spyOn(notify, "sendNotices");
     try {
       const p = await post(W.coach, W.u10.path, { body: "Twice" });
@@ -254,24 +255,21 @@ describe("the safeguarding lead's notice (finding E)", () => {
     const sent = vi.spyOn(notify, "sendNotices");
     const holders = vi
       .spyOn(iam, "permissionHolders")
-      .mockImplementation(async (req: { permission: string }) => {
-        if (req.permission === "community.oversee") return { holders: [] };
-        return { holders: [{ userId: W.owner.userID } as never] };
-      });
+      .mockResolvedValue({ holders: [{ userId: W.owner.userID } as never] });
+    const rota = vi.spyOn(safety, "dslRotaMembers").mockResolvedValue({ userIds: [] });
     try {
       const p = await post(W.coach, W.u10.path, { body: "No rota" });
       await report(W.guardian, "post", p.id);
       expect(reviewsOf(sent).at(-1)?.recipientUserIds).toEqual([W.owner.userID]);
-      holders.mockImplementation(async (req: { permission: string }) => {
-        if (req.permission === "community.oversee") throw new Error("iam down");
-        return { holders: [{ userId: W.owner.userID } as never] };
-      });
+      rota.mockRejectedValue(new Error("safety down"));
       const q = await post(W.coach, W.u10.path, { body: "Lookup fails" });
       await report(W.guardian, "post", q.id);
       expect(reviewsOf(sent).at(-1)?.recipientUserIds).toEqual([W.owner.userID]);
     } finally {
+      rota.mockRestore();
       holders.mockRestore();
       sent.mockRestore();
+      resetReadinessCache();
     }
   });
 });

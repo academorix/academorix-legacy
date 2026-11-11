@@ -16,6 +16,7 @@ export const COMMUNITY_NOTICE_KINDS = [
   "consent_withdrawn",
   "moderation_needed",
   "safety_review",
+  "readiness_missing",
 ] as const;
 export type CommunityNoticeKind = (typeof COMMUNITY_NOTICE_KINDS)[number];
 
@@ -68,7 +69,12 @@ const NOTICES: Record<CommunityNoticeKind, CommunityNotice> = {
   // To the safeguarding lead rota on every child-safety report or escalation (mandatory, urgent).
   safety_review: {
     title: "A child-safety report in the community",
-    body: "Open community oversight to review it.",
+    body: "Open the community moderation queue to review it.",
+  },
+  // To owners / admins when the moderation contact or the safeguarding lead rota is missing.
+  readiness_missing: {
+    title: "The community is read-only",
+    body: "Name a moderation contact and a safeguarding lead to reopen posting and live.",
   },
 };
 

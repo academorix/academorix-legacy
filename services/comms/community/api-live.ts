@@ -32,6 +32,7 @@ import { memberLive, visibleLive } from "./targets";
 import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
+import { requireReady } from "./api-posts";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
@@ -234,6 +235,7 @@ export const startLiveSession = api(
       const audience = await resolveAudience(req.scopePath);
       await countWrite("post", a.tenantID, a.userID);
       const out = await run(a, async (em, c) => {
+        requireReady(c);
         if (
           c.actor.kind !== "staff" ||
           !staffAllowed(a, "community.live", audience.scopePath) ||

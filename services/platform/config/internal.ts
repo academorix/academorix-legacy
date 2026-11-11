@@ -11,7 +11,7 @@ import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { tenancy } from "~encore/clients";
+import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
@@ -99,6 +99,23 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
   return { tenantID: null, userUuid: null, subject: null };
 }
 
+/**
+ * The academy community's release gate (spec 055, PR 874): it is switched on per academy, and
+ * only once that academy names a moderation contact and has someone on the safeguarding lead
+ * rota. Turning it on for every academy at once (the global layer) is refused.
+ */
+async function communityGate(
+  a: AuthData,
+  req: WriteOverrideRequest,
+  tenantID: string | null,
+): Promise<void> {
+  if (req.key !== "community" || req.value !== true) return;
+  if (req.layer !== "tenant" || !tenantID)
+    throw APIError.failedPrecondition("Switch the community on for one academy at a time");
+  const r = await community.readinessForSwitch({ authData: { ...a, tenantID } });
+  if (!r.ready) throw APIError.failedPrecondition(r.reason);
+}
+
 export const setFlagOverride = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
   async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
@@ -118,6 +135,7 @@ export const setFlagOverride = api(
       const reason = req.reason.trim();
       if (!reason) throw APIError.invalidArgument("a reason is required");
       const who = subjectOf(req);
+      await communityGate(a, req, who.tenantID);
       return idempotent(
         idempotencyStore,
         { tenant: a.userID, op: "setFlagOverride", key: req.idempotencyKey },

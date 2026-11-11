@@ -2,7 +2,7 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 
-import { APP_ENV, moduleOn } from "@/lib/config";
+import { APP_ENV } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
@@ -23,6 +23,7 @@ import {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
+import { CommunityReadinessCard } from "../community/readiness";
 import { FrameworkCards } from "./framework/framework-page";
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
@@ -145,8 +146,13 @@ export function SpecSettingsPage() {
           </SettingsCard>
         );
       })}
-      {/* Academy community (spec 055): the registry's own rows, only while the module is on. */}
-      {page === "privacy" && moduleOn("community") ? (
+      {/*
+       * Academy community (spec 055): what the academy must name before it can be switched on, and
+       * the registry's own rows. Both show while the module is off, so an owner can prepare first
+       * (the moderation contact is one of these rows).
+       */}
+      {page === "privacy" ? <CommunityReadinessCard /> : null}
+      {page === "privacy" ? (
         <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
       ) : null}
       <ContextualSaveBar

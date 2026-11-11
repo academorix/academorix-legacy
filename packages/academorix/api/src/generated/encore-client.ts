@@ -14548,6 +14548,12 @@ export namespace community {
          */
         postsHeld: boolean
 
+        /**
+         * What the academy still has to name before members can post, comment or go live
+         * (`moderationContact`, `safeguardingLead`); empty = open.
+         */
+        paused: string[]
+
         limits: {
             postChars: number
             commentChars: number
@@ -14557,6 +14563,11 @@ export namespace community {
     }
 
     export type CommunityNoticeKind = "comment" | "reaction" | "live" | "post"
+
+    /**
+     * What an academy still needs before its community can take new content (release gate).
+     */
+    export type CommunityReadinessGap = "moderationContact" | "safeguardingLead"
 
     export interface FeedWire {
         items: PostWire[]
@@ -14876,6 +14887,7 @@ export namespace community {
             this.communityOversight = this.communityOversight.bind(this)
             this.communityOversightPost = this.communityOversightPost.bind(this)
             this.communityPost = this.communityPost.bind(this)
+            this.communityReadiness = this.communityReadiness.bind(this)
             this.communityStories = this.communityStories.bind(this)
             this.communityTaggable = this.communityTaggable.bind(this)
             this.createPost = this.createPost.bind(this)
@@ -15069,6 +15081,24 @@ export namespace community {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}`)
             return await resp.json() as PostWire
+        }
+
+        /**
+         * What the academy still needs before its community can take new content — for the console's
+         * community settings, which an owner or admin prepares before the community is switched on. The
+         * one community endpoint that answers while the module is off: it reveals no community content,
+         * only whether two settings exist.
+         */
+        public async communityReadiness(): Promise<{
+    ready: boolean
+    missing: CommunityReadinessGap[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/readiness`)
+            return await resp.json() as {
+    ready: boolean
+    missing: CommunityReadinessGap[]
+}
         }
 
         /**

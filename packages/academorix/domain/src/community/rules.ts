@@ -692,6 +692,33 @@ export function communityModerationChoices(input: {
   );
 }
 
+/** What an academy still needs before its community can take new content (release gate). */
+export type CommunityReadinessGap = "moderationContact" | "safeguardingLead";
+
+/**
+ * Is the academy ready for its members to post (release gate, PR 874)? It needs a named
+ * moderation contact and at least one person on the safeguarding lead rota (`community.oversee`).
+ * Without both the community can't be switched on, and if either goes later it turns read-only for
+ * posting, comments, clips and live (reading, reacting, reporting and moderation go on).
+ */
+export function communityReadiness(input: {
+  moderationContact: string;
+  safeguardingLeads: number;
+}): { ready: boolean; missing: CommunityReadinessGap[] } {
+  const missing: CommunityReadinessGap[] = [];
+  if (!input.moderationContact.trim()) missing.push("moderationContact");
+  if (input.safeguardingLeads < 1) missing.push("safeguardingLead");
+  return { ready: missing.length === 0, missing };
+}
+
+/** The plain sentence for what's missing (server refusals; clients show their own wording). */
+export function communityReadinessReason(missing: readonly CommunityReadinessGap[]): string {
+  const parts = missing.map((m) =>
+    m === "moderationContact" ? "a moderation contact" : "someone on the safeguarding lead rota",
+  );
+  return `The community is read-only until the academy names ${parts.join(" and ")}.`;
+}
+
 // --- retention -----------------------------------------------------------------------------------------------
 
 const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000);

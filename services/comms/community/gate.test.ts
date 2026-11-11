@@ -110,6 +110,12 @@ function everyEndpoint(
   };
 }
 
+/**
+ * The one exposed endpoint that answers while the module is off: what the academy still needs
+ * before it can be switched on (two settings exist or not; no community content).
+ */
+const OPEN_WHILE_OFF = new Set(["communityReadiness"]);
+
 /** Every source file of the service (the handlers can live in any of them). */
 function sourceFiles(): string[] {
   const out: string[] = [];
@@ -154,7 +160,7 @@ describe("community gate: the module flag", () => {
     expect(
       declaredEndpoints()
         .map((e) => e.name)
-        .filter((n) => n !== "stream"),
+        .filter((n) => n !== "stream" && !OPEN_WHILE_OFF.has(n)),
     ).toEqual([...tested].sort());
   });
 
@@ -173,8 +179,11 @@ describe("community gate: the module flag", () => {
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       const src = readFileSync(f, "utf8");
-      const handlers = src.split(/export const \w+ = api/).slice(1);
-      for (const h of handlers) {
+      const parts = src.split(/export const (\w+) = api/).slice(1);
+      for (let i = 0; i < parts.length; i += 2) {
+        const name = parts[i]!;
+        const h = parts[i + 1]!;
+        if (OPEN_WHILE_OFF.has(name)) continue;
         if (!/expose:\s*true/.test(h.slice(0, 200))) continue;
         // The first statement that does anything is the gated caller.
         const body = h.slice(h.indexOf("=>"));

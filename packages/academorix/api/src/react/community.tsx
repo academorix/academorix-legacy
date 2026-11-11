@@ -66,6 +66,7 @@ export function useCommunityStream(onEvent: (e: CommunityEvent | null) => void):
 
 export const communityKeys = {
   home: () => ["community", "home"] as const,
+  readiness: () => ["community", "readiness"] as const,
   feed: (filter: "all" | "following" = "all", scopePath = "") =>
     ["community", "feed", filter, scopePath] as const,
   feedRoot: () => ["community", "feed"] as const,
@@ -126,6 +127,16 @@ export const useCommunityHome = (enabled = true) => {
   return useQuery({
     queryKey: communityKeys.home(),
     queryFn: () => api.communityHome(),
+    enabled,
+  });
+};
+
+/** What the academy still needs before members can post (works while the module is off). */
+export const useCommunityReadiness = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.readiness(),
+    queryFn: () => api.communityReadiness(),
     enabled,
   });
 };

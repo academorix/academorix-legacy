@@ -342,6 +342,7 @@ export interface NotificationPayloads {
     consent_withdrawn: { postId: string };
     moderation_needed: { targetType: string; targetId: string };
     safety_review: { targetType: string; targetId: string };
+    readiness_missing: { missing: string };
   };
   /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only

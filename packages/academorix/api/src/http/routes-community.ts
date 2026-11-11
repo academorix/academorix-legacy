@@ -75,6 +75,11 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
     endpoint: "GET /community/posts/:postId",
     impl: (c) => (id) => wire(c.enc.community.communityPost(id)),
   },
+  communityReadiness: {
+    service: "community",
+    endpoint: "GET /community/readiness",
+    impl: (c) => () => wire(c.enc.community.communityReadiness()),
+  },
   communityStories: {
     service: "community",
     endpoint: "GET /community/stories",

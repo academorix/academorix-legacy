@@ -354,6 +354,21 @@ export const syncPerson = api(
     }),
 );
 
+/**
+ * Who is on the academy's safeguarding lead rota (user ids only) — community's release gate and
+ * the people its child-safety notices go to. The same rota Settings → Safeguarding shows.
+ */
+export const dslRotaMembers = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/dsl-rota" },
+  async (): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        userIds: (await em.find(DslRow, {})).map((r) => r.userId as string),
+      }));
+    }),
+);
+
 /** The DSL rota (iam grants the `dsl` role; its holders are listed here with their names). */
 export const syncDslRota = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/dsl-rota" },

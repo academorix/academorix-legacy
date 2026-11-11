@@ -21,6 +21,7 @@ import { AthleteFactRow, BlockRow, ReportRow, RulesRow, type AthleteFact } from 
 import { requireCommunity } from "./gate";
 import { getOrm } from "./orm";
 import { settingsFor } from "./settings-read";
+import { readinessOf, tellPaused, type Readiness } from "./readiness";
 
 /*
  * What every community request knows about its caller. Nothing here comes from the request
@@ -50,6 +51,8 @@ export interface Ctx {
   /** `type:uuid` of items the caller has an open report on: hidden from them. */
   reported: ReadonlySet<string>;
   canOversee: boolean;
+  /** Moderation contact and safeguarding lead in place; without them nothing new is posted. */
+  readiness: Readiness;
 }
 
 /** Family roles, as iam stores them (`parent_guardian` is the guardian role's stored name). */
@@ -96,12 +99,17 @@ interface Pre {
   isStaff: boolean;
   /** A guardian of an athlete, or an athlete: a member whatever their grants say. */
   family: boolean;
+  /** Moderation contact and safeguarding lead in place (release gate). */
+  readiness: Readiness;
 }
 
 /** The facts read from other services, before the transaction opens. */
 async function before(a: Caller): Promise<Pre> {
   await requireCommunity(a.tenantID);
   const [settings, rel] = await Promise.all([settingsFor(a.tenantID), safety.relations()]);
+  const readiness = await readinessOf(a.tenantID, settings.moderationContact);
+  // Owners and admins hear (once a day) that posting is paused and why.
+  if (!readiness.ready) void tellPaused(a.tenantID, readiness.missing).catch(() => undefined);
   // Members are admitted by permission (staff, guardians) or by who they are in the academy's
   // records: an athlete has no role grant at all, and is still a member of their own teams.
   // people holds the guardian links and the athlete's own login; safety keeps a copy for care.
@@ -149,6 +157,7 @@ async function before(a: Caller): Promise<Pre> {
     selfAge: self ? self.age : null,
     isStaff,
     family,
+    readiness,
   };
 }
 
@@ -173,17 +182,23 @@ async function inside(em: Em, pre: Pre): Promise<Ctx> {
   const familyMayPost =
     participates &&
     (kind === "guardian" ? pre.settings.guardiansMayPost : pre.settings.athletesMayPost);
+  // Release gate: without a moderation contact and a safeguarding lead nobody posts or goes live.
+  const open = pre.readiness.ready;
   return {
     a,
     settings: pre.settings,
-    postPaths:
-      kind === "staff"
+    readiness: pre.readiness,
+    postPaths: !open
+      ? []
+      : kind === "staff"
         ? staffPaths.filter((g) => staffAllowed(a, "community.post", g))
         : familyMayPost
           ? pre.familyPostPaths
           : [],
     livePaths:
-      kind === "staff" ? staffPaths.filter((g) => staffAllowed(a, "community.live", g)) : [],
+      open && kind === "staff"
+        ? staffPaths.filter((g) => staffAllowed(a, "community.live", g))
+        : [],
     viewer: {
       userId: a.userID,
       staffPaths,

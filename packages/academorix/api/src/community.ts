@@ -152,6 +152,11 @@ export interface CommunityHome {
   quickReactions: readonly string[];
   /** Posts by this caller wait for approval. */
   postsHeld: boolean;
+  /**
+   * What the academy still has to name before members can post, comment or go live
+   * (`moderationContact`, `safeguardingLead`); empty = open (release gate).
+   */
+  paused: readonly CommunityReadinessGap[];
   limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
 }
 
@@ -240,8 +245,18 @@ export interface CommunityLiveStart extends CommunityLive {
   ingest: { url: string; streamKey: string } | null;
 }
 
+export type CommunityReadinessGap = "moderationContact" | "safeguardingLead";
+
+/** Whether the academy can take new community content (answers even while the module is off). */
+export interface CommunityReadiness {
+  ready: boolean;
+  missing: readonly CommunityReadinessGap[];
+}
+
 export interface CommunityApi {
   communityHome(): Promise<CommunityHome>;
+  /** The release gate: a moderation contact and a safeguarding lead (owners / admins). */
+  communityReadiness(): Promise<CommunityReadiness>;
   /** Newest first. `following` keeps the followed nodes; `scopePath` one node and what is under it. */
   communityFeed(query?: {
     cursor?: string;

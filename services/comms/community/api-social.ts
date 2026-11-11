@@ -37,6 +37,7 @@ import {
 } from "./views";
 import { gatedCaller } from "./gate";
 import { reviewOf, underReview } from "./review";
+import { requireReady } from "./api-posts";
 
 /*
  * Comments with one level of replies, emoji reactions, follows, blocks and the rules
@@ -95,6 +96,7 @@ export const addComment = api(
         async () => {
           await countWrite("comment", a.tenantID, a.userID);
           return run(a, async (em, c) => {
+            requireReady(c);
             const t = await memberTarget(em, c, req.targetType, req.targetId);
             let parent: Comment | null = null;
             if (req.parentCommentId) {

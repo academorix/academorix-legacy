@@ -1,9 +1,10 @@
 import { careWorld, type CareWorld } from "../../care/safety/test-world";
 import { idem } from "../../lib/testing";
-import { community, settings } from "~encore/clients";
+import { community, safety, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { onAthleteUpdated, onConsentChanged, onEnrollmentChanged } from "./lifecycle";
+import { resetReadinessCache } from "./readiness";
 import { forgetSettings } from "./settings-read";
 
 /*
@@ -93,6 +94,7 @@ export async function setFacts(
 
 export async function communityWorld(label: string): Promise<CommunityWorld> {
   const w = await careWorld(label);
+  await makeReady(w);
   const adam = w.u10.athletes[0]!;
   const kid1 = w.u10.athletes[1]!;
   const girl = w.u12.athletes[0]!;
@@ -148,4 +150,17 @@ export async function setSetting(w: CareWorld, key: string, value: unknown) {
     { authData: w.owner },
   );
   await forgetSettings(w.tenantId);
+}
+
+/**
+ * The release gate, as an academy meets it in production: a moderation contact, and someone on
+ * the safeguarding lead rota (the care world already puts its DSL there).
+ */
+export async function makeReady(w: CareWorld) {
+  await safety.syncDslRota(
+    { members: [{ userId: w.dsl.userID, name: "Dana DSL" }] },
+    { authData: w.owner },
+  );
+  await setSetting(w, "community.moderationContact", "safeguarding@academy.example");
+  resetReadinessCache();
 }

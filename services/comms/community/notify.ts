@@ -1,6 +1,6 @@
 import { communityNotice, type CommunityNoticeKind } from "@academorix/domain";
 import { error, warn } from "encore.dev/log";
-import { iam, notifications } from "~encore/clients";
+import { iam, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import type { Em } from "./context";
@@ -82,8 +82,10 @@ export async function moderatorIds(except: string): Promise<string[]> {
 export async function overseerIds(except: string): Promise<string[] | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await iam.permissionHolders({ permission: "community.oversee" });
-      return r.holders.map((h) => h.userId).filter((u) => u !== except);
+      // The academy's rota as safety keeps it (iam's holder lookup covers console roles only,
+      // and the safeguarding lead is not one).
+      const r = await safety.dslRotaMembers();
+      return r.userIds.filter((u) => u !== except);
     } catch (e) {
       warn("community: safeguarding lead lookup failed", {
         attempt,

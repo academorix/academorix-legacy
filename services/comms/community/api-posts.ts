@@ -20,6 +20,7 @@ import {
   communityAthleteInAudience,
   communityEditRefusal,
   communityMediaConsent,
+  communityReadinessReason,
   communityStateAfterEdit,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
@@ -98,6 +99,11 @@ export interface CommunityHomeWire {
   quickReactions: string[];
   /** Posts by this caller wait for approval (under-18 hold, or the academy's pre-moderation). */
   postsHeld: boolean;
+  /**
+   * What the academy still has to name before members can post, comment or go live
+   * (`moderationContact`, `safeguardingLead`); empty = open.
+   */
+  paused: string[];
   limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
 }
 
@@ -117,7 +123,9 @@ export const communityHome = api(
           moderationContact: c.settings.moderationContact,
           postPaths: [...c.postPaths],
           livePaths: video ? [...c.livePaths] : [],
-          canComment: c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
+          canComment:
+            c.readiness.ready && c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
+          paused: [...c.readiness.missing],
           canModerate: moderatesSomewhere,
           canOversee: c.canOversee,
           video,
@@ -449,6 +457,7 @@ export const createPost = api(
           const audience = await resolveAudience(req.scopePath);
           await countWrite("post", a.tenantID, a.userID);
           return run(a, async (em, c) => {
+            requireReady(c);
             const denied = communityCanPost({
               actor: c.actor,
               staffMayPost: staffAllowed(a, "community.post", audience.scopePath),
@@ -892,6 +901,7 @@ export const requestClipUpload = api(
       const provider = videoProvider();
       await countWrite("post", a.tenantID, a.userID);
       return run(a, async (em, c) => {
+        requireReady(c);
         if (c.postPaths.length === 0)
           throw APIError.permissionDenied("Your role can't post in the community");
         if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
@@ -913,3 +923,9 @@ export const requestClipUpload = api(
       });
     }),
 );
+
+/** Release gate: refuse new content while the academy lacks a moderation contact or a lead. */
+export function requireReady(c: Ctx): void {
+  if (!c.readiness.ready)
+    throw APIError.failedPrecondition(communityReadinessReason(c.readiness.missing));
+}

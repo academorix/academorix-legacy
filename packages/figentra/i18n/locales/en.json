@@ -18754,6 +18754,7 @@
   "setting.domains.connect.providers": "One-click DNS providers",
   "setting.domains.connect.providers.description": "DNS providers (the host in their _domainconnect record) that accepted the Academorix Domain Connect template. Empty means no one-click setup is offered and academies add the records by hand.",
   "settingGroup.domains": "Domains",
+  "settingGroup.avatars": "Avatars",
   "console.settings.policies.description": "Your academy's own terms, refund and privacy texts. Write a draft, publish it, and keep every version.",
   "console.settings.policies.starterNotice": "Starter text, not legal advice: have your counsel review before publishing.",
   "console.settings.policies.publishedLine": "Published version {version} on {date} by {by}",

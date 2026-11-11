@@ -4,6 +4,7 @@ import { Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
+import { Notice } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
@@ -89,15 +90,11 @@ export function AttendanceCorrectionDialog({
               <Input inputMode="numeric" />
             </TextField>
           ) : null}
-          <p
-            aria-live="polite"
-            className="type-small rounded-md bg-surface-secondary px-3 py-2"
-            role="status"
-          >
+          <Notice kind="info" role="status">
             {after
               ? t("console.ops.schedule.attendance.correct.change", { before, after })
               : t("console.ops.schedule.attendance.correct.pickHint", { before })}
-          </p>
+          </Notice>
         </div>
       }
       isOpen

@@ -11,7 +11,15 @@ import {
 
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
-import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import {
+  AppRoot,
+  ConsoleGate,
+  KioskGate,
+  OnboardingGate,
+  PageSkeleton,
+  RouteError,
+  RoutePage,
+} from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -394,6 +402,10 @@ const Reception = named(
   () => import("@/components/dashboard/front-desk/reception-view"),
   "ReceptionView",
 );
+const Kiosk = named(
+  () => import("@/components/dashboard/front-desk/kiosk/kiosk-view"),
+  "KioskView",
+);
 const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
 const Visitors = named(visitorsPage, "VisitorsView");
 const VisitorCreate = named(visitorsPage, "VisitorCreateRoute");
@@ -552,6 +564,13 @@ export const routes: RouteObject[] = [
         children: [
           { path: "onboarding/personal", element: fullPage(undefined, <PersonalJourney />) },
           { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
+        ],
+      },
+      // The front-desk check-in station (backlog 3D.7): signed in, gated like the console, no shell.
+      {
+        element: <KioskGate />,
+        children: [
+          { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
         ],
       },
       {

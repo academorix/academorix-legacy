@@ -113,26 +113,30 @@ function FullScreenSpinner({ label }: { label?: string }) {
   );
 }
 
-/** Every route except /sign-in requires a console session. */
-export function ConsoleGate() {
-  const t = useT();
+/** Where a signed-out visitor goes, keeping the way back (spec 044 Requirement 9). */
+function useSignedOutRedirect() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { status, me, ended } = useConsoleSession();
-  // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
-  useLiveModulesVersion();
-  // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
-  useConsoleActivityBeacon();
-
   useEffect(() => {
     if (status !== "signed_out") return;
     const next = encodeURIComponent(pathname + search);
-    // Spec 044 Requirement 9: an expired / revoked session keeps the way back; a sign-out ends
-    // on the signed-out screen.
+    // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
     if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
     else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
     else void navigate(`/sign-in?next=${next}`, { replace: true });
   }, [status, ended, pathname, search, navigate]);
+  return { status, me };
+}
+
+/** Every route except /sign-in requires a console session. */
+export function ConsoleGate() {
+  const t = useT();
+  const { status, me } = useSignedOutRedirect();
+  // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
+  useLiveModulesVersion();
+  // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
+  useConsoleActivityBeacon();
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
@@ -164,6 +168,36 @@ export function ConsoleGate() {
               </ConsoleShell>
             </PageHelpProvider>
           </AssistantProvider>
+        </AcademyTitle>
+      </ConsoleTenancy>
+    </ConsoleRefine>
+  );
+}
+
+/**
+ * The front-desk check-in station (backlog 3D.7): the console's session, academy theme, language
+ * and route gate (role + module switch), but no shell: no nav, no assistant, no page help, so the
+ * whole screen is the station and nothing on it leads elsewhere.
+ */
+export function KioskGate() {
+  const { status, me } = useSignedOutRedirect();
+  useLiveModulesVersion();
+  // Use of the station counts as use of the console, so a desk tab beside it stays signed in.
+  useConsoleActivityBeacon();
+  if (status !== "ready") return <FullScreenSpinner />;
+  return (
+    <ConsoleRefine>
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
+      <ConsoleTenancy>
+        <AcademyTitle>
+          <ThemeSync />
+          <PreferencesSync />
+          <LocaleSync />
+          <Suspense fallback={<FullScreenSpinner />}>
+            <RouteGate>
+              <Outlet />
+            </RouteGate>
+          </Suspense>
         </AcademyTitle>
       </ConsoleTenancy>
     </ConsoleRefine>

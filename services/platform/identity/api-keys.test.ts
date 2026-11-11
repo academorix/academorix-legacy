@@ -225,6 +225,21 @@ describe("identity: academy API keys", () => {
     expect(a.userID).toBe(admin.userID);
   });
 
+  it("a member who cannot manage settings is refused rotate, and the key keeps working", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Guarded key", permissions: READ },
+      { authData: admin },
+    );
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(
+      await code(
+        identity.rotateApiKey({ keyId: made.key.id, idempotencyKey: idem() }, { authData: coach }),
+      ),
+    ).toBe("permission_denied");
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a.userID).toBe(admin.userID);
+  });
+
   it("keys never grant support access or read special-category services", async () => {
     const made = await identity.createApiKey(
       { idempotencyKey: idem(), name: "Full access", permissions: FULL },

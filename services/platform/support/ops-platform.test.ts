@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
-import { idem, testSlug } from "../../lib/testing";
+import { authAs, idem, testSlug } from "../../lib/testing";
 import { versionBelow } from "./ops-platform";
 import { selfLockout } from "./policy";
 import { supportWorld, type SupportWorld } from "./test-world";
@@ -152,7 +152,23 @@ describe("ops console platform modules (ops-platform.ts)", () => {
     await expect(reset(colleague.userId, "short")).rejects.toMatchObject({
       code: "invalid_argument",
     });
-    // Without the roster capability the route is not_found, as for any operator route.
+    // Without the roster capability the route is not_found, as for any operator route: a real
+    // operator (on the roster with `support` only, second factor passed) is refused the same way.
+    const supportOnly = {
+      ...authAs({ tenantID: null, userID: colleague.userId, name: "Lina Lost" }),
+      operator: true,
+      secondFactor: "totp" as const,
+    };
+    await expect(
+      support.resetOperatorFactor(
+        {
+          userId: W.operator.userID,
+          idempotencyKey: idem(),
+          reason: "Lost phone, verified by call",
+        },
+        { authData: supportOnly },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
     await expect(
       support.resetOperatorFactor(
         {

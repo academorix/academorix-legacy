@@ -24758,6 +24758,11 @@ export namespace iam {
     name?: string
     role: string
     teamIds?: string[]
+
+    /**
+     * Branch manager only: the node (inside the inviter's own grants) the role is held on.
+     */
+    scopeId?: string
 }): Promise<StaffInviteWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -24769,6 +24774,7 @@ export namespace iam {
                 email:   params.email,
                 name:    params.name,
                 role:    params.role,
+                scopeId: params.scopeId,
                 teamIds: params.teamIds,
             }
 

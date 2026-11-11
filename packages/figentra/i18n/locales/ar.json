@@ -18361,5 +18361,8 @@
   "ops.enrol.donePasskeyTitle": "تمت إضافة مفتاح المرور",
   "ops.enrol.donePasskeyBody": "تحتسب عمليات عامل التحقق الثاني فقط عند استخدامه في تسجيل الدخول. سجّل الخروج ثم سجّل الدخول بمفتاح المرور. ستصل إلى لوحة المتابعة.",
   "ops.enrol.signInAgain": "تسجيل الخروج ثم الدخول",
-  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به."
+  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به.",
+  "console.staff.invite.branch": "الفرع",
+  "console.staff.invite.branchError": "اختر الفرع الذي يديره.",
+  "console.staff.invite.branchHint": "الفرع الذي يديره — يقتصر وصوله عليه."
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { toPublicId } from "@academorix/db";
+import { identity, support } from "~encore/clients";
 
-import { testSlug } from "../../lib/testing";
+import { idem, testSlug } from "../../lib/testing";
+import { supportWorld } from "../support/test-world";
 import { getAuth, opsOrigin, resetPageURLFor } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "./mailer";
@@ -122,6 +124,17 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
 
   it("opens the reset page on the ops host only for the configured ops origin", async () => {
     const ops = await verifiedAccount("reset-ops");
+    // On the roster (added by an operator holding `roster`): the ops host's page is allowed.
+    const world = await supportWorld("rstops");
+    await support.setOperatorRoster(
+      {
+        userId: toPublicId("user", ops.userId),
+        idempotencyKey: idem(),
+        capabilities: ["support"],
+        reason: "Second support operator for the launch",
+      },
+      { authData: world.operator },
+    );
     await identity.forgotPassword({ email: ops.address, origin: opsOrigin() });
     const link = new URL(devOutboxEntry(ops.address)!.url);
     expect(link.origin).toBe(opsOrigin());
@@ -132,6 +145,10 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     const other = await verifiedAccount("reset-other");
     await identity.forgotPassword({ email: other.address, origin: "https://evil.example" });
     expect(new URL(devOutboxEntry(other.address)!.url).origin).toBe("http://localhost:3200");
+    // An account that is not on the operator roster never gets an ops link, even when asked.
+    const member = await verifiedAccount("reset-member");
+    await identity.forgotPassword({ email: member.address, origin: opsOrigin() });
+    expect(new URL(devOutboxEntry(member.address)!.url).origin).toBe("http://localhost:3200");
     expect(resetPageURLFor("https://staging.ops.academorix.com")).toBe(resetPageURLFor(null));
   });
 

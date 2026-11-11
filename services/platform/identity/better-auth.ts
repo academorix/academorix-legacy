@@ -28,6 +28,7 @@ import {
 import { uaePassOAuth } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
+import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
@@ -226,7 +227,10 @@ function create() {
         } catch {
           requestedOrigin = null;
         }
-        const url = new URL(resetPageURLFor(requestedOrigin));
+        // The ops host's page is for operators: an account that isn't on the roster gets the
+        // sign-in host's page even when the request asked for ops.
+        const onOps = requestedOrigin !== null && (await isOperatorCached(user.id));
+        const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
       },

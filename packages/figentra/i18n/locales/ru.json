@@ -18361,5 +18361,8 @@
   "ops.enrol.donePasskeyTitle": "Ключ доступа добавлен",
   "ops.enrol.donePasskeyBody": "Ops учитывает второй фактор только при входе. Выйдите и войдите с ключом доступа. Вы попадёте на панель.",
   "ops.enrol.signInAgain": "Выйти и войти",
-  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним."
+  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним.",
+  "console.staff.invite.branch": "Филиал",
+  "console.staff.invite.branchError": "Выберите филиал, которым он руководит.",
+  "console.staff.invite.branchHint": "Филиал, которым он руководит: доступ ограничен им."
 }

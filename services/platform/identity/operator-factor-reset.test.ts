@@ -58,6 +58,28 @@ describe("identity: operator second-factor reset", () => {
     });
   });
 
+  it("ends the target's sessions and leaves another user's", async () => {
+    const target = await userWithFactors("reset-sess-target");
+    const other = await userWithFactors("reset-sess-other");
+    for (const [u, tag] of [
+      [target.id, "a"],
+      [target.id, "b"],
+      [other.id, "c"],
+    ] as const)
+      await db.exec`INSERT INTO "session" (id, "expiresAt", token, "updatedAt", "userId")
+        VALUES (${`s-${tag}-${u}`}, now() + interval '1 day', ${`sentinel-session-${tag}-${u}-never-printed`}, now(), ${u})`;
+    const sessions = async (id: string) =>
+      (
+        await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM "session" WHERE "userId" = ${id}`
+      )?.n ?? 0;
+    expect(await sessions(target.id)).toBe(2);
+    const r = await identity.resetOperatorFactor({ userId: target.userId });
+    expect(r.sessionsEnded).toBe(2);
+    expect(await sessions(target.id)).toBe(0);
+    expect(await sessions(other.id)).toBe(1);
+  });
+
   it("an unknown user is not found", async () => {
     await expect(
       identity.resetOperatorFactor({ userId: "usr_00000000000000000000000000" }),

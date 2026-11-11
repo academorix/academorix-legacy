@@ -318,9 +318,13 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
       illustration="onboarding"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required && graceEnds
+            ? t("console.onb.security.requiredHint", { date: graceEnds })
+            : required
+              ? t("console.onb.security.requiredNoDate")
+              : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
       onContinue={() => ctx.complete({ later: !enrolled, required })}
@@ -340,9 +344,15 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <PasskeysCard />
-      <TwoFactorCard />
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      {/* One method is enough: once either is set up, the other is not offered here. */}
+      {status?.totp === true && (status?.passkeys ?? 0) === 0 ? null : <PasskeysCard once />}
+      {(status?.passkeys ?? 0) > 0 && status?.totp !== true ? null : <TwoFactorCard />}
+      {enrolled ? (
+        <p className="type-caption text-muted">{t("console.onb.security.moreLater")}</p>
+      ) : null}
+      {enrolled ? null : (
+        <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      )}
     </StepShell>
   );
 }

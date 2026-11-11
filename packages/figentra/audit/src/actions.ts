@@ -81,6 +81,8 @@ export type AuditTargetType =
   | "facility_booking"
   | "session_booking"
   | "session_units"
+  | "extra_session"
+  | "extra_authorization"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -231,6 +233,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   facility_booking: "Facility booking",
   session_booking: "Session booking",
   session_units: "Session units",
+  extra_session: "Extra session",
+  extra_authorization: "Extra-session authorization",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -535,6 +539,62 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "billing",
     "session_units",
     "update",
+    "financial",
+  ),
+  "extra_session.created": a(
+    "Extra session recorded",
+    "billing",
+    "extra_session",
+    "create",
+    "financial",
+  ),
+  "extra_session.approved": a(
+    "Extra session approved",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.waived": a(
+    "Extra session waived",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.voided": a(
+    "Extra session voided",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_authorization.given": a(
+    "Extra sessions authorized",
+    "billing",
+    "extra_authorization",
+    "create",
+    "financial",
+  ),
+  "extra_authorization.revoked": a(
+    "Extra-session authorization revoked",
+    "billing",
+    "extra_authorization",
+    "update",
+    "financial",
+  ),
+  "entitlement.adjusted": a(
+    "Session units adjusted",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
+  "entitlement.exception_granted": a(
+    "Session units exception granted",
+    "billing",
+    "session_units",
+    "create",
     "financial",
   ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),

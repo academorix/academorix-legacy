@@ -410,6 +410,25 @@ export default defineSettings("commerce", {
       ],
     },
   },
+  "payg.mode": {
+    ...policyKey,
+    type: "enum",
+    default: POLICY.paygMode,
+    i18n: {
+      label: "setting.payg.mode",
+      description: "setting.payg.mode.description",
+    },
+    keywords: ["pay as you go", "online", "arrival", "invoice", "booking"],
+    group: "booking",
+    order: 5,
+    ui: {
+      options: [
+        { id: "online", i18n: "setting.option.paygMode.online" },
+        { id: "on_arrival", i18n: "setting.option.paygMode.on_arrival" },
+        { id: "invoice_after", i18n: "setting.option.paygMode.invoice_after" },
+      ],
+    },
+  },
   "revenue.recognition": {
     ...policyKey,
     type: "enum",

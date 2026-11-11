@@ -4422,6 +4422,14 @@ export namespace people {
         communication: CommunicationWire
     }
 
+    export interface GuestVisitWire {
+        athleteId: string
+        validUntil: string
+        consentVersion: string
+        photoConsent: boolean
+        medicalConsent: boolean
+    }
+
     export interface HouseholdGuardianWire {
         user: GuardianUserWire
         isYou: boolean
@@ -4785,6 +4793,51 @@ export namespace people {
              */
             relationship?: string
         }
+    }
+
+    export interface RegisterGuestRequest {
+        idempotencyKey: string
+        athlete: {
+            firstName: string
+            lastName: string
+            dateOfBirth: string
+            gender: string
+        }
+        guardian: {
+            email: string
+            firstName?: string
+            lastName?: string
+            relationship?: string
+        }
+        consent: {
+            /**
+             * The consent text version the guardian accepted.
+             */
+            version: string
+
+            /**
+             * The academy's visitor terms: required.
+             */
+            terms: boolean
+
+            photo: boolean
+            medical: boolean
+        }
+        /**
+         * Last day the guest may book (YYYY-MM-DD); default 14 days, at most 90.
+         */
+        validUntil?: string | null
+    }
+
+    export interface RegisterGuestResultWire {
+        guest: GuestVisitWire
+        athlete: AthleteWire
+        guardians: GuardianViewWire[]
+        documents: DocumentViewWire[]
+        enrollment: EnrollmentWire | null
+        membership: null
+        invoice: null
+        membershipRequested: boolean
     }
 
     export interface RegistrationAnswersWire {
@@ -5407,6 +5460,7 @@ export namespace people {
             this.reactivateGuardianLink = this.reactivateGuardianLink.bind(this)
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
+            this.registerGuestAthlete = this.registerGuestAthlete.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
             this.removeFromRoster = this.removeFromRoster.bind(this)
@@ -6466,6 +6520,25 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/attendance`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
+        }
+
+        public async registerGuestAthlete(params: RegisterGuestRequest): Promise<RegisterGuestResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athlete:    params.athlete,
+                consent:    params.consent,
+                guardian:   params.guardian,
+                validUntil: params.validUntil,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/guest`, JSON.stringify(body), {headers})
+            return await resp.json() as RegisterGuestResultWire
         }
 
         /**
@@ -20191,6 +20264,11 @@ export namespace commerce {
          * `payg.unpaid`: book PAYG before it is paid, or not.
          */
         paygUnpaid: "block" | "permit"
+
+        /**
+         * `payg.mode`: when pay-as-you-go money is taken.
+         */
+        paygMode: PaygMode
     }
 
     export interface BulkResultWire {
@@ -20538,6 +20616,15 @@ export namespace commerce {
     }
 
     export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
+
+    export type ExtraDecision = "approve" | "waive" | "void"
+
+    /**
+     * Why an extra needs a second look beyond its status.
+     */
+    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected"
+
+    export type ExtraStatus = "pending_authorization" | "pending_review" | "invoiced" | "charged" | "waived" | "blocked" | "voided"
 
     export type ExtrasMode = "preauthorized" | "review" | "strict"
 
@@ -21175,6 +21262,12 @@ export namespace commerce {
         email: string
     }
 
+    /**
+     * When a pay-as-you-go session is paid (spec 058 E.22): `online` at booking, `on_arrival` at the
+     * desk when the athlete turns up, `invoice_after` on an invoice raised after attendance.
+     */
+    export type PaygMode = "online" | "on_arrival" | "invoice_after"
+
     export interface PaymentLinkWire {
         url: string
         expiresAt: string
@@ -21741,6 +21834,7 @@ export namespace commerce {
             this.acceptDisputes = this.acceptDisputes.bind(this)
             this.addDisputeEvidence = this.addDisputeEvidence.bind(this)
             this.addPaymentMethod = this.addPaymentMethod.bind(this)
+            this.adjustEntitlement = this.adjustEntitlement.bind(this)
             this.adjustWallet = this.adjustWallet.bind(this)
             this.adminAssignees = this.adminAssignees.bind(this)
             this.adminCases = this.adminCases.bind(this)
@@ -21782,12 +21876,17 @@ export namespace commerce {
             this.createPaygRate = this.createPaygRate.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
             this.creditForecast = this.creditForecast.bind(this)
+            this.decideExtraSession = this.decideExtraSession.bind(this)
+            this.decideExtraSessions = this.decideExtraSessions.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
+            this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
             this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
             this.fxRates = this.fxRates.bind(this)
+            this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
+            this.grantException = this.grantException.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePdf = this.invoicePdf.bind(this)
@@ -21795,6 +21894,8 @@ export namespace commerce {
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
             this.listCreditRules = this.listCreditRules.bind(this)
+            this.listExtraAuthorizations = this.listExtraAuthorizations.bind(this)
+            this.listExtras = this.listExtras.bind(this)
             this.listPolicyVersions = this.listPolicyVersions.bind(this)
             this.listPriceVersions = this.listPriceVersions.bind(this)
             this.listPricingOffers = this.listPricingOffers.bind(this)
@@ -21825,6 +21926,7 @@ export namespace commerce {
             this.requestRefund = this.requestRefund.bind(this)
             this.requestReturn = this.requestReturn.bind(this)
             this.resolutionCase = this.resolutionCase.bind(this)
+            this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
@@ -21928,6 +22030,28 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/payment-methods`, JSON.stringify(body), {headers})
             return await resp.json() as SavedPaymentMethodWire
+        }
+
+        /**
+         * `POST /commerce/admin/entitlements/adjust` — entitlements.adjust.
+         */
+        public async adjustEntitlement(params: entitlements.AdjustEntitlementRequest): Promise<entitlements.EntitlementChangeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                reason:    params.reason,
+                units:     params.units,
+                validDays: params.validDays,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/adjust`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.EntitlementChangeWire
         }
 
         /**
@@ -22704,6 +22828,64 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/extras/:id/decide` — extras.decide.
+         */
+        public async decideExtraSession(id: string, params: entitlements.DecideExtraRequest): Promise<{
+    id: string
+    status: ExtraStatus
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                decision:    params.decision,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/extras/${encodeURIComponent(id)}/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    id: string
+    status: ExtraStatus
+}
+        }
+
+        /**
+         * `POST /commerce/admin/extras/decide` — extras.decide; up to 50 rows, all or none.
+         */
+        public async decideExtraSessions(params: entitlements.DecideExtrasRequest): Promise<{
+    results: {
+        id: string
+        status: ExtraStatus
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                ids:      params.ids,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/extras/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    results: {
+        id: string
+        status: ExtraStatus
+    }[]
+}
+        }
+
+        /**
          * `POST /commerce/admin/refunds/decide` — approve / reject (four eyes; never over what was paid).
          */
         public async decideRefunds(params: {
@@ -22727,6 +22909,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds/decide`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `GET /commerce/admin/entitlements/deferred` — entitlements.view: the liability still deferred.
+         */
+        public async deferredRevenueSummary(): Promise<{
+    liabilities: {
+        currency: string
+        minor: number
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/deferred`)
+            return await resp.json() as {
+    liabilities: {
+        currency: string
+        minor: number
+    }[]
+}
         }
 
         /**
@@ -22797,6 +22998,57 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/fx/rates`)
             return await resp.json() as FxRatesWire
+        }
+
+        /**
+         * `POST /commerce/extras/authorizations` — a guardian agrees to pay for extra sessions of their
+         * child (channel `app`), or desk staff with `extras.decide` records it for the family (`desk`).
+         * Recorded before the attendance, never after: it only covers sessions marked later.
+         */
+        public async giveExtraAuthorization(params: entitlements.GiveAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:      params.athleteId,
+                capMinor:       params.capMinor,
+                consentVersion: params.consentVersion,
+                eventId:        params.eventId,
+                maxPerMonth:    params.maxPerMonth,
+                payerUserId:    params.payerUserId,
+                scope:          params.scope,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/extras/authorizations`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.ExtraAuthorizationWire
+        }
+
+        /**
+         * `POST /commerce/admin/entitlements/exception` — entitlements.exception (owner / admin).
+         */
+        public async grantException(params: entitlements.GrantExceptionRequest): Promise<entitlements.EntitlementChangeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:       params.athleteId,
+                creditInvoiceId: params.creditInvoiceId,
+                creditMinor:     params.creditMinor,
+                reason:          params.reason,
+                units:           params.units,
+                validDays:       params.validDays,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/exception`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.EntitlementChangeWire
         }
 
         /**
@@ -22919,6 +23171,47 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/pricing/credit-rules`)
             return await resp.json() as {
     rules: pricing.CreditRuleVersionWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/extras/authorizations?athleteId=` — a guardian of the athlete sees their own
+         * agreements; staff with `entitlements.view` see every payer's. Anything else is `not_found`.
+         */
+        public async listExtraAuthorizations(params: entitlements.ListAuthorizationsRequest): Promise<{
+    authorizations: entitlements.ExtraAuthorizationWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/extras/authorizations`, undefined, {query})
+            return await resp.json() as {
+    authorizations: entitlements.ExtraAuthorizationWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most.
+         */
+        public async listExtras(params: entitlements.ListExtrasRequest): Promise<{
+    extras: entitlements.ExtraWire[]
+    open: number
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                status:    params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/extras`, undefined, {query})
+            return await resp.json() as {
+    extras: entitlements.ExtraWire[]
+    open: number
 }
         }
 
@@ -23616,6 +23909,21 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/cases/${encodeURIComponent(id)}`)
             return await resp.json() as CaseOutWire
+        }
+
+        /**
+         * `PUT /commerce/extras/authorizations/:id/revoke` — the payer withdraws (or staff with
+         * `extras.decide` do for them). Extras already charged under it stay authorized.
+         */
+        public async revokeExtraAuthorization(id: string, params: entitlements.RevokeAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/extras/authorizations/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as entitlements.ExtraAuthorizationWire
         }
 
         /**
@@ -38436,6 +38744,22 @@ export namespace crm {
 }
 
 export namespace entitlements {
+    export interface AdjustEntitlementRequest {
+        athleteId: string
+        /**
+         * > 0 adds a lot, < 0 removes available units.
+         */
+        units: number
+
+        reason: string
+        /**
+         * For an added lot: days it stays valid (default: the academy's credit expiry).
+         */
+        validDays?: number
+
+        idempotencyKey: string
+    }
+
     export interface AdminPauseRequest {
         idempotencyKey: string
         from: string
@@ -38514,6 +38838,48 @@ export namespace entitlements {
         weeklyConsumed: number[]
     }
 
+    export interface DecideExtraRequest {
+        decision: commerce.ExtraDecision
+        /**
+         * Mandatory for waive and void (at least 5 characters): it goes to the audit log.
+         */
+        reason?: string
+
+        /**
+         * Approve only: the price when the extra has none (before VAT, minor units).
+         */
+        amountMinor?: number
+
+        idempotencyKey: string
+    }
+
+    export interface DecideExtrasRequest {
+        ids: string[]
+        decision: commerce.ExtraDecision
+        reason?: string
+        idempotencyKey: string
+    }
+
+    export interface EntitlementChangeWire {
+        athleteId: string
+        kind: "adjust" | "exception"
+        units: number
+        /**
+         * The lot created (positive adjust, exception); null when units were removed.
+         */
+        grantId: string | null
+
+        /**
+         * Units still available to the athlete after the change.
+         */
+        availableAfter: number
+
+        /**
+         * Wallet credit posted for a waiver, minor units; 0 when none.
+         */
+        creditedMinor: number
+    }
+
     export interface EntitlementHistoryWire {
         id: string
         kind: commerce.EntitlementTxnKind
@@ -38578,10 +38944,97 @@ export namespace entitlements {
         cancelDeadline: string
     }
 
+    export interface ExtraAuthorizationWire {
+        id: string
+        athleteId: string
+        payerUserId: string
+        scope: "session" | "standing"
+        eventId: string | null
+        maxPerMonth: number | null
+        capMinor: number | null
+        consentVersion: string
+        channel: "app" | "desk" | "web"
+        authorizedAt: string
+        revokedAt: string | null
+    }
+
+    export interface ExtraWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        attendedOn: string
+        payerUserId: string | null
+        payerName: string | null
+        status: commerce.ExtraStatus
+        flag: commerce.ExtraFlag | null
+        mode: commerce.ExtrasMode
+        authorizationId: string | null
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+        invoiceId: string | null
+        decidedAt: string | null
+        decisionReason: string | null
+        createdAt: string
+    }
+
+    export interface GiveAuthorizationRequest {
+        athleteId: string
+        scope: "session" | "standing"
+        /**
+         * evt_… of the session, for `scope: session`.
+         */
+        eventId?: string | null
+
+        maxPerMonth?: number | null
+        capMinor?: number | null
+        /**
+         * The consent text version the payer accepted (recorded as given).
+         */
+        consentVersion: string
+
+        /**
+         * Staff recording an agreement at the desk name the payer (usr_…); a guardian never does.
+         */
+        payerUserId?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface GrantExceptionRequest {
+        athleteId: string
+        units: number
+        reason: string
+        validDays?: number
+        /**
+         * A waiver that gives money back on an invoice (wallet credit); both fields or neither.
+         */
+        creditInvoiceId?: string | null
+
+        creditMinor?: number | null
+        idempotencyKey: string
+    }
+
+    export interface ListAuthorizationsRequest {
+        athleteId: string
+    }
+
+    export interface ListExtrasRequest {
+        status?: string
+        athleteId?: string
+        limit?: number
+    }
+
     export interface ReportRequest {
         from: string
         to: string
         by?: string
+    }
+
+    export interface RevokeAuthorizationRequest {
+        idempotencyKey: string
     }
 
     export interface SessionFundingRowWire {
@@ -39224,6 +39677,7 @@ export namespace pricing {
         parentOverride?: boolean
         extrasMode?: commerce.ExtrasMode
         paygUnpaid?: "block" | "permit"
+        paygMode?: commerce.PaygMode
     }
 
     export interface PolicyVersionWire {

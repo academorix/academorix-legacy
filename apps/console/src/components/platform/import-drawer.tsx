@@ -7,7 +7,15 @@ import {
   TriangleExclamation,
   Wrench,
 } from "@gravity-ui/icons";
-import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Button,
+  Description,
+  Label,
+  ProgressBar,
+  Skeleton,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
@@ -467,6 +475,7 @@ function Body(props: ImportDrawerProps) {
           fieldLabel={fieldLabel}
           fixes={fixes}
           report={report}
+          rowCount={rowCount}
           valueAt={valueAt}
           onApplyFix={runFix}
           onFix={(line, field, value) => {
@@ -547,10 +556,13 @@ function ValidateStep({
   columnOf,
   valueAt,
   fixes,
+  rowCount,
   onApplyFix,
   onFix,
 }: {
   report: ImportCheck | null;
+  /** Data rows in the file, for the progress line while the check runs. */
+  rowCount: number;
   checkError: string | null;
   /** The importer's own name for a field ("Date of birth"). */
   fieldLabel(key: string): string;
@@ -612,11 +624,32 @@ function ValidateStep({
         {checkError}
       </p>
     );
+  // T2: the dry run can take a while on a long file — progress and the shape of what is coming.
   if (!report)
     return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.import.checking")}
-      </p>
+      <div aria-busy="true" className="space-y-4" role="status">
+        <ProgressBar isIndeterminate aria-label={t("console.import.checking")}>
+          <div className="type-small mb-1.5 text-muted">
+            {t("console.import.checkingRows", { count: rowCount })}
+          </div>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+        <div aria-hidden className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-md" />
+          ))}
+        </div>
+        <div aria-hidden className="space-y-3 rounded-lg border border-separator p-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3 w-1/3 rounded-sm" />
+              <Skeleton className="h-3 w-2/3 rounded-sm" />
+            </div>
+          ))}
+        </div>
+      </div>
     );
   return (
     <div className="space-y-4">

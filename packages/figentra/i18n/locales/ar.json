@@ -19046,5 +19046,6 @@
   "console.teams.setSeason.save": "تعيين الموسم",
   "console.teams.setSeason.done": "{count, plural, zero {لا فرق في {season}} one {فريق واحد الآن في {season}} two {فريقان الآن في {season}} few {# فرق الآن في {season}} many {# فريقًا الآن في {season}} other {# فريق الآن في {season}}}",
   "console.teams.setSeason.next": "يعرض عمود الموسم وعامل التصفية في صفحة الفرق الآن {season} لهذه الفرق.",
-  "console.teams.setSeason.alreadyThere": "موجودة مسبقًا"
+  "console.teams.setSeason.alreadyThere": "موجودة مسبقًا",
+  "console.import.checkingRows": "جارٍ التحقق من {count, plural, zero {لا صفوف} one {صف واحد} two {صفين} few {# صفوف} many {# صفًا} other {# صف}} مقابل بيانات أكاديميتك. لم يُحفظ شيء بعد."
 }

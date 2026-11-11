@@ -358,6 +358,15 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["double-booking", "blackout", "hire", "hold", "rental"],
       },
+      {
+        id: "facility-hires",
+        label: "Recurring hires", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/schedule/facility-hires`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["block booking", "weekly hire", "deposit", "series", "rental"],
+      },
     ],
   },
   {
@@ -510,6 +519,24 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["session plan", "library", "drill library", "coach studio"],
       },
       {
+        id: "curricula",
+        label: "Curricula", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/curricula`,
+        pictogram: "class",
+        module: "M11",
+        status: "live",
+        keywords: ["curriculum", "syllabus", "programme", "units", "session plan"],
+      },
+      {
+        id: "gradings",
+        label: "Gradings", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/gradings`,
+        pictogram: "exam",
+        module: "M11",
+        status: "live",
+        keywords: ["belt", "grading", "stripes", "promotion", "ready to grade"],
+      },
+      {
         id: "awards",
         label: "Awards & certificates", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/awards`,
@@ -646,6 +673,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["table", "points"],
+      },
+      {
+        id: "ladders",
+        label: "Ladders", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/competition/ladders`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["ladder", "challenge", "tennis", "squash", "box league"],
       },
       {
         id: "competition-history",

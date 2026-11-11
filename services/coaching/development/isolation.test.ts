@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
@@ -7,13 +8,14 @@ import {
   CardPhotoRow,
   CardRow,
   GoalRow,
+  GradingSessionRow,
   ScoutingNoteRow,
   ShareRow,
   SpecialCardRow,
   TestResultRow,
 } from "./entities";
 import { getOrm } from "./orm";
-import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
+import { code, daysAgo, devWorld, seedEnrollment, type DevWorld } from "./test-world";
 
 let A: DevWorld;
 let B: DevWorld;
@@ -298,6 +300,8 @@ describe("development isolation", () => {
       "shares",
       "special_cards",
       "card_photos",
+      "grading_sessions",
+      "grading_candidates",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
@@ -315,5 +319,93 @@ describe("development isolation", () => {
     await expect(orm.em.fork().find(ShareRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(SpecialCardRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(CardPhotoRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(GradingSessionRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});
+
+describe("grading isolation (row 2.34)", () => {
+  let gradingA: string;
+  let candidateA: string;
+  let dojoA: string;
+  beforeAll(async () => {
+    // A graded team in tenant A: one karate student ready for the next belt.
+    dojoA = newPublicId("team");
+    await development.syncTeam({
+      tenantId: A.tenantId,
+      team: {
+        id: dojoA,
+        scopePath: `${A.branchPath}.dojo_iso`,
+        name: "Dojo",
+        sportKey: "karate",
+        ageGroup: "U12",
+        level: "development",
+        seasonId: null,
+        seasonName: null,
+        seasonStartsOn: null,
+        status: "active",
+      },
+    });
+    const athleteId = newPublicId("athlete");
+    const enrollmentId = newPublicId("enrollment");
+    await development.syncAthlete({
+      tenantId: A.tenantId,
+      athlete: {
+        id: athleteId,
+        firstName: "Kenji",
+        lastName: "Tenant",
+        dateOfBirth: "2015-04-01",
+        gender: "male",
+        photoConsent: true,
+      },
+    });
+    await seedEnrollment({
+      tenantId: A.tenantId,
+      enrollment: {
+        id: enrollmentId,
+        athleteId,
+        teamId: dojoA,
+        sportKey: "karate",
+        seasonId: null,
+        startedOn: "2025-09-01",
+        endedOn: null,
+      },
+    });
+    await development.saveAssessment(
+      { idempotencyKey: idem(), enrollmentId, values: { belt: "White", stripes: 3 } },
+      { authData: A.owner },
+    );
+    const d = await development.createGrading(
+      {
+        idempotencyKey: idem(),
+        teamId: dojoA,
+        title: "A grading",
+        heldOn: daysAgo(0),
+        enrollmentIds: [enrollmentId],
+      },
+      { authData: A.owner },
+    );
+    gradingA = d.session.id;
+    candidateA = d.candidates[0]!.id;
+  });
+
+  it("B lists none of A's gradings; get, readiness and writes are not_found", async () => {
+    expect((await development.gradings({}, { authData: B.owner })).sessions).toEqual([]);
+    expect(await code(development.grading({ id: gradingA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(await code(development.gradingReadiness({ teamId: dojoA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        development.recordGradingResult(
+          { idempotencyKey: idem(), id: gradingA, candidateId: candidateA, outcome: "passed" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    // A's grading is untouched.
+    const still = await development.grading({ id: gradingA }, { authData: A.owner });
+    expect(still.candidates[0]!.outcome).toBe("pending");
   });
 });

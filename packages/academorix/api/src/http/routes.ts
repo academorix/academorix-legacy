@@ -733,6 +733,56 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /facilities/utilisation",
     impl: (c) => (i) => wire(c.enc.facilities.facilityUtilisation(w(i))),
   },
+  // Recurring hires and deposits (row 2.34).
+  facilityHireSeries: {
+    service: "facilities",
+    endpoint: "GET /facilities/series",
+    impl: (c) => async (q) => wire((await c.enc.facilities.facilityHireSeries({ ...q })).items),
+  },
+  previewFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "POST /facilities/series/preview",
+    impl: (c) => (d) => wire(c.enc.facilities.previewFacilityHireSeries(w(d) as never)),
+  },
+  createFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "POST /facilities/series",
+    impl: (c) => (i) => wire(c.enc.facilities.createFacilityHireSeries(w(i) as never)),
+  },
+  skipFacilityHireOccurrence: {
+    service: "facilities",
+    endpoint: "PUT /facilities/series/:seriesId/occurrences/:bookingId/skip",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.skipFacilityHireOccurrence(i.seriesId, i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  cancelFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "PUT /facilities/series/:seriesId/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.cancelFacilityHireSeries(i.seriesId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  settleFacilityDeposit: {
+    service: "facilities",
+    endpoint: "PUT /facilities/bookings/:bookingId/deposit",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.settleFacilityDeposit(i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
+  },
   importAthletes: {
     service: "people",
     endpoint: "POST /people/athletes/import",

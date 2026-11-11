@@ -544,6 +544,7 @@ export async function grantGoalAward(
       },
       active: true,
       updatedAt: at,
+      autoRule: null,
     });
   const award = em.create(AwardRow, {
     id: newPublicId("award"),
@@ -559,6 +560,7 @@ export async function grantGoalAward(
     issuedByName: by.name,
     revokedAt: null,
     revokedReason: null,
+    autoKey: null,
   });
   return award.id;
 }

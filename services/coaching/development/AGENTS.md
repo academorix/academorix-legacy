@@ -31,7 +31,8 @@
 | Parent contact of a prospect         | `prospects`      | pii      | restricted; used once, for the CRM lead of a trial invite                                                                                   |
 | Scouting notes                       | `scouting_notes` | special  | restricted; visibility per note; body never audited                                                                                         |
 | Coach notes (free text on an athlete) | `coach_notes`    | pii      | `coach_only`: staff covering the note's team; `family`: also guardians + the athlete (filtered in SQL); body never audited; notification preview ≤ 90 chars, no child name |
-| Awards + certificates                | `awards`         | internal | a minor's certificate leaves the app with consent, first name only                                                                          |
+| Awards + certificates                | `awards`         | internal | a minor's certificate leaves the app with consent, first name only; the bulk PDF export is staff-only and audited (count only)               |
+| Gradings (grade before / after, result, coach note) | `grading_sessions`, `grading_candidates` | internal | staff over the team; the family sees results, never the coach's note |
 | Goals (titles, targets, reasons)     | `goals`          | internal | athlete + guardians + the team's coaches; numbers hidden for juniors                                                                        |
 | Goal check-ins (value / note)        | `goal_check_ins` | internal | never in an event or a notification                                                                                                         |
 | Guardian cheers (short message)      | `goal_cheers`    | internal | shown to the athlete, guardians and coaches; never in an event                                                                              |

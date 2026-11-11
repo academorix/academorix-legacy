@@ -120,6 +120,12 @@ export type AuditTargetType =
   | "lineup"
   | "studio_formation"
   | "studio_prop"
+  // row 2.34: curricula, gradings, ladders, recurring hires
+  | "curriculum"
+  | "grading"
+  | "ladder"
+  | "ladder_challenge"
+  | "facility_hire_series"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -251,6 +257,11 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   studio_board: "Studio board",
   drill: "Drill",
   session_plan: "Session plan",
+  curriculum: "Curriculum",
+  grading: "Grading",
+  ladder: "Ladder",
+  ladder_challenge: "Ladder challenge",
+  facility_hire_series: "Recurring hire",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -933,6 +944,34 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  "facility_booking.deposit_settled": a(
+    "Hire deposit released / kept",
+    "facilities",
+    "facility_booking",
+    "transition",
+    "financial",
+  ),
+  "facility_hire_series.created": a(
+    "Recurring hire booked",
+    "facilities",
+    "facility_hire_series",
+    "create",
+    "financial",
+  ),
+  "facility_hire_series.occurrence_skipped": a(
+    "Recurring hire date skipped",
+    "facilities",
+    "facility_hire_series",
+    "update",
+    "financial",
+  ),
+  "facility_hire_series.cancelled": a(
+    "Recurring hire cancelled",
+    "facilities",
+    "facility_hire_series",
+    "transition",
+    "financial",
+  ),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
@@ -978,6 +1017,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "award_template.saved": a("Award template saved", "development", "award_template", "update"),
   "award.issued": a("Award issued", "development", "award", "create"),
   "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "award.certificates_exported": a("Certificates exported", "development", "award", "export"),
+  "grading.created": a("Grading planned", "development", "grading", "create"),
+  "grading.updated": a("Grading changed", "development", "grading", "update"),
+  "grading.result_recorded": a("Grading result recorded", "development", "grading", "update"),
+  "grading.completed": a("Grading completed", "development", "grading", "transition"),
+  "grading.cancelled": a("Grading cancelled", "development", "grading", "transition"),
   "coach_note.added": a("Coach note added", "development", "coach_note", "create"),
   "coach_note.visibility_changed": a(
     "Coach note shared or unshared",
@@ -1002,6 +1047,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),
   "competition.archived": a("Competition archived", "development", "competition", "transition"),
+  "ladder.saved": a("Ladder saved", "development", "ladder", "update"),
+  "ladder.archived": a("Ladder archived", "development", "ladder", "transition"),
+  "ladder.player_added": a("Player added to a ladder", "development", "ladder", "update"),
+  "ladder.player_removed": a("Player removed from a ladder", "development", "ladder", "update"),
+  "ladder.reordered": a("Ladder re-seeded", "development", "ladder", "update"),
+  "ladder_challenge.created": a(
+    "Ladder challenge made",
+    "development",
+    "ladder_challenge",
+    "create",
+  ),
+  "ladder_challenge.decided": a(
+    "Ladder challenge decided",
+    "development",
+    "ladder_challenge",
+    "transition",
+  ),
+  "ladder_challenge.withdrawn": a(
+    "Ladder challenge withdrawn",
+    "development",
+    "ladder_challenge",
+    "transition",
+  ),
   "competition.entry_added": a("Competition entry added", "development", "competition", "update"),
   "competition.entry_withdrawn": a(
     "Competition entry withdrawn",
@@ -1135,6 +1203,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),
   "session_plan.archived": a("Session plan archived", "development", "session_plan", "delete"),
+  "curriculum.created": a("Curriculum created", "development", "curriculum", "create"),
+  "curriculum.updated": a("Curriculum changed", "development", "curriculum", "update"),
+  "curriculum.archived": a("Curriculum archived", "development", "curriculum", "delete"),
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
   "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),

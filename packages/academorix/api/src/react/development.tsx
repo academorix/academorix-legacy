@@ -1,4 +1,9 @@
-import type { Id, ScoutingSubject, SuggestionStatus } from "@academorix/domain";
+import type {
+  GradingSessionStatus,
+  Id,
+  ScoutingSubject,
+  SuggestionStatus,
+} from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
@@ -29,6 +34,11 @@ export const developmentKeys = {
   scoutingNotes: (subject: ScoutingSubject) => ["development", "scoutingNotes", subject] as const,
   templates: ["development", "awardTemplates"] as const,
   awards: (q?: object) => ["development", "awards", q ?? {}] as const,
+  gradings: (q?: object) => ["development", "gradings", q ?? {}] as const,
+  grading: (id: string) => ["development", "grading", id] as const,
+  readiness: (teamId: string) => ["development", "gradingReadiness", teamId] as const,
+  /** Under "athlete" too, so a passed grading refreshes the athlete page. */
+  athleteGradings: (athleteId: string) => ["athlete", athleteId, "gradings"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -208,3 +218,56 @@ export const useShareAward = () => {
   const api = useApi();
   return useMutation({ mutationFn: (awardId: Id<"award">) => api.shareAward(awardId) });
 };
+
+/** Certificates as one printable PDF (staff); the screen saves or opens the file. */
+export const useExportCertificatesPdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: Parameters<AcademorixClient["exportCertificatesPdf"]>[0]) =>
+      api.exportCertificatesPdf(q),
+  });
+};
+
+// --- gradings (row 2.34) --------------------------------------------------------------------------
+export const useGradings = (
+  q?: { teamId?: Id<"team">; status?: GradingSessionStatus },
+  enabled = true,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: developmentKeys.gradings(q),
+    queryFn: () => api.gradings(q),
+    enabled,
+  });
+};
+export const useGrading = (id: Id<"gradingSession"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: developmentKeys.grading(id ?? ""),
+    queryFn: () => api.grading(id!),
+    enabled: !!id,
+  });
+};
+export const useGradingReadiness = (teamId: Id<"team"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: developmentKeys.readiness(teamId ?? ""),
+    queryFn: () => api.gradingReadiness(teamId!),
+    enabled: !!teamId,
+  });
+};
+export const useAthleteGradings = (athleteId: Id<"athlete"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: developmentKeys.athleteGradings(athleteId ?? ""),
+    queryFn: () => api.athleteGradings(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+// A pass moves the card and issues awards: refresh the athlete roots too.
+export const useCreateGrading = () => useDevelopmentWrite("createGrading");
+export const useUpdateGrading = () => useDevelopmentWrite("updateGrading");
+export const useRecordGradingResult = () =>
+  useDevelopmentWrite("recordGradingResult", ["athlete", "playerCard", "goals"]);
+export const useCompleteGrading = () => useDevelopmentWrite("completeGrading");
+export const useCancelGrading = () => useDevelopmentWrite("cancelGrading");

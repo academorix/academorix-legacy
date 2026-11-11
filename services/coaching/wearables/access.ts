@@ -1,6 +1,7 @@
 import type { AcademorixPermission } from "@academorix/iam";
+import { coded } from "../../lib/errors";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -100,8 +101,11 @@ export async function requireForAthlete(
 ): Promise<void> {
   if (await allowedForAthlete(a, permission, access)) return;
   if (await allowedForAthlete(a, "wearables.view", access))
-    throw APIError.permissionDenied(`missing permission ${permission}`);
-  throw APIError.notFound("athlete not found");
+    throw coded.permissionDenied(
+      "wearables_missing_permission",
+      `missing permission ${permission}`,
+    );
+  throw coded.notFound("wearables_athlete_not_found", "athlete not found");
 }
 
 /** Whether the caller may act on `permission` for a team's node (own-teams via the node grant). */

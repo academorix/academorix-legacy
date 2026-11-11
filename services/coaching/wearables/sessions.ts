@@ -11,11 +11,11 @@ import {
 } from "@academorix/domain";
 import { toActivity, toWearableMetrics, type FootbarSessionDetail } from "@academorix/footbar";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { allowedForAthlete, allowedForTeam, athleteAccess, requireForAthlete } from "./access";
 import { PlacementRow, SessionRow, type Connection, type WearableSessionEntity } from "./entities";
@@ -268,7 +268,10 @@ export const wearableSessions = api(
     guard(async () => {
       const a = tenantCaller();
       if (!q.athleteId && !q.teamId)
-        throw APIError.invalidArgument("athleteId or teamId is required");
+        throw coded.invalidArgument(
+          "wearables_athleteid_or_teamid_is_required",
+          "athleteId or teamId is required",
+        );
       const orm = await getOrm();
       const rows = await withTenant(orm, a, async (em) => {
         let athleteIds: string[];
@@ -285,7 +288,7 @@ export const wearableSessions = api(
           );
           const path = placements[0]?.scopePath;
           if (!path || !allowedForTeam(a, "wearables.view", { id: q.teamId!, scopePath: path }))
-            throw APIError.notFound("team not found");
+            throw coded.notFound("wearables_team_not_found", "team not found");
           athleteIds = placements.map((p) => p.athleteId);
         }
         if (!athleteIds.length)
@@ -346,7 +349,7 @@ export const wearableSession = api(
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const s = await em.findOne(SessionRow, { id: id as never });
-        if (!s) throw APIError.notFound("session not found");
+        if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
         const acc = await athleteAccess(em, s.athleteId);
         await requireForAthlete(a, "wearables.view", acc);
         const canFetch = await allowedForAthlete(a, "wearables.epts.fetch", acc);
@@ -425,7 +428,7 @@ export const teamLoad = api(
         );
         const path = placements[0]?.scopePath;
         if (!path || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: path }))
-          throw APIError.notFound("team not found");
+          throw coded.notFound("wearables_team_not_found", "team not found");
         const ids = placements.map((p) => p.athleteId);
         const sessions = ids.length
           ? await em.find(SessionRow, {
@@ -497,7 +500,7 @@ export const eventLoad = api(
           { filters: { scope: false } },
         );
         if (!p || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: p.scopePath }))
-          throw APIError.notFound("session not found");
+          throw coded.notFound("wearables_session_not_found", "session not found");
         return sessions;
       });
       const [n, events] = await Promise.all([

@@ -1,7 +1,8 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { coded } from "../../lib/errors";
 import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
 import { sessionDetailSchema, type FootbarSessionDetail } from "@academorix/footbar";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import {
   assertDemoSeedAllowed,
@@ -165,12 +166,16 @@ export const seedDemoFootbarSandbox = api(
     fromPublicId("athlete", req.athleteId);
     fromPublicId("user", req.guardianUserId);
     const now = new Date(req.now);
-    if (Number.isNaN(now.getTime())) throw APIError.invalidArgument("now must be an ISO instant");
+    if (Number.isNaN(now.getTime()))
+      throw coded.invalidArgument(
+        "wearables_now_must_be_iso_instant",
+        "now must be an ISO instant",
+      );
     const orm = await getOrm();
     const linked = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
       const acc = await athleteAccess(em, req.athleteId);
       const why = checkCanConnect("footbar", acc.sports as SportKey[]);
-      if (why) throw APIError.failedPrecondition(why);
+      if (why) throw coded.failedPrecondition("wearables_demo_data_not_allowed_now", why);
       const since = new Date(now.getTime() - 30 * DAY_MS);
       let consentCreated = false;
       let consent = await em.findOne(ConsentRow, {

@@ -26,7 +26,7 @@ export default function TeamGoalsScreen() {
   const params = useLocalSearchParams<{ teamId?: string }>();
   const [teamId, setTeamId] = useState<Id<"team"> | null>((params.teamId as Id<"team">) || null);
   const teams = useMyTeams();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const readable = useReadableContentStyle();
   return (
     <>

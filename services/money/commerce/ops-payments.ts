@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 import { guard } from "../../lib/errors";
 import { connectRow, statusWire } from "./api-connect";
 import { getOrm } from "./orm";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 
 /*
  * Internal, for the ops console's Payments module (ADR-0015 module 4): per academy, its Stripe
@@ -161,7 +161,7 @@ export const opsConnectMoney = api(
         fetchedAt: new Date().toISOString(),
       };
       if (!row) return { ...base, live: false, balances: [], payouts: [] };
-      const provider = paymentProvider();
+      const provider = await paymentProviderFor(req.tenantId);
       try {
         const [balances, payouts] = await Promise.all([
           provider.retrieveBalance(row.account_ref),

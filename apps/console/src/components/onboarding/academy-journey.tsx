@@ -131,6 +131,7 @@ import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
+import { isSecondFactorRequired } from "@/components/platform/errors";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
@@ -1680,7 +1681,13 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       const r = await startConnect.mutateAsync({ returnUrl: back, refreshUrl: back, country });
       window.location.assign(r.url);
     } catch (e) {
-      throw new Error(errorText(e, t("console.onb.fees.connectUnavailable")), { cause: e });
+      // Row 20.7: skipped security — say what to set up (the enrolment prompt opens too).
+      throw new Error(
+        isSecondFactorRequired(e)
+          ? t("console.error.secondFactor.body")
+          : errorText(e, t("console.onb.fees.connectUnavailable")),
+        { cause: e },
+      );
     }
   }
   const [connectError, setConnectError] = useState<string | null>(null);

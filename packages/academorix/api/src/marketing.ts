@@ -25,6 +25,7 @@ import type {
   MarketingLocale,
   MarketingSendStatus,
   ProviderStatus,
+  QueuedJob,
   ReferralProgramme,
   ReferralRewardState,
   ReferralStatus,
@@ -34,9 +35,7 @@ import type {
   UtmParams,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 // ───────────────────────────── campaigns ─────────────────────────────
 
@@ -632,7 +631,8 @@ export interface MarketingApi {
   setAutomationStatus(input: AutomationStatusInput): Promise<AutomationView>;
   // reports
   marketingReport(q?: MarketingReportQuery): Promise<MarketingReport>;
-  marketingReportCsv(q?: MarketingReportQuery): Promise<{ filename: string; csv: string }>;
+  /** The report as CSV — a background job (row 20.14); the finished job carries the file. */
+  marketingReportCsv(q?: MarketingReportQuery): Promise<QueuedJob>;
   // settings
   marketingSettings(): Promise<MarketingSettingsView>;
   updateMarketingSettings(input: MarketingSettingsPatch): Promise<MarketingSettingsView>;

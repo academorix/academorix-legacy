@@ -4,7 +4,6 @@ import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
 import { useCallback } from "react";
 
-import { saveFile } from "@/lib/save-file";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -99,11 +98,6 @@ export function useMonthLabel() {
 }
 
 export const percentBps = formatBps;
-
-/** Save generated text as a file (payroll exports are built locally; no network). */
-export function downloadText(filename: string, content: string, contentType: string) {
-  saveFile(filename, new Blob([content], { type: `${contentType};charset=utf-8` }));
-}
 
 /** "2026-09" for today, and the n previous months. */
 export function recentMonths(n: number, from = new Date()): string[] {

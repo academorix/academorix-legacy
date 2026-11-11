@@ -42,6 +42,7 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
   fails, because Encore's parser (swc `NodeModulesResolver`) ignores custom conditions and there is no `dist/` in an
   Encore Cloud build. To drop the path hack, either build workspace `dist/` before every Encore parse/build
   (local, CI, Encore Cloud) or get condition support in Encore, and only then convert the other packages by family.
+
 ### Wave D, server family (`db`, `settings`, `pdf`, `workflows`, 2026-10-18)
 
 - Converted the same way as `backend-kit`. These four have no app consumers: services resolve them through the
@@ -52,6 +53,44 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
 - Next: `footbar` (academorix family, services-only), then the app-facing packages. Those need the condition in the
   apps first: Next (`apps/web`), Sanity (`apps/studio`), and `customConditions` in the console/operator/studio/web
   tsconfigs, which don't extend `tsconfig.base.json`.
+
+### Wave D, remaining packages (2026-11-10)
+
+- Converted the same way: figentra `analytics`, `audit`, `collaboration`, `forms`, `i18n`, `iam`, `identity`,
+  `tenancy`, `theming`; academorix `api`, `brand`, `domain`, `emails`, `footbar`. Every workspace package now has
+  `build` = tsdown and `{ "academorix-source": src, "types": dist, "default": dist }` on each code export. CSS,
+  JSON and asset exports stay plain file paths. Browser / native packages build with `platform: "neutral"`,
+  server-only ones (`emails`, `footbar`) with `"node"`. `i18n` and `brand` have entries outside `src/`, so
+  their `dist/` mirrors the package root (`dist/src/…`, `dist/definitions/…`; `dist/pictograms.mjs`).
+- Where the condition is read: `customConditions` in `tsconfig.base.json` and in the console, operator, web,
+  sites and mobile tsconfigs (mobile keeps Expo's `react-native`); Vite (console, operator); Metro (mobile);
+  Vitest through a `vitest.config.ts` in each package with tests, `apps/mobile/vitest.config.ts` and
+  `services/vite.config.ts`; the two console tests that start their own Vite server; Node scripts through
+  `tools/scripts/ts-resolve.mjs` (`apps/mobile/scripts/tab-icons.mjs` now registers it).
+- Next (`apps/web`, `apps/sites`): Turbopack has no option for a custom condition, so
+  `tools/scripts/source-aliases.mjs` writes the same mapping out as `turbopack.resolveAlias` entries.
+  `tools/scripts/deploy-frontends.sh` also builds the workspace `dist/` before the two Next builds, so the
+  default targets exist for anything that resolves without the aliases.
+- `services/tsconfig.json` keeps its `@academorix/*` path entries, plus two new ones for subpaths that no
+  longer resolve as plain `.ts` exports: `@academorix/brand/*` and `@academorix/collaboration/doc-session`
+  (reached lazily through `@academorix/api`). They are there for Encore only: its parser
+  ignores custom conditions (pilot finding above) and an Encore Cloud build has no `dist/`. Dropping them
+  is still open, and needs one of: condition support in Encore, or `dist/` built before every Encore
+  parse/build (local, CI, Encore Cloud).
+- `docs/standards/package.md` and `tools/scripts/new-package.mjs` describe / scaffold the hybrid shape.
+- `pnpm-lock.yaml` carries the new `tsdown` devDependencies (no new versions: tsdown 0.15.12 was already locked).
+- Typecheck time: not measured for this step (the pass that made the change ran no typecheck). The pilot
+  measured `services` at 6.7 s before / 6.6 s after with source resolution. To record here:
+  `time pnpm turbo run typecheck --force` on `main` and on this change, per workspace (console, mobile,
+  operator, web, sites, services). Note `typecheck` depends on `^build`, so the "after" run includes the
+  tsdown builds of the packages a workspace depends on.
+- tsdown builds: all 19 packages build, and every `main` / `types` / export target exists afterwards. Three
+  declaration builds needed a type annotation (TS7056: the inferred type is too large to serialise):
+  `ACADEMORIX_CATALOGS` in `@academorix/i18n/definitions` (typed as `typeof en` etc.),
+  `createBetterAuthClient` in `@academorix/identity/better-auth` (returns `BetterAuthClientLike`, the surface
+  the adapter uses), and `@academorix/api`'s 40 module-private `Idempotent` interfaces, now one exported type in
+  `src/idempotency.ts` (TS4023: the react hooks' types could not name it).
+- Not run for this step: typecheck, Vitest, `encore run`, the Next builds.
 
 ## Rules (all waves)
 Secrets by name only; stage explicit paths; never stage `.agents/`, `.mcp.json`, `apps/web/next-env.d.ts`,

@@ -299,3 +299,53 @@ export interface BatchSummaryWire {
   byType: Record<string, number>;
   elementIds: string[];
 }
+
+// --- curricula (row 2.34) ------------------------------------------------------------------------
+
+export interface CurriculumDrillWire {
+  drillId: string;
+  /** Overrides the drill's own duration in this unit. */
+  durationMin: number | null;
+  notes: string | null;
+}
+
+export interface CurriculumUnitWire {
+  id: string;
+  title: string;
+  focus: string;
+  drills: CurriculumDrillWire[];
+}
+
+/** A drill a unit names, as the library has it now. */
+export interface CurriculumDrillInfoWire {
+  id: string;
+  title: string;
+  category: string;
+  durationMin: number;
+  intensity: number;
+}
+
+export interface CurriculumSummaryWire {
+  id: string;
+  sportKey: string;
+  title: string;
+  level: string;
+  ageGroup: string;
+  status: string;
+  units: number;
+  drillCount: number;
+  minutes: number;
+  updatedByName: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface CurriculumViewWire extends CurriculumSummaryWire {
+  content: { summary: string; units: CurriculumUnitWire[] };
+  /** Every library drill the units name (one missing here has left the library). */
+  library: CurriculumDrillInfoWire[];
+  /** Per unit, in order: drills and minutes. */
+  totals: { unitId: string; drills: number; minutes: number }[];
+  archivedAt: string | null;
+  canEdit: boolean;
+}

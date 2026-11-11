@@ -6,7 +6,6 @@ import {
   checkInTotal,
   computeGoalProgress,
   GOAL_AWARD_TEMPLATE_NAME,
-  GOAL_LIMIT_DEFAULT,
   goalMetric,
   goalTargetSummary,
   hideGoalNumbers,
@@ -18,9 +17,10 @@ import {
   type GoalTarget,
   type GoalType,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { newPublicId, toPublicId } from "@academorix/db";
 
 import type { AuthData } from "../../lib/auth-data";
+import { developmentConfig, resolveDevelopmentConfig } from "./settings-read";
 import { systemAuditMessage } from "../../lib/system-audit";
 import {
   AssessmentRow,
@@ -42,6 +42,7 @@ import {
   type GoalRec,
 } from "./entities";
 import type { GoalAchievedV1, GoalAudienceV1, GoalStatusChangedV1 } from "./events";
+import { checkInPhotosAllowed, signCheckInPhotos } from "./goal-photos";
 import {
   activeEnrollments,
   athletesById,
@@ -79,13 +80,23 @@ export interface DevSettings {
   hideNumbersUnderAge: number | null;
 }
 
+/**
+ * The academy's goal limit and card privacy age: the Settings Service's `development.*` keys, over
+ * the former `dev_settings` / `card_settings` rows until `moveDevelopmentToRegistry` has run. The
+ * tenant is the one the transaction is bound to (`withTenant`), never client input.
+ */
 export async function devSettings(em: Em): Promise<DevSettings> {
-  const s = await em.findOne(DevSettingsRow, {});
-  const card = await em.findOne(CardSettingsRow, {});
-  return {
-    goalLimit: s?.goalLimit ?? GOAL_LIMIT_DEFAULT,
-    hideNumbersUnderAge: card?.hideNumbersUnderAge ?? null,
+  const [bound] = await em.execute<{ t: string | null }[]>(
+    `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+  );
+  const legacyDev = await em.findOne(DevSettingsRow, {});
+  const legacyCard = await em.findOne(CardSettingsRow, {});
+  const legacy = {
+    goalLimit: legacyDev?.goalLimit ?? null,
+    hideNumbersUnderAge: legacyCard?.hideNumbersUnderAge ?? null,
   };
+  if (!bound?.t) return resolveDevelopmentConfig([], legacy);
+  return developmentConfig(toPublicId("tenant", bound.t), legacy);
 }
 
 // --- who may do what ---------------------------------------------------------------------------------
@@ -344,6 +355,8 @@ export function goalView(f: GoalFacts, v: Viewer, g: GoalRec): GoalViewWire {
       approve: manage && g.status === "proposed",
       decline: manage && g.status === "proposed",
       checkIn: active && g.type !== "milestone" && (manage || self),
+      attachPhoto:
+        active && g.type !== "milestone" && (manage || self) && checkInPhotosAllowed(athlete),
       cheer: (active || g.status === "achieved") && guardian,
       confirmMilestone: manage && active && g.type === "milestone",
       extend: manage && (active || g.status === "missed"),
@@ -437,15 +450,21 @@ export async function goalDetail(em: Em, v: Viewer, g: GoalRec): Promise<GoalDet
     { goalId: g.id as never },
     { orderBy: { createdAt: "desc" } },
   );
-  const checkInList: GoalCheckInViewWire[] = checkInRows.map((c) => ({
-    id: c.id,
-    date: c.date,
-    value: view.numbersHidden ? null : (c.value ?? null),
-    note: c.note ?? null,
-    byName: c.byName,
-    byRole: c.byRole,
-    createdAt: c.createdAt.toISOString(),
-  }));
+  // A minor's photos are served only while photo consent stands (the certificate rule).
+  const showPhotos = checkInPhotosAllowed(f.athletes.get(g.athleteId));
+  const checkInList: GoalCheckInViewWire[] = await Promise.all(
+    checkInRows.map(async (c) => ({
+      id: c.id,
+      date: c.date,
+      value: view.numbersHidden ? null : (c.value ?? null),
+      note: c.note ?? null,
+      photos: showPhotos ? await signCheckInPhotos(c.id, c.photoFileIds) : [],
+      photosWithheld: !showPhotos && c.photoFileIds.length > 0,
+      byName: c.byName,
+      byRole: c.byRole,
+      createdAt: c.createdAt.toISOString(),
+    })),
+  );
   return {
     ...view,
     history: view.numbersHidden ? hideHistoryNumbers(history) : history,
@@ -534,6 +553,7 @@ export async function grantGoalAward(
       },
       active: true,
       updatedAt: at,
+      autoRule: null,
     });
   const award = em.create(AwardRow, {
     id: newPublicId("award"),
@@ -549,6 +569,7 @@ export async function grantGoalAward(
     issuedByName: by.name,
     revokedAt: null,
     revokedReason: null,
+    autoKey: null,
   });
   return award.id;
 }

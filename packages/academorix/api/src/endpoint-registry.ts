@@ -11,6 +11,7 @@ import { newIdempotencyKey } from "./idempotency";
  *   - `sensitive` reads are never kept once unused (`gcTime: 0`)       cacheOptions()
  *   - tenant and scope are never parameters (they come from the session, AGENTS.md rule 10)
  *   - streaming endpoints are reads wrapped over the realtime connection, never writes
+ *   - cursor lists page with `cursor` / `nextCursor`, `limit` ≤ 100               pageParams()
  *
  * Pure and product-neutral: no resource names, so it can ship with `@figentra/encore-query` (14.13).
  */
@@ -25,6 +26,11 @@ export interface EndpointSpec {
   readonly params?: readonly string[];
   /** Resources whose reads a successful (or failed) write refreshes. */
   readonly invalidates?: readonly string[];
+  /**
+   * A write that changes what the caller may see at all (joining or leaving a household): every
+   * read is refreshed, not only the declared resources.
+   */
+  readonly refreshAll?: boolean;
   /** Writes are idempotent unless this says `false` — which the rules reject. */
   readonly idempotent?: boolean;
   /** Special category (medical, safeguarding, pickup): never cached, never persisted. */
@@ -32,6 +38,12 @@ export interface EndpointSpec {
   readonly paginated?: "cursor";
   /** The one endpoint whose tenant id is a hint checked against memberships (`switchTenant`). */
   readonly tenantHint?: boolean;
+  /**
+   * Transition only (14.4): the `[root, name]` a read keeps instead of `[resource, op]` while
+   * hand-written hooks still invalidate that root. Set by the generator from the product's
+   * `hooks.config.json`; gone once every hook that invalidates the root is generated.
+   */
+  readonly key?: readonly [string, string];
 }
 
 export type EndpointRegistry = Readonly<Record<string, EndpointSpec>>;
@@ -99,11 +111,31 @@ export function validateRegistry(registry: EndpointRegistry): RuleViolation[] {
 
 /** The generated query key: `[resource, op, params]`. */
 export function endpointKey(spec: EndpointSpec, params?: object): readonly unknown[] {
-  return [spec.resource, spec.op, params ?? {}];
+  const [root, name] = spec.key ?? [spec.resource, spec.op];
+  return [root, name, params ?? {}];
 }
 
-/** Query-key roots a write refreshes. */
-export function invalidationKeys(spec: EndpointSpec): readonly (readonly [string])[] {
+/** The key of a cursor list read page by page (`useInfiniteX`): beside the single-page key. */
+export function infiniteKey(spec: EndpointSpec, params?: object): readonly unknown[] {
+  return [...endpointKey(spec, params), "infinite"];
+}
+
+/** The most rows a cursor list returns per page; a larger `limit` is clamped, never sent. */
+export const MAX_PAGE_LIMIT = 100;
+
+/** A cursor list's request for one page: the caller's filters, `limit` ≤ 100, and the cursor. */
+export function pageParams<P extends object>(params: P, cursor: string | null): P {
+  const { limit } = params as { limit?: unknown };
+  return {
+    ...params,
+    ...(typeof limit === "number" ? { limit: Math.min(Math.max(1, limit), MAX_PAGE_LIMIT) } : {}),
+    ...(cursor === null ? {} : { cursor }),
+  };
+}
+
+/** Query-key roots a write refreshes; `[]` (every read) for a `refreshAll` write. */
+export function invalidationKeys(spec: EndpointSpec): readonly (readonly string[])[] {
+  if (spec.refreshAll) return [[]];
   return (spec.invalidates ?? []).map((r) => [r] as const);
 }
 

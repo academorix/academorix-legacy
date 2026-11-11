@@ -1,6 +1,7 @@
 import type { GoalDetail, GoalEventView } from "@academorix/api";
 import { useConfirmMilestone, useDecideGoal } from "@academorix/api/react";
 import { isolate } from "@academorix/i18n";
+import { Image } from "expo-image";
 import { Button } from "heroui-native";
 import {
   CalendarClock,
@@ -145,6 +146,40 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
                 </View>
                 {c.note ? (
                   <Text className="font-body text-sm text-foreground">{c.note}</Text>
+                ) : null}
+                {/* Signed URLs minted for this read (5 minutes): shown as they came, never cached. */}
+                {c.photos.length ? (
+                  <View className="flex-row flex-wrap gap-2 py-1">
+                    {c.photos.map((p, n) =>
+                      p.url ? (
+                        <Image
+                          key={p.fileId}
+                          source={{ uri: p.url }}
+                          style={{ width: 72, height: 72, borderRadius: 6 }}
+                          contentFit="cover"
+                          cachePolicy="none"
+                          accessibilityLabel={t("mobile.goals.detail.photoA11y", {
+                            n: n + 1,
+                            total: c.photos.length,
+                          })}
+                        />
+                      ) : (
+                        <View
+                          key={p.fileId}
+                          className="h-[72px] w-[72px] items-center justify-center rounded-md border border-dashed border-border p-1"
+                        >
+                          <Text className="text-center font-body text-xs text-muted">
+                            {t("mobile.goals.detail.photoChecking")}
+                          </Text>
+                        </View>
+                      ),
+                    )}
+                  </View>
+                ) : null}
+                {c.photosWithheld ? (
+                  <Text className="font-body text-xs text-muted">
+                    {t("mobile.goals.detail.photosWithheld")}
+                  </Text>
                 ) : null}
                 <Text className="font-body text-xs text-muted">
                   {t(

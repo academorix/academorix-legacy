@@ -48,7 +48,7 @@ export default function AccountDeletionScreen() {
     setError(null);
     setOwnerRefused(false);
     try {
-      await deletionMutation.mutateAsync();
+      await deletionMutation.mutateAsync({});
       // Sign out and return to sign-in screen
       signOut();
       router.replace("/sign-in");

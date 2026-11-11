@@ -20,7 +20,10 @@ import {
  * Emirates ID number is never read here.
  */
 
-/** Records the level and verified names from a UAE PASS login. A later SOP1 never lowers it. */
+/**
+ * Records the level and verified names from a UAE PASS login. Only SOP2/3 logins get here (the
+ * provider refuses SOP1 first, row 16.4); a lower level never lowers a recorded one anyway.
+ */
 export async function recordUaePassProfile(p: UaePassProfile): Promise<void> {
   const uuid = p.uuid ?? p.sub;
   if (!uuid) return;

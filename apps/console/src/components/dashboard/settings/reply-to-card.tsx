@@ -155,7 +155,7 @@ export function ReplyToVerificationCard() {
       title={t("theming.replyTo.title")}
     >
       <div className="space-y-4" data-testid="reply-to-verification">
-        <p className="text-sm" role="status">
+        <p className="type-small" role="status">
           {verified
             ? v.address
               ? t("theming.replyTo.verified.body", { address: v.address })

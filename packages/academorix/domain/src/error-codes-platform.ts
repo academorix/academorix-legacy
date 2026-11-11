@@ -12,6 +12,10 @@ export const PLATFORM_ERROR_CODES = [
   "staff_not_cleared",
   "seed_not_available",
   "seed_review_purge_only",
+  "second_factor_enrolment_required",
+  "operator_factor_not_satisfied",
+  "workflow_run_not_found",
+  "workflow_run_already_finished",
   // activity
   "activity_at_most_1000_ids",
   "activity_at_most_100_records",
@@ -566,4 +570,13 @@ export const PLATFORM_ERROR_CODES = [
   "verification_unknown_purpose",
   "verification_unknown_review_action",
   "verification_unsupported_locale",
+  // added with the integrate/launch merge (files new on the launch side)
+  "notifications_channel_is_one_of",
+  "notifications_channel_is_required",
+  "notifications_tenantid_is_academy_id_ten_or_null",
+  "settings_source_and_target_are_same_academy",
+  "support_academy_is_ten_id",
+  "verification_not_party_or_user_id",
+  "verification_party_not_found",
+  "verification_that_member_already_holds_this_role_in",
 ] as const;

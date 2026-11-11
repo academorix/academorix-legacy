@@ -3,6 +3,7 @@ import {
   buildCertificate,
   certificateShareDecision,
   checkAwardIssue,
+  parseAwardAutoRule,
   shareableCertificate,
   validateAwardTemplate,
   type AwardKind,
@@ -46,12 +47,15 @@ import {
 import { getOrm } from "./orm";
 import { recordChanged } from "../../platform/live/events";
 import type {
+  AwardAutoRuleWire,
   AwardShareWire,
   AwardTemplateViewWire,
   AwardViewWire,
+  CertificatesPdfWire,
   CertificateViewWire,
   CertificateWire,
 } from "./wire";
+import { renderCertificatesPdf } from "./pdf/certificates-pdf";
 
 const canManageAwards = (a: Caller) => mayHave(a, "awards.manage");
 
@@ -71,6 +75,7 @@ const templateWire = (t: AwardTemplateRec, issued: number): AwardTemplateViewWir
   active: t.active,
   updatedAt: t.updatedAt.toISOString(),
   issuedCount: issued,
+  autoRule: (t.autoRule ?? null) as AwardAutoRuleWire | null,
 });
 
 const issuedOn = (d: Date) =>
@@ -138,7 +143,7 @@ async function awardViews(em: Em, v: Viewer, rows: AwardRec[]): Promise<AwardVie
         period: x.period ?? null,
         reason: x.reason ?? null,
         issuedAt: x.issuedAt.toISOString(),
-        issuedBy: x.issuedBy,
+        issuedBy: x.issuedBy ?? null,
         revokedAt: x.revokedAt?.toISOString() ?? null,
         revokedReason: x.revokedReason ?? null,
         templateName: t.name,
@@ -201,6 +206,9 @@ interface SaveTemplateRequest {
   oncePerPeriod: boolean;
   certificate: CertificateWire;
   active?: boolean;
+  /** Row 2.34: issue by itself on an attendance streak, an achieved goal or a passed grading;
+   *  null clears it; omitted keeps the template's current rule. */
+  autoRule?: AwardAutoRuleWire | null;
 }
 
 export const saveAwardTemplate = api(
@@ -229,6 +237,9 @@ export const saveAwardTemplate = api(
           });
           const first = Object.values(errors)[0];
           if (first) throw coded.invalidArgument("development_api_awards_invalid_input", first);
+          const autoRule = parseAwardAutoRule(req.autoRule);
+          if (typeof autoRule === "string")
+            throw coded.invalidArgument("development_api_awards_invalid_input", autoRule);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             let t = req.id ? await em.findOne(AwardTemplateRow, { id: req.id as never }) : null;
@@ -244,6 +255,7 @@ export const saveAwardTemplate = api(
               certificate: { ...req.certificate, title: req.certificate.title.trim() },
               active: req.active ?? t?.active ?? true,
               updatedAt: new Date(),
+              autoRule: req.autoRule === undefined ? (t?.autoRule ?? null) : autoRule,
             };
             if (t) Object.assign(t, fields);
             else
@@ -260,6 +272,7 @@ export const saveAwardTemplate = api(
             action: "award_template.saved",
             scopePath: rootOf(a),
             target: { type: "award_template", id: out.id, label: out.name },
+            changes: [{ field: "autoRule", after: out.autoRule, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
           return out;
@@ -392,6 +405,7 @@ export const issueAward = api(
               issuedByName: a.displayName,
               revokedAt: null,
               revokedReason: null,
+              autoKey: null,
             });
             await em.flush();
             const team = teamId ? teams.get(teamId) : undefined;
@@ -532,5 +546,90 @@ export const shareAward = api(
           ].join("\n"),
         };
       });
+    }),
+);
+
+const MAX_EXPORT = 200;
+
+interface CertificatesPdfRequest {
+  /** The awards to print, or every live award matching the filters below. */
+  awardIds?: string[];
+  templateId?: string;
+  athleteId?: string;
+  teamId?: string;
+}
+
+/**
+ * Row 2.34: live certificates as one printable PDF (one page each), for the academy to print
+ * and hand out. Academy staff only — award managers, or the coaches of each award's team
+ * (`awards.issue`); anything outside the caller's reach is left out. At most 200 per file.
+ * Built in memory, never stored; the export is audited (count only, never a name).
+ */
+export const exportCertificatesPdf = api(
+  { expose: true, auth: true, method: "POST", path: "/development/awards/certificates/pdf" },
+  async (req: CertificatesPdfRequest): Promise<CertificatesPdfWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaffView(a))
+        throw coded.permissionDenied(
+          "development_certificates_are_printed_by_staff",
+          "Certificates are printed by staff",
+        );
+      if (req.awardIds && req.awardIds.length > MAX_EXPORT)
+        throw coded.invalidArgument(
+          "development_print_at_most_certificates_at_time",
+          `Print at most ${MAX_EXPORT} certificates at a time`,
+        );
+      const orm = await getOrm();
+      const out = await withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const where: Record<string, unknown> = { revokedAt: null };
+        if (req.awardIds?.length) where.id = { $in: req.awardIds };
+        if (req.templateId) where.templateId = req.templateId;
+        if (req.athleteId) where.athleteId = req.athleteId;
+        if (req.teamId) where.teamId = req.teamId;
+        const rows = await em.find(AwardRow, where, {
+          orderBy: { issuedAt: "desc" },
+          limit: MAX_EXPORT,
+        });
+        const ens = await activeEnrollments(
+          em,
+          rows.map((x) => x.athleteId),
+        );
+        const teams = await teamsById(em, [
+          ...rows.flatMap((x) => (x.teamId ? [x.teamId] : [])),
+          ...ens.map((e) => e.teamId),
+        ]);
+        const manager = canManageAwards(a);
+        const allowed = rows.filter((x) => {
+          if (!canSeeAthlete(v, x.athleteId, ens)) return false;
+          if (manager) return true;
+          const teamIds = x.teamId
+            ? [x.teamId]
+            : ens.filter((e) => e.athleteId === x.athleteId).map((e) => e.teamId);
+          return teamIds.some((id) => {
+            const t = teams.get(id);
+            return !!t && canOnTeam(a, "awards.issue", t);
+          });
+        });
+        if (!allowed.length)
+          throw coded.notFound("development_no_certificates_to_print", "No certificates to print");
+        const views = await awardViews(em, v, allowed);
+        return { certs: views.map((x) => x.certificate) };
+      });
+      const bytes = await renderCertificatesPdf(out.certs);
+      await recordAudit(a, a.tenantID, {
+        action: "award.certificates_exported",
+        scopePath: rootOf(a),
+        target: { type: "award", id: out.certs[0]!.awardId, label: "Certificates" },
+        changes: [{ field: "count", after: out.certs.length, class: "public" }],
+      });
+      const day = new Date().toISOString().slice(0, 10);
+      return {
+        filename: `certificates-${day}.pdf`,
+        contentType: "application/pdf",
+        content: Buffer.from(bytes).toString("base64"),
+        count: out.certs.length,
+      };
     }),
 );

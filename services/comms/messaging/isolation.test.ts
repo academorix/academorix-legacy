@@ -69,9 +69,47 @@ describe("messaging isolation", () => {
     ).toBe("not_found");
   });
 
+  it("groups, team conversations and delivery marks (2.70): B reaches nothing of A", async () => {
+    expect(
+      await code(messaging.markDelivered({ threadId: threadA }, { authData: B.guardian })),
+    ).toBe("not_found");
+    // B's own delivery acknowledgement never moves anything in A.
+    expect(await messaging.markDelivered({}, { authData: B.guardian })).toEqual({ threads: 0 });
+    expect(
+      await code(
+        messaging.startGroup(
+          { idempotencyKey: idem(), subject: "Cross team", teamId: A.u10.id, body: "x" },
+          { authData: B.headCoach },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        messaging.startGroup(
+          {
+            idempotencyKey: idem(),
+            subject: "Cross group",
+            userIds: [A.guardian.userID, A.otherGuardian.userID],
+            body: "x",
+          },
+          { authData: B.headCoach },
+        ),
+      ),
+    ).toBe("not_found");
+    const inbox = await messaging.messageInbox({}, { authData: A.guardian });
+    expect(inbox.threads.map((t) => t.subject)).not.toContain("Cross group");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["threads", "thread_members", "messages", "message_hidden", "message_reports"])
+    for (const t of [
+      "threads",
+      "thread_members",
+      "messages",
+      "message_hidden",
+      "message_reports",
+      "message_links",
+    ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
         n: 0,

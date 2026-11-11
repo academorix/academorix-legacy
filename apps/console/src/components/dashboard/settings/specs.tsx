@@ -275,6 +275,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               description: t("console.settings.privacy.auditRowBody"),
               to: "/settings/audit",
             },
+            {
+              id: "workflows",
+              label: t("console.settings.privacy.workflowsRow"),
+              description: t("console.settings.privacy.workflowsRowBody"),
+              to: "/settings/workflows",
+            },
           ],
         },
         {

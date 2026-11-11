@@ -4,6 +4,28 @@ Status: proposed. Backlog section 14. Not for launch week. **Revised 2026-10-14:
 endpoint registry emitted by encore-compose from `defineEndpoint()` (`docs/plans/define-app.md`), not a
 hand-written `resources.ts`; generation is a stage of `figentra encore compose` with its single `--check`.
 
+**Step 1 landed (row 14.1):** `tools/scripts/hooks-generator.mjs` (`pnpm gen:hooks`, `--check` in the api
+package's `lint`) writes `generated/hooks/athletes.ts`, `generated/fixtures/athletes.ts` and
+`generated/query-keys.ts`; `react/athletes.tsx` re-exports them under the old names. Until compose emits the
+registry (14.22), `services/endpoints.json` is a committed athletes-only file that compose will overwrite.
+Two things are transitional and live in `packages/academorix/api/hooks.config.json`: a read keeps its old
+query-key root (`key`, e.g. `["admin", "athletePage"]`) because hand-written hooks of other domains still
+invalidate that root, and a write lists the hand-written roots it still refreshes (`legacyInvalidates`).
+Both go as domains move (14.4); the Refine provider is 14.5.
+
+**Step 2 in progress (row 14.4):** domains move one per commit, smallest first (wallet passes, memberships,
+search, trials, registers, invites, regions, rosters, custom attributes, OCR, forms, gate credentials,
+webhooks, private sessions, family invites, security, shares, assistant, coach notes, identity, person
+links, medical, verification, competition, goals, player card, tenancy, ops console, scheduling). The
+generator grew the per-read options those domains needed (`gate`, `pollWhile`, `refetchInterval`,
+`refetchOnFocus`,
+`staleTime: "Infinity"`, `refreshAll`, nullable `null | undefined`), a distributive `WithoutKey` for
+union inputs, and a check that two reads never share a key prefix. Access, audit and settings are held:
+their reads and writes carry a target scope (`scopeId`, `scopePath`, `scope`) that the
+tenant-and-scope rule refuses as a parameter, and access's revoke has no idempotency key; both need an
+owner decision on the rule before they can move. Scheduling's move and cancel (a session `scope`: this
+one or the series) stay hand-written for the same reason.
+
 ## Problem
 
 One API is described four times, by hand, and the copies drift:
@@ -66,8 +88,15 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
 
 - Hooks that combine several endpoints or hold client state (e.g. `batched-refresh`,
   `useAssistantChat`) live in `react/custom/` and may import generated hooks.
-- The `AcademorixClient` interface shrinks to what the fixture adapter needs during the transition; the end
-  state is generated (step 4).
+- The contract parts: `CoreApi` and each domain's `*Api` interface in `packages/academorix/api/src`. They hold
+  the narrowed signatures (branded ids, closed unions, read models shaped for a screen). The generated Encore
+  client only has the widened wire types, so a signature derived from it would not type-check in the screens.
+- Since row 14.6 the `AcademorixClient` interface itself is generated
+  (`packages/academorix/api/scripts/gen-contract.mjs` → `src/generated/academorix-client.ts`): it composes the
+  parts and emits `CONTRACT_METHODS` (service, endpoint, the Encore client functions, idempotent write, and the
+  registry's `resource` / `sensitive` once `services/endpoints.json` exists) plus the fixture-adapter skeleton
+  (`src/generated/fixture-client.ts`, `@academorix/api/fixture-client`). `gen:contract:check` reports drift; it moves
+  under the single `figentra encore compose --check` with row 14.2.
 
 ## Migration (no screen changes)
 

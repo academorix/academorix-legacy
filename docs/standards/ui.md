@@ -207,6 +207,16 @@ ru). Toggles, checkboxes and radio cards use the shared control so one click alw
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
+**Message bubbles** (row 2.70; console `care/message-parts.tsx`, mobile `components/messages/`):
+pictures from the files service's WebP variant (`1024` in a bubble, `256` for a thumbnail), never the
+original and never cached; a voice message is a Play button + length that signs its URL only on Play
+(the console uses the browser's own `<audio controls>`); a link preview is a bordered card (title,
+description, site with a globe icon, the server-copied thumbnail) that opens the link in a new tab /
+the in-app browser; my messages end with ticks and the word (one tick Sent, two Delivered, two in
+`text-link` Read); presence is a small success dot plus the words "Online" / "Online now: …"; a
+message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
+the reason, and Discard / Try again.
+
 ### The last step: one success state
 
 The completion step of every drawer and wizard (an import, a bulk change, a stepped create) is

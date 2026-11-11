@@ -622,6 +622,8 @@ export async function uploadFile(
     mime: file.mime,
     sizeBytes: file.sizeBytes,
     sha256: file.sha256 ?? null,
+    // A voice note carries its length (message attachments only).
+    ...(file.durationSeconds != null ? { durationSeconds: file.durationSeconds } : {}),
   });
   // M11: the caller's identical recent upload was reused; nothing to send or confirm.
   if (slot.reused || slot.uploadUrl === null) return slot.file.id;

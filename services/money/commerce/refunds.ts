@@ -42,7 +42,7 @@ import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, nextNumber, type Settings } from "./settings";
 import { refundWindowBlocker } from "./refund-cancel-rules";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import { refundCancelPolicyAt } from "./tax-policy";
 import { grantCredit } from "./wallet";
 import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
@@ -474,7 +474,9 @@ export async function processRefund(
     );
     // D-2: a dashboard refund reports at Stripe's rate too, read back from its balance transaction.
     // Best effort: a Stripe read failure must not lose the refund; it falls back to the ECB rate.
-    settlement = await paymentProvider()
+    settlement = await (
+      await paymentProviderFor(tx.tenantID)
+    )
       .refundSettlement({ refundRef: providerRef, accountRef: pi?.accountRef ?? null })
       .catch(() => null);
   } else if (r.destination === "card") {
@@ -484,7 +486,9 @@ export async function processRefund(
       { orderBy: { createdAt: "desc" } },
     );
     if (pi) {
-      const re = await paymentProvider().refund({
+      const re = await (
+        await paymentProviderFor(tx.tenantID)
+      ).refund({
         paymentIntentRef: pi.providerRef,
         amountMinor: r.amountMinor,
         // A direct charge is refunded on the academy's account, with Academorix's fee given back.

@@ -100,6 +100,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/documents",
   },
   {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
     name: "files-scan-sweep",
     title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
     schedule: "every 1m",
@@ -196,6 +202,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "notifications-whatsapp-templates",
     title: "Sync WhatsApp template approval status from Meta",
     schedule: "every 1h",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-workflows",
+    title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+    schedule: "every 1m",
     service: "platform/notifications",
   },
   {
@@ -307,12 +319,6 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
-    name: "tenancy-reconcile-provisioning",
-    title: "Activate scope nodes stuck in provisioning",
-    schedule: "every 5m",
-    service: "platform/tenancy",
-  },
-  {
     name: "tenancy-staff-transfer-sweep",
     title: "Complete approved staff transfers on their effective date",
     schedule: "every 1h",
@@ -322,6 +328,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-trial-sweep",
     title: "Trial reminders on day 10 and 14; read-only after day 15",
     schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-workflows",
+    title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
+    schedule: "every 1m",
     service: "platform/tenancy",
   },
   {

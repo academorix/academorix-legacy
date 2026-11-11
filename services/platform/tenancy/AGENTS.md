@@ -13,9 +13,13 @@
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
-  its live academy: no plan row, online payments off (commerce refuses Stripe Connect onboarding
-  there, so production card payments are refused), staff-only notifications. Create and
-  copy-to-live run from the live academy; copy-to-live never touches people, money or files.
+  its live academy: no plan row, payments on Stripe TEST mode (commerce `paymentProviderFor` picks
+  the test client from `tenant.sandbox`, secrets `StripeTest*`; a sandbox connects its own test
+  account), staff-only notifications. Create and copy-to-live run from the live academy;
+  copy-to-live copies branding, sports, level labels, public settings values (settings
+  `copyTenantValuesInternal`: never secrets / credentials) and plan / pack / price-version
+  definitions (commerce `copyCatalogueFromSandbox`), never people, invoices, payments,
+  subscriptions or files. Both are idempotent and audited.
 - Setup mode (feedback #37 / #49): `tenants.live_at` null = not live (self-serve sign-up sets
   `setupMode`; every other academy and every existing one is live). Not live → external
   notifications reach staff only (`tenantSummaries.setupMode`, notifications/core.ts). The steps
@@ -54,3 +58,4 @@
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, `scope_settings`    | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
+| Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |

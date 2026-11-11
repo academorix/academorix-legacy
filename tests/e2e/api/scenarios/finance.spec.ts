@@ -1282,28 +1282,41 @@ test.describe("finance: payroll", () => {
           "export",
           [403],
         );
+      // Row 20.14: an export is a background job — the request answers the job; the file (or
+      // the reasons it couldn't be made) arrives with the finished job.
+      const finished = async (jobId: string): Promise<Rec | undefined> => {
+        let job: Rec | undefined;
+        await expect
+          .poll(
+            async () => {
+              const items = (R((await finance.get("/notifications/jobs")).json).items ??
+                []) as Rec[];
+              job = items.find((j) => j.id === jobId);
+              return job?.status;
+            },
+            { message: "the export job finishes", timeout: 120_000 },
+          )
+          .not.toBe("running");
+        return job;
+      };
       const sif = await finance.post(`/finance/pay-runs/${runId}/export`, { format: "wps_sif" });
-      check(
-        sif.status === 200 || sif.status === 412,
-        sif,
-        finance,
-        "WPS file: ready or failed_precondition with the reasons",
-      );
+      ok(sif, finance, "WPS file queued");
+      const sifJob = await finished(str(R(sif.json).jobId));
+      expect
+        .soft(["done", "failed"], "WPS file: ready or failed with the reasons")
+        .toContain(sifJob?.status);
       const csv = await finance.post(`/finance/pay-runs/${runId}/export`, { format: "bank_csv" });
-      if (csv.status === 412) {
-        test
-          .info()
-          .annotations.push({ type: "export", description: `bank CSV not ready: ${csv.message}` });
+      ok(csv, finance, "bank CSV queued");
+      const csvJob = await finished(str(R(csv.json).jobId));
+      if (csvJob?.status !== "done") {
+        test.info().annotations.push({
+          type: "export",
+          description: `bank CSV not ready: ${str(csvJob?.error)}`,
+        });
         return;
       }
-      ok(csv, finance, "bank CSV");
-      expect.soft(str(R(csv.json).filename)).not.toBe("");
-      expect
-        .soft(
-          str(R(csv.json).content).split("\n").filter(Boolean).length,
-          "header + one row per payslip",
-        )
-        .toBeGreaterThanOrEqual(headcount);
+      expect.soft(str(csvJob.fileId), "the finished job carries the file").not.toBe("");
+      expect.soft(str(csvJob.kind)).toBe("export");
       expect.soft((await view()).status).toBe("exported");
       expect
         .soft(

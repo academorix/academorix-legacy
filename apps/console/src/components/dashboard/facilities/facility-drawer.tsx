@@ -2,6 +2,7 @@ import { useT } from "@/lib/i18n";
 import type { FacilityView } from "@academorix/api";
 import {
   useAddFacilityBlock,
+  useFlag,
   useRemoveFacilityBlock,
   useSubdivideFacility,
   useUpdateFacility,
@@ -107,7 +108,7 @@ function Text({
   );
 }
 
-function DayChips({
+export function DayChips({
   value,
   onChange,
 }: {
@@ -183,6 +184,9 @@ export function FacilityDrawer({
   ]);
   const [peakFrom, setPeakFrom] = useState(basePricing.peak[0]?.from ?? "17:00");
   const [peakTo, setPeakTo] = useState(basePricing.peak[0]?.to ?? "21:00");
+  // Row 2.34: a refundable deposit taken with a hire (once for a recurring hire).
+  const [deposit, setDeposit] = useState(toMajor(basePricing.depositMinor ?? 0));
+  const depositsOn = useFlag("facilities.hireDeposits");
 
   // public booking
   const [pub, setPub] = useState<PublicBookingRules>(
@@ -206,6 +210,7 @@ export function FacilityDrawer({
     peakDays,
     peakFrom,
     peakTo,
+    deposit,
     pub,
   });
   const [initialSnapshot] = useState(snapshot);
@@ -224,6 +229,7 @@ export function FacilityDrawer({
           hourlyMinor: toMinor(hourly),
           peakHourlyMinor: peakOn ? toMinor(peakRate) : null,
           peak: peakOn ? [{ weekdays: peakDays, from: peakFrom, to: peakTo }] : [],
+          depositMinor: toMinor(deposit),
         };
 
   const save = async () => {
@@ -436,6 +442,9 @@ export function FacilityDrawer({
               {f.pricing.peakHourlyMinor !== null
                 ? ` · peak ${minor(f.pricing.peakHourlyMinor, f.pricing.currency)} (${f.pricing.peak.map(describePeak).join("; ")})`
                 : ""}
+              {f.pricing.depositMinor
+                ? ` · ${t("console.facilities.hires.depositOf", { amount: minor(f.pricing.depositMinor, f.pricing.currency) })}`
+                : ""}
             </p>
           ) : (
             <div className="mt-3 grid gap-3">
@@ -453,6 +462,19 @@ export function FacilityDrawer({
                 <Toggle isDisabled={!canManage} isSelected={peakOn} onChange={setPeakOn}>
                   {t("console.facilities.facilityDrawer.peakPricing")}
                 </Toggle>
+                {depositsOn ? (
+                  <>
+                    <Text
+                      label={t("console.facilities.hires.depositField", { currency })}
+                      type="number"
+                      value={deposit}
+                      onChange={setDeposit}
+                    />
+                    <p className="type-small self-end text-muted">
+                      {t("console.facilities.hires.depositFieldHint")}
+                    </p>
+                  </>
+                ) : null}
               </div>
               {peakOn ? (
                 <div className="grid gap-3 rounded-md border border-separator p-3">

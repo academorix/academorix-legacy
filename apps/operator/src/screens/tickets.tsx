@@ -42,7 +42,7 @@ import {
 export function TicketsScreen() {
   const { t, format } = useI18n();
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? undefined : status);
+  const q = useOperatorTickets(status === "all" ? {} : { status });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [viewing, setViewing] = useState<OperatorTicket | null>(null);

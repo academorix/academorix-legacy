@@ -1,5 +1,7 @@
 import type { Id } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Settings controls that act on the academy as a whole (BL 3.1):
  *   - API keys (Settings → Integrations & API) — identity; the secret is in the create answer only
@@ -8,10 +10,6 @@ import type { Id } from "@academorix/domain";
  *     people; audited as `record.exported`
  * The tenant is the session's, never a parameter.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type ApiKeyAccess = "read" | "write";
 /** A key's level on one permission group (row 20.30); a group left out is none. */
@@ -164,12 +162,19 @@ export interface SandboxStatus {
   canManage: boolean;
 }
 
-export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans";
 
 export interface SandboxCopyResult {
   copied: readonly SandboxCopiedPart[];
-  /** Branding is left out when the live academy's plan doesn't include it. */
+  /** Branding is left out when the live plan doesn't include it; settings / plans when nothing differed. */
   skipped: readonly SandboxCopiedPart[];
+  /** Settings keys written to live. */
+  settingsCopied: number;
+  /** Settings keys the caller can't set on live (plan gate, lock, permission). */
+  settingsSkipped: number;
+  plansCopied: number;
+  packsCopied: number;
+  priceVersionsCopied: number;
 }
 
 /** Everything people holds about one athlete (a JSON document for the person who asked). */

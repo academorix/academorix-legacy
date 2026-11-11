@@ -39,7 +39,7 @@ case "$env_name" in
 esac
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL)
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
@@ -84,6 +84,13 @@ if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
 
+# Structure Wave D: the Next apps read workspace packages from source through aliases
+# (tools/scripts/source-aliases.mjs). Their dist/ is built first as well, so the packages' default
+# export targets exist for anything that resolves without the aliases. The Vite apps need no dist/.
+build_workspace_deps() {
+  pnpm turbo run build --filter="$1^..."
+}
+
 deploy_console() {
   echo "== console: build"
   VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" VITE_APP_VERSION="console-$sha" \
@@ -101,7 +108,8 @@ deploy_web() {
     return 1
   fi
   echo "== landing: build"
-  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
+  build_workspace_deps @academorix/web
+  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN=.academorix.com \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
@@ -135,6 +143,7 @@ deploy_sites() {
       vault node apps/sites/scripts/cache-bindings.mjs "$env_name"
     fi
     echo "== sites: build"
+    build_workspace_deps @academorix/sites
     vault pnpm --filter @academorix/sites build:cf
     echo "== sites: deploy"
     # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).

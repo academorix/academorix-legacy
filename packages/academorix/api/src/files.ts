@@ -29,7 +29,7 @@ import {
 } from "@academorix/domain";
 
 import { ApiError, isApiError } from "./errors";
-import { newIdempotencyKey } from "./idempotency";
+import { newIdempotencyKey, type Idempotent } from "./idempotency";
 
 /** What a file is for — the service rejects any other value (`services/platform/files/api.ts` PURPOSES). */
 export const UPLOAD_PURPOSES = [
@@ -53,6 +53,7 @@ export const UPLOAD_PURPOSES = [
   "entity_document",
   "medical_media",
   "studio_prop_image",
+  "goal_photo",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -120,10 +121,6 @@ export type FileInput = FileDraft | FileRef;
 /** True for a file the files service already holds (uploaded through `useFileUpload`). */
 export const isFileRef = (f: FileInput): f is FileRef =>
   "id" in f && typeof f.id === "string" && "status" in f;
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export interface FilesApi {
   /** Ask for an upload slot: type + size are checked first; answers a signed PUT URL (15 min). */

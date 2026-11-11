@@ -55,7 +55,13 @@ export function ImportGuardiansRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
-        return { created: r.created.length, skipped: r.invalid, failed: r.failed };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          failed: r.failed,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
       copy={{

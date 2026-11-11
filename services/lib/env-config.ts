@@ -1,6 +1,8 @@
 import type { ProviderTier } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
+import { isPreview } from "./seed/policy";
+
 /*
  * Per-environment configuration — NON-secret values only, in code.
  *
@@ -130,8 +132,34 @@ export interface EnvConfig {
    * Server-side ad conversions (row 20.16; marketing `ad-conversions.ts`): the Meta pixel id and
    * the GA4 measurement id (`G-…`), both public. Pairs: secrets `MetaConversionsApiToken` and
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
+   *
+   * Google Ads offline conversions: the customer id that owns the sign-up conversion action,
+   * that action's numeric id, the manager account the OAuth user works through ("" = none) and
+   * the OAuth client id (public). Pairs: secrets `GoogleAdsDeveloperToken`,
+   * `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken`. Any of them missing = Google Ads off.
    */
-  readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
+  readonly adConversions: {
+    readonly metaPixelId: string;
+    readonly ga4MeasurementId: string;
+    readonly googleAdsCustomerId: string;
+    readonly googleAdsConversionActionId: string;
+    readonly googleAdsLoginCustomerId: string;
+    readonly googleAdsOAuthClientId: string;
+  };
+  /**
+   * Row 20.28: sandbox academies take card payments on Stripe TEST mode (`paymentProviderFor`,
+   * secrets `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`).
+   * false = off: a sandbox academy takes no card payments and cannot connect Stripe, and the
+   * test-mode webhook secrets are ignored. On locally and in tests (the fake provider).
+   */
+  readonly stripeSandboxRouting: boolean;
+  /**
+   * Row 17.4: read the people a KYB result names (registry / document sources) from the
+   * provider's webhook and add them to the business case as parties (`verification/webhook.ts`).
+   * false = off: the webhook still lands the case result, the people in it are ignored and
+   * parties are only the ones an owner / admin declares. On locally and in tests.
+   */
+  readonly kybPartySources: boolean;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -267,10 +295,31 @@ const SITES = {
 const SHORT_LINK_ORIGIN = { staging: "", production: "https://go.academorix.com" } as const;
 
 /** Landing ad accounts (owner fills them; the same ids as the landing's NEXT_PUBLIC_ values). */
-const AD_CONVERSIONS = {
-  staging: { metaPixelId: "", ga4MeasurementId: "" },
-  production: { metaPixelId: "", ga4MeasurementId: "" },
+const AD_CONVERSIONS_OFF = {
+  metaPixelId: "",
+  ga4MeasurementId: "",
+  googleAdsCustomerId: "",
+  googleAdsConversionActionId: "",
+  googleAdsLoginCustomerId: "",
+  googleAdsOAuthClientId: "",
 } as const;
+const AD_CONVERSIONS = {
+  staging: AD_CONVERSIONS_OFF,
+  production: AD_CONVERSIONS_OFF,
+} as const;
+
+/**
+ * Stripe test-mode routing for sandbox academies (row 20.28). OFF in staging and production
+ * until the owner has set the three test-mode secrets and turns it on here.
+ */
+const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
+
+/**
+ * KYB registry / document party sources (row 17.4). OFF in staging and production: the shape of
+ * the provider's people list is assumed (`providers/didit.ts`) and must be checked against a real
+ * KYB result before the owner turns it on here.
+ */
+const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
 
 const ORIGINS = {
   local: {
@@ -317,11 +366,20 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
 /**
  * The configuration for an environment name and API origin (pure; `envConfig()` calls it).
  * `encoreEnvName` is the Encore environment's own name (`staging-aws`, …); it only matters for
- * OWN_API_ORIGIN_ENVS.
+ * OWN_API_ORIGIN_ENVS. `ownOrigin`: the environment serves its API on its own origin whatever
+ * its configuration — a preview (one per pull request, row 14.25) mints links, OAuth callbacks and
+ * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's.
  */
-export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = ""): EnvConfig {
+export function configFor(
+  name: EnvName,
+  apiBaseUrl: string,
+  encoreEnvName = "",
+  ownOrigin = false,
+): EnvConfig {
   const custom =
-    (name === "staging" || name === "production") && !OWN_API_ORIGIN_ENVS.has(encoreEnvName)
+    (name === "staging" || name === "production") &&
+    !OWN_API_ORIGIN_ENVS.has(encoreEnvName) &&
+    !ownOrigin
       ? PUBLIC_API_ORIGIN[name]
       : "";
   const api = (custom || apiBaseUrl).replace(/\/+$/, "");
@@ -388,9 +446,12 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
     shortLinkOrigin: sandbox
       ? ""
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
+    stripeSandboxRouting:
+      sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
+    kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
-      ? { metaPixelId: "", ga4MeasurementId: "" }
+      ? AD_CONVERSIONS_OFF
       : AD_CONVERSIONS[name === "production" ? "production" : "staging"],
   };
 }
@@ -403,5 +464,10 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 /** The running environment's configuration. */
 export function envConfig(): EnvConfig {
   const meta = appMeta();
-  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl, meta.environment.name);
+  return configFor(
+    selectEnvName(meta.environment),
+    meta.apiBaseUrl,
+    meta.environment.name,
+    isPreview(meta.environment),
+  );
 }

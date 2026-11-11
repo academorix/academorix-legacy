@@ -79,6 +79,23 @@ export function classifyError(e: unknown): ErrorCategory {
 }
 
 /**
+ * The server's refusal of a money moment for an account without a second factor (row 20.7):
+ * `permission_denied` whose message starts with this (services/lib/step-up.ts
+ * `SECOND_FACTOR_ENROLMENT_REQUIRED`). The console answers with the enrolment prompt
+ * (`openSecurityPrompt`), never the generic permission copy.
+ */
+export const SECOND_FACTOR_REQUIRED_PREFIX = "second factor required";
+
+export function isSecondFactorRequired(e: unknown): boolean {
+  if (typeof e !== "object" || e === null) return false;
+  const x = e as { code?: unknown; statusCode?: unknown; message?: unknown };
+  const denied = x.code === "permission_denied" || x.statusCode === 403;
+  return (
+    denied && typeof x.message === "string" && x.message.startsWith(SECOND_FACTOR_REQUIRED_PREFIX)
+  );
+}
+
+/**
  * The error's own message is shown for validation (it names the field or rule), for
  * permission (it says which grant is missing) and for unavailable (NotAvailableError says which
  * service is switched off, and why); every other category uses the catalog copy.

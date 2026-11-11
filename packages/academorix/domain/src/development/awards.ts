@@ -60,7 +60,8 @@ export interface Award {
   period: string | null;
   reason: string | null;
   issuedAt: Iso;
-  issuedBy: Id<"user">;
+  /** null for an automatic grant (row 2.34). */
+  issuedBy: Id<"user"> | null;
   revokedAt: Iso | null;
   revokedReason: string | null;
 }

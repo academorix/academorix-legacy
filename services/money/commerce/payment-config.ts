@@ -6,7 +6,7 @@ import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor } from "./op";
 import { loadSettings } from "./settings";
 import { me, read } from "./shared";
-import { isProduction, paymentProvider } from "./stripe";
+import { isProduction, paymentProviderFor } from "./stripe";
 import { refundCancelPolicyAtTenant, salesPolicyAtTenant } from "./tax-policy";
 
 /*
@@ -44,9 +44,10 @@ const CONNECT = {
   active: "active",
 } as const;
 
-function cardConfigured(): boolean {
+/** The academy's provider (Stripe test mode for a sandbox) is configured in this environment. */
+async function cardConfigured(tenantId: string): Promise<boolean> {
   try {
-    paymentProvider();
+    await paymentProviderFor(tenantId);
     return true;
   } catch {
     return false;
@@ -76,7 +77,8 @@ export const paymentConfig = api(
         }),
         () => null,
       );
-      const cardOn = cardConfigured() && (row?.charges_enabled || !isProduction());
+      const cardOn =
+        (await cardConfigured(a.tenantID)) && (row?.charges_enabled || !isProduction());
       // Apple Pay / Google Pay in the sheet need live Stripe: production, with this academy's
       // account able to charge. Off in every other environment (test keys), whatever the setting.
       const liveStripe = isProduction() && !!row?.charges_enabled;

@@ -5,9 +5,7 @@
  * on create and on rotate; it is never readable again.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type WebhookDeliveryStatus = "pending" | "retrying" | "succeeded" | "failed";
 

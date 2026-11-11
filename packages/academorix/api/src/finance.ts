@@ -32,16 +32,14 @@ import type {
   PayModel,
   PayslipLine,
   PnlReport,
+  QueuedJob,
   RecurrenceCadence,
   RecurringExpenseId,
   VendorId,
 } from "@academorix/domain";
 
 import type { CommerceBulkResult } from "./commerce";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface FinanceRef {
   id: string;
@@ -317,12 +315,6 @@ export interface PayRunView extends PayRunSummary {
 
 export type PayrollExportFormat = "bank_csv" | "wps_sif";
 
-export interface PayrollExportFile {
-  filename: string;
-  contentType: string;
-  content: string;
-}
-
 export interface PayrollPreviewInput {
   /** "2026-09". */
   month: string;
@@ -582,10 +574,14 @@ export interface FinanceApi {
   ): Promise<PayRunView>;
   /** Four-eyes approval; posts the accrual (one transaction per cost centre). */
   approvePayRun(input: { runId: PayRunId } & Idempotent): Promise<PayRunView>;
-  /** Bank CSV or WPS SIF with full bank details — audited; moves an approved run to exported. */
+  /**
+   * Bank CSV or WPS SIF with full bank details — audited; moves an approved run to exported. A
+   * background job (row 20.14): answers the job at once; the finished job carries the file, which
+   * only the caller can download and which is removed after a day.
+   */
   exportPayRun(
     input: { runId: PayRunId; format: PayrollExportFormat } & Idempotent,
-  ): Promise<PayrollExportFile>;
+  ): Promise<QueuedJob>;
   /** After the bank confirms: posts the payment. */
   markPayRunPaid(input: { runId: PayRunId } & Idempotent): Promise<PayRunView>;
 
@@ -594,8 +590,11 @@ export interface FinanceApi {
   budgets(q?: { period?: string }): Promise<readonly BudgetView[]>;
   /** Set one branch × category × month budget; 0 clears it (expenses.manage at the branch). */
   saveBudget(input: SaveBudgetInput): Promise<BudgetView>;
-  /** The ledger journal CSV for a period (reports.finance or finance.manage; audited). */
-  exportLedgerJournal(input: LedgerExportInput): Promise<PayrollExportFile>;
+  /**
+   * The ledger journal CSV for a period (reports.finance or finance.manage; audited) — a
+   * background job (row 20.14); the finished job carries the file.
+   */
+  exportLedgerJournal(input: LedgerExportInput): Promise<QueuedJob>;
 
   staffFile(staffId: Id<"staff">): Promise<StaffFile>;
   saveStaffDocument(input: SaveStaffDocumentInput): Promise<StaffDocumentView>;

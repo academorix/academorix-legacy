@@ -368,6 +368,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
+   * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
+   * so it is on in development and off in staging / production until the owner signs the flow
+   * off; a Platform Operator can turn it on for one academy. With it off no hire carries a
+   * deposit (the server ignores a space's deposit) and the deposit field is hidden.
+   */
+  "facilities.hireDeposits": {
+    label: "Facility hires: refundable deposits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */

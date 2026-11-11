@@ -97,6 +97,24 @@ export const mySecurity = api(
     }),
 );
 
+/**
+ * Internal: whether the caller's account has a second factor enrolled — a passkey or two-step
+ * verification (row 20.7). Money moments ask it through lib/step-up.ts
+ * `requireEnrolledSecondFactor` when the session itself carries no factor; never cached, so
+ * enrolling unblocks the very next request. The user is AuthData's, never a parameter.
+ */
+export const secondFactorEnrolled = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/identity/me/second-factor" },
+  async (): Promise<{ enrolled: boolean }> =>
+    guard(async () => {
+      const uid = fromPublicId("user", caller().userID);
+      const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+        SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
+               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+      return { enrolled: (row?.passkeys ?? 0) > 0 || row?.totp === true };
+    }),
+);
+
 // --- sign-in history (BL 12.10) -------------------------------------------------------------
 
 export interface SignInEventWire {

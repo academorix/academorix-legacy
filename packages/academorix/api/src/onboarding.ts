@@ -8,6 +8,8 @@ import type {
   StepId,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Onboarding (spec 045, `services/platform/onboarding`): the personal journey (every member) and the
  * academy journey (the founder's first run), resumable on any device, plus "start with sample
@@ -77,10 +79,6 @@ export interface OnboardingSummary {
    */
   arrival: JourneySummary & { steps: readonly ArrivalStepId[] };
   sample: SampleDataState;
-}
-
-interface Idempotent {
-  idempotencyKey: string;
 }
 
 export interface OnboardingApi {

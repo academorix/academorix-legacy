@@ -40,7 +40,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -50,6 +49,7 @@ import {
 } from "./entities";
 import { goalCheered, goalDueSoon, goalNudged, goalProposed } from "./events";
 import { goalNudges } from "./goal-nudges";
+import { attachCheckInPhotos, checkInPhotoIds } from "./goal-photos";
 import {
   achieve,
   activeGoalCount,
@@ -70,6 +70,7 @@ import {
   visibleGoal,
   type GoalOutbox,
 } from "./goals";
+import { saveGoalLimit } from "./settings-read";
 import {
   activeEnrollments,
   athleteOr404,
@@ -629,6 +630,11 @@ interface CheckInRequest {
   date: string;
   value?: number | null;
   note?: string | null;
+  /**
+   * Up to 3 of the caller's own `goal_photo` uploads (platform/files). A minor's check-in takes
+   * a photo only while a guardian's photo consent stands.
+   */
+  photoFileIds?: string[];
 }
 
 /** The athlete, or a coach on their behalf. May auto-achieve a check-in commitment. */
@@ -661,19 +667,34 @@ export const checkInGoal = api(
                 "development_only_active_goal_takes_check_ins",
                 "Only an active goal takes check-ins",
               );
+            const photoFileIds = checkInPhotoIds(req.photoFileIds);
             const why = validateCheckIn(
-              { value: req.value ?? null, note: req.note ?? null, date: req.date },
+              {
+                value: req.value ?? null,
+                note: req.note ?? null,
+                date: req.date,
+                photoCount: photoFileIds.length,
+              },
               { startedOn: g.startedOn, today: today() },
             );
             if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);
+            const checkInId = newPublicId("goalCheckIn");
+            if (photoFileIds.length)
+              await attachCheckInPhotos(
+                em,
+                await athleteOr404(em, g.athleteId),
+                checkInId,
+                photoFileIds,
+              );
             em.create(GoalCheckInRow, {
-              id: newPublicId("goalCheckIn"),
+              id: checkInId,
               tenantId: a.tenantID as never,
               goalId: g.id,
               athleteId: g.athleteId,
               date: req.date,
               value: req.value ?? null,
               note: req.note?.trim() || null,
+              photoFileIds,
               byUserId: a.userID as never,
               byName: a.displayName,
               byRole: self ? "athlete" : "coach",
@@ -686,6 +707,8 @@ export const checkInGoal = api(
               steps,
               detail: await goalDetail(em, v, g),
               scopePath: team?.scopePath ?? rootOf(a),
+              checkInId,
+              photoFileIds,
             };
           });
           await recordAudit(a, a.tenantID, {
@@ -697,6 +720,16 @@ export const checkInGoal = api(
               label: label(out.detail, out.detail.athleteName),
               athleteId: out.detail.athleteId,
             },
+            // A photo of a child: the audit records ids only (the check-in and its file ids),
+            // never a file name, a URL or the picture.
+            ...(out.photoFileIds.length
+              ? {
+                  changes: [
+                    { field: "checkInId", after: out.checkInId, class: "internal" },
+                    { field: "photoFileIds", after: out.photoFileIds, class: "internal" },
+                  ],
+                }
+              : {}),
             idempotencyKey: req.idempotencyKey,
           });
           await announce(
@@ -929,21 +962,9 @@ export const saveGoalSettings = api(
         { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.goalLimit ?? null;
-            if (row) {
-              row.goalLimit = req.goalLimit;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
-                goalLimit: req.goalLimit,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const current = await withTenant(orm, a, (em) => devSettings(em));
+          const before = current.goalLimit;
+          await saveGoalLimit(a.tenantID, a.userID, req.goalLimit);
           await recordAudit(a, a.tenantID, {
             action: "goal_settings.updated",
             scopePath: rootOf(a),
@@ -1387,6 +1408,7 @@ export async function seedGoalsFor(tenantId: string): Promise<number> {
               date: day(d),
               value: null,
               note: d === -2 ? "Did it in the garden" : null,
+              photoFileIds: [],
               byUserId: (athlete.selfUserId ?? g.createdBy) as never,
               byName: nameOf(athlete),
               byRole: "athlete",

@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * `reports.report-digest-requested` v1 — the notification intent for one scheduled report
  * digest to one recipient (the `report-digest` e-mail template). Emitted by the schedule cron
@@ -52,5 +54,18 @@ export interface WeeklyDigestRequestedV1 {
 }
 
 export const weeklyDigestRequested = new Topic<WeeklyDigestRequestedV1>("weekly-digest-requested", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `reports-job-requested` v1 (row 20.14) — a member asked for a report export; the request returned at once and
+ * reports's own worker (`api.ts`) builds the file in the background as that member (their
+ * AuthData, captured server-side at request time — never request input), then finishes the
+ * notifications job with the file. The export's parameters are not in the message: they wait in
+ * reports's cache until the worker claims them. Internal to reports: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
+ */
+export const reportsJobRequested = new Topic<JobRequestedV1>("reports-job-requested", {
   deliveryGuarantee: "at-least-once",
 });

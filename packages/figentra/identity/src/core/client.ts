@@ -38,6 +38,11 @@ export interface IdentityClient {
     errorCallbackURL?: string;
     /** A bare token (web One Tap) or the native SDK token with its raw nonce (Apple). */
     idToken?: string | { token: string; nonce?: string; accessToken?: string };
+    /**
+     * Extra authorize parameters for the provider (UAE PASS: `ui_locales`, `acr_values` from
+     * `uaePassAuthorizationParams`). The server keeps only the ones it allows for that provider.
+     */
+    authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
@@ -92,6 +97,8 @@ export interface IdentityClient {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
+    /** As on `signInSocial` (UAE PASS: the page language and login level). */
+    authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<{ url: string }>;
   /** Unlinks one method; the server refuses the last one. Needs a fresh session. */
   unlinkAccount(id: string): Promise<void>;

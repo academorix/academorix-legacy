@@ -201,7 +201,11 @@ permission, and the bundle declares none.
   the audio clock (`t0`, 130 ms ahead) carries every sound: a quiet synthesised tick on each
   pictogram cut (the cuts quicken, the pitch steps up) and the approved recording, trimmed so its
   strike is the first sample, at the landing. Each frame shows a pure function of
-  `ctx.currentTime - t0`, shifted by the output delay. The schedule, the state at a time and the
+  `ctx.currentTime - t0`, shifted by the output delay the context reports plus a fixed correction
+  (90 ms on macOS, 60 ms elsewhere: the webviews report little or none). A staging or debug build
+  can change the correction at launch with `ACADEMORIX_OPENING_AV_OFFSET_MS=<ms>`, and every opening
+  writes one line to the app's log with what was reported and used ("opening audio: …"; macOS:
+  `~/Library/Logs/<bundle identifier>/`). The schedule, the state at a time and the
   start gate are unit-tested. "Play sounds" (Preferences → This computer) turns it off; reduced
   motion shows the mark alone, silent.
 - **Seeing it again** (non-production builds only: staging's identifier or a debug build). Help →

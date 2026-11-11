@@ -40,6 +40,7 @@ import {
   setDesktopShellPrefs,
   type ShellPrefs,
 } from "@/lib/desktop";
+import { invokeShell } from "@/lib/desktop-env";
 import { finishWelcome } from "@/lib/desktop-welcome";
 import { useDesktopT, type DesktopKey, type DesktopT } from "@/lib/desktop-i18n";
 import {
@@ -172,7 +173,16 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
       // move until sound can (or it is clear there will be none).
       const [prefs, url] = await Promise.all([desktopShellPrefs(), openingSound()]);
       if (!live) return;
-      const started = await startOpening(OPENING, { sound: prefs.sounds !== false, hitUrl: url });
+      const started = await startOpening(OPENING, {
+        sound: prefs.sounds !== false,
+        hitUrl: url,
+        platform: desktopPlatform() === "mac" ? "mac" : "other",
+        // Staging / debug builds only: the shell passes ACADEMORIX_OPENING_AV_OFFSET_MS.
+        offsetMs: (globalThis as { __ACADEMORIX_OPENING_AV_OFFSET_MS__?: number })
+          .__ACADEMORIX_OPENING_AV_OFFSET_MS__,
+        // Once per opening, into the app's log: what the webview reported and what was used.
+        report: (timing) => void invokeShell("desktop_log_opening", { ...timing }),
+      });
       if (!live) return started.close();
       clock = started;
       let last = "";

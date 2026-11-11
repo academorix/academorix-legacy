@@ -35,6 +35,7 @@
     "allow-desktop-set-theme",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
-    "allow-desktop-notification-state"
+    "allow-desktop-notification-state",
+    "allow-desktop-log-opening"
   ]
 }

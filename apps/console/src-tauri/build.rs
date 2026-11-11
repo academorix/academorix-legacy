@@ -31,6 +31,7 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_open_at_login",
   "desktop_set_open_at_login",
   "desktop_welcome_done",
+  "desktop_log_opening",
   "desktop_shell_prefs",
   "desktop_set_shell_prefs",
   "desktop_set_theme",

@@ -5,6 +5,8 @@ import { test } from "node:test";
 
 import {
   AUDIO_CEILING_MS,
+  AV_OFFSET_MS,
+  avOffset,
   MARK_S,
   OPENING_PACE,
   audioGate,
@@ -124,4 +126,20 @@ test("the picture is shifted by the output delay, so a tick is heard as its cut 
   // A tick scheduled at t0 + 0.2 with 30 ms of output delay is on screen at t0 + 0.23.
   assert.ok(near(pictureElapsed(10.23, 10, 0.03), 0.2));
   assert.ok(pictureElapsed(10, 10.13, 0) < 0, "during the lead the picture has not started");
+});
+
+test("a fixed correction delays the picture further, and a test build can change it", () => {
+  assert.deepEqual(AV_OFFSET_MS, { mac: 90, other: 60 });
+  assert.equal(avOffset("mac"), 0.09);
+  assert.equal(avOffset("other"), 0.06);
+  assert.equal(avOffset("mac", 140), 0.14);
+  assert.equal(avOffset("mac", 0), 0);
+  assert.equal(avOffset("mac", -20), -0.02);
+  // Nonsense falls back to the constant.
+  for (const bad of [null, undefined, Number.NaN, Infinity, 5000, "120"])
+    assert.equal(avOffset("mac", bad), 0.09);
+  // A tick scheduled at t0 + 0.2, nothing reported, the Mac constant: on screen at t0 + 0.29.
+  assert.ok(near(pictureElapsed(10.29, 10, 0 + avOffset("mac")), 0.2));
+  // With 20 ms reported as well: on screen at t0 + 0.31.
+  assert.ok(near(pictureElapsed(10.31, 10, 0.02 + avOffset("mac")), 0.2));
 });

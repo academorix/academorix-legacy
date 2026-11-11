@@ -140,8 +140,24 @@ export function outputDelay(ctx: { outputLatency?: number; baseLatency?: number 
 }
 
 /**
- * The picture's time on the audio clock: a sound scheduled at `t0 + x` is heard `delay` later,
- * so the picture shows `x` when the clock reads `t0 + x + delay`.
+ * A fixed correction on top of what the context reports: the system webviews report little or
+ * no output latency, and the sound was still heard after the picture (built-in Mac speakers).
+ * The PICTURE is delayed by this much more. A staging or debug build can change it at launch
+ * (`ACADEMORIX_OPENING_AV_OFFSET_MS`, passed in by the shell) to find the right number.
+ */
+export const AV_OFFSET_MS = { mac: 90, other: 60 } as const;
+
+/** The correction in seconds: the platform's constant, or a sane override in milliseconds. */
+export function avOffset(platform: "mac" | "other", overrideMs?: number | null): number {
+  const usable =
+    typeof overrideMs === "number" && Number.isFinite(overrideMs) && Math.abs(overrideMs) <= 1000;
+  return (usable ? overrideMs : AV_OFFSET_MS[platform]) / 1000;
+}
+
+/**
+ * The picture's time on the audio clock: a sound scheduled at `t0 + x` is heard `delay` later
+ * (the reported output delay plus the fixed correction), so the picture shows `x` when the
+ * clock reads `t0 + x + delay`.
  */
 export const pictureElapsed = (currentTime: number, t0: number, delay: number): number =>
   currentTime - t0 - delay;
@@ -216,6 +232,15 @@ function trimStart(ctx: Ctx, buffer: AudioBuffer, offset: number): AudioBuffer {
   return out;
 }
 
+/** The numbers behind the picture's delay, for the log (milliseconds; null = not reported). */
+export interface OpeningTiming {
+  outputLatencyMs: number | null;
+  baseLatencyMs: number | null;
+  offsetMs: number;
+  pictureDelayMs: number;
+  sampleRate: number;
+}
+
 /** The opening's clock: seconds since the start, for the picture. */
 export interface OpeningClock {
   elapsed(): number;
@@ -239,7 +264,15 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
  */
 export async function startOpening(
   schedule: OpeningSchedule,
-  o: { sound: boolean; hitUrl: string | null },
+  o: {
+    sound: boolean;
+    hitUrl: string | null;
+    platform: "mac" | "other";
+    /** A staging / debug build's override of the fixed correction, in milliseconds. */
+    offsetMs?: number | null;
+    /** Told once what the context reported and what was used (the shell writes it to its log). */
+    report?: (numbers: OpeningTiming) => void;
+  },
 ): Promise<OpeningClock> {
   const AudioCtx =
     typeof window === "undefined"
@@ -310,7 +343,18 @@ export async function startOpening(
   if (hit) playHit(hit);
   else void decoding.then(() => hit && playHit(hit));
 
-  const delay = outputDelay(ctx);
+  const reported = outputDelay(ctx);
+  const offset = avOffset(o.platform, o.offsetMs);
+  const delay = reported + offset;
+  const ms = (seconds: number | undefined) =>
+    typeof seconds === "number" && Number.isFinite(seconds) ? Math.round(seconds * 1000) : null;
+  o.report?.({
+    outputLatencyMs: ms((ctx as { outputLatency?: number }).outputLatency),
+    baseLatencyMs: ms(ctx.baseLatency),
+    offsetMs: Math.round(offset * 1000),
+    pictureDelayMs: Math.round(delay * 1000),
+    sampleRate: ctx.sampleRate,
+  });
   return {
     elapsed: () => pictureElapsed(ctx.currentTime, t0, delay),
     audible: true,

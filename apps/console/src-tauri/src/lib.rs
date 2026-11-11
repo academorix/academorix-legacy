@@ -125,6 +125,7 @@ pub fn run() {
       startup::desktop_open_at_login,
       startup::desktop_set_open_at_login,
       welcome::desktop_welcome_done,
+      welcome::desktop_log_opening,
       prefs::desktop_shell_prefs,
       prefs::desktop_set_shell_prefs,
       prefs::desktop_set_theme
@@ -173,6 +174,12 @@ pub fn run() {
           .initialization_script(shell::TITLE_BAR_FLAG)
       } else {
         builder
+      };
+      // Staging / debug builds: a launch-time override of the opening's picture delay (also for
+      // Help → "Show welcome again").
+      let builder = match welcome::opening_offset_script(&handle) {
+        Some(script) => builder.initialization_script(script),
+        None => builder,
       };
       let main = if welcome::begin(&handle) {
         // First run: the welcome, in the same window the app keeps afterwards. The saved

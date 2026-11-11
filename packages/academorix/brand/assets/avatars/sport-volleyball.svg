@@ -3,7 +3,7 @@
 <g clip-path="url(#mask)">
 <rect width="132" height="132" fill="#3A7411"/>
 <g transform="scale(0.55)" fill="none" stroke="#1B3F0B" stroke-width="3.5" opacity="0.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M24 0v240M48 0v240M72 0v240M96 0v240M120 0v240M144 0v240M168 0v240M192 0v240M216 0v240M240 0v240M264 0v240M288 0v240M312 0v240M336 0v240M360 0v240M384 0v240M408 0v240M432 0v240M456 0v240M0 24h480M0 48h480M0 72h480M0 96h480M0 120h480M0 144h480M0 168h480M0 192h480M0 216h480" opacity="0.4"/></g>
-<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4l5 15H7zM9.3 12h5.4M4 19h16"/></g>
+<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 12C12 8 10 5 6 3.8M12 12c3.5 1.5 4.5 4.5 4.5 7.8M12 12c-3.5 2-7 2-8.8 1"/></g>
 <polygon points="100,122 110,122 116,92 106,92" fill="#B5FF56"/>
 </g>
 </svg>

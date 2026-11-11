@@ -239,7 +239,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: [],
     position: "position",
     pattern: "grid",
-    pictogram: "sport-other",
+    pictogram: "sport-volleyball",
   },
   handball: {
     layout: "rating",
@@ -254,7 +254,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: ["hand"],
     position: "position",
     pattern: "grid",
-    pictogram: "sport-other",
+    pictogram: "sport-handball",
   },
   padel: {
     layout: "ladder",
@@ -269,7 +269,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: ["side"],
     position: "side",
     pattern: "tennisCourt",
-    pictogram: "sport-other",
+    pictogram: "sport-padel",
   },
   athletics: {
     layout: "pbBoard",

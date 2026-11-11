@@ -13,10 +13,10 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Label, TextArea, TextField } from "heroui-native";
+import { Button, FieldError, Label, Radio, RadioGroup, TextArea, TextField } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
@@ -163,29 +163,27 @@ export default function ConcernSheet() {
 
         <View className="gap-2">
           <Eyebrow className="px-1">{t("mobile.safety.concern.howUrgent")}</Eyebrow>
-          <View
-            className="overflow-hidden rounded-md border border-border bg-surface"
-            accessibilityRole="radiogroup"
+          <RadioGroup
+            value={severity}
+            onValueChange={(v) => {
+              const next = CONCERN_SEVERITIES.find((s) => s === v);
+              if (!next) return;
+              void Haptics.selectionAsync();
+              setSeverity(next);
+            }}
+            className="gap-0 overflow-hidden rounded-md border border-border bg-surface"
           >
             {CONCERN_SEVERITIES.map((s, i) => {
               const on = severity === s;
               return (
-                <Pressable
+                <RadioGroup.Item
                   key={s}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
+                  value={s}
+                  hitSlop={0}
                   accessibilityLabel={`${t(CONCERN_SEVERITY[s].labelKey)}: ${t(CONCERN_SEVERITY[s].hintKey)}`}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    setSeverity(s);
-                  }}
-                  className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-surface-secondary" : ""}`}
+                  className={`justify-start px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-surface-secondary" : ""}`}
                 >
-                  <View
-                    className={`size-5 items-center justify-center rounded-full border-2 ${on ? "border-foreground" : "border-border"}`}
-                  >
-                    {on ? <View className="size-2.5 rounded-full bg-foreground" /> : null}
-                  </View>
+                  <Radio />
                   <View className="flex-1">
                     <Text
                       className={`font-body-semibold text-base ${s === "immediate_risk" ? "text-danger" : "text-foreground"}`}
@@ -196,10 +194,10 @@ export default function ConcernSheet() {
                       {t(CONCERN_SEVERITY[s].hintKey)}
                     </Text>
                   </View>
-                </Pressable>
+                </RadioGroup.Item>
               );
             })}
-          </View>
+          </RadioGroup>
           {severity === "immediate_risk" ? (
             <Text className="px-1 font-body-semibold text-sm text-danger">
               {t("mobile.safety.concern.immediateRisk")}

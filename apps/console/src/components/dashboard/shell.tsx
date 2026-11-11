@@ -1,51 +1,36 @@
-import { useRegisterPushDevice, useSupportSession, useTenantContext } from "@academorix/api/react";
+import { useTenantContext } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
 import {
-  ArrowDownToSquare,
-  ArrowRightFromSquare,
   Bars,
-  Bell,
-  ArrowRightArrowLeft,
   ChevronsExpandVertical,
-  CircleQuestion,
-  Keyboard,
   LayoutSideContentLeft,
-  Lock,
   Magnifier,
-  Person,
-  Shield,
-  ShieldKeyhole,
-  Sliders,
   Sparkles,
 } from "@gravity-ui/icons";
-import { Breadcrumbs, Button, Dropdown, Header, Kbd, Label, Skeleton } from "@heroui/react";
+import { Breadcrumbs, Button, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useConsent } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
 import { listenMenu } from "@/lib/desktop";
-import { promptInstall, useCanInstall } from "@/lib/install-prompt";
-import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/web-push";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import {
-  LanguageMenu,
-  notify,
-  OPEN_HELP_EVENT,
+  AccountDrawer,
+  type AccountView,
+  OPEN_ACCOUNT_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
   isTypingTarget,
-  PreferencesDrawer,
-  resolveSidebarOpen,
+  resolveSidebarShown,
   SHORTCUTS,
   ShortcutKbd,
   StoryProvider,
@@ -78,12 +63,10 @@ import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
-import { AccountQuickSettings, AccountVersion } from "./account-quick-settings";
 import { InstallNudge } from "./install-nudge";
 
 import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
-import { OverlaySheet, ResourceDrawer } from "./drawer";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
@@ -189,201 +172,55 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-/** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
-function AssistantButton({ wide }: { wide: boolean }) {
+/** ✨ Assistant: icon plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
+function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean }) {
   const { open, isOpen } = useAssistant();
   const t = useT();
   return (
     <Button
-      isIconOnly
+      isIconOnly={!showWord}
       aria-expanded={isOpen}
       aria-keyshortcuts="Meta+J Control+J"
       aria-label={t("console.shell.assistant")}
-      className={wide ? "size-9 shrink-0" : "size-11 shrink-0 sm:size-9"}
+      className={
+        showWord
+          ? "h-9 shrink-0 gap-1.5 px-2.5"
+          : wide
+            ? "size-9 shrink-0"
+            : "size-11 shrink-0 sm:size-9"
+      }
       data-testid="assistant-button"
       size="sm"
       variant="ghost"
       onPress={() => open()}
     >
       <Sparkles aria-hidden className="size-4 text-(--mark)" />
+      {showWord ? (
+        <span className="text-sm font-medium">{t("console.shell.assistantShort")}</span>
+      ) : null}
     </Button>
   );
 }
 
 /**
- * The academy's brand banner at the top of the phone account sheet: its logo (or monogram)
- * and name on the brand's soft accent, with the member's role, so the sheet says which
- * academy this account is acting in.
+ * The account trigger (avatar, name, role). It opens the account drawer (UX backlog B1): the
+ * drawer itself is rendered once by ConsoleShell so the command palette and the preferences
+ * shortcut can open it on a view too.
  */
-function AccountBrandBanner({ role }: { role: string | null | undefined }) {
-  const ctx = useTenantContext();
-  const { tenant } = useTenant();
+function UserMenu({ onOpen }: { onOpen: () => void }) {
+  const { me } = useConsoleSession();
   const t = useT();
-  const academy = tenant ?? ctx.data?.tenant ?? null;
-  if (!academy) return null;
-  return (
-    <div
-      className="mb-3 flex items-center gap-3 rounded-lg bg-accent-soft px-3 py-3 text-accent-soft-foreground"
-      data-testid="account-brand-banner"
-    >
-      <BrandLogo fallback={<WorkspaceLogo size={40} workspace={academy} />} size={40} />
-      <span className="min-w-0 flex-1">
-        <span className="bidi-name block truncate text-base font-semibold" dir="auto">
-          {academy.name}
-        </span>
-        {role ? (
-          <span className="type-small block truncate">
-            {t.dynamic(`console.shell.role.${role}`, roleLabel(role))}
-          </span>
-        ) : null}
-      </span>
-    </div>
-  );
-}
-
-/** The account menu (spec 056 §2, launch feedback #33): who you are, theme + language, the
- * academy switch, help and shortcuts, sign-out and the build. A bottom sheet on phones. */
-function UserMenu({ phone }: { phone: boolean }) {
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [switchOpen, setSwitchOpen] = useState(false);
-  const { me, signOut } = useConsoleSession();
-  const navigate = useNavigate();
-  const t = useT();
-  const { openSettings: openPrivacyChoices } = useConsent();
-  // The operator console entry: only when the server's Operator Flag is set (spec 046, 3.1).
-  const support = useSupportSession().data;
-  const operator = support?.operator === true && !support.actingFor;
-  const canInstall = useCanInstall();
-  // Browser push (11.17): offered until this browser is subscribed; refused ⇒ never offered again.
-  const registerPush = useRegisterPushDevice();
-  const [pushOn, setPushOn] = useState(true);
-  useEffect(() => {
-    void currentWebPushToken()
-      .then((token) => setPushOn(token !== null))
-      .catch(() => undefined);
-  }, []);
-  const turnOnPush = async () => {
-    try {
-      const token = await subscribeWebPush();
-      if (!token) {
-        notify.danger(t("console.shell.pushRefused"));
-        return;
-      }
-      await registerPush.mutateAsync({ platform: "web", token });
-      setPushOn(true);
-      notify.success(t("console.shell.pushOn"));
-    } catch (e) {
-      notify.danger(t("console.shell.pushFailed"), {
-        description: e instanceof Error ? e.message : undefined,
-      });
-    }
-  };
   if (!me) return null;
   const name = fullName(me.user);
-  const run = (key: string) => {
-    if (key === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
-    if (key === "profile") void navigate("/me");
-    if (key === "security") void navigate("/me/security");
-    if (key === "notifications") void navigate("/me/notifications");
-    if (key === "operator") void navigate("/operator");
-    if (key === "privacy") openPrivacyChoices();
-    if (key === "install") void promptInstall();
-    if (key === "push") void turnOnPush();
-    if (key === "switch") setSwitchOpen(true);
-    if (key === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
-    if (key === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
-    if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
-  };
-  const entries = [
-    {
-      id: "profile",
-      label: t("console.shell.myProfile"),
-      icon: <Person aria-hidden className="size-4" />,
-    },
-    {
-      id: "security",
-      label: t("auth.security.title"),
-      icon: <Lock aria-hidden className="size-4" />,
-    },
-    {
-      id: "preferences",
-      label: t("console.prefs.title"),
-      icon: <Sliders aria-hidden className="size-4" />,
-    },
-    {
-      id: "notifications",
-      label: t("console.me.notifications.title"),
-      icon: <Bell aria-hidden className="size-4" />,
-    },
-    {
-      id: "privacy",
-      label: t("console.shell.privacyChoices"),
-      icon: <Shield aria-hidden className="size-4" />,
-    },
-    {
-      id: "switch",
-      label: t("console.shell.switchAcademyItem"),
-      icon: <ArrowRightArrowLeft aria-hidden className="size-4" />,
-    },
-    {
-      id: "help",
-      label: t("console.shell.helpItem"),
-      icon: <CircleQuestion aria-hidden className="size-4" />,
-    },
-    // Phones rarely have a keyboard.
-    ...(phone
-      ? []
-      : [
-          {
-            id: "shortcuts",
-            label: t("console.shell.shortcutsItem"),
-            icon: <Keyboard aria-hidden className="size-4" />,
-          },
-        ]),
-    ...(canInstall
-      ? [
-          {
-            id: "install",
-            label: t("console.shell.installApp"),
-            icon: <ArrowDownToSquare aria-hidden className="size-4" />,
-          },
-        ]
-      : []),
-    ...(!pushOn && webPushAvailable()
-      ? [
-          {
-            id: "push",
-            label: t("console.shell.enablePush"),
-            icon: <Bell aria-hidden className="size-4" />,
-          },
-        ]
-      : []),
-    ...(operator
-      ? [
-          {
-            id: "operator",
-            label: t("support.operator.title"),
-            icon: <ShieldKeyhole aria-hidden className="size-4" />,
-          },
-        ]
-      : []),
-    {
-      id: "sign-out",
-      label: t("console.shell.signOut"),
-      icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
-    },
-  ];
-  const role = me.consoleRole
-    ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-    : "";
-  const switcher = <WorkspaceSwitcher isOpen={switchOpen} onOpenChange={setSwitchOpen} />;
-  const trigger = (
+  return (
     <Button
+      aria-haspopup="dialog"
       aria-label={t("console.shell.accountOf", { name })}
       className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
+      data-testid="account-trigger"
       size="sm"
       variant="ghost"
-      onPress={phone ? () => setSheetOpen(true) : undefined}
+      onPress={onOpen}
     >
       <RoleAvatar
         className="size-7"
@@ -400,108 +237,6 @@ function UserMenu({ phone }: { phone: boolean }) {
         </span>
       </span>
     </Button>
-  );
-  // Phones get a bottom sheet instead of a popover (spec 056 §2).
-  if (phone)
-    return (
-      <>
-        {trigger}
-        <OverlaySheet
-          ariaLabel={t("console.shell.account")}
-          isOpen={sheetOpen}
-          size="sm"
-          onOpenChange={setSheetOpen}
-        >
-          <ResourceDrawer hideCancel subtitle={me.user.email} title={name}>
-            <AccountBrandBanner role={me.consoleRole} />
-            <div className="mb-3">
-              <AccountQuickSettings />
-            </div>
-            <ul className="flex flex-col gap-1">
-              {entries.map((e) => (
-                <li key={e.id}>
-                  <Button
-                    className={`h-11 w-full justify-start gap-3 ${e.id === "sign-out" ? "text-danger" : ""}`}
-                    variant="ghost"
-                    onPress={() => {
-                      setSheetOpen(false);
-                      run(e.id);
-                    }}
-                  >
-                    {e.icon}
-                    {e.label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <AccountVersion />
-          </ResourceDrawer>
-        </OverlaySheet>
-        {switcher}
-      </>
-    );
-  const item = (e: (typeof entries)[number]) => (
-    <Dropdown.Item
-      key={e.id}
-      className="min-h-11 gap-3 px-3"
-      id={e.id}
-      textValue={e.label}
-      variant={e.id === "sign-out" ? "danger" : undefined}
-    >
-      {e.icon}
-      <Label className="type-body">{e.label}</Label>
-    </Dropdown.Item>
-  );
-  const sectionIds: Record<string, readonly string[]> = {
-    account: ["profile", "security", "notifications", "preferences", "privacy"],
-    academy: ["switch", "operator"],
-    app: ["help", "shortcuts", "install", "push"],
-  };
-  const inSection = (section: string) => entries.filter((e) => sectionIds[section]!.includes(e.id));
-  const section = (id: string, title: string) =>
-    inSection(id).length ? (
-      <Dropdown.Section>
-        <Header className="type-label px-3 pt-2 pb-1 text-muted">{title}</Header>
-        {inSection(id).map(item)}
-      </Dropdown.Section>
-    ) : null;
-  return (
-    <>
-      <Dropdown>
-        {trigger}
-        <Dropdown.Popover className="w-88 max-w-[92vw]" placement="bottom end">
-          {/* Identity: who is signed in, and where. */}
-          <div className="flex items-center gap-3 px-4 pt-4 pb-3" data-testid="account-identity">
-            <RoleAvatar
-              className="size-12"
-              name={name}
-              role={avatarRoleFor(me.consoleRole ?? "viewer")}
-              seed={me.user.id}
-            />
-            <div className="min-w-0">
-              <p className="type-body-lg truncate font-semibold">{name}</p>
-              <p className="type-small truncate text-muted">{me.user.email}</p>
-              {role ? <p className="type-small text-muted">{role}</p> : null}
-            </div>
-          </div>
-          <div className="border-t border-separator px-4 py-3">
-            <AccountQuickSettings />
-          </div>
-          <Dropdown.Menu
-            aria-label={t("console.shell.account")}
-            className="border-t border-separator p-1"
-            onAction={(key) => run(String(key))}
-          >
-            {section("account", t("console.shell.account"))}
-            {section("academy", t("console.shell.menu.academy"))}
-            {section("app", t("console.shell.menu.app"))}
-            <Dropdown.Section>{item(entries[entries.length - 1]!)}</Dropdown.Section>
-          </Dropdown.Menu>
-          <AccountVersion />
-        </Dropdown.Popover>
-      </Dropdown>
-      {switcher}
-    </>
   );
 }
 
@@ -564,16 +299,51 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // The header toggle is a session-only override: it never overwrites the stored mode (so Auto
   // keeps folding at < 1280px); picking a mode in Preferences clears it.
   const [override, setOverride] = useState<{ open: boolean; mode: SidebarMode } | null>(null);
+  // "Automatic" (A7 / C2): full from 1280px, the icon rail below it; hovering or focusing the
+  // rail expands it until pointer and focus leave (`peek`). A header toggle override wins.
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setPeekSoon = (on: boolean) => {
+    if (peekTimer.current) clearTimeout(peekTimer.current);
+    peekTimer.current = setTimeout(() => setPeek(on), on ? 120 : 200);
+  };
+  useEffect(
+    () => () => {
+      if (peekTimer.current) clearTimeout(peekTimer.current);
+    },
+    [],
+  );
   const sidebarOpen =
-    override?.mode === prefs.sidebar ? override.open : resolveSidebarOpen(prefs.sidebar, xl);
-  const toggleSidebar = () => setOverride({ open: !sidebarOpen, mode: prefs.sidebar });
+    override?.mode === prefs.sidebar ? override.open : resolveSidebarShown(prefs.sidebar, xl, peek);
+  // The toggle flips what the person sees at rest, not the transient hover state.
+  const toggleSidebar = () =>
+    setOverride({ open: !resolveSidebarShown(prefs.sidebar, xl, false), mode: prefs.sidebar });
   const sidebarForced = inSettings || layout.focus;
   const railed = wide && (sidebarForced || !sidebarOpen);
-  const [prefsOpen, setPrefsOpen] = useState(false);
+  // The account drawer: one instance, opened by the avatar, by the preferences shortcut and the
+  // palette (Preferences view) and by deep links such as /me/notifications.
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountView, setAccountView] = useState<AccountView>("root");
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const openAccount = (view: AccountView = "root") => {
+    setAccountView(view);
+    setAccountOpen(true);
+  };
   useEffect(() => {
-    const open = () => setPrefsOpen(true);
-    window.addEventListener(OPEN_PREFERENCES_EVENT, open);
-    return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, open);
+    const openPrefs = () => {
+      setAccountView("preferences");
+      setAccountOpen(true);
+    };
+    const openView = (e: Event) => {
+      setAccountView((e as CustomEvent<{ view?: AccountView }>).detail?.view ?? "root");
+      setAccountOpen(true);
+    };
+    window.addEventListener(OPEN_PREFERENCES_EVENT, openPrefs);
+    window.addEventListener(OPEN_ACCOUNT_EVENT, openView);
+    return () => {
+      window.removeEventListener(OPEN_PREFERENCES_EVENT, openPrefs);
+      window.removeEventListener(OPEN_ACCOUNT_EVENT, openView);
+    };
   }, []);
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -643,7 +413,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     ["assistantAlt", toggleAssistant],
     ["sidebar", toggleSidebar],
     ["sidebarAlt", toggleSidebar],
-    ["preferences", () => setPrefsOpen(true)],
+    ["preferences", () => openAccount("preferences")],
     ["shortcuts", () => setShortcutsOpen(true)],
   ];
   if (canCreate) own.push(["create", () => void navigate(NEW_ATHLETE)]);
@@ -766,7 +536,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       </>
                     ) : null}
                   </Button>
-                  <AssistantButton wide={sm} />
+                  <AssistantButton showWord={lg} wide={sm} />
                   <HelpButton chat={chat} wide={sm} />
                   <NotificationBell />
                   {layout.asideTitle ? (
@@ -775,11 +545,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       className="size-11 shrink-0 sm:size-9"
                     />
                   ) : null}
-                  {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
-                      44px target would clip the page title, so phones carry it in the nav
-                      sheet's header, beside its close button. */}
-                  {sm ? <LanguageMenu compact={!lg} /> : null}
-                  <UserMenu phone={!sm} />
+                  <UserMenu onOpen={() => openAccount("root")} />
                 </div>
               </div>
             }
@@ -789,6 +555,18 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <Sidebar
                 aria-label={t("console.shell.consoleNavigation")}
                 className="max-[899px]:!hidden"
+                // Automatic mode: the rail opens on hover or keyboard focus and closes on leave.
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeekSoon(false);
+                }}
+                onFocus={() => setPeekSoon(true)}
+                onPointerEnter={() => setPeekSoon(true)}
+                onPointerLeave={(e) => {
+                  // Keyboard focus keeps it open; a mouse click's leftover focus does not.
+                  const a = document.activeElement;
+                  if (!(a && e.currentTarget.contains(a) && a.matches(":focus-visible")))
+                    setPeekSoon(false);
+                }}
               >
                 <NavPanel rail={railed} />
               </Sidebar>
@@ -821,7 +599,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       ? // Full-bleed, the rest of the viewport under the top bar (and the plan
                         // banner, when shown); the page scrolls inside.
                         "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
+                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-10`
                   }
                   data-shell-chrome={layout.chrome}
                 >
@@ -851,7 +629,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         {t("console.shell.menu")}
                       </Sheet.Heading>
                       <span className="flex items-center gap-1">
-                        {!sm ? <LanguageMenu /> : null}
                         <Sheet.CloseTrigger />
                       </span>
                     </Sheet.Header>
@@ -874,13 +651,21 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <CommandCenter
               isOpen={paletteOpen}
               onOpenChange={setPaletteOpen}
-              onOpenPreferences={() => setPrefsOpen(true)}
+              onOpenPreferences={() => openAccount("preferences")}
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
             />
             <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
             <AssistantPanel />
-            <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+            <AccountDrawer
+              isOpen={accountOpen}
+              phone={!sm}
+              view={accountView}
+              onOpenChange={setAccountOpen}
+              onSwitchAcademy={() => setSwitchOpen(true)}
+              onViewChange={setAccountView}
+            />
+            <WorkspaceSwitcher isOpen={switchOpen} onOpenChange={setSwitchOpen} />
             <WhatsNewHost />
             <WelcomeTour />
             <InstallNudge />

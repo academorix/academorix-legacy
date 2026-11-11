@@ -52,14 +52,17 @@ export function Panel({
 }) {
   return (
     <Card className={clsx("min-w-0 gap-0 p-0", className)}>
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
+      {/* Card padding is the density token (1rem = the old px-4 / pt-4 / pb-4 when comfortable). */}
+      <div className="flex items-start justify-between gap-3 px-(--density-card-p) pt-(--density-card-p) pb-3">
         <div className="min-w-0">
           <h2 className="type-h3">{title}</h2>
           {description ? <p className="type-small text-muted">{description}</p> : null}
         </div>
         {action}
       </div>
-      <div className={clsx("min-w-0 px-4 pb-4", bodyClassName)}>{children}</div>
+      <div className={clsx("min-w-0 px-(--density-card-p) pb-(--density-card-p)", bodyClassName)}>
+        {children}
+      </div>
     </Card>
   );
 }

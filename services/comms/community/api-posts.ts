@@ -320,6 +320,8 @@ export interface TaggableWire {
   name: string;
   /** Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged. */
   photoConsent: boolean;
+  /** An explicit Video "yes" in the Consent Centre too: needed to be tagged in a clip. */
+  videoConsent: boolean;
 }
 
 /**
@@ -356,6 +358,7 @@ export const communityTaggable = api(
               athleteId: f.athleteId as string,
               name: `${f.firstName} ${f.lastName}`.trim(),
               photoConsent: communityMediaConsent(f).photo,
+              videoConsent: communityMediaConsent(f).video,
             })),
         };
       });

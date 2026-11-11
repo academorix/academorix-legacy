@@ -629,8 +629,13 @@ describe("notification wording", () => {
 
 describe("communityMediaConsent: one source of truth, the strictest wins (PR 874 finding 1)", () => {
   const base = { photoConsent: true, status: "active" };
-  it("people's consent with no Consent Centre answer is consent for photo and video", () => {
-    expect(communityMediaConsent(base)).toEqual({ photo: true, video: true });
+  it("people's consent with no Consent Centre answer is photo consent, never video consent", () => {
+    expect(communityMediaConsent(base)).toEqual({ photo: true, video: false });
+    expect(communityMediaConsent({ ...base, ccVideo: null })).toEqual({
+      photo: true,
+      video: false,
+    });
+    expect(communityMediaConsent({ ...base, ccVideo: true })).toEqual({ photo: true, video: true });
   });
   it("an explicit Consent Centre no wins over people's yes", () => {
     expect(communityMediaConsent({ ...base, ccPhoto: false })).toEqual({

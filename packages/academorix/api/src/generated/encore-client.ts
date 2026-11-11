@@ -14849,6 +14849,11 @@ export namespace community {
          * Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged.
          */
         photoConsent: boolean
+
+        /**
+         * An explicit Video "yes" in the Consent Centre too: needed to be tagged in a clip.
+         */
+        videoConsent: boolean
     }
 
     export class ServiceClient {
@@ -15249,7 +15254,8 @@ export namespace community {
         }
 
         /**
-         * How many athletes of an audience have no photo consent — what the "Go live" screen shows
+         * How many athletes of an audience have no video consent (photo consent and an explicit Video
+         * "yes" in the Consent Centre; finding B) — what the "Go live" screen shows
          * before the starter confirms the camera will not show them.
          */
         public async livePreflight(params: {
@@ -15480,7 +15486,7 @@ export namespace community {
     eventId?: string
 
     /**
-     * Required when athletes of the audience have no photo consent.
+     * Required when athletes of the audience have no video consent.
      */
     cameraExcludesConfirmed?: boolean
 }): Promise<LiveStartWire> {

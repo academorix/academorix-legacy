@@ -376,8 +376,9 @@ export function communityCheckTags(input: {
  * One athlete's effective media consent (PR 874 review, finding 1). Two records exist: people's
  * `photoConsent` (every linked guardian said yes, so one guardian refusing wins) and the Consent
  * Centre's latest explicit Photo and Video answers. The strictest wins: an explicit "no" in either
- * place is no. Video (clips, live, replays) needs photo consent and a Video answer that is not
- * "no". An athlete with no facts, or archived, has none.
+ * place is no. Video (clips, live, replays) needs photo consent AND an explicit Video "yes" in the
+ * Consent Centre: no decision counts as no (PR 874 re-review, finding B; decisions.md CD-20 —
+ * stricter is the default for children). An athlete with no facts, or archived, has none.
  */
 export function communityMediaConsent(
   f:
@@ -391,7 +392,7 @@ export function communityMediaConsent(
 ): { photo: boolean; video: boolean } {
   if (!f || f.status === "archived") return { photo: false, video: false };
   const photo = f.photoConsent === true && f.ccPhoto !== false;
-  return { photo, video: photo && f.ccVideo !== false };
+  return { photo, video: photo && f.ccVideo === true };
 }
 
 /**
@@ -698,7 +699,7 @@ export function communityTagsShownTo(
 
 /** Why a live session can't start, or null. */
 export function communityCanGoLive(input: {
-  /** Athletes taking part without photo consent. */
+  /** Athletes taking part without video consent (an explicit Video "yes" is needed). */
   athletesWithoutConsent: number;
   /** The starter confirmed the camera will not show them. */
   cameraExcludesConfirmed: boolean;
@@ -707,7 +708,7 @@ export function communityCanGoLive(input: {
   if (!input.rulesAccepted) return "Accept the community rules first";
   if (input.athletesWithoutConsent > 0 && !input.cameraExcludesConfirmed)
     return input.athletesWithoutConsent === 1
-      ? "1 athlete taking part has no photo consent. Confirm the camera will not show them."
-      : `${input.athletesWithoutConsent} athletes taking part have no photo consent. Confirm the camera will not show them.`;
+      ? "1 athlete taking part has no video consent. Confirm the camera will not show them."
+      : `${input.athletesWithoutConsent} athletes taking part have no video consent. Confirm the camera will not show them.`;
   return null;
 }

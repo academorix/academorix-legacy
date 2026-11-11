@@ -172,6 +172,11 @@ export interface CommunityTaggable {
   name: string;
   /** Photo consent on file. Without it the athlete can't be tagged. */
   photoConsent: boolean;
+  /**
+   * An explicit Video "yes" in the Consent Centre (and photo consent). Without it the athlete
+   * can't be tagged in a clip or shown in a live stream.
+   */
+  videoConsent: boolean;
 }
 
 export type CommunityTarget = "post" | "comment" | "live";

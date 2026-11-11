@@ -59,6 +59,9 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
   const [path, setPath] = useState<string | null>(null);
   const [body, setBody] = useState(editing?.body ?? "");
   const [photos, setPhotos] = useState<FileRef[]>([]);
+  // Editing a post with a clip: tagging needs video consent (an explicit Video "yes" in the
+  // Consent Centre). New posts from the console carry photos only.
+  const isVideo = editing?.media.some((m) => m.kind === "video") ?? false;
   const [uploading, setUploading] = useState(false);
   const [tagged, setTagged] = useState<ReadonlySet<string>>(
     new Set(editing?.taggedAthletes.map((a) => a.id) ?? []),
@@ -268,7 +271,7 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
                 {taggable.data?.map((a) => (
                   <li key={a.athleteId} className="flex items-center gap-3 px-3 py-2">
                     <Checkbox
-                      isDisabled={!a.photoConsent}
+                      isDisabled={!(isVideo ? a.videoConsent : a.photoConsent)}
                       isSelected={tagged.has(a.athleteId)}
                       onChange={() => toggle(a.athleteId)}
                     >
@@ -279,19 +282,35 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
                         <Label>
                           <bdi>{a.name}</bdi>
                         </Label>
-                        {!a.photoConsent ? (
-                          <Description>{t("console.community.compose.consentNo")}</Description>
+                        {!(isVideo ? a.videoConsent : a.photoConsent) ? (
+                          <Description>
+                            {t(
+                              isVideo && a.photoConsent
+                                ? "console.community.compose.videoConsentNo"
+                                : "console.community.compose.consentNo",
+                            )}
+                          </Description>
                         ) : null}
                       </Checkbox.Content>
                     </Checkbox>
                     <span className="ms-auto">
                       <EligibilityChip
                         label={
-                          a.photoConsent
-                            ? t("console.community.compose.consentYes")
-                            : t("console.community.compose.consentShort")
+                          (isVideo ? a.videoConsent : a.photoConsent)
+                            ? t(
+                                isVideo
+                                  ? "console.community.compose.videoConsentYes"
+                                  : "console.community.compose.consentYes",
+                              )
+                            : t(
+                                isVideo && a.photoConsent
+                                  ? "console.community.compose.videoConsentShort"
+                                  : "console.community.compose.consentShort",
+                              )
                         }
-                        status={a.photoConsent ? "eligible" : "ineligible"}
+                        status={
+                          (isVideo ? a.videoConsent : a.photoConsent) ? "eligible" : "ineligible"
+                        }
                       />
                     </span>
                   </li>

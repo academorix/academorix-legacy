@@ -3,7 +3,7 @@ import { idem } from "../../lib/testing";
 import { community, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { onAthleteUpdated, onEnrollmentChanged } from "./lifecycle";
+import { onAthleteUpdated, onConsentChanged, onEnrollmentChanged } from "./lifecycle";
 import { forgetSettings } from "./settings-read";
 
 /*
@@ -34,6 +34,12 @@ export async function setFacts(
     selfUserId?: string | null;
     firstName?: string;
     status?: string;
+    /**
+     * The Consent Centre's Video answer (finding B: clips and live need an explicit yes).
+     * Default: yes when photo consent is on, as a guardian who said yes to both would have.
+     * `null` = no decision.
+     */
+    videoConsent?: boolean | null;
   } = {},
 ) {
   const at = new Date().toISOString();
@@ -71,6 +77,17 @@ export async function setFacts(
     transferId: null,
     occurredAt: at,
   });
+  const video = over.videoConsent === undefined ? (over.photoConsent ?? true) : over.videoConsent;
+  if (video !== null)
+    await onConsentChanged({
+      version: 1,
+      dedupeKey: `consent:${athleteId}:video:${at}:${Math.random()}`,
+      tenantId: w.tenantId,
+      athleteId,
+      kind: "video",
+      granted: video,
+      occurredAt: at,
+    });
   return out;
 }
 

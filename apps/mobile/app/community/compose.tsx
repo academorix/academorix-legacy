@@ -88,6 +88,24 @@ export default function Compose() {
   const [error, setError] = useState<string | null>(null);
 
   const hasMedia = editId ? (existing.data?.media.length ?? 0) > 0 : photos.length > 0 || !!clip;
+  // A clip needs video consent (an explicit Video "yes" in the Consent Centre); photos need photo.
+  const isVideo = editId ? (existing.data?.media.some((m) => m.kind === "video") ?? false) : !!clip;
+  const eligible = (a: { photoConsent: boolean; videoConsent: boolean }) =>
+    isVideo ? a.videoConsent : a.photoConsent;
+  const consentText = (a: { photoConsent: boolean; videoConsent: boolean }) =>
+    eligible(a)
+      ? t(
+          isVideo
+            ? "mobile.community.compose.videoConsentYes"
+            : "mobile.community.compose.consentYes",
+        )
+      : t(
+          isVideo
+            ? a.photoConsent
+              ? "mobile.community.compose.videoConsentNo"
+              : "mobile.community.compose.consentNo"
+            : "mobile.community.compose.consentNo",
+        );
   const postPaths = useReachableAudiences(home.data?.postPaths);
   const audience = editId ? existing.data?.audience.scopePath : (path ?? postPaths[0]);
   const taggable = useCommunityTaggable(hasMedia ? audience : null);
@@ -374,19 +392,15 @@ export default function Compose() {
                                 key={a.athleteId}
                                 testID={`community.compose.tag.${a.athleteId}`}
                                 accessibilityRole="checkbox"
-                                accessibilityState={{ checked: on, disabled: !a.photoConsent }}
-                                accessibilityLabel={`${a.name}. ${
-                                  a.photoConsent
-                                    ? t("mobile.community.compose.consentYes")
-                                    : t("mobile.community.compose.consentNo")
-                                }`}
-                                disabled={!a.photoConsent}
+                                accessibilityState={{ checked: on, disabled: !eligible(a) }}
+                                accessibilityLabel={`${a.name}. ${consentText(a)}`}
+                                disabled={!eligible(a)}
                                 onPress={() => {
                                   void Haptics.selectionAsync();
                                   toggleTag(a.athleteId);
                                 }}
                                 className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${
-                                  a.photoConsent ? "" : "opacity-60"
+                                  eligible(a) ? "" : "opacity-60"
                                 }`}
                               >
                                 <View className="flex-1 gap-0.5">
@@ -394,14 +408,12 @@ export default function Compose() {
                                     {a.name}
                                   </Text>
                                   <Text className="font-body text-xs text-muted">
-                                    {a.photoConsent
-                                      ? t("mobile.community.compose.consentYes")
-                                      : t("mobile.community.compose.consentNo")}
+                                    {consentText(a)}
                                   </Text>
                                 </View>
                                 <Switch
                                   isSelected={on}
-                                  isDisabled={!a.photoConsent}
+                                  isDisabled={!eligible(a)}
                                   accessibilityLabel={a.name}
                                   onSelectedChange={() => toggleTag(a.athleteId)}
                                 />

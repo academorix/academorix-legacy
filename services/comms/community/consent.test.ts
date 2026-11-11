@@ -202,3 +202,51 @@ describe("a lost or out-of-order Consent Centre event", () => {
     );
   });
 });
+
+/*
+ * PR 874 re-review, finding B (decisions.md CD-20): a clip or a live stream needs an explicit
+ * Video "yes" in the Consent Centre. No decision counts as no; photos keep their rule.
+ */
+describe("video needs an explicit yes", () => {
+  it("with no Video decision a child can be in a photo but not tagged in a clip", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, videoConsent: null, firstName: "Kid6" });
+    const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(t.athletes.find((x) => x.athleteId === child)).toMatchObject({
+      photoConsent: true,
+      videoConsent: false,
+    });
+    expect(
+      (await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Photo" })).state,
+    ).toBe("published");
+    const up = await community.requestClipUpload({ idempotencyKey: idem() }, as(W.headCoach));
+    await expect(
+      community.createPost(
+        {
+          idempotencyKey: idem(),
+          scopePath: W.u10.path,
+          body: "Clip",
+          clipAssetRef: up.assetRef,
+          taggedAthleteIds: [child],
+        },
+        as(W.headCoach),
+      ),
+    ).rejects.toThrow(/no video consent/);
+  });
+
+  it("with no Video decision the child counts for the go-live camera confirmation", async () => {
+    const before = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, videoConsent: null, firstName: "Kid7" });
+    const after = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    expect(after).toBe(before + 1);
+    // An explicit yes takes them off the list.
+    await setFacts(W, child, { photoConsent: true, videoConsent: true, firstName: "Kid7" });
+    expect(
+      (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+        .athletesWithoutConsent,
+    ).toBe(before);
+  });
+});

@@ -184,7 +184,8 @@ async function withoutConsent(em: Em, scopePath: string): Promise<number> {
 }
 
 /**
- * How many athletes of an audience have no photo consent — what the "Go live" screen shows
+ * How many athletes of an audience have no video consent (photo consent and an explicit Video
+ * "yes" in the Consent Centre; finding B) — what the "Go live" screen shows
  * before the starter confirms the camera will not show them.
  */
 export const livePreflight = api(
@@ -217,7 +218,7 @@ export const startLiveSession = api(
     title: string;
     /** The scheduled match this stream belongs to (id only). */
     eventId?: string;
-    /** Required when athletes of the audience have no photo consent. */
+    /** Required when athletes of the audience have no video consent. */
     cameraExcludesConfirmed?: boolean;
   }): Promise<LiveStartWire> =>
     guard(async () => {

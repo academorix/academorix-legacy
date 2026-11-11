@@ -1,7 +1,7 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { MembershipRow, PlanRow } from "./entities";
 import { startMembershipCore } from "./internal";
 import { resolveIssuer } from "./issuer";
@@ -53,17 +53,25 @@ export const startAthleteMembership = api(
       fromPublicId("plan", req.planId);
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       if (!ISO_DATE.test(req.startsOn) || Number.isNaN(Date.parse(`${req.startsOn}T00:00:00Z`)))
-        throw APIError.invalidArgument("Give the start date as YYYY-MM-DD");
+        throw coded.invalidArgument(
+          "commerce_membership_start_date_invalid",
+          "Give the start date as YYYY-MM-DD",
+        );
       if (req.note && req.note.length > 200)
-        throw APIError.invalidArgument("Keep the note under 200 characters");
+        throw coded.invalidArgument(
+          "commerce_membership_note_too_long",
+          "Keep the note under 200 characters",
+        );
       const names = await loadNames([req.athleteId], []);
       const athlete = names.athlete(req.athleteId);
       // Not there and not yours answer the same.
-      if (!athlete) throw APIError.notFound("athlete not found");
+      if (!athlete)
+        throw coded.notFound("commerce_membership_athlete_not_found", "athlete not found");
       staff(a, "orders.manage", athlete.scopePath);
       const payer = req.payerUserId ?? athlete.payerUserId;
       if (!payer)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_membership_no_payer",
           "This athlete has no paying guardian yet. Name the payer or link a guardian first.",
         );
       const pre = await read(a, async (em) => ({
@@ -75,11 +83,15 @@ export const startAthleteMembership = api(
         }),
         settings: await loadSettings(em),
       }));
-      if (!pre.plan) throw APIError.notFound("plan not found");
+      if (!pre.plan) throw coded.notFound("commerce_membership_plan_not_found", "plan not found");
       if (pre.plan.teamId && !athlete.teamIds.includes(pre.plan.teamId))
-        throw APIError.failedPrecondition(`${pre.plan.name} is for another team`);
+        throw coded.failedPrecondition(
+          "commerce_membership_plan_other_team",
+          `${pre.plan.name} is for another team`,
+        );
       if (pre.live)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_membership_already_live",
           `This athlete already has a live membership on ${pre.plan.name}.`,
         );
       const actor = userActor(a);

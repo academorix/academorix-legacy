@@ -1,6 +1,7 @@
 import { withTenant } from "@academorix/db";
+import { coded } from "../../lib/errors";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
@@ -251,7 +252,8 @@ export const seedCommerce = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-commerce" },
   async (): Promise<SeedCommerceResult> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("commerce_not_found", "not found");
     return seedCommerceFor(await knownTenants());
   },
 );

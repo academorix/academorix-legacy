@@ -2,7 +2,7 @@ import { fromPublicId } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { applyTransition } from "./billing";
 import { InvoiceRow, OrderRow, type Order } from "./entities";
 import { resolveIssuer } from "./issuer";
@@ -96,13 +96,24 @@ export const placeExternalOrder = api(
   }): Promise<ExternalOrderWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!REF.test(req.externalRef)) throw APIError.invalidArgument("externalRef is malformed");
+      if (!REF.test(req.externalRef))
+        throw coded.invalidArgument(
+          "commerce_externalref_is_malformed",
+          "externalRef is malformed",
+        );
       fromPublicId("user", req.payerUserId);
       fromPublicId("scope", req.scopeId);
-      if (!req.lines.length) throw APIError.invalidArgument("an order needs at least one line");
+      if (!req.lines.length)
+        throw coded.invalidArgument(
+          "commerce_order_needs_at_least_one_line",
+          "an order needs at least one line",
+        );
       for (const l of req.lines)
         if (!Number.isSafeInteger(l.unitMinor) || l.unitMinor < 0)
-          throw APIError.invalidArgument("prices are whole minor units ≥ 0");
+          throw coded.invalidArgument(
+            "commerce_prices_are_whole_minor_units_0",
+            "prices are whole minor units ≥ 0",
+          );
       const actor = userActor(a);
       const s0 = await read(a, (em) => loadSettings(em));
       const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
@@ -176,7 +187,11 @@ export const cancelExternalOrder = api(
   async (req: { externalRef: string; reason: string }): Promise<{ cancelled: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!REF.test(req.externalRef)) throw APIError.invalidArgument("externalRef is malformed");
+      if (!REF.test(req.externalRef))
+        throw coded.invalidArgument(
+          "commerce_externalref_is_malformed",
+          "externalRef is malformed",
+        );
       const cancelled = await writeOp(
         userActor(a),
         { op: "cancelExternalOrder", key: req.externalRef, request: { ref: req.externalRef } },

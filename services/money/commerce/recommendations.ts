@@ -7,11 +7,11 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted, type AttendanceSubmittedV1 } from "../../academy/attendance/events";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { MembershipRow, PlanRow, ProductRow } from "./entities";
 import { getOrm } from "./orm";
 import { loadSettings } from "./settings";
@@ -142,7 +142,7 @@ export const membershipRecommendation = api(
           { filters: { scope: false } },
         );
         if (!m || (m.payerUserId !== a.userID && !holds(a, "finance.manage", m.scopePath)))
-          throw APIError.notFound("membership not found");
+          throw coded.notFound("commerce_membership_not_found", "membership not found");
         const off = { membershipId: m.id, enabled: false, recommendation: null };
         const s = await loadSettings(em);
         if (!s.planRecommendations) return off;

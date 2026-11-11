@@ -7,7 +7,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 
 import { config, tenancy, verification } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
@@ -140,7 +140,8 @@ export async function chargeAccountRef(em: EntityManager): Promise<string | null
   const row = await connectRow(em);
   if (row?.charges_enabled) return row.account_ref;
   if (isProduction())
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_card_payments_start_once_academy_s",
       "Card payments start once the academy's Stripe account is active",
     );
   return null;
@@ -199,7 +200,7 @@ async function assertKybForNewAccount(hasAccount: boolean): Promise<void> {
   if (!required) return;
   const { verified } = await verification.businessVerified();
   const refusal = kybGate({ required, hasAccount, verified });
-  if (refusal) throw APIError.failedPrecondition(refusal);
+  if (refusal) throw coded.failedPrecondition("commerce_api_connect_not_allowed_now", refusal);
 }
 
 /** Only our own app origins (https, or http on localhost for `encore run`) — never an open redirect. */
@@ -208,11 +209,14 @@ function checkUrl(u: string, field: string): string {
   try {
     url = new URL(u);
   } catch {
-    throw APIError.invalidArgument(`${field} must be an absolute URL`);
+    throw coded.invalidArgument(
+      "commerce_api_connect_invalid_input",
+      `${field} must be an absolute URL`,
+    );
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
-    throw APIError.invalidArgument(`${field} must be https`);
+    throw coded.invalidArgument("commerce_api_connect_invalid_input", `${field} must be https`);
   return url.toString();
 }
 
@@ -273,13 +277,15 @@ export const startConnectOnboarding = api(
       // account, so its card payments stay on the platform's test account outside production.
       const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
       if (tenant?.sandbox)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_sandbox_academy_takes_no_real_payments",
           "A sandbox academy takes no real payments. Connect Stripe from your live academy",
         );
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const refreshUrl = checkUrl(req.refreshUrl, "refreshUrl");
       if (req.country && !isSignupCountry(req.country))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_country_is_where_academy_operates_ae",
           "country is where the academy operates: AE, SA, BH, KW, OM or QA",
         );
       const country = req.country ?? (await defaultCountry(a));
@@ -360,20 +366,23 @@ export const startConnectOAuth = api(
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_this_academy_already_has_stripe_account",
           "This academy already has a Stripe account connected. Contact support to switch it.",
         );
       // Same gates as onboarding a new account: no sandbox, KYB first when required.
       const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
       if (tenant?.sandbox)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_sandbox_academy_takes_no_real_payments",
           "A sandbox academy takes no real payments. Connect Stripe from your live academy",
         );
       await assertKybForNewAccount(false);
       const clientId = connectClientId();
       // Only the fake provider (local / test) works without Stripe's client id.
       if (!clientId && paymentProvider().name !== "fake")
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_link_existing_stripe_unavailable",
           'Linking an existing Stripe account isn\'t set up yet. Use "Create one for me" or contact support.',
         );
       const nonce = randomBytes(24).toString("hex");
@@ -491,7 +500,11 @@ export const completeConnectOAuth = api(
           [req.state],
         ),
       );
-      if (!used.length) throw APIError.notFound("That Stripe connection has expired. Start again.");
+      if (!used.length)
+        throw coded.notFound(
+          "commerce_that_stripe_connection_has_expired_start_again",
+          "That Stripe connection has expired. Start again.",
+        );
       await withGlobal(await getOrm(), (em) =>
         em.execute(`DELETE FROM connect_oauth_returns WHERE nonce = ?`, [req.state]),
       );
@@ -503,7 +516,8 @@ export const completeConnectOAuth = api(
         { op: "connectAccountLink", key: `connect-link:${a.tenantID}:${acct.id}`, request: {} },
         async (tx) => {
           if (await connectRow(tx.em))
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_this_academy_already_has_stripe_account_2",
               "This academy already has a Stripe account connected.",
             );
           await tx.em.execute(

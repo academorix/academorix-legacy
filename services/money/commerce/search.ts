@@ -1,7 +1,7 @@
 import { likePattern, parseSearchRequest } from "@academorix/domain";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { InvoiceRow, OrderRow } from "./entities";
 import { holds, me, readScoped } from "./shared";
 
@@ -30,7 +30,8 @@ export const searchCommerce = api(
     guard(async () => {
       const a = me();
       const parsed = parseSearchRequest(req.q, req.limit);
-      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      if ("error" in parsed)
+        throw coded.invalidArgument("commerce_search_invalid_input", parsed.error);
       const { term, limit } = parsed;
       const [invoices, orders] = [holds(a, "finance.manage"), holds(a, "orders.manage")];
       if (!invoices && !orders) return { items: [] };

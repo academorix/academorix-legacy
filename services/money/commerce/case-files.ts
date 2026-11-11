@@ -1,5 +1,6 @@
 import { fromPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
+
 import { files } from "~encore/clients";
 
 /*
@@ -16,7 +17,8 @@ export async function noteFiles(
   ids: readonly string[] | undefined,
 ): Promise<string[]> {
   const out = [...new Set(ids ?? [])];
-  if (out.length > MAX_NOTE_FILES) throw APIError.invalidArgument("Attach up to 5 files");
+  if (out.length > MAX_NOTE_FILES)
+    throw coded.invalidArgument("commerce_attach_up_to_5_files", "Attach up to 5 files");
   if (!out.length) return out;
   for (const id of out) fromPublicId("file", id);
   const { files: found } = await files.fileInfo({ fileIds: out });
@@ -24,7 +26,10 @@ export async function noteFiles(
     found.length !== out.length ||
     found.some((f) => f.purpose !== "commerce_attachment" || f.uploadedBy !== userId)
   )
-    throw APIError.invalidArgument("Attach files you uploaded for this case");
+    throw coded.invalidArgument(
+      "commerce_attach_files_you_uploaded_for_this_case",
+      "Attach files you uploaded for this case",
+    );
   return out;
 }
 

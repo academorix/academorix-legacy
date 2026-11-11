@@ -16,7 +16,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
 import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
@@ -76,8 +76,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function changeError(e: unknown): never {
   if (e instanceof MembershipChangeError)
     throw e.code === "invalid_argument"
-      ? APIError.invalidArgument(e.message)
-      : APIError.failedPrecondition(e.message);
+      ? coded.invalidArgument("commerce_api_billing_invalid_input", e.message)
+      : coded.failedPrecondition("commerce_api_billing_not_allowed_now", e.message);
   throw e;
 }
 
@@ -276,7 +276,10 @@ function deskChange(req: DeskChangeRequest): DeskMembershipChange {
     case "change_plan":
       return { kind: "change_plan", planId: req.planId ?? "" };
     default:
-      throw APIError.invalidArgument("kind is pause, resume, cancel or change_plan");
+      throw coded.invalidArgument(
+        "commerce_kind_is_pause_resume_cancel_or_change",
+        "kind is pause, resume, cancel or change_plan",
+      );
   }
 }
 
@@ -304,9 +307,9 @@ export const adminUpdateMembership = api(
             : null;
         return { m, plan };
       });
-      if (!pre.m) throw APIError.notFound("membership not found");
+      if (!pre.m) throw coded.notFound("commerce_membership_not_found", "membership not found");
       if (change.kind === "change_plan" && change.planId && !pre.plan)
-        throw APIError.invalidArgument("Choose a plan");
+        throw coded.invalidArgument("commerce_choose_plan", "Choose a plan");
       let planAllowed: boolean | string = true;
       if (pre.plan?.teamId) {
         const names = await loadNames([pre.m.athleteId], []);
@@ -329,7 +332,7 @@ export const adminUpdateMembership = api(
         { op: "adminUpdateMembership", key: req.idempotencyKey, request: req },
         async (tx) => {
           const m = await tx.em.findOne(MembershipRow, { id: req.id as never });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           const plans = await tx.em.find(PlanRow, {});
           const before = {
             status: m.status,
@@ -438,7 +441,7 @@ export const adminUpdateMembership = api(
       );
       const b = await boardRows(a, [req.id]);
       const row = b.out[0];
-      if (!row) throw APIError.notFound("membership not found");
+      if (!row) throw coded.notFound("commerce_membership_not_found", "membership not found");
       return row;
     }),
 );
@@ -459,18 +462,22 @@ export const payerUpdateMembership = api(
       const a = me();
       fromPublicId("membership", req.id);
       if (!["pause", "resume", "cancel_at_period_end", "reactivate"].includes(req.action))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_action_is_pause_resume_cancel_at_period",
           "action is pause, resume, cancel_at_period_end or reactivate",
         );
       const found = await read(a, (em) =>
         em.findOne(MembershipRow, { id: req.id as never }, { filters: { scope: false } }),
       );
-      if (!found) throw APIError.notFound("membership not found");
+      if (!found) throw coded.notFound("commerce_membership_not_found", "membership not found");
       if (found.payerUserId !== a.userID) {
         const kids = await myChildIds();
         if (kids.includes(found.athleteId))
-          throw APIError.permissionDenied("Only the payer can change this membership");
-        throw APIError.notFound("membership not found");
+          throw coded.permissionDenied(
+            "commerce_only_payer_can_change_this_membership",
+            "Only the payer can change this membership",
+          );
+        throw coded.notFound("commerce_membership_not_found", "membership not found");
       }
       return writeOp(
         userActor(a),
@@ -480,13 +487,13 @@ export const payerUpdateMembership = api(
             id: req.id as never,
             payerUserId: a.userID as never,
           });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           const before = { status: m.status, cancelAtPeriodEnd: m.cancelAtPeriodEnd };
           let next;
           const cancel = await refundCancelPolicyAt(tx.actor, m.scopeId);
           if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "periodEnd") {
             const late = cancelNoticeBlocker(cancel.cancelNoticeDays, m.currentPeriodEnd, tx.today);
-            if (late) throw APIError.failedPrecondition(late);
+            if (late) throw coded.failedPrecondition("commerce_api_billing_not_allowed_now", late);
           }
           try {
             next = applyPayerMembershipAction(
@@ -619,11 +626,11 @@ export const familyInvoice = api(
       const inv = await read(a, (em) =>
         em.findOne(InvoiceRow, { id: id as never }, { filters: { scope: false } }),
       );
-      if (!inv) throw APIError.notFound("invoice not found");
+      if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       if (inv.payerUserId !== a.userID) {
         const kids = await myChildIds();
         if (!inv.athleteId || !kids.includes(inv.athleteId))
-          throw APIError.notFound("invoice not found");
+          throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       }
       return read(a, (em) => invoiceWire(em, inv));
     }),
@@ -641,7 +648,7 @@ export const invoicePdf = api(
       const a = me();
       fromPublicId("invoice", req.id);
       if (req.lang && req.lang !== "en" && req.lang !== "ar")
-        throw APIError.invalidArgument("lang is en or ar");
+        throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
       const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
       const got = await read(a, async (em) => {
         const inv = await em.findOne(
@@ -651,12 +658,12 @@ export const invoicePdf = api(
         );
         return inv && { inv, wire: await invoiceWire(em, inv) };
       });
-      if (!got) throw APIError.notFound("invoice not found");
+      if (!got) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       const { inv, wire } = got;
       if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
         const kids = await myChildIds();
         if (!inv.athleteId || !kids.includes(inv.athleteId))
-          throw APIError.notFound("invoice not found");
+          throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       }
       return invoiceFile(userActor(a), inv, wire, lang);
     }),
@@ -681,7 +688,7 @@ export const invoicePdfAttachment = api(
         );
         return inv && { inv, wire: await invoiceWire(em, inv) };
       });
-      if (!got) throw APIError.notFound("invoice not found");
+      if (!got) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
       return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
     }),
@@ -848,12 +855,22 @@ export const issueOneOffInvoice = api(
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const description = req.description?.trim() ?? "";
       if (!description || description.length > 200)
-        throw APIError.invalidArgument("Describe the charge (at most 200 characters)");
+        throw coded.invalidArgument(
+          "commerce_describe_charge_at_most_200_characters",
+          "Describe the charge (at most 200 characters)",
+        );
       if (!Number.isSafeInteger(req.amountMinor) || req.amountMinor <= 0)
-        throw APIError.invalidArgument("Amount must be a positive whole number of minor units");
+        throw coded.invalidArgument(
+          "commerce_amount_must_be_positive_whole_number",
+          "Amount must be a positive whole number of minor units",
+        );
       if (!ISO_DATE.test(req.dueOn) || req.dueOn < today())
-        throw APIError.invalidArgument("Due date must be today or later (YYYY-MM-DD)");
-      if ((req.notes ?? "").length > 1000) throw APIError.invalidArgument("Notes are too long");
+        throw coded.invalidArgument(
+          "commerce_due_date_must_be_today_or_later",
+          "Due date must be today or later (YYYY-MM-DD)",
+        );
+      if ((req.notes ?? "").length > 1000)
+        throw coded.invalidArgument("commerce_notes_are_too_long", "Notes are too long");
       const names = await loadNames([req.athleteId], []);
       const athlete = names.athlete(req.athleteId);
       const membership = await read(a, (em) =>
@@ -864,10 +881,14 @@ export const issueOneOffInvoice = api(
         ),
       );
       const scopeId = membership?.scopeId ?? athlete?.scopeId;
-      if (!scopeId) throw APIError.notFound("athlete not found");
+      if (!scopeId) throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       const payerUserId =
         req.payerUserId ?? membership?.payerUserId ?? athlete?.payerUserId ?? null;
-      if (!payerUserId) throw APIError.invalidArgument("Choose who pays this invoice");
+      if (!payerUserId)
+        throw coded.invalidArgument(
+          "commerce_choose_who_pays_this_invoice",
+          "Choose who pays this invoice",
+        );
       const settings = await read(a, (em) => loadSettings(em));
       const issuer = await resolveIssuer(userActor(a), scopeId, settings.currency);
       staff(a, "finance.manage", issuer.scopePath);
@@ -891,7 +912,7 @@ export const issueOneOffInvoice = api(
         },
       );
       const [row] = await adminInvoiceRows(a, [inv.id]);
-      if (!row) throw APIError.notFound("invoice not found");
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       return row;
     }),
 );
@@ -914,10 +935,10 @@ export const voidInvoices = api(
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || req.invoiceIds.length > MAX_BULK)
-        throw APIError.invalidArgument(`Choose 1–${MAX_BULK} invoices`);
+        throw coded.invalidArgument("commerce_choose_1", `Choose 1–${MAX_BULK} invoices`);
       for (const id of ids) fromPublicId("invoice", id);
       const reason = req.reason?.trim() ?? "";
-      if (!reason) throw APIError.invalidArgument("Give a reason");
+      if (!reason) throw coded.invalidArgument("commerce_give_reason", "Give a reason");
       return writeOp(
         userActor(a),
         { op: "voidInvoices", key: req.idempotencyKey, request: req },
@@ -959,7 +980,7 @@ export const remindInvoices = api(
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || ids.length > MAX_BULK)
-        throw APIError.invalidArgument(`Choose 1–${MAX_BULK} invoices`);
+        throw coded.invalidArgument("commerce_choose_1", `Choose 1–${MAX_BULK} invoices`);
       for (const id of ids) fromPublicId("invoice", id);
       return writeOp(
         userActor(a),
@@ -1044,13 +1065,22 @@ export const recordInvoicePayment = api(
     guard(async () => {
       const a = me();
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
-        throw APIError.permissionDenied("Your role can't record payments");
+        throw coded.permissionDenied(
+          "commerce_your_role_cannot_record_payments",
+          "Your role can't record payments",
+        );
       fromPublicId("invoice", req.id);
       if (!MANUAL_PAYMENT_METHODS.includes(req.method))
-        throw APIError.invalidArgument("method is transfer or cash");
+        throw coded.invalidArgument(
+          "commerce_method_is_transfer_or_cash",
+          "method is transfer or cash",
+        );
       const reference = req.reference?.trim() ?? "";
       if (!reference || reference.length > 80)
-        throw APIError.invalidArgument("Give the transfer reference or receipt number");
+        throw coded.invalidArgument(
+          "commerce_give_transfer_reference_or_receipt_number",
+          "Give the transfer reference or receipt number",
+        );
       await writeOp(
         userActor(a),
         { op: "recordInvoicePayment", key: req.idempotencyKey, request: req },
@@ -1061,12 +1091,12 @@ export const recordInvoicePayment = api(
             (!holds(a, "finance.manage", inv.scopePath) &&
               !holds(a, "payments.record_desk", inv.scopePath))
           )
-            throw APIError.notFound("invoice not found");
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           const off = methodBlocker(
             await refundCancelPolicyAt(tx.actor, inv.scopeId),
             req.method === "cash" ? "cash" : "bankTransfer",
           );
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_api_billing_not_allowed_now", off);
           await applyPayment(
             tx,
             inv,
@@ -1078,7 +1108,7 @@ export const recordInvoicePayment = api(
         },
       );
       const [row] = await adminInvoiceRows(a, [req.id]);
-      if (!row) throw APIError.notFound("invoice not found");
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       return row;
     }),
 );

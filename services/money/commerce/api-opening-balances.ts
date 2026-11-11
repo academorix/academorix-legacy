@@ -1,8 +1,8 @@
 import { amountToMinor, parseOpeningBalances } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { issueInvoice, money } from "./billing";
 import { MembershipRow } from "./entities";
 import { resolveIssuer } from "./issuer";
@@ -63,7 +63,10 @@ export const importOpeningBalances = api(
       const a = me();
       staff(a, "finance.manage");
       if ((req.csv ?? "").length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (1 MB max)");
+        throw coded.invalidArgument(
+          "commerce_file_is_too_large_1_mb",
+          "the file is too large (1 MB max)",
+        );
       const file = parseOpeningBalances(req.csv ?? "", today());
       const empty = { dryRun: req.dryRun, invoices: 0, credits: 0 };
       if (file.fileErrors.length)
@@ -155,7 +158,11 @@ export const importOpeningBalances = api(
         rows: rows.map(({ post: _post, ...w }) => w),
       };
       if (req.dryRun) return { ...empty, ...report };
-      if (!valid) throw APIError.failedPrecondition("No valid rows to import");
+      if (!valid)
+        throw coded.failedPrecondition(
+          "commerce_no_valid_rows_to_import",
+          "No valid rows to import",
+        );
 
       const posted = await writeOp(
         userActor(a),

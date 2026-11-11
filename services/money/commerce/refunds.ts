@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   buildZatcaQr,
   checkRefundAmount,
@@ -60,10 +61,14 @@ export async function targetOf(
   invoiceId: string | null,
 ) {
   const o = orderId ? await em.findOne(OrderRow, { id: orderId as never }) : null;
-  if (orderId && !o) throw APIError.notFound("order not found");
+  if (orderId && !o) throw coded.notFound("commerce_order_not_found", "order not found");
   const invId = o?.invoiceId ?? invoiceId;
   const inv = invId ? await em.findOne(InvoiceRow, { id: invId as never }) : null;
-  if (!o && !inv) throw APIError.invalidArgument("Choose an order or an invoice to refund");
+  if (!o && !inv)
+    throw coded.invalidArgument(
+      "commerce_choose_order_or_invoice",
+      "Choose an order or an invoice to refund",
+    );
   return { o, inv };
 }
 
@@ -198,20 +203,28 @@ export async function createRefund(
 ): Promise<Refund> {
   const { em } = tx;
   const { o, inv } = await targetOf(em, input.orderId, input.invoiceId);
-  if (input.note.length > 500) throw APIError.invalidArgument("Keep the note under 500 characters");
+  if (input.note.length > 500)
+    throw coded.invalidArgument(
+      "commerce_keep_note_under_500_characters",
+      "Keep the note under 500 characters",
+    );
   const { left } = await refundable(em, o, inv);
   const problem = checkRefundAmount(input.amountMinor, left);
-  if (problem) throw APIError.failedPrecondition(problem);
+  if (problem) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", problem);
   if (input.requestedBy === "family") {
     const window = refundWindowBlocker(
       (await refundCancelPolicyAt(tx.actor, (inv ?? o!).scopeId)).refundWindowDays,
       inv?.paidOn ?? inv?.issuedOn ?? tx.today,
       tx.today,
     );
-    if (window) throw APIError.failedPrecondition(window);
+    if (window) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", window);
   }
   const requester = actorUserId(tx.actor);
-  if (!requester) throw APIError.failedPrecondition("a refund needs a requesting user");
+  if (!requester)
+    throw coded.failedPrecondition(
+      "commerce_refund_needs_requesting_user",
+      "a refund needs a requesting user",
+    );
   const r = em.create(RefundRow, {
     id: newPublicId("refund"),
     tenantId: tx.tenantID as never,
@@ -587,7 +600,8 @@ export async function decideRefund(
   if (refundAwaitsResolution(r as { status: "failed" }))
     return resolveFailedRefund(tx, r, approve, note);
   const decider = actorUserId(tx.actor);
-  if (!decider) throw APIError.failedPrecondition("a decision needs a user");
+  if (!decider)
+    throw coded.failedPrecondition("commerce_decision_needs_user", "a decision needs a user");
   const blocker = refundDecisionBlocker(
     {
       status: r.status as "pending_approval",
@@ -597,7 +611,7 @@ export async function decideRefund(
     },
     decider,
   );
-  if (blocker) throw APIError.failedPrecondition(blocker);
+  if (blocker) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", blocker);
   r.decidedByUserId = decider as never;
   r.decidedAt = tx.now;
   r.decisionNote = note;
@@ -605,7 +619,8 @@ export async function decideRefund(
   if (approve) {
     const { left } = await refundable(tx.em, o, inv, r.id);
     if (r.amountMinor > left)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "commerce_refund_cannot_exceed_what_was",
         "A refund can't exceed what was paid (less earlier refunds)",
       );
     await processRefund(tx, r, o, inv!);
@@ -911,9 +926,13 @@ async function resolveFailedRefund(
   note: string | null,
 ): Promise<void> {
   const decider = actorUserId(tx.actor);
-  if (!decider) throw APIError.failedPrecondition("a decision needs a user");
+  if (!decider)
+    throw coded.failedPrecondition("commerce_decision_needs_user", "a decision needs a user");
   if (!approve && !note?.trim())
-    throw APIError.invalidArgument("Say how the failed refund was settled");
+    throw coded.invalidArgument(
+      "commerce_say_how_failed_refund_was_settled",
+      "Say how the failed refund was settled",
+    );
   const { o, inv } = await targetOf(tx.em, r.orderId ?? null, r.invoiceId ?? null);
   r.resolution = approve ? "reissued_to_wallet" : "closed";
   r.decisionNote = note;

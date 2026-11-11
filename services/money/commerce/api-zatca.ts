@@ -10,9 +10,9 @@ import {
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { zatcaProfile, zatcaSeller, type ZatcaProfileJson } from "./billing";
 import { InvoiceRow, OrderRow } from "./entities";
 import { resolveIssuer } from "./issuer";
@@ -50,10 +50,14 @@ export const zatcaPreview = api(
           const o = await em.findOne(OrderRow, { id: req.orderId as never });
           invoiceId = o?.invoiceId ?? undefined;
         }
-        if (!invoiceId) throw APIError.invalidArgument("Give an invoice or an order");
+        if (!invoiceId)
+          throw coded.invalidArgument(
+            "commerce_give_invoice_or_order",
+            "Give an invoice or an order",
+          );
         fromPublicId("invoice", invoiceId);
         const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
-        if (!inv) throw APIError.notFound("invoice not found");
+        if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
         const s = await loadSettings(em);
         const issuer = await resolveIssuer(userActor(a), inv.scopeId, s.currency);
         if (issuer.regime.eInvoicing !== "zatca" || !issuer.entity)
@@ -117,13 +121,23 @@ export const updateZatcaProfile = api(
       staff(a, "tax.manage");
       fromPublicId("entity", req.entityId);
       if (!/^[A-Z0-9]{2,6}$/.test(req.invoicePrefix))
-        throw APIError.invalidArgument("Invoice prefix: 2–6 capital letters or digits");
+        throw coded.invalidArgument(
+          "commerce_invoice_prefix_2_6_capital_letters",
+          "Invoice prefix: 2–6 capital letters or digits",
+        );
       if (req.address.country !== "SA")
-        throw APIError.invalidArgument("A Saudi national address is required");
+        throw coded.invalidArgument(
+          "commerce_saudi_national_address_is_required",
+          "A Saudi national address is required",
+        );
       const ent = (await tenancy.invoicingMap()).entities.find((e) => e.id === req.entityId);
-      if (!ent) throw APIError.notFound("business entity not found");
+      if (!ent)
+        throw coded.notFound("commerce_business_entity_not_found", "business entity not found");
       if (taxRegimeFor(ent.country).eInvoicing !== "zatca")
-        throw APIError.failedPrecondition("ZATCA applies to Saudi entities only");
+        throw coded.failedPrecondition(
+          "commerce_zatca_applies_to_saudi_entities_only",
+          "ZATCA applies to Saudi entities only",
+        );
       return writeOp(
         userActor(a),
         { op: "updateZatcaProfile", key: req.idempotencyKey, request: req },
@@ -330,12 +344,18 @@ const KSA_VAT_SAMPLE = "300000000000003";
 async function sellerOf(a: ReturnType<typeof me>, entityId: string) {
   fromPublicId("entity", entityId);
   const ent = (await tenancy.invoicingMap()).entities.find((e) => e.id === entityId);
-  if (!ent) throw APIError.notFound("business entity not found");
+  if (!ent) throw coded.notFound("commerce_business_entity_not_found", "business entity not found");
   if (taxRegimeFor(ent.country).eInvoicing !== "zatca")
-    throw APIError.failedPrecondition("ZATCA applies to Saudi entities only");
+    throw coded.failedPrecondition(
+      "commerce_zatca_applies_to_saudi_entities_only",
+      "ZATCA applies to Saudi entities only",
+    );
   const scopeId = ent.assignedScopeIds[0];
   if (!scopeId)
-    throw APIError.failedPrecondition("Assign the entity to an organization or branch first");
+    throw coded.failedPrecondition(
+      "commerce_assign_entity_to_organization",
+      "Assign the entity to an organization or branch first",
+    );
   const issuer = await resolveIssuer(userActor(a), scopeId, "SAR");
   const tenantUuid = fromPublicId("tenant", a.tenantID);
   const found = await read(a, (em) => zatcaProfile(em, tenantUuid, entityId));
@@ -368,7 +388,11 @@ export const onboardZatca = api(
     guard(async () => {
       const a = me();
       staff(a, "tax.manage");
-      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key header is required");
+      if (!req.idempotencyKey)
+        throw coded.invalidArgument(
+          "idempotency_key_required",
+          "Idempotency-Key header is required",
+        );
       const done = await read(a, (em) =>
         em.execute<{ key: string }[]>(
           `SELECT key FROM financial_idempotency
@@ -380,7 +404,8 @@ export const onboardZatca = api(
       const { ent, seller } = await sellerOf(a, req.entityId);
       const missing = zatcaReadiness(seller);
       if (!isKsaVatNumber(seller.vatNumber) || missing.length)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_complete_zatca_details_first",
           `Complete the ZATCA details first: ${missing.join(", ")}`,
         );
       await onboard(
@@ -493,13 +518,20 @@ export const zatcaSandboxCheck = api(
       const a = me();
       staff(a, "tax.manage");
       if (fatooraEnv() === "production")
-        throw APIError.failedPrecondition("The sandbox check isn't available in production");
+        throw coded.failedPrecondition(
+          "commerce_sandbox_check_is_not_available",
+          "The sandbox check isn't available in production",
+        );
       const { seller } = await sellerOf(a, req.entityId);
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const creds = await read(a, (em) =>
         loadCredentials(em, tenantUuid, req.entityId, fatooraEnv()),
       );
-      if (!creds) throw APIError.failedPrecondition("Onboard the entity with ZATCA first");
+      if (!creds)
+        throw coded.failedPrecondition(
+          "commerce_onboard_entity_with_zatca_first",
+          "Onboard the entity with ZATCA first",
+        );
       const data = buildZatcaInvoice({
         uuid: randomUUID(),
         number: "SANDBOX-1",

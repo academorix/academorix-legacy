@@ -1,7 +1,7 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 
@@ -33,7 +33,7 @@ export const resetOperatorFactor = api(
       const uid = fromPublicId("user", req.userId);
       const user = await db.queryRow<{ name: string; email: string; totp: boolean | null }>`
         SELECT name, email, "twoFactorEnabled" AS totp FROM "user" WHERE id = ${uid}`;
-      if (!user) throw APIError.notFound("user not found");
+      if (!user) throw coded.notFound("identity_user_not_found", "user not found");
       const tx = await db.begin();
       let totpRemoved = false;
       let passkeysRemoved = 0;

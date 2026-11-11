@@ -3,14 +3,14 @@ import { randomUUID } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { avatarConfigWire, storedAvatar } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { Bucket } from "encore.dev/storage/objects";
 import { notifications, people, settings, tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -141,7 +141,8 @@ export const requestDataExport = api(
                   AND requested_at > ${new Date(now.getTime() - cooldownHours * HOUR)})
             RETURNING id`;
           if (!inserted)
-            throw APIError.resourceExhausted(
+            throw coded.resourceExhausted(
+              "identity_you_can_ask_for_one_copy",
               `You can ask for one copy of your data every ${cooldownHours} hours`,
             );
           await accountDataExportRequested.publish({

@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { support } from "~encore/clients";
 
 import type { ActingFor } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
 import { membershipOf } from "./membership-store";
 
@@ -102,12 +102,18 @@ export const impersonate = api(
     guard(async () => {
       const userUuid = fromPublicId("user", req.userId);
       const user = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE id = ${userUuid}`;
-      if (!user) throw APIError.notFound("member not found");
+      if (!user) throw coded.notFound("identity_member_not_found", "member not found");
       if (req.tenantId && !(await membershipOf(req.userId, req.tenantId)))
-        throw APIError.failedPrecondition("the member no longer belongs to this academy");
+        throw coded.failedPrecondition(
+          "identity_member_no_longer_belongs",
+          "the member no longer belongs to this academy",
+        );
       const expiresAt = new Date(req.expiresAt);
       if (!(expiresAt.getTime() > Date.now()))
-        throw APIError.failedPrecondition("support access has expired");
+        throw coded.failedPrecondition(
+          "identity_support_access_has_expired",
+          "support access has expired",
+        );
       const token = randomBytes(24).toString("base64url");
       const now = new Date();
       await db.exec`

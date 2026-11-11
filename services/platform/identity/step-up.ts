@@ -1,8 +1,8 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
@@ -52,10 +52,19 @@ export const stepUp = api(
   async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
     guard(async () => {
       const a = caller();
-      if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
-      if (!a.sessionID) throw APIError.failedPrecondition("sign in again to confirm");
+      if (a.actingFor)
+        throw coded.permissionDenied(
+          "identity_not_available_in_support_session",
+          "not available in a support session",
+        );
+      if (!a.sessionID)
+        throw coded.failedPrecondition(
+          "identity_sign_in_again_to_confirm",
+          "sign in again to confirm",
+        );
       const code = req.code.trim();
-      if (!code || code.length > 64) throw APIError.invalidArgument(STEP_UP_BAD_CODE);
+      if (!code || code.length > 64)
+        throw coded.invalidArgument("identity_step_up_bad_code", STEP_UP_BAD_CODE);
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `stepUp:${a.userID}`, key: req.idempotencyKey },
@@ -66,21 +75,30 @@ export const stepUp = api(
             SELECT s.token, u."twoFactorEnabled" AS totp
             FROM session s JOIN "user" u ON u.id = s."userId"
             WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
-          if (!row) throw APIError.unauthenticated("the session has ended; sign in again");
-          if (!row.totp) throw APIError.failedPrecondition(STEP_UP_NO_FACTOR);
+          if (!row)
+            throw coded.unauthenticated(
+              "identity_session_has_ended_sign_in_again",
+              "the session has ended; sign in again",
+            );
+          if (!row.totp)
+            throw coded.failedPrecondition("identity_step_up_no_factor", STEP_UP_NO_FACTOR);
           const headers = new Headers({ authorization: `Bearer ${row.token}` });
           const factor = TOTP.test(code) ? "totp" : "backup_code";
           try {
             if (factor === "totp") await getAuth().api.verifyTOTP({ headers, body: { code } });
             else await getAuth().api.verifyBackupCode({ headers, body: { code } });
           } catch {
-            throw APIError.permissionDenied(STEP_UP_BAD_CODE);
+            throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
           const stamped = await db.queryRow<{ at: Date }>`
             UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
             WHERE id = ${a.sessionID} AND "userId" = ${uid}
             RETURNING "secondFactorAt" AS at`;
-          if (!stamped) throw APIError.unauthenticated("the session has ended; sign in again");
+          if (!stamped)
+            throw coded.unauthenticated(
+              "identity_session_has_ended_sign_in_again",
+              "the session has ended; sign in again",
+            );
           return { confirmedAt: new Date(stamped.at).toISOString() };
         },
       );

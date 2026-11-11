@@ -1,8 +1,8 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
@@ -44,7 +44,10 @@ export const requestDeletion = api(
           const userUuid = fromPublicId("user", a.userID);
 
           if (await ownsAnAcademy(a.userID))
-            throw APIError.failedPrecondition(OWNER_DELETION_REFUSED);
+            throw coded.failedPrecondition(
+              "identity_owner_deletion_refused",
+              OWNER_DELETION_REFUSED,
+            );
 
           // Check if already requested (no-op 200 on second call)
           const existing = await db.queryRow<{ deletion_requested_at: Date | null }>`

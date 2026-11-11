@@ -1,6 +1,5 @@
-import { APIError } from "encore.dev/api";
-
 import { db } from "./db";
+import { coded } from "../../lib/errors";
 
 /*
  * Sign-in refusal for deleted accounts.
@@ -16,6 +15,6 @@ export async function refuseDeletedAccount(userId: string): Promise<void> {
     SELECT "deletion_requested_at" FROM "user" WHERE id = ${userId}`;
 
   if (user?.deletion_requested_at) {
-    throw APIError.permissionDenied("account deleted");
+    throw coded.permissionDenied("identity_account_deleted", "account deleted");
   }
 }

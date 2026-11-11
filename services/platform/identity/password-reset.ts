@@ -3,7 +3,7 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth, resetPageURLFor } from "./better-auth";
 import { signupAttempts } from "./cache";
@@ -60,9 +60,12 @@ export const forgotPassword = api(
     guard(async () => {
       const email = normalizeEmail(req.email ?? "");
       if (!EMAIL.test(email) || email.length > 254)
-        throw APIError.invalidArgument("enter a valid email address").withDetails({
-          fields: [{ field: "email", message: "Enter a valid email address" }],
-        });
+        throw withCode(
+          APIError.invalidArgument("enter a valid email address").withDetails({
+            fields: [{ field: "email", message: "Enter a valid email address" }],
+          }),
+          "identity_enter_valid_email_address",
+        );
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.ip, ip);
       await hit(signupAttempts, RESET_LIMITS.email, email);
@@ -103,19 +106,25 @@ export const resetPassword = api(
       const token = (req.token ?? "").trim();
       const password = req.newPassword ?? "";
       if (!token || token.length > 512)
-        throw APIError.invalidArgument("this reset link is invalid or has expired");
+        throw coded.invalidArgument(
+          "identity_this_reset_link_is_invalid",
+          "this reset link is invalid or has expired",
+        );
       // The Platform Minimum's length floor here; the rest of the rule (the account's strictest
       // academy minimum, the common list, the breach check) is Better Auth's password-policy hook,
       // which runs before the token is consumed.
       if (password.length < PLATFORM_PASSWORD_MINIMUM.minLength || password.length > 128)
-        throw APIError.invalidArgument("use 8 to 128 characters").withDetails({
-          fields: [
-            {
-              field: "newPassword",
-              message: `Use at least ${PLATFORM_PASSWORD_MINIMUM.minLength} characters`,
-            },
-          ],
-        });
+        throw withCode(
+          APIError.invalidArgument("use 8 to 128 characters").withDetails({
+            fields: [
+              {
+                field: "newPassword",
+                message: `Use at least ${PLATFORM_PASSWORD_MINIMUM.minLength} characters`,
+              },
+            ],
+          }),
+          "identity_use_8_to_128_characters",
+        );
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.confirmIp, ip);
       try {
@@ -125,11 +134,17 @@ export const resetPassword = api(
         const code = String(x?.body?.code ?? x?.message ?? "");
         if (code.includes("PASSWORD")) {
           const message = passwordMessage(e) ?? "Choose a stronger password";
-          throw APIError.invalidArgument(message).withDetails({
-            fields: [{ field: "newPassword", message }],
-          });
+          throw withCode(
+            APIError.invalidArgument(message).withDetails({
+              fields: [{ field: "newPassword", message }],
+            }),
+            "identity_invalid_argument",
+          );
         }
-        throw APIError.invalidArgument("this reset link is invalid or has expired");
+        throw coded.invalidArgument(
+          "identity_this_reset_link_is_invalid",
+          "this reset link is invalid or has expired",
+        );
       }
       return { status: "password_reset" };
     }),

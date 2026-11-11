@@ -1,9 +1,9 @@
 import { fromPublicId } from "@academorix/db";
 import { avatarConfigWire, parseAvatarConfig, type AvatarConfigWire } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -34,11 +34,17 @@ const HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/;
 export function cleanPreferredName(v: string | null): string | null {
   const raw = v ?? "";
   if (HIDDEN.test(raw.replace(/[\t\n\r]/g, " ")))
-    throw APIError.invalidArgument("Preferred name has characters that can't be shown");
+    throw coded.invalidArgument(
+      "identity_preferred_name_has_characters_that_cannot",
+      "Preferred name has characters that can't be shown",
+    );
   const s = raw.replace(/\s+/g, " ").trim();
   if (!s) return null;
   if ([...s].length > PREFERRED_NAME_MAX)
-    throw APIError.invalidArgument(`Preferred name is at most ${PREFERRED_NAME_MAX} characters`);
+    throw coded.invalidArgument(
+      "identity_preferred_name_is_at_most_characters",
+      `Preferred name is at most ${PREFERRED_NAME_MAX} characters`,
+    );
   return s;
 }
 
@@ -75,7 +81,7 @@ export const saveMyProfile = api(
 /** The member's choices when every value is on the allow-list, null to clear. Throws otherwise. */
 export function cleanAvatar(v: unknown): AvatarConfigWire | null {
   const parsed = parseAvatarConfig(v, "member");
-  if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
+  if (!parsed.ok) throw coded.invalidArgument("identity_invalid_argument", parsed.reason);
   return avatarConfigWire(parsed.config);
 }
 

@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { handoffHash } from "./console-handoff-redeem";
 import { db } from "./db";
 
@@ -42,8 +42,15 @@ export const createConsoleHandoff = api(
       const a = caller();
       // A support (impersonation) session never hands itself to a browser.
       if (!a.sessionID || a.actingFor)
-        throw APIError.failedPrecondition("sign in again to open the console");
-      if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
+        throw coded.failedPrecondition(
+          "identity_sign_in_again_to_open_console",
+          "sign in again to open the console",
+        );
+      if (!a.tenantID)
+        throw coded.failedPrecondition(
+          "identity_no_active_tenant_switch_tenant_first",
+          "no active tenant; switch tenant first",
+        );
       const token = randomBytes(32).toString("base64url");
       const expiresAt = new Date(Date.now() + HANDOFF_TTL_MS);
       await db.exec`

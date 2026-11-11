@@ -1,7 +1,7 @@
 import { isWithin } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
-import { APIError, Gateway, type Header } from "encore.dev/api";
+import { Gateway, type Header } from "encore.dev/api";
 import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
@@ -25,6 +25,7 @@ import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { asSecondFactor } from "./second-factor";
 import { sessionMaxAgeHoursFor } from "./security-settings";
+import { coded } from "../../lib/errors";
 
 /*
  * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an
@@ -160,7 +161,11 @@ export async function authDataFor(
     tenantID = m ? wantedTenant : null;
   }
   // A key whose creator is no longer an active member of its academy is dead.
-  if (apiKey && !tenantID) throw APIError.unauthenticated("invalid or missing credentials");
+  if (apiKey && !tenantID)
+    throw coded.unauthenticated(
+      "identity_invalid_or_missing_credentials",
+      "invalid or missing credentials",
+    );
   const base = {
     userID,
     displayName: id.name,
@@ -262,7 +267,7 @@ async function supportAccessOf(
     return { operator: await isOperatorCached(userID), actingFor: null, pinnedTenantId: null };
   const ctx = await impersonationContextCached(impersonationId);
   if (!ctx.active || !ctx.actingFor || ctx.memberUserId !== userID)
-    throw APIError.unauthenticated(SESSION_ENDED);
+    throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
   return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
 }
 
@@ -275,7 +280,11 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
     warn("credential check failed", { error: e instanceof Error ? e.message : String(e) });
     id = null;
   }
-  if (!id) throw APIError.unauthenticated("invalid or missing credentials");
+  if (!id)
+    throw coded.unauthenticated(
+      "identity_invalid_or_missing_credentials",
+      "invalid or missing credentials",
+    );
   return authDataFor(id, p.scopePath?.trim() || null, p.tenantHint?.trim() || null);
 }
 

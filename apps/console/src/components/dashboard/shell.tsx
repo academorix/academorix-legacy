@@ -154,10 +154,10 @@ function NavPanel({ rail = false }: { rail?: boolean }) {
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (
-        <Sidebar.Footer className="border-t border-separator pt-3">
-          <p className="type-caption px-2 text-muted">{t("console.shell.footer")}</p>
-          {/* Spec 043, 4.1: the platform stays visible under an academy brand. */}
-          <PoweredBy className="px-2 pt-2" />
+        <Sidebar.Footer>
+          {/* UX backlog A12: no footer text; the version lives in the account drawer.
+              Spec 043, 4.1: the platform stays visible under an academy brand. */}
+          <PoweredBy className="px-2" />
         </Sidebar.Footer>
       )}
     </>
@@ -599,7 +599,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       ? // Full-bleed, the rest of the viewport under the top bar (and the plan
                         // banner, when shown); the page scrolls inside.
                         "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-10`
+                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
                   }
                   data-shell-chrome={layout.chrome}
                 >

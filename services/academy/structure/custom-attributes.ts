@@ -11,11 +11,11 @@ import {
   type CustomAttributeType,
   type SportKey,
 } from "@academorix/domain";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -149,7 +149,7 @@ export const createCustomAttribute = api(
             // Archived fields still hold their key: values may exist under it.
             const existing = (await em.find(CustomAttributeRow, {})).map(toDef);
             const why = validateCustomAttributeDraft(draft, existing);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("structure_invalid_argument", why);
             const now = new Date();
             const r = em.create(CustomAttributeRow, {
               id: newPublicId("customAttribute"),
@@ -201,7 +201,8 @@ export const updateCustomAttribute = api(
           const orm = await getOrm();
           const { row, before } = await withTenant(orm, a, async (em) => {
             const r = await em.findOne(CustomAttributeRow, { id });
-            if (!r) throw APIError.notFound("custom field not found");
+            if (!r)
+              throw coded.notFound("structure_custom_field_not_found", "custom field not found");
             const was = toDef(r);
             const next = clean({
               ...was,
@@ -212,13 +213,23 @@ export const updateCustomAttribute = api(
                 options: was.validation.options && [...was.validation.options],
               },
             });
-            if (!next.label.en) throw APIError.invalidArgument("Give the field an English label");
+            if (!next.label.en)
+              throw coded.invalidArgument(
+                "structure_give_field_english_label",
+                "Give the field an English label",
+              );
             if ([next.label.en, next.label.ar, next.label.ru].some((l) => l && l.length > 80))
-              throw APIError.invalidArgument("Labels are at most 80 characters");
+              throw coded.invalidArgument(
+                "structure_labels_are_at_most_80_characters",
+                "Labels are at most 80 characters",
+              );
             if (!(CUSTOM_ATTRIBUTE_TYPES as readonly string[]).includes(next.type))
-              throw APIError.invalidArgument(`Unknown field type: ${next.type}`);
+              throw coded.invalidArgument(
+                "structure_unknown_field_type",
+                `Unknown field type: ${next.type}`,
+              );
             const why = validateCustomAttributeRules(next.type, next.validation);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("structure_invalid_argument", why);
             if (isBreakingCustomAttributeChange(was, next)) r.version += 1;
             r.type = next.type;
             r.label = next.label;
@@ -275,7 +286,8 @@ export const archiveCustomAttribute = api(
           const orm = await getOrm();
           const { row, changed } = await withTenant(orm, a, async (em) => {
             const r = await em.findOne(CustomAttributeRow, { id });
-            if (!r) throw APIError.notFound("custom field not found");
+            if (!r)
+              throw coded.notFound("structure_custom_field_not_found", "custom field not found");
             if (r.archivedAt) return { row: r, changed: false };
             r.archivedAt = new Date();
             r.updatedAt = r.archivedAt;

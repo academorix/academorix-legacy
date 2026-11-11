@@ -24,6 +24,7 @@ import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { EventDetailPane } from "@/components/event/event-detail";
 import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
+import { TrialSessions } from "@/components/coach/trial-sessions";
 import { CoachPrivateSessions } from "@/components/private-sessions/coach-private-sessions";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
 import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
@@ -403,6 +404,8 @@ export default function CoachToday() {
             {/* Spec 057 V.43: who is drifting away, then this week's load. */}
             {d.atRisk ? <AtRiskList athletes={d.atRisk} /> : null}
             {d.workload ? <WorkloadCard workload={d.workload} /> : null}
+
+            <TrialSessions now={now} />
 
             <CoachPrivateSessions now={now} />
 

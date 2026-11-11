@@ -18732,5 +18732,9 @@
   "console.setup.held.body": "{count, plural, one {# family invite is held} other {# family invites are held}} until you go live. Going live sends them. You can also send them now.",
   "console.setup.held.bodyLive": "{count, plural, one {# family invite is still held.} other {# family invites are still held.}} Send them now.",
   "console.setup.held.send": "Send invites now",
-  "console.setup.held.sent": "{count, plural, one {# invite sent} other {# invites sent}}"
+  "console.setup.held.sent": "{count, plural, one {# invite sent} other {# invites sent}}",
+  "console.settings.apiKeys.rotate": "Rotate",
+  "console.settings.apiKeys.rotateTitle": "Rotate “{name}”?",
+  "console.settings.apiKeys.rotateBody": "A new key with the same name and permissions is made, and this one stops working at once. Update anything that uses it with the new key, shown once.",
+  "console.settings.apiKeys.rotated": "“{name}” rotated. Copy the new key now."
 }

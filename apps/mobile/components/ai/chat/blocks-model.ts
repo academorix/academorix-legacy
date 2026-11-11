@@ -1,0 +1,87 @@
+import type { AssistantBlock, AssistantBlockItem } from "@academorix/api";
+
+import type { AcademorixMessageKey } from "@/lib/message";
+
+/*
+ * The answer blocks' pure rules for the mobile sheet (blocks-model.test.ts): where a block's
+ * record opens, how blocks group, which tools an answer used, and a figure's change. Every
+ * number here comes from a block the server resolved from a tool result, never from the model's
+ * text (docs/standards/ui.md "Assistant answers").
+ */
+
+/** The app's own screen for a record kind (a booking, a tool or an unknown kind has none). */
+export type BlockRoute =
+  | { pathname: "/players/[id]"; params: { id: string } }
+  | { pathname: "/teams/[id]"; params: { id: string } }
+  | { pathname: "/events/[id]"; params: { id: string } }
+  | { pathname: "/invoices/[id]"; params: { id: string } };
+
+const ROUTE: Readonly<Record<string, BlockRoute["pathname"]>> = {
+  athlete: "/players/[id]",
+  team: "/teams/[id]",
+  session: "/events/[id]",
+  event: "/events/[id]",
+  invoice: "/invoices/[id]",
+};
+
+/** Ids the server hands out (`evt_…`, uuids); anything else never becomes a route. */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Where a block's record opens in the app, or null. */
+export function blockRoute(item: Pick<AssistantBlockItem, "kind" | "id">): BlockRoute | null {
+  const pathname = Object.hasOwn(ROUTE, item.kind) ? ROUTE[item.kind] : undefined;
+  if (!pathname || !SAFE_ID.test(item.id)) return null;
+  return { pathname, params: { id: item.id } } as BlockRoute;
+}
+
+/** Consecutive figures share one group; everything else keeps its order; sources go apart. */
+export function groupBlocks(blocks: readonly AssistantBlock[]): {
+  groups: AssistantBlock[][];
+  sources: string[];
+} {
+  const groups: AssistantBlock[][] = [];
+  for (const b of blocks) {
+    if (b.kind === "source") continue;
+    const last = groups.at(-1);
+    if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
+    else groups.push([b]);
+  }
+  const sources = [
+    ...new Set(
+      blocks
+        .filter((b) => b.kind === "source")
+        .flatMap((b) => b.items ?? [])
+        .map((it) => it.id || it.label)
+        .filter(Boolean),
+    ),
+  ];
+  return { groups, sources };
+}
+
+/** A figure's change as a direction and a signed number (never colour alone: the sign prints). */
+export function kpiChange(
+  delta: number | undefined,
+): { direction: "up" | "down" | "neutral"; delta: number } | null {
+  if (delta === undefined || !Number.isFinite(delta)) return null;
+  return { direction: delta > 0 ? "up" : delta < 0 ? "down" : "neutral", delta };
+}
+
+/** The agent's tools by their localised names (shared `assistant.tool.*` keys). */
+const TOOL_KEY: Readonly<Record<string, AcademorixMessageKey>> = {
+  ask_user: "assistant.tool.ask_user",
+  athlete_summary: "assistant.tool.athlete_summary",
+  billing_overview: "assistant.tool.billing_overview",
+  book_session: "assistant.tool.book_session",
+  booking_quote: "assistant.tool.booking_quote",
+  cancel_booking: "assistant.tool.cancel_booking",
+  children: "assistant.tool.children",
+  family_week: "assistant.tool.family_week",
+  my_schedule: "assistant.tool.my_schedule",
+  my_teams: "assistant.tool.my_teams",
+  session_details: "assistant.tool.session_details",
+  show_blocks: "assistant.tool.show_blocks",
+};
+
+/** A tool's display name key; an unknown name reads as a generic lookup. */
+export const toolKey = (name: string): AcademorixMessageKey =>
+  (Object.hasOwn(TOOL_KEY, name) && TOOL_KEY[name]) || "assistant.tool.other";

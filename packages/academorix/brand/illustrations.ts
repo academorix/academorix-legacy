@@ -545,6 +545,56 @@ export const ILLUSTRATION_ART = {
       rect(78, 84, 128, 22, "primary", 4),
     ],
   },
+  // ── Subjects the walkthrough stories were missing ───────────────────────────────────────
+  venue: {
+    label: "A map pin",
+    shapes: [
+      oval(142, 194, 44, 10, "shade-1"),
+      path(
+        "M142 44C108 44 86 68 86 100C86 142 142 192 142 192C142 192 198 142 198 100C198 68 176 44 142 44Z",
+      ),
+      disc(142, 100, 22, "cutout"),
+    ],
+  },
+  goal: {
+    label: "A target",
+    shapes: [disc(142, 125, 64), ring(12, 142, 125, 42), ring(12, 142, 125, 18)],
+  },
+  "signed-document": {
+    label: "A signed page",
+    shapes: [
+      path("M86 44H164L198 78V206H86Z"),
+      path("M164 44V78H198Z", "shade-2"),
+      cut(12, "M106 80H146"),
+      cut(12, "M106 108H178"),
+      cut(12, "M106 136H178"),
+      cut(
+        10,
+        "M106 182C112 162 120 162 126 178C132 192 140 190 146 176C150 166 156 168 160 178H180",
+      ),
+    ],
+  },
+  "access-log": {
+    label: "An eye",
+    shapes: [
+      path("M78 125C104 60 180 60 206 125C180 190 104 190 78 125Z"),
+      disc(142, 125, 30, "cutout"),
+      disc(142, 125, 15),
+    ],
+  },
+  "news-feed": {
+    label: "A newspaper",
+    shapes: [
+      rect(170, 76, 36, 126, "shade-1", 6),
+      rect(78, 56, 108, 146, "primary", 6),
+      cut(16, "M94 84H170"),
+      rect(94, 108, 34, 34, "cutout", 3),
+      cut(10, "M138 113H170"),
+      cut(10, "M138 137H170"),
+      cut(10, "M94 162H170"),
+      cut(10, "M94 184H150"),
+    ],
+  },
 } as const satisfies Record<string, IllustrationArt>;
 
 export type BrandIllustrationName = keyof typeof ILLUSTRATION_ART;

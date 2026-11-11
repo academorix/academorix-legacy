@@ -1,21 +1,23 @@
 import type { OperatorFeeTotal, OperatorPayments } from "@academorix/api";
 import { useOperatorPayments } from "@academorix/api/react";
+import { CircleCheck, CircleDashed, Hourglass, TriangleExclamation } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
-import { Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
-const STATE_COLOR = {
-  active: "success",
-  restricted: "warning",
-  onboarding: "default",
-  not_started: "default",
-} as const;
+/** Each Connect state as a tone and an icon; the two grey states differ by icon, not colour. */
+const STATE_STYLE = {
+  active: { tone: "success", icon: CircleCheck },
+  restricted: { tone: "warning", icon: TriangleExclamation },
+  onboarding: { tone: "default", icon: Hourglass },
+  not_started: { tone: "default", icon: CircleDashed },
+} as const satisfies Record<string, { tone: ChipTone; icon: ChipIcon }>;
 
 /*
  * Payments ops (ADR-0015 module 4): each customer academy's Stripe Connect state, Academorix's
@@ -74,9 +76,11 @@ export function PaymentsScreen() {
       header: t("ops.pay.col.connect"),
       cell: (p) =>
         p.available ? (
-          <Chip color={STATE_COLOR[p.connectState]} size="sm" variant="soft">
-            <Chip.Label>{t(`ops.pay.state.${p.connectState}`)}</Chip.Label>
-          </Chip>
+          <ToneChip
+            icon={STATE_STYLE[p.connectState].icon}
+            label={t(`ops.pay.state.${p.connectState}`)}
+            tone={STATE_STYLE[p.connectState].tone}
+          />
         ) : (
           <span className="text-muted">{t("ops.pay.unavailable")}</span>
         ),

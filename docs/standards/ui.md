@@ -7,8 +7,8 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
-   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `pictograms.ts`, `sport-patterns`,
-   `card-frames`). Generated from the brand kit; never hand-edit the token files.
+   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `ai-mark.ts`, `ai.css`, `pictograms.ts`,
+   `sport-patterns`, `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
 3. **This file.**
@@ -124,8 +124,63 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   (`docs/generated/illustrations.html`) are generated from `illustrations.ts`, never hand-edited;
   redraw with `UPDATE_ILLUSTRATION_SET=1` (brand README, "Illustrations"). Diagrams that explain a mechanism (the
   Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
+- **Academorix AI** (owner design, 2026-11-12; preview canvas artboard "AI mark"). AI is shown by one
+  mark and one edge, from `@academorix/brand/ai-mark` and `@academorix/brand/ai.css` (brand README,
+  "Academorix AI"). Never a stock sparkle, star, robot, wand, glow or gradient wash. Each app wraps the
+  mark and the edge once (console and mobile); a screen never draws them itself.
+  1. **The mark.** Three slanted speed bars trailing a ball, 24 × 24 (`AI_MARK_BARS`, `AI_MARK_BALL`).
+     The bars lean with the brand (`skewX(-12)`); the ball does not. Mirrored in right-to-left layouts
+     (`AI_MARK_MIRROR`). At least 16 px on its own; 12 px only inline beside caption text. Beside the
+     word "AI" or an action's words it is decorative (`aria-hidden`); alone it is an image named
+     "Academorix AI".
+  2. **Colour.** Volt on Night; the readable grass-volt on Paper (Volt is never a line on a light
+     ground); graphite on a Volt ground (marketing only). Colours come only from the `--ai-*` tokens
+     (web) or `aiColours(theme)` (mobile, email). The mark stays Academorix lime inside an academy,
+     like the logo: never the academy accent.
+  3. **`AiAction`.** A surface-coloured control inside a 1.5 px edge (`.ai-edge`): the mark, the
+     action in words and a small "AI" tag in `--ai-ink`. Its accessible name says what it does and
+     that AI does it ("Draft session notes with Academorix AI"). Never a filled button: it sits beside
+     the one Volt action of the area and never replaces it. One slanted highlight sweeps along the
+     edge on first appearance and on hover or focus, then the edge is still (`--ai-edge`); after the
+     person has used it, it stays still. Under reduced motion it is always still, in the full ink
+     (`--ai-edge-still`). It sits on the page or a card, never on a nested surface (the edge's 3:1 is
+     measured there).
+  4. **Thinking.** While a request runs, the mark's bars streak towards the ball one after another
+     (`.ai-thinking` on web, `AI_MOTION.streak` with Reanimated on mobile) beside words that say what
+     is happening ("Working…", "Reading attendance…", then "Worked for 6s"). The ball stays. The
+     words carry the state, so under reduced motion the mark is simply still. The streak stops when
+     the turn ends.
+  5. **Hint link.** "Let AI draft this" (rules in `docs/plans/ai-full-scope-2026-11-11.md`, section 5):
+     a link, not a button, in `--ai-ink` with the mark in front, on the card of the task it helps
+     with, plus a muted "Don't suggest this". Opens the assistant prefilled; never acts on its own.
+     Never on safeguarding, medical or emergency items, never in push text.
+  6. **AI draft label.** Under any text AI wrote that a person will send or keep: the mark at 12 px in
+     `--ai-ink` and a muted caption ("AI draft · check before sending"), with the credits used at the
+     end of the line. It stays until a person edits or approves the text.
+  7. **Other states.** Paused because credits ran out: Amber, a pause icon and the words ("Paused ·
+     credits used"). Not allowed (consent off, a minor, a role without AI): muted words, a lock icon
+     and a dashed edge ("Not allowed for this child"). Never only a colour.
+  8. **Contrast pairs** (gated in `packages/figentra/theming/test/status-contrast.test.ts`):
+
+     | Pair | Light (Paper) | Dark (Night) | Needs |
+     | --- | --- | --- | --- |
+     | `--ai-ink` on the page, the card, a nested surface (mark, "AI" tag, hint link) | 5.5 · 5.7 · 5.0 | 16.4 · 15.3 · 14.0 | 4.5:1 |
+     | `--ai-edge` on the page and the card (edge at rest) | 3.0 · 3.2 | 7.4 · 6.9 | 3:1 |
+     | `--ai-edge-still` and `--ai-glint` on the page and the card | 5.5 · 5.7 and 3.3 · 3.5 | 16.4 · 15.3 and 18.7 · 17.4 | 3:1 |
+     | `--ai-on-volt` on Volt | 15.0 | 15.0 | 4.5:1 |
+
+     Volt on Paper is 1.2:1: never use it for the mark, the edge or the words.
+  9. **Motion limits.** Only two motions: the streak while a request runs and the edge sweep (once per
+     appearance, hover or focus). No looping sweep, pulsing, glow or shimmer on AI controls, and no
+     motion at all under reduced motion. Timings come from the tokens (`--ai-streak-*`,
+     `--ai-sweep-*`, both on `--ease-burst`) or `AI_MOTION` on mobile, never typed into a screen.
+
+  Use: AI entry points (the assistant button, an AI action on a record), the assistant panel, hints
+  and AI drafts. Not on features that do not use AI, and not on surfaces where AI is off
+  (safeguarding, medical, emergency, an under-18 athlete's own views).
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
+  AI is never a sparkle icon: use the Academorix AI mark.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
   licence or attribution; two looks, and each person builds their own). A person shows their photo
   only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and

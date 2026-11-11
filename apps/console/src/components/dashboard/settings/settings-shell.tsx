@@ -222,7 +222,8 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             options={scopes.map((s) => ({
               id: s.id,
               label: s.name,
-              group: s.kind === "branch" ? "Branches" : "Academy",
+              // The academy's own level words, never a hard-coded "Branches" (AGENTS.md rule 10).
+              group: s.kind === "branch" ? t("scope.branch.other") : t("scope.academy.one"),
             }))}
             value={scope?.id ?? null}
             onChange={(k) => k !== null && setScope(k)}

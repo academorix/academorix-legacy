@@ -93,4 +93,13 @@ export const PLATFORM_ERROR_CODES = [
   "files_unknown_purpose",
   "files_unknown_variant",
   "files_uploaded_file_does_not_match_what",
+  // forms
+  "forms_academy_changed_its_questions_reload",
+  "forms_form_draft_not_found",
+  "forms_form_not_found",
+  "forms_invalid_argument",
+  "forms_missing_permission",
+  "forms_not_form_key",
+  "forms_not_form_target",
+  "forms_this_form_answers_go_somewhere_else",
 ] as const;

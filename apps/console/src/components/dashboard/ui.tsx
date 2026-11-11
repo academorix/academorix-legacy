@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
 
+import { KpiStripSkeleton } from "./analytics/kpi-strip";
 import { TitleWithHelp } from "./help/page-help";
 import type { PageHelpId } from "./help/registry";
 
@@ -135,16 +136,11 @@ function SkeletonFrame({
 
 /** A dashboard / overview: a row of KPI tiles, then `rows` list rows. */
 export function KpiSkeleton({ rows = 5, label }: SkeletonProps) {
+  const t = useT();
   return (
     <SkeletonFrame className="space-y-6 py-2" label={label}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
-            <Skeleton className="h-3 w-24 rounded-sm" />
-            <Skeleton className="h-7 w-20 rounded-sm" />
-          </div>
-        ))}
-      </div>
+      {/* The tiles are the KPI primitive's own loading state (E23), not hand-drawn frames. */}
+      <KpiStripSkeleton label={label ?? t("console.state.loading")} />
       <div className="space-y-3">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">

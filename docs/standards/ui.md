@@ -103,6 +103,19 @@ ru). Toggles, checkboxes and radio cards use the shared control so one click alw
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
+## 5a. Inline help (the info icon)
+
+An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
+(`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
+immediately after the label text, on the same line (after it in RTL reading order too), named
+"About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
+with a lime accent bar and the heading font: the title (the label), then the optional **what it is**
+(one or two sentences), **what it changes**, **example / recommended**, and **Learn more**. Never put
+the icon on a line of its own or below the field; for a label another control renders, wrap the field
+in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
+existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
+with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -112,7 +125,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
-- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17).
+- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17) and `check-info-icons.mjs`
+  (no standalone info icon outside the inline help primitive).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

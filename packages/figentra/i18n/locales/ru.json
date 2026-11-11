@@ -18431,5 +18431,9 @@
   "console.settings.users.drawer.inviteStatus.accepted": "Принято",
   "console.settings.users.drawer.inviteStatus.revoked": "Отозвано",
   "console.settings.users.drawer.inviteStatus.expired": "Истекло",
-  "console.settings.users.drawer.inviteRow": "{role}, пригласил(а) {by}, {date}"
+  "console.settings.users.drawer.inviteRow": "{role}, пригласил(а) {by}, {date}",
+  "platform.help.about": "О поле «{label}»",
+  "platform.help.changes": "Что это меняет",
+  "platform.help.example": "Пример",
+  "platform.help.learnMore": "Подробнее"
 }

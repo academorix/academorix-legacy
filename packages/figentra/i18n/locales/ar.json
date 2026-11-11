@@ -18431,5 +18431,9 @@
   "console.settings.users.drawer.inviteStatus.accepted": "مقبولة",
   "console.settings.users.drawer.inviteStatus.revoked": "ملغاة",
   "console.settings.users.drawer.inviteStatus.expired": "منتهية",
-  "console.settings.users.drawer.inviteRow": "{role}، دعاه {by} في {date}"
+  "console.settings.users.drawer.inviteRow": "{role}، دعاه {by} في {date}",
+  "platform.help.about": "حول {label}",
+  "platform.help.changes": "ما الذي يغيّره",
+  "platform.help.example": "مثال",
+  "platform.help.learnMore": "اعرف المزيد"
 }

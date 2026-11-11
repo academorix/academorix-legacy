@@ -1,5 +1,5 @@
-import { ChevronDown, CircleInfo, Sparkles } from "@gravity-ui/icons";
-import { Accordion, Button, Drawer, Tabs, Tooltip } from "@heroui/react";
+import { ChevronDown, Sparkles } from "@gravity-ui/icons";
+import { Accordion, Button, Drawer, Tabs } from "@heroui/react";
 import { clsx } from "clsx";
 import {
   createContext,
@@ -16,6 +16,7 @@ import { Link, useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
+import { InlineHelp } from "../../platform/inline-help";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
 import {
@@ -80,23 +81,15 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
   const title = t.dynamic(pageTitleKey(page), page);
-  const label = t("help.page.open", { page: title });
   return (
     <>
-      <Tooltip delay={400}>
-        <Button
-          isIconOnly
-          aria-label={label}
-          className={clsx("size-7 min-w-7 shrink-0 text-muted", className)}
-          data-testid="page-help-button"
-          size="sm"
-          variant="ghost"
-          onPress={() => (shared ?? local.open)({ page })}
-        >
-          <CircleInfo aria-hidden className="size-4" />
-        </Button>
-        <Tooltip.Content>{label}</Tooltip.Content>
-      </Tooltip>
+      <InlineHelp
+        className={className}
+        label={title}
+        learnMore={{ onPress: () => (shared ?? local.open)({ page }) }}
+        testId="page-help-button"
+        whatItIs={t.dynamic(overviewKey(page, 1), "") || undefined}
+      />
       {!shared && local.target ? (
         <PageHelpDrawer isOpen={local.isOpen} target={local.target} onOpenChange={local.setOpen} />
       ) : null}

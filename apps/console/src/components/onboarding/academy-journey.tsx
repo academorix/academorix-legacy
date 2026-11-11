@@ -125,7 +125,9 @@ import {
 import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { LabelAdornment } from "@/components/dashboard/help/field-help";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { InlineHelp } from "@/components/platform/inline-help";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
@@ -145,7 +147,7 @@ import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } fro
 import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
-import { ContextNote, InfoTip, StepShell } from "./wizard-frame";
+import { ContextNote, StepShell } from "./wizard-frame";
 
 /*
  * /onboarding/academy — the founder's ONE journey on the console (spec 045 Req 4, 7, 11; owner
@@ -505,9 +507,16 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ businessType: id }));
           }}
         />
-        <div className="space-y-1">
+        <LabelAdornment
+          adornment={
+            <InlineHelp
+              label={t("console.onb.profile.country")}
+              whatItChanges={t("console.onb.profile.countryHint")}
+              whatItIs={t("console.onb.profile.countryInfo")}
+            />
+          }
+        >
           <EnumCombobox
-            description={t("console.onb.profile.countryHint")}
             label={t("console.onb.profile.country")}
             options={SIGNUP_COUNTRIES.map((c) => ({
               id: c,
@@ -520,10 +529,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
               ctx.setAnswers(answers({ country: id }));
             }}
           />
-          <InfoTip label={t("console.onb.profile.countryInfoLabel")}>
-            {t("console.onb.profile.countryInfo")}
-          </InfoTip>
-        </div>
+        </LabelAdornment>
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("console.onb.profile.athletes")}</p>
@@ -800,9 +806,10 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       <section aria-labelledby="onb-colour" className="space-y-3">
         <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-colour">
           {t("console.onb.branding.colour")}
-          <InfoTip label={t("console.onb.branding.colourInfoLabel")}>
-            {t("console.onb.branding.colourInfo")}
-          </InfoTip>
+          <InlineHelp
+            label={t("console.onb.branding.colour")}
+            whatItIs={t("console.onb.branding.colourInfo")}
+          />
         </h2>
         <div
           aria-label={t("console.onb.branding.swatches")}
@@ -1843,17 +1850,22 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       <section aria-labelledby="onb-tax" className="space-y-3">
         <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-tax">
           {t("console.onb.fees.tax")}
-          <InfoTip label={t("console.onb.fees.taxInfoLabel")}>
-            {tax.rateBps > 0
-              ? t("console.onb.fees.taxRate", {
-                  rate: tax.rateBps / 100,
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })
-              : t("console.onb.fees.taxNone", {
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })}
-            {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
-          </InfoTip>
+          <InlineHelp
+            label={t("console.onb.fees.tax")}
+            whatItIs={
+              <>
+                {tax.rateBps > 0
+                  ? t("console.onb.fees.taxRate", {
+                      rate: tax.rateBps / 100,
+                      country: t.dynamic(`console.signup.country.${country}`, country),
+                    })
+                  : t("console.onb.fees.taxNone", {
+                      country: t.dynamic(`console.signup.country.${country}`, country),
+                    })}
+                {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
+              </>
+            }
+          />
         </h2>
         {hasEntity ? (
           <div className="space-y-1">

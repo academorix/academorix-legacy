@@ -85,7 +85,8 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 | `document-request` | academy | `emailFor()` ← `documents.document_expiring` / `document_rejected` / `signature_requested` | documents & forms |
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
-| `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` | staff: a registration waits for review; an incident was reported for a session — **kind only, no child name, no detail** (the incident notice is mandatory) |
+| `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` / `staff.approval_requested` / `staff.expense_submitted` | staff: a registration, an approval or an expense waits for review; an incident was reported for a session — **kind only, no child name, no detail** (the incident notice is mandatory) |
+| `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
 | `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
 | `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
 | `membership-suspended` | academy | `emailFor()` ← `payments.membership_suspended` (commerce `suspension.ts`) | the payer: membership on hold for an unpaid invoice, sessions cancelled (mandatory, no child name) |
@@ -154,6 +155,35 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
    (always pass `locale`). Account email? Add a kind to `services/platform/identity/mailer.ts`.
 4. Preview: `pnpm --filter @academorix/emails preview` (port 3300). Never put a secret, a real
    address or a real link in `PreviewProps`.
+
+### Notification gaps audit, second pass (2026-11-11)
+
+Every "Should" and most "Later" rows of `.claude/worktrees/NOTIFICATION-GAPS-2026-11-11.md` now tell
+someone. Pure builders live in `packages/academorix/domain/src/gap-intents.ts`; the per-kind channel
+cap in `notification-policy.ts` (in-app always; push for time-sensitive; email only for financial /
+legal / account matters and kinds with their own template; never email for special-category kinds,
+`DETAIL_FREE_KINDS`).
+
+| Event | Who | Channels | Wired in |
+| --- | --- | --- | --- |
+| Trial ended | billing managers | in-app + email | `tenancy/plans.ts` sweep → `tenancy.account-notice` |
+| First failed subscription payment | billing managers | in-app + email | `tenancy/billing.ts` webhook → `account-notice` |
+| Operator: trial extended / plan changed / credit / live | owners | in-app + email | `tenancy/ops.ts` → `account-notice` |
+| Academy closure started / cancelled | owners + admins | in-app + email | `tenancy.tenant-erasure-requested` → `notifications/account-notices.ts` |
+| Account deletion requested / erased | the member | email | `identity/account-deletion*.ts`, `account-erase-job.ts` |
+| Role granted / changed / revoked | the staff member | in-app + email | `iam/api.ts` (never when they did it themselves) |
+| Staff invite accepted | the inviter | in-app | `iam/invites.ts` |
+| Approval requested / decided | approvers / the requester | in-app + push (+ email for requested) | `front-desk/approvals.ts` |
+| Private session requested … no-show | guardian + coach, not the actor | in-app + push | `scheduling.private-booking-changed` → `notifications/scheduling-notices.ts` |
+| Seat booked / given back | guardians | in-app + push | `scheduling.session-booking-changed` → same file |
+| Chargeback opened | finance staff (`disputes.manage`) | in-app + email | `commerce.commerce-notice` → `notifications/money-notices.ts` |
+| Invoice voided; plan cancelled; membership paused | the payer | in-app + email | `invoice-changed` / `commerce-notice` |
+| Return-to-play step / clearance | guardians + coaches | in-app + push, status word only | `safety/rtp-notices.ts` |
+| Assessment published | guardians + the athlete | in-app + push | `development.card-updated` → `notifications/development-notices.ts` |
+
+Family notices go through `deliverIntent`, so an academy in setup mode or a sandbox reaches families
+in-app only. Not built: the staff-invite expiry reminder (needs a cross-tenant sweep in iam) and a
+family invite on SMS / WhatsApp (invites exist only for email and paper: no number is stored).
 
 ## Open
 

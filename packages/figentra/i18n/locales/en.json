@@ -19031,5 +19031,7 @@
   "console.staff.import.next": "Each person gets an invite email. The role starts academy-wide; narrow a coach to their teams after they join.",
   "console.staff.import.countInvited": "Invited",
   "console.teams.import.next": "The new teams have no season or coaches yet: open a team to add them.",
-  "console.finance.openingBalances.next": "A positive balance is now an unpaid invoice for the athlete's payer; a negative one is wallet credit."
+  "console.finance.openingBalances.next": "A positive balance is now an unpaid invoice for the athlete's payer; a negative one is wallet credit.",
+  "console.schedule.history.sessions.next": "Nobody was notified. Import the attendance for these sessions next; it goes onto the sessions you just imported.",
+  "console.schedule.history.attendance.next": "The marks now show in the attendance reports. No absence alert went out and no session was deducted from a plan."
 }

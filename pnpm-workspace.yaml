@@ -63,6 +63,8 @@ overrides:
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2 # high, postcss under expo/metro
   glob@>=10.2.0 <10.5.0: ^10.5.0 # high, command injection in the glob CLI (opennext > node-minify)
   sharp@<0.35.5: ^0.35.5 # high, librsvg (wrangler > miniflare; dev-only)
+  node-forge@<1.4.1: ^1.4.1 # high, transitive
+  qs@>=6.7.0 <6.16.1: ^6.16.1 # medium
 
 # Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/mobile >
 # expo > @expo/cli (the local dev server / CLI, never shipped in the app bundle). Ignored per GHSA

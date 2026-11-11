@@ -14,8 +14,8 @@ import {
   type EmailTemplates,
 } from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
-import { color, TOKEN_SOURCE } from "./tokens";
-import { DARK_HOOK, DARK_MODE_CSS } from "./components/dark-mode";
+import { color, dark, DARK_TOKEN_SOURCE, TOKEN_SOURCE } from "./tokens";
+import { DARK_HOOK } from "./components/dark-mode";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
@@ -31,13 +31,27 @@ describe("brand tokens", () => {
       expect(color[key as keyof typeof color], `--${name}`).toBe(oklchToHex(...parsed!));
     }
   });
+
+  it("match @academorix/brand/tokens.css (dark)", () => {
+    const css = readFileSync(
+      fileURLToPath(new URL("../../brand/tokens.css", import.meta.url)),
+      "utf8",
+    );
+    const block = css.split('[data-theme="dark"] {')[1]!.split("}")[0]!;
+    for (const [key, name] of Object.entries(DARK_TOKEN_SOURCE)) {
+      const m = new RegExp(`--${name}:\\s*([^;]+);`).exec(block);
+      const parsed = m ? parseOklch(m[1]!) : null;
+      expect(parsed, `--${name} missing from the dark theme`).not.toBeNull();
+      expect(dark[key as keyof typeof dark], `--${name}`).toBe(oklchToHex(...parsed!));
+    }
+  });
 });
 
 const names = Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[];
 const preview = <K extends EmailTemplateName>(name: K) =>
   EMAIL_TEMPLATES[name].PreviewProps as EmailTemplates[K];
 
-/** Academorix's own mail: no academy frame, no "Powered by". */
+/** Academorix's own mail: no academy frame, no "Sent for" signature. */
 const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
@@ -78,16 +92,18 @@ describe("templates", () => {
       const out = await renderEmail(name, { ...preview(name), locale: "ar" } as never);
       expect(out.html).toMatch(/[\u0600-\u06FF]/);
       expect(out.html).not.toContain("Manage notifications");
-      expect(out.html).not.toContain("Powered by");
-      expect(out.html).not.toContain("Sent by Academorix");
+      expect(out.html).not.toContain("Sent for");
     });
 
     it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
       const out = await renderEmail(name, preview(name));
       const platform = PLATFORM.includes(name);
+      // The Academorix band carries the wordmark image; an academy's carries its name.
+      expect(out.html.includes(`class="${DARK_HOOK.headerLocked}"`)).toBe(platform);
+      expect(out.html.includes(`class="${DARK_HOOK.header}"`)).toBe(!platform);
+      // The wordmark image is Academorix's band only; an academy's mail signs off in words.
       expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(platform);
-      expect(out.html.includes("wordmark-en-light-2x.png")).toBe(!platform);
-      expect(out.html.includes("Sent by Academorix on behalf of")).toBe(!platform);
+      expect(out.text.includes("by ACADEMORIX")).toBe(!platform);
     });
   }
 
@@ -342,60 +358,7 @@ describe("templates", () => {
   });
 });
 
-describe("dark mode (Outlook recolouring)", () => {
-  it("every template locks the light scheme and carries the Outlook overrides", async () => {
-    for (const name of names) {
-      const { html } = await renderEmail(name, preview(name));
-      expect(html, name).toContain('<meta name="color-scheme" content="light only"');
-      expect(html, name).toContain('<meta name="supported-color-schemes" content="light only"');
-      expect(html, name).toContain(":root { color-scheme: light only;");
-      expect(html, name).toContain(`[data-ogsb] .${DARK_HOOK.header}`);
-      expect(html, name).toContain(`[data-ogsc] .${DARK_HOOK.headerText}`);
-      // The header band keeps the night ground even where background-color is rewritten.
-      expect(html, name).toContain(`class="${DARK_HOOK.header}"`);
-      expect(html, name).toContain(`linear-gradient(${color.night}, ${color.night})`);
-    }
-  });
-
-  it("the volt button keeps its colours in Outlook's dark mode", async () => {
-    const { html } = await renderEmail("verify-email", preview("verify-email"));
-    expect(html).toContain(
-      `[data-ogsb] .${DARK_HOOK.cta} { background-color: ${color.volt} !important`,
-    );
-    expect(html).toContain(`[data-ogsc] .${DARK_HOOK.cta} { color: ${color.graphite} !important`);
-    // #13: a plain fill, so Zoho / Gmail-style recolouring rewrites fill and label together
-    // (a gradient ground kept the lime while the label turned light).
-    expect(html).not.toMatch(
-      new RegExp(`class="${DARK_HOOK.cta}"[^>]*linear-gradient\\(${color.volt}`),
-    );
-  });
-
-  it("academy mail: the header name keeps its fill colour and the wordmark sits on a paper chip (#13)", async () => {
-    const { html } = await renderEmail("staff-invite", preview("staff-invite"));
-    expect(html).toContain(`-webkit-text-fill-color:${color.chalk}`);
-    expect(html).toMatch(
-      new RegExp(
-        `linear-gradient\\(${color.paper}, ${color.paper}\\)[^>]*>\\s*<img[^>]*wordmark-en-light`,
-      ),
-    );
-  });
-
-  it("a light-backgrounds logo gets a white tile on the dark band, a dark-backgrounds one none (#16)", async () => {
-    const base = preview("staff-invite");
-    const onLight = await renderEmail("staff-invite", {
-      ...base,
-      academy: { name: "Elite", logoUrl: "https://x/l.png" },
-    });
-    expect(onLight.html).toMatch(
-      /src="https:\/\/x\/l.png"[^>]*linear-gradient\(#ffffff, #ffffff\)/,
-    );
-    const onDark = await renderEmail("staff-invite", {
-      ...base,
-      academy: { name: "Elite", logoUrl: "https://x/d.png", logoOn: "dark" },
-    });
-    expect(onDark.html).not.toMatch(/src="https:\/\/x\/d.png"[^>]*linear-gradient\(#ffffff/);
-  });
-
+describe("links and names", () => {
   it("the fallback link reads as words, never the raw token URL (#14)", async () => {
     const p = preview("staff-invite");
     const { html, text } = await renderEmail("staff-invite", p);
@@ -406,8 +369,42 @@ describe("dark mode (Outlook recolouring)", () => {
     expect(text).toContain(p.acceptUrl);
   });
 
-  it("the overrides are static CSS (no template value reaches the style sheet)", () => {
-    expect(DARK_MODE_CSS).not.toMatch(/[<>]/);
+  it("an inviter without a name is someone at the academy, never part of their address", async () => {
+    const p = preview("staff-invite");
+    for (const inviterName of [null, "", "akouta66+oryxtest", "reem.aziz", "reem@example.com"]) {
+      const out = await renderEmail("staff-invite", { ...p, inviterName });
+      expect(out.subject).toBe(
+        `Someone at ${p.academy.name} invited you to join ${p.academy.name} on Academorix`,
+      );
+      for (const part of [out.html, out.text]) {
+        expect(part).toContain(`Someone at ${p.academy.name} invited you`);
+        expect(part.includes(inviterName || "no name given")).toBe(false);
+      }
+    }
+    const ar = await renderEmail("staff-invite", { ...p, inviterName: null, locale: "ar" });
+    expect(ar.html).not.toContain("Someone at");
+    expect(ar.subject).toContain(`أحد أعضاء ${p.academy.name}`);
+    const named = await renderEmail("staff-invite", p);
+    expect(named.subject).toContain("Reem Aziz invited you");
+  });
+
+  it("a greeting never uses an address as a first name", async () => {
+    const invite = await renderEmail("staff-invite", {
+      ...preview("staff-invite"),
+      inviteeFirstName: "omar77",
+    });
+    expect(invite.html).toContain("Hi,");
+    expect(invite.html).not.toContain("omar77");
+    const alert = await renderEmail("new-sign-in", {
+      ...preview("new-sign-in"),
+      firstName: "akouta66+oryxtest",
+    });
+    expect(alert.html).not.toContain("akouta66");
+    const lead = await renderEmail("lead-message", {
+      ...preview("lead-message"),
+      senderName: "front.desk",
+    });
+    expect(lead.html).not.toContain("front.desk");
   });
 });
 

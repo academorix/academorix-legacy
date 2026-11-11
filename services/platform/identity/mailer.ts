@@ -216,6 +216,10 @@ export function hintOfLink(
   }
   const invite = cb.searchParams.get("invite")?.trim();
   if (invite) return { invite };
+  // An invitee who signs in from the invite page comes back to it (`next=/invite/accept?token=…`):
+  // the same invite, so the sign-in link wears the inviting academy's brand too.
+  const nextInvite = inviteOfNext(cb);
+  if (nextInvite) return { invite: nextInvite };
   const workspace = cb.searchParams.get("workspace")?.trim().toLowerCase();
   if (workspace && SLUG.test(workspace)) return { workspace };
   const host = cb.hostname.toLowerCase();
@@ -232,6 +236,19 @@ export function hintOfLink(
     return SLUG.test(slug) ? { workspace: slug } : null;
   }
   return { host };
+}
+
+/** Pure: the invite token in a callback's same-origin `next=/invite/accept?token=…`, or null. */
+function inviteOfNext(cb: URL): string | null {
+  const next = cb.searchParams.get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
+  try {
+    const target = new URL(next, cb.origin);
+    if (target.origin !== cb.origin || target.pathname !== "/invite/accept") return null;
+    return target.searchParams.get("token")?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /** The academy the link names: an invite's own academy, or a hinted one the address belongs to. */

@@ -18423,5 +18423,8 @@
   "console.onb.branding.logos.moveTo.dark": "انقل إلى خانة الخلفية الداكنة",
   "console.onb.branding.logos.replace": "استبدال",
   "console.onb.branding.logos.remove": "إزالة",
-  "console.onb.branding.logos.cancel": "إلغاء"
+  "console.onb.branding.logos.cancel": "إلغاء",
+  "console.staff.invite.branch": "الفرع",
+  "console.staff.invite.branchError": "اختر الفرع الذي يديره.",
+  "console.staff.invite.branchHint": "الفرع الذي يديره — يقتصر وصوله عليه."
 }

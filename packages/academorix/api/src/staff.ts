@@ -137,6 +137,8 @@ export interface StaffApi {
       role: StaffInviteRole;
       /** Coaches' teams; none = academy-wide. Ignored for every other role (held academy-wide). */
       teamIds?: readonly Id<"team">[];
+      /** Branch manager: the branch (a node inside the caller's grants) the role is held on; required. */
+      scopeId?: Id<"scope">;
     },
   ): Promise<StaffInviteView>;
   /** Owner / admin: set (`fileId`) or remove (`null`) a staff member's profile photo. */

@@ -11,7 +11,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
@@ -217,7 +217,14 @@ export const staffInvites = api(
 export const createStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites" },
   async (
-    req: Idem & { email: string; name?: string; role: string; teamIds?: string[] },
+    req: Idem & {
+      email: string;
+      name?: string;
+      role: string;
+      teamIds?: string[];
+      /** Branch manager only: the node (inside the inviter's own grants) the role is held on. */
+      scopeId?: string;
+    },
   ): Promise<StaffInviteWire> =>
     guard(() => inviteStaffAs(tenantCaller(), req, req.idempotencyKey)),
 );
@@ -228,7 +235,7 @@ export const createStaffInvite = api(
  */
 export async function inviteStaffAs(
   a: AuthData & { tenantID: string },
-  req: { email: string; name?: string; role: string; teamIds?: string[] },
+  req: { email: string; name?: string; role: string; teamIds?: string[]; scopeId?: string },
   idempotencyKey: string,
 ): Promise<StaffInviteWire> {
   const email = normEmail(req.email);
@@ -263,14 +270,25 @@ export async function inviteStaffAs(
       if (over.length) throw APIError.permissionDenied(`you can't give ${over[0]}`);
       // No team chosen (the team is optional): the role is held academy-wide until an
       // admin narrows it to teams, the same scope front desk gets.
-      const scopes =
-        !TEAM_ROLES.includes(role) || teamIds.length === 0
-          ? [root]
-          : await Promise.all(
-              teamIds.map((t) =>
-                tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
-              ),
-            );
+      let scopes: { id: string; path: string; type: string }[];
+      if (role === "branch_manager") {
+        // A branch manager runs their branches, never the whole academy: the invite names a node
+        // inside the inviter's own grants and the role is granted only there.
+        if (!req.scopeId)
+          throw APIError.invalidArgument("Choose the branch this branch manager will run");
+        const node = await tenancy.resolveScope({ scopeId: req.scopeId }).catch(() => null);
+        if (!node || node.id === root.id || scopeWithinGrants(a, node.path) === null)
+          throw APIError.notFound("branch not found");
+        scopes = [node];
+      } else if (!TEAM_ROLES.includes(role) || teamIds.length === 0) {
+        scopes = [root];
+      } else {
+        scopes = await Promise.all(
+          teamIds.map((t) =>
+            tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
+          ),
+        );
+      }
       if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
         throw APIError.invalidArgument("That isn't a team");
       // Invite-only sign-up: the invitee needs an account to accept. Create one for the address

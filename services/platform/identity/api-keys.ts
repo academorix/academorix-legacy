@@ -104,6 +104,69 @@ function manager(): AuthData & { tenantID: string } {
   return a;
 }
 
+/**
+ * The audit entry for a created key. The audit is published after the key is committed (a
+ * different system, so not the same transaction); every entry carries a stable `dedupeKey`, so a
+ * retry with the same `Idempotency-Key` re-publishes it and the audit consumer seals it exactly
+ * once: the trail is never left without the key and never shows it created twice.
+ */
+async function auditCreated(a: AuthData & { tenantID: string }, r: Row, key: string) {
+  await recordAudit(a, a.tenantID, {
+    action: "api_key.created",
+    scopePath: rootOf(a) ?? "root",
+    target: { type: "api_key", id: toPublicId("apiKey", r.id), label: r.name },
+    changes: [
+      { field: "access", after: r.access, class: "public" },
+      { field: "scopePath", after: r.scope_path ?? "academy", class: "public" },
+      { field: "permissions", after: JSON.stringify(r.permissions ?? {}), class: "public" },
+      ...(r.expires_at
+        ? [
+            {
+              field: "expiresAt",
+              after: new Date(r.expires_at).toISOString(),
+              class: "public" as const,
+            },
+          ]
+        : []),
+    ],
+    idempotencyKey: key,
+    dedupeKey: `api_key.created:${key}`,
+  });
+}
+
+/** The two entries of a rotation: the old key revoked, the new one created (with permissions). */
+async function auditRotated(
+  a: AuthData & { tenantID: string },
+  oldId: string,
+  oldName: string,
+  fresh: Row,
+  key: string,
+) {
+  await recordAudit(a, a.tenantID, {
+    action: "api_key.revoked",
+    scopePath: rootOf(a) ?? "root",
+    target: { type: "api_key", id: toPublicId("apiKey", oldId), label: oldName },
+    changes: [{ field: "rotatedTo", after: toPublicId("apiKey", fresh.id), class: "public" }],
+    reason: "rotated",
+    idempotencyKey: `${key}:revoked`,
+    dedupeKey: `api_key.rotated:${key}:revoked`,
+  });
+  await recordAudit(a, a.tenantID, {
+    action: "api_key.created",
+    scopePath: rootOf(a) ?? "root",
+    target: { type: "api_key", id: toPublicId("apiKey", fresh.id), label: fresh.name },
+    changes: [
+      { field: "rotatedFrom", after: toPublicId("apiKey", oldId), class: "public" },
+      { field: "access", after: fresh.access, class: "public" },
+      { field: "scopePath", after: fresh.scope_path ?? "academy", class: "public" },
+      { field: "permissions", after: JSON.stringify(fresh.permissions ?? {}), class: "public" },
+    ],
+    reason: "rotated",
+    idempotencyKey: `${key}:created`,
+    dedupeKey: `api_key.rotated:${key}:created`,
+  });
+}
+
 function mayManage(a: AuthData): boolean {
   try {
     requirePermission(a, "settings.tenant.edit", rootOf(a));
@@ -193,10 +256,14 @@ export const createApiKey = api(
           `SELECT id FROM api_keys WHERE idempotency_key = ?`,
           [req.idempotencyKey],
         );
-        if (dupe)
+        if (dupe) {
+          // A retry after a failed audit publish: the key exists, so make sure its audit does.
+          const [again] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [dupe.id]);
+          if (again) await auditCreated(a, again, req.idempotencyKey);
           throw APIError.alreadyExists(
             "This key was already created and its secret shown once. Create a new key if it was lost.",
           );
+        }
         const [count] = await em.execute<{ n: number }[]>(
           `SELECT count(*)::int AS n FROM api_keys WHERE revoked_at IS NULL`,
         );
@@ -225,26 +292,7 @@ export const createApiKey = api(
         const [r] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [id]);
         return r!;
       });
-      await recordAudit(a, a.tenantID, {
-        action: "api_key.created",
-        scopePath: rootOf(a) ?? "root",
-        target: { type: "api_key", id: toPublicId("apiKey", id), label: name },
-        changes: [
-          { field: "access", after: access, class: "public" },
-          { field: "scopePath", after: checked.scopePath ?? "academy", class: "public" },
-          { field: "permissions", after: JSON.stringify(checked.permissions), class: "public" },
-          ...(checked.expiresAt
-            ? [
-                {
-                  field: "expiresAt",
-                  after: checked.expiresAt.toISOString(),
-                  class: "public" as const,
-                },
-              ]
-            : []),
-        ],
-        idempotencyKey: req.idempotencyKey,
-      });
+      await auditCreated(a, row, req.idempotencyKey);
       return { key: view(row), secret };
     }),
 );
@@ -319,10 +367,15 @@ export const rotateApiKey = api(
           `SELECT id FROM api_keys WHERE idempotency_key = ?`,
           [req.idempotencyKey],
         );
-        if (dupe)
+        if (dupe) {
+          // A retry after a failed audit publish: re-publish the entries (same idempotency keys).
+          const [again] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [dupe.id]);
+          const [was] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [oldUuid]);
+          if (again && was) await auditRotated(a, was.id, was.name, again, req.idempotencyKey);
           throw APIError.alreadyExists(
             "This key was already rotated and its new secret shown once. Rotate again if it was lost.",
           );
+        }
         const [current] = await em.execute<
           {
             created_by: string;
@@ -380,26 +433,7 @@ export const rotateApiKey = api(
         return { fresh: n!, old: o! };
       });
       // Two entries from the audit catalogue: the old key revoked, the new one created.
-      await recordAudit(a, a.tenantID, {
-        action: "api_key.revoked",
-        scopePath: rootOf(a) ?? "root",
-        target: { type: "api_key", id: req.keyId, label: old.name },
-        changes: [{ field: "rotatedTo", after: toPublicId("apiKey", newId), class: "public" }],
-        reason: "rotated",
-        idempotencyKey: `${req.idempotencyKey}:revoked`,
-      });
-      await recordAudit(a, a.tenantID, {
-        action: "api_key.created",
-        scopePath: rootOf(a) ?? "root",
-        target: { type: "api_key", id: toPublicId("apiKey", newId), label: old.name },
-        changes: [
-          { field: "rotatedFrom", after: req.keyId, class: "public" },
-          { field: "access", after: fresh.access, class: "public" },
-          { field: "scopePath", after: fresh.scope_path ?? "academy", class: "public" },
-        ],
-        reason: "rotated",
-        idempotencyKey: `${req.idempotencyKey}:created`,
-      });
+      await auditRotated(a, old.id, old.name, fresh, req.idempotencyKey);
       return { key: view(fresh), secret, revoked: view(old) };
     }),
 );

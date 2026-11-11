@@ -18423,5 +18423,8 @@
   "console.onb.branding.logos.moveTo.dark": "Переместить в слот тёмного фона",
   "console.onb.branding.logos.replace": "Заменить",
   "console.onb.branding.logos.remove": "Удалить",
-  "console.onb.branding.logos.cancel": "Отмена"
+  "console.onb.branding.logos.cancel": "Отмена",
+  "console.staff.invite.branch": "Филиал",
+  "console.staff.invite.branchError": "Выберите филиал, которым он руководит.",
+  "console.staff.invite.branchHint": "Филиал, которым он руководит: доступ ограничен им."
 }

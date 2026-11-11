@@ -18423,5 +18423,8 @@
   "console.onb.branding.logos.moveTo.dark": "Move to the dark slot",
   "console.onb.branding.logos.replace": "Replace",
   "console.onb.branding.logos.remove": "Remove",
-  "console.onb.branding.logos.cancel": "Cancel"
+  "console.onb.branding.logos.cancel": "Cancel",
+  "console.staff.invite.branch": "Branch",
+  "console.staff.invite.branchError": "Choose the branch they run.",
+  "console.staff.invite.branchHint": "The branch they run — their access is limited to it."
 }

@@ -85490,7 +85490,7 @@
     ],
     "name": "StaffInviteWire"
    },
-   "source": "services/platform/iam/invites.ts:375"
+   "source": "services/platform/iam/invites.ts:393"
   },
   {
    "service": "iam",
@@ -85546,7 +85546,7 @@
      "active"
     ]
    },
-   "source": "services/platform/iam/invites.ts:446"
+   "source": "services/platform/iam/invites.ts:464"
   },
   {
    "service": "iam",
@@ -85860,6 +85860,15 @@
       "items": {
        "type": "string"
       }
+     }
+    },
+    {
+     "name": "scopeId",
+     "wireName": "scopeId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
      }
     }
    ],
@@ -86318,7 +86327,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/iam/invites.ts:422"
+   "source": "services/platform/iam/invites.ts:440"
   },
   {
    "service": "iam",
@@ -86974,7 +86983,7 @@
     ],
     "name": "ApiKeyView"
    },
-   "source": "services/platform/identity/api-keys.ts:253"
+   "source": "services/platform/identity/api-keys.ts:301"
   },
   {
    "service": "identity",
@@ -87162,7 +87171,7 @@
      "revoked"
     ]
    },
-   "source": "services/platform/identity/api-keys.ts:294"
+   "source": "services/platform/identity/api-keys.ts:342"
   },
   {
    "service": "identity",
@@ -87263,7 +87272,7 @@
     ],
     "name": "ApiKeyList"
    },
-   "source": "services/platform/identity/api-keys.ts:117"
+   "source": "services/platform/identity/api-keys.ts:180"
   },
   {
    "service": "identity",
@@ -87416,7 +87425,7 @@
      "secret"
     ]
    },
-   "source": "services/platform/identity/api-keys.ts:175"
+   "source": "services/platform/identity/api-keys.ts:238"
   },
   {
    "service": "identity",

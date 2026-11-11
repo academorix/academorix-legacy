@@ -62,7 +62,9 @@ export const importStaffInvites = api(
         // Only roles the caller may give: one with a restricted permission they don't hold
         // (medical staff) is not offered, so no row fails half-way through a commit.
         const roles = STAFF_IMPORT_ROLES.filter(
-          (r) => allowed.includes(r) && escalationsOf(a, r, root).length === 0,
+          (r) =>
+            // A branch manager needs a branch: invited one by one, not from a file.
+            r !== "branch_manager" && allowed.includes(r) && escalationsOf(a, r, root).length === 0,
         );
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const { report, roomError } = await withTenant(await getOrm(), a, async (em) => {

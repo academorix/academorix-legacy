@@ -1,4 +1,4 @@
-import { type AdminTeamRow, type StaffInviteRole } from "@academorix/api";
+import { type AdminTeamRow, type StaffInviteRole, type StructureBranch } from "@academorix/api";
 import { useAdminStructure, useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
 import { roleAllowedFor, type Id } from "@academorix/domain";
 import { useMemo } from "react";
@@ -25,14 +25,25 @@ interface InviteValues extends Record<string, unknown> {
   email: string;
   role: string;
   teamIds: string[];
+  branchId: string;
   idempotencyKey: string;
 }
 
-const ROLE_IDS: readonly StaffInviteRole[] = ["coach", "head_coach", "front_desk"];
+const ROLE_IDS: readonly StaffInviteRole[] = [
+  "coach",
+  "head_coach",
+  "front_desk",
+  "branch_manager",
+];
 const asRole = (v: string): StaffInviteRole | undefined => ROLE_IDS.find((r) => r === v);
 const coachRole = (v: string) => v === "coach" || v === "head_coach";
 
-function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
+function inviteFlow(
+  coaches: boolean,
+  businessType: string,
+  branches: readonly StructureBranch[],
+  t: Translate,
+) {
   // The business type's roles only (row 2.49: a gym has no head coach); the server enforces it.
   const roles = ROLE_IDS.filter((id) => roleAllowedFor(businessType, id)).map((id) => ({
     id,
@@ -54,6 +65,7 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
       email: "",
       role: "coach",
       teamIds: [],
+      branchId: "",
       idempotencyKey: crypto.randomUUID(),
     }),
     steps: [
@@ -86,6 +98,14 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
             })),
             hidden: (v) => v.role !== "coach" && v.role !== "head_coach",
           },
+          {
+            name: "branchId",
+            label: t("console.staff.invite.branch"),
+            kind: "select",
+            description: t("console.staff.invite.branchHint"),
+            options: branches.map((b) => ({ id: b.branch.scopeId, label: b.branch.name })),
+            hidden: (v) => v.role !== "branch_manager",
+          },
         ],
         validate: (v): Record<string, string> => {
           const e: Record<string, string> = {};
@@ -95,6 +115,8 @@ function inviteFlow(coaches: boolean, businessType: string, t: Translate) {
           if (!asRole(v.role)) e.role = t("console.staff.invite.roleError");
           if (coachRole(v.role) && v.teamIds.length === 0)
             e.teamIds = t("console.staff.invite.teamsError");
+          if (v.role === "branch_manager" && !v.branchId)
+            e.branchId = t("console.staff.invite.branchError");
           return e;
         },
       },
@@ -111,8 +133,16 @@ export function StaffInviteRoute({
   returnTo?: string;
 }) {
   const t = useT();
-  const businessType = useAdminStructure().data?.tenant.businessType ?? "academy";
-  const flow = useMemo(() => inviteFlow(coaches, businessType, t), [coaches, businessType, t]);
+  const structure = useAdminStructure().data;
+  const businessType = structure?.tenant.businessType ?? "academy";
+  const branches = useMemo(
+    () => structure?.organizations.flatMap((o) => o.branches) ?? [],
+    [structure],
+  );
+  const flow = useMemo(
+    () => inviteFlow(coaches, businessType, branches, t),
+    [coaches, businessType, branches, t],
+  );
   const teams = useAdminTeams();
   const invite = useCreateStaffInvite();
   return (
@@ -128,6 +158,7 @@ export function StaffInviteRoute({
           email: v.email.trim(),
           role,
           ...(coachRole(role) ? { teamIds: v.teamIds.map((id) => id as Id<"team">) } : {}),
+          ...(role === "branch_manager" ? { scopeId: v.branchId as Id<"scope"> } : {}),
         });
         notify.success(t("console.staff.invite.sent"), { description: sent.email });
         return { to: returnTo ?? (coaches ? "/people/coaches" : "/people/staff") };

@@ -12,6 +12,7 @@ import {
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import type { StepCallOptions, StepModel, StepStreamPart } from "./step-call";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -43,6 +44,10 @@ export interface EngineToolCall {
 export interface EngineUsage {
   inputTokens: number;
   outputTokens: number;
+  /** Prompt-cache reads / writes and server tool uses (ai.step); 0 when absent. */
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  serverToolUses?: number;
 }
 
 export interface TextEngine {
@@ -247,4 +252,95 @@ export function engineFor(
       return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf), done };
     },
   };
+}
+
+// --- ai.step: one model step for a product tool loop (step.ts) ---------------------------------
+
+export { stepProviderOptions, supportsFallbacks } from "./step-call";
+
+const stepParts = (parts: StepStreamPart[]): ReadableStream<StepStreamPart> =>
+  new ReadableStream({
+    start(c) {
+      for (const p of parts) c.enqueue(p);
+      c.close();
+    },
+  });
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+
+/** One finish part with word-count usage (the fakes' token counts). */
+export function fakeFinish(
+  reason: "stop" | "tool-calls" | "content-filter",
+  input: number,
+  output: number,
+): StepStreamPart {
+  return {
+    type: "finish",
+    finishReason: { unified: reason, raw: undefined },
+    usage: {
+      inputTokens: { total: input, noCache: input, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: output, text: output, reasoning: 0 },
+    },
+  };
+}
+
+/** The words the provider would read in a step call (system, user and tool text). */
+export function promptWords(o: StepCallOptions): number {
+  return words(JSON.stringify(o.prompt));
+}
+
+/**
+ * The default fake step model: answers `[test model] <the last user text>` with no tool call,
+ * like the one-shot fake engine. `fakeAi().scriptSteps()` replaces it with a scripted one.
+ */
+export function fakeStepModel(): StepModel {
+  return {
+    specificationVersion: "v4",
+    provider: "test",
+    modelId: "test-echo",
+    supportedUrls: {},
+    doGenerate: () => Promise.reject(new Error("the fake step model only streams")),
+    doStream: async (o) => {
+      const lastUser = [...o.prompt].reverse().find((m) => m.role === "user");
+      const asked =
+        lastUser?.role === "user"
+          ? lastUser.content.map((c) => (c.type === "text" ? c.text : "")).join(" ")
+          : "";
+      const answer = `${FAKE_PREFIX}${asked}`;
+      return {
+        stream: stepParts([
+          { type: "stream-start", warnings: [] },
+          { type: "text-start", id: "t0" },
+          { type: "text-delta", id: "t0", delta: answer },
+          { type: "text-end", id: "t0" },
+          fakeFinish("stop", promptWords(o), words(answer)),
+        ]),
+      };
+    },
+  };
+}
+
+export { stepParts as fakeStepStream };
+
+let stepOverride: StepModel | null = null;
+
+/** The test seam for steps (fake-ai.ts `scriptSteps`). Refuses outside `test`. */
+export function overrideStepModel(impl: StepModel | null) {
+  if (impl && !isTestEnv()) throw new Error("overrideStepModel is for tests only");
+  stepOverride = impl;
+}
+
+/**
+ * The provider model a step runs on. Under `encore test` the fake (or a test's scripted model)
+ * answers; it is selected only by the test environment, never by input.
+ */
+export function stepModelFor(p: AiProvider, modelId: string = MODEL_ID[p]): StepModel {
+  if (stepOverride) return stepOverride;
+  if (isTestEnv()) return fakeStepModel();
+  const apiKey = providerKey(p);
+  if (!apiKey)
+    throw APIError.failedPrecondition(
+      `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
+    );
+  return model(p, apiKey, modelId) as StepModel;
 }

@@ -10,11 +10,24 @@
 - Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,
   JSON Schema) and gets `toolCalls` back. Nothing here executes a tool — the product validates the
   input and shows it as a proposal (Studio AI: `coaching/studio/ai.ts`). Never add an `execute`.
+- `ai.step` (internal streamInOut, `step.ts`; docs/plans/ai-assistant-phases-2026-11-11.md §2.1):
+  ONE model step of a product's tool loop. The loop runs in the product, as the caller, over
+  `services/lib/ai/remote-model.ts`; this service still owns every per-step rule — kill switch,
+  academy switch, provider + model, `inference_geo`, the allow-list and redaction of everything
+  sent (tool results included, `step-call.ts`), the question's budget (`ai/turn/…` cache: steps in
+  order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`), limits and the credit (once per question, C2 /
+  C3), one `ai_usage` row per step. It still never executes a tool: tool calls go back as parts.
+  Product provider options never pass; the engine sets them (`stepProviderOptions`).
+- Credits: one per question. `ai_usage.step` is null for a one-shot call and 1..6 for a step;
+  the cap, the plan allowance, the top-up spend and Settings → AI "calls" count `CREDIT_ROWS`
+  (`step IS NULL OR step = 1`, `usage-fold.ts`). Tokens count every row.
 
 ## PII
 
 | Data                                        | Table / place  | Class    | Notes                                              |
 | ------------------------------------------- | -------------- | -------- | -------------------------------------------------- |
 | Caller's user id per call                   | `ai_usage`     | internal | counts + capability + model only; RLS ENABLE+FORCE |
+| A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
+| A question's budget (last step, tokens so far) | cache `ai/turn/:tenant/:user/:turn` | internal | counts only; 30 minutes |
 | Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
 | Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |

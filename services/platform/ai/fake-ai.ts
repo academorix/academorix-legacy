@@ -1,6 +1,16 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import { ModelRefusedError, fakeEngine, overrideEngine, type EngineRequest } from "./engine";
+import {
+  ModelRefusedError,
+  fakeEngine,
+  fakeFinish,
+  fakeStepStream,
+  overrideEngine,
+  overrideStepModel,
+  promptWords,
+  type EngineRequest,
+} from "./engine";
+import type { StepCallOptions, StepStreamPart } from "./step-call";
 
 /*
  * AI fake for `encore test` (provider-fakes brief, step 2): every engine request is recorded
@@ -41,6 +51,34 @@ const providerError = (status: number) =>
       error: { type: ERROR_TYPE[status] ?? "api_error", message: `fake ${status}` },
     }),
   });
+
+/** One scripted model step for `scriptSteps` (ai.step). */
+export type ScriptedStep =
+  | { text: string; toolCalls?: { name: string; input: unknown }[] }
+  | { toolCalls: { name: string; input: unknown }[]; text?: string }
+  | { refuse: true }
+  | { fail: number };
+
+function scriptedParts(s: ScriptedStep, o: StepCallOptions, n: number): StepStreamPart[] {
+  if ("fail" in s) throw providerError(s.fail);
+  const parts: StepStreamPart[] = [{ type: "stream-start", warnings: [] }];
+  let out = 0;
+  if ("refuse" in s) return [...parts, fakeFinish("content-filter", promptWords(o), 0)];
+  if (s.text) {
+    parts.push(
+      { type: "text-start", id: `t${n}` },
+      { type: "text-delta", id: `t${n}`, delta: s.text },
+      { type: "text-end", id: `t${n}` },
+    );
+    out += s.text.split(/\s+/).filter(Boolean).length;
+  }
+  (s.toolCalls ?? []).forEach((c, i) => {
+    const input = JSON.stringify(c.input ?? {});
+    parts.push({ type: "tool-call", toolCallId: `call_${n}_${i}`, toolName: c.name, input });
+    out += input.length;
+  });
+  return [...parts, fakeFinish(s.toolCalls?.length ? "tool-calls" : "stop", promptWords(o), out)];
+}
 
 export function fakeAi() {
   const base = fakeEngine();
@@ -84,12 +122,40 @@ export function fakeAi() {
       };
     },
   });
+  const stepCalls: StepCallOptions[] = [];
   return {
     ...rec.api,
     /** The next call is declined by the model (stop_reason "refusal"). */
     refuseNext: () => {
       refuseNext = true;
     },
-    restore: () => overrideEngine(null),
+    /**
+     * Script ai.step: each model step answers with the next entry (text, tool calls, a refusal
+     * or a provider failure); past the script the model answers "[test model] done". Every
+     * step's call options are recorded after the engine's allow-list and redaction — exactly
+     * what a provider would have read.
+     */
+    scriptSteps: (script: readonly ScriptedStep[]) => {
+      let n = 0;
+      overrideStepModel({
+        specificationVersion: "v4",
+        provider: "test",
+        modelId: "test-steps",
+        supportedUrls: {},
+        doGenerate: () => Promise.reject(new Error("the fake step model only streams")),
+        doStream: async (o) => {
+          stepCalls.push(o);
+          const s = script[n] ?? { text: "[test model] done" };
+          n++;
+          return { stream: fakeStepStream(scriptedParts(s, o, n)) };
+        },
+      });
+    },
+    /** The call options of every step so far (after redaction). */
+    stepCalls: (): readonly StepCallOptions[] => stepCalls,
+    restore: () => {
+      overrideEngine(null);
+      overrideStepModel(null);
+    },
   };
 }

@@ -8,6 +8,7 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
 | `ai.generate`         | internal (`~encore/clients`), runs as the caller        | one model call → `{ id, text, aiGenerated, model, … }`   |
 | `ai.stream`           | internal `streamInOut`                                  | the same, as `delta` frames then `done` / `error`        |
+| `ai.step`             | internal `streamInOut`                                  | one model step of a product tool loop (`step` frame in; `part` frames, then `done` / `error`) |
 | `GET /ai/settings`    | any member (`enabled`); `settings.tenant.view` for more | switch, provider, which secrets are set, cap, month usage |
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
 
@@ -17,6 +18,12 @@ then purchased top-up packs from `tenancy.aiTopUpBalance` — an answered call p
 spends one via `tenancy.consumeAiTopUp`; the admin's monthly cap stops earlier and top-ups never
 lift it; Enterprise / no plan record = the cap only) → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
 one `ai_usage` row + one `ai.generated` audit record with counts only.
+
+`ai.step` runs the same checks per step, plus the question's budget (steps 1..6 in order, tokens
+under `ai.agent.turnTokenCap`, default 60 000: `resource_exhausted` "This question used its AI
+budget"). A question costs one credit and one per-user rate-limit hit (its first step); every step
+counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
+tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",

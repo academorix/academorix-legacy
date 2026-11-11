@@ -438,6 +438,44 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The assistant's tool-calling agent (docs/plans/ai-assistant-phases-2026-11-11.md, item 1): the
+   * console / mobile chat answers through read tools as the caller, the question picker
+   * (`ask_user`), answer blocks and approved writes, over chat protocol v2. Off: the chat keeps
+   * its single-answer path (v1). Tenant-overridable so an operator can pilot one academy.
+   */
+  "ai.agent": {
+    label: "Academorix AI: assistant agent (tools, questions, answer blocks)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The most tokens (input + output, every step) one assistant question may use (ai.step's
+   * question budget, C17). A number as text; invalid or unset means 60000. Global only.
+   */
+  "ai.agent.turnTokenCap": {
+    label: "Academorix AI: tokens per assistant question",
+    kind: "capability",
+    type: "string",
+    default: { development: "60000", staging: "60000", production: "60000" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The agent's write tools (book a session, cancel a booking): each needs the person's press on
+   * a server-built approval card (single-use token, 15 minutes). Off: the agent only reads.
+   */
+  "ai.agent.writeTools": {
+    label: "Academorix AI: assistant actions with approval",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
    * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
    * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is

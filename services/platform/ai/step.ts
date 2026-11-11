@@ -1,0 +1,195 @@
+import { api, APIError } from "encore.dev/api";
+import { config } from "~encore/clients";
+
+import { guard } from "../../lib/errors";
+import { admit, gate, logFailure, meter, rememberModel } from "./api";
+import { turnBudgets } from "./cache";
+import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import {
+  admitStep,
+  checkTurnFrame,
+  outPart,
+  parseStepCall,
+  StepCallError,
+  stepUsage,
+  turnTokenCapFrom,
+  type StepStreamPart,
+  type StepUsage,
+} from "./step-call";
+
+/*
+ * `ai.step` (internal streamInOut, docs/plans/ai-assistant-phases-2026-11-11.md §2.1, ADR 0007
+ * amendment): ONE model step of a product's tool loop. The loop itself (the AI SDK's streamText
+ * with tools) runs in the product service, as the caller, over a remote model adapter
+ * (services/lib/ai/remote-model.ts) that sends each step here. This engine still owns everything
+ * that must hold on every step: the platform kill switch and the academy's switch, the provider,
+ * model and `inference_geo`, the allow-list and redaction of everything sent (tool results
+ * included), the question's budget (steps in order, at most 6, tokens under
+ * `ai.agent.turnTokenCap`), the limits and the credit (C2 / C3: once per question), one
+ * `ai_usage` row and one audit record per step (ids + counts). It never executes a tool: the
+ * model's tool calls go back to the product as stream parts.
+ *
+ * Client → ai: one `step` frame. ai → client: `part` frames (JSON of one allow-listed stream
+ * part), then `done` (the step's ai_usage id, model and usage) or `error` (stable code + message).
+ * Closing the stream early (the person pressed Stop) aborts the provider call; the step is
+ * metered `aborted` and costs no credit.
+ */
+
+export interface StepRequestFrame {
+  /** "step" */
+  t: string;
+  /** Which product capability asked ("assistant.chat"); metered and audited. */
+  capability: string;
+  /** A UUID the product picks per question; the steps of one question share it. */
+  turnId: string;
+  /** 1..6, in order. Step 1 is the question's credit. */
+  step: number;
+  /** JSON of the call options: prompt, tools, toolChoice, maxOutputTokens (step-call.ts). */
+  call: string;
+  /** How many records the product's tools read so far (audited as a count). */
+  contextRecords?: number;
+}
+
+export interface StepFrame {
+  /** part | done | error */
+  t: string;
+  part?: string;
+  id?: string;
+  model?: string;
+  usage?: StepUsage;
+  code?: string;
+  message?: string;
+}
+
+/** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
+async function turnTokenCap(): Promise<number> {
+  return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
+}
+
+const asApiError = (e: unknown): APIError =>
+  e instanceof APIError
+    ? e
+    : e instanceof StepCallError
+      ? APIError.invalidArgument(e.message)
+      : APIError.internal("the step failed");
+
+export const step = api.streamInOut<StepRequestFrame, StepFrame>(
+  { expose: false, auth: true, path: "/ai/step" },
+  async (s) => {
+    const it = s[Symbol.asyncIterator]();
+    const abort = new AbortController();
+    let closed = false;
+    const send = async (f: StepFrame): Promise<boolean> => {
+      if (closed) return false;
+      try {
+        await s.send(f);
+        return true;
+      } catch {
+        closed = true; // the product went away (Stop): end the provider call
+        abort.abort();
+        return false;
+      }
+    };
+    try {
+      const first = await it.next();
+      if (first.done || first.value.t !== "step") return;
+      const req = first.value;
+      // Anything after the step frame, or the product closing its side, means "stop".
+      void (async () => {
+        try {
+          while (!(await it.next()).done) abort.abort();
+        } catch {
+          // dropped
+        }
+        abort.abort();
+      })();
+      try {
+        const a = await guard(() => gate(req.capability));
+        const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
+        const call = parseStepCall(req.call);
+        const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
+        const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
+        const ok = admitStep(budget, n, await turnTokenCap());
+        if (!ok.ok) throw APIError.resourceExhausted(ok.message);
+        const x = await guard(() => admit(a, { chargesCredit: n === 1, userLimit: n === 1 }));
+        const metered = { ...x, redactions: call.redactions };
+        const what = {
+          capability: req.capability,
+          contextRecords: Math.max(0, Math.trunc(req.contextRecords ?? 0)),
+        };
+        const engine: { provider: string; model: string } = {
+          provider: x.provider,
+          model: x.model,
+        };
+        const turn = { id: turnId, step: n };
+        let usage: StepUsage = {
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+          serverToolUses: 0,
+        };
+        const spend = (u: StepUsage) =>
+          turnBudgets
+            .set(budgetKey, {
+              steps: n,
+              tokens: (budget?.tokens ?? 0) + u.inputTokens + u.outputTokens,
+            })
+            .catch(() => undefined);
+        try {
+          const model = stepModelFor(x.provider, x.model);
+          engine.provider = model.provider === "test" ? "test" : x.provider;
+          engine.model = model.modelId;
+          const res = await model.doStream({
+            prompt: call.prompt,
+            ...(call.tools.length ? { tools: call.tools, toolChoice: call.toolChoice } : {}),
+            maxOutputTokens: call.maxOutputTokens,
+            providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
+            abortSignal: abort.signal,
+          });
+          const reader = res.stream.getReader();
+          let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value.type === "error") throw value.error;
+            if (value.type === "finish") {
+              finish = value;
+              usage = stepUsage(value.usage);
+            }
+            const p = outPart(value);
+            if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
+          }
+          if (closed || abort.signal.aborted) {
+            await reader.cancel().catch(() => undefined);
+            await spend(usage);
+            await meter(metered, what, engine, usage, "aborted", turn);
+            return;
+          }
+          if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
+        } catch (e) {
+          if (abort.signal.aborted) {
+            await spend(usage);
+            await meter(metered, what, engine, usage, "aborted", turn);
+            return;
+          }
+          const err = logFailure(e, engine, req.capability);
+          await spend(usage);
+          await meter(metered, what, engine, usage, "error", turn);
+          await send({ t: "error", code: err.code, message: err.message });
+          return;
+        }
+        void rememberModel(engine.provider, engine.model, "callable", 200);
+        await spend(usage);
+        const id = await meter(metered, what, engine, usage, "ok", turn);
+        await send({ t: "done", id, model: engine.model, usage });
+      } catch (e) {
+        const err = asApiError(e);
+        await send({ t: "error", code: err.code, message: err.message });
+      }
+    } finally {
+      abort.abort();
+      await s.close().catch(() => undefined);
+    }
+  },
+);

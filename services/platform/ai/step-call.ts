@@ -1,0 +1,368 @@
+import type { LanguageModel } from "ai";
+
+import type { AiProvider } from "./config";
+import type { InferenceGeo } from "./inference-geo";
+import { redactPii } from "./redact";
+
+/*
+ * ai.step, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md §2.1). A product tool loop
+ * (the assistant's agent) sends the engine one model step at a time as JSON: the conversation so
+ * far (system / user / assistant / tool messages), its function tools and how many tokens it may
+ * write. Everything here is an allow-list: a part, option or tool shape that is not named below
+ * is refused or dropped, product provider options never pass (the engine sets them itself), files
+ * are refused, and every text the provider will read (system text, user text, the model's earlier
+ * text, tool-call inputs and tool results) is redacted with `redactPii`, deterministically, so the
+ * same conversation gives the same bytes. The engine never executes a tool: it only forwards the
+ * model's tool calls back to the product.
+ */
+
+/** The AI SDK's provider-level model (v4 spec), derived so `services` needs no extra dependency. */
+export type StepModel = Extract<LanguageModel, { specificationVersion: "v4" }>;
+export type StepCallOptions = Parameters<StepModel["doStream"]>[0];
+export type StepPrompt = StepCallOptions["prompt"];
+export type StepStreamPart =
+  Awaited<ReturnType<StepModel["doStream"]>>["stream"] extends ReadableStream<infer P> ? P : never;
+type Message = StepPrompt[number];
+type FunctionTool = Extract<NonNullable<StepCallOptions["tools"]>[number], { type: "function" }>;
+type ToolResultOutput = Extract<
+  Extract<Message, { role: "tool" }>["content"][number],
+  { type: "tool-result" }
+>["output"];
+
+export const STEP_MAX_STEPS = 6;
+export const STEP_MAX_OUTPUT = 2000;
+const STEP_MIN_OUTPUT = 64;
+/** The whole serialised call (conversation + tools); a turn's context stays far below. */
+export const STEP_MAX_CALL = 240_000;
+const MAX_TOOLS = 12;
+const MAX_TOOL_SCHEMA = 16_000;
+const MAX_MESSAGES = 80;
+const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+const TURN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A refused step call: always `invalid_argument` with a fixed message (never the input). */
+export class StepCallError extends Error {
+  readonly code = "invalid_argument";
+  constructor(message: string) {
+    super(message);
+    this.name = "StepCallError";
+  }
+}
+
+export interface ParsedStepCall {
+  prompt: StepPrompt;
+  tools: FunctionTool[];
+  toolChoice: { type: "auto" } | { type: "none" };
+  maxOutputTokens: number;
+  /** Values replaced by placeholders before the provider sees them (audited as a count). */
+  redactions: number;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Redact every string inside a JSON value (numbers, booleans and keys stay as they are). */
+function redactJson(v: unknown, count: { n: number }): unknown {
+  if (typeof v === "string") {
+    const r = redactPii(v);
+    count.n += r.count;
+    return r.text;
+  }
+  if (Array.isArray(v)) return v.map((x) => redactJson(x, count));
+  if (isObj(v)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) out[k] = redactJson(x, count);
+    return out;
+  }
+  if (typeof v === "number" || typeof v === "boolean" || v === null) return v;
+  return null;
+}
+
+const text = (v: unknown, count: { n: number }): string => {
+  if (typeof v !== "string") throw new StepCallError("a text part needs text");
+  const r = redactPii(v);
+  count.n += r.count;
+  return r.text;
+};
+
+const callId = (v: unknown): string => {
+  if (typeof v !== "string" || !v || v.length > 128) throw new StepCallError("bad tool call id");
+  return v;
+};
+
+const toolName = (v: unknown): string => {
+  if (typeof v !== "string" || !TOOL_NAME.test(v)) throw new StepCallError("bad tool name");
+  return v;
+};
+
+function toolOutput(o: unknown, count: { n: number }): ToolResultOutput {
+  if (!isObj(o)) throw new StepCallError("a tool result needs an output");
+  switch (o.type) {
+    case "text":
+    case "error-text":
+      return { type: o.type, value: text(o.value, count) };
+    case "json":
+    case "error-json":
+      return { type: o.type, value: redactJson(o.value, count) as never };
+    case "execution-denied":
+      return {
+        type: "execution-denied",
+        ...(typeof o.reason === "string" ? { reason: text(o.reason, count) } : {}),
+      };
+    default:
+      // "content" (files, custom parts) never passes.
+      throw new StepCallError("unsupported tool result output");
+  }
+}
+
+function message(m: unknown, count: { n: number }): Message | null {
+  if (!isObj(m)) throw new StepCallError("a message must be an object");
+  const parts = (): unknown[] => {
+    if (!Array.isArray(m.content)) throw new StepCallError("message content must be a list");
+    return m.content;
+  };
+  switch (m.role) {
+    case "system":
+      return { role: "system", content: text(m.content, count) };
+    case "user": {
+      const content = parts().map((p) => {
+        if (!isObj(p) || p.type !== "text")
+          throw new StepCallError("user messages carry text only");
+        return { type: "text" as const, text: text(p.text, count) };
+      });
+      return content.length ? { role: "user", content } : null;
+    }
+    case "assistant": {
+      const content: Extract<Message, { role: "assistant" }>["content"] = [];
+      for (const p of parts()) {
+        if (!isObj(p)) throw new StepCallError("bad assistant part");
+        if (p.type === "text") content.push({ type: "text", text: text(p.text, count) });
+        else if (p.type === "tool-call") {
+          if (p.providerExecuted) throw new StepCallError("provider-executed tools are refused");
+          content.push({
+            type: "tool-call",
+            toolCallId: callId(p.toolCallId),
+            toolName: toolName(p.toolName),
+            input: redactJson(p.input ?? {}, count),
+          });
+        } else if (p.type === "reasoning" || p.type === "tool-approval-request") continue;
+        else throw new StepCallError("unsupported assistant part");
+      }
+      return content.length ? { role: "assistant", content } : null;
+    }
+    case "tool": {
+      const content: Extract<Message, { role: "tool" }>["content"] = [];
+      for (const p of parts()) {
+        if (!isObj(p)) throw new StepCallError("bad tool part");
+        if (p.type === "tool-approval-response") continue; // resolved by the product's loop
+        if (p.type !== "tool-result") throw new StepCallError("unsupported tool part");
+        content.push({
+          type: "tool-result",
+          toolCallId: callId(p.toolCallId),
+          toolName: toolName(p.toolName),
+          output: toolOutput(p.output, count),
+        });
+      }
+      return content.length ? { role: "tool", content } : null;
+    }
+    default:
+      throw new StepCallError("unknown message role");
+  }
+}
+
+function tool(t: unknown, seen: Set<string>): FunctionTool {
+  if (!isObj(t) || t.type !== "function")
+    throw new StepCallError("only function tools are allowed");
+  const name = toolName(t.name);
+  if (seen.has(name)) throw new StepCallError("tool names must be unique");
+  seen.add(name);
+  if (typeof t.description !== "string" || !t.description.trim() || t.description.length > 2_000)
+    throw new StepCallError("a tool needs a description of at most 2000 characters");
+  if (!isObj(t.inputSchema) || JSON.stringify(t.inputSchema).length > MAX_TOOL_SCHEMA)
+    throw new StepCallError(
+      `a tool schema is a JSON Schema object of at most ${MAX_TOOL_SCHEMA} characters`,
+    );
+  return {
+    type: "function",
+    name,
+    description: t.description,
+    inputSchema: t.inputSchema as FunctionTool["inputSchema"],
+  };
+}
+
+/** Parse, allow-list and redact one step's call options (JSON from the product). */
+export function parseStepCall(json: string): ParsedStepCall {
+  if (typeof json !== "string" || json.length > STEP_MAX_CALL)
+    throw new StepCallError(`a step call is at most ${STEP_MAX_CALL} characters`);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new StepCallError("a step call must be JSON");
+  }
+  if (!isObj(raw) || !Array.isArray(raw.prompt) || !raw.prompt.length)
+    throw new StepCallError("a step call needs a prompt");
+  if (raw.prompt.length > MAX_MESSAGES)
+    throw new StepCallError(`a step call has at most ${MAX_MESSAGES} messages`);
+  const count = { n: 0 };
+  const prompt = raw.prompt.map((m) => message(m, count)).filter((m): m is Message => m !== null);
+  if (!prompt.some((m) => m.role === "user"))
+    throw new StepCallError("a step call needs a question");
+  const seen = new Set<string>();
+  const rawTools = raw.tools === undefined ? [] : raw.tools;
+  if (!Array.isArray(rawTools) || rawTools.length > MAX_TOOLS)
+    throw new StepCallError(`at most ${MAX_TOOLS} tools`);
+  const tools = rawTools.map((t) => tool(t, seen));
+  const choice = isObj(raw.toolChoice) ? raw.toolChoice.type : "auto";
+  if (choice !== "auto" && choice !== "none")
+    throw new StepCallError("toolChoice must be auto or none");
+  const requested = typeof raw.maxOutputTokens === "number" ? raw.maxOutputTokens : 800;
+  return {
+    prompt,
+    tools,
+    toolChoice: { type: choice },
+    maxOutputTokens: Math.min(Math.max(STEP_MIN_OUTPUT, Math.trunc(requested)), STEP_MAX_OUTPUT),
+    redactions: count.n,
+  };
+}
+
+/** Validates the frame's turn id (a UUID chosen by the product) and step number. */
+export function checkTurnFrame(turnId: unknown, step: unknown): { turnId: string; step: number } {
+  if (typeof turnId !== "string" || !TURN_ID.test(turnId)) throw new StepCallError("bad turn id");
+  if (typeof step !== "number" || !Number.isInteger(step) || step < 1 || step > STEP_MAX_STEPS)
+    throw new StepCallError(`step must be 1 to ${STEP_MAX_STEPS}`);
+  return { turnId, step };
+}
+
+// --- the question's budget (C17) ---------------------------------------------------------------
+
+export interface TurnBudget {
+  /** The last step that ran. */
+  steps: number;
+  /** Input + output tokens of the steps so far. */
+  tokens: number;
+}
+
+export const TURN_BUDGET_SPENT = "This question used its AI budget";
+
+/** Whether `step` may run: steps come in order, at most 6, while the tokens are under the cap. */
+export function admitStep(
+  b: TurnBudget | undefined,
+  step: number,
+  tokenCap: number,
+): { ok: true } | { ok: false; message: string } {
+  const last = b?.steps ?? 0;
+  if (step !== last + 1) return { ok: false, message: "steps must come in order" };
+  if (step > STEP_MAX_STEPS) return { ok: false, message: TURN_BUDGET_SPENT };
+  if ((b?.tokens ?? 0) >= tokenCap) return { ok: false, message: TURN_BUDGET_SPENT };
+  return { ok: true };
+}
+
+/** The turn token cap from the `ai.agent.turnTokenCap` flag text; 60 000 when unset or invalid. */
+export function turnTokenCapFrom(value: string): number {
+  const n = Number.parseInt(value.trim(), 10);
+  return Number.isFinite(n) && n >= 1_000 && n <= 1_000_000 ? n : 60_000;
+}
+
+// --- what goes back to the product -------------------------------------------------------------
+
+export interface StepUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  serverToolUses: number;
+}
+
+export function stepUsage(u: Extract<StepStreamPart, { type: "finish" }>["usage"]): StepUsage {
+  return {
+    inputTokens: u.inputTokens.total ?? 0,
+    outputTokens: u.outputTokens.total ?? 0,
+    cacheReadTokens: u.inputTokens.cacheRead ?? 0,
+    cacheWriteTokens: u.inputTokens.cacheWrite ?? 0,
+    serverToolUses: 0,
+  };
+}
+
+/**
+ * The stream parts the product may see, re-built field by field (provider metadata, raw chunks,
+ * reasoning, files and sources are dropped). Null = drop the part.
+ */
+export function outPart(p: StepStreamPart): StepStreamPart | null {
+  switch (p.type) {
+    case "stream-start":
+      return { type: "stream-start", warnings: [] };
+    case "text-start":
+    case "text-end":
+      return { type: p.type, id: p.id };
+    case "text-delta":
+      return { type: "text-delta", id: p.id, delta: p.delta };
+    case "tool-input-start":
+      if (p.providerExecuted) return null;
+      return { type: "tool-input-start", id: p.id, toolName: p.toolName };
+    case "tool-input-delta":
+      return { type: "tool-input-delta", id: p.id, delta: p.delta };
+    case "tool-input-end":
+      return { type: "tool-input-end", id: p.id };
+    case "tool-call":
+      if (p.providerExecuted) return null;
+      return {
+        type: "tool-call",
+        toolCallId: p.toolCallId,
+        toolName: p.toolName,
+        input: p.input,
+      };
+    case "response-metadata":
+      return {
+        type: "response-metadata",
+        ...(p.id ? { id: p.id } : {}),
+        ...(p.modelId ? { modelId: p.modelId } : {}),
+      };
+    case "finish":
+      return {
+        type: "finish",
+        finishReason: { unified: p.finishReason.unified, raw: undefined },
+        usage: {
+          inputTokens: {
+            total: p.usage.inputTokens.total,
+            noCache: p.usage.inputTokens.noCache,
+            cacheRead: p.usage.inputTokens.cacheRead,
+            cacheWrite: p.usage.inputTokens.cacheWrite,
+          },
+          outputTokens: {
+            total: p.usage.outputTokens.total,
+            text: p.usage.outputTokens.text,
+            reasoning: p.usage.outputTokens.reasoning,
+          },
+        },
+      };
+    default:
+      return null;
+  }
+}
+
+// --- provider options (set by the engine only) ---------------------------------------------------
+
+/**
+ * Whether a model takes Anthropic's server-side `fallbacks` (C8). Haiku-class models have no
+ * fallback model, so the option is left out for them (a refusal there is final).
+ */
+export const supportsFallbacks = (modelId: string): boolean => !/haiku/i.test(modelId);
+
+/**
+ * The provider options a step is sent with, set by the engine only (the product's are dropped):
+ * the inference location and, where the model takes it, the server-side fallback.
+ */
+export function stepProviderOptions(
+  p: AiProvider,
+  geo: InferenceGeo,
+  modelId: string,
+): StepCallOptions["providerOptions"] {
+  if (p !== "anthropic") return undefined;
+  return {
+    anthropic: {
+      inferenceGeo: geo,
+      ...(supportsFallbacks(modelId) ? { fallbacks: "default" } : {}),
+    },
+  };
+}

@@ -385,3 +385,44 @@ describe("the model declines (stop_reason refusal)", () => {
     }
   });
 });
+
+describe("credits per question (C2, ai.step)", () => {
+  it("a question's later steps cost nothing; its first step is the one credit", async () => {
+    const Q = await academy("aiturn");
+    await set(Q.owner, { monthlyCap: 1 });
+    const orm = await getOrm();
+    const turnId = "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b";
+    const row = (step: number) => ({
+      id: newPublicId("aiCall"),
+      tenantId: Q.tenantId,
+      userId: Q.coach.userID,
+      capability: "assistant.chat",
+      provider: "test",
+      model: "test-steps",
+      inputTokens: 10,
+      outputTokens: 5,
+      redactions: 0,
+      contextRecords: 0,
+      outcome: "ok",
+      createdAt: new Date(),
+      turnId,
+      step,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    });
+    await withTenant(orm, { tenantID: Q.tenantId }, async (em) => {
+      for (const step of [2, 3, 4, 5, 6]) em.create(AiUsageRow, row(step));
+      await em.flush();
+    });
+    // Five later steps of a question: under a cap of one credit, a call still goes ahead.
+    await expect(gen(Q.coach)).resolves.toMatchObject({ aiGenerated: true });
+    // That one-shot call was the credit: the next is refused.
+    await expect(gen(Q.coach)).rejects.toMatchObject({ message: AI_CAP_REACHED });
+    // Settings → AI counts credits (questions), tokens of every step.
+    await set(Q.owner, { monthlyCap: null });
+    const s = await ai.aiSettings({ authData: Q.owner });
+    expect(s.usage?.calls).toBe(1);
+    expect(s.usage?.inputTokens).toBeGreaterThanOrEqual(50);
+  });
+});

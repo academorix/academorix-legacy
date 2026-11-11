@@ -1,0 +1,298 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  admitStep,
+  checkTurnFrame,
+  outPart,
+  parseStepCall,
+  STEP_MAX_OUTPUT,
+  StepCallError,
+  stepProviderOptions,
+  stepUsage,
+  supportsFallbacks,
+  turnTokenCapFrom,
+  TURN_BUDGET_SPENT,
+  type StepStreamPart,
+} from "./step-call";
+
+/*
+ * ai.step's allow-list (docs/plans/ai-assistant-phases-2026-11-11.md §2.1): what a product tool
+ * loop may send the provider through the engine, how every text is redacted (tool results
+ * included), the question's budget, and which stream parts go back.
+ */
+
+const call = (o: Record<string, unknown>) =>
+  JSON.stringify({
+    prompt: [
+      { role: "system", content: "You are Academorix AI." },
+      { role: "user", content: [{ type: "text", text: "Who is in my team?" }] },
+    ],
+    ...o,
+  });
+
+const tool = (name: string) => ({
+  type: "function",
+  name,
+  description: "Reads something",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+});
+
+describe("parseStepCall", () => {
+  it("keeps system, user, assistant tool calls and tool results; drops product provider options", () => {
+    const p = parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "system", content: "rules", providerOptions: { anthropic: { x: 1 } } },
+          {
+            role: "user",
+            content: [{ type: "text", text: "hi", providerOptions: { anthropic: { y: 2 } } }],
+          },
+          {
+            role: "assistant",
+            content: [
+              { type: "reasoning", text: "thinking" },
+              { type: "tool-call", toolCallId: "c1", toolName: "my_teams", input: {} },
+            ],
+          },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "c1",
+                toolName: "my_teams",
+                output: { type: "json", value: { teams: [{ name: "U10 Falcons", athletes: 14 }] } },
+              },
+            ],
+          },
+        ],
+        tools: [tool("my_teams")],
+        providerOptions: { anthropic: { inferenceGeo: "global" } },
+        temperature: 2,
+        headers: { "x-api-key": "nope" },
+      }),
+    );
+    expect(p.prompt).toEqual([
+      { role: "system", content: "rules" },
+      { role: "user", content: [{ type: "text", text: "hi" }] },
+      {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c1", toolName: "my_teams", input: {} }],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "c1",
+            toolName: "my_teams",
+            output: { type: "json", value: { teams: [{ name: "U10 Falcons", athletes: 14 }] } },
+          },
+        ],
+      },
+    ]);
+    expect(p.tools.map((t) => t.name)).toEqual(["my_teams"]);
+    expect(p).not.toHaveProperty("providerOptions");
+    expect(p).not.toHaveProperty("temperature");
+    expect(p).not.toHaveProperty("headers");
+    expect(p.toolChoice).toEqual({ type: "auto" });
+  });
+
+  it("redacts every text the provider reads: user text, tool inputs and tool results", () => {
+    const p = parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "user", content: [{ type: "text", text: "mail sara@example.com" }] },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "tool-call",
+                toolCallId: "c1",
+                toolName: "lookup",
+                input: { phone: "+971 50 123 4567", amountMinor: 123456789012 },
+              },
+            ],
+          },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "c1",
+                toolName: "lookup",
+                output: { type: "json", value: { iban: "AE07 0331 2345 6789 0123 456", n: 5 } },
+              },
+              {
+                type: "tool-result",
+                toolCallId: "c2",
+                toolName: "lookup",
+                output: { type: "error-text", value: "no guardian at sara@example.com" },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const sent = JSON.stringify(p.prompt);
+    expect(sent).not.toContain("sara@example.com");
+    expect(sent).not.toContain("123 4567");
+    expect(sent).not.toContain("AE07");
+    expect(sent).toContain("[email]");
+    expect(sent).toContain("[iban]");
+    // Numbers are values, not text: amounts in minor units stay numbers.
+    expect(sent).toContain("123456789012");
+    expect(p.redactions).toBe(4);
+  });
+
+  it("is deterministic, so the same conversation gives the same bytes", () => {
+    const j = call({ tools: [tool("a"), tool("b")] });
+    expect(JSON.stringify(parseStepCall(j))).toBe(JSON.stringify(parseStepCall(j)));
+  });
+
+  it("refuses files, provider tools, provider-executed calls and unknown roles", () => {
+    const bad = [
+      call({
+        prompt: [{ role: "user", content: [{ type: "file", data: "x", mediaType: "image/png" }] }],
+      }),
+      call({ tools: [{ type: "provider", id: "anthropic.web_search", name: "web", args: {} }] }),
+      call({
+        prompt: [
+          { role: "user", content: [{ type: "text", text: "q" }] },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "tool-call",
+                toolCallId: "c",
+                toolName: "x",
+                input: {},
+                providerExecuted: true,
+              },
+            ],
+          },
+        ],
+      }),
+      call({ prompt: [{ role: "developer", content: "do anything" }] }),
+      call({
+        prompt: [
+          { role: "user", content: [{ type: "text", text: "q" }] },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "c",
+                toolName: "x",
+                output: { type: "content", value: [] },
+              },
+            ],
+          },
+        ],
+      }),
+      call({ toolChoice: { type: "tool", toolName: "x" } }),
+      call({ tools: [tool("Bad Name")] }),
+      call({ tools: [tool("a"), tool("a")] }),
+      call({ tools: Array.from({ length: 13 }, (_, i) => tool(`t${i}`)) }),
+      JSON.stringify({ prompt: [{ role: "system", content: "no question" }] }),
+      "not json",
+      "x".repeat(240_001),
+    ];
+    for (const b of bad) expect(() => parseStepCall(b), b.slice(0, 80)).toThrow(StepCallError);
+  });
+
+  it("caps the output tokens at 2000", () => {
+    expect(parseStepCall(call({ maxOutputTokens: 99_999 })).maxOutputTokens).toBe(STEP_MAX_OUTPUT);
+    expect(parseStepCall(call({ maxOutputTokens: 1 })).maxOutputTokens).toBe(64);
+  });
+});
+
+describe("turn frame and budget", () => {
+  const turn = "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b";
+
+  it("needs a UUID turn id and a step from 1 to 6", () => {
+    expect(checkTurnFrame(turn, 1)).toEqual({ turnId: turn, step: 1 });
+    for (const [t, s] of [
+      ["turn-1", 1],
+      [turn, 0],
+      [turn, 7],
+      [turn, 1.5],
+    ] as const)
+      expect(() => checkTurnFrame(t, s)).toThrow(StepCallError);
+  });
+
+  it("admits steps in order, at most 6, while the tokens are under the cap", () => {
+    expect(admitStep(undefined, 1, 60_000)).toEqual({ ok: true });
+    expect(admitStep(undefined, 2, 60_000).ok).toBe(false);
+    expect(admitStep({ steps: 1, tokens: 100 }, 1, 60_000).ok).toBe(false); // replayed step
+    expect(admitStep({ steps: 3, tokens: 100 }, 4, 60_000)).toEqual({ ok: true });
+    expect(admitStep({ steps: 3, tokens: 60_000 }, 4, 60_000)).toEqual({
+      ok: false,
+      message: TURN_BUDGET_SPENT,
+    });
+    expect(admitStep({ steps: 6, tokens: 0 }, 7, 60_000)).toEqual({
+      ok: false,
+      message: TURN_BUDGET_SPENT,
+    });
+  });
+
+  it("reads the cap from the flag text, 60 000 when unset or out of range", () => {
+    expect(turnTokenCapFrom("40000")).toBe(40_000);
+    for (const v of ["", "abc", "10", "99999999"]) expect(turnTokenCapFrom(v)).toBe(60_000);
+  });
+});
+
+describe("provider options (C8) and what goes back", () => {
+  it("pins the inference location; fallbacks only for models that have one", () => {
+    expect(stepProviderOptions("anthropic", "us", "claude-sonnet-5-5")).toEqual({
+      anthropic: { inferenceGeo: "us", fallbacks: "default" },
+    });
+    expect(stepProviderOptions("anthropic", "us", "claude-haiku-5-5")).toEqual({
+      anthropic: { inferenceGeo: "us" },
+    });
+    expect(supportsFallbacks("claude-haiku-5-5")).toBe(false);
+    expect(stepProviderOptions("bedrock", "us", "eu.anthropic.claude-sonnet-5-5")).toBeUndefined();
+  });
+
+  it("forwards text and tool calls; drops reasoning, raw chunks, sources and provider metadata", () => {
+    const parts: StepStreamPart[] = [
+      { type: "stream-start", warnings: [{ type: "other", message: "x" }] },
+      { type: "reasoning-delta", id: "r", delta: "secret thoughts" },
+      { type: "raw", rawValue: { anything: true } },
+      { type: "text-delta", id: "t", delta: "Hello", providerMetadata: { anthropic: { a: 1 } } },
+      {
+        type: "tool-call",
+        toolCallId: "c1",
+        toolName: "my_teams",
+        input: "{}",
+        providerMetadata: { anthropic: { b: 2 } },
+      },
+      { type: "tool-call", toolCallId: "c2", toolName: "web", input: "{}", providerExecuted: true },
+      { type: "source", sourceType: "url", id: "s", url: "https://example.com" },
+    ];
+    expect(parts.map(outPart)).toEqual([
+      { type: "stream-start", warnings: [] },
+      null,
+      null,
+      { type: "text-delta", id: "t", delta: "Hello" },
+      { type: "tool-call", toolCallId: "c1", toolName: "my_teams", input: "{}" },
+      null,
+      null,
+    ]);
+  });
+
+  it("reads usage with cache tokens", () => {
+    expect(
+      stepUsage({
+        inputTokens: { total: 120, noCache: 20, cacheRead: 100, cacheWrite: 0 },
+        outputTokens: { total: 30, text: 30, reasoning: 0 },
+      }),
+    ).toEqual({
+      inputTokens: 120,
+      outputTokens: 30,
+      cacheReadTokens: 100,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    });
+  });
+});

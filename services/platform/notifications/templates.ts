@@ -283,6 +283,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "account.invite_expiring",
+    category: "account",
+    name: "Invite expiring",
+    description: "The person who invited: a staff invite expires soon and wasn't accepted",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.organization_member_changed",
     category: "account",
     name: "Organization membership",

@@ -436,6 +436,8 @@ export interface NotificationPayloads {
     role_changed: { change: "granted" | "changed" | "revoked"; role: string };
     /** A staff invite was accepted (to the person who invited). */
     invite_accepted: { role: string };
+    /** A staff invite expires soon and hasn't been accepted (to the person who invited). */
+    invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
   };

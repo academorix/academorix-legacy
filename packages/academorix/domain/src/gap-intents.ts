@@ -183,6 +183,30 @@ export function inviteAcceptedIntent(input: {
   });
 }
 
+/**
+ * A staff invite will expire soon and nobody accepted it: the person who invited hears it once
+ * (in-app), so they can send a new one. The invitee's own email is sent by iam (event notice).
+ */
+export function inviteExpiringIntent(input: {
+  recipientUserId: string;
+  inviteId: string;
+  inviteeName: string;
+  role: string;
+  expiresAt: Iso;
+  at: Iso;
+}): NotificationIntent {
+  return notificationIntent("account", "invite_expiring", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `invite-expiring:${input.inviteId}`,
+    createdAt: input.at,
+    title: "An invite is about to expire",
+    body: clip(
+      `${input.inviteeName.trim() || "Your invitee"} hasn't joined yet. The invite ends ${input.expiresAt.slice(0, 10)}.`,
+    ),
+    data: { role: input.role, expiresAt: input.expiresAt },
+  });
+}
+
 /** The requester hears the outcome of an approval request (in-app + push). */
 export function approvalDecidedIntent(input: {
   recipientUserId: string;

@@ -61,6 +61,7 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.closure_update": IE,
   "account.role_changed": IE,
   "account.invite_accepted": I,
+  "account.invite_expiring": I,
   "account.organization_member_changed": IE,
 };
 

@@ -380,7 +380,9 @@ export async function inviteStaffAs(
  * The inviting academy's email frame and language (best effort). #65: from tenancy's one
  * branding read (logo pair, palette, footer contact), never from the request.
  */
-async function academyFor(tenantId: string): Promise<{ frame: Academy; locale: EmailLocale }> {
+export async function academyFor(
+  tenantId: string,
+): Promise<{ frame: Academy; locale: EmailLocale }> {
   try {
     const { branding: b } = await tenancy.brandingFor({ tenantId });
     if (b) return { frame: emailFrameOf(b), locale: emailLocale(b.defaultLocale) };

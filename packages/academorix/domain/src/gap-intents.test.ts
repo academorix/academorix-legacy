@@ -11,6 +11,7 @@ import {
   expenseIntent,
   injuryStatusIntents,
   inviteAcceptedIntent,
+  inviteExpiringIntent,
   invoiceVoidedIntent,
   membershipPausedIntent,
   operatorActionIntent,
@@ -85,6 +86,14 @@ const all = (): NotificationIntent[] => [
     inviteId: "sinv_1",
     inviteeName: "Dana Haddad",
     role: "coach",
+    at: AT,
+  }),
+  inviteExpiringIntent({
+    recipientUserId: U1,
+    inviteId: "sinv_1",
+    inviteeName: "Dana Haddad",
+    role: "coach",
+    expiresAt: "2026-11-13T10:00:00.000Z",
     at: AT,
   }),
   approvalDecidedIntent({ recipientUserId: U1, approvalId: "apr_1", outcome: "approved", at: AT }),
@@ -313,6 +322,7 @@ const ADDED_KINDS = [
   "account.closure_update",
   "account.role_changed",
   "account.invite_accepted",
+  "account.invite_expiring",
   "account.organization_member_changed",
 ];
 
@@ -553,5 +563,24 @@ describe("channel policy per kind", () => {
     const i = trialEndedIntent({ recipientUserId: U1, tenantKey: "t", endedAt: AT });
     const narrowed = { ...i, channels: ["in_app"] as NotificationChannel[] };
     expect(channelsFor(narrowed)).toEqual(["in_app"]);
+  });
+});
+
+describe("staff invite expiry reminder", () => {
+  it("tells the inviter once per invite, in-app, with the date and no address", () => {
+    const i = inviteExpiringIntent({
+      recipientUserId: U1,
+      inviteId: "sinv_9",
+      inviteeName: "Dana Haddad",
+      role: "coach",
+      expiresAt: "2026-11-13T10:00:00.000Z",
+      at: AT,
+    });
+    expect(i.dedupeKey).toBe("invite-expiring:sinv_9");
+    expect(i.recipientUserId).toBe(U1);
+    expect(i.body).toContain("2026-11-13");
+    expect(i.body.length).toBeLessThanOrEqual(90);
+    expect(JSON.stringify(i)).not.toMatch(/@/);
+    expect(kindChannels(i)).toEqual(["in_app"]);
   });
 });

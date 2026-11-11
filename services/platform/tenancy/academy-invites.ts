@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import {
+  foundingOffer,
   isFoundingOfferKey,
   offerGrantRefusal,
   type FoundingOfferKey,
@@ -14,13 +15,7 @@ import { identity } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { db } from "./db";
-import {
-  assertGrantable,
-  offersHeld,
-  recordGrant,
-  releaseInviteGrant,
-  withOfferLock,
-} from "./founding-grants";
+import { assertGrantable, offersHeld, recordGrant, withOfferLock } from "./founding-grants";
 
 /*
  * Operator-issued academy invites (invite-only sign-up). While `envConfig().signupOpen` is false
@@ -93,10 +88,24 @@ export async function redeemAcademyInvite(
   });
 }
 
-/** Give a consumed code back (founding failed before an academy existed), with its grant. */
+/**
+ * Give a consumed code back (founding failed before an academy existed), with its grant. For an
+ * offer invite both happen in one transaction under the offer's lock (L13 review), so the place is
+ * counted throughout: first as the grant, then as the open invite again.
+ */
 export async function releaseAcademyInvite(id: string): Promise<void> {
-  await releaseInviteGrant(id);
-  await db.exec`UPDATE academy_invites SET redeemed_at = NULL, redeemed_by = NULL WHERE id = ${id}`;
+  const inv = await db.queryRow<{ offer: string | null }>`
+    SELECT offer FROM academy_invites WHERE id = ${id}`;
+  if (!inv?.offer) {
+    await db.exec`UPDATE academy_invites SET redeemed_at = NULL, redeemed_by = NULL WHERE id = ${id}`;
+    return;
+  }
+  await withOfferLock(inv.offer, async (tx) => {
+    await tx.exec`
+      DELETE FROM founding_offer_grants WHERE invite_id = ${id} AND tenant_id IS NULL`;
+    await tx.exec`
+      UPDATE academy_invites SET redeemed_at = NULL, redeemed_by = NULL WHERE id = ${id}`;
+  });
 }
 
 export interface AcademyInviteWire {
@@ -166,6 +175,9 @@ export const opsIssueAcademyInvite = api(
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
         throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
+      // L13 review: refuse a full or closed offer before anything is created (the founder's
+      // account below); the authoritative check runs again under the lock with the insert.
+      if (offer) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, new Date()));
       // Invite-only sign-up: an invited founder has no other way to get an account, so one is
       // created for the bound address (passwordless, unverified, no email of its own: they sign
       // in with a magic link, which verifies it). An existing account is reused silently.
@@ -182,7 +194,11 @@ export const opsIssueAcademyInvite = api(
         });
       }
       const code = randomBytes(24).toString("base64url");
-      const expires = new Date(Date.now() + days * 86_400_000);
+      // An offer invite never outlives the offer: it expires at the offer's deadline at the latest,
+      // so a founder cannot redeem it after the offer closed and be founded at list price unawares.
+      const ttlEnd = Date.now() + days * 86_400_000;
+      const offerEnd = offer ? new Date(foundingOffer(offer)!.grantableUntil).getTime() : ttlEnd;
+      const expires = new Date(Math.min(ttlEnd, offerEnd));
       const id = uuidv7();
       const codeHash = hashCode(code);
       // L13 review (finding 2): an offer invite takes a place under the cap at once, checked and

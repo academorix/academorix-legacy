@@ -3,11 +3,13 @@ import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
+import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { requireOperatorFlag } from "./policy";
 import { rosterOf } from "./operator";
+import { logOperatorAction } from "./trail";
 
 /*
  * Operator-issued academy invites (invite-only sign-up, row sec-invite-only). Same gate as the
@@ -33,12 +35,43 @@ export interface AcademyInviteWire {
   status: "open" | "redeemed" | "revoked" | "expired";
 }
 
-async function gate(): Promise<string> {
+async function gate(): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
   const roster = await rosterOf(a.userID);
   if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
-  return a.userID;
+  return a;
+}
+
+/**
+ * L13 review (finding 3): an invite that carries a founding offer is a price grant, so it lands in
+ * the operator trail (platform-wide: no academy exists yet) with the operator as actor, the invite
+ * id and the offer key. No email address, academy name or amount. The invite is already issued and
+ * its code is shown only once, so a trail failure is logged loudly rather than losing the code.
+ */
+export async function trailOfferInvite(
+  a: AuthData,
+  invite: { id: string; offer: string | null },
+  write: typeof logOperatorAction = logOperatorAction,
+): Promise<boolean> {
+  if (!invite.offer) return false;
+  try {
+    await write(
+      a,
+      null,
+      "academy_invite.offer_granted",
+      `Academy invite ${invite.id} issued with the ${invite.offer} founding offer`,
+    );
+    return true;
+  } catch (e) {
+    warn("support: founding offer invite not recorded in the operator trail", {
+      operator: a.userID,
+      invite: invite.id,
+      offer: invite.offer,
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    return false;
+  }
 }
 
 export const operatorAcademyInvites = api(
@@ -114,7 +147,8 @@ export const issueAcademyInvite = api(
     req: IssueInviteRequest,
   ): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> =>
     guard(async () => {
-      const operatorId = await gate();
+      const a = await gate();
+      const operatorId = a.userID;
       // The founder gets their account from this address (invite-only sign-up), so it is required.
       if (!req.email || !req.email.trim())
         throw APIError.invalidArgument(
@@ -127,6 +161,7 @@ export const issueAcademyInvite = api(
         ttlDays: req.ttlDays,
         offer: req.offer ?? null,
       });
+      await trailOfferInvite(a, r.invite);
       const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
       info("support: operator issued an academy invite", {
         operator: operatorId,
@@ -142,7 +177,7 @@ export const revokeAcademyInvite = api(
   { expose: true, auth: true, method: "DELETE", path: "/support/operator/academy-invites/:id" },
   async (req: { id: string }): Promise<{ revoked: boolean }> =>
     guard(async () => {
-      const operatorId = await gate();
+      const operatorId = (await gate()).userID;
       const r = await tenancy.opsRevokeAcademyInvite({ id: req.id });
       info("support: operator revoked an academy invite", { operator: operatorId, invite: req.id });
       return r;

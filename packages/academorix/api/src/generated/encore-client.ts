@@ -29579,6 +29579,30 @@ export namespace support {
         plans: string[] | null
     }
 
+    /**
+     * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
+     * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
+     * screen as "no founding price set for this currency yet" (the academy is charged list price).
+     */
+    export interface OperatorFoundingOfferWire {
+        key: string
+        applies: boolean
+        notApplicable: "no_price_for_market" | "lock_ended" | null
+        /**
+         * ISO time the promised price ends; null without a grant time.
+         */
+        lockedUntil: string | null
+
+        monthly: {
+            amountMinor: number
+            currency: string
+        } | null
+        /**
+         * Checkout finished once: the offer can no longer be set or cleared from the ops console.
+         */
+        firstCheckoutDone: boolean
+    }
+
     export interface OperatorGrantWire {
         id: string
         scope: "account" | "academy"
@@ -29958,6 +29982,11 @@ export namespace support {
             operatorName: string
             at: string
         } | null
+
+        /**
+         * The founding offer the academy holds (L13), or null without one.
+         */
+        offer: OperatorFoundingOfferWire | null
     }
 
     /**
@@ -30407,6 +30436,7 @@ export namespace support {
             this.setOperatorRelease = this.setOperatorRelease.bind(this)
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
+            this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
         }
@@ -31329,6 +31359,41 @@ export namespace support {
             return await resp.json() as {
     key: string
     value: boolean | number | string | null
+}
+        }
+
+        /**
+         * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
+         * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
+         * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
+         * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
+         * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+         */
+        public async setTenantFoundingOffer(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    offer: string | null
+}): Promise<{
+    offer: OperatorFoundingOfferWire | null
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                offer:  params.offer,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/founding-offer`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    offer: OperatorFoundingOfferWire | null
+    changed: boolean
 }
         }
 

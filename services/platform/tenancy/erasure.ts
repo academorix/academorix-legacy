@@ -16,6 +16,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
 import { ERASURE_SERVICES } from "./erasure-services";
+import { releaseErasedTenantGrant } from "./founding-grants";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -274,6 +275,8 @@ export const erasureSweep = api(
             occurredAt: now.toISOString(),
           });
           t.status = "erasing";
+          // L13 review: its founding offer place goes back to the cap (erasure has no way back).
+          await releaseErasedTenantGrant(t.id as string);
         }
         await em.flush();
         return rows.length;

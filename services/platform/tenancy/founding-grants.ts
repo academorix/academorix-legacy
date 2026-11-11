@@ -89,14 +89,19 @@ export async function attachGrantToTenant(inviteId: string, tenantId: string): P
      WHERE invite_id = ${inviteId} AND cleared_at IS NULL`;
 }
 
-/** Founding failed before an academy existed: the redemption's grant goes with the invite. */
-export async function releaseInviteGrant(inviteId: string): Promise<void> {
-  await db.exec`DELETE FROM founding_offer_grants WHERE invite_id = ${inviteId} AND tenant_id IS NULL`;
-}
-
 /** An academy's offer cleared by an operator: the place is free again. */
 export async function clearTenantGrant(tx: GrantTx, tenantId: string): Promise<void> {
   await tx.exec`
+    UPDATE founding_offer_grants SET cleared_at = now()
+     WHERE tenant_id = ${tenantId} AND cleared_at IS NULL`;
+}
+
+/**
+ * An academy entering erasure (no way back) gives back its founding offer place (L13 review), so
+ * the cap is never held by an academy that no longer exists. Idempotent.
+ */
+export async function releaseErasedTenantGrant(tenantId: string): Promise<void> {
+  await db.exec`
     UPDATE founding_offer_grants SET cleared_at = now()
      WHERE tenant_id = ${tenantId} AND cleared_at IS NULL`;
 }

@@ -23,6 +23,7 @@ import {
   offerLockedUntil,
   offerPriceFor,
   type OfferMarket,
+  type FoundingOffer,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -30,7 +31,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -261,6 +262,20 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   };
 }
 
+/**
+ * The founding offer that prices a charge for this academy now (L13), or null: held, still in the
+ * catalogue, and inside its lock. Checkout, the country guard and the operator re-quote all use it,
+ * so a move between price books keeps the founding price of the target book.
+ */
+export async function activeOfferOf(
+  em: EntityManager,
+  now = new Date(),
+): Promise<FoundingOffer | null> {
+  const s = await planOf(em, now);
+  const o = foundingOffer(s?.offer ?? null);
+  return o && offerActive(o, s?.offerGrantedAt ?? null, now) ? o : null;
+}
+
 /** The plan wire's founding offer (L13); null without one or for a key no longer in the catalogue. */
 export function offerWire(
   key: string | null,
@@ -296,7 +311,10 @@ export const academyPlan = api(
   async (): Promise<AcademyPlanWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, (em) => planView(em));
+      const view = await withTenant(await getOrm(), a, (em) => planView(em));
+      // L13 review: what the academy pays Academorix (the founding offer and until when) is for
+      // the people who manage billing; every other member sees the plan without it.
+      return can(a, "settings.billing.manage", null) ? view : { ...view, offer: null };
     }),
 );
 

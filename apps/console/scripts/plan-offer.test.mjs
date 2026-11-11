@@ -62,3 +62,45 @@ test("continue records the plan and the offer key; the cards record the plan onl
   });
   assert.deepEqual(planAnswers({ kind: "cards" }, "starter"), { plan: "starter" });
 });
+
+test("the card carries the server's yearly figure and lock end, never a computed one", () => {
+  const v = planStepView(
+    {
+      ...offer,
+      yearly: { amountMinor: 298_800, currency: "AED" },
+      lockedUntil: "2027-11-11T10:00:00.000Z",
+    },
+    PLANS,
+  );
+  assert.equal(v.kind, "offer");
+  assert.equal(v.yearlyAmountMinor, 298_800);
+  assert.equal(v.lockedUntil, "2027-11-11T10:00:00.000Z");
+});
+
+test("no yearly from the server (or a bad one, or another currency) shows no yearly figure", () => {
+  assert.equal(planStepView(offer, PLANS).yearlyAmountMinor, null);
+  assert.equal(planStepView(offer, PLANS).lockedUntil, null);
+  const bad = planStepView({ ...offer, yearly: { amountMinor: 1.5, currency: "AED" } }, PLANS);
+  assert.equal(bad.yearlyAmountMinor, null);
+  const other = planStepView(
+    { ...offer, yearly: { amountMinor: 298_800, currency: "SAR" } },
+    PLANS,
+  );
+  assert.equal(other.yearlyAmountMinor, null);
+});
+
+test("an offer with no founding price for the market shows the plan cards", () => {
+  assert.deepEqual(
+    planStepView(
+      {
+        ...offer,
+        monthly: null,
+        yearly: null,
+        applies: false,
+        notApplicable: "no_price_for_market",
+      },
+      PLANS,
+    ),
+    { kind: "cards" },
+  );
+});

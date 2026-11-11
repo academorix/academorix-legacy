@@ -29,15 +29,16 @@ import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
   ACADEMY_PLANS,
-  academyPlanMonthlyPrice,
   ATHLETE_BANDS,
   BUSINESS_TYPES,
   formatMoney,
+  money,
   MOST_POPULAR_PLAN,
   normaliseVatNumber,
   onboardingTax,
   ONBOARDING_PAYMENT_METHODS,
   parseInviteEmails,
+  quotedPeriodMinor,
   roleAllowedFor,
   SELF_SERVE_PLANS,
   SIGNUP_COUNTRIES,
@@ -144,6 +145,9 @@ import {
 } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { planAnswers, planStepView, type OfferView } from "./plan-offer";
+import { planPrice } from "@/lib/plan-price";
+import { pricingQuote } from "../dashboard/settings/plan-shared";
+import { ErrorNote } from "../dashboard/ui";
 import { SecurityCards } from "./security-cards";
 import { StructureStep } from "./structure-step";
 import { ContextNote, StepShell } from "./wizard-frame";
@@ -393,6 +397,22 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
         </div>
       </StepShell>
     );
+  // L13 review: never fall back to list cards when the plan view could not be read: an academy
+  // invited with an offer would see list prices it will not be charged.
+  if (planQuery.isError)
+    return (
+      <StepShell
+        canContinue={false}
+        context={context}
+        illustration="plan"
+        skippable={false}
+        subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+        title={t("console.onb.plan.title")}
+        onContinue={async () => {}}
+      >
+        <ErrorNote error={planQuery.error} onRetry={() => void planQuery.refetch()} />
+      </StepShell>
+    );
   if (view.kind === "offer")
     return (
       <StepShell
@@ -426,12 +446,24 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       >
         {SELF_SERVE_PLANS.map((id) => {
           const p = ACADEMY_PLANS[id];
+          // L13 review: the same rule as Settings → Plan and Checkout: the academy's own price
+          // book and currency (`quotedPeriodMinor`), never the AED list for everyone.
+          const quote = pricingQuote(planQuery.data!);
+          const figure = planPrice(
+            planQuery.data?.offer,
+            id,
+            "month",
+            quotedPeriodMinor(quote, id, "month"),
+            quote.currency,
+          );
           return (
             <RadioCard
               key={id}
               badge={id === MOST_POPULAR_PLAN ? t("console.onb.plan.popular") : undefined}
               description={t("console.onb.plan.limits", {
-                price: formatMoney(academyPlanMonthlyPrice(id), locale),
+                price: figure
+                  ? formatMoney(money(figure.amountMinor, figure.currency), locale)
+                  : "—",
                 athletes: p.limits.athletes ?? 0,
                 branches: p.limits.branches ?? 0,
               })}
@@ -445,9 +477,18 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
   );
 }
 
-/** The founding offer as one confirmation card: the server's price, its lock, the trial, the limits. */
+/**
+ * The founding offer as one confirmation card: the server's monthly and yearly price, the date the
+ * price is held until, the trial, the limits. Every figure and date is the server's (`OfferView`).
+ */
 function OfferCard({ offer }: { offer: OfferView }) {
   const { t, locale } = useI18n();
+  // Same long-date format as `heldUntilLabel` (`@/lib/plan-price`) on Settings → Plan.
+  const until = offer.lockedUntil ? new Date(offer.lockedUntil) : null;
+  const untilLabel =
+    until && !Number.isNaN(until.getTime())
+      ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(until)
+      : null;
   return (
     <section
       aria-label={t("console.onb.plan.offerLabel")}
@@ -464,10 +505,22 @@ function OfferCard({ offer }: { offer: OfferView }) {
           price: formatMoney({ amountMinor: offer.amountMinor, currency: offer.currency }, locale),
         })}
       </p>
+      {offer.yearlyAmountMinor !== null ? (
+        <p className="type-small text-muted tabular-nums">
+          {t("console.onb.plan.offerYearly", {
+            price: formatMoney(
+              { amountMinor: offer.yearlyAmountMinor, currency: offer.currency },
+              locale,
+            ),
+          })}
+        </p>
+      ) : null}
       <ul className="type-small space-y-1">
         <li className="flex items-center gap-2">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
-          {t("console.onb.plan.offerLock", { months: offer.lockMonths })}
+          {untilLabel
+            ? t("console.onb.plan.offerLockedUntil", { months: offer.lockMonths, date: untilLabel })
+            : t("console.onb.plan.offerLock", { months: offer.lockMonths })}
         </li>
         <li className="flex items-center gap-2">
           <Check aria-hidden className="size-4 shrink-0 text-success" />

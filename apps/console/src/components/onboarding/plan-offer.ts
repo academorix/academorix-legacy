@@ -2,8 +2,11 @@
  * The plan step's decision (backlog L13): an academy invited with a founding offer sees one
  * confirmation card, everyone else sees the plan cards. Pure and tested. Money stays integer minor
  * units; the screen formats them with `formatMoney`. Nothing here holds a price: the amount is the
- * server's, from the plan view (`useAcademyPlan().offer`).
+ * server's, from the plan view (`useAcademyPlan().offer`); the figure for each interval is decided by
+ * `planPrice` (`@/lib/plan-price`), the same rule Settings and the billing card use.
  */
+
+import { planPrice } from "../../lib/plan-price.ts";
 
 /** The plan view's offer (`AcademyPlanView["offer"]`), as the screen receives it. */
 export interface PlanOfferInput {
@@ -12,6 +15,7 @@ export interface PlanOfferInput {
   monthly: { amountMinor: number; currency: string } | null;
   yearly?: { amountMinor: number; currency: string } | null;
   lockMonths: number;
+  lockedUntil?: string | null;
   applies: boolean;
 }
 
@@ -23,7 +27,11 @@ export interface OfferView {
   planName: string;
   amountMinor: number;
   currency: string;
+  /** The server's yearly figure (12 × monthly, no stacking), or null when it sent none usable. */
+  yearlyAmountMinor: number | null;
   lockMonths: number;
+  /** When the server says the price ends (ISO), or null. */
+  lockedUntil: string | null;
   athletes: number;
   branches: number;
 }
@@ -46,17 +54,22 @@ export function planStepView(
 ): PlanStepView {
   if (!offer || offer.applies !== true || !offer.monthly) return { kind: "cards" };
   const plan = Object.hasOwn(plans, offer.plan) ? plans[offer.plan] : undefined;
-  const { amountMinor, currency } = offer.monthly;
-  if (!plan || !Number.isInteger(amountMinor) || amountMinor < 0 || !currency)
-    return { kind: "cards" };
+  const monthly = planPrice(offer, offer.plan, "month", null, "");
+  if (!plan || monthly?.source !== "offer") return { kind: "cards" };
+  const yearly = planPrice(offer, offer.plan, "year", null, "");
   return {
     kind: "offer",
     offerKey: offer.key,
     planId: offer.plan,
     planName: plan.name,
-    amountMinor,
-    currency,
+    amountMinor: monthly.amountMinor,
+    currency: monthly.currency,
+    yearlyAmountMinor:
+      yearly?.source === "offer" && yearly.currency === monthly.currency
+        ? yearly.amountMinor
+        : null,
     lockMonths: Math.max(0, Math.trunc(offer.lockMonths)),
+    lockedUntil: monthly.lockedUntil,
     athletes: plan.limits.athletes ?? 0,
     branches: plan.limits.branches ?? 0,
   };

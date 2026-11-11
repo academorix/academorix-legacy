@@ -168,6 +168,23 @@ export interface OperatorTenantDetail {
   log: readonly OperatorLogEntry[];
   /** The operator who marked the academy live from ops; null when it went live another way. */
   liveMarkedBy: { operatorName: string; at: Iso } | null;
+  /** The founding offer the academy holds (backlog L13), or null without one. */
+  offer: OperatorFoundingOffer | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13). Amounts are integer minor units for the
+ * academy's own market (show with `formatMoney`). `notApplicable`: `no_price_for_market` reads "no
+ * founding price set for this currency yet" (the academy is charged list price); `lock_ended` means
+ * the promised months are over. Once `firstCheckoutDone`, the offer can no longer be set or cleared.
+ */
+export interface OperatorFoundingOffer {
+  key: string;
+  applies: boolean;
+  notApplicable: "no_price_for_market" | "lock_ended" | null;
+  lockedUntil: Iso | null;
+  monthly: { amountMinor: number; currency: string } | null;
+  firstCheckoutDone: boolean;
 }
 
 export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";
@@ -658,6 +675,16 @@ export interface SupportApi {
     input: OperatorTenantActionInput & { days: number },
   ): Promise<{ trialEndsAt: Iso }>;
   changeAcademyPlan(input: OperatorTenantActionInput & { plan: string }): Promise<{ plan: string }>;
+  /**
+   * `PUT /support/operator/tenants/:id/founding-offer` — set (a catalogue key) or clear (null) the
+   * founding offer on an academy that has not subscribed yet (L13). Roster `support`, a reason,
+   * audited. Refused once the academy subscribed, over the cap or after the deadline (the rule in
+   * words). Setting the key it already holds changes nothing (`changed: false`; the lock keeps its
+   * start). Never takes a price.
+   */
+  setAcademyFoundingOffer(
+    input: OperatorTenantActionInput & { offer: string | null },
+  ): Promise<{ offer: OperatorFoundingOffer | null; changed: boolean }>;
   /** A customer-balance credit in the academy's billing currency (minor units). */
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },

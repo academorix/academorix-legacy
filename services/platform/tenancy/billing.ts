@@ -370,6 +370,26 @@ export const subscribeAcademyPlan = api(
               idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
             });
             checkoutUrl = out.url;
+            // L13 review (must-fix): with real Stripe the first subscription is a hosted Checkout and
+            // no subscription exists yet, so `change` stays null below. Record what this checkout
+            // will charge now: plan, interval, amount, currency, book, and the offer that priced it.
+            await recordAudit(a, a.tenantID, {
+              action: "plan.checkout_started",
+              scopePath: rootPath(a.grantedPaths),
+              target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
+              changes: [
+                { field: "plan", after: plan, class: "public" },
+                { field: "interval", after: interval, class: "public" },
+                { field: "amountMinor", after: amountMinor, class: "internal" },
+                { field: "currency", after: quote.currency, class: "public" },
+                { field: "priceBook", after: quote.book, class: "public" },
+                ...(offered !== null && offer
+                  ? [{ field: "offer", after: offer.key, class: "public" as const }]
+                  : []),
+              ],
+              reason: `Checkout · ${plan} / ${interval}`,
+              idempotencyKey: `${req.idempotencyKey}.checkout`,
+            });
             // The fake provider (local / test) finishes checkout at once; Stripe reports it by webhook.
             if (out.subscription)
               change = await withTenant(orm, a, (em) =>

@@ -132,6 +132,18 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  setAcademyFoundingOffer: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/founding-offer",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantFoundingOffer(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          offer: i.offer,
+        }),
+      ),
+  },
   applyAcademyCredit: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/credit",

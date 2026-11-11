@@ -31706,6 +31706,12 @@ export namespace tenancy {
         slug: string
         name: string
         plan: AcademyPlanWire
+        /**
+         * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
+         * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
+         * platform counts the browser and the server event once. Null otherwise.
+         */
+        conversionEventId: string | null
     }
 
     export interface CustomDomainList {
@@ -32495,6 +32501,11 @@ export namespace tenancy {
          * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
          */
         gaClientId?: string
+
+        /**
+         * Google Ads click id (`gclid`), kept by the landing after the Advertising yes.
+         */
+        gclid?: string
     }
 
     export interface SlugAvailabilityWire {

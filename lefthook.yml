@@ -12,7 +12,8 @@ pre-commit:
       run: pnpm exec oxfmt --check --no-error-on-unmatched-pattern {staged_files}
     oxlint:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
-      run: pnpm exec oxlint -c .oxlintrc.json {staged_files}
+      # A commit of only ignored files (a regenerated client) selects none: not an error (O8).
+      run: pnpm exec oxlint -c .oxlintrc.json --no-error-on-unmatched-pattern {staged_files}
 
 pre-push:
   parallel: true

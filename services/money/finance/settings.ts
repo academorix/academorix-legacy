@@ -5,6 +5,7 @@ import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
+import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../lib/legacy-settings";
 import { getOrm } from "./orm";
 import type { FinanceSettings } from "./present";
 
@@ -16,7 +17,8 @@ import type { FinanceSettings } from "./present";
  *
  * The data move: an academy's former `finance_settings` row is the read fallback until moved. It
  * is copied into Setting Values on its first read (or by `moveFinanceSettings` for every academy
- * at once), then deleted. The copy is idempotent (an equal value is left alone), so two reads
+ * at once), then deleted once the platform switch `platform.legacySettings.delete.enabled` is on
+ * (off by default: the row stays and only keys not saved yet are copied). The copy is idempotent (an equal value is left alone), so two reads
  * racing move it once.
  */
 
@@ -60,13 +62,19 @@ async function currentTenant(em: EntityManager): Promise<string | null> {
 /** Copy one academy's former row into Setting Values, then drop it (its own committed step). */
 async function moveRow(tenantUuid: string, values: Partial<FinanceSettings>): Promise<void> {
   const tenantId = toPublicId("tenant", tenantUuid);
-  const rows = FIELDS.filter((f) => values[f] !== undefined).map((f) => ({
+  const all = FIELDS.filter((f) => values[f] !== undefined).map((f) => ({
     layer: "tenant" as const,
     tenantId,
     key: KEYS[f],
     value: values[f] ?? "",
   }));
+  // Launch batch G: the delete is off until the owner turns it on. While it is off the row stays,
+  // so only keys the academy has not saved yet are copied (a value saved since is kept).
+  const read = (req: { tenantId: string; prefix: string }) => settings.tenantValuesInternal(req);
+  const drop = await legacySettingsDeleteOn(read, tenantId);
+  const rows = drop ? all : await unsavedLegacyRows(read, tenantId, ["finance."], all);
   if (rows.length) await settings.importLegacyOverrides({ rows, actor: "system:finance-move" });
+  if (!drop) return;
   // Its own committed step: the import above is already committed in settings, so a rollback of
   // the caller's transaction must not bring the row back (a later read would re-import it over a
   // value saved since).

@@ -9,6 +9,8 @@ import {
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
+import { aiAllowedAthletes } from "./ai-consent";
+
 import {
   athleteContext,
   coachDayContext,
@@ -208,7 +210,12 @@ export async function chatContext(
   if (isDeniedAssistantKind(kind))
     throw APIError.invalidArgument("The assistant never receives safeguarding or medical records");
   if (!kind || !recordId) return null;
-  if (kind === "athlete") return athleteContext(recordId);
+  if (kind === "athlete") {
+    // C9: without the athlete's AI consent the chat still answers, without their data.
+    if (!(await aiAllowedAthletes([recordId])).has(recordId))
+      return { facts: { athleteWithoutAiConsent: true }, records: 0 };
+    return athleteContext(recordId);
+  }
   if (kind === "event" || kind === "register") return eventContext(recordId);
   // A thread is never read for the assistant (MESSAGES_OFF): the question alone, like any
   // other page without allow-listed record facts.

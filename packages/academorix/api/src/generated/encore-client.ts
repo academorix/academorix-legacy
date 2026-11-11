@@ -9610,6 +9610,10 @@ export namespace safety {
                 granted: number
                 total: number
             }
+            ai: {
+                granted: number
+                total: number
+            }
         }
     }
 
@@ -9619,6 +9623,10 @@ export namespace safety {
         "medical_sharing": ConsentStateWire
         "data_sharing": ConsentStateWire
         marketing: ConsentStateWire
+        /**
+         * C9: may this athlete's data be sent to Academorix AI (opt-in).
+         */
+        ai: ConsentStateWire
     }
 
     export interface ConsentStateWire {

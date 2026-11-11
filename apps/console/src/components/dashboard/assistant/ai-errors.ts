@@ -16,5 +16,6 @@ export const AI_FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   denied: "console.assistant.error.denied",
   notFound: "console.assistant.error.notFound",
   unavailable: "console.assistant.error.unavailable",
+  noConsent: "console.assistant.error.noConsent",
   generic: "console.assistant.error.generic",
 };

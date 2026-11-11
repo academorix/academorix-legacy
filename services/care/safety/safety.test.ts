@@ -237,6 +237,32 @@ describe("consent center + access log", () => {
     ).toBe("invalid_argument");
   });
 
+  it("AI consent (C9): opt-in, read by the assistant, withdrawal applies to the next read", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    // No decision = not allowed.
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+      g,
+    );
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([adam]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: false },
+      g,
+    );
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Someone who is neither the guardian nor the (adult) athlete can't decide it.
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+          asCoach,
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("medical reads reach the family's log; safeguarding reads never do", async () => {
     await onMedicalAccessed({
       version: 1,

@@ -9,6 +9,7 @@ import { getAuthData } from "~encore/auth";
 import type { AuthData } from "../../lib/auth-data";
 import { mcpConfirmations } from "./cache";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
+import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
 import { billingFacts } from "./context";
 
 /*
@@ -237,12 +238,25 @@ async function callTool(
   switch (name as ToolName) {
     case "child_balances": {
       const ent = await commerce.myEntitlements(as);
-      const facts = billingFacts(ent.children, []).facts as { children: unknown[] };
+      // C9: an outside AI assistant gets only children with AI consent.
+      const allowed = await aiAllowedAthletes(
+        ent.children.map((c) => c.athleteId),
+        a,
+      );
+      const facts = billingFacts(ent.children, [], allowed).facts as { children: unknown[] };
       return text(JSON.stringify(facts.children), { children: facts.children });
     }
     case "explain_charges": {
-      const inv = await commerce.myInvoices(as);
-      const facts = billingFacts([], inv.invoices).facts as {
+      // The children are read too, so a held-back child's name is removed from line text (C9).
+      const [inv, ent] = await Promise.all([commerce.myInvoices(as), commerce.myEntitlements(as)]);
+      const allowed = await aiAllowedAthletes(
+        [
+          ...ent.children.map((c) => c.athleteId),
+          ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+        ],
+        a,
+      );
+      const facts = billingFacts(ent.children, inv.invoices, allowed).facts as {
         invoices: { number: string }[];
       };
       const n = arg(args, "invoiceNumber");
@@ -255,6 +269,9 @@ async function callTool(
       const sessionId = arg(args, "sessionId");
       const athleteId = arg(args, "athleteId");
       if (!sessionId || !athleteId) return toolError("sessionId and athleteId are required.");
+      // C9: no booking through an outside AI assistant for a child without AI consent.
+      if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
+        return toolError(AI_CONSENT_MISSING);
       const paygAuthorized = args.paygAuthorized === true;
       const promoCode = arg(args, "promoCode");
       const q = await scheduling.sessionBookingQuote(

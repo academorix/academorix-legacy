@@ -849,11 +849,21 @@ Another agent is drafting the legal pages. These are the clauses the AI work nee
 - **Per academy (opt-in):** an owner turns the engine on in Settings → AI, after a one-screen
   notice (the data it reads, the provider, the location, no training) and an acceptance that is
   recorded and audited. It is off by default. Each assistant can be toggled separately.
-- **Per athlete:** add an `ai_processing` consent type to the existing consent model
-  (`safety/consent`, reported by `saf.consent_coverage`). It is collected from the guardian at
-  registration, or athletes are included by the academy's notice with an opt-out, depending on
-  the legal advice for each market. **This is an owner and legal decision.** The recommendation
-  is opt-out for coach-facing outputs and opt-in for family summaries.
+- **Per athlete (built 2026-11-11, C9; the default pending the privacy contact's confirmation):**
+  an explicit opt-in. The Consent Centre has a kind `ai` ("Academorix AI") beside photo and
+  video, in the same append-only ledger (who and when). No decision means no. A guardian
+  decides for a child; an athlete aged 18 or over decides their own `ai` decision (the only kind
+  they set themselves). Server-side, every builder that would send an athlete's data asks
+  safety (`aiConsents`) on each call, so a withdrawal applies to the next request:
+  - capabilities about one athlete (player summary, assessment wording, progress, drills) refuse
+    with "Academorix AI isn't allowed for this athlete …" (apps: the `noConsent` failure);
+  - lists (a session's register, a family's week, a payer's billing, the MCP billing tools)
+    keep only athletes with a yes and send a count of the others; their names are removed
+    from invoice line text; MCP booking for such a child is refused;
+  - the chat on an athlete page answers without that athlete's data.
+  Staff writing tools that send no child data are unaffected. Earlier wording (the owner's
+  original options): collected at registration, or included by notice with an opt-out; the
+  recommendation was opt-out for coach-facing outputs and opt-in for family summaries.
 - Wearable data additionally needs the existing wearable consent.
 
 ### 7.4 Guardian transparency

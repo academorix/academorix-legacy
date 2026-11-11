@@ -56,10 +56,28 @@ export const TESTING_URLS = {
   googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_TESTING_URL),
 } as const;
 
-/** Where each store button (and `/app`) sends people today: the listing, else the public beta. */
+/**
+ * The repository whose GitHub Releases hold the desktop installers and the updater manifest:
+ * `.github/workflows/desktop-release.yml` publishes `desktop-v<version>` there, and the desktop
+ * app's updater reads the same place (`apps/console/src-tauri/tauri.conf.json`).
+ */
+export const DESKTOP_RELEASES_REPO = "figentra/academorix";
+
+/**
+ * The one source of every download link (owner decision 2026-11-11: desktop apps are direct
+ * downloads from our own site, the phone apps come from the stores). Each store button (and
+ * `/app`) uses the listing, else the public beta. A desktop button uses a fixed installer URL
+ * from the build (`NEXT_PUBLIC_DESKTOP_MAC_URL`, `NEXT_PUBLIC_DESKTOP_WINDOWS_URL`), else the
+ * newest production release in `DESKTOP_RELEASES_REPO` (`getDownloadLinks` in
+ * `./desktop-release`), else it says "Coming soon" and offers an email. Never a dead link.
+ */
 export const APP_LINKS = {
   appStore: STORE_URLS.appStore ?? TESTING_URLS.appStore,
   googlePlay: STORE_URLS.googlePlay ?? TESTING_URLS.googlePlay,
+  desktop: {
+    mac: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_MAC_URL),
+    windows: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_WINDOWS_URL),
+  },
 } as const;
 export const DOWNLOAD_HREF = "/download";
 export const DEMO_HREF = "/demo";

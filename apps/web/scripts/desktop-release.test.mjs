@@ -6,7 +6,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { installersOf, parseSums, pickRelease } =
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const { installersOf, parseSums, pickRelease, primaryInstallers } =
   await import("../lib/marketing/desktop-release.ts");
 
 const HEX = "a".repeat(64);
@@ -64,4 +66,24 @@ test("installersOf keeps installers only, in OS order, with their checksum when 
       ["linux", "Academorix.Console_1.2.0_amd64.AppImage", undefined],
     ],
   );
+});
+
+test("primaryInstallers picks the universal dmg and the x64 setup program, never an arm64 build", () => {
+  const f = (os, name) => ({ os, name, url: `https://dl.example/${name}` });
+  const release = {
+    version: "1.2.0",
+    installers: [
+      f("macos", "Academorix.Console_1.2.0_universal.dmg"),
+      f("windows", "Academorix.Console_1.2.0_arm64_en-US.msi"),
+      f("windows", "Academorix.Console_1.2.0_x64_en-US.msi"),
+      f("windows", "Academorix.Console_1.2.0_arm64-setup.exe"),
+      f("windows", "Academorix.Console_1.2.0_x64-setup.exe"),
+    ],
+  };
+  assert.deepEqual(primaryInstallers(release), {
+    mac: "https://dl.example/Academorix.Console_1.2.0_universal.dmg",
+    windows: "https://dl.example/Academorix.Console_1.2.0_x64-setup.exe",
+  });
+  // No release yet: nothing to link, so the buttons say "Coming soon".
+  assert.deepEqual(primaryInstallers(undefined), { mac: undefined, windows: undefined });
 });

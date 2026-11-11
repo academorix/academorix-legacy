@@ -352,11 +352,12 @@ refused), `mcp.test.ts` stays green, `agent/approval.test.ts` (no execute withou
 text "yes, approved" ignored; `ask_user` answer never satisfies approval; deny path), Encore
 `chat-approval.test.ts` (unrun: idempotent replay, audit carries ids only).
 
-### Item 3 — `ask_user` (Phase 1, builder B) — server, API client and console done; mobile planned
+### Item 3 — `ask_user` (Phase 1, builder B) — done (server, API client, console, mobile)
 
 Built: domain schema, server-built record options re-listed on answer, free-text guard, ask
 frames; `http/assistant-chat.ts` `turn()` controller (answer / approve / deny / cancel, reconnect
-while paused); console `ask-card.tsx` and `approval-card.tsx` (2026-11-12). Left: mobile cards.
+while paused); console `ask-card.tsx` and `approval-card.tsx` (2026-11-12); mobile
+`components/ai/chat/ask-card.tsx` and `approval-card.tsx` (2026-11-12).
 
 Files: add `packages/academorix/domain/src/assistant-ask.ts` (+ test; export from the domain
 index); add `services/insights/assistant/agent/ask.ts` (validate, build record options as the
@@ -381,13 +382,15 @@ Tests: `assistant-ask.test.ts` (2–6 options, mode rules, default ⊂ ids), `ag
 (limit 2, record re-validation, consent filter, free-text guard), `assistant-chat.test.ts` (client
 frame handling).
 
-### Item 4 — Rich answer blocks + step progress (Phase 1, builder C) — server done; client planned
+### Item 4 — Rich answer blocks + step progress (Phase 1, builder C) — done (server, console, mobile)
 
 Built: domain catalogue, `blocks.ts` resolver, `show_blocks`, step frames, block labels in the
 checks, `raw` / `rows` beside `facts` in `context.ts`, wire types in `@academorix/api`
 (`AssistantBlock`, `AssistantChatFrame`); `docs/standards/ui.md` "Assistant answers"; console
 `answer-blocks.tsx`, `step-progress.tsx`, `answer-text.tsx`; `assistant.tool.*` names
-(2026-11-12). Left: mobile renderers; answer text moves to HeroUI Pro `Markdown` once its peers
+(2026-11-12); mobile `components/ai/chat/answer-blocks.tsx`, `step-progress.tsx`,
+`answer-text.tsx`, `blocks-model.ts` (2026-11-12). The turn model and the answer-text parser are
+shared from `@academorix/api` `assistant-turns.ts`. Left: console answer text moves to HeroUI Pro `Markdown` once its peers
 (`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the console
 bundle (today a plain-text renderer: paragraphs, lists, bold; no HTML or links).
 
@@ -415,13 +418,14 @@ Tests: `assistant-blocks.test.ts` (schema), `blocks.test.ts` (unresolved ref dro
 taken from model text, money from `raw` in minor units, ≤ 6 blocks, ≤ 8 items, labels checked),
 console component tests where the repo has them (`*.test.tsx` beside the panel).
 
-### Item 5 — Stop, Regenerate, feedback, sources (Phase 1, builder C) — server done; client planned
+### Item 5 — Stop, Regenerate, feedback, sources (Phase 1, builder C) — done (server, console, mobile)
 
 Built: `cancel` (aborts the running `ai.step`, metered `aborted`; drops a paused question and its
 token; error code `cancelled`, not `aborted`, so clients don't confuse it with the reload code),
 `regenerate` (a new turn; the client replaces the answer), every answer an `ai_drafts` row, a
 `source` block; `assistantDraftFeedback` contract + `useAssistantDraftFeedback`; console Stop,
-Regenerate, thumbs and sources (2026-11-12). Left: mobile controls; a contract scenario for the
+Regenerate, thumbs and sources (2026-11-12); mobile Stop (Send turns into Stop), Regenerate,
+thumbs, Share and source chips (2026-11-12). Left: a contract scenario for the
 feedback route (needs a recording run).
 
 Files: `chat.ts` (`cancel` → `AbortController` passed to `streamText` and closing the `ai.step`
@@ -437,7 +441,7 @@ i18n: `console.assistant.feedback.*`, `mobile.ai.feedback.*`.
 Tests: Encore `chat-cancel.test.ts` (unrun: `aborted` row, no credit), `drafts` feedback path for
 `assistant.chat`, `routes-assistant` contract scenario.
 
-### Item 6 — Saved conversations (Phase 1, builder D) — server + API done; clients planned
+### Item 6 — Saved conversations (Phase 1, builder D) — done (server, API, console, mobile)
 
 Built (2026-11-12): migration `3_assistant_threads.up.sql` (adds `kind` message | ask | answer,
 so the question picker's asks and answers are kept), ids `ait` / `aim`, `threads.ts` (store +
@@ -447,8 +451,10 @@ messageId`, flag `ai.threads`, contract methods + routes + fit, hooks on the end
 (resource `assistantThreads`, not `["assistant","threads"]`). With the flag off the list is empty,
 get / rename answer not_found, delete still works (the person's own data). Console panel done
 (2026-11-12): "Conversations" menu with "+ New chat", title menu (rename inline, delete with
-ConfirmDialog), only the open conversation's id in sessionStorage. Left: mobile sheet, contract
-scenarios (need a recording run).
+ConfirmDialog), only the open conversation's id in sessionStorage. Mobile sheet done (2026-11-12):
+a header button opens the list with "+ New chat"; the open conversation's title has Rename inline
+and Delete behind a native destructive confirm; turns stay in memory (nothing on the device). Left:
+contract scenarios (need a recording run).
 
 Migration `services/insights/assistant/migrations/3_assistant_threads.up.sql`:
 
@@ -786,6 +792,16 @@ Then: one test pass over everything, one independent safety review (the workflow
     `console.assistant.stop`; `console.assistant.threads.{cancel,delete,deleteBody,deleteConfirm,
     deleteTitle,deleted,loadFailed,loading,menu,messages,new,notKept,options,refused,rename,
     renameLabel,renamed,save,saved}`.
+  - Phase 1 mobile (2026-11-12), ar + ru DRAFT for native read (JSON catalogs take no comments, so
+    listed here): `mobile.ai.answer.label`;
+    `mobile.ai.approval.{amount,approve,approveA11y,approved,cancel,cancelA11y,declined,expires,
+    label,note}`; `mobile.ai.ask.{answered,chooseAny,chooseOne,label,no,send,skip,skipped,textLabel,
+    yes}`; `mobile.ai.blocks.{change,figures,minutes,open,payInvoice,sources,trend}`;
+    `mobile.ai.feedback.{down,failed,thanks,up}`; `mobile.ai.regenerate`; `mobile.ai.stop`;
+    `mobile.ai.stopped`; `mobile.ai.steps.{label,step,thinking,worked,working}`;
+    `mobile.ai.threads.{back,cancel,delete,deleteBody,deleteConfirm,deleteTitle,deleted,empty,
+    listFailed,loadFailed,loading,menu,messages,new,notKept,open,refused,rename,renameLabel,
+    renamed,save,saved}`. Most copy the console drafts word for word.
 - Owner: sign the brand import DPIA draft before `branding.import.contextDev` turns on; confirm the
   workflow opt-in wording; confirm `ai.agent.turnTokenCap` (60 000 tokens: roughly $0.13 to $0.30 on Sonnet 5.5
   at the US price, depending on the output share) after a week of staging usage.

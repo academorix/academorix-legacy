@@ -270,6 +270,18 @@ outside the assistant never renders these.
 - **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
   (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
   "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+  file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
+  assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
+  `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
+  `trend` → Pro `LineChart` / `AreaChart` / `BarChart` (no axes, a spoken summary, left → right),
+  `record_list` → pressable rows opening the app's own screen (`blocks-model.ts` `blockRoute`),
+  `timeline` → Pro `Timeline`, `action` → a `Button` that opens the screen, `source` → `Chip`s;
+  `AskCard` → `RadioGroup` / `ControlField` + `Checkbox` / two labelled buttons / `TextField` with the
+  guard line; `ApprovalCard` with an impact haptic on Approve. The sheet scrolls (snap 92%), Send
+  turns into Stop while a turn runs, and saved conversations open from a header button (a list with
+  "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
+  destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
 
 ## 5a. Inline help (the info icon)
 

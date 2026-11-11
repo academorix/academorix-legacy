@@ -55,6 +55,21 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
   Academy accent replaces Volt inside an academy; **the Academorix logo never takes the academy colour**
   (rules in `LOGO.md`).
+- **Brand colour and status colours (theming).** An academy's brand colour is never refused for being
+  close to a status colour (warning, danger, success, info). It is refused only when it cannot be parsed
+  or cannot be made readable, which the generated palette (tints, shades, contrast gate) makes effectively
+  never. When the brand hue collides with a status colour (hue within 25 degrees and lightness within 0.10
+  of it, in light or dark), the **status colour moves, not the brand**: for that academy the colliding
+  status is rotated in OKLCH to the nearest hue at least 27 degrees from the brand, keeping its lightness
+  and chroma targets (chroma only eases to stay in sRGB) and its contrast, and staying inside its own
+  family where possible (warning gold to orange, danger red to crimson, success green to teal-green,
+  info blue to indigo). `adjustStatusColours` in `packages/figentra/theming/src/core/status.ts` is the one
+  pure, deterministic function; `computeTheme` applies it, so web, mobile, email and PDF agree. The shift
+  is derived on every surface and never stored: only the brand colour is saved. The UI tells the owner as
+  information, never as an error ("Your gold is close to our warning colour, so warnings in your academy
+  show in orange.") with swatches of the brand and the adjusted status colour (`BrandStatusNote`). A
+  palette row says "Readable in light and dark" with a tick; the contrast numbers live in the tooltip.
+  Status is never colour alone: every status chip, alert and toast carries an icon and a word.
 - **Type.** Barlow Condensed 800/900 for display and page titles, Barlow for UI and body, Changa/Tajawal
   for Arabic, Latin digits by default. Use the type tokens/classes; never set a font family in a screen.
 - **Radius** `--radius` (4px, tight) and the token scale; **spacing** from the token scale; **elevation**

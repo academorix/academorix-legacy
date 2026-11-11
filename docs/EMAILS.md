@@ -248,6 +248,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `password-changed` | Academorix | mailer (`password_changed`) ← Better Auth `onPasswordReset` | security alert: the password was set from a reset link (other sessions signed out) |
 | `academy-invite` | Academorix | `support/academy-invites.ts` `issueAcademyInvite` | an operator invited a founder: the code (body only, never subject / preview), the console academy step, the expiry (the language the operator chose) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
+| `academy-welcome` | Academorix | `tenancy/signup.ts` (`sendWelcome`, transactional, best effort) | the founder, once the academy is created: finish setup, import, invite staff, console link (from server config) |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |
 | `payment-due` | academy | `emailFor()` ← `payments.invoice_issued` / `payment_due` | invoice reminder |
@@ -257,6 +258,10 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `document-request` | academy | `emailFor()` ← `documents.document_expiring` / `document_rejected` / `signature_requested` | documents & forms |
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
+| `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` | staff: a registration waits for review; an incident was reported for a session — **kind only, no child name, no detail** (the incident notice is mandatory) |
+| `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
+| `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
+| `membership-suspended` | academy | `emailFor()` ← `payments.membership_suspended` (commerce `suspension.ts`) | the payer: membership on hold for an unpaid invoice, sessions cancelled (mandatory, no child name) |
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
@@ -290,6 +295,19 @@ Account mail is academy-framed only for an academy entitled to email branding (`
   requested; expiry reminders via `expiryReminderIntents`), safety (`services/care/safety/coach.ts`:
   pickup completed, incident reported) → `notifications.emitIntents`. Their payloads now carry the
   child's first name / document label / local time the emails need (incident: ids only).
+- **Pilot notices (gaps audit, 2026-11-11).** Academy created → `academy-welcome` to the founder
+  (`tenancy/signup.ts`). Registration submitted → `staff.registration_submitted` (in-app + email) to
+  the `registrations.review` holders whose grant covers the request's scope, and `registration-notice`
+  to the guardian, public link included (`people/crm/registration-notices.ts`); declined with no
+  account → `registration-notice` to the guardian. A moved or cancelled session also notifies the
+  session's coaches (in-app + push, `notifications/subscriptions.ts`). A new message emails a member
+  only when they have no push device, at most once per thread per hour, and only as `new-message`
+  ("you have a new message" + link: never the sender, subject, text or an attachment name; an
+  academy's copy override can't replace it). An incident report notifies the welfare lead and the
+  head coach (`staff.incident_reported_staff`, mandatory, push + email, no child name, no detail;
+  `care/safety/incident-staff.ts`). A membership suspended for non-payment tells the payer once
+  (`payments.membership_suspended`, mandatory email + push, `commerce/entitlements/suspension.ts`).
+  Setup-mode academies still hold family delivery; staff notices are never held.
 - **CRM lead messages.** `people.messageLeads` gates consent (`contactBlocker`: marketing needs a
   recorded opt-in, a lost lead gets no service mail) and publishes `lead-message-requested`;
   `notifications-lead-messages` renders `lead-message` per lead with an address (Resend

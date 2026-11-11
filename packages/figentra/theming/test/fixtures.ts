@@ -2,7 +2,6 @@ import {
   definePresets,
   defineFonts,
   formatOklch,
-  semanticConflict,
   VENDORED_PRESETS,
   EMPTY_TENANT_THEME,
   RADIUS_STEP_IDS,
@@ -64,12 +63,9 @@ export function randomColor(r: () => number): Oklch {
   return { l: 0.08 + r() * 0.9, c: r() * 0.25, h: r() * 360, alpha: 1 };
 }
 
-/** A random colour that passes the semantic-separation rule. */
+/** A random colour. Any colour is allowed: a status colour near it moves instead. */
 export function randomAllowedColor(r: () => number): string {
-  for (;;) {
-    const c = randomColor(r);
-    if (!semanticConflict(c)) return formatOklch(c);
-  }
+  return formatOklch(randomColor(r));
 }
 
 export function randomInput(r: () => number): TenantThemeInput {

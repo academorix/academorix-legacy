@@ -3,9 +3,12 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
+import { envConfig } from "../../lib/env-config";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { fakeEmail } from "../notifications/providers/fake-email";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { sendWelcome } from "./signup";
 
 /*
  * Self-serve sign-up, the academy half: a verified account founds an academy on a 15-day Pro
@@ -297,5 +300,63 @@ describe("a self-served academy is isolated from other tenants", () => {
       .execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM tenant_plans`);
     expect(rows[0]?.n).toBe(0);
     await expect(orm.em.fork().find(TenantPlanRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});
+
+describe("the founder's welcome email (notification gaps, item 2)", () => {
+  it("goes once to the founder's own address with the next steps and the console link", async () => {
+    const mail = fakeEmail();
+    try {
+      const f = await account("welcome");
+      const made = await tenancy.createAcademy(
+        input(`welcome-${testSlug("w")}`, { language: "en" }),
+        { authData: f.auth },
+      );
+      mail.assertSentCount(1);
+      const [sent] = mail.sent();
+      expect(sent).toMatchObject({
+        to: f.email,
+        subject: "Al Noor Academy is ready on Academorix",
+        idempotencyKey: `academy-welcome-${made.tenantId}`,
+      });
+      for (const path of ["/setup/go-live", "/people/athletes/import", "/people/staff/invite"])
+        expect(sent!.html).toContain(`${envConfig().consoleUrl}${path}`);
+      // Only the founder's first name, the academy and links: nothing about anyone else.
+      expect(sent!.text).toContain("Layla");
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("a failed send never fails the sign-up", async () => {
+    const mail = fakeEmail();
+    try {
+      mail.failNext("failed");
+      const f = await account("welcomefail");
+      const made = await tenancy.createAcademy(input(`welcomefail-${testSlug("w")}`), {
+        authData: f.auth,
+      });
+      expect(made.plan.status).toBe("trialing");
+      mail.assertNothingSent();
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("sendWelcome reports a refusal or an outage without throwing", async () => {
+    const who = {
+      tenantId: "ten_1",
+      academyName: "Al Noor Academy",
+      to: "founder@example.test",
+      founderName: "Layla Haddad",
+      language: "ru",
+    };
+    await expect(sendWelcome(who, async () => ({ status: "failed" }))).resolves.toBe(false);
+    await expect(
+      sendWelcome(who, async () => {
+        throw new Error("boom");
+      }),
+    ).resolves.toBe(false);
+    await expect(sendWelcome(who, async () => ({ status: "sent" }))).resolves.toBe(true);
   });
 });

@@ -177,3 +177,18 @@ export function validateTeamImport(text: string, ctx: TeamImportContext): TeamIm
     invalid: rows.length - valid,
   };
 }
+
+/**
+ * The season a team imported without one lands in: the active season, else the only upcoming
+ * one. Null when there is none or the choice is ambiguous (two upcoming seasons): the team is
+ * then created without a season and must be placed in one before athletes can join it.
+ */
+export function defaultImportSeasonId(
+  seasons: readonly { id: string; status: string }[],
+): string | null {
+  const active = seasons.filter((x) => x.status === "active");
+  if (active.length === 1) return active[0]!.id;
+  if (active.length > 1) return null;
+  const upcoming = seasons.filter((x) => x.status === "upcoming");
+  return upcoming.length === 1 ? upcoming[0]!.id : null;
+}

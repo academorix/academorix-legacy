@@ -1,0 +1,54 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`status colours move, the brand never does > snapshot: derived status colours for gold, red, green and blue brands 1`] = `
+{
+  "#16A34A": {
+    "dark": {
+      "danger": "oklch(0.7 0.19 25)",
+      "success": "oklch(0.74 0.13 178)",
+      "warning": "oklch(0.82 0.13 70)",
+    },
+    "light": {
+      "danger": "oklch(0.53 0.2 25)",
+      "success": "oklch(0.37 0.067 180)",
+      "warning": "oklch(0.645 0.148 62)",
+    },
+  },
+  "#1D4ED8": {
+    "dark": {
+      "danger": "oklch(0.7 0.19 25)",
+      "success": "oklch(0.74 0.13 178)",
+      "warning": "oklch(0.82 0.13 70)",
+    },
+    "light": {
+      "danger": "oklch(0.53 0.2 25)",
+      "success": "oklch(0.37 0.067 180)",
+      "warning": "oklch(0.645 0.148 62)",
+    },
+  },
+  "#DC2626": {
+    "dark": {
+      "danger": "oklch(0.7 0.19 0)",
+      "success": "oklch(0.74 0.13 178)",
+      "warning": "oklch(0.82 0.13 70)",
+    },
+    "light": {
+      "danger": "oklch(0.53 0.2 0)",
+      "success": "oklch(0.37 0.067 180)",
+      "warning": "oklch(0.645 0.148 62)",
+    },
+  },
+  "#E1AF34": {
+    "dark": {
+      "danger": "oklch(0.7 0.19 25)",
+      "success": "oklch(0.74 0.13 178)",
+      "warning": "oklch(0.82 0.1213 58)",
+    },
+    "light": {
+      "danger": "oklch(0.53 0.2 25)",
+      "success": "oklch(0.37 0.067 180)",
+      "warning": "oklch(0.645 0.148 58)",
+    },
+  },
+}
+`;

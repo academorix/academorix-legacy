@@ -70,7 +70,7 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     description: "Invoices, receipts and payment reminders",
     mandatory: false,
     mandatoryReason:
-      "Failed payments are always sent so a membership isn't paused without warning.",
+      "Failed payments and suspensions are always sent so a membership isn't paused without warning.",
   },
   announcements: {
     label: "Announcements",
@@ -147,6 +147,8 @@ export interface NotificationPayloads {
       previousStartsAt?: Iso;
       venue?: string;
       title: string;
+      /** `coach`: sent to the session's coaches (no RSVP buttons); absent = a family. */
+      audience?: "coach";
     };
     session_cancelled: {
       eventId: string;
@@ -155,6 +157,8 @@ export interface NotificationPayloads {
       venue?: string;
       title: string;
       reason?: string;
+      /** `coach`: sent to the session's coaches; absent = a family. */
+      audience?: "coach";
     };
     /** Competition: a fixture of the recipient's team was played (score from our side). */
     fixture_result: {
@@ -262,6 +266,15 @@ export interface NotificationPayloads {
     return_updated: { returnId: string; orderId: string; status: string };
     case_updated: { caseId: string; status: string };
     dispute_opened: { disputeId: string; amountMinor: number; currency: string; dueBy: Iso };
+    /**
+     * A membership was suspended for an unpaid invoice (dunning) and the sessions it had
+     * reserved were cancelled. Mandatory, to the payer. No child name: the app shows whose.
+     */
+    membership_suspended: {
+      membershipId: string;
+      invoiceId?: string;
+      bookingsCancelled: number;
+    };
   };
   announcements: {
     announcement: { announcementId: string };
@@ -414,11 +427,13 @@ export function notificationIntent<
 
 // ───────────────────────────── mandatory rules ─────────────────────────────
 
-/** Safeguarding, account security and failed payment can never be muted. */
+/** Safeguarding, account security, failed payment and a payment suspension can never be muted. */
 export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   if (CATEGORY_INFO[intent.category].mandatory) return true;
   return (
-    (intent.category === "payments" && intent.kind === "payment_failed") || isStaffIncident(intent)
+    (intent.category === "payments" &&
+      (intent.kind === "payment_failed" || intent.kind === "membership_suspended")) ||
+    isStaffIncident(intent)
   );
 }
 
@@ -538,8 +553,10 @@ export function defaultMatrix(): ChannelMatrix {
     payments: on(true, true),
     announcements: on(true, true),
     documents: on(true, true),
-    messages: on(true, false),
-    staff: on(true, false),
+    // Messages email only reaches a member with no registered push device (`messageEmailAllowed`);
+    // staff tasks email by default so a registration or incident isn't missed off the app.
+    messages: on(true, true),
+    staff: on(true, true),
     safeguarding: on(true, true),
     account: on(true, true),
     marketing: on(false, false),
@@ -659,7 +676,11 @@ export interface ChannelDecision {
     /** Marketing only: no effective opt-in for this channel (spec 048, second consent layer). */
     | "no_consent"
     /** A sandbox academy reaches only its staff outside the inbox (row 20.28). */
-    | "sandbox";
+    | "sandbox"
+    /** Messages email is a fallback for a member with no push device; this one has one. */
+    | "push_available"
+    /** Messages email is limited to one per thread per hour per member. */
+    | "rate_limited";
 }
 
 export interface DeliveryPlan {
@@ -680,7 +701,15 @@ export interface DeliveryContext {
   marketingConsent?: Partial<Record<NotificationChannel, boolean>>;
   /** A sandbox academy and a recipient who isn't staff there: the inbox only, nothing leaves. */
   sandboxNonStaff?: boolean;
+  /**
+   * Messages only: this member already got a message email for the same thread within the last
+   * hour (`MESSAGE_EMAIL_WINDOW_MS`). Anything further waits for the next window.
+   */
+  messageEmailRecent?: boolean;
 }
+
+/** One message email per thread per member per hour. */
+export const MESSAGE_EMAIL_WINDOW_MS = 3_600_000;
 
 /**
  * Decide, per channel, what happens to an intent for its recipient right now.
@@ -721,12 +750,24 @@ export function shouldDeliver(
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
     }
+    // Messages email is the fallback for a member the push can't reach, at most once an hour
+    // per thread: it says only that a message is waiting (never its text).
+    if (channel === "email" && intent.category === "messages") {
+      if (ctx.pushPermitted === true) return { channel, action: "skip", reason: "push_available" };
+      if (ctx.messageEmailRecent) return { channel, action: "skip", reason: "rate_limited" };
+    }
     if (channel === "in_app")
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
     if (urgent)
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
 
-    if (!mandatory && prefs.mode[intent.category] === "digest") {
+    // A messages email is the generic "new message" notice: it is never folded into a digest,
+    // which would list the preview text it must not carry.
+    if (
+      !mandatory &&
+      prefs.mode[intent.category] === "digest" &&
+      !(channel === "email" && intent.category === "messages")
+    ) {
       return {
         channel,
         action: "digest",
@@ -981,6 +1022,19 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/cases/${s(d.caseId)}`,
   }),
   "payments.dispute_opened": () => ({ mobile: "/notifications", console: "/disputes" }),
+  "payments.membership_suspended": (d) => ({
+    mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/notifications",
+    console: "/finance/memberships",
+  }),
+  // Staff tasks (spec 054 B5): ids only; the record opens in the console.
+  "staff.registration_submitted": () => ({
+    mobile: "/notifications",
+    console: "/enrollment/registrations",
+  }),
+  "staff.incident_reported_staff": () => ({
+    mobile: "/notifications",
+    console: "/health/incidents",
+  }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
@@ -1052,6 +1106,8 @@ export function inlineActionsFor(n: {
   kind: string;
   data: Record<string, unknown>;
 }): InlineAction[] {
+  // A coach's copy of a moved session has no RSVP: it is the family's to answer.
+  if (n.data.audience === "coach") return [];
   if (n.category === "rsvp" || (n.category === "schedule" && n.kind === "session_changed")) {
     return [
       { kind: "rsvp_going", label: "Going", navigates: false },

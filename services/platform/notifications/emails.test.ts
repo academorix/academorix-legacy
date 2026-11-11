@@ -9,9 +9,11 @@ import {
   campaignBlocks,
   emailFor,
   invoicePdfRequest,
+  NO_EMAIL_OVERRIDE,
   notificationLink,
   sessionIcs,
 } from "./core";
+import { checkSave } from "./copy-api";
 import { overrideEmailSender, type EmailInput } from "./channels";
 import { onLeadMessage } from "./lead-messages";
 import { NOTIFICATION_TEMPLATES } from "./templates";
@@ -186,6 +188,90 @@ describe("emailFor", () => {
     expect(out.html).not.toContain("Omar");
     expect(out.text).not.toContain("Omar");
     expect(out.text).not.toContain("drill");
+  });
+
+  it("a new-message email says only that a message is waiting: no sender, subject, text or file name", async () => {
+    for (const kind of ["messages.message", "messages.mention"]) {
+      for (const locale of ["en", "ar", "ru"] as const) {
+        const out = await emailFor(
+          note(
+            kind,
+            { threadId: "thr_1", fromName: "Coach Omar" },
+            { title: "Coach Omar · Layla's knee", body: "Layla hurt her knee; see lineup.pdf" },
+          ),
+          academy,
+          { name: "Sara Haddad", locale },
+        );
+        const all = `${out.subject}\n${out.html}\n${out.text}`;
+        for (const secret of ["Omar", "Layla", "knee", "lineup", "pdf"])
+          expect(all, `${kind} ${locale}`).not.toContain(secret);
+        expect(all).toContain(academy.name);
+      }
+    }
+  });
+
+  it("a staff incident email says only that an incident was reported for a session", async () => {
+    const out = await emailFor(
+      note(
+        "staff.incident_reported_staff",
+        { incidentId: "inc_1" },
+        { title: "Incident reported", body: "Open the app to read the report." },
+      ),
+      academy,
+      en,
+    );
+    expect(out.subject).toBe("An incident was reported for a session");
+    expect(out.html).toContain(`${APP_URL}/notifications`);
+    expect(out.html).not.toContain("/notifications/preferences");
+    expect(out.text).not.toMatch(/athlete|child|first aid|concussion/i);
+  });
+
+  it("an academy can't replace the message or incident email with its own wording", () => {
+    for (const key of ["messages.message", "messages.mention", "staff.incident_reported_staff"]) {
+      expect(NO_EMAIL_OVERRIDE.has(key)).toBe(true);
+      expect(() =>
+        checkSave({
+          key,
+          locale: "en",
+          channel: "email",
+          status: "published",
+          subject: "Hi",
+          body: "{{defaultBody}}",
+        }),
+      ).toThrow(/fixed/);
+      // The push wording is still the academy's to change.
+      expect(
+        checkSave({ key, locale: "en", channel: "push", status: "draft", body: "New message" }),
+      ).toMatchObject({ body: "New message" });
+    }
+  });
+
+  it("a registration notice for staff links the console's registrations", async () => {
+    const out = await emailFor(
+      {
+        ...note("staff.registration_submitted", { registrationId: "reg_1" }),
+        deepLink: { mobile: "/notifications", console: "/enrollment/registrations" },
+      },
+      academy,
+      en,
+    );
+    expect(out.subject).toBe("A new registration is waiting for review");
+    expect(out.html).toContain(`${APP_URL}/enrollment/registrations`);
+  });
+
+  it("a suspension email links the unpaid invoice's pay screen and states the count", async () => {
+    const site = envConfig().siteUrl;
+    const out = await emailFor(
+      note("payments.membership_suspended", {
+        membershipId: "mem_1",
+        invoiceId: "inv_9",
+        bookingsCancelled: 2,
+      }),
+      academy,
+      en,
+    );
+    expect(out.html).toContain(`${site}/pay/inv_9`);
+    expect(out.text).toContain("Booked sessions cancelled");
   });
 
   it("falls back to the announcement template for kinds without their own", async () => {

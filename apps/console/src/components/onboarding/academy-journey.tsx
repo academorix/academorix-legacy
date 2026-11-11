@@ -2,7 +2,7 @@ import {
   useConnectOAuthReturn,
   useLinkExistingStripe,
 } from "@/components/dashboard/settings/connect-oauth";
-import type { Answers, FileRef } from "@academorix/api";
+import type { Answers } from "@academorix/api";
 import { assistantLocale, isApiError } from "@academorix/api";
 import {
   useLogoUrl,
@@ -86,6 +86,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrashBin,
+  TriangleExclamation,
   Wallet,
 } from "@gravity-ui/icons";
 import {
@@ -126,10 +127,10 @@ import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
-import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -467,12 +468,19 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
             businessType: type,
             reportingCurrency: SIGNUP_COUNTRY_CURRENCY[country],
           },
-          idempotencyKey: ctx.writeKey("profile"),
+          // The payload is part of the key: a save after Back with different values must be a
+          // new write, not a replay of the first one (the server replays by key alone).
+          idempotencyKey: ctx.writeKey(
+            `profile:${payloadDigest({ name: name.trim(), type, country })}`,
+          ),
         });
         // The founder's own language and mode (their personal preferences, folded in here).
         if (!ACADEMORIX_LOCALES.get(locale).qa)
           await saveSettings({ "appearance.locale": locale }, ctx.writeKey);
-        await saveAppearance({ mode: theme, preset: "academy" }, ctx.writeKey("appearance"));
+        await saveAppearance(
+          { mode: theme, preset: "academy" },
+          ctx.writeKey(`appearance:${payloadDigest({ theme })}`),
+        );
         await ctx.complete(answers());
       }}
     >
@@ -683,7 +691,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 // --- branding (row 20.9) ----------------------------------------------------------------------
 
-const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 type ColourFormat = "hex" | "rgb" | "hsl";
 
 /** React Aria's colour value for a stored hex / oklch string, or null. */
@@ -698,7 +705,9 @@ function ariaColour(v: string) {
 function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
-  const saved = useTenantTheme().data?.theme ?? null;
+  const savedQuery = useTenantTheme();
+  const saved = savedQuery.data?.theme ?? null;
+  const { setPreview } = useTheme();
   const saveTheme = useSaveAcademyTheme();
   const base: TenantThemeInput = useMemo(
     () =>
@@ -711,35 +720,18 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const [typed, setTyped] = useState<string | null>(null);
   const picked = ariaColour(color);
   const palette = useMemo(() => brandPalette(picked?.toString("hex") ?? color), [picked, color]);
-  // The same check PATCH /tenancy/theme runs: a primary that reads as danger / warning is refused.
+  // Real errors only (an unparseable colour). A colour near a status colour is information
+  // (<BrandStatusNote>): the status colour moves, the brand never does, and Continue stays on.
   const refused = palette
     ? validateTenantTheme({ ...base, primary: color }, THEME_DEFS).filter(
         (f) => f.severity === "error",
       )
     : [];
   const academyName = useAdminStructure().data?.tenant.name ?? "";
-  const [logo, setLogo] = useState<FileRef | null>(null);
   const [uploading, setUploading] = useState(false);
-  // The signed URL only exists once the scan is clean (asking earlier is a 400); until then, and
-  // while it loads, the browser's own copy of the file stands in.
-  const [localLogo, setLocalLogo] = useState<string | null>(null);
-  const logoUrl = useLogoUrl(logo?.status === "clean" ? logo.id : null) ?? localLogo;
-  // #16: which background the logo is made for, pre-selected from its brightness.
-  const [logoSlot, setLogoSlot] = useState<LogoSlot>("light");
-  const [suggestedSlot, setSuggestedSlot] = useState<LogoSlot | null>(null);
-  useEffect(() => {
-    if (!localLogo) return;
-    let live = true;
-    void suggestLogoSlot(localLogo).then((s) => {
-      if (!live || !s) return;
-      setSuggestedSlot(s);
-      setLogoSlot(s);
-    });
-    return () => {
-      live = false;
-    };
-  }, [localLogo]);
-  const logoChecking = logo?.status === "scanning" || logo?.status === "pending";
+  // The logos are the theme's own (`logo.light` / `logo.dark`): what is saved shows again whenever
+  // the step mounts, and the draft keeps an unsaved upload across Back.
+  const logoUrl = useLogoUrl(base.logo.light ?? base.logo.dark);
 
   function edit(patch: Partial<TenantThemeInput>) {
     const next = { ...base, ...patch };
@@ -755,12 +747,24 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     edit({ primary: hex.toUpperCase() });
   };
 
-  // Keep the live preview on the saved theme until the founder changes something.
+  // Resume a draft colour once the saved theme has loaded (a draft made earlier would hide it).
   useEffect(() => {
-    if (!draft && str(ctx.answers, "brandColor"))
+    if (!draft && savedQuery.isSuccess && str(ctx.answers, "brandColor"))
       setDraft({ ...base, primary: str(ctx.answers, "brandColor") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply a resumed draft once
-  }, []);
+  }, [savedQuery.isSuccess]);
+
+  // The draft (colour, corners, typeface) paints the whole journey frame live. It is a preview
+  // only: never stored as the academy's pre-paint theme, and dropped when the step unmounts (the
+  // saved theme, written into Member Config on Continue, takes over).
+  const previewInput = useMemo<TenantThemeInput | null>(
+    () => (palette ? { ...base, primary: color } : null),
+    [palette, base, color],
+  );
+  useEffect(() => {
+    setPreview(previewInput);
+    return () => setPreview(null);
+  }, [previewInput, setPreview]);
 
   const formatted = picked ? picked.toString(format === "hex" ? "hex" : format) : color;
   const typedColour = typed === null ? null : ariaColour(typed);
@@ -768,7 +772,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       canContinue={Boolean(palette) && refused.length === 0 && !uploading}
-      context={<BrandPreview academyName={academyName} logoUrl={logoUrl} palette={palette} />}
+      context={
+        <BrandPreviewPanel
+          academyName={academyName}
+          input={previewInput ?? base}
+          logoUrl={logoUrl}
+          valid={Boolean(palette)}
+        />
+      }
       illustration="onboarding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
@@ -782,9 +793,11 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             primary: brandColor,
             radius: base.radius,
             fontId: base.fontId,
-            ...(logo ? { logo: { ...cur.logo, [logoSlot]: logo.id } } : {}),
+            logo: { ...cur.logo, ...base.logo },
           }),
-          ctx.writeKey("theme"),
+          ctx.writeKey(
+            `theme:${payloadDigest({ brandColor, radius: base.radius, fontId: base.fontId, logo: base.logo })}`,
+          ),
         );
         // The console shell reads the academy theme from Member Config: drop the copy cached from
         // before this save so the next load shows the saved colours, not the old ones (#20).
@@ -793,7 +806,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           brandColor,
           radius: base.radius,
           fontId: base.fontId,
-          logo: logo?.id ?? null,
+          logo: base.logo.light ?? base.logo.dark ?? null,
         });
       }}
     >
@@ -891,6 +904,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             })}
           </p>
         ))}
+        <BrandStatusNote
+          colours={[palette ? (picked?.toString("hex") ?? color) : null, base.accent]}
+        />
       </section>
 
       {palette ? (
@@ -918,19 +934,23 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
               />
               {t("console.onb.branding.secondary")}
             </span>
-            {(["light", "dark"] as const).map((m) => (
-              <Chip
-                key={m}
-                color={palette[m].ratio >= 4.5 ? "success" : "warning"}
-                size="sm"
-                variant="soft"
-              >
-                {t("console.onb.branding.contrastChip", {
-                  mode: t(`theming.mode.${m}`),
-                  ratio: palette[m].ratio.toFixed(1),
-                })}
-              </Chip>
-            ))}
+            {palette.light.ratio >= 4.5 && palette.dark.ratio >= 4.5 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <CircleCheckFill aria-hidden className="size-4 text-success" />
+                <span>{t("console.onb.branding.readable")}</span>
+                <InfoTip label={t("console.onb.branding.readable")}>
+                  {t("console.onb.branding.readableDetail", {
+                    light: palette.light.ratio.toFixed(1),
+                    dark: palette.dark.ratio.toFixed(1),
+                  })}
+                </InfoTip>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <TriangleExclamation aria-hidden className="size-4 text-warning" />
+                <span>{t("console.onb.branding.contrast")}</span>
+              </span>
+            )}
           </div>
         </section>
       ) : null}
@@ -961,86 +981,61 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
         </div>
       </div>
 
-      <div className="space-y-1">
-        <FileDropzone
-          accept={LOGO_TYPES}
-          label={t("console.onb.branding.logo")}
-          purpose="brand_logo"
-          value={logo}
-          onBusyChange={setUploading}
-          onChange={setLogo}
-          onPreviewChange={setLocalLogo}
-        />
-        {logo ? (
-          <div className="space-y-1 pt-1">
-            <p className="text-sm font-medium" id="onb-logo-slot">
-              {t("console.onb.branding.logoSlot")}
-            </p>
-            <ViewSegment<LogoSlot>
-              ariaLabel={t("console.onb.branding.logoSlot")}
-              options={[
-                { id: "light", label: t("theming.branding.logo.light") },
-                { id: "dark", label: t("theming.branding.logo.dark") },
-              ]}
-              size="sm"
-              value={logoSlot}
-              onChange={setLogoSlot}
-            />
-            {suggestedSlot ? (
-              <p className="type-small text-muted">
-                {t(`console.onb.branding.logoLooks.${suggestedSlot}`)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <p aria-live="polite" className="type-small text-muted">
-          {logoChecking
-            ? t("console.onb.branding.logoChecking")
-            : t("console.onb.branding.logoHint")}
-        </p>
-      </div>
+      <BrandLogoSlots
+        value={base.logo}
+        onBusyChange={setUploading}
+        onChange={(logo) => edit({ logo })}
+      />
     </StepShell>
   );
 }
 
-/** The context panel's live preview: the frame around it already wears the draft theme. */
-function BrandPreview({
+/**
+ * The context panel's live preview: a real sample wearing the DRAFT theme (colour, corners,
+ * typeface, logo) with its own light / dark switch. From the `lg` breakpoint it sits in the panel;
+ * below it the panel stacks under the form, so the sample opens from a "Preview" button in a
+ * bottom sheet (the console's `OverlaySheet`), which keeps the step's height unchanged.
+ */
+function BrandPreviewPanel({
   academyName,
+  input,
   logoUrl,
-  palette,
+  valid,
 }: {
   academyName: string;
+  input: TenantThemeInput;
   logoUrl: string | null | undefined;
-  palette: ReturnType<typeof brandPalette>;
+  valid: boolean;
 }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
     <figure aria-label={t("console.onb.branding.preview")} className="space-y-2">
       <figcaption className="text-sm font-semibold">{t("console.onb.branding.preview")}</figcaption>
-      <div className="overflow-hidden rounded-lg border border-separator bg-surface">
-        <div className="flex items-center gap-2 bg-accent px-3 py-2 text-accent-foreground">
-          {logoUrl ? (
-            <img alt="" className="size-5 rounded-sm bg-surface object-contain" src={logoUrl} />
-          ) : (
-            <span className="size-5 rounded-full bg-accent-foreground/80" />
-          )}
-          <span className="truncate text-sm font-semibold">
-            {academyName || t("console.onb.branding.yourAcademy")}
-          </span>
-        </div>
-        <div className="space-y-2 p-3">
-          <div className="h-2 w-3/4 rounded-full bg-surface-secondary" />
-          <div className="h-2 w-1/2 rounded-full bg-surface-secondary" />
-          <div className="flex items-center gap-2">
-            <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-soft-foreground">
-              {t("console.onb.branding.chip")}
-            </span>
-            <Button size="sm">{t("console.onb.branding.button")}</Button>
-          </div>
-        </div>
+      <div className="hidden lg:block">
+        <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
+      </div>
+      <div className="lg:hidden">
+        <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+          {t("console.onb.branding.sample.open")}
+        </Button>
+        <OverlaySheet
+          ariaLabel={t("console.onb.branding.preview")}
+          isOpen={open}
+          size="md"
+          onOpenChange={setOpen}
+        >
+          <ResourceDrawer
+            hideCancel
+            primary={{ label: t("console.prefs.done"), onPress: () => setOpen(false) }}
+            title={t("console.onb.branding.preview")}
+          >
+            <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
+          </ResourceDrawer>
+        </OverlaySheet>
       </div>
       <p className="type-caption text-muted">
-        {palette ? t("console.onb.branding.previewHint") : t("console.onb.branding.valueInvalid")}
+        {valid ? t("console.onb.branding.previewHint") : t("console.onb.branding.valueInvalid")}
       </p>
     </figure>
   );
@@ -1697,12 +1692,14 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
         await save.mutateAsync({
           key: "tenant:payments",
           values: { methods: usedMethods, collectOffline: offline },
-          idempotencyKey: ctx.writeKey("payments"),
+          idempotencyKey: ctx.writeKey(
+            `payments:${payloadDigest({ methods: usedMethods, offline })}`,
+          ),
         });
         await save.mutateAsync({
           key: "tenant:memberships",
           values: { proration },
-          idempotencyKey: ctx.writeKey("memberships"),
+          idempotencyKey: ctx.writeKey(`memberships:${payloadDigest({ proration })}`),
         });
         if (!hasEntity && legalName.trim())
           await createEntity.mutateAsync({

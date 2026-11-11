@@ -24,3 +24,11 @@ test("each mode uses its own logo; a lone logo gets the tile it was made for", (
   assert.deepEqual(logoForMode({ light: "L", dark: null }, "dark"), { logo: "L", tile: "light" });
   assert.deepEqual(logoForMode({ light: null, dark: null }, "light"), { logo: null, tile: null });
 });
+
+test("a white mark vanishes on a light tile, a black one on a dark tile, a mid one on neither", async () => {
+  const { logoReads, meanLuminance } = await import("../src/lib/logo-slot.ts");
+  assert.deepEqual(logoReads(meanLuminance(px(255, 255, 255, 255))), { light: false, dark: true });
+  assert.deepEqual(logoReads(meanLuminance(px(10, 10, 10, 255))), { light: true, dark: false });
+  assert.deepEqual(logoReads(meanLuminance(px(120, 120, 120, 255))), { light: true, dark: true });
+  assert.equal(meanLuminance(px(255, 255, 255, 0)), null);
+});

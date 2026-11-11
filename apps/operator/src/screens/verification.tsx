@@ -6,6 +6,7 @@ import {
   type ReviewCase,
   type ReviewQueueItem,
   type ReviewReason,
+  type VerificationStatus,
   type VerificationUsageRow,
 } from "@academorix/api";
 import {
@@ -15,12 +16,27 @@ import {
   useVerificationUsage,
 } from "@academorix/api/react";
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
-import { ShieldKeyhole } from "@gravity-ui/icons";
+import {
+  ArrowUpFromLine,
+  Ban,
+  CircleCheck,
+  CircleDashed,
+  CircleMinus,
+  CircleQuestion,
+  CircleXmark,
+  Clock,
+  Eye,
+  Flag,
+  Hourglass,
+  ShieldKeyhole,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Chip, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
@@ -451,17 +467,35 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
   );
 }
 
+/** Each case status as a tone and an icon, so no two read the same without colour. */
+const STATUS_STYLE: Record<VerificationStatus, { tone: ChipTone; icon: ChipIcon }> = {
+  not_started: { tone: "default", icon: CircleDashed },
+  session_created: { tone: "default", icon: Clock },
+  in_progress: { tone: "accent", icon: Hourglass },
+  submitted: { tone: "accent", icon: ArrowUpFromLine },
+  needs_review: { tone: "warning", icon: Eye },
+  verified: { tone: "success", icon: CircleCheck },
+  rejected: { tone: "danger", icon: CircleXmark },
+  expired: { tone: "default", icon: CircleMinus },
+  cancelled: { tone: "default", icon: Ban },
+  provider_error: { tone: "danger", icon: TriangleExclamation },
+};
+
 function StatusChip({ c }: { c: { status: string; escalated: boolean } }) {
   const { t } = useI18n();
+  const style = STATUS_STYLE[c.status as VerificationStatus] ?? {
+    tone: "default",
+    icon: CircleQuestion,
+  };
   return (
     <span className="flex flex-wrap gap-1">
-      <Chip size="sm" variant="soft">
-        <Chip.Label>{t(`ops.verify.status.${c.status}` as Parameters<T>[0])}</Chip.Label>
-      </Chip>
+      <ToneChip
+        icon={style.icon}
+        label={t(`ops.verify.status.${c.status}` as Parameters<T>[0])}
+        tone={style.tone}
+      />
       {c.escalated ? (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("ops.verify.escalated")}</Chip.Label>
-        </Chip>
+        <ToneChip icon={Flag} label={t("ops.verify.escalated")} tone="warning" />
       ) : null}
     </span>
   );

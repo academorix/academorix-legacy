@@ -1,9 +1,12 @@
-import { formatMoney, money, type Money } from "@academorix/domain";
+import { formatMoney, money, RecordHandle, type Money } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
+import { z } from "zod";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai-consent";
 import { recordAudit } from "../../audit-publish";
+import type { AgentTool, ToolContext } from "../types";
+import { record } from "./read";
 import {
   assertConfirmed,
   writeKey,
@@ -13,7 +16,7 @@ import {
 
 /*
  * The billing writes the assistant can run for a family (book a session for a child, cancel a
- * booking), shared by the MCP tool server (mcp.ts) and the chat agent (agent/tools/index.ts).
+ * booking), shared by the MCP tool server (mcp.ts) and the chat agent (`bookingTools` below).
  * Each has a read-only preview (the booking quote, as the person) and a run that calls
  * scheduling's own endpoint AS THE PERSON with an Idempotency-Key derived from the single-use
  * confirmation token, so a retried call replays. A run takes only a `ConfirmedWrite` (made by
@@ -182,4 +185,103 @@ export async function runCancel(
   );
   await audited(a, channel, "cancel_booking", r.id, { eventId: r.eventId }, key);
   return r;
+}
+
+// --- the chat agent's booking tools ---------------------------------------------------------------
+
+const BookingInput = z
+  .object({
+    session: RecordHandle,
+    athlete: RecordHandle,
+    /** The payer agrees to pay as they go when no plan session or credit covers it. */
+    paygAuthorized: z.boolean().optional(),
+    promoCode: z.string().trim().min(1).max(40).optional(),
+  })
+  .strict();
+type BookingInput = z.infer<typeof BookingInput>;
+
+function bookingArgs(i: BookingInput, ctx: ToolContext): BookingArgs {
+  return {
+    sessionId: record(ctx, i.session, "session").id,
+    athleteId: record(ctx, i.athlete, "athlete").id,
+    paygAuthorized: i.paygAuthorized === true,
+    promoCode: i.promoCode ?? null,
+  };
+}
+
+/**
+ * book_session / cancel_booking for the chat agent (writes, behind the approval card) and the
+ * read-only booking_quote. Handles name the session, child and booking; the preview is built
+ * here from the records (never from the model's words) and the write runs only with the
+ * person's ConfirmedWrite.
+ */
+export function bookingTools(a: Caller): AgentTool[] {
+  return [
+    {
+      kind: "read",
+      name: "booking_quote",
+      description:
+        "What booking a session (handle) for a child (handle) would use: plan sessions, credits or pay-as-you-go with the amount, and the free-cancellation deadline. Read-only.",
+      audiences: ["family"],
+      input: BookingInput,
+      run: async (i, ctx) => {
+        const q = await bookingQuote(a, bookingArgs(i as BookingInput, ctx));
+        const amount = quoteAmount(q);
+        return { model: { quote: quoteText(q) }, raw: { amount }, records: 1 };
+      },
+    },
+    {
+      kind: "write",
+      name: "book_session",
+      description:
+        "Book a session (handle) for a child (handle). The person approves it on a card the app shows; it is booked only if they approve.",
+      audiences: ["family"],
+      input: BookingInput,
+      preview: async (i, ctx) => {
+        const input = i as BookingInput;
+        const b = bookingArgs(input, ctx);
+        const q = await bookingQuote(a, b);
+        const session = record(ctx, input.session, "session");
+        const child = record(ctx, input.athlete, "athlete");
+        return {
+          preview: {
+            title: `Book ${session.label} for ${child.label}?`,
+            lines: [...(session.at ? [`Starts ${session.at}`] : []), quoteText(q)],
+            amount: quoteAmount(q),
+          },
+          subject: bookingSubject(b),
+        };
+      },
+      run: async (confirmed, subject) => {
+        const b = await runBooking(a, subject as unknown as BookingArgs, confirmed);
+        return { model: { booked: true, status: b.status }, records: 1 };
+      },
+    },
+    {
+      kind: "write",
+      name: "cancel_booking",
+      description:
+        "Cancel a booking (handle from billing_overview reservations). The person approves it on a card the app shows; it is cancelled only if they approve.",
+      audiences: ["family"],
+      input: z.object({ booking: RecordHandle }).strict(),
+      preview: async (i, ctx) => {
+        const booking = record(ctx, (i as { booking: string }).booking, "booking");
+        return {
+          preview: {
+            title: `Cancel ${booking.label}'s booking?`,
+            lines: [
+              ...(booking.at ? [`Free cancellation until ${booking.at}`] : []),
+              CANCEL_PREVIEW,
+            ],
+            amount: null,
+          },
+          subject: cancelSubject(booking.id),
+        };
+      },
+      run: async (confirmed, subject) => {
+        const b = await runCancel(a, String(subject.bookingId), confirmed);
+        return { model: { cancelled: true, status: b.status }, records: 1 };
+      },
+    },
+  ];
 }

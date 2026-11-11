@@ -27,7 +27,7 @@ export const AI_PAGES: PageDoc[] = [
     seo: {
       title: "Academorix AI: assistants for sports academies",
       description:
-        "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.",
+        "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.",
     },
     sections: [
       {
@@ -65,7 +65,7 @@ export const AI_PAGES: PageDoc[] = [
             specs: [
               {
                 code: "1.1",
-                text: "Only data your academy already holds: sessions, attendance, assessments and messages",
+                text: "Only data your academy already holds: sessions, attendance and assessments",
               },
               { code: "1.2", text: "A fixed list of facts for each kind of request" },
               { code: "1.3", text: "Safeguarding and medical records are never read" },
@@ -80,14 +80,14 @@ export const AI_PAGES: PageDoc[] = [
             specs: [
               { code: "2.1", text: "Who is asking: a coach, an owner, a guardian or an athlete" },
               { code: "2.2", text: "Only the academy, branches and teams they can see" },
-              { code: "2.3", text: "The record on screen, shown as the answer's source" },
+              { code: "2.3", text: "The record on screen, named beside the answer" },
               { code: "2.4", text: "The sport's own attributes and scales" },
             ],
           },
           {
-            label: "Remove personal details",
-            title: "Strip what a model never needs",
-            body: "Before anything leaves Academorix, contact details and numbers that identify a person are replaced with placeholders. Only a count of what was removed is kept.",
+            label: "Remove contact details",
+            title: "Strip contact details and ID numbers",
+            body: "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Children appear by first name; their age, teams, attendance and assessment values are sent. Only a count of what was removed is kept.",
             illustrationStep: 3,
             specs: [
               { code: "3.1", text: "Email addresses removed" },
@@ -97,13 +97,13 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             label: "Draft the output",
-            title: "Draft something useful, source attached",
+            title: "Draft something useful",
             body: "What comes out is a draft: a brief before a session, a summary for a family or a suggestion for a coach, labelled as AI-generated and open for editing before anyone uses it.",
             illustrationStep: 4,
             specs: [
               { code: "4.1", text: "A brief, a summary or a suggestion, never a verdict" },
               { code: "4.2", text: "Written in English, Arabic or Russian" },
-              { code: "4.3", text: "The record it is about shown as its source" },
+              { code: "4.3", text: "The record it is about named beside it" },
             ],
           },
           {
@@ -147,7 +147,7 @@ export const AI_PAGES: PageDoc[] = [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
               {
                 code: "7.2",
-                text: "AI inference runs in the EU; AI providers listed as sub-processors",
+                text: "AI inference runs in the EU on Amazon Bedrock; AI providers listed as sub-processors",
               },
               { code: "7.3", text: "Not used to train AI models" },
               {
@@ -172,11 +172,11 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Will it make decisions about my athletes?",
-            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.",
+            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, names the record it used, and a coach or owner decides.",
           },
           {
             q: "What data does it read?",
-            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.",
+            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance and assessments. Message text is never sent. It never reads safeguarding or medical records.",
           },
           {
             q: "Who can see what it produces?",
@@ -184,7 +184,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.",
+            a: "No. Requests are processed in the EU on Amazon Bedrock, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",
@@ -204,7 +204,7 @@ export const AI_PAGES: PageDoc[] = [
         outputsTitle: "What comes out the other end",
         outputsTitleMark: "other end",
         outputsLede:
-          "Seven kinds of output, each an editable draft that shows its source and that a person checks.",
+          "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.",
         outputs: [
           {
             title: "Coach brief",
@@ -226,7 +226,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             title: "Athlete progress and drills",
-            body: "An encouraging progress note for the athlete, and three simple drills aimed at what they're working on.",
+            body: "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.",
             icon: "chartLine",
             badge: "Athletes",
           },
@@ -237,19 +237,13 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Families",
           },
           {
-            title: "Message summaries and translation",
-            body: "A long conversation summed up in a few lines, or its latest messages translated, keeping who said what.",
-            icon: "comments",
-            badge: "Families",
-          },
-          {
             title: "Ask the assistant",
             body: "A question about the record on screen, answered from that record, or a pointer to where in the app to look.",
             icon: "sparkles",
             badge: "Everyone",
           },
         ],
-        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU on Amazon Bedrock.",
       },
     ],
   },

@@ -4,6 +4,34 @@
  * and no entry conflicts with another part. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  // DPIA C5 (2026-11-11): corrected English claims. DRAFT translations, for the owner's
+  // native read before launch; the old entries below are no longer used by the page.
+  "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
+    "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
+  "Only data your academy already holds: sessions, attendance and assessments":
+    "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات",
+  "The record on screen, named beside the answer": "السجل المعروض على الشاشة، مذكور بجانب الإجابة",
+  "Remove contact details": "إزالة بيانات التواصل",
+  "Strip contact details and ID numbers": "حذف بيانات التواصل وأرقام الهوية",
+  "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Children appear by first name; their age, teams, attendance and assessment values are sent. Only a count of what was removed is kept.":
+    "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
+  "Draft something useful": "صياغة شيء مفيد",
+  "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
+  "AI inference runs in the EU on Amazon Bedrock; AI providers listed as sub-processors":
+    "تجري معالجة الذكاء الاصطناعي داخل الاتحاد الأوروبي على Amazon Bedrock؛ ومزوّدو الذكاء الاصطناعي مُدرجون كمعالجين فرعيين",
+  "No. It never selects, rates or grades a child on its own. It drafts and suggests, names the record it used, and a coach or owner decides.":
+    "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر السجل الذي استخدمه، والقرار للمدرّب أو المالك.",
+  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance and assessments. Message text is never sent. It never reads safeguarding or medical records.":
+    "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+  "No. Requests are processed in the EU on Amazon Bedrock, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.":
+    "لا. تُعالَج الطلبات داخل الاتحاد الأوروبي على Amazon Bedrock، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ويظهر الأطفال بأسمائهم الأولى فقط، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
+    "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
+  "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
+    "للرياضيين في سن ١٨ عاماً فما فوق: ملاحظة تقدّم مشجّعة، وثلاثة تمارين بسيطة تستهدف ما يعملون على تحسينه.",
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU on Amazon Bedrock.":
+    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي، وتجري المعالجة داخل الاتحاد الأوروبي على Amazon Bedrock.",
+
   "The Academorix Engine": "محرّك Academorix",
   "The Academorix Engine: AI for sports academies (coming soon)":
     "محرّك Academorix: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",

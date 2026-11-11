@@ -85,6 +85,29 @@ export interface IdentityClient {
     codeChallenge: string;
   }): Promise<{ code: string; expiresAt: string }>;
 
+  /**
+   * The browser's side of the desktop app's sign-in (backlog 3D.4): a one-time code (60 s,
+   * single use) for the app's `state` and PKCE `codeChallenge`, from this browser's session.
+   * Rejects with `unauthenticated` when the sign-in is missing or too old, and with
+   * `second_factor_required` when the account has two-step verification and this session has
+   * not proved it.
+   */
+  authorizeDesktop(input: {
+    state: string;
+    codeChallenge: string;
+  }): Promise<{ code: string; expiresAt: string }>;
+  /**
+   * The desktop app's side: the code, the PKCE verifier and the state for a session of its
+   * own, kept in the client's token store (the OS keychain). Bearer clients only.
+   */
+  exchangeDesktopCode(input: {
+    code: string;
+    codeVerifier: string;
+    state: string;
+  }): Promise<SignInOutcome>;
+  /** The desktop app ends its own session on the server and forgets the token. */
+  signOutDesktop(): Promise<void>;
+
   /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
   listLinkedAccounts(): Promise<readonly LinkedAccount[]>;
   /** Links a provider to the signed-in account; web returns the provider's URL to open. */

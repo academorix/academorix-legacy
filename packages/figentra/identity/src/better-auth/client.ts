@@ -7,6 +7,8 @@ import {
   twoFactorClient,
 } from "better-auth/client/plugins";
 
+import { errorCodeOf } from "@academorix/domain";
+
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
 import { normalizeEmail } from "../core/policy";
@@ -118,10 +120,17 @@ export interface BetterAuthClientLike {
   revokeOtherSessions(): Result<Loose>;
 }
 
-function mapError(e: { status?: number; code?: string; message?: string }): IdentityError {
+function mapError(e: {
+  status?: number;
+  code?: string;
+  message?: string;
+  details?: unknown;
+}): IdentityError {
   const code = (e.code ?? "").toUpperCase();
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
+  // Our own services' stable code (`details.fields`), whatever the coarse status.
+  else if (errorCodeOf(e.details) === "step_up_required") c = "second_factor_required";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||
@@ -189,7 +198,11 @@ export function fromBetterAuthClient(
       throw new IdentityError("network", e instanceof Error ? e.message : "Network error");
     }
     if (!res.ok) {
-      const err = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+      const err = (await res.json().catch(() => ({}))) as {
+        code?: string;
+        message?: string;
+        details?: unknown;
+      };
       throw mapError({ status: res.status, ...err });
     }
     return (await res.json()) as T;
@@ -340,6 +353,27 @@ export function fromBetterAuthClient(
     // No Idempotency-Key: each call mints a fresh code (identity custom-host-sign-in.ts).
     authorizeCustomHost: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
+
+    // No Idempotency-Key: each call mints a fresh code (identity desktop-sign-in.ts).
+    authorizeDesktop: (input) =>
+      api<{ code: string; expiresAt: string }>("/identity/desktop/authorize", input),
+
+    async exchangeDesktopCode(input) {
+      // The token is this app's credential: it has nowhere to live in a cookie client.
+      if (!opts.bearer) throw new IdentityError("method_unavailable");
+      const r = await api<{ token?: unknown }>("/identity/desktop/exchange", input);
+      if (typeof r.token !== "string" || !r.token)
+        throw new IdentityError("unknown", "Sign-in didn't create a session.");
+      return outcome({ token: r.token });
+    },
+
+    async signOutDesktop() {
+      try {
+        await api("/identity/desktop/sign-out", {});
+      } finally {
+        await opts.bearer?.clear();
+      }
+    },
 
     async listLinkedAccounts() {
       return ((await unwrap(ba.listAccounts())) ?? []).map((r): LinkedAccount => ({

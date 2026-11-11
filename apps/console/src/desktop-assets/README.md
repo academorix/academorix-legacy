@@ -14,7 +14,8 @@ Files only the desktop app loads (never the web console's first load).
   ffmpeg -i master.mp3 -t 3.2 -af "volume=-4.3dB,afade=t=out:st=2.7:d=0.5" -ar 48000 -c:a libopus -b:a 80k opening.ogg
   ```
 
-  The recording's accent is at its start (the stronger strike 0.3 s in) and it rings out for about
-  two seconds; `desktop-welcome.tsx` starts it so that strike meets the mark landing. Replace both
+  The recording's strong strike begins 0.27 s in and rings out for about two seconds. The opening
+  plays the buffer from that point (`HIT_OFFSET_S` in `lib/opening-audio.ts`) at the instant the
+  mark lands; the ticks on the pictogram cuts before it are synthesised in code, not a file. Replace both
   files together; without them the opening is silent (they are found with a glob, so a missing file
   is not an error).

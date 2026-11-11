@@ -195,8 +195,8 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
-  pattern, shown once per install before sign-in, in the app's own default window (1280 × 800; tidy down
-  to 1024 × 600), never on the web.
+  pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
+  1440 × 900; the pages compose at both), never on the web.
   - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
     Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
     SVG / `motion` only, never a video file.
@@ -221,8 +221,9 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
     remembers having asked.
   - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
     screen is there when the welcome ends: no loader in between.
-  - **Sound:** one short sound with the opening, on the first run only, at a modest level; the mark
-    lands on its accent. It follows the computer's volume, never plays under reduced motion, and
+  - **Sound:** with the opening, on the first run only, at a modest level: a quiet tick on each
+    pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
+    picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
     "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
   - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
     beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only

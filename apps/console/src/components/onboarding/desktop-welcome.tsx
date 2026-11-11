@@ -50,6 +50,12 @@ import {
   type NotifyModel,
 } from "@/lib/desktop-welcome-model";
 import { useI18n } from "@/lib/i18n";
+import {
+  createOpeningPlayer,
+  openingFrame,
+  openingSchedule,
+  type OpeningFrame,
+} from "@/lib/opening-audio";
 
 /*
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
@@ -85,27 +91,21 @@ type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 type Platform = ReturnType<typeof desktopPlatform>;
 
 /**
- * The opening's sound: one short sound with the opening, on the first run only (the opening
- * itself never plays again). It follows the computer's volume and is silent when the computer
- * is muted; it does not play under reduced motion, or when "Play sounds" is off in Preferences
- * (on by default).
+ * The opening's sound, on the first run only (the opening itself never plays again): a quiet
+ * tick on each pictogram cut, then the approved recording's strike the instant the mark lands
+ * (`lib/opening-audio.ts`: one schedule drives the picture and the sound). It follows the
+ * computer's volume and is silent when the computer is muted; it does not play under reduced
+ * motion, or when "Play sounds" is off in Preferences (on by default).
  *
- * The files are `src/desktop-assets/opening.m4a` and `opening.ogg` (the first one this webview
- * can play is used; see the README there for how they were made). Without them the glob below
- * matches nothing and the opening is simply silent: no missing-file error, no request.
- *
- * Timing: the recording opens with its accent (two strikes, the stronger 0.3 s in) and then
- * rings out for about two seconds. The mark lands on that stronger strike, so the sound starts
- * `OPENING_SOUND_STRIKE_MS` before the mark has settled and its tail fills the rest.
+ * The recording is `src/desktop-assets/opening.m4a` / `opening.ogg` (the first one this webview
+ * can play is used). Without them the glob below matches nothing and only the ticks sound.
  */
 const OPENING_SOUNDS = import.meta.glob<string>("../../desktop-assets/opening.{m4a,ogg}", {
   query: "?url",
   import: "default",
 });
-const OPENING_SOUND_VOLUME = 0.8;
-const OPENING_SOUND_STRIKE_MS = 300;
 
-/** The opening sound's URL, or null when no file is there or this webview plays neither. */
+/** The landing recording's URL, or null when no file is there or this webview plays neither. */
 async function openingSound(): Promise<string | null> {
   const probe = document.createElement("audio");
   const playable = (path: string) =>
@@ -138,72 +138,74 @@ const SPORTS: readonly PictogramName[] = [
 
 // --- the opening --------------------------------------------------------------------------------
 
-const CUT_MS = 180;
-const GATHER_MS = 1000;
-/** The mark fades and scales in over the end of the gather: when it starts, and how long. */
-const MARK_AT_MS = GATHER_MS - 400;
-const MARK_MS = 500;
-const HOLD_MS = 1900;
+const OPENING = openingSchedule(SPORTS.length);
+/** The mark scales in over the end of the gather, so it has settled exactly at the landing. */
+const MARK_S = 0.26;
+const REDUCED_HOLD_MS = 1500;
 
 /**
- * The opening, under five seconds: each sport's pictogram for a beat, then all of them on a
- * ring that closes into the Academorix mark, which lands on the sound's accent and rests while
- * it rings out, before page one. Any key or click
- * skips it. Under reduced motion it is the mark alone, faded in and out.
+ * The opening, under five seconds: each sport's pictogram for a quickening beat, then all of
+ * them on a ring that closes into the Academorix mark, which rests before page one. The
+ * picture reads the same schedule the sound is scheduled on (the audio clock when there is
+ * one). Any key or click skips it. Under reduced motion it is the mark alone, faded in, silent.
  */
 function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
   const reduced = useReducedMotion() ?? false;
-  const [cut, setCut] = useState(0);
-  const gathering = reduced || cut >= SPORTS.length;
+  const [frame, setFrame] = useState<OpeningFrame>({ phase: "cut", index: 0 });
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
 
   useEffect(() => {
-    if (gathering) {
-      const id = window.setTimeout(onDone, reduced ? HOLD_MS : GATHER_MS + HOLD_MS);
+    if (reduced) {
+      const id = window.setTimeout(() => done.current(), REDUCED_HOLD_MS);
       return () => window.clearTimeout(id);
     }
-    const id = window.setTimeout(() => setCut((c) => c + 1), CUT_MS);
-    return () => window.clearTimeout(id);
-  }, [cut, gathering, reduced, onDone]);
+    // One clock for the picture; the player pins the audio clock to it and schedules every
+    // sound from the same schedule.
+    const began = performance.now();
+    const now = () => (performance.now() - began) / 1000;
+    const player = createOpeningPlayer(OPENING, now);
+    let live = true;
+    // Sound only when "Play sounds" is on; the recording is decoded during the first cuts.
+    void Promise.all([desktopShellPrefs(), openingSound()]).then(([prefs, url]) => {
+      if (!live || !player || prefs.sounds === false) return;
+      if (url) player.load(url);
+      player.play();
+    });
+    let raf = 0;
+    let last = "";
+    const step = () => {
+      const next = openingFrame(OPENING, now());
+      const key = next.phase === "cut" ? `cut${next.index}` : next.phase;
+      if (key !== last) {
+        last = key;
+        if (next.phase === "done") return done.current();
+        setFrame(next);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      player?.close();
+    };
+  }, [reduced]);
 
   useEffect(() => {
-    const skip = () => onDone();
+    const skip = () => done.current();
     window.addEventListener("keydown", skip);
     window.addEventListener("pointerdown", skip);
     return () => {
       window.removeEventListener("keydown", skip);
       window.removeEventListener("pointerdown", skip);
     };
-  }, [onDone]);
+  }, []);
 
-  // The sound (see OPENING_SOUNDS): made ready during the cuts, when the preference is known,
-  // and started so its accent meets the mark. A webview that refuses sound before the first
-  // click leaves the opening silent.
-  const sound = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => {
-    if (reduced) return;
-    let live = true;
-    void Promise.all([desktopShellPrefs(), openingSound()]).then(([prefs, url]) => {
-      if (!live || !url || prefs.sounds === false) return;
-      const audio = new Audio(url);
-      audio.preload = "auto";
-      audio.volume = OPENING_SOUND_VOLUME;
-      sound.current = audio;
-    });
-    return () => {
-      live = false;
-      sound.current?.pause();
-      sound.current = null;
-    };
-  }, [reduced]);
-  useEffect(() => {
-    if (!gathering || reduced) return;
-    const id = window.setTimeout(
-      () => void sound.current?.play().catch(() => undefined),
-      MARK_AT_MS + MARK_MS - OPENING_SOUND_STRIKE_MS,
-    );
-    return () => window.clearTimeout(id);
-  }, [gathering, reduced]);
-
+  const gathering = reduced || frame.phase !== "cut";
+  const gatherS = OPENING.landing - OPENING.gather;
   return (
     <div className="relative grid h-full place-items-center overflow-hidden">
       <div aria-hidden className="relative grid size-72 place-items-center">
@@ -224,7 +226,7 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
                         opacity: 1,
                         scale: 1,
                       }}
-                      transition={{ duration: GATHER_MS / 1000, ease: [0.7, 0, 0.3, 1] }}
+                      transition={{ duration: gatherS, ease: [0.7, 0, 0.3, 1] }}
                     >
                       <Pictogram name={name} size={32} />
                     </motion.span>
@@ -235,8 +237,8 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
               className="text-mark"
               initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
               transition={{
-                duration: reduced ? 0.6 : MARK_MS / 1000,
-                delay: reduced ? 0 : MARK_AT_MS / 1000,
+                duration: reduced ? 0.6 : MARK_S,
+                delay: reduced ? 0 : gatherS - MARK_S,
                 ease: EASE,
               }}
             >
@@ -244,8 +246,8 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
             </motion.span>
           </>
         ) : (
-          <span key={cut} className="text-foreground">
-            <Pictogram name={SPORTS[cut]!} size={112} />
+          <span key={frame.index} className="text-foreground">
+            <Pictogram name={SPORTS[frame.index]!} size={112} />
           </span>
         )}
       </div>
@@ -1175,7 +1177,7 @@ export default function DesktopWelcome() {
                 <Enter order={1}>
                   <h1
                     ref={heading}
-                    className="max-w-[17ch] type-display text-balance outline-none"
+                    className="max-w-[18ch] type-display [font-size:clamp(2rem,3.5vw,3.25rem)] text-balance outline-none"
                     tabIndex={-1}
                   >
                     {copy[page].title}

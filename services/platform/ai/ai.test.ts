@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ai, tenancy } from "~encore/clients";
+import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF, callsByCapability, creditSource } from "./api";
+import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF, callsByCapability, creditSource } from "./api";
 import { FAKE_PREFIX } from "./engine";
 import { getOrm } from "./orm";
 
@@ -186,5 +186,36 @@ describe("AI credits gate (row 20.32)", () => {
     // The admin's own cap still stops it, top-ups or not.
     await set(S.owner, { monthlyCap: 101 });
     await expect(gen(S.coach)).rejects.toMatchObject({ code: "resource_exhausted" });
+  });
+});
+
+describe("platform kill switch (ai.engine)", () => {
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const flag = (value: boolean | null) =>
+    config.setFlagOverride(
+      { idempotencyKey: idem(), layer: "global", key: "ai.engine", value, reason: "test" },
+      { authData: operator },
+    );
+
+  it("off: every call is refused before the provider and nothing is metered; on again: works", async () => {
+    const K = await academy("aiks");
+    expect((await set(K.owner)).enabled).toBe(true); // the academy's own switch stays on
+    await flag(false);
+    try {
+      await expect(gen(K.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+      // ai.stream goes through the same prepare() (the encore test client can't open the
+      // stream socket with auth; see assistant/chat.test.ts), so generate covers both.
+      // No provider call reached metering: no usage row at all.
+      expect((await ai.aiSettings({ authData: K.owner })).usage?.calls ?? 0).toBe(0);
+    } finally {
+      await flag(null); // back to the default (on), so other tests are unaffected
+    }
+    expect((await gen(K.coach)).aiGenerated).toBe(true);
   });
 });

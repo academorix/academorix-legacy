@@ -380,6 +380,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
+   * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
+   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
+   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
+   * cannot override it (its own switch is `ai_settings.enabled`).
+   */
+  "ai.engine": {
+    label: "Academorix AI (platform)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
    * no new Didit session starts (results of sessions already started still land through the
    * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it

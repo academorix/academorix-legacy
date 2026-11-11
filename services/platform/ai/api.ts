@@ -3,7 +3,7 @@ import { aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
-import { tenancy } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -40,6 +40,18 @@ import { redactPii } from "./redact";
  */
 
 export const AI_OFF = "Academorix AI is turned off for this academy";
+/** The platform kill switch (`ai.engine` flag) is off: no academy gets AI until it is back. */
+export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
+
+/**
+ * The platform kill switch (docs/AI.md §2.12): the `ai.engine` capability flag in the config
+ * service, which a Platform Operator turns off globally without a deploy. Checked first, before
+ * the academy's own switch and before any provider is contacted. Fails closed: if the flag
+ * cannot be read, no call is made.
+ */
+async function platformAiOn(): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "ai.engine" })).on;
+}
 export const AI_CAP_REACHED = "This academy has used this month's AI allowance";
 
 const USER_RULE = { bucket: "ai-user", max: 20, windowMs: 60_000 };
@@ -188,6 +200,7 @@ export function parseTools(
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
+  if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
   if (!CAPABILITY.test(req.capability ?? "")) throw APIError.invalidArgument("unknown capability");
   const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)

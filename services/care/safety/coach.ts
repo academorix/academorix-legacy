@@ -639,6 +639,10 @@ export const reportIncident = api(
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      // Who hears about it is looked up AFTER the incident commits: a failed query there would
+      // abort this transaction and lose the report.
+      let staffLookup: { incidentId: string; athleteId: string; sessionStaffIds: string[] } | null =
+        null;
       const out = await write(a, "reportIncident", req.idempotencyKey, async (em) => {
         const x = await athleteOr404(em, req.athleteId);
         if (!(await coachesAthlete(em, a, x.id))) throw APIError.notFound("athlete not found");
@@ -704,19 +708,12 @@ export const reportIncident = api(
             guardianUserIds: guardians,
             at: new Date().toISOString(),
           }),
-          // The welfare lead and the head coach: kind only, no child, no detail (mandatory).
-          ...staffIntents({
-            kind: "incident_reported_staff",
-            recordId: i.id,
-            data: { incidentId: i.id },
-            recipientUserIds: await incidentStaffRecipients(em, a.tenantID, {
-              athleteId: x.id,
-              sessionStaffIds: s ? [...s.coachStaffIds] : [],
-              reporterUserId: a.userID,
-            }),
-            at: new Date().toISOString(),
-          }),
         );
+        staffLookup = {
+          incidentId: i.id as string,
+          athleteId: x.id as string,
+          sessionStaffIds: s ? [...s.coachStaffIds] : [],
+        };
         alert = {
           kind: "incident_reported",
           refId: i.id,
@@ -746,10 +743,39 @@ export const reportIncident = api(
         return (await incidentViews(em, a, [i]))[0]!;
       });
       await notify(intents);
+      if (staffLookup) await notify(await incidentStaffIntents(a, staffLookup));
       if (alert) await publishAlert(a.tenantID, alert);
       return out;
     }),
 );
+
+/**
+ * The welfare lead and the head coach: kind only, no child, no detail (mandatory). Runs after the
+ * incident is committed, in its own read, and never throws: a failure means nobody is told here.
+ */
+async function incidentStaffIntents(
+  a: ReturnType<typeof tenantCaller>,
+  l: { incidentId: string; athleteId: string; sessionStaffIds: string[] },
+) {
+  try {
+    const recipientUserIds = await withTenant(await getOrm(), a, (em) =>
+      incidentStaffRecipients(em, a.tenantID, {
+        athleteId: l.athleteId,
+        sessionStaffIds: l.sessionStaffIds,
+        reporterUserId: a.userID,
+      }),
+    );
+    return staffIntents({
+      kind: "incident_reported_staff",
+      recordId: l.incidentId,
+      data: { incidentId: l.incidentId },
+      recipientUserIds,
+      at: new Date().toISOString(),
+    });
+  } catch {
+    return [];
+  }
+}
 
 export const advanceRtp = api(
   { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/rtp" },

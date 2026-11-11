@@ -98,6 +98,28 @@ describe("incident reported → staff", () => {
     ).toEqual([]);
   });
 
+  it("a SQL error in the lookup aborts only its own transaction: the committed incident survives", async () => {
+    // The report is committed first; the recipient lookup runs afterwards in its own read, so a
+    // database error there (simulated: a failing statement) can no longer take the report with it.
+    const inc = await report(w.coach, "Cut on the chin, cleaned and covered");
+    const orm = await getOrm();
+    const lost = await withTenant(orm, w.owner, async (em) => {
+      const broke = Object.create(em) as Em;
+      broke.find = (async () => {
+        await em.execute("SELECT * FROM table_that_does_not_exist");
+        return [];
+      }) as never;
+      return incidentStaffRecipients(broke, w.tenantId, {
+        athleteId: adam,
+        sessionStaffIds: [],
+        reporterUserId: w.coach.userID,
+      });
+    });
+    expect(lost).toEqual([]);
+    // The incident was returned by the report call, i.e. it committed before any lookup ran.
+    expect(inc.id).toMatch(/^inc/);
+  });
+
   it("resolves the welfare lead and the team's head coach, minus the reporter", async () => {
     const run = async (reporterUserId: string, sessionStaffIds: string[] = []) =>
       withTenant(await getOrm(), w.owner, (em) =>

@@ -27,6 +27,8 @@ export interface RemoteStepRequest {
   step: number;
   call: string;
   contextRecords?: number;
+  tier?: string;
+  cachedContext?: string | null;
 }
 export interface RemoteStepFrame {
   t: string;
@@ -79,6 +81,10 @@ export interface RemoteModelOptions {
   stepsUsed?: number;
   /** Records the product's tools read so far, audited by the engine as a count. */
   contextRecords?: () => number;
+  /** "small" asks the engine for the small model (used only while routing is on). */
+  tier?: "main" | "small";
+  /** Reference text for the engine's cached system block (the public help corpus). */
+  cachedContext?: string | null;
   onStepDone?: (d: RemoteStepDone) => void;
 }
 
@@ -135,6 +141,8 @@ export function remoteModel(o: RemoteModelOptions): RemoteModel {
             step,
             call: serialiseCall(call),
             contextRecords: o.contextRecords?.() ?? 0,
+            ...(o.tier && o.tier !== "main" ? { tier: o.tier } : {}),
+            ...(o.cachedContext ? { cachedContext: o.cachedContext } : {}),
           });
           let ended = false;
           for await (const f of sock) {

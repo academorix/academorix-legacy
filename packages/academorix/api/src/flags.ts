@@ -491,6 +491,63 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
+   * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
+   * call runs on the main model exactly as before, and the assistant makes no title call at all.
+   * Global only.
+   */
+  "ai.routing.smallModel": {
+    label: "Academorix AI: small model for short tasks",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Claude API model id for the small tier (used only while `ai.routing.smallModel` is on).
+   * Haiku-class models take no server-side fallback, so a refusal there is final and every
+   * small task keeps a non-AI default. Global only.
+   */
+  "ai.anthropic.smallModel": {
+    label: "Academorix AI: Anthropic API small model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "claude-haiku-5-5",
+      staging: "claude-haiku-5-5",
+      production: "claude-haiku-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Bedrock model id for the small tier; empty = the main model (set it only once the small
+   * model is confirmed on the EU profile). Global only.
+   */
+  "ai.bedrock.smallModel": {
+    label: "Academorix AI: Bedrock small model id",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Prompt caching on the assistant's model steps (item 8): the engine marks the stable prefix
+   * (tool definitions, instructions, the help block, the conversation so far) for the provider's
+   * cache; cache reads count at a tenth in a question's token budget. Off: nothing is marked and
+   * the request bytes are exactly as before. Global only.
+   */
+  "ai.promptCaching": {
+    label: "Academorix AI: prompt caching",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
    * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
    * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is

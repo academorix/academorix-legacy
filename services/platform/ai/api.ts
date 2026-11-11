@@ -42,6 +42,7 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 
 /*
@@ -88,6 +89,19 @@ async function bedrockAllowed(): Promise<boolean> {
 async function modelIdFor(p: AiProvider): Promise<string> {
   const key = p === "bedrock" ? "ai.bedrock.model" : "ai.anthropic.model";
   return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
+}
+
+/**
+ * The model for a tier (item 8): the main model, unless the product asked for the small tier AND
+ * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
+ * With routing off the small-model flags are not even read.
+ */
+async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
+  const mainId = await modelIdFor(p);
+  if (tier !== "small") return mainId;
+  if (!(await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) return mainId;
+  const smallId = (await config.capabilityText({ key: smallModelFlag(p) })).value;
+  return pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
 }
 
 /** Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us"). */
@@ -180,6 +194,11 @@ export interface GenerateRequest {
   maxOutputTokens?: number;
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
+  /**
+   * "main" (default) or "small" (item 8: short tasks such as a title). The engine picks the
+   * model: the small one only while the operator's routing flag is on; otherwise the main one.
+   */
+  tier?: string;
   /**
    * Tools the product defines for this call (generate only, not stream). With tools the model
    * must answer with a tool call; nothing here executes it — the product validates the input
@@ -284,7 +303,10 @@ export async function gate(capability: string): Promise<AuthData & { tenantID: s
  */
 export async function admit(
   a: AuthData & { tenantID: string },
-  opts: { chargesCredit: boolean; userLimit: boolean } = { chargesCredit: true, userLimit: true },
+  opts: { chargesCredit: boolean; userLimit: boolean; tier?: ModelTier } = {
+    chargesCredit: true,
+    userLimit: true,
+  },
 ): Promise<Admitted> {
   const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
     settings: await em.findOne(AiSettingsRow, {}),
@@ -298,7 +320,7 @@ export async function admit(
   if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const provider = effectiveProvider(settings.provider, await bedrockAllowed());
-  const model = await modelIdFor(provider);
+  const model = await routedModel(provider, opts.tier ?? "main");
   const geo = await inferenceGeo();
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
@@ -324,7 +346,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
   if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
     throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
-  const x = await admit(a);
+  const x = await admit(a, { chargesCredit: true, userLimit: true, tier: tierOf(req.tier) });
 
   const s = redactPii(req.system);
   const p = redactPii(req.prompt);

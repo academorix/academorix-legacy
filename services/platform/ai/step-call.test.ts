@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   admitStep,
+  assembleStep,
+  budgetTokens,
+  CACHED_CONTEXT_HEADER,
+  CACHED_CONTEXT_MAX,
   checkTurnFrame,
+  MAX_CACHE_BREAKPOINTS,
+  parseCachedContext,
   outPart,
   parseStepCall,
   STEP_MAX_OUTPUT,
@@ -293,6 +299,104 @@ describe("provider options (C8) and what goes back", () => {
       cacheReadTokens: 100,
       cacheWriteTokens: 0,
       serverToolUses: 0,
+    });
+  });
+});
+
+describe("cached context and prompt caching (items 7 and 8)", () => {
+  const parsed = () =>
+    parseStepCall(
+      call({
+        prompt: [
+          { role: "system", content: "You are Academorix AI." },
+          { role: "user", content: [{ type: "text", text: "How do I invite a family?" }] },
+          { role: "assistant", content: [{ type: "text", text: "Let me check." }] },
+          { role: "user", content: [{ type: "text", text: "Thanks" }] },
+        ],
+        tools: [tool("a_tool"), tool("b_tool")],
+      }),
+    );
+  const marks = (x: { providerOptions?: unknown }) => x.providerOptions !== undefined;
+
+  it("with caching off and no reference text, sends exactly what was parsed", () => {
+    const p = parsed();
+    const out = assembleStep(p, null, false);
+    expect(out.prompt).toEqual(p.prompt);
+    expect(out.tools).toEqual(p.tools);
+    expect(out.breakpoints).toBe(0);
+    expect(JSON.stringify(out)).not.toContain("cacheControl");
+  });
+
+  it("puts the reference block right after the instructions, labelled as reference", () => {
+    const out = assembleStep(parsed(), "Help: Families → Invite.", false);
+    expect(out.prompt.map((m) => m.role)).toEqual([
+      "system",
+      "system",
+      "user",
+      "assistant",
+      "user",
+    ]);
+    expect(out.prompt[1]).toEqual({
+      role: "system",
+      content: `${CACHED_CONTEXT_HEADER}\n\nHelp: Families → Invite.`,
+    });
+    expect(out.breakpoints).toBe(0);
+  });
+
+  it("marks the last tool, the system blocks and the last message — at most four", () => {
+    const out = assembleStep(parsed(), "Help text", true);
+    expect(out.tools.map(marks)).toEqual([false, true]);
+    expect(out.prompt.map(marks)).toEqual([true, true, false, false, true]);
+    expect(out.breakpoints).toBe(4);
+    expect(out.breakpoints).toBeLessThanOrEqual(MAX_CACHE_BREAKPOINTS);
+    expect(out.tools[1]!.providerOptions).toEqual({
+      anthropic: { cacheControl: { type: "ephemeral" } },
+    });
+  });
+
+  it("never exceeds four markers, whatever the number of system blocks", () => {
+    const p = parsed();
+    const many = {
+      ...p,
+      prompt: [
+        { role: "system" as const, content: "one" },
+        { role: "system" as const, content: "two" },
+        { role: "system" as const, content: "three" },
+        ...p.prompt,
+      ],
+    };
+    const out = assembleStep(many, "Help", true);
+    expect(out.breakpoints).toBe(MAX_CACHE_BREAKPOINTS);
+    expect([...out.tools, ...out.prompt].filter(marks)).toHaveLength(MAX_CACHE_BREAKPOINTS);
+    expect(marks(out.prompt.at(-1)!)).toBe(true);
+  });
+
+  it("refuses reference text that is too long or not text, and redacts it", () => {
+    expect(parseCachedContext(undefined)).toEqual({ text: null, redactions: 0 });
+    expect(parseCachedContext("")).toEqual({ text: null, redactions: 0 });
+    expect(() => parseCachedContext("x".repeat(CACHED_CONTEXT_MAX + 1))).toThrow(StepCallError);
+    expect(() => parseCachedContext({ text: "x" })).toThrow(StepCallError);
+    const r = parseCachedContext("Write to help@example.com");
+    expect(r.text).not.toContain("help@example.com");
+    expect(r.redactions).toBe(1);
+  });
+
+  it("counts cache reads at a tenth of the question's budget", () => {
+    const u = { inputTokens: 10_000, outputTokens: 200, cacheWriteTokens: 0, serverToolUses: 0 };
+    expect(budgetTokens({ ...u, cacheReadTokens: 0 })).toBe(10_200);
+    expect(budgetTokens({ ...u, cacheReadTokens: 9_000 })).toBe(1_000 + 900 + 200);
+    // A malformed count never makes a step cheaper than its uncached input.
+    expect(budgetTokens({ ...u, cacheReadTokens: 50_000 })).toBe(1_000 + 200);
+  });
+});
+
+describe("fallbacks for the small tier (C8)", () => {
+  it("leaves fallbacks out for a Haiku-class model and keeps inference_geo", () => {
+    expect(stepProviderOptions("anthropic", "us", "claude-haiku-5-5")).toEqual({
+      anthropic: { inferenceGeo: "us" },
+    });
+    expect(stepProviderOptions("anthropic", "us", "claude-sonnet-5-5")).toEqual({
+      anthropic: { inferenceGeo: "us", fallbacks: "default" },
     });
   });
 });

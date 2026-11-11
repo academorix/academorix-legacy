@@ -5,9 +5,13 @@ import { guard } from "../../lib/errors";
 import { admit, gate, logFailure, meter, rememberModel } from "./api";
 import { turnBudgets } from "./cache";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { tierOf } from "./routing";
 import {
   admitStep,
+  assembleStep,
+  budgetTokens,
   checkTurnFrame,
+  parseCachedContext,
   outPart,
   parseStepCall,
   StepCallError,
@@ -48,6 +52,17 @@ export interface StepRequestFrame {
   call: string;
   /** How many records the product's tools read so far (audited as a count). */
   contextRecords?: number;
+  /**
+   * "main" (default) or "small" (item 8). The engine picks the model: the small one only while
+   * the operator's `ai.routing.smallModel` flag is on; otherwise the main one.
+   */
+  tier?: string;
+  /**
+   * Reference text the engine adds as a system block after the product's instructions (item 7:
+   * the public help corpus), ≤ 120 000 characters, redacted; marked for the prompt cache while
+   * `ai.promptCaching` is on. Never academy records.
+   */
+  cachedContext?: string | null;
 }
 
 export interface StepFrame {
@@ -59,6 +74,11 @@ export interface StepFrame {
   usage?: StepUsage;
   code?: string;
   message?: string;
+}
+
+/** Prompt caching (item 8): the operator's `ai.promptCaching` flag, global. */
+async function promptCaching(): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "ai.promptCaching" })).on;
 }
 
 /** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
@@ -107,12 +127,16 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         const a = await guard(() => gate(req.capability));
         const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
         const call = parseStepCall(req.call);
+        const reference = parseCachedContext(req.cachedContext);
         const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
         const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
         const ok = admitStep(budget, n, await turnTokenCap());
         if (!ok.ok) throw APIError.resourceExhausted(ok.message);
-        const x = await guard(() => admit(a, { chargesCredit: n === 1, userLimit: n === 1 }));
-        const metered = { ...x, redactions: call.redactions };
+        const x = await guard(() =>
+          admit(a, { chargesCredit: n === 1, userLimit: n === 1, tier: tierOf(req.tier) }),
+        );
+        const metered = { ...x, redactions: call.redactions + reference.redactions };
+        const sent = assembleStep(call, reference.text, await promptCaching());
         const what = {
           capability: req.capability,
           contextRecords: Math.max(0, Math.trunc(req.contextRecords ?? 0)),
@@ -133,7 +157,7 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
           turnBudgets
             .set(budgetKey, {
               steps: n,
-              tokens: (budget?.tokens ?? 0) + u.inputTokens + u.outputTokens,
+              tokens: (budget?.tokens ?? 0) + budgetTokens(u),
             })
             .catch(() => undefined);
         try {
@@ -141,8 +165,8 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
           engine.provider = model.provider === "test" ? "test" : x.provider;
           engine.model = model.modelId;
           const res = await model.doStream({
-            prompt: call.prompt,
-            ...(call.tools.length ? { tools: call.tools, toolChoice: call.toolChoice } : {}),
+            prompt: sent.prompt,
+            ...(sent.tools.length ? { tools: sent.tools, toolChoice: call.toolChoice } : {}),
             maxOutputTokens: call.maxOutputTokens,
             providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
             abortSignal: abort.signal,

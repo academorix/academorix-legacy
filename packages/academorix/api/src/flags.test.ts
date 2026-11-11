@@ -112,6 +112,29 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
   });
 });
 
+describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
+  const OFF = ["ai.routing.smallModel", "ai.promptCaching"] as const;
+
+  it("each new capability is off by default in every environment", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      for (const key of OFF) expect(defaultFlags(env)[key], `${key} in ${env}`).toBe(false);
+  });
+
+  it("routing and caching are global (an academy can't turn them on for itself)", () => {
+    for (const key of OFF) {
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
+    }
+  });
+
+  it("names Haiku 5.5 as the Claude API small model and none on Bedrock", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      expect(defaultFlags(env)["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
+      expect(defaultFlags(env)["ai.bedrock.smallModel"]).toBe("");
+    }
+  });
+});
+
 describe("verification provider kill switch", () => {
   it("is off in production until the launch gate, on elsewhere, and global only", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);

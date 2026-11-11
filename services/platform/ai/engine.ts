@@ -12,7 +12,12 @@ import {
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
-import type { StepCallOptions, StepModel, StepStreamPart } from "./step-call";
+import {
+  supportsFallbacks,
+  type StepCallOptions,
+  type StepModel,
+  type StepStreamPart,
+} from "./step-call";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -181,9 +186,16 @@ export function overrideEngine(impl: TextEngine | null) {
  * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
  * operator-only path) has neither: its region is set by the endpoint.
  */
-function providerOptionsFor(p: AiProvider, geo: InferenceGeo) {
+function providerOptionsFor(p: AiProvider, geo: InferenceGeo, modelId: string) {
+  // A Haiku-class model (the small tier, item 8) has no server-side fallback (C8).
   return p === "anthropic"
-    ? { providerOptions: { anthropic: { fallbacks: "default" as const, inferenceGeo: geo } } }
+    ? {
+        providerOptions: {
+          anthropic: supportsFallbacks(modelId)
+            ? { fallbacks: "default" as const, inferenceGeo: geo }
+            : { inferenceGeo: geo },
+        },
+      }
     : {};
 }
 
@@ -225,7 +237,7 @@ export function engineFor(
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
@@ -243,7 +255,7 @@ export function engineFor(
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
         if (refused(f)) throw new ModelRefusedError();

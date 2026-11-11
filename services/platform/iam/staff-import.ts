@@ -1,10 +1,10 @@
 import { businessTypeOf, STAFF_IMPORT_ROLES, validateStaffImport } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard, rowFailureReason } from "../../lib/errors";
+import { coded, guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { assertInviteRoom, escalationsOf, inviteStaffAs } from "./invites";
@@ -53,7 +53,10 @@ export const importStaffInvites = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (200 KB max)");
+        throw coded.invalidArgument(
+          "iam_file_is_too_large_200_kb",
+          "the file is too large (200 KB max)",
+        );
       const run = async (): Promise<StaffImportResultWire> => {
         const root = await tenancy.rootScope();
         requirePermission(a, "iam.grants.manage", root.path);
@@ -99,8 +102,10 @@ export const importStaffInvites = api(
           })),
         };
         if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
-        if (wire.fileErrors.length) throw APIError.failedPrecondition(wire.fileErrors[0]!);
-        if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
+        if (wire.fileErrors.length)
+          throw coded.failedPrecondition("iam_failed_precondition", wire.fileErrors[0]!);
+        if (!report.valid)
+          throw coded.failedPrecondition("iam_no_valid_rows_to_import", "No valid rows to import");
         const created: string[] = [];
         const failed: { line: number; reason: string }[] = [];
         // Each row stands alone; an open invite for the address reads as a duplicate on a retry.

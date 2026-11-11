@@ -6,11 +6,11 @@ import {
 } from "@academorix/iam";
 import { assertLtreePath, withTenant } from "@academorix/db";
 import { raw } from "@mikro-orm/core";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { COACH_ROLES } from "../../lib/coach-scope";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { GrantRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -66,9 +66,12 @@ export const permissionHolders = api(
       const a = tenantCaller();
       const permission = req.permission;
       if (!ACADEMORIX_PERMISSIONS.has(permission))
-        throw APIError.invalidArgument(`unknown permission "${permission}"`);
+        throw coded.invalidArgument("iam_unknown_permission", `unknown permission "${permission}"`);
       if (req.includeConditional && !req.coversPath)
-        throw APIError.invalidArgument("includeConditional needs the record's coversPath");
+        throw coded.invalidArgument(
+          "iam_includeconditional_needs_record_coverspath",
+          "includeConditional needs the record's coversPath",
+        );
       const outright: string[] = consoleRolesWith(permission as AcademorixPermission);
       const roles = req.includeConditional
         ? [

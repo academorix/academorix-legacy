@@ -185,13 +185,21 @@ the analytics choice (the web banner's own consent store, so the floating card d
 permission, and the bundle declares none.
 
 - **Window** (`src/welcome.rs`). "Seen" is an empty marker file, `welcomed`, in the app's data folder.
-  A first install opens ONE size for the welcome and for the app after it: the configured default
-  (1280 × 800 points), centred, never larger than the screen. Nothing is resized when the welcome ends.
+  A first install opens ONE size for the welcome and for the app after it, derived from the screen it
+  opens on (`welcome::default_size`: about 82% of the work area, 16:10, at most 1440 × 900, at least
+  the minimum 1024 × 640, a margin on a smaller screen), centred. Nothing is resized when the welcome
+  ends.
   For that run the main window's state is neither restored nor recorded (window-state's filter), so a
   quit during the welcome saves nothing; window state is remembered from the next launch. Rust sets
   `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
   (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
   test.
+- **The opening** (`../src/lib/opening-audio.ts`). One schedule drives the picture and the sound: a
+  quiet synthesised tick on each pictogram cut (the cuts quicken, the pitch steps up) and the approved
+  recording's strike the instant the mark lands, all scheduled on the Web Audio clock pinned once to
+  the picture's clock. The schedule is unit-tested. If the webview holds audio until a click, the
+  opening plays silently. "Play sounds" (Preferences → This computer) turns it off; reduced motion
+  shows the mark alone, silent.
 - **Seeing it again** (non-production builds only: staging's identifier or a debug build). Help →
   "Show welcome again", or launch with `ACADEMORIX_SHOW_WELCOME=1`. A production build has neither.
 - **Live permission.** `desktop_notification_state` reads what the OS says now without asking; the

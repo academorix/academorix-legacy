@@ -156,14 +156,13 @@ pub fn run() {
         .background_color(prefs::background(shell_prefs.dark))
         .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
         .on_new_window(move |url, _features| shell::new_window(&window_handle, &url));
-      // Never larger than the screen (a small laptop), else the configured size, centred.
-      let (width, height) = welcome::fit((config.width, config.height), welcome::screen(&handle));
+      // Sized from the screen it opens on, centred (`welcome::default_size`); from the second
+      // launch the saved state wins.
+      let min = (config.min_width.unwrap_or(1024.0), config.min_height.unwrap_or(640.0));
+      let (width, height) = welcome::default_size(welcome::screen(&handle), min);
       let builder = builder
         .inner_size(width, height)
-        .min_inner_size(
-          width.min(config.min_width.unwrap_or(width)),
-          height.min(config.min_height.unwrap_or(height)),
-        )
+        .min_inner_size(width.min(min.0), height.min(min.1))
         .center();
       // macOS: the header level with the window buttons (one switch in `shell.rs`).
       #[cfg(target_os = "macos")]

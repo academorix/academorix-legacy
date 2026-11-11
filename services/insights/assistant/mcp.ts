@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
+import { coded } from "../../lib/errors";
 import type { IncomingMessage } from "node:http";
 
 import { formatMoney, money } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { commerce, scheduling } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
@@ -370,7 +371,8 @@ async function readBody(req: IncomingMessage): Promise<string> {
   for await (const c of req) {
     const b = Buffer.isBuffer(c) ? c : Buffer.from(c as string);
     size += b.length;
-    if (size > MAX_BODY) throw APIError.resourceExhausted("Request too large");
+    if (size > MAX_BODY)
+      throw coded.resourceExhausted("assistant_request_too_large", "Request too large");
     chunks.push(b);
   }
   return Buffer.concat(chunks).toString("utf8");

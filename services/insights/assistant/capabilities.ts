@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   isDeniedAssistantKind,
   isGuideStep,
@@ -7,7 +8,6 @@ import {
   STRUCTURE_TEMPLATES,
   type AttributeDef,
 } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
 
 import {
   athleteContext,
@@ -61,7 +61,11 @@ interface CapabilityDef {
 }
 
 const need = (id: string | null) => {
-  if (!id) throw APIError.invalidArgument("subjectId is required for this capability");
+  if (!id)
+    throw coded.invalidArgument(
+      "assistant_subjectid_is_required_for_this_capability",
+      "subjectId is required for this capability",
+    );
   return id;
 };
 
@@ -74,7 +78,11 @@ export const ASK_TASK =
  * is read. The model proposes values; the console shows each one for the founder to accept.
  */
 function guideContext(step: string): Promise<BuiltContext> {
-  if (!isGuideStep(step)) throw APIError.invalidArgument("this onboarding step has no guide");
+  if (!isGuideStep(step))
+    throw coded.invalidArgument(
+      "assistant_this_onboarding_step_has_no_guide",
+      "this onboarding step has no guide",
+    );
   return Promise.resolve({ facts: { step, fields: ONBOARDING_GUIDE_FIELDS[step] }, records: 0 });
 }
 
@@ -196,7 +204,10 @@ export async function chatContext(
   recordId: string | null,
 ): Promise<BuiltContext | null> {
   if (isDeniedAssistantKind(kind))
-    throw APIError.invalidArgument("The assistant never receives safeguarding or medical records");
+    throw coded.invalidArgument(
+      "assistant_assistant_never_receives_safeguarding_or_medical",
+      "The assistant never receives safeguarding or medical records",
+    );
   if (!kind || !recordId) return null;
   if (kind === "athlete") return athleteContext(recordId);
   if (kind === "event" || kind === "register") return eventContext(recordId);

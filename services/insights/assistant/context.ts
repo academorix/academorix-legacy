@@ -1,5 +1,6 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
+
 import { attendance, commerce, messaging, people, scheduling } from "~encore/clients";
 
 /*
@@ -192,7 +193,8 @@ const THREAD_MESSAGES = 40;
  */
 export async function threadContext(threadId: string): Promise<BuiltContext> {
   const t = await messaging.messageThread({ threadId });
-  if (t.oversight) throw APIError.notFound("conversation not found");
+  if (t.oversight)
+    throw coded.notFound("assistant_conversation_not_found", "conversation not found");
   const messages = t.messages.slice(-THREAD_MESSAGES).map((m) => ({
     from: m.mine ? "me" : firstName(m.sender.name),
     sentAt: m.sentAt,

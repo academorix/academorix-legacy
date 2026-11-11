@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   ASK_TASK,
   ASSISTANT_LOCALES,
@@ -56,7 +56,10 @@ export function chatPrompt(ask: string, ctx: { facts: unknown } | null): string 
 export function transcript(f: ChatInFrame): string {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
-    throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "assistant_ask_question_under",
+      `Ask a question under ${ASSISTANT_MAX_PROMPT} characters`,
+    );
   const turns = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter((h) => (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
@@ -87,7 +90,10 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
         try {
           const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
           if (!ASSISTANT_LOCALES.includes(locale))
-            throw APIError.invalidArgument("locale must be en, ar or ru");
+            throw coded.invalidArgument(
+              "assistant_locale_must_be_en_ar_or_ru",
+              "locale must be en, ar or ru",
+            );
           const ask = transcript(f);
           const ctx = await guard(() =>
             chatContext(f.context?.kind?.trim() || null, f.context?.recordId?.trim() || null),

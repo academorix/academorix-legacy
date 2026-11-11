@@ -150,6 +150,8 @@ pub fn run() {
         .title(title)
         // Shown once it has its size and place, so it never flashes at another one.
         .visible(false)
+        // Marks the app's requests, so a sign-in from it is labelled as the desktop app.
+        .user_agent(&shell::user_agent(std::env::consts::OS, env!("CARGO_PKG_VERSION")))
         // The theme's own ground under the page: no white flash on launch or resize.
         .background_color(prefs::background(shell_prefs.dark))
         .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))

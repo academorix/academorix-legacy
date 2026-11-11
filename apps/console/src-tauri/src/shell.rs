@@ -23,6 +23,22 @@ pub const MAIN_WINDOW: &str = "main";
 /// One switch: `false` gives the standard title bar back, and the page leaves no inset
 /// (`window.__ACADEMORIX_TITLEBAR__` is not set, so `html[data-titlebar]` never matches).
 pub const OVERLAY_TITLE_BAR: bool = cfg!(target_os = "macos");
+/// The token that marks a request as coming from the desktop app; the server labels such a
+/// sign-in "Academorix desktop app" (`services/platform/identity/sign-in-alert.ts`). It carries
+/// the app's own version and nothing about the device or the person.
+pub const USER_AGENT_TOKEN: &str = "AcademorixDesktop";
+
+/// The webview's user agent: the platform's usual shape (the server reads the OS from it), with
+/// the browser part replaced by the app's token. No device id, no OS build.
+pub fn user_agent(os: &str, version: &str) -> String {
+  let platform = match os {
+    "macos" => "Macintosh; Intel Mac OS X 10_15_7",
+    "windows" => "Windows NT 10.0; Win64; x64",
+    _ => "X11; Linux x86_64",
+  };
+  format!("Mozilla/5.0 ({platform}) AppleWebKit/605.1.15 (KHTML, like Gecko) {USER_AGENT_TOKEN}/{version}")
+}
+
 /// Runs before any page script of a window with the overlay title bar.
 pub const TITLE_BAR_FLAG: &str = "window.__ACADEMORIX_TITLEBAR__ = 'overlay';";
 const EVENT_FULLSCREEN: &str = "desktop:fullscreen";
@@ -244,4 +260,22 @@ pub fn spawn_update_checks(app: AppHandle) {
       std::thread::sleep(CHECK_EVERY);
     }
   });
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn the_user_agent_names_the_app_and_the_platform_and_nothing_else() {
+    let mac = user_agent("macos", "1.2.3");
+    assert!(mac.contains("AcademorixDesktop/1.2.3"));
+    assert!(mac.contains("Macintosh"));
+    assert!(user_agent("windows", "1.2.3").contains("Windows NT"));
+    assert!(user_agent("linux", "1.2.3").contains("Linux"));
+    // The server must read it as the app, never as a browser.
+    for browser in ["Chrome/", "Safari/", "Firefox/", "Edg/"] {
+      assert!(!mac.contains(browser), "{browser}");
+    }
+  }
 }

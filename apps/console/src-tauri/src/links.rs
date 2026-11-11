@@ -184,6 +184,13 @@ mod tests {
   }
 
   #[test]
+  fn the_web_consoles_open_in_the_app_link_carries_a_whole_path() {
+    // `appDeepLink` in apps/console/src/lib/app-promo.ts: no host, the path as it is.
+    assert_eq!(p("academorix:///people/athletes?view=all"), Some("/people/athletes?view=all".into()));
+    assert_eq!(p("academorix:///"), Some("/".into()));
+  }
+
+  #[test]
   fn custom_scheme_with_console_host() {
     assert_eq!(p("academorix://console.academorix.com/athletes/1?x=2"), Some("/athletes/1?x=2".into()));
   }

@@ -81,6 +81,7 @@ fn open_window(
     .inner_size(1280.0, 800.0)
     .min_inner_size(1024.0, 600.0)
     .fullscreen(station)
+    .user_agent(&shell::user_agent(std::env::consts::OS, env!("CARGO_PKG_VERSION")))
     .decorations(!station)
     .on_navigation(move |url| {
       if station {

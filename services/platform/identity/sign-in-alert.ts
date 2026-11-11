@@ -17,7 +17,14 @@ import { authSecret } from "./secrets";
  * gets no alert. Failure never blocks the sign-in.
  */
 
+/** The label of a sign-in from the desktop app (Mac / Windows); the console reads it to know the
+ * person uses that app (`apps/console/src/lib/app-promo.ts`). */
+export const DESKTOP_APP_LABEL = "Academorix desktop app";
+
 const BROWSERS: [RegExp, string][] = [
+  // The desktop shell's token (`apps/console/src-tauri/src/shell.rs`): before every browser,
+  // because its webview is not one. Value-free: the app's name and its own version only.
+  [/AcademorixDesktop\//, DESKTOP_APP_LABEL],
   [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"],
   [/Edg(e|A|iOS)?\//, "Edge"],
   [/OPR\/|Opera/, "Opera"],

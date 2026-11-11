@@ -61,7 +61,8 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Slice 6 — Live
 
-- [x] 6.1 `VideoProvider` interface, fake provider, environment guard. (Req 7.1, 7.2)
+- [x] 6.1 `VideoProvider` interface, Cloudflare Stream adapter (signed playback, direct upload,
+      live inputs, recording deletion), fake provider, environment guard. (Req 7.1, 7.2)
 - [x] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
       Live comments and reactions. (Req 7.4–7.6)
 - [ ] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
@@ -69,6 +70,8 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Not in this spec's build (stated in the pull request)
 
-- A real video provider (CD-2); realtime stream for live comments (CD-15, polling in v1).
+- An in-app camera broadcaster (the starter uses a streaming app with the URL and key shown
+  once); a realtime stream for live comments (CD-15, polling in v1). The Cloudflare adapter has
+  never been run against a real account.
 - Store questionnaire answers and the demo account content (owner, store consoles). (Req 10)
 - Automated image moderation (the hook exists; no provider).

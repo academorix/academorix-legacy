@@ -247,7 +247,9 @@ export interface CommunityApi {
       body?: string;
       /** Photos to upload (up to 10; a story takes one). */
       photos?: readonly FileDraft[];
-      /** A clip uploaded through `requestClipUpload`. */
+      /** One video clip to upload (up to `limits.clipSeconds`); needs `CommunityHome.video`. */
+      clip?: FileDraft;
+      /** A clip already uploaded through `requestClipUpload`. */
       clipAssetRef?: string;
       taggedAthleteIds?: readonly Id<"athlete">[];
       /** "No athletes are shown" — required for media with no tagged athlete. */

@@ -11,6 +11,8 @@ export interface MediaJson {
   /** Clips: the provider's asset reference. Never a URL. */
   assetRef?: string;
   durationSeconds?: number | null;
+  /** Clips: the provider finished preparing it (checked lazily on read until true). */
+  ready?: boolean;
 }
 
 export const PostRow = defineEntity({

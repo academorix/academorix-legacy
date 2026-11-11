@@ -200,16 +200,28 @@ async function signMedia(
   }
   const provider = videoProvider();
   if (provider)
-    for (const p of posts)
-      for (const m of p.media)
-        if (m.kind === "video" && m.assetRef && !p.mediaPurgedAt) {
-          const t = await provider.playback({
+    for (const p of posts) {
+      if (p.mediaPurgedAt) continue;
+      for (const [i, m] of p.media.entries()) {
+        if (m.kind !== "video" || !m.assetRef) continue;
+        if (m.ready !== true) {
+          // Not known to be ready: ask once per read until it is, then remember.
+          const a = await provider.asset(m.assetRef).catch(() => null);
+          if (a?.status !== "ready") continue;
+          p.media = p.media.map((x, j) =>
+            j === i ? { ...x, ready: true, durationSeconds: a.durationSeconds } : x,
+          );
+        }
+        out.set(
+          m.assetRef,
+          await provider.playback({
             ref: m.assetRef,
             userId: c.a.userID,
             ttlSeconds: COMMUNITY_LIMITS.playbackTokenSeconds,
-          });
-          out.set(m.assetRef, t);
-        }
+          }),
+        );
+      }
+    }
   return out;
 }
 

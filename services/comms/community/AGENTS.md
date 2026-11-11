@@ -14,7 +14,9 @@
 - Photos: purpose `community_media`; members only ever get the derived EXIF-free variant, signed
   by this service after its own checks (`files.ownedFileUrls`). Clips, streams and replays: the
   `VideoProvider` only; a stream key is never stored, logged or audited.
-- No real video provider is wired (ADR 0034). The fake runs in test and development only.
+- Video is Cloudflare Stream (ADR 0034), configured by the one secret `CloudflareStream` (read only
+  through `readAppSecret`; unset or `off` = video off). Everything is created with signed URLs
+  required. The fake runs in test and development only; tests never reach Cloudflare.
 - Every exposed endpoint goes through `run()` (the flag gate and `community.view`).
 
 ## PII

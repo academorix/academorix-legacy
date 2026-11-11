@@ -16,8 +16,8 @@ recommendation in this file, the row says so.
 | # | Question | Decision taken (2026-11-11) | Why | Owner to confirm |
 | --- | --- | --- | --- | --- |
 | CD-1 | Where the community lives | **A new service `services/comms/community`** with its own database (ADR 0033). | Feed content has different retention, audience and moderation from direct messages; messaging stays the only private channel. | — |
-| CD-2 | Live streaming provider | **None chosen. A provider interface with a fake provider only** (ADR 0034). Shortlist: AWS IVS, Mux, Cloudflare Stream. | The owner asked not to pick or call a real video provider. The interface keeps the choice open and the code testable. | **Yes** — pick one (see `design.md` §9 for what each needs). |
-| CD-3 | Clip and replay storage | **Photos: the existing files service** (private bucket, virus scan, signed URLs, EXIF stripped). **Video clips and live replays: the video provider's own storage**, behind the same interface (ADR 0034). | The files service takes files up to 10 MB through our own API and has no transcoding; video needs direct upload and adaptive playback, which every shortlisted provider includes. No R2, no storage SDK. | With CD-2. |
+| CD-2 | Live streaming provider | **Cloudflare Stream** (owner decision 2026-11-11: "you can use Cloudflare streaming, and you can use any Cloudflare service"). Built behind the provider interface (ADR 0034): `services/comms/community/video/cloudflare.ts`. The fake provider stays for tests and local work. | The owner chose it; signed playback, direct uploads, live inputs and recordings in one product. | Done. Owner steps: `design.md` §9. |
+| CD-3 | Clip and replay storage | **Photos: the existing files service** (private bucket, virus scan, signed URLs, EXIF stripped). **Video clips and live replays: Cloudflare Stream**, every asset created with signed URLs required. | The files service takes files up to 10 MB through our own API and has no transcoding. | — |
 | CD-4 | Client dependencies | **An emoji picker built in the app from HeroUI components and a data list in `@academorix/domain`** (no new dependency). **`expo-video` for playback** on mobile (ADR 0035), the browser's `<video>` on the console. Any single emoji is a valid reaction; the picker shows six quick reactions first. | The 2026-11-11 request asks for an emoji picker (overrides "fixed set of 6"). Building it from our own components keeps the UI standard and adds no package. | — |
 | CD-5 | Live replay window | **7 days**, an academy setting (`community.live.replayDays`, 0–30; 0 = no replay). | Earlier recommendation, unchanged. | Yes (the number). |
 | CD-6 | Athletes under 18 | **They can view and react. They can post or comment only if the academy switches that on, and then each post or comment is held for a moderator's approval** unless the academy also turns the hold off. | 2026-11-11 brief: "posts by under-18s held for approval unless the academy turns that off". Reactions carry no text. | Yes. |
@@ -40,5 +40,6 @@ recommendation in this file, the row says so.
    (`community.moderationContact`) filled in.
 3. The DPIA updated for this feature and signed off (`docs/policies/dpia-academy-community.md`
    holds the draft).
-4. A video provider chosen and its ADR accepted — or live and video clips left off (the feed,
-   stories with photos, comments and reactions do not need one).
+4. The `CloudflareStream` secret set for the environment (or left `off`: the feed, stories with
+   photos, comments and reactions do not need video), and the DPIA naming Cloudflare as the
+   processor of video.

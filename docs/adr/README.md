@@ -36,5 +36,5 @@ Decision, Consequences, Revival trigger.
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |
 | [0033](0033-academy-community-service.md) | Academy community: a new service `services/comms/community`, rules in the domain package, messaging stays the only private channel | Proposed |
-| [0034](0034-video-provider-interface.md) | Community video: a provider interface with a fake provider; no real provider yet (shortlist: AWS IVS, Mux, Cloudflare Stream) | Proposed |
+| [0034](0034-video-provider-interface.md) | Community video: Cloudflare Stream behind a provider interface (signed playback, direct uploads, live inputs), with a fake for tests | Accepted |
 | [0035](0035-community-client-dependencies.md) | Community clients: an in-app emoji picker (no dependency) and `expo-video` | Proposed |

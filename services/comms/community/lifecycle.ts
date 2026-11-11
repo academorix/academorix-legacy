@@ -28,7 +28,7 @@ const system = (tenantId: string) => ({
 });
 
 /** The photos and clip of one post leave the bucket and the video provider. */
-async function dropMedia(tenantId: string, p: Pick<Post, "id" | "media">): Promise<void> {
+export async function dropMedia(tenantId: string, p: Pick<Post, "id" | "media">): Promise<void> {
   if (p.media.some((m) => m.kind === "image"))
     await files.removeOwnedFiles({ ownerId: p.id, purpose: MEDIA_PURPOSE }, system(tenantId));
   const provider = videoProvider();
@@ -302,16 +302,18 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     out.comments = comments;
   });
 
-  // 4. Live replays past the academy's window: deleted at the provider.
+  // 4. Live replays past the academy's window: every recording of the stream, and the stream
+  //    itself, are deleted at the provider.
   const replays = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; replay_asset_ref: string }[]>(
-      `SELECT id::text AS id, replay_asset_ref FROM live_sessions
+    em.execute<{ id: string; stream_ref: string | null; replay_asset_ref: string }[]>(
+      `SELECT id::text AS id, stream_ref, replay_asset_ref FROM live_sessions
         WHERE tenant_id = ?::uuid AND replay_asset_ref IS NOT NULL AND replay_until <= ?`,
       [t, now],
     ),
   );
   for (const r of replays) {
-    await videoProvider()?.deleteAsset(r.replay_asset_ref);
+    if (r.stream_ref) await videoProvider()?.deleteStream(r.stream_ref);
+    else await videoProvider()?.deleteAsset(r.replay_asset_ref);
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.execute(
         `UPDATE live_sessions SET replay_asset_ref = NULL, replay_purged_at = now()

@@ -1,7 +1,8 @@
 /*
- * The video provider interface (ADR 0034): clips on posts, live streams and their replays. No
- * real provider is wired — the owner chooses one (shortlist: AWS IVS, Mux, Cloudflare Stream).
- * The database keeps the provider's references only; a stream key never leaves this module.
+ * The video provider interface (ADR 0034): clips on posts, live streams and their replays.
+ * Cloudflare Stream is the provider (`cloudflare.ts`, owner decision 2026-11-11); the fake
+ * (`fake.ts`) stands in under test and on a developer's machine. The database keeps the
+ * provider's references only; a stream key is handed to the starter once and never stored.
  */
 
 export type VideoAssetStatus = "processing" | "ready" | "failed";
@@ -35,7 +36,7 @@ export interface VideoStream {
 }
 
 export interface VideoProvider {
-  /** The key stored on rows (`fake`, later `ivs` / `mux` / `cloudflare`). */
+  /** The key stored on rows (`fake` | `cloudflare`). */
   readonly key: string;
   createUpload(input: { tenantId: string; maxSeconds: number }): Promise<VideoUpload>;
   asset(assetRef: string): Promise<VideoAsset>;
@@ -44,4 +45,6 @@ export interface VideoProvider {
   createStream(input: { tenantId: string; liveId: string }): Promise<VideoStream>;
   /** Ends the stream; the replay's asset reference when the provider recorded one. */
   endStream(streamRef: string): Promise<{ replayAssetRef: string | null }>;
+  /** Delete the stream and every recording of it (replay purge, removal, erasure). */
+  deleteStream(streamRef: string): Promise<void>;
 }

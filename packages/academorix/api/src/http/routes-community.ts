@@ -1,5 +1,6 @@
 import type { FileDraft } from "@academorix/domain";
 
+import { ApiError } from "../errors";
 import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 import { uploadFile } from "./routes-ops";
@@ -24,6 +25,30 @@ async function photos(
   for (const [i, f] of files.entries())
     ids.push(await uploadFile(enc, `${key}.p${i}`, "community_media", f));
   return ids;
+}
+
+/**
+ * Upload one clip straight to the video provider: ask the service for a single-use upload URL,
+ * POST the file there as multipart `file`, and return the provider's asset reference. The bytes
+ * never pass through our API.
+ */
+async function clip(
+  enc: Client,
+  key: string,
+  file: FileDraft | undefined,
+): Promise<string | undefined> {
+  if (!file) return undefined;
+  if (!file.url) throw new ApiError("invalid_argument", "Choose a video to upload");
+  const slot = await enc.community.requestClipUpload({ idempotencyKey: `${key}.clip` });
+  const form = new FormData();
+  const native = typeof navigator !== "undefined" && navigator.product === "ReactNative";
+  if (native)
+    // React Native's FormData takes a file by its local uri.
+    form.append("file", { uri: file.url, name: file.name, type: file.mime } as unknown as Blob);
+  else form.append("file", await (await fetch(file.url)).blob(), file.name);
+  const put = await fetch(slot.uploadUrl, { method: "POST", body: form });
+  if (!put.ok) throw new ApiError("unavailable", "The video didn't upload. Try again.");
+  return slot.assetRef;
 }
 
 export const COMMUNITY_ROUTES: HttpRoutes = {
@@ -72,7 +97,9 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
           ...(i.kind ? { kind: i.kind } : {}),
           ...(i.body !== undefined ? { body: i.body } : {}),
           fileIds: await photos(c.enc, i.idempotencyKey, i.photos),
-          ...(i.clipAssetRef ? { clipAssetRef: i.clipAssetRef } : {}),
+          ...(i.clipAssetRef || i.clip
+            ? { clipAssetRef: i.clipAssetRef ?? (await clip(c.enc, i.idempotencyKey, i.clip)) }
+            : {}),
           ...(i.taggedAthleteIds ? { taggedAthleteIds: [...i.taggedAthleteIds] } : {}),
           ...(i.noAthletesConfirmed !== undefined
             ? { noAthletesConfirmed: i.noAthletesConfirmed }

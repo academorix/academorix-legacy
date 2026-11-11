@@ -1,8 +1,8 @@
 # DPIA note: academy community (spec 055, row 15.41)
 
 Status: **draft, needs owner sign-off before the `community` module is turned on for any academy
-in production.** The feature is built behind a flag that is off; only a fake video provider exists
-(`services/comms/community/video/fake.ts`).
+in production.** The feature is built behind a flag that is off. Video (clips, live, replays) is
+processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStream` secret is set.
 
 ## Processing
 
@@ -12,7 +12,7 @@ in production.** The feature is built behind a flag that is off; only a fake vid
 | Data in | Text, photos and (once a provider is chosen) video posted by staff, and by guardians / athletes where the academy allows it; comments; reactions; reports; who follows which team; who blocked whom |
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
-| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). A video provider as processor once chosen (ADR 0034) |
+| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only) |
 | Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete; legitimate interest of the academy for text-only posts |
 | Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30) |
 
@@ -42,7 +42,7 @@ in production.** The feature is built behind a flag that is off; only a fake vid
 
 ## Owner decisions still open
 
-1. The video provider, its region and data-processing agreement (ADR 0034) — or leave video off.
+1. Cloudflare as processor of children's video: confirm the data-processing addendum covers Stream, where Stream stores and delivers video, and add it to the privacy notice — or leave video off.
 2. Who moderates, in what time, and the published contact.
 3. Whether guardians and athletes may post at launch (default: staff only).
 4. The retention numbers above.

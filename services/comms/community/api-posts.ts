@@ -378,9 +378,13 @@ async function mediaFor(
     if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
     const asset = await provider.asset(clipAssetRef);
     if (asset.status === "failed") throw APIError.invalidArgument("That video couldn't be used");
-    if (asset.status !== "ready")
-      throw APIError.failedPrecondition("The video is still being prepared");
-    out.push({ kind: "video", assetRef: clipAssetRef, durationSeconds: asset.durationSeconds });
+    // A clip still being prepared can be posted: it shows as "preparing" until the provider is done.
+    out.push({
+      kind: "video",
+      assetRef: clipAssetRef,
+      durationSeconds: asset.durationSeconds,
+      ready: asset.status === "ready",
+    });
   }
   return out;
 }

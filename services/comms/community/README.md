@@ -17,7 +17,7 @@ production until the conditions in `docs/specs/055-academy-community/decisions.m
 | `api-live.ts` | live sessions: preflight, start, watch, end |
 | `lifecycle.ts` | consent withdrawal, leavers, purges (stories, removed media, retention, replays), account erasure |
 | `erasure.ts` | tenant erasure |
-| `video/` | `VideoProvider`, the fake provider, the registry (no real provider: ADR 0034) |
+| `video/` | `VideoProvider`, the Cloudflare Stream adapter, the fake provider, the registry (ADR 0034) |
 
 Rules live in `@academorix/domain` (`src/community/`) and are unit-tested there.
 

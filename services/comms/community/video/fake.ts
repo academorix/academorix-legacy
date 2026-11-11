@@ -15,7 +15,14 @@ import type {
  */
 
 export interface FakeVideoCall {
-  op: "createUpload" | "asset" | "playback" | "deleteAsset" | "createStream" | "endStream";
+  op:
+    | "createUpload"
+    | "asset"
+    | "playback"
+    | "deleteAsset"
+    | "createStream"
+    | "endStream"
+    | "deleteStream";
   ref: string;
   userId?: string;
 }
@@ -83,6 +90,12 @@ export class FakeVideoProvider implements VideoProvider {
     const replayAssetRef = `fake_replay_${streamRef}`;
     this.assets.set(replayAssetRef, { status: "ready", durationSeconds: 5400 });
     return { replayAssetRef };
+  }
+
+  async deleteStream(streamRef: string): Promise<void> {
+    this.calls.push({ op: "deleteStream", ref: streamRef });
+    this.streams.delete(streamRef);
+    await this.deleteAsset(`fake_replay_${streamRef}`);
   }
 
   // --- test helpers ---------------------------------------------------------------------------------

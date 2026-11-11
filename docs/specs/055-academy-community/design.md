@@ -25,7 +25,7 @@ services/comms/community ── safety.relations / careContext   (who is whose c
         │                 ── safety.raiseConcern              (child_safety report → DSL rota)
         │                 ── settings.effectiveInternal       (community.* academy settings)
         │                 ── config.effectiveInternal         (module flag `community`)
-        │                 ── VideoProvider (fake only)        (clips, live, replay)
+        │                 ── VideoProvider                    (Cloudflare Stream; fake under test)
         ▼
 Postgres `community` (RLS ENABLE + FORCE on every tenant table)
 ```
@@ -154,25 +154,36 @@ fixed sentences; `data` carries ids only.
 `services/comms/community/video/provider.ts` defines `VideoProvider`:
 
 ```ts
-createUpload(input)   → { assetRef, uploadUrl }      // direct upload from the device
-assetStatus(assetRef) → "processing" | "ready" | "failed"
-playbackToken(ref, userId, ttlS) → { url, expiresAt } // per member, ≤ 1 h
+createUpload(input)  → { assetRef, uploadUrl }             // direct upload from the device
+asset(assetRef)      → { status: "processing" | "ready" | "failed", durationSeconds }
+playback({ ref })    → { url, expiresAt }                  // signed, ≤ 1 h
 deleteAsset(assetRef)
-createStream(input)   → { streamRef, ingestUrl }      // the stream key stays server-side
-endStream(streamRef)  → { replayAssetRef | null }
+createStream(input)  → { streamRef, ingestUrl, streamKey } // the key is handed out once
+endStream(streamRef) → { replayAssetRef | null }
+deleteStream(streamRef)                                    // the stream and every recording
 ```
 
-Only `video/fake.ts` exists. It records calls (ADR 0017 style) and refuses to run outside test
-and development. With no real provider configured, `communityHome.video` is false and the
-clients hide clip upload and "Go live".
+**Cloudflare Stream** is the provider (`video/cloudflare.ts`, ADR 0034, owner decision
+2026-11-11). Every clip and live input is created with signed URLs required, so nothing plays
+with a bare id; the service signs each playback token itself after its audience check. The fake
+(`video/fake.ts`) stands in under test and on a developer's machine. With the `CloudflareStream`
+secret unset or `off`, `communityHome.video` is false and the clients hide clip upload and
+"Go live".
 
-Shortlist for the owner (CD-2):
+A clip may be posted while Cloudflare is still preparing it: it shows as "preparing" and the
+read path asks the provider until it is ready, then remembers.
 
-| Provider | Fits because | Needs from the owner |
-| --- | --- | --- |
-| **AWS IVS** (+ S3 replay) | same cloud as the app's storage; low-latency (≈ 3–5 s); playback authorisation with signed tokens | enable IVS in the AWS account and region; a playback key pair; budget approval (billed per input hour and per viewer hour) |
-| **Mux** | simplest API; direct uploads, live, replay and signed playback in one product; good mobile players | a Mux account, a signing key, a data-processing agreement; decide on US / EU processing |
-| **Cloudflare Stream** | cheapest per minute; signed URLs; already a Cloudflare customer | owner sign-off to widen Cloudflare beyond DNS / static / WAF (today's rule); a Stream subscription and signing key |
+Broadcasting: the starter is shown the server URL and stream key once and uses a streaming app.
+An in-app camera broadcaster is a follow-up (native library, new app build, its own ADR).
+
+Owner steps to switch video on in an environment:
+
+1. Cloudflare dashboard → Stream: subscribe (Stream is billed per minute stored and delivered).
+2. Create an API token with **Stream: Edit** on the account.
+3. Run `bash tools/scripts/secrets/cloudflare-stream-setup.sh`, paste the clipboard into
+   Infisical as `CloudflareStream`, run the sync it prints.
+4. Before any of that: `CloudflareStream` must exist (empty or `off`) in every environment, or
+   the deploy that carries this code fails.
 
 Live comments and reactions reuse `comments` / `reactions` with `target_type = 'live'`; clients
 poll every 3 s while the session is live (CD-15).

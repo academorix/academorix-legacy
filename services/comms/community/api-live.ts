@@ -313,9 +313,9 @@ export const endLiveSession = api(
               const until = communityReplayUntil(at, c.settings.replayDays);
               l.state = "ended";
               l.endedAt = at;
-              if (ended.replayAssetRef && !until) {
-                // The academy keeps no replay: delete it at the provider straight away.
-                await provider?.deleteAsset(ended.replayAssetRef);
+              if (!until) {
+                // The academy keeps no replay: delete the recordings at the provider straight away.
+                if (l.streamRef) await provider?.deleteStream(l.streamRef);
                 l.replayPurgedAt = at;
               } else {
                 l.replayAssetRef = ended.replayAssetRef;

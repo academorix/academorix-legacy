@@ -480,12 +480,12 @@ export const decideModeration = api(
               if (post) await removePost(em, post, a.userID, reason);
               if (comment) await removeComment(em, comment, a.userID, reason);
               if (live) {
-                if (live.state === "live" && live.streamRef) {
-                  const ended = await videoProvider()?.endStream(live.streamRef);
-                  if (ended?.replayAssetRef)
-                    await videoProvider()?.deleteAsset(ended.replayAssetRef);
-                }
-                if (live.replayAssetRef) await videoProvider()?.deleteAsset(live.replayAssetRef);
+                // The stream is cut and every recording of it deleted at the provider.
+                if (live.streamRef) {
+                  if (live.state === "live") await videoProvider()?.endStream(live.streamRef);
+                  await videoProvider()?.deleteStream(live.streamRef);
+                } else if (live.replayAssetRef)
+                  await videoProvider()?.deleteAsset(live.replayAssetRef);
                 live.state = "removed";
                 live.endedAt = live.endedAt ?? new Date();
                 live.replayAssetRef = null;

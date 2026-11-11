@@ -22,7 +22,7 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
-import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
+import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
@@ -212,7 +212,7 @@ export function OnboardingGate() {
 export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
     <div className="loading-delayed space-y-6">
-      <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
+      <SkeletonBlock className="h-9 w-56 rounded-md" />
       {shape === "kpi" ? (
         <KpiSkeleton rows={8} />
       ) : shape === "form" ? (

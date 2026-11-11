@@ -435,7 +435,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                   />
                 ))}
               {squadQ.isLoading ? (
-                <li className="type-small text-muted">{t("console.studio.lineup.loadingSquad")}</li>
+                <li>
+                  <RowsSkeleton label={t("console.studio.lineup.loadingSquad")} rows={3} />
+                </li>
               ) : null}
             </DropList>
           </Card>

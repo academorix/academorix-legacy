@@ -46,7 +46,7 @@ import { Bound } from "../../commerce/kit";
 import { ConfirmDialog } from "../../crud/confirm-dialog";
 import type { FieldValue, FormField, FormValues } from "../../crud/types";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
-import { ErrorNote } from "../../ui";
+import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   FIELD_KINDS,
@@ -431,9 +431,7 @@ export function FormEditorPage() {
       title={title}
     >
       {!doc ? (
-        <p className="type-small text-muted" role="status">
-          {t("console.settings.forms.loading")}
-        </p>
+        <FormSkeleton label={t("console.settings.forms.loading")} />
       ) : (
         <>
           <SettingsCard title={t("console.settings.forms.form")}>

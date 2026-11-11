@@ -32,6 +32,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -221,7 +222,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
         </form>
       ) : null}
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
         <p className="type-small text-muted">{t("auth.security.noPasskeys")}</p>
       ) : (
@@ -564,7 +565,7 @@ function SessionsCard() {
       title={t("auth.security.sessions")}
     >
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
       ) : (
         <ul className="divide-y divide-separator">
           {(list.data ?? []).map((s) => {
@@ -764,7 +765,7 @@ function UaePassCard() {
       title={t("auth.uaePass.title")}
     >
       {accounts.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.uaePass.title")} rows={1} />
       ) : linked ? (
         <div className="space-y-1">
           <Chip color="success" size="sm" variant="soft">

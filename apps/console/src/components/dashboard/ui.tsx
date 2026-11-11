@@ -1,4 +1,4 @@
-import { Card, Skeleton } from "@heroui/react";
+import { Card, Skeleton, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
@@ -84,6 +84,27 @@ export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: strin
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * One placeholder block shaped by the caller (a title bar, a preview tile). The only place a
+ * screen gets a bare skeleton from, so the implementation can change in this file.
+ */
+export function SkeletonBlock({ className }: { className?: string }) {
+  return <Skeleton className={className} />;
+}
+
+/**
+ * A short wait inside a step or panel ("Checking eligibility…"): the library spinner beside the
+ * sentence that says what is being checked, in one status region (backlog T2).
+ */
+export function CheckingLine({ children }: { children: ReactNode }) {
+  return (
+    <p aria-busy="true" className="flex items-center gap-2 type-small text-muted" role="status">
+      <Spinner aria-hidden className="shrink-0" size="sm" />
+      <span>{children}</span>
+    </p>
   );
 }
 

@@ -1,0 +1,249 @@
+import {
+  MAX_BLOCK_ITEMS,
+  MAX_SERIES_POINTS,
+  ShowBlocksInput,
+  type BlockInput,
+  type BlockRef,
+  type Money,
+} from "@academorix/domain";
+
+import type { Handles, HandleRecord } from "./agent/handles";
+
+/*
+ * Answer blocks, resolved on the server (docs/plans/ai-assistant-phases-2026-11-11.md §2.6). The
+ * model's `show_blocks` input is validated against the fixed catalogue (`ShowBlocksInput`,
+ * @academorix/domain); then every number is READ from this question's tool results (`raw`, kept
+ * on the server), never taken from the model, and every record handle is resolved to a record the
+ * caller's tools returned. A block whose reference does not resolve, or resolves to the wrong
+ * type, is dropped (and counted). The server adds a `source` block naming the tools the answer
+ * used. Pure.
+ */
+
+/** One record in a block: the apps build the link from `{ kind, id }` through their own routes. */
+export interface AssistantBlockItemWire {
+  kind: string;
+  id: string;
+  label: string;
+  sub?: string | null;
+  at?: string | null;
+}
+
+/** A next step the app runs through its own hook and screen (never a write here). */
+export interface AssistantBlockActionWire {
+  /** pay_invoice | open_record */
+  kind: string;
+  /** pay_invoice (today's AssistantAction shape) */
+  invoiceId?: string;
+  number?: string;
+  amountDue?: Money;
+  /** open_record */
+  record?: AssistantBlockItemWire;
+}
+
+/** A resolved answer block (flat, for Encore's static types). */
+export interface AssistantBlockWire {
+  /** kpi | trend | record_list | timeline | action | source */
+  kind: string;
+  label?: string;
+  title?: string;
+  value?: number;
+  /** Integer minor units; clients show it with formatMoney. */
+  money?: Money;
+  unit?: string;
+  delta?: number;
+  chart?: string;
+  series?: { x: string; y: number }[];
+  items?: AssistantBlockItemWire[];
+  action?: AssistantBlockActionWire;
+}
+
+export interface ResolvedBlocks {
+  blocks: AssistantBlockWire[];
+  /** Blocks the model asked for that did not resolve (stored with the draft's checks). */
+  dropped: number;
+}
+
+/** Parse `show_blocks` input; null when it is not the catalogue. */
+export function parseShowBlocks(input: unknown): BlockInput[] | null {
+  const r = ShowBlocksInput.safeParse(input);
+  return r.success ? r.data.blocks : null;
+}
+
+const SEGMENT = /([A-Za-z0-9_]+)|\[(\d{1,3})\]/g;
+
+/** The value at `path` in a tool's raw result, or undefined (no eval, no prototype walk). */
+export function readPath(root: unknown, path: string): unknown {
+  let cur: unknown = root;
+  const parts = [...path.matchAll(SEGMENT)];
+  if (
+    !parts.length ||
+    parts
+      .map((m) => m[0])
+      .join("")
+      .replace(/\./g, "") !== path.replace(/\./g, "")
+  )
+    return undefined;
+  for (const m of parts) {
+    if (cur === null || typeof cur !== "object") return undefined;
+    const key = m[1] ?? Number(m[2]);
+    if (typeof key === "number") {
+      if (!Array.isArray(cur)) return undefined;
+      cur = cur[key];
+    } else {
+      if (Array.isArray(cur) || !Object.prototype.hasOwnProperty.call(cur, key)) return undefined;
+      cur = (cur as Record<string, unknown>)[key];
+    }
+  }
+  return cur;
+}
+
+const ref = (raws: Readonly<Record<string, unknown>>, r: BlockRef): unknown =>
+  Object.prototype.hasOwnProperty.call(raws, r.call) ? readPath(raws[r.call], r.path) : undefined;
+
+const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+export const isMoney = (v: unknown): v is Money =>
+  !!v &&
+  typeof v === "object" &&
+  Number.isInteger((v as Money).amountMinor) &&
+  typeof (v as Money).currency === "string" &&
+  /^[A-Z]{3}$/.test((v as Money).currency);
+
+const item = (r: HandleRecord): AssistantBlockItemWire => ({
+  kind: r.kind,
+  id: r.id,
+  label: r.label,
+  ...(r.sub !== undefined ? { sub: r.sub } : {}),
+  ...(r.at !== undefined ? { at: r.at } : {}),
+});
+
+const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
+
+function series(v: unknown): { x: string; y: number }[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > MAX_SERIES_POINTS) return null;
+  const out: { x: string; y: number }[] = [];
+  for (const p of v) {
+    if (!p || typeof p !== "object") return null;
+    const { x, y } = p as { x?: unknown; y?: unknown };
+    if (typeof x !== "string" || !isNumber(y)) return null;
+    out.push({ x: x.slice(0, 40), y });
+  }
+  return out;
+}
+
+function timeline(v: unknown, handles: Handles): AssistantBlockItemWire[] | null {
+  if (!Array.isArray(v) || !v.length) return null;
+  const out: AssistantBlockItemWire[] = [];
+  for (const e of v.slice(0, MAX_BLOCK_ITEMS)) {
+    if (!e || typeof e !== "object") return null;
+    const o = e as Record<string, unknown>;
+    const at = typeof o.startsAt === "string" ? o.startsAt : typeof o.at === "string" ? o.at : null;
+    const rec = handles.get(o.handle);
+    const label =
+      rec?.label ??
+      (typeof o.title === "string" ? o.title : typeof o.label === "string" ? o.label : null);
+    if (!at || !label) return null;
+    out.push(rec ? { ...item(rec), at } : { kind: "event", id: "", label, at });
+  }
+  return out;
+}
+
+/** One block, or null when it does not resolve. */
+function resolveOne(
+  b: BlockInput,
+  raws: Readonly<Record<string, unknown>>,
+  handles: Handles,
+): AssistantBlockWire | null {
+  switch (b.kind) {
+    case "kpi": {
+      const v = ref(raws, b.value);
+      const d = b.delta ? ref(raws, b.delta) : undefined;
+      if (b.delta && !isNumber(d)) return null;
+      if (isMoney(v)) return { kind: "kpi", label: b.label, money: v, unit: "money" };
+      if (!isNumber(v) || b.unit === "money") return null;
+      return {
+        kind: "kpi",
+        label: b.label,
+        value: v,
+        ...(b.unit ? { unit: b.unit } : {}),
+        ...(isNumber(d) ? { delta: d } : {}),
+      };
+    }
+    case "trend": {
+      const s = series(ref(raws, b.series));
+      return s ? { kind: "trend", label: b.label, chart: b.chart, series: s } : null;
+    }
+    case "record_list": {
+      const items = [...new Set(b.items)]
+        .map((h) => handles.get(h))
+        .filter((r): r is HandleRecord => r !== null)
+        .map(item);
+      return items.length ? { kind: "record_list", title: b.title, items } : null;
+    }
+    case "timeline": {
+      const items = timeline(ref(raws, b.items), handles);
+      return items ? { kind: "timeline", title: b.title, items } : null;
+    }
+    case "action": {
+      if (b.action === "pay_invoice") {
+        const r = handles.get(b.record, "invoice");
+        const due = r?.data?.amountDue;
+        const number = r?.data?.number;
+        if (!r || !isMoney(due) || due.amountMinor <= 0 || typeof number !== "string") return null;
+        if (!PAYABLE.has(String(r.data?.status ?? ""))) return null;
+        return {
+          kind: "action",
+          action: { kind: "pay_invoice", invoiceId: r.id, number, amountDue: due },
+        };
+      }
+      if (b.action === "open_record") {
+        const r = handles.get(b.record);
+        return r ? { kind: "action", action: { kind: "open_record", record: item(r) } } : null;
+      }
+      // studio_proposal arrives with item 13 behind its own flag.
+      return null;
+    }
+  }
+}
+
+/**
+ * Resolve the model's blocks against this question's tool results and handles; add the source
+ * block (the tools used, by name: the apps show each tool's localised name).
+ */
+export function resolveBlocks(
+  input: readonly BlockInput[] | null,
+  raws: Readonly<Record<string, unknown>>,
+  handles: Handles,
+  toolsUsed: readonly string[],
+): ResolvedBlocks {
+  const blocks: AssistantBlockWire[] = [];
+  let dropped = 0;
+  for (const b of input ?? []) {
+    const r = resolveOne(b, raws, handles);
+    if (r) blocks.push(r);
+    else dropped++;
+  }
+  const sources = [...new Set(toolsUsed)].slice(0, MAX_BLOCK_ITEMS);
+  if (sources.length)
+    blocks.push({
+      kind: "source",
+      items: sources.map((name) => ({ kind: "tool", id: name, label: name })),
+    });
+  return { blocks, dropped };
+}
+
+/** The words of the blocks the model wrote (labels, titles), checked with the answer text. */
+export function blockWords(input: readonly BlockInput[] | null): string {
+  return (input ?? [])
+    .map((b) =>
+      "label" in b
+        ? b.label
+        : "title" in b
+          ? b.title
+          : "instruction" in b
+            ? (b.instruction ?? "")
+            : "",
+    )
+    .filter(Boolean)
+    .join("\n");
+}

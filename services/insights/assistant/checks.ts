@@ -80,6 +80,15 @@ function terms(text: string): Set<string> {
   return found;
 }
 
+/**
+ * The special-category stems in a text (health, injury, safeguarding; EN / AR / RU). The server's
+ * free-text guard (C6 / C7): a chat question or an `ask_user` text answer that holds one is never
+ * sent to a model or stored.
+ */
+export function specialTerms(text: string): string[] {
+  return [...terms(text)];
+}
+
 /** Special-category terms in `output` that were not in `sent`; empty means the draft passes. */
 export function leakedTerms(output: string, sent: string): string[] {
   const allowed = terms(sent);

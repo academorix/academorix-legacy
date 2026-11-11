@@ -77,3 +77,13 @@ describe("leakedTerms", () => {
     expect(leakedTerms("Strong first touch, 12 of 14 sessions.", "Task: brief")).toEqual([]);
   });
 });
+
+describe("specialTerms (the server's free-text guard, C6 / C7)", () => {
+  it("finds health and safeguarding words in EN / AR / RU; ordinary questions pass", async () => {
+    const { specialTerms } = await import("./checks");
+    expect(specialTerms("Is Maya's asthma better?")).toEqual(["asthma"]);
+    expect(specialTerms("هل الإصابة خطيرة؟").length).toBeGreaterThan(0);
+    expect(specialTerms("У него травма колена").length).toBeGreaterThan(0);
+    expect(specialTerms("Who is coming to training on Saturday?")).toEqual([]);
+  });
+});

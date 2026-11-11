@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   canRevoke,
+  EMAIL_LANGUAGES,
   EXPIRY_DAYS,
   EXPIRY_DEFAULT,
   INVITE_FILTERS,
@@ -27,6 +28,7 @@ import {
   NOTE_MAX,
   signUpLink,
   visibleInvites,
+  type EmailLanguage,
   type ExpiryDays,
   type InviteFilter,
 } from "@/lib/invites";
@@ -48,7 +50,12 @@ export function InvitesScreen() {
       <p className="text-xs text-muted">{t("ops.invites.note")}</p>
       {issue.data ? (
         // Leaving this state drops the answer (and the code) from memory: `reset()`, gcTime 0.
-        <Issued code={issue.data.code} invite={issue.data.invite} onDone={() => issue.reset()} />
+        <Issued
+          code={issue.data.code}
+          emailSent={issue.data.emailSent}
+          invite={issue.data.invite}
+          onDone={() => issue.reset()}
+        />
       ) : (
         <IssueForm
           error={issue.error}
@@ -70,12 +77,15 @@ function IssueForm({
   error: unknown;
   onIssue: (input: ReturnType<typeof issueInput>) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const [language, setLanguage] = useState<EmailLanguage>(
+    locale === "ar" || locale === "ru" ? locale : "en",
+  );
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [ttlDays, setTtlDays] = useState<ExpiryDays>(EXPIRY_DEFAULT);
   const [tried, setTried] = useState(false);
-  const form = { email, note, ttlDays };
+  const form = { email, note, ttlDays, language };
   const problem = inviteProblem(form);
   return (
     <Section title={t("ops.invites.issue.title")}>
@@ -123,6 +133,13 @@ function IssueForm({
           value={String(ttlDays)}
           onChange={(v) => setTtlDays(Number(v) as ExpiryDays)}
         />
+        <Choice
+          label={t("ops.invites.language")}
+          options={EMAIL_LANGUAGES.map((l) => ({ id: l, label: t(`ops.invites.language.${l}`) }))}
+          value={language}
+          onChange={(v) => setLanguage(v as EmailLanguage)}
+        />
+        <p className="text-xs text-muted">{t("ops.invites.languageHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">
           {t("ops.invites.submit")}
@@ -136,10 +153,12 @@ function IssueForm({
 function Issued({
   invite,
   code,
+  emailSent,
   onDone,
 }: {
   invite: OperatorAcademyInvite;
   code: string;
+  emailSent: boolean;
   onDone: () => void;
 }) {
   const { t, format } = useI18n();
@@ -152,6 +171,15 @@ function Issued({
           date: format.date(invite.expiresAt),
         })}
       </p>
+      {emailSent ? (
+        <p className="text-sm" role="status">
+          {t("ops.invites.issued.emailed", { email: invite.email ?? "" })}
+        </p>
+      ) : (
+        <p className="text-sm font-medium text-warning" role="alert">
+          {t("ops.invites.issued.notEmailed", { email: invite.email ?? "" })}
+        </p>
+      )}
       <p className="text-sm font-medium text-warning">{t("ops.invites.issued.once")}</p>
       <Copyable
         copyLabel={t("ops.invites.copyCode")}

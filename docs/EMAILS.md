@@ -73,6 +73,7 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 | `new-sign-in` | Academorix | mailer (`new_sign_in`) ← `identity/sign-in-alert.ts` | security alert: a new browser / device |
 | `password-breached` | Academorix | mailer (`password_breached`) ← `identity/breach-check.ts` (hourly re-check) | a password accepted while the breach lookup was down was later found breached (spec 044, 5.4) |
 | `password-changed` | Academorix | mailer (`password_changed`) ← Better Auth `onPasswordReset` | security alert: the password was set from a reset link (other sessions signed out) |
+| `academy-invite` | Academorix | `support/academy-invites.ts` `issueAcademyInvite` | an operator invited a founder: the code (body only, never subject / preview), the console academy step, the expiry (the language the operator chose) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |

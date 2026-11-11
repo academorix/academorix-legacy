@@ -19,6 +19,8 @@ export type AuditTargetType =
   | "clearance"
   | "injury"
   | "guardian_link"
+  // Guardian 360 (12.28): the guardian's user id; link events hang off it as their parent.
+  | "guardian"
   | "family_invite"
   | "document"
   | "enrollment"
@@ -161,6 +163,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   clearance: "Medical clearance",
   injury: "Injury",
   guardian_link: "Guardian link",
+  guardian: "Guardian",
   family_invite: "Family invite",
   document: "Document",
   enrollment: "Enrollment",

@@ -21,7 +21,7 @@
 
 | Data                                         | Table                 | Class    | Notes                                                                  |
 | -------------------------------------------- | --------------------- | -------- | ---------------------------------------------------------------------- |
-| Comment body (may name a child or a parent)  | `activity_comments`   | personal | `console.workspace` (academy root) readers; on a `board`, also whoever studio says can read that board (its team's coaches); cleared on delete; never logged or audited |
+| Comment body (may name a child or a parent)  | `activity_comments`   | personal | `console.workspace` (academy root) readers; on a `board`, also whoever studio says can read that board (its team's coaches); a `guardian` thread (12.28, keyed by the guardian's user id) is staff-only like every other type — the guardian never reads it; cleared on delete; never logged or audited |
 | Author / mentioned names + user ids          | `activity_comments`   | personal | display names as signed in                                             |
 | Attachment metadata (file id, name, type)    | `activity_comments`   | personal | the bytes stay in files (private bucket, signed URLs)                  |
 | Board comment pin (element id, x, y)          | `activity_comments.anchor` | internal | no personal data; board threads are also read by the board's coaches (studio's read check) |

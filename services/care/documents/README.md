@@ -16,6 +16,9 @@ service keeps a read model fed by `people.document-changed`.
 | `signatureRequests` / `signatureRequest`                       | GET        | `/documents/signature-requests[/:id]`                            | staff; guardians see those addressed to them                          |
 | `signDocument` / `declineSignature` / `cancelSignatureRequest` | PUT        | `/documents/signature-requests/:requestId/{sign,decline,cancel}` | signer / staff                                                        |
 
+- `documentQueue` takes `uploadedBy` (a `usr_…` id) and `signatureRequests` takes `signerUserId`:
+  the console's Guardian 360 Documents tab (12.28) reads the records a guardian added and the
+  forms addressed to them. Both only narrow what the caller may already read.
 - The queue row carries the whole record (issue date, uploader, verifier, masked number) from
   the optional `details` on `people.document-changed`; the full number never leaves people.
 - Files arrive through the files service's signed URLs: the http adapter's `attachDocumentFile`

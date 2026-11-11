@@ -199,6 +199,10 @@ export namespace attendance {
          * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
          */
         canConfirm: boolean
+        /**
+         * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
+         */
+        canCorrect: boolean
     }
 
     export interface CheckInResultWire {

@@ -839,6 +839,28 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /people/athletes/:athleteId/guardians/:userId",
     impl: (c) => (i) => wire(c.enc.people.removeGuardianLink(i.athleteId, i.userId, w(i))),
   },
+  suspendGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/suspend",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.suspendGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  reactivateGuardianLink: {
+    service: "people",
+    endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/reactivate",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.reactivateGuardianLink(i.athleteId, i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   respondOffer: {
     service: "people",
     endpoint: "PUT /people/offers/:offerId/respond",
@@ -1292,6 +1314,25 @@ export const HTTP_ROUTES: HttpRoutes = {
       wire(
         c.enc.attendance.rejectAttendance(i.eventId, {
           idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  lockAttendance: {
+    service: "attendance",
+    endpoint: "PUT /attendance/:eventId/lock",
+    impl: (c) => (i) =>
+      wire(c.enc.attendance.lockAttendance(i.eventId, { idempotencyKey: i.idempotencyKey })),
+  },
+  correctAttendanceMark: {
+    service: "attendance",
+    endpoint: "POST /attendance/:eventId/marks/:athleteId/correct",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.correctMark(i.eventId, i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          minutesLate: i.minutesLate ?? null,
           reason: i.reason,
         }),
       ),

@@ -187,6 +187,19 @@ export const useSaveAttendance = () =>
   ]);
 export const useRejectAttendance = () =>
   useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
+export const useLockAttendance = () =>
+  useWrite("lockAttendance", () => ["attendance", "event", "coachToday", "registers", "events"]);
+/** Correct one mark on a submitted or confirmed register (reason required, audited). */
+export const useCorrectAttendanceMark = () =>
+  useWrite("correctAttendanceMark", () => [
+    "attendance",
+    "event",
+    "coachToday",
+    "team",
+    "athlete",
+    "events",
+    "registers",
+  ]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
     "attendance",
@@ -381,6 +394,8 @@ export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOT
 /** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
 export const useImportGuardians = () => useWrite("importGuardians", ATHLETE_ROOTS);
 export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
+export const useSuspendGuardianLink = () => useWrite("suspendGuardianLink", ATHLETE_ROOTS);
+export const useReactivateGuardianLink = () => useWrite("reactivateGuardianLink", ATHLETE_ROOTS);
 export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
 // The card portrait falls back to the silhouette when photo consent is withdrawn.
 export const useSetConsents = () =>

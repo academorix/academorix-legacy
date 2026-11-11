@@ -160,6 +160,10 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"removeFromWaitlist">, Wire<"people", "removeFromWaitlist">>>(true),
   removeGuardianLink:
     fits<Fits<Out<"removeGuardianLink">, Wire<"people", "removeGuardianLink">>>(true),
+  suspendGuardianLink:
+    fits<Fits<Out<"suspendGuardianLink">, Wire<"people", "suspendGuardianLink">>>(true),
+  reactivateGuardianLink:
+    fits<Fits<Out<"reactivateGuardianLink">, Wire<"people", "reactivateGuardianLink">>>(true),
   replyToCase: fits<Fits<Out<"replyToCase">, Wire<"commerce", "replyToCase">>>(true),
   respondOffer: fits<Fits<Out<"respondOffer">, Wire<"people", "respondOffer">>>(true),
   revokeCalendarFeed:
@@ -325,6 +329,9 @@ export const ROUTE_SERVES = {
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
+  lockAttendance: fits<Serves<Wire<"attendance", "lockAttendance">, Out<"lockAttendance">>>(true),
+  correctAttendanceMark:
+    fits<Serves<Wire<"attendance", "correctMark">, Out<"correctAttendanceMark">>>(true),
   rejectAttendance:
     fits<Serves<Wire<"attendance", "rejectAttendance">, Out<"rejectAttendance">>>(true),
   scopeSettings:

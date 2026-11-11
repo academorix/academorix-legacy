@@ -669,7 +669,10 @@ function GrantDrawer({
   ];
   // A grant's role and place are fixed once given (the server edits only the end date, note
   // and conditions): to change either, revoke it and give a new one.
-  const shown = grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields;
+  const isCustom = String(grant?.role ?? values.role ?? "").startsWith("custom:");
+  const shown = (
+    grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields
+  ).filter((f) => !(isCustom && f.name === "conditions")); // a custom role has no conditions (ADR 0032)
 
   const toGrant = (): Omit<AcademorixGrant, "id"> => {
     const path = scopes.find((n) => n.id === values.scope)?.path ?? "";
@@ -681,7 +684,7 @@ function GrantDrawer({
       subjectId: person.userId,
       role: values.role as AcademorixRole,
       scopePath: path,
-      conditions: (values.conditions as AcademorixCondition[] | null) ?? [],
+      conditions: isCustom ? [] : ((values.conditions as AcademorixCondition[] | null) ?? []),
       expiresAt: exp,
       note: typeof values.note === "string" && values.note.trim() ? values.note.trim() : null,
     };

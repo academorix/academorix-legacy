@@ -97,10 +97,13 @@ export function asIamGrant(
 /** Validation problems for a grant before it is stored (unknown role, bad dates, …). */
 export function validateGrant(g: GrantWire): string[] {
   // A custom role (ADR 0032) isn't in the catalog; its existence is checked where it is given.
-  if (isCustomRole(g.role))
+  if (isCustomRole(g.role)) {
+    // ADR 0032 §4: a custom role carries no conditions (they would be dropped on resolve).
+    if (g.conditions?.length) return ["A custom role can't be limited by conditions"];
     return g.startsAt && g.expiresAt && g.expiresAt <= g.startsAt
       ? ["The end must be after the start"]
       : [];
+  }
   return academorixIam.validateGrant(asIamGrant(g));
 }
 

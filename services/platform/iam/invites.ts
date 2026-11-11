@@ -256,10 +256,12 @@ export async function inviteStaffAs(
     async () => {
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
+      let customName: string | null = null;
       // The academy's business type sets the grantable roles (decision D-1): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
       if (custom) {
         const cr = await loadCustomRole(a, customRoleIdOf(req.role));
+        customName = cr.name;
         refuseAbove(a, cr.permissions, root.path);
       } else {
         const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
@@ -338,6 +340,7 @@ export async function inviteStaffAs(
         inviterName: a.displayName,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
+        ...(customName ? { roleName: customName } : {}),
         acceptUrl: link,
         expiresInDays: TTL_DAYS,
         locale: academy.locale,

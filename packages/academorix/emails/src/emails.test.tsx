@@ -370,3 +370,19 @@ describe("email markup (BL 11.12)", () => {
     });
   }
 });
+
+describe("staff invite with a custom role", () => {
+  it("names the custom role, never 'undefined', in every language", async () => {
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const out = await renderEmail("staff-invite", {
+        ...preview("staff-invite"),
+        role: "custom:rol_x" as never,
+        roleName: "Camp coordinator",
+        locale,
+      });
+      expect(out.html).toContain("Camp coordinator");
+      expect(out.html).not.toContain("undefined");
+      expect(out.text).not.toContain("undefined");
+    }
+  });
+});

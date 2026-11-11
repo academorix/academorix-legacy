@@ -157,6 +157,34 @@ describe("custom roles", () => {
     expect(after.grants).toEqual([]);
   });
 
+  it("refuses conditions on a custom-role grant; an invite with a custom role is created", async () => {
+    const fresh = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Cond test", groups: { users_access: "read" } },
+      { authData: A.owner },
+    );
+    await expect(
+      iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: await member(A.tenantId),
+          role: `custom:${fresh.id}`,
+          scopeId: A.rootScopeId,
+          conditions: ["own-teams"],
+        },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    const inv = await iam.createStaffInvite(
+      {
+        idempotencyKey: idem(),
+        email: `${testSlug("crinv")}@example.test`,
+        role: `custom:${fresh.id}`,
+      },
+      { authData: A.owner },
+    );
+    expect(inv).toMatchObject({ role: `custom:${fresh.id}`, status: "pending" });
+  });
+
   it("isolation: tenant B can't list, read, update, delete or give tenant A's role", async () => {
     const r = await iam.createCustomRole(
       { idempotencyKey: idem(), name: "A only", groups: { users_access: "read" } },

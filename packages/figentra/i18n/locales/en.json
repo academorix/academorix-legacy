@@ -19038,5 +19038,13 @@
   "console.drawer.pager.position": "{index} of {total}",
   "console.drawer.pager.previous": "Previous record",
   "console.drawer.pager.next": "Next record",
-  "console.drawer.saveAndNext": "Save and next"
+  "console.drawer.saveAndNext": "Save and next",
+  "console.teams.bulk.setSeason": "Set season",
+  "console.teams.setSeason.title": "Set season",
+  "console.teams.setSeason.subtitle": "{count, plural, one {# team} other {# teams}}",
+  "console.teams.setSeason.note": "Teams already in this season stay as they are. Only active and upcoming seasons can be chosen.",
+  "console.teams.setSeason.save": "Set season",
+  "console.teams.setSeason.done": "{count, plural, one {# team now in {season}} other {# teams now in {season}}}",
+  "console.teams.setSeason.next": "The Season column and filter on Teams now show {season} for these teams.",
+  "console.teams.setSeason.alreadyThere": "Already there"
 }

@@ -19038,5 +19038,13 @@
   "console.drawer.pager.position": "{index} из {total}",
   "console.drawer.pager.previous": "Предыдущая запись",
   "console.drawer.pager.next": "Следующая запись",
-  "console.drawer.saveAndNext": "Сохранить и далее"
+  "console.drawer.saveAndNext": "Сохранить и далее",
+  "console.teams.bulk.setSeason": "Указать сезон",
+  "console.teams.setSeason.title": "Указать сезон",
+  "console.teams.setSeason.subtitle": "{count, plural, one {# команда} few {# команды} many {# команд} other {# команды}}",
+  "console.teams.setSeason.note": "Команды, которые уже в этом сезоне, не меняются. Можно выбрать только текущий или будущий сезон.",
+  "console.teams.setSeason.save": "Указать сезон",
+  "console.teams.setSeason.done": "{count, plural, one {# команда теперь в сезоне «{season}»} few {# команды теперь в сезоне «{season}»} many {# команд теперь в сезоне «{season}»} other {# команды теперь в сезоне «{season}»}}",
+  "console.teams.setSeason.next": "Столбец и фильтр «Сезон» на странице команд теперь показывают «{season}» для этих команд.",
+  "console.teams.setSeason.alreadyThere": "Уже там"
 }

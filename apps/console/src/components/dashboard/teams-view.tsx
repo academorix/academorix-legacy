@@ -7,7 +7,15 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
+import {
+  Archive,
+  ArrowUpFromLine,
+  Bell,
+  Calendar,
+  Eye,
+  Pencil,
+  PersonPlus,
+} from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -22,6 +30,7 @@ import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sh
 import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import { coachesOf, teamDraft } from "./bulk/coach-assignment";
 import { RecordPagerControl } from "./drawer";
+import { SetSeasonSheet } from "./teams/set-season-sheet";
 import {
   errorMessage,
   ResourceDetail,
@@ -116,6 +125,7 @@ export function TeamsView() {
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
   const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
+  const [seasonFor, setSeasonFor] = useState<readonly AdminTeamRow[] | null>(null);
   const navigate = useNavigate();
 
   const rows = teams.rows ?? [];
@@ -170,6 +180,13 @@ export function TeamsView() {
             label: t("console.teams.bulk.assignCoach"),
             icon: <PersonPlus aria-hidden className="size-4" />,
             onAction: (sel: readonly AdminTeamRow[]) => setAssign({ kind: "teams", teams: sel }),
+          },
+          // T19: one season for every selected team (`setTeamsSeason`; the server decides).
+          {
+            id: "season",
+            label: t("console.teams.bulk.setSeason"),
+            icon: <Calendar aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setSeasonFor(sel),
           },
         ]
       : []),
@@ -503,6 +520,7 @@ export function TeamsView() {
         />
       ) : null}
       <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
+      <SetSeasonSheet teams={seasonFor} onClose={() => setSeasonFor(null)} />
       <BulkMessageSheet
         note={t("console.teams.message.note")}
         subtitle={t("console.teams.message.subtitle", { count: messaging?.length ?? 0 })}

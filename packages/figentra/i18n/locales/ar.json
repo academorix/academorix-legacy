@@ -19038,5 +19038,13 @@
   "console.drawer.pager.position": "{index} من {total}",
   "console.drawer.pager.previous": "السجل السابق",
   "console.drawer.pager.next": "السجل التالي",
-  "console.drawer.saveAndNext": "حفظ والانتقال للتالي"
+  "console.drawer.saveAndNext": "حفظ والانتقال للتالي",
+  "console.teams.bulk.setSeason": "تعيين الموسم",
+  "console.teams.setSeason.title": "تعيين الموسم",
+  "console.teams.setSeason.subtitle": "{count, plural, zero {لا فرق} one {فريق واحد} two {فريقان} few {# فرق} many {# فريقًا} other {# فريق}}",
+  "console.teams.setSeason.note": "تبقى الفرق الموجودة في هذا الموسم كما هي. يمكن اختيار المواسم النشطة والقادمة فقط.",
+  "console.teams.setSeason.save": "تعيين الموسم",
+  "console.teams.setSeason.done": "{count, plural, zero {لا فرق في {season}} one {فريق واحد الآن في {season}} two {فريقان الآن في {season}} few {# فرق الآن في {season}} many {# فريقًا الآن في {season}} other {# فريق الآن في {season}}}",
+  "console.teams.setSeason.next": "يعرض عمود الموسم وعامل التصفية في صفحة الفرق الآن {season} لهذه الفرق.",
+  "console.teams.setSeason.alreadyThere": "موجودة مسبقًا"
 }

@@ -57,7 +57,8 @@ function statusChip(t: ReturnType<typeof useI18n>["t"], s: VerificationStatus) {
   if (s === "verified") return <StatusChip icon={CircleCheck} label={label} tone="success" />;
   if (s === "rejected" || s === "expired" || s === "cancelled" || s === "provider_error")
     return <StatusChip icon={CircleExclamation} label={label} tone="danger" />;
-  if (s === "not_started") return <StatusChip icon={CircleInfo} label={label} tone="default" />;
+  // A safeguarding check nobody has started needs attention, not a grey chip (S7).
+  if (s === "not_started") return <StatusChip icon={CircleInfo} label={label} tone="warning" />;
   return <StatusChip icon={CircleInfo} label={label} tone="warning" />;
 }
 

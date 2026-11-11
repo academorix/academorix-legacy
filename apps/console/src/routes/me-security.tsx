@@ -6,7 +6,17 @@ import {
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, Globe, ShieldCheck, Smartphone, TrashBin } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleInfo,
+  Display,
+  Fingerprint,
+  Globe,
+  ShieldCheck,
+  Smartphone,
+  TrashBin,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -32,6 +42,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
@@ -368,17 +379,23 @@ export function TwoFactorCard() {
       action={
         flow.kind === "idle" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Chip color={on ? "success" : "default"} size="sm" variant="soft">
-              <Chip.Label>
-                {t(
-                  on
-                    ? "auth.security.on"
-                    : hasPasskey
-                      ? "auth.security.optionalBackup"
-                      : "auth.security.off",
-                )}
-              </Chip.Label>
-            </Chip>
+            {/* Off without a passkey is a gap: warning, not grey (S7). With a passkey the
+                authenticator app is only a backup, so it stays neutral. */}
+            {on ? (
+              <StatusChip icon={CircleCheck} label={t("auth.security.on")} tone="success" />
+            ) : hasPasskey ? (
+              <StatusChip
+                icon={CircleInfo}
+                label={t("auth.security.optionalBackup")}
+                tone="default"
+              />
+            ) : (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("auth.security.off")}
+                tone="warning"
+              />
+            )}
             {on && left != null ? (
               <span className="type-small text-muted">
                 {t("auth.security.backupLeft", { count: left })}

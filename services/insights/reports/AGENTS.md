@@ -20,3 +20,4 @@
 | Collections                  | `rpt_collections`                   | internal | finance-restricted                       |
 | CRM lead facts               | `rpt_leads`                         | internal | stage / source only — no contact details |
 | Saved report / schedule      | `saved_reports`, `report_schedules` | internal | owner names; recipients are user ids     |
+| Term review (row 2.33)       | — (composed per request, never stored) | pii   | attendance from `rpt_marks` under the caller's grants + development's family-visible block (goals, awards, card change, shared coach notes); `reports.view` to read, `reports.export` for CSV / PDF; audit records athlete id, range, format, audience and row count, never content; the file name carries the athlete id, never a name |

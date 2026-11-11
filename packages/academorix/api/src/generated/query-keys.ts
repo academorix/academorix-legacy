@@ -606,7 +606,7 @@ export const endpointSpecs = {
       resource: "goals",
       op: "action",
       method: "POST",
-      params: ["goalId", "date", "note", "value"],
+      params: ["goalId", "date", "note", "photoFileIds", "value"],
       invalidates: ["goals", "athletes", "athlete", "admin", "development"],
       idempotent: true,
     },

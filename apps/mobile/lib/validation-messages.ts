@@ -30,6 +30,7 @@ const EXACT: Readonly<Record<string, AcademorixMessageKey>> = {
   "Issue date can't be in the future": "mobile.validation.docIssueFuture",
   "Expiry must be after the issue date": "mobile.validation.docExpiryOrder",
   "Add a value or a note": "mobile.validation.checkInEmpty",
+  "Add up to 3 photos": "mobile.validation.checkInPhotos",
   "The value must be a positive number": "mobile.validation.checkInValue",
   "Choose a date": "mobile.validation.checkInDate",
   "A check-in can't be in the future": "mobile.validation.checkInFuture",

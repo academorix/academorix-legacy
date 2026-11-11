@@ -73,6 +73,13 @@ export const ENGAGE_ROUTE_SERVES = {
     fits<Serves<Wire<"reports", "attendanceAnalytics">, Out<"attendanceAnalytics">>>(true),
   runReport: fits<Serves<Wire<"reports", "runReport">, Out<"runReport">>>(true),
   exportReport: fits<Serves<Wire<"reports", "exportReport">, Out<"exportReport">>>(true),
+  termReviewAthletes:
+    fits<Serves<Wire<"reports", "termReviewAthletes">["athletes"], Out<"termReviewAthletes">>>(
+      true,
+    ),
+  termReview: fits<Serves<Wire<"reports", "termReview">, Out<"termReview">>>(true),
+  exportTermReview:
+    fits<Serves<Wire<"reports", "exportTermReview">, Out<"exportTermReview">>>(true),
   saveReport: fits<Serves<Wire<"reports", "saveReport">, Out<"saveReport">>>(true),
   saveReportSchedule:
     fits<Serves<Wire<"reports", "saveReportSchedule">, Out<"saveReportSchedule">>>(true),

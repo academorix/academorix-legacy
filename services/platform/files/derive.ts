@@ -39,6 +39,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   // so a chat bubble never loads a full-size original and no EXIF / GPS reaches another member.
   "message",
   "link_preview",
+  // A goal check-in photo (row 2.33): often a child, so the shown copy carries no EXIF / GPS.
+  "goal_photo",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

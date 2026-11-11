@@ -527,6 +527,8 @@ export const GoalCheckInRow = defineEntity({
     date: p.text(),
     value: num().nullable(),
     note: p.text().nullable(),
+    /** fil_… ids of `goal_photo` uploads attached to this check-in (never bytes or a URL). */
+    photoFileIds: textArray(),
     byUserId: publicIdRef("user"),
     byName: p.text(),
     byRole: p.text(),

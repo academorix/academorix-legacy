@@ -1,12 +1,16 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { development } from "~encore/clients";
+import { development, files } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 import {
   AwardRow,
   CardPhotoRow,
   CardRow,
+  GoalCheckInRow,
   GoalRow,
   GradingSessionRow,
   ScoutingNoteRow,
@@ -23,6 +27,45 @@ let sessionA: string;
 let noteSubject: { kind: string; id: string };
 let goalA: string;
 let shareTokenA: string;
+
+/** A real, clean `goal_photo` upload by `by` in `tenantId` (files checks purpose, uploader, scan). */
+async function cleanGoalPhoto(by: AuthData, tenantId: string): Promise<string> {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "goal_photo",
+      name: "drill.png",
+      mime: "image/png",
+      sizeBytes: 5,
+    },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/png" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId,
+    fileId: up.file.id,
+    purpose: "goal_photo",
+    ownerId: null,
+    mime: "image/png",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+const CHECK_INS = {
+  attribute: null,
+  metricKey: null,
+  unit: null,
+  direction: "higher",
+  commitment: "checkins",
+  baseline: null,
+  target: 5,
+};
 
 beforeAll(async () => {
   A = await devWorld("isoa");
@@ -184,6 +227,65 @@ describe("development isolation", () => {
     expect((await development.goal({ goalId: goalA }, { authData: A.coach })).title).toBe(
       "Tenant A goal",
     );
+  });
+
+  it("goal check-in photos (row 2.33): no photo crosses tenants; B never sees A's", async () => {
+    // A consented athlete in each tenant (index 1; index 0 has no photo consent).
+    const goal = (w: DevWorld, who: AuthData) =>
+      development.createGoal(
+        {
+          idempotencyKey: idem(),
+          athleteId: w.u10.athletes[1]!,
+          type: "commitment",
+          title: "Extra touches",
+          target: CHECK_INS,
+        } as never,
+        { authData: who },
+      );
+    const goalOfA = (await goal(A, A.coach)).id;
+    const goalOfB = (await goal(B, B.owner)).id;
+    const photoA = await cleanGoalPhoto(A.coach, A.tenantId);
+    const photoB = await cleanGoalPhoto(B.owner, B.tenantId);
+
+    // B can't check in on A's goal, not even with B's own photo.
+    expect(
+      await code(
+        development.checkInGoal(
+          { idempotencyKey: idem(), goalId: goalOfA, date: daysAgo(0), photoFileIds: [photoB] },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    // B can't attach A's photo to B's own goal: files answers nothing for it in B.
+    expect(
+      await code(
+        development.checkInGoal(
+          { idempotencyKey: idem(), goalId: goalOfB, date: daysAgo(0), photoFileIds: [photoA] },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+
+    // A's coach attaches A's photo; A sees it signed, B still can't open the goal.
+    const after = await development.checkInGoal(
+      { idempotencyKey: idem(), goalId: goalOfA, date: daysAgo(0), photoFileIds: [photoA] },
+      { authData: A.coach },
+    );
+    expect(after.checkInList[0]?.photos.map((p) => p.fileId)).toEqual([photoA]);
+    expect(after.checkInList[0]?.photos[0]?.url).toBeTruthy();
+    expect(await code(development.goal({ goalId: goalOfA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    // The photo belongs to A's check-in now: B's direct download misses it too.
+    expect(await code(files.downloadUrl({ fileId: photoA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    // The row is A's: RLS keeps it out of B's tenant.
+    const orm = await getOrm();
+    const inB = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+      em.count(GoalCheckInRow, { photoFileIds: { $overlap: [photoA] } }),
+    );
+    expect(inB).toBe(0);
   });
 
   it("share links: tenant B can't create for or revoke A's; the public page still resolves", async () => {

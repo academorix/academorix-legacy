@@ -464,7 +464,7 @@ async function checkSlot(
   const profile = await em.findOne(PrivateCoachRow, { staffId: coach.staffId });
   if (!profile?.availability.length)
     throw APIError.failedPrecondition(`${coach.name} doesn't take private sessions`);
-  const { timeZone } = await loadCalendar(em, a.tenantID);
+  const { timeZone } = await loadCalendar(a.tenantID);
   if (!withinAvailability(profile.availability, startsAt.toISOString(), minutes, timeZone))
     throw APIError.failedPrecondition(`${coach.name} isn't available then`);
   // One booking at a time per coach (the clash check and the write are atomic).
@@ -561,7 +561,7 @@ export const privateSessions = api(
         const v = await viewer(em, a);
         const coaches = coachesOf(await allTeams(em));
         const profiles = await em.find(PrivateCoachRow, {});
-        const { timeZone } = await loadCalendar(em, a.tenantID);
+        const { timeZone } = await loadCalendar(a.tenantID);
         return { v, coaches, profiles, timeZone };
       });
       const { v, coaches, profiles, timeZone } = got;
@@ -1424,7 +1424,7 @@ async function exceptionsOf(
   tenantId: string,
   staffId: string,
 ): Promise<AvailabilityExceptionsWire> {
-  const { timeZone } = await loadCalendar(em, tenantId);
+  const { timeZone } = await loadCalendar(tenantId);
   const rows = await em.find(
     BusyRow,
     { staffId: staffId as never, provider: EXCEPTION, endsAt: { $gt: new Date() } },
@@ -1502,7 +1502,7 @@ export const addAvailabilityException = api(
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const coach = await ownCoach(em, a, req.staffId);
-            const { timeZone } = await loadCalendar(em, a.tenantID);
+            const { timeZone } = await loadCalendar(a.tenantID);
             const problems = exceptionProblems(req, localDateOf(new Date(), timeZone));
             if (problems.length) throw APIError.invalidArgument(problems[0]!);
             const startsAt = zonedWallToUtc(`${req.from}T00:00`, timeZone);

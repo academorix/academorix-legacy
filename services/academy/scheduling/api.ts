@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { safety, tenancy } from "~encore/clients";
+import { safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -28,7 +28,6 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
   BusyRow,
-  CalendarRow,
   EventRow,
   ResourceRow,
   RosterRow,
@@ -60,6 +59,7 @@ import {
   venueLabel,
   type CallerLinks,
 } from "./model";
+import { CALENDAR_KEYS, forgetCalendar, moveLegacyCalendar } from "./settings-read";
 import { getOrm } from "./orm";
 import {
   addEvent,
@@ -1167,11 +1167,8 @@ export const scheduleCalendar = api(
   async (): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const c = await loadCalendar(em, a.tenantID);
-        return { timeZone: c.timeZone, season: c.season };
-      });
+      const c = await loadCalendar(a.tenantID);
+      return { timeZone: c.timeZone, season: c.season };
     }),
 );
 
@@ -1197,29 +1194,27 @@ export const setScheduleCalendar = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "setScheduleCalendar", key: req.idempotencyKey },
         async () => {
-          const orm = await getOrm();
-          return withTenant(orm, a, async (em) => {
-            const now = new Date();
-            const row = await em.findOne(CalendarRow, { tenantId: a.tenantID as never });
-            if (row) {
-              row.timeZone = req.timeZone;
-              row.season = req.season;
-              row.breaks = req.breaks as never;
-              row.version += 1;
-              row.updatedAt = now;
-            } else
-              em.create(CalendarRow, {
-                tenantId: a.tenantID as never,
-                timeZone: req.timeZone,
-                season: req.season,
-                breaks: req.breaks as never,
-                version: 1,
-                updatedAt: now,
-              });
-            await em.flush();
-            const c = await loadCalendar(em, a.tenantID);
-            return { timeZone: c.timeZone, season: c.season };
-          });
+          // The academy's former row moves first, so it can never be imported over this save.
+          await moveLegacyCalendar(a.tenantID);
+          const write = (key: string, value: unknown) =>
+            settings.putValue({
+              idempotencyKey: req.idempotencyKey,
+              scope: "tenant",
+              key,
+              value,
+            });
+          await write(CALENDAR_KEYS.timeZone, req.timeZone);
+          if (req.season) await write(CALENDAR_KEYS.season, req.season);
+          else
+            await settings.resetValue({
+              idempotencyKey: req.idempotencyKey,
+              scope: "tenant",
+              key: CALENDAR_KEYS.season,
+            });
+          await write(CALENDAR_KEYS.breaks, req.breaks);
+          forgetCalendar(a.tenantID);
+          const c = await loadCalendar(a.tenantID);
+          return { timeZone: c.timeZone, season: c.season };
         },
       );
     }),

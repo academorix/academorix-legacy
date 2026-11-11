@@ -536,8 +536,10 @@ export const useCompleteConnectOAuth = () => {
 };
 
 // --- settings values the academy steps write ------------------------------------------------
-// These are the `scope_settings` pages (`tenant:<page>`), the same store the console's settings
-// pages save to; the step components call only these two hooks.
+// Settings pages (`<scopeId|tenant>:<page>`) are Setting Values of the Settings Service: the
+// tenancy endpoints behind these two hooks store each page as the key `pages.<page>` (row 2.8d), so
+// the console's settings pages and the academy steps share one store. The step components call only
+// these two hooks.
 
 export const useSettingsValues = (key: string, enabled = true) => {
   const api = useApi();

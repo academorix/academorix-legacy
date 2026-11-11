@@ -113,6 +113,7 @@ import type { HouseholdsApi } from "./households";
 import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
+import type { HeldInvitesApi } from "./held-invites";
 import type { AcademyAdminApi } from "./academy-admin";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
@@ -346,6 +347,7 @@ export interface AcademorixClient
     TenancyApi,
     SettingsApi,
     SettingsFrameworkApi,
+    HeldInvitesApi,
     AcademyAdminApi,
     ArchiveApi,
     HouseholdsApi,

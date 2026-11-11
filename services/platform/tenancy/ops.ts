@@ -15,6 +15,7 @@ import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { planOf, pricingQuoteOf } from "./plans";
+import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import { subscriptionRow } from "./subscription-row";
 
 /*
@@ -350,12 +351,15 @@ export const opsMarkLive = api(
         await em.flush();
         return { liveAt: t.liveAt.toISOString(), changed: true };
       });
-      if (out.changed)
+      if (out.changed) {
         await publishAccountNotice(req.id, {
           dedupeKey: `operator:went_live:${out.liveAt}`,
           audience: "owners",
           kind: "went_live",
         });
+        // V6: family invites held while in setup mode go out now (a failure never fails Mark live).
+        await releaseHeldInvitesOnLive(req.id);
+      }
       return out;
     }),
 );

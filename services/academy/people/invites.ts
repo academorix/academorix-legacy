@@ -39,6 +39,7 @@ import {
   type FamilyInviteEntity,
 } from "./entities";
 import { getOrm } from "./orm";
+import { holdWhileNotLive } from "./held-rule";
 import { limitPublic } from "./rate-limit";
 
 /*
@@ -54,15 +55,16 @@ import { limitPublic } from "./rate-limit";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
-const TTL_DAYS = 7;
-const DAY = 86_400_000;
+export const TTL_DAYS = 7;
+export const DAY = 86_400_000;
 /** Resends per invite per day. */
 const MAX_RESENDS_PER_DAY = 5;
 /** An open invite older than this is a family to chase. */
 const CHASE_AFTER_MS = 2 * DAY;
 
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
-const newToken = (tenantId: string) => `${tenantId}.${randomBytes(32).toString("base64url")}`;
+export const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+export const newToken = (tenantId: string) =>
+  `${tenantId}.${randomBytes(32).toString("base64url")}`;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** `m•••@example.com` — enough for the invitee to recognise their own address. */
@@ -109,7 +111,7 @@ export interface FamilyInviteWire {
   id: string;
   /** guardian | athlete_self */
   kind: string;
-  /** sent | accepted | revoked | expired */
+  /** held | sent | accepted | revoked | expired */
   status: string;
   /** email | paper */
   channel: string;
@@ -192,7 +194,11 @@ async function academyOf(tenantId: string) {
 }
 
 /** The join email (best effort: a delivery outage never undoes the invite — staff can resend). */
-async function deliver(tenantId: string, invite: FamilyInviteEntity, token: string): Promise<void> {
+export async function deliver(
+  tenantId: string,
+  invite: FamilyInviteEntity,
+  token: string,
+): Promise<void> {
   if (isLocal()) devTokens.set(invite.id, token);
   if (invite.channel !== "email") return;
   try {
@@ -311,7 +317,10 @@ export async function inviteGuardians(
   athleteId: string,
   by: { userId: string | null; name: string },
   a: AuthData | null = null,
+  opts: { hold?: boolean } = {},
 ): Promise<void> {
+  // V6: while the academy is not live every family invite is held, whatever the import said.
+  const hold = opts.hold === true || (await holdWhileNotLive(tenantId));
   const orm = await getOrm();
   const now = new Date();
   const made = await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -333,7 +342,9 @@ export async function inviteGuardians(
       const open = await em.findOne(FamilyInviteRow, {
         guardianUserId: l.userId,
         kind: "guardian",
-        status: "sent",
+        // A held import joins the family's open invite (held or sent); a normal one never
+        // folds a child into an invite that nobody has sent.
+        status: hold ? { $in: ["sent", "held"] } : "sent",
         expiresAt: { $gt: now },
       });
       if (open) {
@@ -354,7 +365,8 @@ export async function inviteGuardians(
         channel: "email",
         tokenHash: hash(token),
         expiresAt: new Date(now.getTime() + TTL_DAYS * DAY),
-        status: "sent",
+        // Held: no email, and the token above is thrown away; sending mints a fresh one.
+        status: hold ? "held" : "sent",
         resendCount: 0,
         resendDay: null,
         paperReason: null,
@@ -375,6 +387,10 @@ export async function inviteGuardians(
     return out;
   });
   for (const m of made) {
+    if (hold) {
+      await liveInvite(tenantId, m.athlete.scopePath, m.invite.id);
+      continue;
+    }
     await deliver(tenantId, m.invite, m.token);
     const audit = {
       action: "family_invite.sent",
@@ -394,7 +410,7 @@ export async function inviteGuardians(
 const newInviteId = () => newPublicId("familyInvite") as string;
 
 /** Live: invite chips and the families-to-chase list refresh (ids only). */
-function liveInvite(tenantId: string, scopePath: string, inviteId: string): Promise<void> {
+export function liveInvite(tenantId: string, scopePath: string, inviteId: string): Promise<void> {
   return announce(
     recordChanged.publish(recordChange(tenantId, scopePath, "family_invite", inviteId, "update")),
   );
@@ -407,7 +423,10 @@ export async function dropFromInvites(
   userId: string,
 ): Promise<void> {
   const uuid = fromPublicId("athlete", athleteId);
-  const open = await em.find(FamilyInviteRow, { guardianUserId: userId as never, status: "sent" });
+  const open = await em.find(FamilyInviteRow, {
+    guardianUserId: userId as never,
+    status: { $in: ["sent", "held"] },
+  });
   for (const i of open) {
     if (!i.athleteIds.includes(uuid)) continue;
     i.athleteIds = i.athleteIds.filter((x) => x !== uuid);
@@ -903,6 +922,103 @@ export const resendFamilyInvite = api(
           });
           await liveInvite(a.tenantID, scopePath, inv.id);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
+        },
+      );
+    }),
+);
+
+const MAX_SEND_HELD = 100;
+
+export interface SendHeldInvitesResultWire {
+  /** Held invites sent by this call. */
+  sent: number;
+  /** Held invites you may send that are still waiting (a call sends at most 100). */
+  remaining: number;
+}
+
+/**
+ * `POST /people/invites/send-held` (backlog J6) — send the invites an import held back. Every
+ * held invite for children the caller manages guardians of goes out with a fresh link and 7 days,
+ * exactly as a resend would (same email, same audit entry), up to 100 per call: repeat while
+ * `remaining` is above zero. `athleteIds` narrows it to some children. A held invite is never
+ * counted against the five-resends-a-day limit: it was never sent.
+ */
+export const sendHeldFamilyInvites = api(
+  { expose: true, auth: true, method: "POST", path: "/people/invites/send-held" },
+  async (req: Idem & { athleteIds?: string[] }): Promise<SendHeldInvitesResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const only = req.athleteIds?.length
+        ? new Set(req.athleteIds.map((id) => fromPublicId("athlete", id) as string))
+        : null;
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "sendHeldFamilyInvites", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const now = new Date();
+          const batch = await withTenant(orm, a, async (em) => {
+            const rows = await em.find(
+              FamilyInviteRow,
+              { status: "held" },
+              { orderBy: { createdAt: "asc" }, limit: 2000 },
+            );
+            const athletes = await em.find(
+              AthleteRow,
+              {
+                id: {
+                  $in: [...new Set(rows.flatMap((r) => r.athleteIds))].map((u) =>
+                    toPublicId("athlete", u),
+                  ) as never[],
+                },
+              },
+              { filters: { scope: false } },
+            );
+            const scope = new Map(
+              athletes.map((x) => [fromPublicId("athlete", x.id) as string, x.scopePath]),
+            );
+            const mine = rows.filter(
+              (r) =>
+                r.athleteIds.length > 0 &&
+                (!only || r.athleteIds.some((u) => only.has(u))) &&
+                r.athleteIds.every((u) => {
+                  const p = scope.get(u);
+                  return p !== undefined && can(a, "guardians.manage", p);
+                }),
+            );
+            const take = mine.slice(0, MAX_SEND_HELD);
+            const out: { inv: FamilyInviteEntity; token: string; scopePath: string }[] = [];
+            for (const inv of take) {
+              const token = newToken(a.tenantID);
+              inv.tokenHash = hash(token);
+              inv.expiresAt = new Date(now.getTime() + TTL_DAYS * DAY);
+              inv.status = "sent";
+              inv.channel = "email";
+              inv.updatedAt = now;
+              const has = await em.count(FamilyInviteInboxRow, { inviteId: inv.id as never });
+              if (!has)
+                em.create(FamilyInviteInboxRow, {
+                  inviteId: inv.id,
+                  tenantId: a.tenantID as never,
+                  userId: inv.guardianUserId,
+                });
+              out.push({ inv, token, scopePath: scope.get(inv.athleteIds[0]!) ?? "" });
+            }
+            await em.flush();
+            return { out, remaining: mine.length - take.length };
+          });
+          for (const m of batch.out) {
+            await deliver(a.tenantID, m.inv, m.token);
+            await recordAudit(a, a.tenantID, {
+              action: "family_invite.sent",
+              scopePath: m.scopePath,
+              target: { type: "family_invite", id: m.inv.id, label: null },
+              changes: [{ field: "released_from_hold", after: true, class: "internal" }],
+              idempotencyKey: `${req.idempotencyKey}:${m.inv.id}`,
+            });
+            await liveInvite(a.tenantID, m.scopePath, m.inv.id);
+          }
+          return { sent: batch.out.length, remaining: batch.remaining };
         },
       );
     }),

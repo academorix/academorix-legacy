@@ -3401,7 +3401,7 @@ export namespace people {
         kind: string
 
         /**
-         * sent | accepted | revoked | expired
+         * held | sent | accepted | revoked | expired
          */
         status: string
 
@@ -3555,6 +3555,23 @@ export namespace people {
         custodyNote: string | null
         canPickUp: boolean
         communication: CommunicationWire
+    }
+
+    export interface HeldInviteCountWire {
+        /**
+         * Held invites for children the caller manages guardians of.
+         */
+        held: number
+
+        /**
+         * The caller may send them (`guardians.manage`); the server's answer, never recomputed.
+         */
+        canSend: boolean
+
+        /**
+         * The academy is live: new invites are sent at once; false: they are held until Mark live.
+         */
+        live: boolean
     }
 
     export interface HouseholdGuardianWire {
@@ -4101,6 +4118,18 @@ export namespace people {
         items: SearchHitWire[]
     }
 
+    export interface SendHeldInvitesResultWire {
+        /**
+         * Held invites sent by this call.
+         */
+        sent: number
+
+        /**
+         * Held invites you may send that are still waiting (a call sends at most 100).
+         */
+        remaining: number
+    }
+
     export interface SetConsentsRequest {
         idempotencyKey: string
         consents: { [key: string]: boolean }
@@ -4478,6 +4507,7 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.heldInviteCount = this.heldInviteCount.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.importGuardians = this.importGuardians.bind(this)
@@ -4511,6 +4541,7 @@ export namespace people {
             this.runWaitlist = this.runWaitlist.bind(this)
             this.search = this.search.bind(this)
             this.searchLeads = this.searchLeads.bind(this)
+            this.sendHeldFamilyInvites = this.sendHeldFamilyInvites.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -5172,6 +5203,15 @@ export namespace people {
             return await resp.json() as RegistrationDetailWire
         }
 
+        /**
+         * `GET /people/invites/held-count` — how many invites wait, and whether the caller may send them.
+         */
+        public async heldInviteCount(): Promise<HeldInviteCountWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/held-count`)
+            return await resp.json() as HeldInviteCountWire
+        }
+
         public async households(params: HouseholdsRequest): Promise<AdminHouseholdPageWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -5802,6 +5842,32 @@ export namespace people {
             return await resp.json() as {
     items: crm.LeadSearchHitWire[]
 }
+        }
+
+        /**
+         * `POST /people/invites/send-held` (backlog J6) — send the invites an import held back. Every
+         * held invite for children the caller manages guardians of goes out with a fresh link and 7 days,
+         * exactly as a resend would (same email, same audit entry), up to 100 per call: repeat while
+         * `remaining` is above zero. `athleteIds` narrows it to some children. A held invite is never
+         * counted against the five-resends-a-day limit: it was never sent.
+         */
+        public async sendHeldFamilyInvites(params: {
+    idempotencyKey: string
+    athleteIds?: string[]
+}): Promise<SendHeldInvitesResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/invites/send-held`, JSON.stringify(body), {headers})
+            return await resp.json() as SendHeldInvitesResultWire
         }
 
         /**
@@ -30454,6 +30520,75 @@ export namespace tenancy {
         aiTopUps: AiTopUpsWire
     }
 
+    /**
+     * `GET /tenancy/plan`: the plan view plus what this caller may do about it.
+     */
+    export interface AcademyPlanForCaller {
+        /**
+         * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+         * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+         * endpoints check the permission again.
+         */
+        canManageBilling: boolean
+
+        plan: string | null
+        name: string
+        /**
+         * trialing | active | read_only; null with no plan record (sales-provisioned).
+         */
+        status: string | null
+
+        /**
+         * ISO time the trial ends (also kept after it ended); null when there was no trial.
+         */
+        trialEndsAt: string | null
+
+        /**
+         * Whole days left in a running trial; null when not trialing.
+         */
+        daysLeft: number | null
+
+        limits: {
+            athletes: number | null
+            athletesHardCap: boolean
+            branches: number | null
+            staffLogins: number | null
+        } | null
+        usage: {
+            branches: number
+            athletes: number | null
+            staffLogins: number | null
+        }
+        /**
+         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+         * (sales-provisioned): everything included.
+         */
+        entitlements: {
+            features: string[]
+            storageBytes: number | null
+            managedMessagesPerMonth: number | null
+        } | null
+
+        /**
+         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+         * the console warns); null before the academy subscribed.
+         */
+        billingStatus: string | null
+
+        /**
+         * The regional price book the academy is priced on (row 20.17): book, version and currency
+         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+         * `quotedPeriodMinor` in @academorix/domain.
+         */
+        pricing: {
+            billingCountry: string | null
+            priceBook: src.PriceBookId
+            version: number
+            currency: string
+        }
+    }
+
     export interface AcademyPlanWire {
         plan: string | null
         name: string
@@ -31904,10 +32039,10 @@ export namespace tenancy {
         /**
          * `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used.
          */
-        public async academyPlan(): Promise<AcademyPlanWire> {
+        public async academyPlan(): Promise<AcademyPlanForCaller> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
-            return await resp.json() as AcademyPlanWire
+            return await resp.json() as AcademyPlanForCaller
         }
 
         /**

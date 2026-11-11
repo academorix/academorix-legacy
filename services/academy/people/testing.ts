@@ -48,7 +48,10 @@ export interface TestWorld {
   claim: (userId: string) => Promise<void>;
 }
 
-export async function buildTestWorld(label = "p"): Promise<TestWorld> {
+export async function buildTestWorld(
+  label = "p",
+  opts: { setupMode?: boolean } = {},
+): Promise<TestWorld> {
   const slug = testSlug(label);
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -61,6 +64,8 @@ export async function buildTestWorld(label = "p"): Promise<TestWorld> {
     sports: [],
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
+    // V6: an academy still in setup mode (not live), for the held-invite tests.
+    ...(opts.setupMode ? { setupMode: true } : {}),
   });
   const owner = authAs({
     tenantID: t.tenantId,

@@ -10,6 +10,7 @@ import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
+import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import {
   computeSteps,
   goLiveBlocker,
@@ -189,6 +190,8 @@ export const goLive = api(
             changes: [{ field: "live", before: false, after: true, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          // V6: family invites held while in setup mode go out now (a failure never fails Go live).
+          await releaseHeldInvitesOnLive(a.tenantID);
           return readiness(a);
         },
       );

@@ -15,6 +15,8 @@ import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academo
 import { files } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
+import { warn } from "encore.dev/log";
+
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -499,7 +501,6 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
-      let changed: { athleteId: string; at: Date } | null = null;
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
@@ -521,7 +522,6 @@ export const setConsent = api(
             note: req.note?.trim() || null,
           });
           await em.flush();
-          changed = { athleteId: x.id, at: new Date() };
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
             scopePath: x.scopePath,
@@ -534,21 +534,43 @@ export const setConsent = api(
         }
         return consentView(em, x.id, fullName(x));
       });
-      // After the commit: the community (and any other consumer) follows the Consent Centre.
-      const c = changed as { athleteId: string; at: Date } | null;
-      if (c)
-        await consentChanged.publish({
-          version: 1,
-          dedupeKey: `consent:${c.athleteId}:${req.kind}:${req.idempotencyKey}`,
-          tenantId: a.tenantID,
-          athleteId: c.athleteId,
-          kind: req.kind,
-          granted: req.granted,
-          occurredAt: c.at.toISOString(),
-        });
+      // After the commit, the current answer is announced (community follows the Consent Centre).
+      // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
+      // publish that was lost is repeated by the next request; consumers keep the latest by
+      // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,
+      // and community's periodic re-read of `mediaConsents` catches an event that never arrives.
+      await announceConsent(a.tenantID, out.athleteId, req.kind, out.current);
       return out;
     }),
 );
+
+/** Publish the current answer for one kind; a failure is logged, never thrown. Exported for tests. */
+export async function announceConsent(
+  tenantId: string,
+  athleteId: string,
+  kind: string,
+  current: ConsentCenterWire["current"],
+): Promise<boolean> {
+  const state = current[kind as keyof ConsentCenterWire["current"]];
+  if (!state || state.at === null) return false;
+  try {
+    await consentChanged.publish({
+      version: 1,
+      dedupeKey: `consent:${athleteId}:${kind}:${state.at}`,
+      tenantId,
+      athleteId,
+      kind,
+      granted: state.granted,
+      occurredAt: state.at,
+    });
+    return true;
+  } catch (e) {
+    warn("safety: consent-changed not published; consumers reconcile from mediaConsents", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return false;
+  }
+}
 
 function accessEntry(r: InstanceType<typeof Object> & Record<string, unknown>): AccessLogEntry {
   return r as unknown as AccessLogEntry;

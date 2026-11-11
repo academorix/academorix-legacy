@@ -3,7 +3,11 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, safety } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { ConsentRow } from "../../care/safety/entities";
+import { getOrm as safetyOrm } from "../../care/safety/orm";
+import { newPublicId } from "@academorix/db";
 import { PostRow } from "./entities";
+import { onConsentChanged, reconcileConsents } from "./lifecycle";
 import { getOrm } from "./orm";
 
 import { code } from "../../care/safety/test-world";
@@ -18,6 +22,24 @@ import { communityWorld, feedIds, post, setFacts, type CommunityWorld } from "./
 
 let W: CommunityWorld;
 const as = (authData: CommunityWorld["owner"]) => ({ authData });
+
+/** A Consent Centre photo decision written straight into safety (as if its event was lost). */
+async function grantInSafety(athleteId: string, granted: boolean) {
+  await withTenant(await safetyOrm(), { tenantID: W.tenantId }, async (em) => {
+    em.create(ConsentRow, {
+      id: newPublicId("consentEntry") as never,
+      tenantId: W.tenantId as never,
+      athleteId: athleteId as never,
+      kind: "photo",
+      granted,
+      byUser: W.guardian.userID as never,
+      byName: "Sara Parent",
+      at: new Date(),
+      note: null,
+    });
+    await em.flush();
+  });
+}
 
 beforeAll(async () => {
   W = await communityWorld("cmconsent");
@@ -129,5 +151,54 @@ describe("the Consent Centre (safety.setConsent → safety.consent-changed)", ()
       .athletesWithoutConsent;
     expect(after).toBe(before + 1);
     await setCentre(W.otherGuardian, W.kid1, "video", true);
+  });
+});
+
+/*
+ * PR 874 re-review, finding A: a lost or late `consent-changed` can't leave a withdrawn child's
+ * posts up.
+ */
+describe("a lost or out-of-order Consent Centre event", () => {
+  const stateOf = async (id: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(PostRow, { id: id as never }),
+      )
+    ).state;
+
+  it("the periodic re-read holds the posts when the event never arrived", async () => {
+    const child = W.u10.athletes[3]!;
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid3" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid3" });
+    // The decision is saved in safety, but its event never reaches the community.
+    await grantInSafety(child, false);
+    expect(await stateOf(p.id)).toBe("published");
+    const r = await reconcileConsents(W.tenantId);
+    expect(r.held).toBeGreaterThanOrEqual(1);
+    expect(await stateOf(p.id)).toBe("held");
+    // A second run finds nothing left to do.
+    expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+  });
+
+  it("an older yes arriving after a newer no changes nothing", async () => {
+    const child = W.u10.athletes[5]!;
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid5b" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid5b" });
+    const now = Date.now();
+    const msg = (granted: boolean, at: number) => ({
+      version: 1 as const,
+      dedupeKey: `t:${child}:${at}`,
+      tenantId: W.tenantId,
+      athleteId: child,
+      kind: "photo",
+      granted,
+      occurredAt: new Date(at).toISOString(),
+    });
+    await onConsentChanged(msg(false, now));
+    expect(await stateOf(p.id)).toBe("held");
+    await onConsentChanged(msg(true, now - 60_000));
+    await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
+      /no photo consent/,
+    );
   });
 });

@@ -49,7 +49,6 @@ import {
   AthleteRow,
   AthleteTeamRow,
   AuthorisationRow,
-  ConsentRow,
   CredentialRow,
   DirectoryRow,
   DslRow,
@@ -58,7 +57,7 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
-import { consentEntries, consentSet, credentialsOf } from "./views";
+import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
 import { notifications } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -530,26 +529,9 @@ export const mediaConsents = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(ConsentRow, { kind: { $in: ["photo", "video"] } });
-        const latest = new Map<
-          string,
-          { athleteId: string; kind: string; granted: boolean; at: string }
-        >();
-        for (const r of rows) {
-          const k = `${r.athleteId as string}:${r.kind}`;
-          const at = r.at.toISOString();
-          const cur = latest.get(k);
-          if (!cur || at >= cur.at)
-            latest.set(k, {
-              athleteId: r.athleteId as string,
-              kind: r.kind,
-              granted: r.granted,
-              at,
-            });
-        }
-        return { decisions: [...latest.values()] };
-      });
+      return withTenant(await getOrm(), a, async (em) => ({
+        decisions: await latestMediaConsents(em),
+      }));
     }),
 );
 

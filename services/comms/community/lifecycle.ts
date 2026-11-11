@@ -9,7 +9,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { files, iam, settings, tenancy } from "~encore/clients";
+import { files, iam, safety, settings, tenancy } from "~encore/clients";
 
 import {
   athleteUpdated,
@@ -228,6 +228,18 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: n
   if (msg.version !== 1 || (msg.kind !== "photo" && msg.kind !== "video")) return { held: 0 };
   const on = await communityOnForAcademy(msg.tenantId);
   if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
+  return applyConsentDecision(msg);
+}
+
+/** One Consent Centre answer applied to the facts and the posts (the event and the re-read). */
+async function applyConsentDecision(msg: {
+  tenantId: string;
+  athleteId: string;
+  kind: string;
+  granted: boolean;
+  occurredAt: string;
+  dedupeKey: string;
+}): Promise<{ held: number }> {
   const at = new Date(msg.occurredAt);
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
@@ -275,6 +287,66 @@ export const _consentCentre = new Subscription(consentChanged, "community-consen
   handler: async (m) => {
     await onConsentChanged(m);
   },
+});
+
+/**
+ * The safety net for a lost `consent-changed` (PR 874 re-review, finding A): re-read the Consent
+ * Centre's latest photo and video answers for one academy and apply every one the facts don't
+ * already hold. A withdrawn child's posts come down within one run even if the event never came.
+ */
+export async function reconcileConsents(
+  tenantId: string,
+): Promise<{ applied: number; held: number }> {
+  const { decisions } = await safety.mediaConsents(system(tenantId));
+  const facts = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.find(AthleteFactRow, {}),
+  );
+  const by = new Map(facts.map((f) => [f.athleteId as string, f]));
+  const out = { applied: 0, held: 0 };
+  for (const d of decisions) {
+    if (d.kind !== "photo" && d.kind !== "video") continue;
+    const f = by.get(d.athleteId);
+    if (!f) continue; // no facts yet: the backfill reads the Consent Centre itself
+    const [have, haveAt] = d.kind === "photo" ? [f.ccPhoto, f.ccPhotoAt] : [f.ccVideo, f.ccVideoAt];
+    const at = new Date(d.at);
+    if (haveAt && haveAt >= at && have === d.granted) continue;
+    const r = await applyConsentDecision({
+      tenantId,
+      athleteId: d.athleteId,
+      kind: d.kind,
+      granted: d.granted,
+      occurredAt: d.at,
+      dedupeKey: `reconcile:${d.athleteId}:${d.kind}:${d.at}`,
+    });
+    out.applied++;
+    out.held += r.held;
+  }
+  return out;
+}
+
+export const reconcileConsentsAll = api(
+  { expose: false, method: "POST", path: "/internal/community/consents/reconcile" },
+  async (): Promise<{ tenants: number; applied: number }> => {
+    const out = { tenants: 0, applied: 0 };
+    for (const tenantId of await knownTenants()) {
+      try {
+        out.applied += (await reconcileConsents(tenantId)).applied;
+        out.tenants++;
+      } catch (e) {
+        error("community consent reconcile failed for a tenant", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    }
+    return out;
+  },
+);
+
+export const _consentReconcile = new CronJob("community-consent-reconcile", {
+  title: "Community: re-read Consent Centre photo and video answers (catches a lost event)",
+  every: "15m",
+  endpoint: reconcileConsentsAll,
 });
 
 // --- iam.grant-changed: a member leaves ------------------------------------------------------------------

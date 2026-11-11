@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { ACADEMORIX_BRAND, brandOf, FORCED_DARK_CONTRAST, TEXT_CONTRAST } from "./components/brand";
 import { contrast, forcedDark, textOn } from "./components/contrast";
 import { CHIP, DARK_HOOK } from "./components/dark-mode";
+import { initialsOf } from "./components/parts";
 import {
   EMAIL_TEMPLATES,
   renderEmail,
@@ -68,11 +69,16 @@ const CREST =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 3l17 6v13c0 11-7 19-17 23C14 41 7 33 7 22V9z" fill="#1f2937"/><path d="M16 24l6 6 11-12" fill="none" stroke="#fff" stroke-width="4"/></svg>',
   );
 
-function render(name: EmailTemplateName, palette: EmailPalette | null, locale: "en" | "ar" = "en") {
+function render(
+  name: EmailTemplateName,
+  palette: EmailPalette | null,
+  locale: "en" | "ar" = "en",
+  subtitle: string | null = null,
+) {
   const p = preview(name) as { academy?: Academy | null };
   const academy: Academy | null =
     palette && takesAcademy(name)
-      ? { name: "Oryx Academy", ...p.academy, logoUrl: CREST, palette }
+      ? { name: "Oryx Academy", ...p.academy, logoUrl: CREST, palette, subtitle }
       : (p.academy ?? null);
   return renderEmail(name, { ...p, ...(takesAcademy(name) ? { academy } : {}), locale } as never);
 }
@@ -163,27 +169,35 @@ function audit(html: string): string[] {
       `<${e.tag}> sets a colour without a scheme hook: ${JSON.stringify(e.style)}`,
     );
   }
-  // Every hook in use is known to the dark scheme, or is a locked image ground.
-  const unstyled = new Set<string>([h.tile, h.headerLocked]);
+  // Every hook in use is known to the dark scheme, or is a locked image ground or the bars.
+  const unstyled = new Set<string>([h.tile, h.headerLocked, h.bars]);
   for (const c of new Set(els.flatMap((e) => e.classes)))
     need(!c.startsWith("ax-") || scheme.has(c) || unstyled.has(c), `hook .${c} has no dark rule`);
   // Outlook.com and the Outlook apps get the same scheme through their own markers.
   for (const [hook, decls] of scheme) {
-    const text = "color" in decls || "display" in decls;
     const ground = Object.keys(decls).some((k) => k !== "color");
-    if (text && hook !== h.lightOnly && hook !== h.darkOnly)
+    if ("color" in decls)
       need(html.includes(`[data-ogsc] .${hook} {`), `no [data-ogsc] rule for .${hook}`);
     if (ground) need(html.includes(`[data-ogsb] .${hook} {`), `no [data-ogsb] rule for .${hook}`);
   }
 
   // Text never sits on a locked (gradient) ground; only images do.
   need(!html.includes("-webkit-text-fill-color"), "a text-fill-color override is back");
-  for (const e of els)
-    if (/gradient/.test(e.style["background-image"] ?? ""))
+  for (const e of els) {
+    const image = e.style["background-image"] ?? "";
+    if (!/gradient/.test(image)) continue;
+    // The bars are texture: a translucent stripe that lets the band's own colour through.
+    if (e.classes.includes(h.bars)) need(/transparent/.test(image), "the bars hide the band");
+    else
       need(
         e.classes.includes(h.tile) || e.classes.includes(h.headerLocked),
         `<${e.tag}> locks its ground but is not an image tile`,
       );
+  }
+  // The overlap is built from table cells: no client is asked for a negative margin.
+  need(!/margin[a-z-]*:\s*-/.test(html), "a negative margin is back");
+  // Nothing is fetched but the logo and, on Academorix's band, the wordmark.
+  need(!/<img[^>]*bars/.test(html), "the bars are an image");
   if (withHook(els, h.headerLocked).length)
     need(
       withHook(els, h.headerText).every((t) => t.tag === "img"),
@@ -232,7 +246,7 @@ function audit(html: string): string[] {
 
   // Links and copy on the sheet and on the page ground, light then dark.
   const lightGrounds = [color.surface, color.paper, color.surfaceSecondary];
-  const darkGrounds = [dark.surface, color.night, dark.surfaceSecondary];
+  const darkGrounds = [dark.surface, color.night, dark.surfaceSecondary, dark.surfaceTertiary];
   for (const hook of [h.link, h.text, h.muted]) {
     for (const e of withHook(els, hook)) {
       const c = hexOf(e.style.color);
@@ -255,6 +269,15 @@ function audit(html: string): string[] {
       pair(`chip .${chip.hook}`, hexOf(e.style["background-color"]), hexOf(e.style.color), false);
     darkPair(`chip .${chip.hook}`, chip.hook, chip.hook);
   }
+
+  // The sender's soft pair (kicker pill, step numbers, initials) and the signature's mark.
+  for (const e of withHook(els, h.soft))
+    pair("soft pair", hexOf(e.style["background-color"]), hexOf(e.style.color), false);
+  darkPair("soft pair", h.soft, h.soft);
+  for (const e of withHook(els, h.mark))
+    atLeast(contrast(hexOf(e.style.color)!, color.surface), TEXT_CONTRAST, "signature mark");
+  const mark = hexOf(scheme.get(h.mark)?.color);
+  if (mark) atLeast(contrast(mark, dark.surface), TEXT_CONTRAST, "signature mark, dark");
 
   // Gmail drops a style block that grows past a few thousand characters.
   const styleSheet = /<style>(:root[\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
@@ -347,29 +370,120 @@ describe("images keep a ground no client can recolour", () => {
     );
   });
 
-  it("Powered by: the dark-ink wordmark on a paper tile in light, the volt one with no tile in dark", async () => {
-    for (const [locale, light, darkMark] of [
-      ["en", "wordmark-en-light-2x.png", "wordmark-en-dark-2x.png"],
-      ["ar", "wordmark-ar-light-2x.png", "wordmark-ar-dark-2x.png"],
-    ] as const) {
-      const { html } = await render("staff-invite", hostile("#7c3aed"), locale);
-      expect(html).toMatch(new RegExp(`class="${DARK_HOOK.lightOnly}"[^>]*${light}`));
-      expect(html).toMatch(
-        new RegExp(`class="${DARK_HOOK.darkOnly}"[^>]*${darkMark}[^>]*display:none`),
-      );
-      expect(html).toContain(
-        `.${DARK_HOOK.poweredTile} { background-color: transparent !important; background-image: none !important; }`,
-      );
-      // The image the dark scheme shows exists where the landing serves it from.
-      const file = new URL(`../../../../apps/web/public/brand/email/${darkMark}`, import.meta.url);
-      expect(existsSync(fileURLToPath(file)), darkMark).toBe(true);
-    }
-  });
-
   it("the Academorix wordmark's band is locked night in both schemes", async () => {
     const { html } = await render("reset-password", null);
     expect(html).toContain(`class="${DARK_HOOK.headerLocked}"`);
     expect(html).toContain(`linear-gradient(${color.night}, ${color.night})`);
+  });
+});
+
+describe("the design", () => {
+  const purple = hostile("#7c3aed");
+
+  it("the card rises into the band without a negative margin, on a plain band both sides", async () => {
+    const { html } = await render("staff-invite", purple);
+    const band = brandOf(purple).band;
+    // Band, then a row whose two side cells are band and whose middle holds the card's top strip.
+    expect(html).toMatch(
+      new RegExp(
+        `<td bgcolor="${band}" class="${DARK_HOOK.header}"[^>]*>[^<]*</td>\\s*<td bgcolor="${band}" class="${DARK_HOOK.header}"[^>]*>\\s*<div class="${DARK_HOOK.card}"`,
+      ),
+    );
+    expect(html).not.toMatch(/margin[a-z-]*:\s*-/);
+  });
+
+  it("the bars are CSS, lean forward and mirror for Arabic", async () => {
+    const en = (await render("staff-invite", purple)).html;
+    const ar = (await render("staff-invite", purple, "ar")).html;
+    const bars = (html: string) => html.match(new RegExp(`class="${DARK_HOOK.bars}"`, "g"));
+    expect(bars(en)).toHaveLength(4);
+    expect(bars(ar)).toHaveLength(4);
+    expect(en).toContain("linear-gradient(102deg, transparent");
+    expect(ar).toContain("linear-gradient(78deg, transparent");
+    // White bars on a dark band, dark bars on a light one, volt on Academorix's night.
+    expect(en).toContain("rgba(255, 255, 255, 0.2)");
+    expect((await render("staff-invite", hostile("#f7f7f2"))).html).toContain(
+      "rgba(0, 0, 0, 0.14)",
+    );
+    expect((await render("reset-password", null)).html).toContain("rgba(181, 255, 86, 0.32)");
+  });
+
+  it("the band carries the crest, the name and a second line only when there is one", async () => {
+    const without = (await render("staff-invite", purple)).html;
+    expect(without.match(new RegExp(`class="${DARK_HOOK.headerText}"`, "g"))).toHaveLength(1);
+    const withLine = (await render("staff-invite", purple, "en", "Dubai")).html;
+    expect(withLine.match(new RegExp(`class="${DARK_HOOK.headerText}"`, "g"))).toHaveLength(2);
+    expect(withLine).toContain(">Dubai</p>");
+  });
+
+  it("the signature is one line: the academy, then Academorix as its mark", async () => {
+    const en = await render("staff-invite", purple);
+    expect(en.text).toContain("Sent for Elite Sports Academy by ACADEMORIX");
+    expect(en.html).toContain(`class="${DARK_HOOK.mark}"`);
+    expect(en.html).not.toContain("Powered by");
+    expect(en.html).not.toContain("wordmark-en-light");
+    const ar = await render("staff-invite", purple, "ar");
+    expect(ar.text).toContain("أكاديموريكس");
+    expect(ar.html).not.toContain("Sent for");
+    // Academorix's own mail has no academy to sign for.
+    expect((await render("reset-password", null)).text).not.toContain("Sent for");
+  });
+
+  it("the heading is the bold italic display style, upright in Arabic", async () => {
+    const h1 = (html: string) => /<h1[^>]*>/.exec(html)![0];
+    expect(h1((await render("staff-invite", purple)).html)).toMatch(
+      /font-weight:800.*font-style:italic/,
+    );
+    expect(h1((await render("staff-invite", purple, "ar")).html)).toContain("font-style:normal");
+  });
+
+  it("the button is one full-width block", async () => {
+    for (const name of names) {
+      const { html } = await render(name, null);
+      for (const [tag] of html.matchAll(/<a class="ax-cta(-danger)?"[^>]*>/g))
+        expect(tag, name).toMatch(/display:block.*text-align:center/);
+    }
+  });
+
+  it("the three invites say what happens next; the staff invite shows who invited", async () => {
+    const steps = (html: string) =>
+      [...html.matchAll(new RegExp(`<div class="${DARK_HOOK.soft}"[^>]*>(\\d)</div>`, "g"))].map(
+        (m) => m[1],
+      );
+    expect(steps((await render("staff-invite", purple)).html)).toEqual(["1", "2", "3"]);
+    expect(steps((await render("family-invite", purple)).html)).toEqual(["1", "2", "3"]);
+    expect(steps((await render("academy-invite", null)).html)).toEqual(["1", "2"]);
+    expect(steps((await render("payment-due", purple)).html)).toEqual([]);
+
+    const staff = await render("staff-invite", purple);
+    expect(staff.html).toContain(">RA</div>");
+    expect(staff.html).toContain("Invited you");
+    // No real name, no who row: the sentence says "Someone at <academy>" instead.
+    const unnamed = await renderEmail("staff-invite", {
+      ...preview("staff-invite"),
+      inviterName: "akouta66+oryxtest",
+    });
+    expect(unnamed.html).not.toContain("Invited you<");
+    expect(initialsOf("Reem Aziz")).toBe("RA");
+    expect(initialsOf("ريم عزيز")).toBe("رع");
+    expect(initialsOf("Omar")).toBe("O");
+  });
+
+  it("payment and session mail keep their facts in one summary block", async () => {
+    for (const name of [
+      "payment-due",
+      "payment-failed",
+      "payment-receipt",
+      "session-change",
+    ] as const) {
+      const { html } = await render(name, purple);
+      // One quiet box (the note ground) holding ruled label and value rows.
+      expect(html, name).toMatch(
+        new RegExp(
+          `class="${DARK_HOOK.note}"[\\s\\S]*?class="${DARK_HOOK.rule} ${DARK_HOOK.muted}"`,
+        ),
+      );
+    }
   });
 });
 
@@ -407,16 +521,18 @@ async function sheet(): Promise<string> {
     docs.push({
       template: locale === "ar" ? `${name} (Arabic)` : name,
       brand,
-      html: (await render(name, palette, locale)).html.replaceAll(
-        "https://academorix.com/brand/email",
-        LOCAL_ASSETS,
-      ),
+      // A sample second line in the band, to show the slot (no service fills it yet).
+      html: (
+        await render(name, palette, locale, locale === "ar" ? "دبي" : "Dubai")
+      ).html.replaceAll("https://academorix.com/brand/email", LOCAL_ASSETS),
     });
   for (const name of names) {
     if (takesAcademy(name)) for (const [label, palette] of brands) await add(name, label, palette);
     if (!takesAcademy(name) || ACCOUNT_FRAMED.includes(name)) await add(name, "Academorix", null);
   }
-  await add("staff-invite", "Purple #7C3AED", purple, "ar");
+  for (const name of ["staff-invite", "family-invite", "payment-due"] as const)
+    await add(name, "Purple #7C3AED", purple, "ar");
+  await add("reset-password", "Academorix", null, "ar");
   const data = JSON.stringify(docs).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en">

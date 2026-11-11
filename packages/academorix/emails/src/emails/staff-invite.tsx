@@ -1,5 +1,5 @@
 import { Layout, type Academy } from "../components/layout";
-import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { Cta, LinkFallback, Note, Paragraph, Steps, Title, Who } from "../components/parts";
 import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 import { personName } from "../names";
@@ -40,8 +40,12 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Hi ${n},` : "Hi,"),
     body: (p: StaffInviteEmailProps) =>
       `${inviter(p)} invited you to join ${p.academy.name} on Academorix as ${roleWord.en[p.role]}.`,
-    how: (days: number) =>
-      `Accept within ${days} days. Sign in — or create your account — with this email address.`,
+    invitedYou: "Invited you",
+    steps: (p: StaffInviteEmailProps) => [
+      `Accept the invite within ${p.expiresInDays} days.`,
+      "Sign in, or create your account, with this email address.",
+      `You join ${p.academy.name} as ${roleWord.en[p.role]}.`,
+    ],
     cta: "Accept the invite",
     note: "Not expecting this? You can ignore it — nothing happens unless you accept.",
     reason: (p: StaffInviteEmailProps) =>
@@ -57,8 +61,12 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: (p: StaffInviteEmailProps) =>
       `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix بصفة ${roleWord.ar[p.role]}.`,
-    how: (days: number) =>
-      `اقبل الدعوة خلال ${days} أيام. سجّل الدخول — أو أنشئ حسابك — بعنوان البريد الإلكتروني هذا.`,
+    invitedYou: "صاحب الدعوة",
+    steps: (p: StaffInviteEmailProps) => [
+      `اقبل الدعوة خلال ${p.expiresInDays} أيام.`,
+      "سجّل الدخول، أو أنشئ حسابك، بعنوان البريد الإلكتروني هذا.",
+      `تنضم إلى ${p.academy.name} بصفة ${roleWord.ar[p.role]}.`,
+    ],
     cta: "قبول الدعوة",
     note: "لا تتوقع هذه الدعوة؟ يمكنك تجاهلها — لن يحدث شيء ما لم تقبلها.",
     reason: (p: StaffInviteEmailProps) =>
@@ -74,8 +82,12 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Привет, ${n}!` : "Здравствуйте!"),
     body: (p: StaffInviteEmailProps) =>
       `${inviter(p)} пригласил вас присоединиться к ${p.academy.name} в Academorix как ${roleWord.ru[p.role]}.`,
-    how: (days: number) =>
-      `Примите приглашение в течение ${days} дней. Войдите — или создайте учётную запись — с этим адресом электронной почты.`,
+    invitedYou: "Приглашает вас",
+    steps: (p: StaffInviteEmailProps) => [
+      `Примите приглашение в течение ${p.expiresInDays} дней.`,
+      "Войдите или создайте учётную запись с этим адресом электронной почты.",
+      `Вы присоединитесь к ${p.academy.name} как ${roleWord.ru[p.role]}.`,
+    ],
     cta: "Принять приглашение",
     note: "Не ожидали приглашения? Вы можете его проигнорировать — ничего не произойдёт, пока вы не примете его.",
     reason: (p: StaffInviteEmailProps) =>
@@ -93,6 +105,7 @@ export const subject = (p: StaffInviteEmailProps) => copy(p.locale).subject(p);
 
 export default function StaffInviteEmail(p: StaffInviteEmailProps) {
   const t = copy(p.locale);
+  const inviterName = personName(p.inviterName);
   return (
     <Layout
       academy={p.academy}
@@ -105,9 +118,11 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.greeting(personName(p.inviteeFirstName) ?? "")}</Paragraph>
       <Paragraph>{t.body(p)}</Paragraph>
-      <Paragraph>{t.how(p.expiresInDays)}</Paragraph>
+      {/* The inviter as a person, only when the account has a real name. */}
+      {inviterName ? <Who name={inviterName} line={t.invitedYou} /> : null}
       <Cta href={p.acceptUrl}>{t.cta}</Cta>
       <LinkFallback locale={p.locale} href={p.acceptUrl} label={t.cta} />
+      <Steps items={t.steps(p)} />
       <Note>{t.note}</Note>
     </Layout>
   );

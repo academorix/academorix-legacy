@@ -192,7 +192,7 @@ export {
 };
 
 export interface EmailTemplates {
-  // Academy → family / staff (academy frame, "Powered by Academorix")
+  // Academy → family / staff (academy frame, signed "by ACADEMORIX")
   announcement: AnnouncementEmailProps;
   "session-change": SessionChangeEmailProps;
   "payment-due": PaymentDueEmailProps;

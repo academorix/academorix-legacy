@@ -29,8 +29,9 @@ export const frameCopy = bilingual({
   en: {
     settingsReason: "You're getting this because of your notification settings.",
     manage: "Manage notifications",
-    onBehalf: (academy: string) => `Sent by Academorix on behalf of ${academy}.`,
-    poweredBy: "Powered by",
+    // The signature: these words, then the Academorix mark ("Sent for Elite by ACADEMORIX").
+    sentFor: (academy: string) => `Sent for ${academy} by`,
+    mark: "ACADEMORIX",
     platformLine: "Academorix — the operating system for sports academies.",
     privacy: "Privacy",
     privacyUrl: "https://academorix.com/legal/privacy",
@@ -39,8 +40,9 @@ export const frameCopy = bilingual({
   ar: {
     settingsReason: "تصلك هذه الرسالة بسبب إعدادات الإشعارات لديك.",
     manage: "إدارة الإشعارات",
-    onBehalf: (academy: string) => `أرسلتها Academorix نيابةً عن ${academy}.`,
-    poweredBy: "بتشغيل",
+    sentFor: (academy: string) => `أُرسلت نيابةً عن ${academy} عبر`,
+    // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
+    mark: "أكاديموريكس",
     platformLine: "Academorix — نظام تشغيل الأكاديميات الرياضية.",
     privacy: "الخصوصية",
     privacyUrl: "https://academorix.com/ar/legal/privacy",
@@ -49,8 +51,8 @@ export const frameCopy = bilingual({
   ru: {
     settingsReason: "Вы получили это письмо согласно настройкам уведомлений.",
     manage: "Настроить уведомления",
-    onBehalf: (academy: string) => `Отправлено Academorix от имени ${academy}.`,
-    poweredBy: "При поддержке",
+    sentFor: (academy: string) => `Отправлено для ${academy} через`,
+    mark: "ACADEMORIX",
     platformLine: "Academorix — операционная система для спортивных академий.",
     privacy: "Конфиденциальность",
     privacyUrl: "https://academorix.com/legal/privacy",

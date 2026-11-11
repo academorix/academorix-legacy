@@ -51,7 +51,7 @@ const names = Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[];
 const preview = <K extends EmailTemplateName>(name: K) =>
   EMAIL_TEMPLATES[name].PreviewProps as EmailTemplates[K];
 
-/** Academorix's own mail: no academy frame, no "Powered by". */
+/** Academorix's own mail: no academy frame, no "Sent for" signature. */
 const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
@@ -91,8 +91,7 @@ describe("templates", () => {
       const out = await renderEmail(name, { ...preview(name), locale: "ar" } as never);
       expect(out.html).toMatch(/[\u0600-\u06FF]/);
       expect(out.html).not.toContain("Manage notifications");
-      expect(out.html).not.toContain("Powered by");
-      expect(out.html).not.toContain("Sent by Academorix");
+      expect(out.html).not.toContain("Sent for");
     });
 
     it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
@@ -101,10 +100,9 @@ describe("templates", () => {
       // The Academorix band carries the wordmark image; an academy's carries its name.
       expect(out.html.includes(`class="${DARK_HOOK.headerLocked}"`)).toBe(platform);
       expect(out.html.includes(`class="${DARK_HOOK.header}"`)).toBe(!platform);
-      // "Powered by" (academy mail only) ships both wordmarks: light scheme and dark scheme.
-      expect(out.html.includes("wordmark-en-light-2x.png")).toBe(!platform);
-      expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(true);
-      expect(out.html.includes("Sent by Academorix on behalf of")).toBe(!platform);
+      // The wordmark image is Academorix's band only; an academy's mail signs off in words.
+      expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(platform);
+      expect(out.text.includes("by ACADEMORIX")).toBe(!platform);
     });
   }
 

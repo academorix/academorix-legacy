@@ -28,14 +28,16 @@ export interface BrandColors {
   /** Header band ground and the academy name on it. */
   band: string;
   bandForeground: string;
-  keyline: string;
   /** Button fill and its label. */
   accent: string;
   accentForeground: string;
   /** The button's keyline: the fill, or a visible outline where the fill is too close to the sheet. */
   accentBorder: string;
-  /** Link colour: 4.5:1 on the sheet and on the page ground of this scheme. */
+  /** Link colour: 4.5:1 on the sheet, the card, the note box and the page ground of this scheme. */
   link: string;
+  /** A soft tint of the sender's colour and the text on it: kicker pill, step numbers, initials. */
+  soft: string;
+  softForeground: string;
 }
 
 /** The light scheme (inline styles), with the dark scheme alongside (`dark-mode.ts`). */
@@ -52,7 +54,12 @@ const FILL_CONTRAST = 3;
 
 /** Where a link can sit: the sheet, the page ground (footer) and the note box. */
 const LIGHT_GROUNDS = [color.surface, color.paper, color.surfaceSecondary] as const;
-const DARK_GROUNDS = [dark.surface, color.night, dark.surfaceSecondary] as const;
+const DARK_GROUNDS = [
+  dark.surface,
+  color.night,
+  dark.surfaceSecondary,
+  dark.surfaceTertiary,
+] as const;
 
 const afterForcedDark = (fg: string, ground: string) =>
   contrast(forcedDark(fg), forcedDark(ground));
@@ -77,20 +84,22 @@ export function linkColors(hex: string): { light: string; dark: string } {
 export const ACADEMORIX_BRAND: EmailBrand = {
   band: color.night,
   bandForeground: color.chalk,
-  keyline: color.volt,
   accent: color.volt,
   accentForeground: color.graphite,
   accentBorder: color.graphite,
   // Volt-700 is a shade short of 4.5:1 inside the note box, so the link is that shade deeper.
   link: linkColors(color.volt700).light,
+  soft: color.volt100,
+  softForeground: color.volt900,
   dark: {
     band: color.night,
     bandForeground: color.chalk,
-    keyline: color.volt,
     accent: color.volt,
     accentForeground: color.graphite,
     accentBorder: color.volt,
     link: linkColors(color.volt).dark,
+    soft: dark.accentSoft,
+    softForeground: color.chalk,
   },
 };
 
@@ -127,10 +136,12 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
       ? { ground: rawAccent, text: ACADEMORIX_BRAND.accentForeground }
       : brandSurface(rawAccent);
   const { light: link, dark: darkLink } = linkColors(pick(palette.link, color.volt700));
+  // The soft pair: the colour washed into the card, with a shade of it that reads on the wash.
+  const soft = mix(rawAccent, color.surface, 0.88);
+  const darkSoft = mix(rawAccent, dark.surfaceSecondary, 0.72);
   const shared = {
     band: band.ground,
     bandForeground: band.text,
-    keyline: pick(palette.keyline, ACADEMORIX_BRAND.keyline),
     accent: button.ground,
     accentForeground: button.text,
   };
@@ -139,12 +150,20 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
     accentBorder:
       contrast(button.ground, color.surface) >= FILL_CONTRAST ? button.ground : button.text,
     link,
+    soft,
+    softForeground: shade(
+      rawAccent,
+      BLACK,
+      (c) => contrast(c, soft) >= TEXT_CONTRAST && afterForcedDark(c, soft) >= FORCED_DARK_CONTRAST,
+    ),
     dark: {
       ...shared,
-      // On the dark sheet a dark fill would vanish: outline it in the academy's light shade.
+      // On the dark card a dark fill would vanish: outline it in the academy's light shade.
       accentBorder:
-        contrast(button.ground, dark.surface) >= FILL_CONTRAST ? button.ground : darkLink,
+        contrast(button.ground, dark.surfaceSecondary) >= FILL_CONTRAST ? button.ground : darkLink,
       link: darkLink,
+      soft: darkSoft,
+      softForeground: shade(rawAccent, WHITE, (c) => contrast(c, darkSoft) >= TEXT_CONTRAST),
     },
   };
 }
@@ -156,16 +175,35 @@ const ctx =
     ? React.createContext<EmailBrand>(ACADEMORIX_BRAND)
     : null;
 
-/** Provides the academy brand to the parts below; renders the children alone where there is no context. */
+const rtlCtx = typeof React.createContext === "function" ? React.createContext(false) : null;
+
+/**
+ * Provides the sender's brand and the reading direction to the parts below; renders the children
+ * alone where there is no context.
+ */
 export function BrandProvider({
   value,
+  rtl = false,
   children,
 }: {
   value: EmailBrand;
+  rtl?: boolean;
   children: React.ReactNode;
 }) {
-  return ctx ? React.createElement(ctx.Provider, { value }, children) : children;
+  if (!ctx || !rtlCtx) return children;
+  return React.createElement(
+    ctx.Provider,
+    { value },
+    React.createElement(rtlCtx.Provider, { value: rtl }, children),
+  );
 }
+
+function useFrameRtl(): boolean {
+  return React.useContext(rtlCtx as React.Context<boolean>);
+}
+
+/** Whether the email reads right to left (Arabic). */
+export const useRtl: () => boolean = rtlCtx ? useFrameRtl : () => false;
 
 function useAcademyBrand(): EmailBrand {
   return React.useContext(ctx as React.Context<EmailBrand>);

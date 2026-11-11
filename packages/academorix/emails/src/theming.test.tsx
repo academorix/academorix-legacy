@@ -14,7 +14,7 @@ import { color } from "./tokens";
 
 /*
  * Spec 043, 4.3 / 4.4: academy mail takes the academy's band + keyline from the theme's email
- * palette; the "Powered by" footer is unchanged; without a palette the frame is the
+ * palette; the signature footer is unchanged; without a palette the frame is the
  * Academorix night band and volt rule.
  */
 const defs = {
@@ -27,20 +27,22 @@ const defs = {
 const base = EMAIL_TEMPLATES.announcement.PreviewProps as EmailTemplates["announcement"];
 
 describe("academy email palette", () => {
-  it("paints the band and keyline from the academy theme, keeps Powered by", async () => {
+  it("paints the band from the academy theme, keeps the Academorix signature", async () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
     const palette = toEmailPalette(out, "oklch(0.145 0.006 125)")!;
     const html = (
       await renderEmail("announcement", { ...base, academy: { ...base.academy!, palette } })
     ).html.toLowerCase();
     expect(html).toContain(palette.band);
-    expect(html).toContain(`4px solid ${palette.keyline}`);
-    expect(html).toContain("powered by");
+    // The band runs on down both sides of the card, in the same colour.
+    expect(html.split(`bgcolor="${palette.band}"`).length).toBeGreaterThan(3);
+    expect(html).toContain("sent for");
   });
 
   it("without a palette the frame stays night + volt", async () => {
     const html = (await renderEmail("announcement", base)).html.toLowerCase();
-    expect(html).toContain(`4px solid ${color.volt}`);
+    expect(html).toContain(`bgcolor="${color.night}"`);
+    expect(html).toContain(`background-color:${color.volt}`);
   });
 });
 

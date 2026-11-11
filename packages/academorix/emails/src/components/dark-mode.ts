@@ -9,11 +9,11 @@ import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
  * (ground) markers. Clients that do neither recolour the light scheme themselves, so the light
  * scheme is built to survive that:
  *
- *   - text sits on a plain `background-color`, never on a gradient, so a client that rewrites
- *     colours rewrites the text and its ground together;
+ *   - text sits on a plain `background-color`, never on an opaque gradient, so a client that
+ *     rewrites colours rewrites the text and its ground together;
  *   - an image cannot be rewritten, so its ground is locked instead (`lockedGround`: a
- *     same-colour gradient, which those clients leave alone): the academy logo's tile, the
- *     Academorix wordmark's band and the "Powered by" tile;
+ *     same-colour gradient, which those clients leave alone): the academy logo's tile and the
+ *     Academorix wordmark's band;
  *   - every text-on-brand pair is chosen by contrast and still reads after the lightness flip
  *     that `forcedDark` models (`brand.ts`).
  *
@@ -27,41 +27,37 @@ export const DARK_HOOK = {
   /** The Academorix band: a locked night ground under the wordmark image. Never restyled. */
   headerLocked: "ax-header-locked",
   headerText: "ax-header-text",
-  /** The sheet the message sits on. */
+  /** The slanted bars on the band: translucent texture, no text. Never restyled. */
+  bars: "ax-bars",
+  /** The sheet that holds the band, the card and the footer. */
   sheet: "ax-sheet",
+  /** The card the message sits on, overlapping the band's lower edge. */
+  card: "ax-card",
   text: "ax-text",
   muted: "ax-muted",
   /** A hairline (table rows, dividers, boxes). */
   rule: "ax-rule",
-  /** The quiet boxed note. */
+  /** A quiet box inside the card: the note, the who row, the facts summary. */
   note: "ax-note",
+  /** The sender's soft pair: the kicker pill, step numbers, avatar initials. */
+  soft: "ax-soft",
   cta: "ax-cta",
   ctaDanger: "ax-cta-danger",
   link: "ax-link",
-  /** A locked ground under an image. Never restyled, except the "Powered by" tile below. */
+  /** The Academorix mark's first letter in the signature. */
+  mark: "ax-mark",
+  /** A locked ground under an image. Never restyled. */
   tile: "ax-tile",
-  /** The "Powered by" tile: gone in the dark scheme, where the dark wordmark needs none. */
-  poweredTile: "ax-powered-tile",
-  /** Shown in the light scheme only / in the dark scheme only (the two wordmarks). */
-  lightOnly: "ax-light-only",
-  darkOnly: "ax-dark-only",
 } as const;
 
+/** `plain` is the sender's own soft pair (`DARK_HOOK.soft`); the rest are fixed status colours. */
 export type ChipTone = "plain" | "neutral" | "success" | "warning" | "danger";
 
-/** The label chip above a heading, per tone: light pair inline, dark pair in the sheet. */
+/** The status chips: light pair inline, dark pair in the sheet. */
 export const CHIP: Record<
-  ChipTone,
+  Exclude<ChipTone, "plain">,
   { hook: string; bg: string; fg: string; darkBg: string; darkFg: string }
 > = {
-  // Academy mail: a neutral chip, so nothing in the academy's email wears Academorix's lime.
-  plain: {
-    hook: "ax-chip-plain",
-    bg: color.surfaceSecondary,
-    fg: color.graphite,
-    darkBg: dark.surfaceSecondary,
-    darkFg: color.chalk,
-  },
   neutral: {
     hook: "ax-chip-neutral",
     bg: color.volt100,
@@ -104,12 +100,14 @@ function darkRules(b: EmailBrand): Rule[] {
   return [
     [h.page, `color: ${color.chalk}`, `background-color: ${color.night}`],
     [h.sheet, null, `background-color: ${dark.surface}; border-color: ${dark.border}`],
+    [h.card, null, `background-color: ${dark.surfaceSecondary}; border-color: ${dark.border}`],
     [h.text, `color: ${color.chalk}`, null],
     [h.muted, `color: ${dark.muted}`, null],
     [h.rule, null, `border-color: ${dark.border}`],
-    [h.note, null, `background-color: ${dark.surfaceSecondary}`],
-    [h.header, null, `background-color: ${d.band}; border-color: ${d.keyline}`],
+    [h.note, null, `background-color: ${dark.surfaceTertiary}`],
+    [h.header, null, `background-color: ${d.band}`],
     [h.headerText, `color: ${d.bandForeground}`, null],
+    [h.soft, `color: ${d.softForeground}`, `background-color: ${d.soft}`],
     [
       h.cta,
       `color: ${d.accentForeground}`,
@@ -121,12 +119,12 @@ function darkRules(b: EmailBrand): Rule[] {
       `background-color: ${DANGER_CTA.fill}; border-color: ${DANGER_CTA.fill}`,
     ],
     [h.link, `color: ${d.link}`, null],
+    [h.mark, `color: ${ACADEMORIX_BRAND.dark.link}`, null],
     ...Object.values(CHIP).map((c): Rule => [
       c.hook,
       `color: ${c.darkFg}`,
       `background-color: ${c.darkBg}`,
     ]),
-    [h.poweredTile, null, "background-color: transparent; background-image: none"],
   ];
 }
 
@@ -143,26 +141,15 @@ const important = (declarations: string) =>
  */
 export function darkModeCss(b: EmailBrand = ACADEMORIX_BRAND): string {
   const rules = darkRules(b);
-  const { lightOnly, darkOnly } = DARK_HOOK;
-  const show = "display: block !important; max-height: none !important";
-  const hide = "display: none !important";
-  const media = [
-    ...rules.map(
-      ([hook, text, ground]) =>
-        `.${hook} { ${important([text, ground].filter(Boolean).join("; "))}; }`,
-    ),
-    `.${lightOnly} { ${hide}; }`,
-    `.${darkOnly} { ${show}; }`,
-  ];
+  const media = rules.map(
+    ([hook, text, ground]) =>
+      `.${hook} { ${important([text, ground].filter(Boolean).join("; "))}; }`,
+  );
   // Outlook.com and the Outlook apps: `data-ogsc` where they recoloured text, `data-ogsb` grounds.
-  const outlook = [
-    ...rules.flatMap(([hook, text, ground]) => [
-      ...(text ? [`[data-ogsc] .${hook} { ${important(text)}; }`] : []),
-      ...(ground ? [`[data-ogsb] .${hook} { ${important(ground)}; }`] : []),
-    ]),
-    `[data-ogsb] .${lightOnly} { ${hide}; }`,
-    `[data-ogsb] .${darkOnly} { ${show}; }`,
-  ];
+  const outlook = rules.flatMap(([hook, text, ground]) => [
+    ...(text ? [`[data-ogsc] .${hook} { ${important(text)}; }`] : []),
+    ...(ground ? [`[data-ogsb] .${hook} { ${important(ground)}; }`] : []),
+  ]);
   return [
     ":root { color-scheme: light dark; supported-color-schemes: light dark; }",
     // The light page ground for the body itself (its inline style is not ours to hook).
@@ -183,3 +170,31 @@ export const DARK_MODE_CSS = darkModeCss();
  */
 export const lockedGround = (hex: string) =>
   ({ backgroundColor: hex, backgroundImage: `linear-gradient(${hex}, ${hex})` }) as const;
+
+/** The brand motif's lean, in degrees from vertical. */
+const LEAN = 12;
+
+/**
+ * One slanted bar of the band's texture, as CSS: a translucent stripe drawn by a gradient in a
+ * box just wide enough for its lean, so no image is fetched and nothing breaks when images are
+ * blocked. It leans forward in the reading direction (mirrored for right-to-left). Clients
+ * without gradients (Outlook for Windows) show the plain band. It carries no text, and being
+ * translucent it lets the band's own colour through, whatever a client turns that into.
+ */
+export function barStyle(width: number, height: number, tint: string, rtl: boolean) {
+  const run = height * Math.tan((LEAN * Math.PI) / 180);
+  const box = width + run;
+  const angle = ((rtl ? 90 - LEAN : 90 + LEAN) * Math.PI) / 180;
+  const [dx, dy] = [Math.sin(angle), -Math.cos(angle)];
+  const length = Math.abs(box * dx) + Math.abs(height * dy);
+  // Where the bar's two top corners fall along the gradient line.
+  const at = (x: number) => ((x - box / 2) * dx + (-height / 2) * dy + length / 2).toFixed(1);
+  const [from, to] = rtl ? [at(0), at(width)] : [at(run), at(box)];
+  return {
+    width: Math.ceil(box),
+    height,
+    fontSize: 0,
+    lineHeight: 0,
+    backgroundImage: `linear-gradient(${rtl ? 90 - LEAN : 90 + LEAN}deg, transparent ${from}px, ${tint} ${from}px, ${tint} ${to}px, transparent ${to}px)`,
+  } as const;
+}

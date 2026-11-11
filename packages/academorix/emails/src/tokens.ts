@@ -63,6 +63,7 @@ export const TOKEN_SOURCE: Record<keyof typeof color, string> = {
 export const dark = {
   surface: "#131411",
   surfaceSecondary: "#1c1d1a",
+  surfaceTertiary: "#262724",
   muted: "#abada9",
   border: "#373835",
   accentSoft: "#223409",
@@ -75,6 +76,7 @@ export const dark = {
 export const DARK_TOKEN_SOURCE: Record<keyof typeof dark, string> = {
   surface: "surface",
   surfaceSecondary: "surface-secondary",
+  surfaceTertiary: "surface-tertiary",
   muted: "muted",
   border: "border",
   accentSoft: "accent-soft",

@@ -924,8 +924,9 @@ test.describe("staff invites", () => {
       ["empty email", inviteBody({ email: "" })],
       ["short name", inviteBody({ name: "x" })],
       ["81-char name", inviteBody({ name: "n".repeat(81) })],
+      // An owner may invite an admin (J5, services/platform/iam/invites.ts); never an owner.
       ["role owner", inviteBody({ role: "owner" })],
-      ["role admin", inviteBody({ role: "admin" })],
+      ["role viewer", inviteBody({ role: "viewer" })],
       ["role unknown", inviteBody({ role: "wizard" })],
       ["numeric role", inviteBody({ role: 3 })],
       ["teamIds of the wrong type", inviteBody({ role: "coach", teamIds: "tea_x" })],

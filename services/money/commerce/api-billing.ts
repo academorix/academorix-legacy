@@ -115,7 +115,7 @@ async function openDueByMembership(
                 SELECT SUM(-e.amount_minor) FROM ledger_transactions t
                   JOIN ledger_entries e ON e.txn_id = t.id
                  WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
-                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0) AS due
+                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal')), 0) AS due
          FROM invoices i
         WHERE i.status IN ('issued', 'partially_paid', 'overdue'))
      SELECT x.mid::text AS mid, x.currency, SUM(x.due)::text AS due FROM (

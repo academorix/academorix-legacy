@@ -140,12 +140,18 @@ export async function invoicePayments(
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
       WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND t.invoice_id = ? AND e.account LIKE 'receivable:%'
-        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')
+        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal')
       GROUP BY t.kind`,
     [invoiceUuid],
   );
   const by = (k: string) => num(rows.find((r) => r.kind === k)?.s);
-  const out = { wallet: by("wallet_payment"), card: by("card_payment"), desk: by("desk_payment") };
+  // A reversal (a cash / transfer / terminal payment recorded in error) is negative: it takes
+  // the amount back out of what was paid, so the invoice owes it again.
+  const out = {
+    wallet: by("wallet_payment"),
+    card: by("card_payment"),
+    desk: by("desk_payment") + by("payment_reversal"),
+  };
   return { ...out, total: out.wallet + out.card + out.desk };
 }
 

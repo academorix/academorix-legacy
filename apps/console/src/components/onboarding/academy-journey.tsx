@@ -86,6 +86,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrashBin,
+  TriangleExclamation,
   Wallet,
 } from "@gravity-ui/icons";
 import {
@@ -126,6 +127,8 @@ import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
+import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { BrandSample, BrandStatusNote } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
@@ -698,7 +701,9 @@ function ariaColour(v: string) {
 function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
-  const saved = useTenantTheme().data?.theme ?? null;
+  const savedQuery = useTenantTheme();
+  const saved = savedQuery.data?.theme ?? null;
+  const { setPreview } = useTheme();
   const saveTheme = useSaveAcademyTheme();
   const base: TenantThemeInput = useMemo(
     () =>
@@ -711,7 +716,8 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   const [typed, setTyped] = useState<string | null>(null);
   const picked = ariaColour(color);
   const palette = useMemo(() => brandPalette(picked?.toString("hex") ?? color), [picked, color]);
-  // The same check PATCH /tenancy/theme runs: a primary that reads as danger / warning is refused.
+  // Real errors only (an unparseable colour). A colour near a status colour is information
+  // (<BrandStatusNote>): the status colour moves, the brand never does, and Continue stays on.
   const refused = palette
     ? validateTenantTheme({ ...base, primary: color }, THEME_DEFS).filter(
         (f) => f.severity === "error",
@@ -755,12 +761,24 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     edit({ primary: hex.toUpperCase() });
   };
 
-  // Keep the live preview on the saved theme until the founder changes something.
+  // Resume a draft colour once the saved theme has loaded (a draft made earlier would hide it).
   useEffect(() => {
-    if (!draft && str(ctx.answers, "brandColor"))
+    if (!draft && savedQuery.isSuccess && str(ctx.answers, "brandColor"))
       setDraft({ ...base, primary: str(ctx.answers, "brandColor") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply a resumed draft once
-  }, []);
+  }, [savedQuery.isSuccess]);
+
+  // The draft (colour, corners, typeface) paints the whole journey frame live. It is a preview
+  // only: never stored as the academy's pre-paint theme, and dropped when the step unmounts (the
+  // saved theme, written into Member Config on Continue, takes over).
+  const previewInput = useMemo<TenantThemeInput | null>(
+    () => (palette ? { ...base, primary: color } : null),
+    [palette, base, color],
+  );
+  useEffect(() => {
+    setPreview(previewInput);
+    return () => setPreview(null);
+  }, [previewInput, setPreview]);
 
   const formatted = picked ? picked.toString(format === "hex" ? "hex" : format) : color;
   const typedColour = typed === null ? null : ariaColour(typed);
@@ -768,7 +786,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       canContinue={Boolean(palette) && refused.length === 0 && !uploading}
-      context={<BrandPreview academyName={academyName} logoUrl={logoUrl} palette={palette} />}
+      context={
+        <BrandPreviewPanel
+          academyName={academyName}
+          input={previewInput ?? base}
+          logoUrl={logoUrl}
+          valid={Boolean(palette)}
+        />
+      }
       illustration="onboarding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
@@ -891,6 +916,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             })}
           </p>
         ))}
+        <BrandStatusNote
+          colours={[palette ? (picked?.toString("hex") ?? color) : null, base.accent]}
+        />
       </section>
 
       {palette ? (
@@ -918,19 +946,23 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
               />
               {t("console.onb.branding.secondary")}
             </span>
-            {(["light", "dark"] as const).map((m) => (
-              <Chip
-                key={m}
-                color={palette[m].ratio >= 4.5 ? "success" : "warning"}
-                size="sm"
-                variant="soft"
-              >
-                {t("console.onb.branding.contrastChip", {
-                  mode: t(`theming.mode.${m}`),
-                  ratio: palette[m].ratio.toFixed(1),
-                })}
-              </Chip>
-            ))}
+            {palette.light.ratio >= 4.5 && palette.dark.ratio >= 4.5 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <CircleCheckFill aria-hidden className="size-4 text-success" />
+                <span>{t("console.onb.branding.readable")}</span>
+                <InfoTip label={t("console.onb.branding.readable")}>
+                  {t("console.onb.branding.readableDetail", {
+                    light: palette.light.ratio.toFixed(1),
+                    dark: palette.dark.ratio.toFixed(1),
+                  })}
+                </InfoTip>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <TriangleExclamation aria-hidden className="size-4 text-warning" />
+                <span>{t("console.onb.branding.contrast")}</span>
+              </span>
+            )}
           </div>
         </section>
       ) : null}
@@ -1003,44 +1035,52 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   );
 }
 
-/** The context panel's live preview: the frame around it already wears the draft theme. */
-function BrandPreview({
+/**
+ * The context panel's live preview: a real sample wearing the DRAFT theme (colour, corners,
+ * typeface, logo) with its own light / dark switch. From the `lg` breakpoint it sits in the panel;
+ * below it the panel stacks under the form, so the sample opens from a "Preview" button in a
+ * bottom sheet (the console's `OverlaySheet`), which keeps the step's height unchanged.
+ */
+function BrandPreviewPanel({
   academyName,
+  input,
   logoUrl,
-  palette,
+  valid,
 }: {
   academyName: string;
+  input: TenantThemeInput;
   logoUrl: string | null | undefined;
-  palette: ReturnType<typeof brandPalette>;
+  valid: boolean;
 }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
     <figure aria-label={t("console.onb.branding.preview")} className="space-y-2">
       <figcaption className="text-sm font-semibold">{t("console.onb.branding.preview")}</figcaption>
-      <div className="overflow-hidden rounded-lg border border-separator bg-surface">
-        <div className="flex items-center gap-2 bg-accent px-3 py-2 text-accent-foreground">
-          {logoUrl ? (
-            <img alt="" className="size-5 rounded-sm bg-surface object-contain" src={logoUrl} />
-          ) : (
-            <span className="size-5 rounded-full bg-accent-foreground/80" />
-          )}
-          <span className="truncate text-sm font-semibold">
-            {academyName || t("console.onb.branding.yourAcademy")}
-          </span>
-        </div>
-        <div className="space-y-2 p-3">
-          <div className="h-2 w-3/4 rounded-full bg-surface-secondary" />
-          <div className="h-2 w-1/2 rounded-full bg-surface-secondary" />
-          <div className="flex items-center gap-2">
-            <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-soft-foreground">
-              {t("console.onb.branding.chip")}
-            </span>
-            <Button size="sm">{t("console.onb.branding.button")}</Button>
-          </div>
-        </div>
+      <div className="hidden lg:block">
+        <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
+      </div>
+      <div className="lg:hidden">
+        <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+          {t("console.onb.branding.sample.open")}
+        </Button>
+        <OverlaySheet
+          ariaLabel={t("console.onb.branding.preview")}
+          isOpen={open}
+          size="md"
+          onOpenChange={setOpen}
+        >
+          <ResourceDrawer
+            hideCancel
+            primary={{ label: t("console.prefs.done"), onPress: () => setOpen(false) }}
+            title={t("console.onb.branding.preview")}
+          >
+            <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
+          </ResourceDrawer>
+        </OverlaySheet>
       </div>
       <p className="type-caption text-muted">
-        {palette ? t("console.onb.branding.previewHint") : t("console.onb.branding.valueInvalid")}
+        {valid ? t("console.onb.branding.previewHint") : t("console.onb.branding.valueInvalid")}
       </p>
     </figure>
   );

@@ -25,15 +25,15 @@ test("every suggested swatch is a primary the server accepts", () => {
 });
 
 test("gold, red and orange typed by hand are accepted, with an information note", () => {
-  for (const [hex, status] of [
-    ["#E1AF34", "warning"],
-    ["#DC2626", "danger"],
-    ["#EA580C", "warning"],
+  for (const [hex, statuses] of [
+    ["#E1AF34", ["warning"]],
+    ["#DC2626", ["danger"]],
+    ["#EA580C", ["warning", "danger"]],
   ]) {
     assert.deepEqual(errors(hex), [], hex);
     assert.deepEqual(
       findings(hex).map((f) => `${f.code}:${f.expected}:${f.severity}`),
-      [`BRAND_TENANT_STATUS_SHIFTED:${status}:info`],
+      statuses.map((s) => `BRAND_TENANT_STATUS_SHIFTED:${s}:info`),
       hex,
     );
   }

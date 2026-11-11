@@ -35,6 +35,7 @@ import {
   Switch,
   TextField,
 } from "@heroui/react";
+import { BrandStatusNote } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { ArrowRotateLeft, CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
@@ -171,7 +172,12 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
 
   const findings = [
     ...serverFindings,
-    ...output.findings.filter((f) => f.code !== "CONTRAST_ADJUSTED" || f.mode === resolvedTheme),
+    // A status colour moving away from the brand is information, shown once as <BrandStatusNote>.
+    ...output.findings.filter(
+      (f) =>
+        f.code !== "BRAND_TENANT_STATUS_SHIFTED" &&
+        (f.code !== "CONTRAST_ADJUSTED" || f.mode === resolvedTheme),
+    ),
   ];
   const at = (control: ReturnType<typeof controlOf>) =>
     findings.filter((f) => controlOf(f) === control);
@@ -363,6 +369,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
             onChange={(accent) => set({ accent })}
           />
         </div>
+        <BrandStatusNote colours={[draft.primary, draft.accent]} />
       </SettingsCard>
 
       <SettingsCard title={t("theming.branding.shape.title")}>

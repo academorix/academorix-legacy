@@ -18767,5 +18767,21 @@
   "ops.dash.history.trouble": "{day}: problems in {count} of {hours} hourly checks",
   "ops.dash.history.none": "{day}: no checks recorded",
   "ops.dash.history.summary": "{count, plural, =0 {No problems in the hourly checks} one {Problems on # day} other {Problems on # days}}",
-  "ops.dash.history.empty": "History starts with the next hourly check."
+  "ops.dash.history.empty": "History starts with the next hourly check.",
+  "console.success.countsLabel": "Results",
+  "console.success.count.created": "Created",
+  "console.success.count.updated": "Updated",
+  "console.success.count.skipped": "Skipped",
+  "console.success.count.failed": "Failed",
+  "console.success.next": "What happens next",
+  "console.success.closingIn": "Closes in {seconds} s",
+  "console.success.closingAnnounce": "This closes on its own in {seconds} seconds. Press Keep open to stay.",
+  "console.success.keepOpen": "Keep open",
+  "console.athletes.import.next": "Each guardian gets the family invite. Until you go live, invites are held; going live sends them.",
+  "console.guardians.import.next": "A new guardian gets the family invite, and the link stays pending until they accept. Until you go live, invites are held; going live sends them.",
+  "console.guardians.import.countLinked": "Linked",
+  "console.staff.import.next": "Each person gets an invite email. The role starts academy-wide; narrow a coach to their teams after they join.",
+  "console.staff.import.countInvited": "Invited",
+  "console.teams.import.next": "The new teams have no season or coaches yet: open a team to add them.",
+  "console.finance.openingBalances.next": "A positive balance is now an unpaid invoice for the athlete's payer; a negative one is wallet credit."
 }

@@ -18767,5 +18767,21 @@
   "ops.dash.history.trouble": "{day}: проблемы в {count} из {hours} ежечасных проверок",
   "ops.dash.history.none": "{day}: проверок нет",
   "ops.dash.history.summary": "{count, plural, =0 {В ежечасных проверках проблем нет} one {Проблемы в # день} few {Проблемы в # дня} many {Проблемы в # дней} other {Проблемы в # дня}}",
-  "ops.dash.history.empty": "История начнётся со следующей ежечасной проверки."
+  "ops.dash.history.empty": "История начнётся со следующей ежечасной проверки.",
+  "console.success.countsLabel": "Итоги",
+  "console.success.count.created": "Создано",
+  "console.success.count.updated": "Обновлено",
+  "console.success.count.skipped": "Пропущено",
+  "console.success.count.failed": "Не удалось",
+  "console.success.next": "Что дальше",
+  "console.success.closingIn": "Закроется через {seconds} с",
+  "console.success.closingAnnounce": "Окно закроется само через {seconds} с. Нажмите «Не закрывать», чтобы остаться.",
+  "console.success.keepOpen": "Не закрывать",
+  "console.athletes.import.next": "Каждый опекун получит семейное приглашение. До запуска академии приглашения ждут; запуск отправит их.",
+  "console.guardians.import.next": "Новый опекун получит семейное приглашение, а связь будет ожидать, пока он его не примет. До запуска академии приглашения ждут; запуск отправит их.",
+  "console.guardians.import.countLinked": "Связано",
+  "console.staff.import.next": "Каждый получит письмо с приглашением. Роль сначала действует на всю академию; после входа ограничьте тренера его командами.",
+  "console.staff.import.countInvited": "Приглашено",
+  "console.teams.import.next": "У новых команд пока нет сезона и тренеров: откройте команду, чтобы добавить их.",
+  "console.finance.openingBalances.next": "Положительный остаток теперь неоплаченный счёт плательщика спортсмена, отрицательный — средства в кошельке."
 }

@@ -4,7 +4,7 @@ One place for every AI idea agreed with the owner in the backlog-3 session: the 
 AI across every app and persona, the AI look, credits, AI driving the interface, AI on Live Boards, and
 the future video and performance phase. It is the scope, not a build order for one sprint.
 
-- Preview of the look and the key screens (private canvas, owner): https://claude.ai/artifact/RgNoz58XrzwMZgWW9pA5nH
+- Preview of the look and the key screens (private canvas, owner): https://claude.ai/artifact/Tpc7AYWuEpZ3S1fXm8RLWa
 - Detailed design of phases 1–3: `docs/plans/ai-assistant-phases-2026-11-11.md` (written by the running workflow).
 - Engine decisions: `docs/AI.md`, `docs/adr/0007-ai-engine.md`.
 

@@ -101,12 +101,31 @@ test("website and software application point at the organization by @id", () => 
 test("the site's organization node uses the price-book countries and configured profiles only", () => {
   const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
   assert.match(seo, /areaServed: Object\.keys\(PRICE_BOOK_MARKETS\)/);
-  assert.match(seo, /sameAs: \(settings\.social \?\? \[\]\)\.map/);
+  assert.match(seo, /\.\.\.SOCIAL_PROFILES, \.\.\.\(settings\.social \?\? \[\]\)\.map/);
   assert.match(seo, /legalName: LEGAL_ENTITY\.legalName/);
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
   assert.match(site, /legalName: "Figentra Technologies FZ-LLC"/);
   assert.match(site, /addressLocality: "Ras Al Khaimah"/);
   assert.match(site, /addressCountry: "AE"/);
+});
+
+test("social profiles: one list, the owner's handle on each platform, https only", () => {
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  const block = site.slice(site.indexOf("export const SOCIAL_PROFILES"));
+  const urls = [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(urls.length > 0 && new Set(urls).size === urls.length);
+  for (const u of urls) {
+    const { protocol, hostname, pathname } = new URL(u);
+    assert.equal(protocol, "https:", u);
+    assert.match(
+      hostname,
+      /^(www\.)?(linkedin|instagram|youtube|facebook|tiktok)\.com$|^x\.com$/,
+      u,
+    );
+    assert.match(pathname, /^\/(company\/)?@?academorix$/, u);
+  }
+  // The list reaches the page as `sameAs`, unchanged.
+  assert.deepEqual(organizationLd({ ...ORG, sameAs: urls }).sameAs, urls);
 });
 
 test("prices are decimal strings from minor units", () => {

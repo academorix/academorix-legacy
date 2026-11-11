@@ -23,7 +23,15 @@ import {
   softwareAppLd,
 } from "./ld";
 import { defineShareMeta } from "./share-meta";
-import { INDEXABLE, LEGAL_ENTITY, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
+import {
+  INDEXABLE,
+  LEGAL_ENTITY,
+  SITE_NAME,
+  SITE_URL,
+  SOCIAL_PROFILES,
+  STORE_URLS,
+  absoluteUrl,
+} from "./site";
 import { verificationMeta } from "./verification";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
@@ -160,9 +168,9 @@ export function pathMetadata(
 
 /**
  * Organization JSON-LD (audit L13): one node with a stable `@id`, the registered company and its
- * seat, the countries the price books cover as `areaServed`, and `sameAs` only from the social
- * profiles configured in `siteSettings` (none configured: no `sameAs`). The description is
- * `siteSettings.seoDefaults`.
+ * seat, the countries the price books cover as `areaServed`, and `sameAs` only from configured
+ * profiles: `SOCIAL_PROFILES` plus `siteSettings.social` (none configured: no `sameAs`). The
+ * description is `siteSettings.seoDefaults`.
  */
 export function organizationLd(settings: SiteSettingsDoc) {
   return orgLd({
@@ -178,7 +186,9 @@ export function organizationLd(settings: SiteSettingsDoc) {
       addressCountry: LEGAL_ENTITY.addressCountry,
     },
     areaServed: Object.keys(PRICE_BOOK_MARKETS),
-    sameAs: (settings.social ?? []).map((s) => stegaClean(s.url)),
+    sameAs: [
+      ...new Set([...SOCIAL_PROFILES, ...(settings.social ?? []).map((s) => stegaClean(s.url))]),
+    ],
   });
 }
 

@@ -43,6 +43,21 @@ export const LEGAL_ENTITY = {
   addressCountry: "AE",
 } as const;
 
+/**
+ * Academorix's own social profiles (owner decision 2026-11-11: the handle `academorix` on every
+ * platform). The one list behind the Organization JSON-LD `sameAs`; profiles added in Sanity
+ * (`siteSettings.social`) join it. Delete a line for a profile that does not exist — `sameAs`
+ * must only name pages that are really ours.
+ */
+export const SOCIAL_PROFILES: readonly string[] = [
+  "https://www.linkedin.com/company/academorix",
+  "https://www.instagram.com/academorix",
+  "https://x.com/academorix",
+  "https://www.youtube.com/@academorix",
+  "https://www.facebook.com/academorix",
+  "https://www.tiktok.com/@academorix",
+];
+
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {
   return value && /^https:\/\/\S+$/.test(value) ? value : undefined;

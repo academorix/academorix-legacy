@@ -24,17 +24,25 @@ import {
   type ExpensePayee,
   type FileRef,
   type LedgerTransaction,
+  type NotificationIntent,
   type PayAdjustmentKind,
   type PayProfile as DomainProfile,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, files, scheduling, tenancy } from "~encore/clients";
+import { warn } from "encore.dev/log";
+import { commerce, files, iam, notifications, scheduling, tenancy } from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
+import {
+  expenseOutcomeIntents,
+  expenseSubmittedIntents,
+  reviewPermission,
+} from "./expense-notices";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { sendIntents } from "../../lib/notify-intents";
 import {
   CategoryRow,
   ExpenseRow,
@@ -577,9 +585,59 @@ export const submitExpense = api(
       await announce(
         recordChanged.publish(recordChange(a.tenantID, e.scopePath, "expense", e.id, "create")),
       );
+      await tellExpenses(a, [e.id as string], "submitted");
       return (await presentExpenses(a, [e]))[0]!;
     }),
 );
+
+/**
+ * NL5: tell the people who act next about claims that just moved (rules: `expense-notices.ts`).
+ * Best effort, after the write committed and outside its transaction: a failed lookup or
+ * hand-off never fails the claim. Reviewers come from iam's grants covering the claim's branch.
+ */
+async function tellExpenses(
+  a: Caller,
+  ids: readonly string[],
+  change: "submitted" | "approved" | "rejected" | "paid",
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    const rows = await read(a, (em) => em.find(ExpenseRow, { id: { $in: [...ids] as never[] } }));
+    const at = new Date().toISOString();
+    const facts = (e: Expense) => ({
+      id: e.id as string,
+      submittedBy: e.submittedBy as string,
+      payeeUserId: (e.payeeUserId as string | null) ?? null,
+    });
+    const intents: NotificationIntent[] = [];
+    if (change === "submitted") {
+      const s = await read(a, (em) => loadSettings(em));
+      for (const e of rows) {
+        const { holders } = await iam.permissionHolders({
+          permission: reviewPermission(e.totalMinor, s.approvalThresholdMinor),
+          coversPath: e.scopePath,
+        });
+        intents.push(
+          ...expenseSubmittedIntents({
+            expense: facts(e),
+            reviewerUserIds: holders.map((h) => h.userId),
+            at,
+          }),
+        );
+      }
+    } else
+      for (const e of rows)
+        if (e.status === change)
+          intents.push(
+            ...expenseOutcomeIntents({ expense: facts(e), change, actorUserId: a.userID, at }),
+          );
+    await sendIntents((r, o) => notifications.emitIntents(r, o), intents, "finance");
+  } catch (e) {
+    warn("finance: expense notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BulkResultWire> {
   if (ids.length === 0) throw APIError.invalidArgument("Select at least one expense");
@@ -615,7 +673,7 @@ export const decideExpenses = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.approve", null);
-      return bulk(req.ids, (id) =>
+      const out = await bulk(req.ids, (id) =>
         writeOp(
           a,
           {
@@ -675,6 +733,8 @@ export const decideExpenses = api(
           },
         ),
       );
+      await tellExpenses(a, out.ok, req.approve ? "approved" : "rejected");
+      return out;
     }),
 );
 
@@ -690,7 +750,7 @@ export const payExpenses = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.pay", null);
-      return bulk(req.ids, (id) =>
+      const out = await bulk(req.ids, (id) =>
         writeOp(
           a,
           { op: "payExpense", key: `${req.idempotencyKey}.${id}`, request: { id } },
@@ -730,6 +790,8 @@ export const payExpenses = api(
           },
         ),
       );
+      await tellExpenses(a, out.ok, "paid");
+      return out;
     }),
 );
 

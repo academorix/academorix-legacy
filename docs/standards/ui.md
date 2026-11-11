@@ -243,8 +243,8 @@ a screen never re-implements any of it.
   and fields stay selectable. Images and links are not dragged out of the window.
 - A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
   own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
-- The arrow cursor on buttons and tabs; the hand only on true links. Focus rings for keyboard focus
-  only (the console's baseline).
+- Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
+  clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
 - The window: minimum size enforced, size and position remembered, and its own background is the
   theme's ground (Night / Paper) before the page paints, so there is no white flash.
 - Any link that is not the console's opens in the system browser; the window only ever shows console

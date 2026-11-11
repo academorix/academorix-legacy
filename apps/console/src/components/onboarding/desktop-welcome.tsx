@@ -51,10 +51,11 @@ import {
 } from "@/lib/desktop-welcome-model";
 import { useI18n } from "@/lib/i18n";
 import {
-  createOpeningPlayer,
-  openingFrame,
   openingSchedule,
-  type OpeningFrame,
+  openingState,
+  startOpening,
+  type OpeningClock,
+  type OpeningState,
 } from "@/lib/opening-audio";
 
 /*
@@ -139,19 +140,20 @@ const SPORTS: readonly PictogramName[] = [
 // --- the opening --------------------------------------------------------------------------------
 
 const OPENING = openingSchedule(SPORTS.length);
-/** The mark scales in over the end of the gather, so it has settled exactly at the landing. */
-const MARK_S = 0.26;
 const REDUCED_HOLD_MS = 1500;
+const RING_RADIUS = 128;
 
 /**
- * The opening, under five seconds: each sport's pictogram for a quickening beat, then all of
- * them on a ring that closes into the Academorix mark, which rests before page one. The
- * picture reads the same schedule the sound is scheduled on (the audio clock when there is
- * one). Any key or click skips it. Under reduced motion it is the mark alone, faded in, silent.
+ * The opening, about four seconds: each sport's pictogram for a quickening beat, then all of
+ * them on a ring that closes into the Academorix mark, which rests before page one. What is on
+ * screen is a pure function of the opening's clock (`openingState`), and that clock is the
+ * audio clock whenever there is sound, so a tick is heard as its cut is seen. Until the clock
+ * starts the first pictogram simply stands there. Any key or click skips it. Under reduced
+ * motion it is the mark alone, faded in, silent.
  */
 function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
   const reduced = useReducedMotion() ?? false;
-  const [frame, setFrame] = useState<OpeningFrame>({ phase: "cut", index: 0 });
+  const [state, setState] = useState<OpeningState>({ phase: "cut", index: 0 });
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -162,35 +164,33 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
       const id = window.setTimeout(() => done.current(), REDUCED_HOLD_MS);
       return () => window.clearTimeout(id);
     }
-    // One clock for the picture; the player pins the audio clock to it and schedules every
-    // sound from the same schedule.
-    const began = performance.now();
-    const now = () => (performance.now() - began) / 1000;
-    const player = createOpeningPlayer(OPENING, now);
     let live = true;
-    // Sound only when "Play sounds" is on; the recording is decoded during the first cuts.
-    void Promise.all([desktopShellPrefs(), openingSound()]).then(([prefs, url]) => {
-      if (!live || !player || prefs.sounds === false) return;
-      if (url) player.load(url);
-      player.play();
-    });
     let raf = 0;
-    let last = "";
-    const step = () => {
-      const next = openingFrame(OPENING, now());
-      const key = next.phase === "cut" ? `cut${next.index}` : next.phase;
-      if (key !== last) {
-        last = key;
+    let clock: OpeningClock | null = null;
+    void (async () => {
+      // "Play sounds" and the recording's address first, then the clock: the picture does not
+      // move until sound can (or it is clear there will be none).
+      const [prefs, url] = await Promise.all([desktopShellPrefs(), openingSound()]);
+      if (!live) return;
+      const started = await startOpening(OPENING, { sound: prefs.sounds !== false, hitUrl: url });
+      if (!live) return started.close();
+      clock = started;
+      let last = "";
+      const step = () => {
+        const next = openingState(OPENING, started.elapsed());
         if (next.phase === "done") return done.current();
-        setFrame(next);
-      }
+        // The gather moves every frame; a cut or the rest only when it changes.
+        const key = next.phase === "cut" ? `cut${next.index}` : next.phase;
+        if (next.phase === "gather" || key !== last) setState(next);
+        last = key;
+        raf = requestAnimationFrame(step);
+      };
       raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
+    })();
     return () => {
       live = false;
       cancelAnimationFrame(raf);
-      player?.close();
+      clock?.close();
     };
   }, [reduced]);
 
@@ -204,51 +204,52 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
     };
   }, []);
 
-  const gathering = reduced || frame.phase !== "cut";
-  const gatherS = OPENING.landing - OPENING.gather;
+  // How far the ring has closed and the mark has come in (both 1 once it rests).
+  const ring = state.phase === "gather" ? state.ring : 1;
+  const mark = state.phase === "gather" ? state.mark : 1;
   return (
     <div className="relative grid h-full place-items-center overflow-hidden">
       <div aria-hidden className="relative grid size-72 place-items-center">
-        {gathering ? (
+        {reduced ? (
+          <motion.span
+            animate={{ opacity: 1 }}
+            className="text-mark"
+            initial={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <Pictogram name="symbol" size={112} />
+          </motion.span>
+        ) : state.phase === "cut" ? (
+          <span key={state.index} className="text-foreground">
+            <Pictogram name={SPORTS[state.index]!} size={112} />
+          </span>
+        ) : (
           <>
-            {reduced
-              ? null
-              : SPORTS.map((name, i) => {
+            {state.phase === "gather"
+              ? SPORTS.map((name, i) => {
                   const angle = (i / SPORTS.length) * Math.PI * 2;
+                  const out = (1 - ring) * RING_RADIUS;
                   return (
-                    <motion.span
+                    <span
                       key={name}
-                      animate={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
-                      className="absolute text-muted"
-                      initial={{
-                        x: Math.cos(angle) * 128,
-                        y: Math.sin(angle) * 128,
-                        opacity: 1,
-                        scale: 1,
+                      className="absolute text-muted will-change-transform"
+                      style={{
+                        opacity: 1 - ring,
+                        transform: `translate(${Math.cos(angle) * out}px, ${Math.sin(angle) * out}px) scale(${1 - 0.6 * ring})`,
                       }}
-                      transition={{ duration: gatherS, ease: [0.7, 0, 0.3, 1] }}
                     >
                       <Pictogram name={name} size={32} />
-                    </motion.span>
+                    </span>
                   );
-                })}
-            <motion.span
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-mark"
-              initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
-              transition={{
-                duration: reduced ? 0.6 : MARK_S,
-                delay: reduced ? 0 : gatherS - MARK_S,
-                ease: EASE,
-              }}
+                })
+              : null}
+            <span
+              className="text-mark will-change-transform"
+              style={{ opacity: mark, transform: `scale(${0.6 + 0.4 * mark})` }}
             >
               <Pictogram name="symbol" size={112} />
-            </motion.span>
+            </span>
           </>
-        ) : (
-          <span key={frame.index} className="text-foreground">
-            <Pictogram name={SPORTS[frame.index]!} size={112} />
-          </span>
         )}
       </div>
       <p className="absolute inset-x-0 bottom-8 text-center type-caption text-muted">{hint}</p>

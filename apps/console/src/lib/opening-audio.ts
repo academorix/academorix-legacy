@@ -1,13 +1,18 @@
 /*
  * The first-run opening's timeline and its sound (desktop app only; `desktop-welcome.tsx`).
  *
- * One schedule drives both: the picture reads it against a clock, and every sound is scheduled
- * on the Web Audio clock from the same start, so sound and picture cannot drift. The ticks are
- * synthesised here (a short filtered noise burst with a pitched click; no file); the landing is
- * the approved recording's strong strike, started the instant the mark lands.
+ * The picture follows the audio clock, never the other way round. One start instant is picked on
+ * the audio clock (`t0`), every tick and the landing hit are scheduled at `t0 + offset`, and on
+ * each animation frame the picture is a pure function of `ctx.currentTime - t0`, shifted by the
+ * output delay so a tick is heard when its cut is seen. The opening does not start until the
+ * audio context is running and its clock is actually advancing; if that takes too long, or there
+ * is no sound to play, the same pure function runs on `performance.now()` and the opening plays
+ * silently. Nobody is asked to click.
  *
- * The schedule is pure and unit-tested (`scripts/opening-audio.test.mjs`); nothing in it touches
- * the page.
+ * The ticks are synthesised here (a short filtered noise burst with a pitched click; no file);
+ * the landing is the approved recording, trimmed so its strong strike is the first sample.
+ *
+ * Everything that decides timing is pure and unit-tested (`scripts/opening-audio.test.mjs`).
  */
 
 /** Seconds from the opening's start. */
@@ -65,6 +70,82 @@ export function openingFrame(schedule: OpeningSchedule, t: number): OpeningFrame
   return { phase: "cut", index };
 }
 
+/** How long the mark takes to settle; it has settled exactly at the landing. */
+export const MARK_S = 0.26;
+
+/**
+ * Everything the picture needs at `t` (seconds since the start; negative before it): during the
+ * cuts which pictogram; during the gather how far the ring has closed (`ring`, 0 → 1, eased)
+ * and how far the mark has come in (`mark`, 0 → 1); then the mark at rest; then done. A pure
+ * function of time: no animation is started separately from the clock.
+ */
+export type OpeningState =
+  | { phase: "cut"; index: number }
+  | { phase: "gather"; ring: number; mark: number }
+  | { phase: "rest" }
+  | { phase: "done" };
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** Slow, fast, slow: the ring closing. */
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** Fast then settling: the mark arriving. */
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+export function openingState(schedule: OpeningSchedule, t: number): OpeningState {
+  if (t >= schedule.end) return { phase: "done" };
+  if (t >= schedule.landing) return { phase: "rest" };
+  if (t >= schedule.gather) {
+    const length = schedule.landing - schedule.gather;
+    const into = t - schedule.gather;
+    return {
+      phase: "gather",
+      ring: easeInOut(clamp01(into / length)),
+      mark: easeOut(clamp01((into - (length - MARK_S)) / MARK_S)),
+    };
+  }
+  const frame = openingFrame(schedule, t);
+  return frame.phase === "cut" ? frame : { phase: "cut", index: 0 };
+}
+
+// --- starting it: the picture waits for the audio clock ---------------------------------------
+
+/** How long the opening waits for sound before playing silently. */
+export const AUDIO_CEILING_MS = 400;
+/** The start is this far ahead on the audio clock, so the first tick is never in the past. */
+export const AUDIO_LEAD_S = 0.13;
+
+/**
+ * Whether the opening may start. `go`: the context is running and its clock has moved since it
+ * was first read (a context can say "running" a moment before any sound can leave). `silent`:
+ * the ceiling passed without that; play without sound. Otherwise `wait` one more frame.
+ */
+export function audioGate(o: {
+  state: string;
+  /** The audio clock when it was first read. */
+  firstTime: number;
+  currentTime: number;
+  waitedMs: number;
+  ceilingMs?: number;
+}): "go" | "wait" | "silent" {
+  if (o.state === "running" && o.currentTime > o.firstTime) return "go";
+  return o.waitedMs >= (o.ceilingMs ?? AUDIO_CEILING_MS) ? "silent" : "wait";
+}
+
+/** How long sound takes to leave the speakers after its scheduled time, as the context reports it. */
+export function outputDelay(ctx: { outputLatency?: number; baseLatency?: number }): number {
+  for (const value of [ctx.outputLatency, ctx.baseLatency])
+    if (typeof value === "number" && Number.isFinite(value) && value > 0)
+      return Math.min(value, 0.5);
+  return 0;
+}
+
+/**
+ * The picture's time on the audio clock: a sound scheduled at `t0 + x` is heard `delay` later,
+ * so the picture shows `x` when the clock reads `t0 + x + delay`.
+ */
+export const pictureElapsed = (currentTime: number, t0: number, delay: number): number =>
+  currentTime - t0 - delay;
+
 /**
  * What to play and when, on the same timeline: one tick per cut at the cut's own time, and the
  * landing hit at the landing time. No offsets: the sound is the picture's.
@@ -114,8 +195,8 @@ function playTick(ctx: Ctx, out: AudioNode, at: number, pitch: number): void {
   click.frequency.setValueAtTime(pitch, at);
   click.frequency.exponentialRampToValueAtTime(pitch * 0.6, at + TICK_S);
   const envelope = ctx.createGain();
-  envelope.gain.setValueAtTime(0.0001, at);
-  envelope.gain.exponentialRampToValueAtTime(TICK_GAIN, at + 0.003);
+  // Full level at the scheduled instant (no attack ramp), then a fast decay.
+  envelope.gain.setValueAtTime(TICK_GAIN, at);
   envelope.gain.exponentialRampToValueAtTime(0.0001, at + TICK_S);
   source.connect(band).connect(envelope);
   click.connect(envelope);
@@ -126,94 +207,113 @@ function playTick(ctx: Ctx, out: AudioNode, at: number, pitch: number): void {
   click.stop(at + TICK_S);
 }
 
-export interface OpeningPlayer {
-  /** Decode the landing recording ahead of time (during the first cuts). */
-  load(url: string): void;
-  /** Schedule every tick still ahead and the landing hit; call once sound is allowed. */
-  play(): void;
+/** `buffer` from `offset` seconds on, so the strike is its first sample. */
+function trimStart(ctx: Ctx, buffer: AudioBuffer, offset: number): AudioBuffer {
+  const skip = Math.min(Math.floor(offset * buffer.sampleRate), Math.max(0, buffer.length - 1));
+  const out = ctx.createBuffer(buffer.numberOfChannels, buffer.length - skip, buffer.sampleRate);
+  for (let c = 0; c < buffer.numberOfChannels; c++)
+    out.copyToChannel(buffer.getChannelData(c).subarray(skip), c);
+  return out;
+}
+
+/** The opening's clock: seconds since the start, for the picture. */
+export interface OpeningClock {
+  elapsed(): number;
+  /** Whether sound is scheduled (false = the silent path). */
+  audible: boolean;
   close(): void;
 }
 
+const silentClock = (): OpeningClock => {
+  const began = performance.now();
+  return { elapsed: () => (performance.now() - began) / 1000, audible: false, close: () => {} };
+};
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 /**
- * The opening's audio. `elapsed` is the picture's own clock (seconds since the opening
- * started): when the audio context is running, that moment is pinned to the audio clock once
- * and every sound is scheduled from it, so a tick is on its cut and the hit on the landing.
- *
- * Returns null where there is no Web Audio. If the webview holds the context until a click (it
- * stays `suspended`), nothing sounds and nobody is asked to click: the opening plays silently.
+ * Get the opening ready and start it. With `sound`, the audio context is created and resumed and
+ * the landing recording is decoded first; the returned clock starts only once the context is
+ * running and advancing (or the ceiling passes: then the silent clock). Every sound is scheduled
+ * before this resolves, at `t0 + offset` on the audio clock.
  */
-export function createOpeningPlayer(
+export async function startOpening(
   schedule: OpeningSchedule,
-  elapsed: () => number,
-): OpeningPlayer | null {
+  o: { sound: boolean; hitUrl: string | null },
+): Promise<OpeningClock> {
   const AudioCtx =
     typeof window === "undefined"
       ? undefined
       : (window.AudioContext ??
         (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
-  if (!AudioCtx) return null;
+  if (!o.sound || !AudioCtx) return silentClock();
   let ctx: Ctx;
   try {
     ctx = new AudioCtx();
   } catch {
-    return null;
+    return silentClock();
   }
+  const close = () => void ctx.close().catch(() => undefined);
+  void ctx.resume().catch(() => undefined);
+
+  // Decode ahead, so nothing is decoded at the landing.
+  let hit: AudioBuffer | null = null;
+  const decoding = o.hitUrl
+    ? fetch(o.hitUrl)
+        .then((r) => r.arrayBuffer())
+        .then((bytes) => ctx.decodeAudioData(bytes))
+        .then((buffer) => {
+          hit = trimStart(ctx, buffer, HIT_OFFSET_S);
+        })
+        .catch(() => undefined)
+    : Promise.resolve();
+
+  // Wait for the context to run and its clock to move, a frame at a time, up to the ceiling.
+  const waitFrom = performance.now();
+  const firstTime = ctx.currentTime;
+  let gate: "go" | "wait" | "silent" = "wait";
+  while (gate === "wait") {
+    await nextFrame();
+    gate = audioGate({
+      state: ctx.state,
+      firstTime,
+      currentTime: ctx.currentTime,
+      waitedMs: performance.now() - waitFrom,
+    });
+  }
+  if (gate === "silent") {
+    close();
+    return silentClock();
+  }
+  // The recording gets what is left of the ceiling to finish decoding; without it the ticks
+  // still play and the landing is silent rather than late.
+  const left = AUDIO_CEILING_MS - (performance.now() - waitFrom);
+  if (left > 0) await Promise.race([decoding, new Promise((r) => window.setTimeout(r, left))]);
+
+  // One start instant on the audio clock; everything is scheduled from it.
+  const t0 = ctx.currentTime + AUDIO_LEAD_S;
   const out = ctx.createGain();
   out.gain.value = 1;
   out.connect(ctx.destination);
   const sounds = openingSounds(schedule);
-  /** The audio-clock time of the opening's start, once pinned. */
-  let start: number | null = null;
-  let hit: AudioBuffer | null = null;
-  let hitScheduled = false;
-  let wanted = false;
-
-  const scheduleHit = () => {
-    if (start === null || hitScheduled || !hit) return;
-    const at = start + sounds.hit.at;
-    // Decoded too late to land on the frame: better silent than late.
+  for (const tick of sounds.ticks) playTick(ctx, out, t0 + tick.at, tick.pitch);
+  const playHit = (buffer: AudioBuffer) => {
+    const at = t0 + sounds.hit.at;
     if (at < ctx.currentTime) return;
-    hitScheduled = true;
     const source = ctx.createBufferSource();
-    source.buffer = hit;
+    source.buffer = buffer;
     const gain = ctx.createGain();
     gain.gain.value = HIT_GAIN;
     source.connect(gain).connect(out);
-    source.start(at, Math.min(HIT_OFFSET_S, Math.max(0, hit.duration - 0.1)));
+    source.start(at);
   };
+  if (hit) playHit(hit);
+  else void decoding.then(() => hit && playHit(hit));
 
-  /** Pin the two clocks together and schedule what is still ahead (once, when sound can run). */
-  const arm = () => {
-    if (!wanted || start !== null || ctx.state !== "running") return;
-    start = ctx.currentTime - elapsed();
-    for (const tick of sounds.ticks) {
-      const at = start + tick.at;
-      // A tick whose cut has passed is dropped, never played late.
-      if (at >= ctx.currentTime) playTick(ctx, out, at, tick.pitch);
-    }
-    scheduleHit();
-  };
-  ctx.addEventListener("statechange", arm);
-
+  const delay = outputDelay(ctx);
   return {
-    load(url) {
-      void fetch(url)
-        .then((r) => r.arrayBuffer())
-        .then((bytes) => ctx.decodeAudioData(bytes))
-        .then((buffer) => {
-          hit = buffer;
-          scheduleHit();
-        })
-        .catch(() => undefined);
-    },
-    play() {
-      wanted = true;
-      void ctx.resume().then(arm, () => undefined);
-      arm();
-    },
-    close() {
-      ctx.removeEventListener("statechange", arm);
-      void ctx.close().catch(() => undefined);
-    },
+    elapsed: () => pictureElapsed(ctx.currentTime, t0, delay),
+    audible: true,
+    close,
   };
 }

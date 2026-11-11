@@ -194,12 +194,16 @@ permission, and the bundle declares none.
   `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
   (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
   test.
-- **The opening** (`../src/lib/opening-audio.ts`). One schedule drives the picture and the sound: a
-  quiet synthesised tick on each pictogram cut (the cuts quicken, the pitch steps up) and the approved
-  recording's strike the instant the mark lands, all scheduled on the Web Audio clock pinned once to
-  the picture's clock. The schedule is unit-tested. If the webview holds audio until a click, the
-  opening plays silently. "Play sounds" (Preferences → This computer) turns it off; reduced motion
-  shows the mark alone, silent.
+- **The opening** (`../src/lib/opening-audio.ts`). The picture follows the audio clock. The audio
+  context is created and resumed and the landing recording decoded first; the opening starts only
+  when the context is running and its clock is advancing (the first pictogram stands still until
+  then; after 400 ms without sound it plays silently on `performance.now()`). One start instant on
+  the audio clock (`t0`, 130 ms ahead) carries every sound: a quiet synthesised tick on each
+  pictogram cut (the cuts quicken, the pitch steps up) and the approved recording, trimmed so its
+  strike is the first sample, at the landing. Each frame shows a pure function of
+  `ctx.currentTime - t0`, shifted by the output delay. The schedule, the state at a time and the
+  start gate are unit-tested. "Play sounds" (Preferences → This computer) turns it off; reduced
+  motion shows the mark alone, silent.
 - **Seeing it again** (non-production builds only: staging's identifier or a debug build). Help →
   "Show welcome again", or launch with `ACADEMORIX_SHOW_WELCOME=1`. A production build has neither.
 - **Live permission.** `desktop_notification_state` reads what the OS says now without asking; the

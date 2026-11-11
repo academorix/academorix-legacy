@@ -7,12 +7,12 @@ import {
   type PersonLink,
   type ShareableProfile,
 } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { identity, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 import {
@@ -231,7 +231,10 @@ export const linksOverview = api(
       gate();
       const a = tenantCaller();
       if (!may(a, "person_links.view"))
-        throw APIError.permissionDenied("missing permission person_links.view");
+        throw coded.permissionDenied(
+          "person_registry_missing_permission_person_links_view",
+          "missing permission person_links.view",
+        );
       const canRequest = may(a, "person_links.request");
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const now = new Date();
@@ -346,19 +349,32 @@ export const sharedRecord = api(
       const a = tenantCaller();
       fromPublicId("personLink", id);
       if (!may(a, "person_links.view"))
-        throw APIError.permissionDenied("missing permission person_links.view");
+        throw coded.permissionDenied(
+          "person_registry_missing_permission_person_links_view",
+          "missing permission person_links.view",
+        );
       const orm = await getOrm();
       const r = await withGlobal(orm, (em) => loadLink(em, id));
       // Another academy's link (or a missing one) is indistinguishable from "nothing shared".
       if (!r || toPublicId("tenant", r.requester_tenant_id) !== a.tenantID)
-        throw APIError.notFound("nothing is shared on this link");
+        throw coded.notFound(
+          "person_registry_nothing_is_shared_on_this_link",
+          "nothing is shared on this link",
+        );
       const l = toLink(r);
       const now = new Date();
       if (effectiveLinkStatus(l, now) !== "approved" || !l.grantedFields.length)
-        throw APIError.notFound("nothing is shared on this link");
+        throw coded.notFound(
+          "person_registry_nothing_is_shared_on_this_link",
+          "nothing is shared on this link",
+        );
       const profile = await homeProfile(r);
       const shared = profile ? readShared(l, profile, now) : null;
-      if (!shared) throw APIError.notFound("nothing is shared on this link");
+      if (!shared)
+        throw coded.notFound(
+          "person_registry_nothing_is_shared_on_this_link",
+          "nothing is shared on this link",
+        );
       await recordAudit(a, a.tenantID, {
         action: "person_link.shared_read",
         scopePath: rootOf(a),

@@ -273,4 +273,16 @@ export const PLATFORM_ERROR_CODES = [
   "onboarding_too_many_answers_for_one_step",
   "onboarding_unknown_journey",
   "onboarding_updatedat_must_be_iso_time",
+  // person-registry
+  "person_registry_blocked",
+  "person_registry_dateofbirth_is_yyyy_mm_dd",
+  "person_registry_failed_precondition",
+  "person_registry_link_request_not_found",
+  "person_registry_missing_permission_athletes_edit",
+  "person_registry_missing_permission_person_links_request",
+  "person_registry_missing_permission_person_links_view",
+  "person_registry_no_match_for_that_academorix_id",
+  "person_registry_nothing_is_shared_on_this_link",
+  "person_registry_this_request_changed_reload_and_try",
+  "person_registry_too_many_lookups_try_again",
 ] as const;

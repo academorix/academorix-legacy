@@ -1,6 +1,6 @@
 import type { OperatorFlag } from "@academorix/api";
 import { useOperatorFlags, useSetGlobalFlag } from "@academorix/api/react";
-import { ACADEMY_PLAN_IDS, ACADEMY_PLANS } from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, type AcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -17,7 +17,16 @@ import { useState } from "react";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { hasOverride } from "@/lib/platform";
-import { ActionError, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
+import {
+  ActionError,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  Section,
+  SummaryTable,
+  type SummaryColumn,
+} from "@/ui";
 
 /*
  * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
@@ -105,43 +114,30 @@ export function FlagsScreen() {
         </>
       )}
       <Section title={t("ops.limits.title")}>
-        <div className="overflow-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="text-start text-muted">
-                <th className="py-1 text-start font-medium" scope="col">
-                  {t("ops.tenants.col.plan")}
-                </th>
-                {(["athletes", "branches", "staffLogins"] as const).map((k) => (
-                  <th key={k} className="py-1 text-end font-medium" scope="col">
-                    {t(`ops.tenants.col.${k}`)}
-                  </th>
-                ))}
-                <th className="py-1 text-end font-medium" scope="col">
-                  {t("ops.limits.price")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {ACADEMY_PLAN_IDS.map((id) => {
-                const p = ACADEMY_PLANS[id];
-                return (
-                  <tr key={id} className="border-t border-separator">
-                    <th className="py-1 text-start font-medium" scope="row">
-                      {p.name}
-                    </th>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.athletes)}</td>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.branches)}</td>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.staffLogins)}</td>
-                    <td className="py-1 text-end tabular-nums">
-                      {format.money({ amountMinor: p.monthlyPriceMinor, currency: "AED" })}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <SummaryTable
+          caption={t("ops.limits.title")}
+          columns={[
+            { id: "plan", header: t("ops.tenants.col.plan"), cell: (id) => ACADEMY_PLANS[id].name },
+            ...(["athletes", "branches", "staffLogins"] as const).map(
+              (k): SummaryColumn<AcademyPlanId> => ({
+                id: k,
+                header: t(`ops.tenants.col.${k}`),
+                align: "end",
+                cell: (id) => limit(ACADEMY_PLANS[id].limits[k]),
+              }),
+            ),
+            {
+              id: "price",
+              header: t("ops.limits.price"),
+              align: "end",
+              cell: (id) =>
+                format.money({ amountMinor: ACADEMY_PLANS[id].monthlyPriceMinor, currency: "AED" }),
+            },
+          ]}
+          getRowId={(id) => id}
+          minWidth={640}
+          rows={ACADEMY_PLAN_IDS}
+        />
         <p className="text-xs text-muted">{t("ops.limits.note")}</p>
       </Section>
       <FlagDialog flag={target} onClose={() => setTarget(null)} />

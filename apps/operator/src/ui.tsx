@@ -7,6 +7,7 @@ import {
   Label,
   SearchField,
   Skeleton,
+  Table,
   TextArea,
   TextField,
   ToggleButton,
@@ -170,6 +171,77 @@ export function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/** One column of a `SummaryTable`. */
+export interface SummaryColumn<T> {
+  id: string;
+  header: ReactNode;
+  /** Numbers and money: end-aligned, tabular figures. */
+  align?: "start" | "end";
+  cell: (row: T) => ReactNode;
+}
+
+/**
+ * A small read-only table of fixed shape (a price book, the plan catalogue): HeroUI Table, no
+ * search, selection or paging. The first column is the row header. A list of records an operator
+ * works through is a `DataGrid`, never this (ui.md §3).
+ */
+export function SummaryTable<T>({
+  caption,
+  columns,
+  rows,
+  getRowId,
+  minWidth = 560,
+}: {
+  /** The table's accessible name. */
+  caption: string;
+  columns: readonly SummaryColumn<T>[];
+  rows: readonly T[];
+  getRowId: (row: T) => string;
+  /** Below this width the table scrolls sideways instead of squeezing (px). */
+  minWidth?: number;
+}) {
+  return (
+    <Table variant="secondary">
+      <Table.ScrollContainer>
+        <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+          <Table.Header>
+            {columns.map((c, i) => (
+              <Table.Column
+                key={c.id}
+                className={c.align === "end" ? "text-end" : "text-start"}
+                id={c.id}
+                isRowHeader={i === 0}
+              >
+                {c.header}
+              </Table.Column>
+            ))}
+          </Table.Header>
+          <Table.Body>
+            {rows.map((r) => (
+              <Table.Row key={getRowId(r)} id={getRowId(r)}>
+                {columns.map((c, i) => (
+                  <Table.Cell
+                    key={c.id}
+                    className={
+                      c.align === "end"
+                        ? "text-end whitespace-nowrap tabular-nums"
+                        : i === 0
+                          ? "font-medium"
+                          : undefined
+                    }
+                  >
+                    {c.cell(r)}
+                  </Table.Cell>
+                ))}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Content>
+      </Table.ScrollContainer>
+    </Table>
   );
 }
 

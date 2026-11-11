@@ -18394,5 +18394,22 @@
   "console.onb.branding.sample.fieldPlaceholder": "اكتب هنا",
   "console.onb.branding.sample.cardTitle": "الحصة القادمة",
   "console.onb.branding.sample.cardBody": "الثلاثاء، 17:00",
-  "console.onb.branding.sample.open": "معاينة"
+  "console.onb.branding.sample.open": "معاينة",
+  "console.onb.branding.logos.light": "الشعار للخلفيات الفاتحة",
+  "console.onb.branding.logos.dark": "الشعار للخلفيات الداكنة (اختياري)",
+  "console.onb.branding.logos.add.light": "أضف شعارًا للخلفيات الفاتحة",
+  "console.onb.branding.logos.add.dark": "أضف شعارًا للخلفيات الداكنة",
+  "console.onb.branding.logos.on.light": "على خلفية فاتحة",
+  "console.onb.branding.logos.on.dark": "على خلفية داكنة",
+  "console.onb.branding.logos.hard.light": "قد يصعب رؤية هذا الشعار على خلفية فاتحة. نسخة ثانية للخلفيات الفاتحة ستساعد.",
+  "console.onb.branding.logos.hard.dark": "قد يصعب رؤية هذا الشعار على خلفية داكنة. نسخة ثانية للخلفيات الداكنة ستساعد.",
+  "console.onb.branding.logos.single": "نستخدم هذا الشعار في كل مكان. أضف شعارًا ثانيًا إذا كان يصعب رؤيته على الخلفيات الداكنة (أو الفاتحة).",
+  "console.onb.branding.logos.both": "يظهر شعارك الفاتح على الخلفيات الفاتحة وشعارك الداكن على الخلفيات الداكنة.",
+  "console.onb.branding.logos.none": "أضف شعارًا للخلفيات الفاتحة. الشعار الثاني للخلفيات الداكنة اختياري.",
+  "console.onb.branding.logos.guessed": "وضعناه في هذه الخانة. يمكنك نقله.",
+  "console.onb.branding.logos.moveTo.light": "انقل إلى خانة الخلفية الفاتحة",
+  "console.onb.branding.logos.moveTo.dark": "انقل إلى خانة الخلفية الداكنة",
+  "console.onb.branding.logos.replace": "استبدال",
+  "console.onb.branding.logos.remove": "إزالة",
+  "console.onb.branding.logos.cancel": "إلغاء"
 }

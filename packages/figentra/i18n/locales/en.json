@@ -18394,5 +18394,22 @@
   "console.onb.branding.sample.fieldPlaceholder": "Type here",
   "console.onb.branding.sample.cardTitle": "Next session",
   "console.onb.branding.sample.cardBody": "Tuesday, 17:00",
-  "console.onb.branding.sample.open": "Preview"
+  "console.onb.branding.sample.open": "Preview",
+  "console.onb.branding.logos.light": "Logo for light backgrounds",
+  "console.onb.branding.logos.dark": "Logo for dark backgrounds (optional)",
+  "console.onb.branding.logos.add.light": "Add a logo for light backgrounds",
+  "console.onb.branding.logos.add.dark": "Add a logo for dark backgrounds",
+  "console.onb.branding.logos.on.light": "On a light background",
+  "console.onb.branding.logos.on.dark": "On a dark background",
+  "console.onb.branding.logos.hard.light": "This logo may be hard to see on a light background. A second version for light backgrounds would help.",
+  "console.onb.branding.logos.hard.dark": "This logo may be hard to see on a dark background. A second version for dark backgrounds would help.",
+  "console.onb.branding.logos.single": "We use this logo everywhere. Add a second one if it is hard to see on dark (or light) backgrounds.",
+  "console.onb.branding.logos.both": "Your light logo shows on light backgrounds and your dark logo on dark ones.",
+  "console.onb.branding.logos.none": "Add a logo for light backgrounds. A second one for dark backgrounds is optional.",
+  "console.onb.branding.logos.guessed": "We put it in that slot. You can move it.",
+  "console.onb.branding.logos.moveTo.light": "Move to the light slot",
+  "console.onb.branding.logos.moveTo.dark": "Move to the dark slot",
+  "console.onb.branding.logos.replace": "Replace",
+  "console.onb.branding.logos.remove": "Remove",
+  "console.onb.branding.logos.cancel": "Cancel"
 }

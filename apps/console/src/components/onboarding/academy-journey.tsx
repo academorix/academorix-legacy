@@ -2,7 +2,7 @@ import {
   useConnectOAuthReturn,
   useLinkExistingStripe,
 } from "@/components/dashboard/settings/connect-oauth";
-import type { Answers, FileRef } from "@academorix/api";
+import type { Answers } from "@academorix/api";
 import { assistantLocale, isApiError } from "@academorix/api";
 import {
   useLogoUrl,
@@ -128,11 +128,9 @@ import { Link, useNavigate } from "react-router";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { BrandSample, BrandStatusNote } from "@/components/platform";
-import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
-import { suggestLogoSlot, type LogoSlot } from "@/lib/logo-slot";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
@@ -686,7 +684,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 // --- branding (row 20.9) ----------------------------------------------------------------------
 
-const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 type ColourFormat = "hex" | "rgb" | "hsl";
 
 /** React Aria's colour value for a stored hex / oklch string, or null. */
@@ -724,28 +721,10 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       )
     : [];
   const academyName = useAdminStructure().data?.tenant.name ?? "";
-  const [logo, setLogo] = useState<FileRef | null>(null);
   const [uploading, setUploading] = useState(false);
-  // The signed URL only exists once the scan is clean (asking earlier is a 400); until then, and
-  // while it loads, the browser's own copy of the file stands in.
-  const [localLogo, setLocalLogo] = useState<string | null>(null);
-  const logoUrl = useLogoUrl(logo?.status === "clean" ? logo.id : null) ?? localLogo;
-  // #16: which background the logo is made for, pre-selected from its brightness.
-  const [logoSlot, setLogoSlot] = useState<LogoSlot>("light");
-  const [suggestedSlot, setSuggestedSlot] = useState<LogoSlot | null>(null);
-  useEffect(() => {
-    if (!localLogo) return;
-    let live = true;
-    void suggestLogoSlot(localLogo).then((s) => {
-      if (!live || !s) return;
-      setSuggestedSlot(s);
-      setLogoSlot(s);
-    });
-    return () => {
-      live = false;
-    };
-  }, [localLogo]);
-  const logoChecking = logo?.status === "scanning" || logo?.status === "pending";
+  // The logos are the theme's own (`logo.light` / `logo.dark`): what is saved shows again whenever
+  // the step mounts, and the draft keeps an unsaved upload across Back.
+  const logoUrl = useLogoUrl(base.logo.light ?? base.logo.dark);
 
   function edit(patch: Partial<TenantThemeInput>) {
     const next = { ...base, ...patch };
@@ -807,7 +786,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             primary: brandColor,
             radius: base.radius,
             fontId: base.fontId,
-            ...(logo ? { logo: { ...cur.logo, [logoSlot]: logo.id } } : {}),
+            logo: { ...cur.logo, ...base.logo },
           }),
           ctx.writeKey("theme"),
         );
@@ -818,7 +797,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           brandColor,
           radius: base.radius,
           fontId: base.fontId,
-          logo: logo?.id ?? null,
+          logo: base.logo.light ?? base.logo.dark ?? null,
         });
       }}
     >
@@ -993,44 +972,11 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
         </div>
       </div>
 
-      <div className="space-y-1">
-        <FileDropzone
-          accept={LOGO_TYPES}
-          label={t("console.onb.branding.logo")}
-          purpose="brand_logo"
-          value={logo}
-          onBusyChange={setUploading}
-          onChange={setLogo}
-          onPreviewChange={setLocalLogo}
-        />
-        {logo ? (
-          <div className="space-y-1 pt-1">
-            <p className="text-sm font-medium" id="onb-logo-slot">
-              {t("console.onb.branding.logoSlot")}
-            </p>
-            <ViewSegment<LogoSlot>
-              ariaLabel={t("console.onb.branding.logoSlot")}
-              options={[
-                { id: "light", label: t("theming.branding.logo.light") },
-                { id: "dark", label: t("theming.branding.logo.dark") },
-              ]}
-              size="sm"
-              value={logoSlot}
-              onChange={setLogoSlot}
-            />
-            {suggestedSlot ? (
-              <p className="type-small text-muted">
-                {t(`console.onb.branding.logoLooks.${suggestedSlot}`)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        <p aria-live="polite" className="type-small text-muted">
-          {logoChecking
-            ? t("console.onb.branding.logoChecking")
-            : t("console.onb.branding.logoHint")}
-        </p>
-      </div>
+      <BrandLogoSlots
+        value={base.logo}
+        onBusyChange={setUploading}
+        onChange={(logo) => edit({ logo })}
+      />
     </StepShell>
   );
 }

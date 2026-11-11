@@ -18394,5 +18394,22 @@
   "console.onb.branding.sample.fieldPlaceholder": "Введите текст",
   "console.onb.branding.sample.cardTitle": "Следующее занятие",
   "console.onb.branding.sample.cardBody": "Вторник, 17:00",
-  "console.onb.branding.sample.open": "Предпросмотр"
+  "console.onb.branding.sample.open": "Предпросмотр",
+  "console.onb.branding.logos.light": "Логотип для светлого фона",
+  "console.onb.branding.logos.dark": "Логотип для тёмного фона (необязательно)",
+  "console.onb.branding.logos.add.light": "Добавить логотип для светлого фона",
+  "console.onb.branding.logos.add.dark": "Добавить логотип для тёмного фона",
+  "console.onb.branding.logos.on.light": "На светлом фоне",
+  "console.onb.branding.logos.on.dark": "На тёмном фоне",
+  "console.onb.branding.logos.hard.light": "Этот логотип может быть плохо виден на светлом фоне. Поможет вторая версия для светлого фона.",
+  "console.onb.branding.logos.hard.dark": "Этот логотип может быть плохо виден на тёмном фоне. Поможет вторая версия для тёмного фона.",
+  "console.onb.branding.logos.single": "Мы используем этот логотип везде. Добавьте второй, если его плохо видно на тёмном (или светлом) фоне.",
+  "console.onb.branding.logos.both": "Светлый логотип показывается на светлом фоне, тёмный — на тёмном.",
+  "console.onb.branding.logos.none": "Добавьте логотип для светлого фона. Второй, для тёмного фона, необязателен.",
+  "console.onb.branding.logos.guessed": "Мы поместили его в этот слот. Вы можете переместить его.",
+  "console.onb.branding.logos.moveTo.light": "Переместить в слот светлого фона",
+  "console.onb.branding.logos.moveTo.dark": "Переместить в слот тёмного фона",
+  "console.onb.branding.logos.replace": "Заменить",
+  "console.onb.branding.logos.remove": "Удалить",
+  "console.onb.branding.logos.cancel": "Отмена"
 }

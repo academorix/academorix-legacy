@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./sports";
+export * from "./sport-illustrations";
 export * from "./custom-attributes";
 export * from "./tenancy";
 export * from "./people";

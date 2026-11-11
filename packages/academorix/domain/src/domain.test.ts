@@ -8,6 +8,7 @@ import {
   overallRating,
   parseId,
   sport,
+  sportIllustrationName,
   SPORTS,
   summarizeRsvps,
   terminology,
@@ -54,6 +55,19 @@ describe("sport registry", () => {
     expect(withLineups.filter((cfg) => !((cfg.teamSize ?? 0) > 0)).map((cfg) => cfg.key)).toEqual(
       [],
     );
+  });
+
+  it("every sport names its illustration; a format may have its own", () => {
+    for (const cfg of Object.values(SPORTS))
+      expect(cfg.illustration.sport, cfg.key).toMatch(/^sports?(-[a-z]+)?$/);
+    expect(new Set(Object.values(SPORTS).map((c) => c.illustration.sport)).size).toBe(
+      Object.keys(SPORTS).length,
+    );
+    const football = sport("football").illustration;
+    expect(sportIllustrationName(football)).toBe("sport-football");
+    expect(sportIllustrationName(football, "futsal")).toBe("sport-futsal");
+    expect(sportIllustrationName(football, "football-7")).toBe("sport-football");
+    expect(sport("unknown").illustration).toEqual({ sport: "sports" });
   });
 
   it("falls back to generic for unknown sports", () => {

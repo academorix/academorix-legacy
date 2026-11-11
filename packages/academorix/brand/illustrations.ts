@@ -63,6 +63,11 @@ const disc = (cx: number, cy: number, r: number, tone: Tone = "primary"): Shape 
   attrs: { cx, cy, r },
 });
 const path = (d: string, tone: Tone = "primary"): Shape => ({ tag: "path", tone, attrs: { d } });
+const oval = (cx: number, cy: number, rx: number, ry: number, tone: Tone = "primary"): Shape => ({
+  tag: "ellipse",
+  tone,
+  attrs: { cx, cy, rx, ry },
+});
 const turned = (shape: Shape, transform: string): Shape => ({
   ...shape,
   attrs: { ...shape.attrs, transform },
@@ -98,6 +103,8 @@ const CLIPBOARD: readonly Shape[] = [
 /** A swatch card: square top, round foot, so the fan turns about the foot without a corner showing. */
 const SWATCH = "M96 58H136A6 6 0 0 1 142 64V172A26 26 0 0 1 90 172V64A6 6 0 0 1 96 58Z";
 const POLE = rect(88, 46, 12, 158, "shade-1");
+/** A racket or bat is drawn upright, then turned so its head leads. */
+const SWING = "rotate(28 142 125)";
 
 export const ILLUSTRATION_ART = {
   // ── Console and site ────────────────────────────────────────────────────────────────────
@@ -337,6 +344,142 @@ export const ILLUSTRATION_ART = {
       rect(104, 186, 76, 16, "shade-1", 4),
       rect(82, 52, 120, 96, "primary", 8),
       cut(14, "116,100 134,118 168,80"),
+    ],
+  },
+  // ── Sports (one per sport key, read through `sport(key).illustration` in @academorix/domain) ──
+  "sport-football": {
+    label: "A football",
+    shapes: [
+      disc(142, 125, 64),
+      path("M142 101L164.8 117.6L156.1 144.4H127.9L119.2 117.6Z", "cutout"),
+      cut(10, "M142 105V61"),
+      cut(10, "M161 118.8L202.9 105.2"),
+      cut(10, "M153.8 141.2L179.6 176.8"),
+      cut(10, "M130.2 141.2L104.4 176.8"),
+      cut(10, "M123 118.8L81.1 105.2"),
+    ],
+  },
+  "sport-futsal": {
+    label: "A futsal ball in front of a small goal",
+    shapes: [
+      rect(94, 78, 96, 96, "shade-2"),
+      cut(10, "M126 78V174"),
+      cut(10, "M158 78V174"),
+      cut(10, "M94 110H190"),
+      cut(10, "M94 142H190"),
+      path("M78 62H206V174H190V78H94V174H78Z", "shade-1"),
+      disc(160, 162, 40),
+      path("M160 145L176.2 156.7L170 175.8H150L143.8 156.7Z", "cutout"),
+    ],
+  },
+  "sport-basketball": {
+    label: "A basketball dropping through a hoop",
+    shapes: [
+      path("M100 140H184L170 204H114Z", "shade-2"),
+      cut(10, "M128 140V204"),
+      cut(10, "M156 140V204"),
+      disc(142, 96, 50),
+      cut(10, "M142 46V146"),
+      cut(10, "M92 96H192"),
+      cut(10, "M106.6 60.6A56 56 0 0 1 106.6 131.4"),
+      cut(10, "M177.4 60.6A56 56 0 0 0 177.4 131.4"),
+      rect(84, 128, 116, 18, "shade-1", 9),
+    ],
+  },
+  "sport-tennis": {
+    label: "A tennis racket and a ball",
+    shapes: [
+      turned(path("M122 136H162L151 168H133Z", "shade-1"), SWING),
+      turned(rect(132, 164, 20, 42, "primary", 4), SWING),
+      turned(oval(142, 96, 42, 50), SWING),
+      turned(cut(10, "M128 49V143"), SWING),
+      turned(cut(10, "M156 49V143"), SWING),
+      turned(cut(10, "M102.5 80H181.5"), SWING),
+      turned(cut(10, "M102.5 112H181.5"), SWING),
+      disc(184, 176, 20, "shade-1"),
+    ],
+  },
+  "sport-padel": {
+    label: "A padel bat and a ball",
+    shapes: [
+      turned(rect(131, 160, 22, 46, "shade-1", 4), SWING),
+      turned(path("M142 48A52 52 0 0 1 180 135L158 166H126L104 135A52 52 0 0 1 142 48Z"), SWING),
+      ...[
+        [142, 100],
+        [120, 82],
+        [164, 82],
+        [120, 118],
+        [164, 118],
+      ].map(([x, y]) => turned(disc(x!, y!, 8, "cutout"), SWING)),
+      disc(184, 176, 20, "shade-1"),
+    ],
+  },
+  "sport-volleyball": {
+    label: "A volleyball",
+    shapes: [
+      disc(142, 125, 64),
+      cut(12, "M142 125A60 60 0 0 1 153.1 62"),
+      cut(12, "M142 125A60 60 0 0 1 191 166.1"),
+      cut(12, "M142 125A60 60 0 0 1 81.9 146.9"),
+    ],
+  },
+  "sport-handball": {
+    label: "A handball",
+    shapes: [
+      disc(142, 125, 64),
+      cut(10, "M168 125L155 147.5H129L116 125L129 102.5H155Z"),
+      cut(10, "M168 125H206"),
+      cut(10, "M155 147.5L174 180.4"),
+      cut(10, "M129 147.5L110 180.4"),
+      cut(10, "M116 125H78"),
+      cut(10, "M129 102.5L110 69.6"),
+      cut(10, "M155 102.5L174 69.6"),
+    ],
+  },
+  "sport-swimming": {
+    label: "A pair of swimming goggles",
+    shapes: [
+      path("M78 136C78 44 206 44 206 136H188C188 68 96 68 96 136Z", "shade-1"),
+      rect(78, 112, 58, 64, "primary", 24),
+      rect(148, 112, 58, 64, "primary", 24),
+      rect(130, 134, 24, 16),
+      rect(91, 125, 32, 38, "cutout", 14),
+      rect(161, 125, 32, 38, "cutout", 14),
+    ],
+  },
+  "sport-athletics": {
+    label: "A running spike",
+    shapes: [
+      path("M114 178H130L122 200ZM142 178H158L150 200ZM170 178H186L178 200Z", "shade-1"),
+      rect(78, 164, 128, 14, "shade-1", 4),
+      path(
+        "M84 164V118C84 108 90 102 98 104C104 106 108 112 114 112C120 112 122 100 132 100L172 136C190 138 204 144 204 158V164Z",
+      ),
+      cut(10, "M142 109L128.6 123.9"),
+      cut(10, "M155 120.7L141.6 135.6"),
+    ],
+  },
+  "sport-karate": {
+    label: "A tied belt",
+    shapes: [
+      rect(78, 80, 128, 28, "primary", 4),
+      path("M128 106L100 190H126L148 114Z"),
+      path("M156 106L184 190H158L136 114Z"),
+      cut(10, "M108 166H133"),
+      cut(10, "M151 166H176"),
+      rect(122, 74, 40, 40, "shade-2", 6),
+    ],
+  },
+  "sport-gymnastics": {
+    label: "A pair of gymnastics rings",
+    shapes: [
+      rect(86, 44, 112, 12, "shade-1"),
+      rect(103, 44, 14, 90, "shade-1"),
+      rect(167, 44, 14, 90, "shade-1"),
+      disc(110, 160, 30),
+      disc(110, 160, 15, "cutout"),
+      disc(174, 160, 30),
+      disc(174, 160, 15, "cutout"),
     ],
   },
 } as const satisfies Record<string, IllustrationArt>;

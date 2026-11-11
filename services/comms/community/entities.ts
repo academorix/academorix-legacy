@@ -170,6 +170,27 @@ export const StoryViewRow = defineEntity({
   },
 });
 
+/** What a post said before an edit (finding 4): kept as long as the post, read in oversight. */
+export const PostVersionRow = defineEntity({
+  name: "PostVersionRow",
+  tableName: "post_versions",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    postId: p.uuid().fieldName("post_id"),
+    body: p.text(),
+    taggedAthleteIds: p
+      .array()
+      .columnType("text[]")
+      .defaultRaw("'{}'")
+      .fieldName("tagged_athlete_ids"),
+    state: p.text(),
+    replacedAt: ts().fieldName("replaced_at"),
+    replacedBy: publicIdRef("user").fieldName("replaced_by"),
+  },
+});
+
 /** An issued clip upload (finding 2): usable once, by the member it was issued to. */
 export const ClipUploadRow = defineEntity({
   name: "ClipUploadRow",
@@ -266,6 +287,7 @@ export const ENTITIES = [
   LiveRow,
   AthleteFactRow,
   ClipUploadRow,
+  PostVersionRow,
 ];
 
 /** Every tenant-owned table (RLS ENABLE + FORCE); `known_tenants` is the one global table. */
@@ -282,6 +304,7 @@ export const TENANT_TABLES = [
   "live_sessions",
   "athlete_facts",
   "clip_uploads",
+  "post_versions",
 ] as const;
 
 export type Post = InferEntity<typeof PostRow>;

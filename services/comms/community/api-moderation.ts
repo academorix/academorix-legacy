@@ -24,6 +24,7 @@ import {
   CommentRow,
   LiveRow,
   ModerationRow,
+  PostVersionRow,
   PostRow,
   ReportRow,
   type Comment,
@@ -655,6 +656,8 @@ export interface OversightPostWire {
   post: PostWire;
   comments: CommentWire[];
   actions: { action: string; reason: string; actorName: string; at: string }[];
+  /** What the post said before each edit, oldest first (the safeguarding lead only). */
+  versions: { body: string; taggedAthletes: number; state: string; replacedAt: string }[];
 }
 
 /**
@@ -731,8 +734,19 @@ export const communityOversightPost = api(
           { targetType: "post", targetId: uuid },
           { orderBy: { at: "asc" } },
         );
+        const versions = await em.find(
+          PostVersionRow,
+          { postId: uuid },
+          { orderBy: { replacedAt: "asc" } },
+        );
         return {
           post: view!,
+          versions: versions.map((v) => ({
+            body: v.body,
+            taggedAthletes: v.taggedAthleteIds.length,
+            state: v.state,
+            replacedAt: v.replacedAt.toISOString(),
+          })),
           comments: await commentViews(
             em,
             c,

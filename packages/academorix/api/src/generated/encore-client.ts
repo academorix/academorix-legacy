@@ -14455,10 +14455,10 @@ export namespace wearables {
  * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares
  * inside the academy), 24-hour stories, comments with one level of replies, emoji reactions,
  * follows, report / block / moderation, and live sessions behind a video-provider interface
- * (fake provider only). Children use it, so the safeguards are the design: nothing public or
+ * (Cloudflare Stream, ADR 0034; a fake in tests and local work). Children use it, so the safeguards are the design: nothing public or
  * cross-academy, a child in media only with photo consent, no private reply, under-18 posts
  * held for approval, DSL oversight with logged reads. Off unless the `community` module flag is
- * on for the academy; rules live in `@academorix/domain` (`community/`).
+ * on for the academy (off by default in staging and production); rules live in `@academorix/domain` (`community/`).
  */
 export namespace community {
     export interface AudienceWire {
@@ -14716,6 +14716,15 @@ export namespace community {
             reason: string
             actorName: string
             at: string
+        }[]
+        /**
+         * What the post said before each edit, oldest first (the safeguarding lead only).
+         */
+        versions: {
+            body: string
+            taggedAthletes: number
+            state: string
+            replacedAt: string
         }[]
     }
 

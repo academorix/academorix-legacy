@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   COMMUNITY_LIMITS,
   COMMUNITY_QUICK_REACTIONS,
@@ -13,8 +15,11 @@ import {
   screenCommunityText,
   type CommunityMediaDraft,
   type CommunityPostKind,
+  type CommunityHoldReason,
   type CommunityState,
+  communityEditRefusal,
   communityMediaConsent,
+  communityStateAfterEdit,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -39,7 +44,9 @@ import {
 import {
   AthleteFactRow,
   ClipUploadRow,
+  ModerationRow,
   PostRow,
+  PostVersionRow,
   ReportRow,
   StoryViewRow,
   type MediaJson,
@@ -643,6 +650,24 @@ export const updatePost = api(
             const wasPublished = p.state === "published";
             if (p.kind === "story" && p.expiresAt && p.expiresAt <= new Date())
               throw APIError.notFound("post not found");
+            // Findings 4 and 5: evidence is never rewritten, and untagging never republishes media.
+            const postUuid = fromPublicId("communityPost", p.id);
+            const [openReports, escalations] = await Promise.all([
+              em.count(ReportRow, { targetType: "post", targetId: postUuid, state: "open" }),
+              em.count(ModerationRow, {
+                targetType: "post",
+                targetId: postUuid,
+                action: "escalate",
+              }),
+            ]);
+            const hasMedia = p.media.length > 0 || !!p.sharedPostId;
+            const refusal = communityEditRefusal({
+              holdReason: p.holdReason as CommunityHoldReason | null,
+              hasOpenReport: openReports > 0,
+              escalated: escalations > 0,
+              hasMedia,
+            });
+            if (refusal) throw APIError.failedPrecondition(refusal);
             const body = req.body !== undefined ? req.body.trim() : p.body;
             const why = communityCheckContent({
               kind: p.kind as CommunityPostKind,
@@ -686,33 +711,53 @@ export const updatePost = api(
             if (!gate.ok && !(p.sharedPostId && tagged.length === 0))
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
             const verdict = screenCommunityText(body, c.settings.blockedWords);
+            const changed =
+              body !== p.body ||
+              tagged.length !== p.taggedAthleteIds.length ||
+              tagged.some((t) => !p.taggedAthleteIds.includes(t));
+            if (changed) {
+              // What it said before stays on record for as long as the post does.
+              em.create(PostVersionRow, {
+                id: randomUUID(),
+                tenantId: a.tenantID as never,
+                postId: postUuid,
+                body: p.body,
+                taggedAthleteIds: [...p.taggedAthleteIds],
+                state: p.state,
+                replacedAt: new Date(),
+                replacedBy: a.userID as never,
+              });
+              // The publish rule runs again: an under-18's or pre-moderated author's edit waits.
+              const next = communityStateAfterEdit({
+                state: p.state as "published" | "held",
+                holdReason: p.holdReason as CommunityHoldReason | null,
+                hasMedia,
+                consentOk: gate.ok,
+                fresh: communityPublishState({
+                  actor: c.actor,
+                  authorModerates: canModerate(a, p.scopePath),
+                  textFlagged: verdict.flagged,
+                  settings: c.settings,
+                }),
+              });
+              if (next.state === "published" && p.state !== "published") p.publishedAt = new Date();
+              p.state = next.state;
+              p.holdReason = next.holdReason;
+              p.editedAt = new Date();
+            }
             p.body = body;
             p.taggedAthleteIds = tagged;
             p.noAthletesConfirmed = confirmed && tagged.length === 0;
             if (req.commentsOff !== undefined) p.commentsOff = req.commentsOff;
-            p.editedAt = new Date();
-            p.involvesMinor = p.authorMinor || tags.anyMinor;
-            if (verdict.flagged && p.state === "published") {
-              p.state = "held";
-              p.holdReason = "filter";
-            } else if (p.state === "held" && p.holdReason === "consent_withdrawn" && gate.ok) {
-              // The reason for the hold is gone; the under-18 and pre-moderation holds still apply.
-              const again = communityPublishState({
-                actor: c.actor,
-                authorModerates: canModerate(a, p.scopePath),
-                textFlagged: verdict.flagged,
-                settings: c.settings,
-              });
-              p.state = again.state;
-              p.holdReason = again.holdReason;
-              if (again.state === "published") p.publishedAt = new Date();
-            }
+            // Never lowered (finding 7): once a minor was involved the longer retention stays.
+            p.involvesMinor = p.involvesMinor || p.authorMinor || tags.anyMinor;
             await recordAudit(a, a.tenantID, {
               action: "community_post.edited",
               scopePath: p.scopePath,
               target: { type: "community_post", id: p.id, label: null },
               changes: [
                 { field: "state", after: p.state, class: "internal" },
+                { field: "versionKept", after: changed, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },
                 { field: "commentsOff", after: p.commentsOff, class: "internal" },
               ],

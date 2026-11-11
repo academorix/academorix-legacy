@@ -571,6 +571,52 @@ export function communityDecisionRefusal(input: {
   return null;
 }
 
+/**
+ * Why the author can't edit this post now, or null (PR 874 review, findings 4 and 5).
+ *
+ * - While it is evidence — held for reports or child safety, under an open report, or escalated —
+ *   it can't be changed at all.
+ * - A post with media held because photo consent was withdrawn can't be changed either: untagging
+ *   the child does not take them out of the picture. The author deletes it; if consent comes
+ *   back, a moderator may approve it as it is.
+ */
+export function communityEditRefusal(input: {
+  holdReason: CommunityHoldReason | null;
+  hasOpenReport: boolean;
+  escalated: boolean;
+  hasMedia: boolean;
+}): string | null {
+  if (
+    input.holdReason === "reports" ||
+    input.holdReason === "child_safety" ||
+    input.hasOpenReport ||
+    input.escalated
+  )
+    return "This post is being reviewed, so it can't be edited.";
+  if (input.holdReason === "consent_withdrawn" && input.hasMedia)
+    return "Photo consent was withdrawn for someone in this post. Removing their tag doesn't take them out of the photo or video, so delete the post instead.";
+  return null;
+}
+
+/**
+ * The state of a post after its author changed its text or tags (finding 4): the publish rule
+ * runs again, so an under-18's or a pre-moderated author's edit waits for a moderator like a new
+ * post, and a post that was held stays held (only a moderator releases it) — except a text-only
+ * post held for withdrawn consent, which goes out once no tagged athlete lacks consent.
+ */
+export function communityStateAfterEdit(input: {
+  state: "published" | "held";
+  holdReason: CommunityHoldReason | null;
+  hasMedia: boolean;
+  consentOk: boolean;
+  fresh: { state: "published" | "held"; holdReason: CommunityHoldReason | null };
+}): { state: "published" | "held"; holdReason: CommunityHoldReason | null } {
+  if (input.state === "published") return input.fresh;
+  if (input.holdReason === "consent_withdrawn" && !input.hasMedia && input.consentOk)
+    return input.fresh;
+  return { state: "held", holdReason: input.holdReason };
+}
+
 // --- retention -----------------------------------------------------------------------------------------------
 
 const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000);

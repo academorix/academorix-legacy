@@ -29430,6 +29430,22 @@ export namespace support {
     }
 
     /**
+     * One currency of an academy's Stripe balance, as Stripe reports it now.
+     */
+    export interface OperatorBalanceLineWire {
+        currency: string
+        /**
+         * Ready to pay out.
+         */
+        availableMinor: number
+
+        /**
+         * Charged, not yet settled.
+         */
+        pendingMinor: number
+    }
+
+    /**
      * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
      */
     export interface OperatorCronWire {
@@ -29702,6 +29718,30 @@ export namespace support {
     }
 
     /**
+     * One payout of an academy's connected account to its bank: amount, status and dates only.
+     */
+    export interface OperatorPayoutWire {
+        /**
+         * `po_…` masked to its last 4.
+         */
+        ref: string
+
+        amountMinor: number
+        currency: string
+        /**
+         * Stripe's payout status: paid · pending · in_transit · canceled · failed.
+         */
+        status: string
+
+        /**
+         * The day the bank should have it (YYYY-MM-DD).
+         */
+        arrivalDate: string
+
+        createdAt: string
+    }
+
+    /**
      * One platform's app release policy (ACA-505; config owns it).
      */
     export interface OperatorReleaseWire {
@@ -29841,6 +29881,36 @@ export namespace support {
             operatorName: string
             at: string
         } | null
+    }
+
+    /**
+     * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+     * and statuses only: no bank account, no destination, no person.
+     */
+    export interface OperatorTenantPaymentsWire {
+        tenantId: string
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        payoutsEnabled: boolean
+        /**
+         * False when the academy has no connected account or Stripe could not be read just now.
+         */
+        live: boolean
+
+        balances: OperatorBalanceLineWire[]
+        /**
+         * Newest first, at most 25.
+         */
+        payouts: OperatorPayoutWire[]
+
+        /**
+         * When Stripe was read.
+         */
+        fetchedAt: string
     }
 
     export interface OperatorTenantWire {
@@ -30241,6 +30311,7 @@ export namespace support {
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
+            this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
@@ -30786,6 +30857,20 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}`)
             return await resp.json() as OperatorTenantDetailWire
+        }
+
+        /**
+         * * The academy's live Stripe balance and recent payouts (row 20.19), read from Stripe through
+         * * commerce on the academy's connected account. Read-only: Academorix holds no academy money and
+         * * nothing here can move it. Roster-gated (`support` capability, on top of the Operator Flag and
+         * * second factor) and every read is one operator-trail row, written BEFORE Stripe is asked, so a
+         * * look at an academy's money is never unrecorded. Amounts, statuses and dates only: the payout
+         * * reference is masked and no bank detail is read.
+         */
+        public async operatorTenantPayments(id: string): Promise<OperatorTenantPaymentsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/payments`)
+            return await resp.json() as OperatorTenantPaymentsWire
         }
 
         public async operatorTenants(): Promise<{

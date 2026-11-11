@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
 import { Pictogram } from "../pictogram";
 import { SETTINGS_DOMAIN, DOMAIN_PICTOGRAM } from "./registry-help";
-import { settingsItem } from "./registry";
+import { SETTINGS_ITEMS, settingsItem } from "./registry";
 import { SettingsScopeContext } from "./scope";
 
 /*
@@ -23,6 +23,12 @@ const PARENT_ITEM: Readonly<Record<string, string>> = { pay: "payments" };
 
 /** The registry id of the page the URL is on (`/settings/<id>` or one of its sub-pages). */
 export function settingsItemIdOf(pathname: string): string | undefined {
+  // A section that lives in its own domain (Ratios & pickup in Health, Membership defaults in
+  // Finance) is found by its `href`, so its page keeps the settings header and icon.
+  const moved = SETTINGS_ITEMS.find(
+    (i) => i.href && (pathname === i.href || pathname.startsWith(`${i.href}/`)),
+  );
+  if (moved) return moved.id;
   const [root, seg] = pathname.split("/").filter(Boolean);
   if (root !== "settings" || !seg) return undefined;
   return PARENT_ITEM[seg] ?? (settingsItem(seg) ? seg : undefined);
@@ -49,16 +55,18 @@ export function SettingsPageHeader({
   const t = useT();
   const { pathname, state } = useLocation();
   const id = itemId ?? settingsItemIdOf(pathname);
-  // A section that lives in another domain (Ratios & pickup in Health) was opened from the
-  // settings sidebar: say so, and give the way back (backlog E11).
+  const item = settingsItem(id);
+  // A section that lives in another domain (Ratios & pickup in Health, Membership defaults in
+  // Finance) is a settings page wherever it is opened from, so it always gives the way back
+  // (backlog E9, E11): a deep link or a bookmark has no router state to say so.
   const fromSettings =
-    !pathname.startsWith("/settings") && (state as { fromSettings?: boolean } | null)?.fromSettings;
+    !pathname.startsWith("/settings") &&
+    (!!item?.href || (state as { fromSettings?: boolean } | null)?.fromSettings);
   const backTo =
     back ??
     (fromSettings
       ? { to: "/settings", label: t("console.settings.header.backToSettings") }
       : undefined);
-  const item = settingsItem(id);
   const domain = id ? SETTINGS_DOMAIN[id] : undefined;
   const scope = useContext(SettingsScopeContext)?.scope ?? null;
   const openHelp = useOpenPageHelp();

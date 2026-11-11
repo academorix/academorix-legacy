@@ -4,16 +4,19 @@ import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/defi
 import { Palette } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { useCanOpen } from "@/lib/access";
 import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
+import { AudienceNote } from "./audience-note";
 import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
@@ -67,6 +70,8 @@ export function PreferencesDrawer({
   const { prefs, setPreference } = usePreferences();
   const { setAppearance, modeLocked, output } = useTheme();
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const canOpen = useCanOpen();
+  const navigate = useNavigate();
   const toursOn = useFlag("walkthroughs");
   const tours = useConsoleTours();
   const track = useTrack();
@@ -111,6 +116,24 @@ export function PreferencesDrawer({
           subtitle={t("console.prefs.description")}
           title={t("console.prefs.title")}
         >
+          <div className="py-3">
+            <AudienceNote
+              audience="personal"
+              link={
+                canOpen("/settings/appearance")
+                  ? {
+                      label: t("console.audience.appearance.openDefaults"),
+                      onPress: () => {
+                        onOpenChange(false);
+                        void navigate("/settings/appearance");
+                      },
+                    }
+                  : undefined
+              }
+            >
+              {t("console.audience.appearance.personalDrawer")}
+            </AudienceNote>
+          </div>
           <Row
             hint={modeLocked ? t("theming.mode.locked") : undefined}
             label={t("theming.mode.label")}

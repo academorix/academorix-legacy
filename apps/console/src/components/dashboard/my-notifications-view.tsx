@@ -11,7 +11,8 @@ import {
 import { Lock } from "@gravity-ui/icons";
 import { Switch } from "@heroui/react";
 
-import { notify } from "@/components/platform";
+import { AudienceNote, notify } from "@/components/platform";
+import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
@@ -24,6 +25,7 @@ import { ErrorNote, Panel, RowsSkeleton } from "./ui";
  */
 export function MyNotificationsView() {
   const t = useT();
+  const canOpen = useCanOpen();
   const prefs = useNotificationPreferences();
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
@@ -116,6 +118,19 @@ export function MyNotificationsView() {
       title={title}
       variant="document"
     >
+      <AudienceNote
+        audience="personal"
+        link={
+          canOpen("/settings/notifications")
+            ? {
+                to: "/settings/notifications",
+                label: t("console.audience.notifications.openDefaults"),
+              }
+            : undefined
+        }
+      >
+        {t("console.audience.notifications.personal")}
+      </AudienceNote>
       <Panel description={t("console.me.notifications.helper")} title={title}>
         {body}
       </Panel>

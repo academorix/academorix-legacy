@@ -61,6 +61,8 @@ export {
   type StatusTone,
 } from "./status";
 export { CopyValue } from "./copy-value";
+export { AudienceNote } from "./audience-note";
+export { ConfirmPressButton } from "./confirm-press-button";
 export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";

@@ -41,7 +41,7 @@ schedule, messages, notifications, orders — is a virtualised `ListScreen` from
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
-`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
+`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
 / long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
@@ -102,6 +102,20 @@ classes), phone width (sheet nav, card lists, full-screen drawers); every string
 ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
+
+### Confirming (one rule)
+
+Ask by what the mistake costs, not by how the button looks.
+
+| The action | Confirm with | Examples |
+| --- | --- | --- |
+| **Irreversible or affecting other people:** deletes data, revokes a key, link, session or passkey, cancels or refunds, sends, publishes | `ConfirmDialog` (danger tone). The title names the thing; the body says what is lost and who is affected; the button repeats the verb ("Revoke link", not "OK") | remove a passkey, revoke a calendar feed link, delete a comment, archive a form |
+| **Discard-style, cheap to redo:** throws away your own unsaved edits on the page you are looking at, or a scan or draft you can redo in seconds | The inline press-again button, `ConfirmPressButton` (first press says "Press again to discard", disarms after 4 s or on blur). No dialog | Discard in the settings save bar, discard an OCR scan |
+| **Leaving a dirty page or drawer** (link, Back, Esc, backdrop) | The dirty-prompt dialog from the drawer layer / `ContextualSaveBar` ("Discard unsaved changes?") | any form with edits |
+| **Reversible with Undo** | Neither: do it and offer Undo in the toast | archive a row, mark read |
+
+If you cannot say what a mistake costs, it is not cheap: use the dialog. Never use press-again for
+anything the other tiers list, and never stack a dialog on a press-again.
 
 ## 6. Copy
 

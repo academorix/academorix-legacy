@@ -1,3 +1,4 @@
+import { AudienceNote } from "@/components/platform/audience-note";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
@@ -19,7 +20,6 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
-import { EmailBrandingCard } from "./email-branding-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -87,6 +87,12 @@ export function NotificationSettingsPage() {
       }
       title={t("console.ops.notifications.settings.title")}
     >
+      <AudienceNote
+        audience="academy"
+        link={{ to: "/me/notifications", label: t("console.ops.notifications.mine") }}
+      >
+        {t("console.audience.notifications.academy")}
+      </AudienceNote>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -348,7 +354,23 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
 
       <ChannelsCard readOnly={readOnly} settings={settings} />
 
-      <EmailBrandingCard readOnly={readOnly} />
+      {/* The email preview moved to Branding → Email (backlog E14). */}
+      <SettingsCard
+        action={
+          <Link
+            className="type-small font-medium text-link underline-offset-2 hover:underline"
+            to="/settings/branding/email"
+          >
+            {t("console.ops.notifications.emailBranding.open")}
+          </Link>
+        }
+        helper={t("console.ops.notifications.emailBranding.movedHelper")}
+        title={t("console.ops.notifications.emailBranding.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.ops.notifications.emailBranding.movedBody")}
+        </p>
+      </SettingsCard>
 
       {readOnly ? null : (
         <ContextualSaveBar

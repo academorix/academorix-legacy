@@ -23,6 +23,8 @@ import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 
 import { useDaysLabel } from "../plan/plan-banner";
+import { KpiStrip } from "../analytics/kpi-strip";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
@@ -290,24 +292,58 @@ export function UsageRows() {
     );
   if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
   const { usage, limits } = plan.data;
+  // The HeroUI Pro KPI group (backlog E23): what is in use against the plan's limit.
   return (
-    <SettingsRows>
-      <MeterRow
+    <KpiStrip className="rounded-none border-0 shadow-none" label={t("console.plan.page.usage")}>
+      <UsageKpi
         label={t("console.plan.page.athletes")}
         limit={limits?.athletes}
         used={usage.athletes}
       />
-      <MeterRow
+      <UsageKpi
         label={t("console.plan.page.branches")}
         limit={limits?.branches}
         used={usage.branches}
       />
-      <MeterRow
+      <UsageKpi
         label={t("console.plan.page.staff")}
         limit={limits?.staffLogins}
         used={usage.staffLogins}
       />
-    </SettingsRows>
+    </KpiStrip>
+  );
+}
+
+/** One plan limit as a KPI: the figure in use, the limit under it, a bar that warns near the cap. */
+function UsageKpi({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number | null;
+  limit: number | null | undefined;
+}) {
+  const { t } = useI18n();
+  const ratio = used !== null && limit ? used / limit : null;
+  const detail =
+    used === null
+      ? t("console.plan.page.notCounted")
+      : limit === undefined
+        ? t("console.plan.page.usedOnly", { used })
+        : limit === null
+          ? t("console.plan.page.unlimited")
+          : t("console.plan.page.of", { used, limit });
+  return (
+    <MetricKpi
+      detail={detail}
+      label={label}
+      progress={ratio === null ? undefined : Math.min(1, ratio)}
+      tone={
+        ratio === null ? undefined : ratio >= 1 ? "danger" : ratio >= 0.8 ? "warning" : undefined
+      }
+      value={used}
+    />
   );
 }
 

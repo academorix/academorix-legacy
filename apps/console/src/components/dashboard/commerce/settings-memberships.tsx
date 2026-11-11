@@ -181,6 +181,25 @@ export function MembershipsSettingsPage() {
       {!editable ? (
         <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
+      {/* One home per thing (backlog E9): the catalogue is daily work and lives in Finance;
+          this page keeps only the academy's defaults and points there. */}
+      <SettingsCard
+        action={
+          <Link
+            className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            to="/finance/memberships"
+          >
+            {t("console.commerce.settings.memberships.catalogue.open")}{" "}
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+          </Link>
+        }
+        helper={t("console.commerce.settings.memberships.catalogue.helper")}
+        title={t("console.commerce.settings.memberships.catalogue.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.commerce.settings.memberships.catalogue.body")}
+        </p>
+      </SettingsCard>
       <SettingsCard
         helper={t("console.commerce.settings.memberships.refund.helper")}
         title={t("console.commerce.settings.memberships.refund.title")}

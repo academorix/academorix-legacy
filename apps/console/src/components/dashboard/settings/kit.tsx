@@ -8,6 +8,7 @@ import { Link, useBlocker } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { classifyError } from "@/components/platform/errors";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ErrorNote } from "../ui";
@@ -270,9 +271,15 @@ export function ContextualSaveBar({
             >
               <CircleInfo aria-hidden className="size-4 shrink-0" />
               <p className="flex-1 font-medium">{t("console.settings.kit.unsavedChanges")}</p>
-              <Button className="text-chalk" size="sm" variant="ghost" onPress={onDiscard}>
-                {t("console.settings.kit.discard")}
-              </Button>
+              {/* Retyping edits is cheap: press twice, no dialog (ui.md, "Confirming"). */}
+              <ConfirmPressButton
+                armedLabel={t("console.confirmPress.discard")}
+                className="text-chalk"
+                label={t("console.settings.kit.discard")}
+                size="sm"
+                variant="ghost"
+                onConfirm={onDiscard}
+              />
               <Button isPending={saving} size="sm" onPress={onSave}>
                 {t("console.settings.kit.save")}
               </Button>

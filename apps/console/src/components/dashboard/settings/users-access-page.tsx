@@ -32,7 +32,7 @@ import {
 import { useCan, useTenancyContext } from "@academorix/tenancy";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Chip, Tabs } from "@heroui/react";
-import { LifecycleChip } from "@/components/platform";
+import { LifecycleChip, ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
@@ -410,8 +410,36 @@ function MembersPanel() {
     label: t(MEMBER_STATUS[s].key),
   }));
 
+  const byStatus = (s: MemberRow["status"]) => (r: readonly MemberRow[]) =>
+    r.filter((x) => x.status === s).length;
+
   return (
     <>
+      {/* HeroUI Pro KPI group over the same rows the table shows (backlog E23). */}
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.settings.users.members"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t(MEMBER_STATUS.active.key),
+            value: byStatus("active"),
+          },
+          {
+            id: "scheduled",
+            label: t(MEMBER_STATUS.scheduled.key),
+            value: byStatus("scheduled"),
+          },
+          {
+            id: "expired",
+            label: t(MEMBER_STATUS.expired.key),
+            value: byStatus("expired"),
+            warn: "warning",
+          },
+          { id: "none", label: t(MEMBER_STATUS.none.key), value: byStatus("none") },
+        ]}
+        label={t("console.settings.users.kpi.label")}
+        rows={list.data ? rows : null}
+      />
       <ResourceTable
         ariaLabel={t("console.settings.users.members")}
         columns={columns}

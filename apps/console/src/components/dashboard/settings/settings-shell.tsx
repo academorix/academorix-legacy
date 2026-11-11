@@ -67,8 +67,12 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
   const { pathname } = useLocation();
   // A sub-page (Academorix Pay under Payments) keeps its section selected.
   const href = settingsHref(item);
-  const active =
-    pathname === href || pathname.startsWith(`${href}/`) || settingsItemIdOf(pathname) === item.id;
+  // The registry id of the URL decides when it knows one (Branding and its Email sub-route share
+  // a prefix); the prefix test covers routes outside the registry's reach.
+  const current = settingsItemIdOf(pathname);
+  const active = current
+    ? current === item.id
+    : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <li>
       <Link

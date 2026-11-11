@@ -17,6 +17,7 @@ import { BackupCodes } from "@/components/auth/backup-codes";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
+import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
@@ -153,6 +154,8 @@ export function PasskeysCard() {
   const refreshStatus = useRefreshMySecurity();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  // Removing a passkey can lock someone out and can't be undone: a dialog (ui.md, "Confirming").
+  const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -235,7 +238,7 @@ export function PasskeysCard() {
                   size="sm"
                   variant="ghost"
                   isPending={removing === p.id}
-                  onPress={() => void remove(p)}
+                  onPress={() => setConfirming(p)}
                 >
                   <TrashBin aria-hidden className="size-4" />
                 </Button>
@@ -244,6 +247,22 @@ export function PasskeysCard() {
           })}
         </ul>
       )}
+      <ConfirmDialog
+        isOpen={confirming !== null}
+        spec={{
+          title: t("auth.security.removePasskeyTitle"),
+          body: t("auth.security.removePasskeyBody", {
+            name: confirming?.name ?? t("auth.security.passkeyUnnamed"),
+          }),
+          confirmLabel: t("auth.security.removePasskeyConfirm"),
+        }}
+        onConfirm={async () => {
+          if (confirming) await remove(confirming);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null);
+        }}
+      />
     </Section>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkoutSessionForm } from "./billing-provider";
+import { checkoutSessionForm, priceForm, priceLookupKey } from "./billing-provider";
 
 /* Row 20.13: the Checkout Session turns on Stripe Tax, wallets (dynamic methods) and the trial. */
 
@@ -45,5 +45,30 @@ describe("checkoutSessionForm", () => {
     const f = checkoutSessionForm({ ...base, trialEnd: null });
     expect(f["subscription_data[metadata][price_book]"]).toBe("low");
     expect(f["subscription_data[metadata][billing_country]"]).toBe("EG");
+  });
+});
+
+/* Owner decision 2026-11-11 (launch session): subscription prices are before VAT. */
+describe("priceForm", () => {
+  const p = {
+    plan: "pro" as const,
+    planName: "Pro",
+    interval: "month" as const,
+    book: "high",
+    version: 1,
+    amountMinor: 24_900,
+    currency: "AED",
+  };
+
+  it("creates the price with tax_behavior exclusive (VAT added on top by Stripe Tax)", () => {
+    const f = priceForm(p);
+    expect(f.tax_behavior).toBe("exclusive");
+    expect(f.unit_amount).toBe(24_900);
+    expect(f.currency).toBe("aed");
+  });
+
+  it("looks prices up by a key that says before VAT, so an older price without it is not reused", () => {
+    expect(priceLookupKey(p)).toBe("academorix_pro_month_high_v1_aed_24900_vatex");
+    expect(priceForm(p).lookup_key).toBe(priceLookupKey(p));
   });
 });

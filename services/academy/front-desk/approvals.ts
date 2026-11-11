@@ -14,8 +14,10 @@ import {
   reachesBranch,
   scheduleConflictView,
   sortApprovals,
+  approvalDecidedIntent,
   staffIntents,
   type ApprovalKind,
+  type NotificationIntent,
   type DocumentType,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
@@ -385,6 +387,7 @@ export const raiseApprovalRequest = api(
           );
           if (req.kind === "schedule_conflict" && result.scopePath)
             await notifyClashDeciders(result.id, result.scopePath);
+          else await notifyApprovers(result.id, req.kind, result.scopePath, a.userID);
           return result.view;
         },
       );
@@ -435,7 +438,12 @@ async function decideOne(
   approve: boolean,
   note: string | null,
   key: string,
-): Promise<{ id: string; scopePath: string }> {
+): Promise<{
+  id: string;
+  scopePath: string;
+  requestedBy: string | null;
+  outcome: "approved" | "declined";
+}> {
   const parsed = parseApprovalId(id);
   if (!parsed) throw APIError.invalidArgument("unknown approval");
   const orm = await getOrm();
@@ -558,7 +566,12 @@ async function decideOne(
     reason: note,
     idempotencyKey: k,
   });
-  return { id, scopePath: row.scopePath ?? a.grantedPaths[0] ?? "root" };
+  return {
+    id,
+    scopePath: row.scopePath ?? a.grantedPaths[0] ?? "root",
+    requestedBy: row.requestedBy ?? null,
+    outcome: approve ? ("approved" as const) : ("declined" as const),
+  };
 }
 
 /** Decide up to 50 requests; each through its owning module. `approvals.view`. */
@@ -581,7 +594,7 @@ export const decideApprovals = api(
         async () => {
           const ok: string[] = [];
           const failed: { id: string; message: string }[] = [];
-          const decided: { id: string; scopePath: string }[] = [];
+          const decided: Awaited<ReturnType<typeof decideOne>>[] = [];
           for (const id of req.approvalIds)
             try {
               const result = await decideOne(
@@ -602,11 +615,83 @@ export const decideApprovals = api(
               recordChanged.publish(recordChange(a.tenantID, scopePath, "approval", id, "update")),
             );
           }
+          // The requesters hear the outcome (in-app + push). After the decisions committed;
+          // best effort, and never the decider themselves.
+          await notifyRequesters(
+            decided.filter((d) => d.requestedBy && d.requestedBy !== a.userID),
+          );
           return { ok, failed };
         },
       );
     }),
 );
+
+/** Approval decided: the requester is told approved / declined, nothing else (no names, no note). */
+async function notifyRequesters(
+  decided: { id: string; requestedBy: string | null; outcome: "approved" | "declined" }[],
+): Promise<void> {
+  if (!decided.length) return;
+  try {
+    const at = new Date().toISOString();
+    const intents = decided.map((d) =>
+      approvalDecidedIntent({
+        recipientUserId: d.requestedBy!,
+        approvalId: d.id,
+        outcome: d.outcome,
+        at,
+      }),
+    );
+    await notifications.emitIntents({ intents: intents.map(wireOf) });
+  } catch (e) {
+    log.warn("frontdesk: approval decision notification hand-off failed", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
+
+const wireOf = (i: NotificationIntent) => ({
+  category: i.category,
+  kind: i.kind,
+  dedupeKey: i.dedupeKey,
+  recipientUserId: i.recipientUserId,
+  athleteId: null,
+  title: i.title,
+  body: i.body,
+  createdAt: i.createdAt,
+  data: i.data as unknown as Record<string, string | number | boolean | null>,
+});
+
+/**
+ * A request was raised: whoever can decide it (holders of `approvals.view` whose grant covers the
+ * request's scope, or anywhere in the academy for a tenant-wide one) hears that one is waiting,
+ * kind only. The requester is left out. A coach clash is addressed to the other branch's deciders
+ * instead (`notifyClashDeciders`). Best effort, after the request committed.
+ */
+async function notifyApprovers(
+  approvalId: string,
+  kind: string,
+  scopePath: string | null,
+  requesterUserId: string,
+): Promise<void> {
+  try {
+    const { holders } = await iam.permissionHolders({
+      permission: "approvals.view",
+      ...(scopePath ? { coversPath: scopePath } : {}),
+    });
+    const intents = staffIntents({
+      kind: "approval_requested",
+      recordId: approvalId,
+      data: { approvalId, kind },
+      recipientUserIds: holders.map((h) => h.userId).filter((u) => u !== requesterUserId),
+      at: new Date().toISOString(),
+    });
+    if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
+  } catch (e) {
+    log.warn("frontdesk: approvers notification hand-off failed", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 // --- the read model: owners' events ------------------------------------------------------------
 

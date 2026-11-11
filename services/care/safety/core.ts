@@ -17,11 +17,12 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
-import { files, notifications, scheduling } from "~encore/clients";
+import { files, iam, notifications, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
+import { pushToStaff } from "../../lib/staff-push";
 import { recordAudit } from "./audit-publish";
 import {
   AccessRow,
@@ -377,6 +378,33 @@ export async function notify(intents: readonly NotificationIntent[]): Promise<vo
       error: e instanceof Error ? e.message : String(e),
     });
   }
+}
+
+/**
+ * Spec 054 B5: a reported incident pushes `staff.incident_reported_staff` to the `safety.manage`
+ * holders whose grant covers the athlete's scope, never the reporter. The kind is mandatory and
+ * urgent in the notifications domain (`isStaffIncident`): it can't be muted and goes through
+ * quiet hours. Ids only, kind-only copy: no child's name, no injury detail.
+ */
+export async function notifyStaffOfIncident(input: {
+  incidentId: string;
+  scopePath: string;
+  reportedBy: string;
+}): Promise<void> {
+  await pushToStaff(
+    {
+      holders: (req) => iam.permissionHolders(req),
+      emit: (req) => notifications.emitIntents(req),
+    },
+    {
+      kind: "incident_reported_staff",
+      recordId: input.incidentId,
+      data: { incidentId: input.incidentId },
+      permissions: ["safety.manage"],
+      scopePath: input.scopePath,
+      exceptUserIds: [input.reportedBy],
+    },
+  );
 }
 
 export async function publishAlert(

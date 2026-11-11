@@ -10,8 +10,24 @@ sections — this app never renders HTML from content.
 | ---------------------- | --------------------------------------------------------------- |
 | `/`, `/programs`       | the page in the site's default language                         |
 | `/ar/…`, `/en/…`, `/ru/…` | the page in that language (falls back per text to the default) |
-| `/robots.txt`          | per host; closed for unknown or `noIndex` sites                 |
-| `/sitemap.xml`         | per host; indexable pages with language alternates              |
+| `/robots.txt`          | per host; closed for unknown or `noIndex` sites and outside production |
+| `/sitemap.xml`         | per host; indexable pages, one entry per language, with `lastmod` and alternates |
+
+## Search and sharing (`lib/seo.ts`)
+
+- **Only production is indexable.** With `ACADEMORIX_APP_ENV` other than `production`, every page
+  is `noindex, nofollow`, `robots.txt` disallows everything and the sitemap is empty.
+- **One canonical host.** `sites/resolve` answers `primaryHost` (the academy's verified website
+  custom domain when it has one, else the slug host). Canonical, `og:url`, hreflang (with
+  `x-default`), the sitemap and JSON-LD ids are built from it, whichever host was asked. A second
+  host still serves the pages; its `robots.txt` points at the primary host's sitemap.
+- **AI crawlers** (GPTBot, ClaudeBot, PerplexityBot … `AI_CRAWLERS`) are named in `robots.txt` and
+  follow the academy's "don't index" switch: blocked when it is on, allowed otherwise.
+- **Share card:** the academy's image, else its logo (small card), else `public/share-default.png`.
+  **Icon:** the academy's favicon, else its logo, else `public/icon-default.svg`. `theme-color`
+  is the brand colour; `og:locale` is `en_AE` style from the academy's country.
+- Nothing here reads anything but the published document and the academy's public branding: no
+  person's name, photo or data reaches a page, a tag, JSON-LD, the sitemap or a share image.
 
 | Variable              | Where   | Value                                                 |
 | --------------------- | ------- | ----------------------------------------------------- |

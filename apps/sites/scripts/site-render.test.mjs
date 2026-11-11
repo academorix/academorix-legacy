@@ -56,11 +56,15 @@ test("unprefixed paths rewrite to the default-language segment", () => {
 });
 
 test("noindex sites close robots and empty the sitemap", () => {
+  // The rules live in lib/seo.ts (behaviour: scripts/site-seo.test.mjs); the routes only call them.
+  const seo = read("lib", "seo.ts");
+  assert.match(seo, /!o\.primaryHost \|\| o\.noIndex \|\| !o\.indexable\)/);
+  assert.match(seo, /!o\.indexable \|\| o\.site\.seo\.noIndex\) return \[\]/);
   assert.match(
     read("app", "robots.ts"),
-    /seo\.noIndex\)\s*return \{ rules: \[\{ userAgent: "\*", disallow: "\/" \}\] \}/,
+    /robotsFile\(\{[\s\S]*noIndex: !!found\?\.site\.seo\.noIndex/,
   );
-  assert.match(read("app", "sitemap.ts"), /seo\.noIndex\) return \[\]/);
+  assert.match(read("app", "sitemap.ts"), /sitemapEntries\(/);
 });
 
 test("frame labels exist for every locale with the same keys", () => {

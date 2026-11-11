@@ -1,5 +1,4 @@
 import {
-  SITE_LOCALES,
   sitePage,
   siteSeoFor,
   siteText,
@@ -13,7 +12,15 @@ import { notFound } from "next/navigation";
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
-import { currentSite, requestHost, type PublicSite } from "@/lib/site";
+import {
+  languageAlternates,
+  ogLocale,
+  pageLocales,
+  pageUrl,
+  shareImage,
+  siteOrigin,
+} from "@/lib/seo";
+import { currentSite, siteIndexable, type PublicSite } from "@/lib/site";
 import { httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
 
 /*
@@ -40,36 +47,47 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   return locale && page ? { found, page, locale, fallback } : null;
 }
 
-/** Languages this page has a title in (the default language always). */
-const pageLocales = (page: SitePage, fallback: SiteLocale): SiteLocale[] =>
-  SITE_LOCALES.filter((l) => l === fallback || !!page.title[l]?.trim());
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
   if (!r) return { robots: { index: false, follow: false } };
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
-  const host = await requestHost();
-  const og = httpsUrl(seo.ogImage);
+  // Every absolute URL is on the primary host, whichever host was asked (audit C1).
+  const origin = siteOrigin(found.primaryHost);
+  const url = pageUrl(origin, page.path, locale, fallback);
+  const image = shareImage({
+    ogImage: httpsUrl(seo.ogImage),
+    logo: httpsUrl(found.academy.logoUrl),
+    origin,
+  });
+  const languages = pageLocales(page, fallback);
   return {
-    metadataBase: host ? new URL(`https://${host}`) : undefined,
+    metadataBase: new URL(origin),
     title: seo.title,
     description: seo.description || undefined,
-    robots: seo.noIndex ? { index: false, follow: false } : undefined,
+    // Closed when the academy says so, and always outside production (audit C2).
+    robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
     alternates: {
-      canonical: localizeHref(page.path, locale, fallback),
-      languages: Object.fromEntries(
-        pageLocales(page, fallback).map((l) => [l, localizeHref(page.path, l, fallback)]),
-      ),
+      canonical: url,
+      languages: languageAlternates(origin, page, fallback),
     },
     openGraph: {
       type: "website",
       title: seo.title,
       description: seo.description || undefined,
       siteName: found.academy.name,
-      locale,
-      url: localizeHref(page.path, locale, fallback),
-      images: og ? [{ url: og, width: 1200, height: 630 }] : undefined,
+      locale: ogLocale(locale, found.academy.country),
+      alternateLocale: languages
+        .filter((l) => l !== locale)
+        .map((l) => ogLocale(l, found.academy.country)),
+      url,
+      images: [{ url: image.url, width: image.width, height: image.height }],
+    },
+    twitter: {
+      card: image.card,
+      title: seo.title,
+      description: seo.description || undefined,
+      images: [image.url],
     },
   };
 }
@@ -78,10 +96,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
  * other page, and one SportsEvent per upcoming event the page lists. Public content only.
  */
-function ldNodes(host: string | null, r: Resolved, now: Date): object[] {
-  if (!host) return [];
+function ldNodes(r: Resolved, now: Date): object[] {
   const { found, page, locale, fallback } = r;
-  const origin = `https://${host}`;
+  // Ids and URLs on the primary host: one organization, not one per host (audit C1).
+  const origin = siteOrigin(found.primaryHost);
   const abs = (path: string) => {
     const href = localizeHref(path, locale, fallback);
     return `${origin}${href === "/" ? "/" : href}`;
@@ -132,7 +150,7 @@ export default async function SitePageRoute({ params }: Props) {
   const languages = pageLocales(page, fallback);
   const first = page.sections[0];
   const firstHeading = !!first && "title" in first && !!siteText(first.title, locale, fallback);
-  const ld = ldNodes(await requestHost(), r, now);
+  const ld = ldNodes(r, now);
 
   return (
     <>

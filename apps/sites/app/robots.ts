@@ -1,14 +1,18 @@
 import type { MetadataRoute } from "next";
 
-import { currentSite, requestHost } from "@/lib/site";
+import { robotsFile } from "@/lib/seo";
+import { currentSite, siteIndexable } from "@/lib/site";
 
-/** Per host: an unknown host or a site marked "don't index" asks every crawler to stay out. */
+/**
+ * Per host. Closed for an unknown host, a site marked "don't index" and every deployment that
+ * isn't production; AI crawlers are named and follow the same switch. An open site lists the
+ * sitemap of its primary host only.
+ */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const [host, found] = await Promise.all([requestHost(), currentSite()]);
-  if (!host || !found || found.site.seo.noIndex)
-    return { rules: [{ userAgent: "*", disallow: "/" }] };
-  return {
-    rules: [{ userAgent: "*", allow: "/" }],
-    sitemap: `https://${host}/sitemap.xml`,
-  };
+  const found = await currentSite();
+  return robotsFile({
+    primaryHost: found?.primaryHost ?? null,
+    noIndex: !!found?.site.seo.noIndex,
+    indexable: siteIndexable(),
+  });
 }

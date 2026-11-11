@@ -36,6 +36,7 @@ import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { FollowUpChip, useEnrollmentLabels } from "./kit";
 import { LeadsList } from "./leads-list";
+import { Notice } from "@/components/platform";
 
 /*
  * /enrollment/leads — the CRM pipeline as a HeroUI Pro kanban (canvas layout):
@@ -653,7 +654,7 @@ function MessageLeads({
               value={body}
               onChange={(v) => setBody(typeof v === "string" ? v : "")}
             />
-            <div className="rounded-md bg-surface-secondary p-3 type-small" role="status">
+            <Notice kind="info">
               <p>
                 <span className="type-data font-semibold">{audience.eligible.length}</span>{" "}
                 {t("console.enrollment.board.willReceive", { count: audience.eligible.length })}
@@ -678,7 +679,7 @@ function MessageLeads({
                   ))}
                 </ul>
               ) : null}
-            </div>
+            </Notice>
           </OverlayForm>
         </ResourceDrawer>
       ) : null}

@@ -37,6 +37,7 @@ import {
   currentCustomDomainHint,
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
+import { Notice } from "@/components/platform";
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -735,18 +736,14 @@ export default function SignInPage() {
         </p>
 
         {appOnly ? (
-          <div
-            className="mt-4 flex gap-3 rounded-md bg-surface-secondary p-3 text-surface-secondary-foreground"
-            role="status"
+          <Notice
+            className="mt-4"
+            icon={Smartphone}
+            kind="info"
+            title={t("auth.signIn.appOnlyTitle", { name: appOnly })}
           >
-            <Smartphone aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <p className="type-small">
-              <span className="font-semibold">
-                {t("auth.signIn.appOnlyTitle", { name: appOnly })}
-              </span>{" "}
-              {t("auth.signIn.appOnlyBody")}
-            </p>
-          </div>
+            {t("auth.signIn.appOnlyBody")}
+          </Notice>
         ) : null}
       </Card>
 

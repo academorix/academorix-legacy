@@ -1,6 +1,6 @@
 import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -182,12 +182,7 @@ export function PermButton({
 /** A page the role can't read: a calm note instead of a permission error. */
 export function NoAccess({ what }: { what: string }) {
   const t = useT();
-  return (
-    <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-      <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      {t("console.commerce.kit.noAccess", { what })}
-    </p>
-  );
+  return <Notice kind="info">{t("console.commerce.kit.noAccess", { what })}</Notice>;
 }
 
 // --- money & errors ----------------------------------------------------------------------------

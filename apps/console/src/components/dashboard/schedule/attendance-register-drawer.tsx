@@ -21,6 +21,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { formatShortDate, formatTimeRange } from "../format";
 import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { Notice } from "@/components/platform";
 
 /*
  * An attendance register for one session: the team's roster, one status per athlete,
@@ -203,17 +204,12 @@ function Register({ session }: { session: EventSummary }) {
       ) : (
         <div className="space-y-3">
           {sentBackNote ? (
-            <p
-              className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-              role="status"
-            >
+            <Notice kind="danger" role="status">
               {t("console.ops.schedule.attendance.needsCorrection", { reason: sentBackNote })}
-            </p>
+            </Notice>
           ) : null}
           {submitted ? (
-            <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-              {t("console.ops.schedule.attendance.locked")}
-            </p>
+            <Notice kind="info">{t("console.ops.schedule.attendance.locked")}</Notice>
           ) : canTake ? (
             <Button
               className="min-h-11 sm:min-h-9"

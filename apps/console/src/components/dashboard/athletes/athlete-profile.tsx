@@ -82,6 +82,7 @@ import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
 import { useUrlView } from "../layout";
+import { Notice } from "@/components/platform";
 
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
@@ -620,15 +621,14 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
         <MetricKpi label={t("console.people360.athlete.activeTeams")} value={active.length} />
       </KpiStrip>
       {d.lastStatusChange && d.athlete.status !== "active" ? (
-        <p className="type-small flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground">
-          <CirclePause aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <Notice kind="warning" icon={CirclePause}>
           {t("console.athletes.profile.lastStatus", {
             status: t(STATUS_ACTION_PAST[d.lastStatusChange.action]),
             name: d.lastStatusChange.byName,
             date: formatDate(d.lastStatusChange.at.slice(0, 10)),
           })}
           {d.lastStatusChange.reason ? ` — “${d.lastStatusChange.reason}”` : ""}
-        </p>
+        </Notice>
       ) : null}
       <DrawerFacts
         items={[

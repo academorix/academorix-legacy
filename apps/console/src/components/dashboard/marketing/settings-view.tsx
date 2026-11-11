@@ -17,6 +17,7 @@ import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, PageHeader, FormSkeleton } from "../ui";
 import { ProviderStatusChip, useErrorText } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * /marketing/settings (7.1–7.4): the academy's marketing settings — email sender, consent
@@ -293,12 +294,9 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
       </SettingsCard>
 
       {serverError ? (
-        <p
-          className="rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
-          role="alert"
-        >
+        <Notice kind="danger" role="alert">
           {serverError}
-        </p>
+        </Notice>
       ) : null}
 
       {readOnly ? null : (

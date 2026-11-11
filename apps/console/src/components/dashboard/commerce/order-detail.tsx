@@ -9,7 +9,7 @@ import { Link, useParams } from "react-router";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { DisplayId } from "@/components/platform/records/display-id";
 
-import { SummaryTable } from "@/components/platform";
+import { SummaryTable, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -232,14 +232,11 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                   ]}
                 />
                 {o.issuer.missing.length ? (
-                  <p
-                    className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-                    role="note"
-                  >
+                  <Notice kind="warning">
                     {t("console.commerce.orders.detail.missing", {
                       fields: o.issuer.missing.join(", "),
                     })}
-                  </p>
+                  </Notice>
                 ) : null}
               </div>
             ) : (

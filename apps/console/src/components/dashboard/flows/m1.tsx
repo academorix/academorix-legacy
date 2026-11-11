@@ -19,6 +19,7 @@ import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { fieldHelp } from "../help/registry";
 import { SportTag } from "../programme";
 import { defineCreateFlow, stepFields, type StepRenderProps } from "./types";
+import { Notice } from "@/components/platform";
 
 /** Seasons and branches sit under an organization node of the scope tree (ScopePicker). */
 const isOrganization = (n: ScopeNode) => n.type === "organization";
@@ -112,9 +113,7 @@ function WindowsStep({
   return (
     <div className="space-y-3">
       {values.windows.length === 0 ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.flows.m1.noWindowsYetRegistrationStays")}
-        </p>
+        <Notice kind="info">{t("console.flows.m1.noWindowsYetRegistrationStays")}</Notice>
       ) : null}
       {values.windows.map((w, i) => {
         const e = (k: string) => (showErrors ? errors[`windows.${i}.${k}`] : undefined);
@@ -257,9 +256,7 @@ function RulesStep({
   return (
     <div className="space-y-3">
       {values.rules.length === 0 ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-          {t("console.flows.m1.noAgeRulesAnyAge")}
-        </p>
+        <Notice kind="info">{t("console.flows.m1.noAgeRulesAnyAge")}</Notice>
       ) : null}
       {values.rules.map((r, i) => {
         const e = (k: string) => (showErrors ? errors[`rules.${i}.${k}`] : undefined);

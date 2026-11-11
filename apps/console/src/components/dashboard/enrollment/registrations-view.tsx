@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import type { PlacementOption, RegistrationView } from "@academorix/api";
 import {
   useAdminRegistration,
@@ -525,13 +525,12 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
     >
       <div className="space-y-6">
         {duplicateOf ? (
-          <p className="flex items-start gap-2 rounded-md bg-warning/10 p-3 type-small" role="note">
-            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+          <Notice kind="warning">
             <span>
               <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
               {t("console.enrollment.registrations.duplicateBody", { name: duplicateOf.name })}
             </span>
-          </p>
+          </Notice>
         ) : null}
         <DrawerSection title={t("console.enrollment.registrations.child")}>
           <DrawerFacts

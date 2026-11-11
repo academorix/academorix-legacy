@@ -2,13 +2,7 @@ import { useConnectBalance, useConnectStatus } from "@academorix/api/react";
 import type { ConnectStatus } from "@academorix/api";
 import { ACADEMY_PLANS } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
-import {
-  CircleCheck,
-  CircleExclamation,
-  CircleInfo,
-  Clock,
-  TriangleExclamation,
-} from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
 
 import { StatusChip } from "@/components/platform/status";
 import { useConsoleSession } from "@/lib/console-session";
@@ -17,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows, useFeeLabel } from "./connect-card";
 import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { Notice } from "@/components/platform";
 
 /*
  * Academorix Pay (feedback #49): one page for taking card payments — a status hero (Not started ·
@@ -96,17 +91,14 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
   return (
     <>
       {s.paused ? (
-        <div
-          className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-warning-soft-foreground"
+        <Notice
           data-testid="pay-paused"
+          kind="warning"
           role="alert"
+          title={t("console.pay.paused.title")}
         >
-          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-medium">{t("console.pay.paused.title")}</p>
-            <p className="type-small">{t("console.pay.paused.body")}</p>
-          </div>
-        </div>
+          {t("console.pay.paused.body")}
+        </Notice>
       ) : null}
 
       <SettingsCard

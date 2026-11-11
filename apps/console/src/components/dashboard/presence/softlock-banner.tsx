@@ -2,6 +2,7 @@ import { useT } from "@/lib/i18n";
 import type { RoomView } from "@academorix/collaboration";
 import { Button } from "@heroui/react";
 import { PencilToSquare, ArrowRotateRight } from "@gravity-ui/icons";
+import { Notice } from "@/components/platform";
 
 /*
  * Soft-lock (spec 047, 2.2): someone else is editing — say who, in text, and keep the form
@@ -22,18 +23,12 @@ export function SoftLockBanner({ view, noun }: { view: RoomView; noun: string })
       ? names[0]
       : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return (
-    <div
-      aria-live="polite"
-      className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      role="status"
-      tabIndex={0}
-    >
-      <PencilToSquare aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+    <Notice icon={PencilToSquare} kind="warning">
       <p>
         <strong className="font-semibold">{who}</strong> {names.length === 1 ? "is" : "are"} editing
         this {noun}. You can keep working — if you both save, you’ll be asked whose changes to keep.
       </p>
-    </div>
+    </Notice>
   );
 }
 
@@ -53,18 +48,19 @@ export function NewerVersionNotice({
   const c = view.lastChange;
   if (!c || c.version <= version) return null;
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 type-small"
-      role="status"
+    <Notice
+      actions={
+        <Button size="sm" variant="secondary" onPress={onReload}>
+          <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t("console.error.reload")}
+        </Button>
+      }
+      kind="info"
     >
-      <p className="min-w-0 flex-1">
+      <p>
         <strong className="font-semibold">{c.by || "Someone"}</strong> saved a newer version of this{" "}
         {noun}. Your unsaved changes stay until you reload.
       </p>
-      <Button size="sm" variant="secondary" onPress={onReload}>
-        <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        {t("console.error.reload")}
-      </Button>
-    </div>
+    </Notice>
   );
 }

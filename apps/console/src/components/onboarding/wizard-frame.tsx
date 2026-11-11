@@ -15,6 +15,7 @@ import {
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useI18n } from "@/lib/i18n";
+import { Notice } from "@/components/platform";
 
 /*
  * The onboarding frame (spec 045 Req 8): the sign-up look (brand programme field, wordmark, one
@@ -98,13 +99,9 @@ export function WizardFrame({
           </div>
           {nav ? <WizardProgress nav={nav} /> : null}
           {nav?.offline ? (
-            <p
-              className="type-small flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="status"
-            >
-              <CloudSlash aria-hidden className="size-4 shrink-0" />
+            <Notice kind="warning" icon={CloudSlash} role="status">
               {t("console.onb.offline")}
-            </p>
+            </Notice>
           ) : null}
           <AnimatePresence initial={false} mode="wait">
             <motion.div
@@ -267,12 +264,9 @@ export function StepShell({
       </div>
       {children ? <div className="space-y-5 px-5 pb-6 sm:px-6">{children}</div> : null}
       {error ? (
-        <p
-          className="type-small mx-5 mb-4 rounded-md bg-danger-soft px-3 py-2 text-danger sm:mx-6"
-          role="alert"
-        >
+        <Notice kind="danger" role="alert" className="mx-5 mb-4 sm:mx-6">
           {error}
-        </p>
+        </Notice>
       ) : null}
       <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary px-5 py-4 sm:px-6">
         {nav.back ? (

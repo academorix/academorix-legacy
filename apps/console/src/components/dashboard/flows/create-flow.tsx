@@ -1,7 +1,7 @@
 import { newIdempotencyKey } from "@academorix/api";
 import { useMe } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
+import { ArrowLeft, ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
 import { useT } from "@/lib/i18n";
@@ -39,6 +39,7 @@ import {
   writeDraft,
 } from "./flow-draft";
 import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
+import { Notice } from "@/components/platform";
 
 /*
  * <CreateFlow> renders a coded flow definition in its tier:
@@ -434,13 +435,9 @@ function FlowBody<V extends FlowValues, D>({
         {serverError && planLimited ? (
           <UpgradePrompt message={serverError} readOnly={readOnly} />
         ) : serverError ? (
-          <p
-            className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-            role="alert"
-          >
-            <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <Notice kind="danger" role="alert">
             {serverError}
-          </p>
+          </Notice>
         ) : null}
 
         <div>

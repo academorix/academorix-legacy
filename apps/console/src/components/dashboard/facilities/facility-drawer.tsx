@@ -37,6 +37,7 @@ import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
+import { Notice } from "@/components/platform";
 
 /*
  * One facility: details, opening hours, pricing, public booking, blackouts / maintenance,
@@ -285,9 +286,9 @@ export function FacilityDrawer({
         }}
       >
         {problem ? (
-          <p className="type-small rounded-md bg-danger/10 px-3 py-2 text-danger" role="alert">
+          <Notice kind="danger" role="alert">
             {problem}
-          </p>
+          </Notice>
         ) : null}
 
         <DrawerSection title={t("console.goals.fact.description")}>

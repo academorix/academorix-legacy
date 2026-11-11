@@ -44,6 +44,7 @@ import { DayPassQrButton, DeskScanner } from "./desk-scan";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 
 type T = ReturnType<typeof useT>;
 
@@ -241,10 +242,11 @@ export function VisitorsView() {
         title={t("console.rest.visitors.title")}
       />
       {alerts.length ? (
-        <div className="rounded-md border border-danger/40 bg-danger/10 p-3" role="alert">
-          <p className="font-semibold">
-            {t("console.rest.reception.visitorAlerts", { count: alerts.length })}
-          </p>
+        <Notice
+          kind="danger"
+          role="alert"
+          title={t("console.rest.reception.visitorAlerts", { count: alerts.length })}
+        >
           <p className="type-small">
             {t("console.rest.visitors.alertBody", {
               list: alerts.map((v) => `${v.name} (${v.badge}, ${v.area})`).join(" · "),
@@ -260,7 +262,7 @@ export function VisitorsView() {
               {t("console.rest.visitors.assignEscort")}
             </Button>
           ) : null}
-        </div>
+        </Notice>
       ) : null}
       <ResourceTable
         ariaLabel={t("console.rest.visitors.log")}

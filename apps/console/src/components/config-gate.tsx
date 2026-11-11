@@ -14,6 +14,7 @@ import {
 } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { setAcademyZone } from "@/components/dashboard/datetime";
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -313,12 +314,9 @@ export function MaintenanceScreen({
 function AuthOfflineBanner() {
   const { t } = useI18n();
   return (
-    <div
-      className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
-      role="status"
-    >
+    <Notice className="sticky top-0 z-50" kind="warning" layout="banner">
       {t("auth.offline.banner")}
-    </div>
+    </Notice>
   );
 }
 
@@ -350,16 +348,15 @@ function PlatformNotice({ message, until }: { message: string; until: string | n
     }
   };
   return (
-    <div
-      className="flex items-center justify-center gap-3 bg-accent-soft px-4 py-2 type-small text-accent-soft-foreground"
-      role="status"
+    <Notice
+      dismissLabel={t("console.configGate.dismiss")}
+      kind="tip"
+      layout="banner"
+      onDismiss={dismiss}
     >
       <span className="sr-only">{t("console.configGate.announcement")}</span>
       <span>{message}</span>
-      <Button onPress={dismiss} size="sm" variant="ghost">
-        {t("console.configGate.dismiss")}
-      </Button>
-    </div>
+    </Notice>
   );
 }
 
@@ -375,9 +372,15 @@ function OfflineBanner({
   const { t } = useI18n();
   // Device online but the API failed: say so, not "offline".
   return (
-    <div
-      className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
-      role="status"
+    <Notice
+      actions={
+        <Button onPress={onRetry} size="sm" variant="secondary">
+          {t("console.configGate.retry")}
+        </Button>
+      }
+      className="sticky top-0 z-50"
+      kind="warning"
+      layout="banner"
     >
       {online
         ? t(
@@ -388,9 +391,6 @@ function OfflineBanner({
         : limited
           ? t("console.configGate.offlineLimited")
           : t("console.configGate.offlineCached")}{" "}
-      <Button onPress={onRetry} size="sm" variant="secondary">
-        {t("console.configGate.retry")}
-      </Button>
-    </div>
+    </Notice>
   );
 }

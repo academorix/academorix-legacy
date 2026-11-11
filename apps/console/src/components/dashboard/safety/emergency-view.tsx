@@ -33,6 +33,7 @@ import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 type Translate = ReturnType<typeof useT>;
 
 /*
@@ -299,14 +300,14 @@ const broadcastFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>)
           data.length === 0 ? (
             <p className="type-small text-muted">{t("console.care.safety.emergency.noSessions")}</p>
           ) : (
-            <p aria-live="polite" className="type-small rounded-md bg-surface-secondary px-3 py-2">
+            <Notice kind="info">
               {t("console.care.safety.emergency.upTo")}{" "}
               <strong className="type-data">{recipientsOf(values.eventIds, data)}</strong>{" "}
               {t("console.care.safety.emergency.recipientsAcross", {
                 count: recipientsOf(values.eventIds, data),
                 sessions: values.eventIds.length,
               })}
-            </p>
+            </Notice>
           ),
         validate: (v, d) => {
           const why = validateBroadcast({

@@ -27,6 +27,7 @@ import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import type { SingleSendSeed } from "./campaign-wizard";
 import { CheckList, useChannelLabel, useErrorText, useFormatDateTime } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * Marketing on the household drawer: the "Send marketing message" single send (2.9 — the same
@@ -124,10 +125,9 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
   return (
     <div className="space-y-3">
       {view.marketingBlocker ? (
-        <p className="type-small flex items-start gap-1.5 rounded-sm bg-danger-soft px-2 py-1.5 text-danger-soft-foreground">
-          <Ban aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <Notice kind="danger" icon={Ban}>
           {t("marketing.consent.blocked", { reason: view.marketingBlocker })}
-        </p>
+        </Notice>
       ) : null}
       <ul className="grid gap-1.5 sm:grid-cols-2">
         {view.channels.map((c) => {

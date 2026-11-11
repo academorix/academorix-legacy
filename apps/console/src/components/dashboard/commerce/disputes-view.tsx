@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import type { DisputeView, FileRef } from "@academorix/api";
@@ -407,12 +407,9 @@ function DisputeDetail({ id }: { id: string | undefined }) {
       >
         <div className="space-y-6">
           {open && d.submitBlocker ? (
-            <p
-              className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="note"
-            >
+            <Notice kind="warning">
               {t("console.commerce.disputes.cantSubmit", { reason: d.submitBlocker })}
-            </p>
+            </Notice>
           ) : null}
           <DrawerFacts
             items={[

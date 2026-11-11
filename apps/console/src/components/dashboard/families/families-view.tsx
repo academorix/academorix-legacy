@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
 import { ArrowUpFromLine, Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -49,6 +49,7 @@ import { useAllowed } from "../athletes/use-allowed";
 import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
+import { Notice } from "@/components/platform";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -536,9 +537,9 @@ export function HouseholdRoute() {
                           : ""}
                       </span>
                       {link?.custodyNote ? (
-                        <span className="type-small mt-1 block rounded-sm bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+                        <Notice kind="warning" className="mt-1">
                           {link.custodyNote}
-                        </span>
+                        </Notice>
                       ) : null}
                     </span>
                   </li>

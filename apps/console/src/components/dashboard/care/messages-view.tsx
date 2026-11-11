@@ -39,6 +39,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { formatWhen } from "./kit";
 import { MentionPicker } from "./mention-picker";
 import { activeMention, applyMention, collectMentions } from "./mentions";
+import { Notice } from "@/components/platform";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -372,9 +373,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
         </div>
         {t.notice ? <p className="type-small text-muted">{t.notice}</p> : null}
         {t.oversight ? (
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-            {tr("console.care.care.messages.oversightNotice")}
-          </p>
+          <Notice kind="info">{tr("console.care.care.messages.oversightNotice")}</Notice>
         ) : null}
       </header>
       <ol
@@ -706,10 +705,9 @@ function ComposeBody({
                   ))}
               </ul>
               {preview.data?.notice ? (
-                <p className="type-small flex items-start gap-1.5 rounded-md bg-surface-secondary px-3 py-2">
-                  <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                <Notice icon={ShieldCheck} kind="info">
                   {preview.data.notice}
-                </p>
+                </Notice>
               ) : null}
             </div>
           )}

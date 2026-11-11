@@ -30,6 +30,8 @@ recommendation in this file, the row says so.
 | CD-13 | Removed media | **Media of a removed post is deleted after 30 days; the text record is kept 7 years when a minor is involved, 2 years otherwise.** An open report or safeguarding escalation keeps the media until it is closed. | Balances "withdrawing consent takes the media down" with safeguarding evidence. | Yes. |
 | CD-14 | Notifications | **Opt-in by following** a team, branch or the academy. Titles and previews are fixed sentences: no caption, no child's name, no media. | Requirement 8; no child's name in push previews. | — |
 | CD-15 | Live comments transport | **Short polling (3 s) in v1**; a realtime stream like messaging's is a follow-up. | Ships now with no new infrastructure; the latency target in 7.3 is about video, which the provider owns. | — |
+| CD-16 | Where the community opens in the app | **A Community strip on each persona's Home** (stories rail, "Live now") plus the Me row; **no tab bar change**. Owner chose this on 2026-11-11. | Every persona already has five tabs; a sixth would push one under "More", and pilot academies' tab bars stay unchanged. | Decided |
+| CD-17 | Look and feel | Full-screen swipe feed with an action rail, stories rail, live list and live room, after the owner's references (2026-11-11), in Academorix's own brand. **Not built on purpose**: gifts or coins, streamer rankings, viewer counts per person, follower counts or follow buttons on people, public profiles, people search, showing who reacted. Members follow teams, not people. | Children use this product; these features rank, monetise or expose people. | Decided |
 
 ## What must be true before the flag is turned on (CD-9)
 

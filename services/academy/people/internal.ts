@@ -403,13 +403,30 @@ export const athleteFacts = api(
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },
-  async (): Promise<{ childIds: string[]; teamIds: string[]; athleteId: string | null }> =>
+  async (): Promise<{
+    childIds: string[];
+    teamIds: string[];
+    athleteId: string | null;
+    /** Athletes the caller is linked to with a link that is NOT active (pending or suspended). */
+    inactiveChildIds: string[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        return { childIds: [...v.childIds], teamIds: [...v.teamIds], athleteId: v.selfAthleteId };
+        const inactive = await em.find(GuardianLinkRow, {
+          userId: a.userID as never,
+          status: { $ne: "active" },
+        });
+        return {
+          childIds: [...v.childIds],
+          teamIds: [...v.teamIds],
+          athleteId: v.selfAthleteId,
+          inactiveChildIds: [...new Set(inactive.map((l) => l.athleteId as string))].filter(
+            (id) => !v.childIds.has(id),
+          ),
+        };
       });
     }),
 );

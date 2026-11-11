@@ -470,9 +470,25 @@ export async function commentViews(
   }));
 }
 
-export const commentsOf = (em: Em, type: "post" | "live", uuid: string) =>
-  em.find(
+/** How many live comments a read returns: the newest ones (a live room shows the latest). */
+export const LIVE_COMMENTS_WINDOW = 200;
+
+/**
+ * A post's comments oldest first (up to 500). A live session's are the newest
+ * `LIVE_COMMENTS_WINDOW`, oldest first within the window, so a long stream never stops showing
+ * new comments (PR 874 review, finding 11).
+ */
+export async function commentsOf(em: Em, type: "post" | "live", uuid: string) {
+  if (type === "post")
+    return em.find(
+      CommentRow,
+      { targetType: type, targetId: uuid },
+      { orderBy: { createdAt: "asc" }, limit: 500 },
+    );
+  const newest = await em.find(
     CommentRow,
     { targetType: type, targetId: uuid },
-    { orderBy: { createdAt: "asc" }, limit: 500 },
+    { orderBy: { createdAt: "desc" }, limit: LIVE_COMMENTS_WINDOW },
   );
+  return newest.reverse();
+}

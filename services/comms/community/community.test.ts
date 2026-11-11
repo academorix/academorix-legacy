@@ -5,6 +5,8 @@ import { community } from "~encore/clients";
 import { code } from "../../care/safety/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
 import { PostRow } from "./entities";
+import { GuardianLinkRow } from "../../academy/people/entities";
+import { getOrm as peopleOrm } from "../../academy/people/orm";
 import { onEnrollmentChanged, purgeTenant } from "./lifecycle";
 import { getOrm } from "./orm";
 import {
@@ -60,6 +62,46 @@ describe("audiences", () => {
     expect(await feedIds(stored)).not.toContain(p.id);
     const home = await community.communityHome(as(stored));
     expect(home.actorKind).toBe("guardian");
+  });
+
+  it("a guardian link people holds as suspended is no access, whatever safety's copy says", async () => {
+    // PR 874 review, finding 11: safety still lists Khalid as Kid1's guardian; people suspends it.
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Team only",
+      taggedAthleteIds: [W.kid1],
+    });
+    const khalid = { ...W.otherGuardian, grants: [], grantedPaths: [] };
+    expect(await feedIds(khalid)).toContain(p.id);
+    const orm = await peopleOrm();
+    const link = (status: string) =>
+      withTenant(orm, { tenantID: W.tenantId }, async (em) => {
+        await em.nativeDelete(GuardianLinkRow, {
+          athleteId: W.kid1 as never,
+          userId: W.otherGuardian.userID as never,
+        });
+        if (status !== "none")
+          em.create(GuardianLinkRow, {
+            tenantId: W.tenantId as never,
+            athleteId: W.kid1 as never,
+            userId: W.otherGuardian.userID as never,
+            relationship: "father",
+            isPrimary: true,
+            order: 0,
+            consents: {} as never,
+            consentLog: [] as never,
+            custodyNote: null,
+            canPickUp: true,
+            communication: {} as never,
+            status,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+        await em.flush();
+      });
+    await link("suspended");
+    expect(await code(community.communityHome(as(khalid)))).toBe("permission_denied");
+    await link("none");
+    expect(await feedIds(khalid)).toContain(p.id);
   });
 
   it("an athlete with no role grant at all is still a member of their own team", async () => {

@@ -1,7 +1,7 @@
 import type { CommunityMedia, CommunitySharedPost } from "@academorix/api";
 import { Clock, Play } from "@gravity-ui/icons";
 import { clsx } from "clsx";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
@@ -25,20 +25,29 @@ export function VideoPlayer({
   className?: string;
 }) {
   const t = useT();
+  // Each read signs a new link (15 minutes). The player keeps the one it started on, so a
+  // refetch never restarts the video, and takes the newest only after the old one failed.
+  const [src, setSrc] = useState(url);
+  const [failed, setFailed] = useState(false);
+  if (url && (!src || (failed && url !== src))) {
+    setSrc(url);
+    setFailed(false);
+  }
   const playable = useMemo(() => {
-    if (!url || typeof document === "undefined") return false;
+    if (!src || typeof document === "undefined") return false;
     const probe = document.createElement("video");
-    return canPlayNatively(url, (type) => probe.canPlayType(type));
-  }, [url]);
-  if (playable && url)
+    return canPlayNatively(src, (type) => probe.canPlayType(type));
+  }, [src]);
+  if (playable && src)
     return (
       <video
         aria-label={label}
         className={clsx("w-full rounded-md bg-surface-secondary", className)}
         controls
+        onError={() => setFailed(true)}
         playsInline
         preload="metadata"
-        src={url}
+        src={src}
       >
         <track kind="captions" />
       </video>

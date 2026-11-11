@@ -57,8 +57,11 @@ export const COMMUNITY_LIMITS = {
   feedPage: 50,
   /** Days the media of a removed item is kept when no report is open. */
   removedMediaDays: 30,
-  /** Longest playback token (seconds). */
-  playbackTokenSeconds: 3600,
+  /**
+   * Playback token lifetime (seconds). Short, because a token is not bound to a viewer (the
+   * provider can't do that): clients ask again before it runs out (PR 874 review, finding 11).
+   */
+  playbackTokenSeconds: 900,
 } as const;
 
 /** The version members accept; bump it when the rules text changes so everyone accepts again. */

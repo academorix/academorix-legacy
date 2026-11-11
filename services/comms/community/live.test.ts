@@ -65,7 +65,7 @@ describe("live sessions", () => {
     const watching = await community.liveSession({ liveId: live.id }, as(W.guardian));
     expect(watching.playback?.url).toContain(encodeURIComponent(W.guardian.userID));
     const ttl = new Date(watching.playback!.expiresAt).getTime() - Date.now();
-    expect(ttl).toBeLessThanOrEqual(3600_000);
+    expect(ttl).toBeLessThanOrEqual(900_000);
     expect(ttl).toBeGreaterThan(0);
 
     // Live comments and reactions follow the ordinary rules.

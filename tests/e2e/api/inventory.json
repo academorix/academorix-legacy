@@ -38087,7 +38087,7 @@
     ],
     "name": "LiveWire"
    },
-   "source": "services/comms/community/api-live.ts:302"
+   "source": "services/comms/community/api-live.ts:301"
   },
   {
    "service": "community",
@@ -38243,7 +38243,7 @@
     ],
     "name": "LiveDetailWire"
    },
-   "source": "services/comms/community/api-live.ts:132"
+   "source": "services/comms/community/api-live.ts:131"
   },
   {
    "service": "community",
@@ -38285,7 +38285,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:175"
+   "source": "services/comms/community/api-live.ts:174"
   },
   {
    "service": "community",
@@ -38427,7 +38427,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:111"
+   "source": "services/comms/community/api-live.ts:110"
   },
   {
    "service": "community",
@@ -38617,7 +38617,7 @@
     ],
     "name": "LiveStartWire"
    },
-   "source": "services/comms/community/api-live.ts:197"
+   "source": "services/comms/community/api-live.ts:196"
   },
   {
    "service": "community",
@@ -38691,7 +38691,7 @@
      "state"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:443"
+   "source": "services/comms/community/api-moderation.ts:452"
   },
   {
    "service": "community",
@@ -39172,7 +39172,7 @@
      "contact"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:410"
+   "source": "services/comms/community/api-moderation.ts:411"
   },
   {
    "service": "community",
@@ -39795,7 +39795,7 @@
     ],
     "name": "OversightPostWire"
    },
-   "source": "services/comms/community/api-moderation.ts:715"
+   "source": "services/comms/community/api-moderation.ts:731"
   },
   {
    "service": "community",
@@ -40189,7 +40189,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:667"
+   "source": "services/comms/community/api-moderation.ts:683"
   },
   {
    "service": "community",
@@ -41658,7 +41658,7 @@
      "message"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:122"
+   "source": "services/comms/community/api-moderation.ts:123"
   },
   {
    "service": "community",
@@ -42337,7 +42337,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:517"
+   "source": "services/comms/community/lifecycle.ts:656"
   },
   {
    "service": "community",
@@ -142421,7 +142421,7 @@
      "linked"
     ]
    },
-   "source": "services/academy/people/internal.ts:631"
+   "source": "services/academy/people/internal.ts:648"
   },
   {
    "service": "people",
@@ -142557,7 +142557,7 @@
      "users"
     ]
    },
-   "source": "services/academy/people/internal.ts:547"
+   "source": "services/academy/people/internal.ts:564"
   },
   {
    "service": "people",
@@ -142614,7 +142614,7 @@
      "languages"
     ]
    },
-   "source": "services/academy/people/internal.ts:682"
+   "source": "services/academy/people/internal.ts:699"
   },
   {
    "service": "people",
@@ -142908,7 +142908,7 @@
      "paths"
     ]
    },
-   "source": "services/academy/people/internal.ts:422"
+   "source": "services/academy/people/internal.ts:439"
   },
   {
    "service": "people",
@@ -142979,7 +142979,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:744"
+   "source": "services/academy/people/internal.ts:761"
   },
   {
    "service": "people",
@@ -143262,12 +143262,19 @@
      "athleteId": {
       "type": "string",
       "nullable": true
+     },
+     "inactiveChildIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [
      "childIds",
      "teamIds",
-     "athleteId"
+     "athleteId",
+     "inactiveChildIds"
     ]
    },
    "source": "services/academy/people/internal.ts:404"
@@ -143330,7 +143337,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academy/people/internal.ts:712"
+   "source": "services/academy/people/internal.ts:729"
   },
   {
    "service": "people",
@@ -144011,7 +144018,7 @@
      "candidates"
     ]
    },
-   "source": "services/academy/people/internal.ts:463"
+   "source": "services/academy/people/internal.ts:480"
   },
   {
    "service": "people",

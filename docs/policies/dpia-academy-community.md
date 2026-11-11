@@ -41,6 +41,12 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 - **Erasure.** Academy erasure deletes everything. Account erasure removes the member's posts and
   media, anonymises their comments and deletes their reactions, follows and blocks.
 
+- **Residual risks accepted for now.** "No athletes are shown" on a post and "the camera will not
+  show them" on a live session are the poster's declarations: the system records who made them and
+  when, and cannot check a picture. A playback link for a clip or stream works for anyone who has
+  it until it expires (15 minutes): the video provider cannot bind a link to one viewer. Both are
+  covered by report, removal and the safeguarding lead's oversight.
+
 ## Owner decisions still open
 
 1. Cloudflare as processor of children's video: confirm the data-processing addendum covers Stream, where Stream stores and delivers video, and add it to the privacy notice — or leave video off.

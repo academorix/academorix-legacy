@@ -106,9 +106,12 @@ async function before(a: Caller): Promise<Pre> {
   // records: an athlete has no role grant at all, and is still a member of their own teams.
   // people holds the guardian links and the athlete's own login; safety keeps a copy for care.
   // Either knowing the relationship is enough: a gap in one read model must not lock a parent
-  // or an athlete out, and neither can name a relationship that was never recorded.
+  // or an athlete out, and neither can name a relationship that was never recorded. But people
+  // owns the link's status: a link it holds as suspended or pending is no access, whatever
+  // safety's copy still says (PR 874 review, finding 11).
   const own = await people.relationships();
-  rel.childIds = [...new Set([...rel.childIds, ...own.childIds])];
+  const inactive = new Set(own.inactiveChildIds);
+  rel.childIds = [...new Set([...rel.childIds, ...own.childIds])].filter((id) => !inactive.has(id));
   rel.selfAthleteId = rel.selfAthleteId ?? own.athleteId;
   const family = rel.childIds.length > 0 || !!rel.selfAthleteId;
   if (!can(a, "community.view", null) && !family)

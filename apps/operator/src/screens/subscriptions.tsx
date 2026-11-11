@@ -1,13 +1,14 @@
 import type { OperatorSubscription } from "@academorix/api";
 import { useOperatorSubscriptions } from "@academorix/api/react";
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import { CircleMinus, CreditCard } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
-import { Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { BillingLabel } from "@/components/academy-state";
+import { ToneChip } from "@/components/tone-chip";
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import { billingOf } from "@/lib/lifecycle";
@@ -93,14 +94,10 @@ export function SubscriptionsScreen() {
       cell: (s) => (
         <div className="flex flex-wrap items-center gap-1">
           {s.cancelAtPeriodEnd ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>{t("ops.subs.flag.cancelling")}</Chip.Label>
-            </Chip>
+            <ToneChip icon={CircleMinus} label={t("ops.subs.flag.cancelling")} tone="warning" />
           ) : null}
           {s.lastPaymentFailedAt ? (
-            <Chip color="danger" size="sm" variant="soft">
-              <Chip.Label>{t("ops.subs.flag.paymentFailed")}</Chip.Label>
-            </Chip>
+            <ToneChip icon={CreditCard} label={t("ops.subs.flag.paymentFailed")} tone="danger" />
           ) : null}
           {hasCountryMismatch(s) ? (
             <CountryReview compact name={s.name} note={s.reviewNote} tenantId={s.tenantId} />

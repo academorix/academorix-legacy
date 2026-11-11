@@ -5,7 +5,12 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { Notice } from "@/components/platform";
-import { safeNext, useConsoleSession, type SignInResult } from "@/lib/console-session";
+import {
+  desktopSessionSettled,
+  safeNext,
+  useConsoleSession,
+  type SignInResult,
+} from "@/lib/console-session";
 import { signInWithSystemBrowser } from "@/lib/desktop-auth";
 import { useDesktopT, type DesktopKey } from "@/lib/desktop-i18n";
 import { useI18n } from "@/lib/i18n";
@@ -44,6 +49,17 @@ export default function DesktopBrowserSignIn() {
     setProblem(null);
     setAppOnly(null);
     setPhase("waiting");
+    // A session an earlier sign-out could not end is ended first: signing in over it would
+    // replace its token, and its session could then never be ended from this computer.
+    if (!(await desktopSessionSettled())) {
+      if (attempt.current === mine) {
+        attempt.current = null;
+        setPhase("idle");
+        setProblem("console.desktop.signIn.network");
+      }
+      return;
+    }
+    if (attempt.current !== mine) return;
     let refused: Extract<SignInResult, { ok: false }> | null = null;
     const result = await signInWithSystemBrowser(async (input) => {
       setPhase("finishing");

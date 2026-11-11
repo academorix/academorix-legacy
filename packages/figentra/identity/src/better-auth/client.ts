@@ -370,9 +370,21 @@ export function fromBetterAuthClient(
     async signOutDesktop() {
       try {
         await api("/identity/desktop/sign-out", {});
-      } finally {
-        await opts.bearer?.clear();
+      } catch (e) {
+        // The server answered that there is nothing of ours to end (the session is already
+        // gone, or it is not the app's): forget the token. Anything else (offline, a server
+        // error, a rate limit) keeps the token, so the caller can try again: a token that is
+        // forgotten while its session lives can never be ended from this device.
+        if (
+          e instanceof IdentityError &&
+          (e.code === "unauthenticated" || e.code === "method_unavailable")
+        ) {
+          await opts.bearer?.clear();
+          return;
+        }
+        throw e;
       }
+      await opts.bearer?.clear();
     },
 
     async listLinkedAccounts() {

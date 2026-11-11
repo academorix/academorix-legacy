@@ -23,6 +23,12 @@ import {
 
 import { DESKTOP_AUTHORIZE_NEXT, DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { isDesktop } from "./desktop-env";
+import {
+  endDesktopSession,
+  resumePendingEnd,
+  storageFlag,
+  type EndDeps,
+} from "./desktop-session-end";
 import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
@@ -133,8 +139,30 @@ interface ConsoleSession {
   signOut(): Promise<void>;
 }
 
-/** Ends the session on the server: the app's own endpoint in the desktop app, Better Auth's on the web. */
-const endSession = () => (isDesktop() ? identity.signOutDesktop() : identity.signOut());
+/** The desktop app's way to end its session: bounded tries, and never a forgotten live token. */
+const desktopEnd: EndDeps = {
+  signOut: () => identity.signOutDesktop(),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  flag: storageFlag(() => window.localStorage),
+};
+
+/**
+ * Ends the session on the server: Better Auth's sign-out on the web; in the desktop app its own
+ * endpoint, tried a few times. If the server can't be reached the app's token stays in the
+ * keychain, marked to be ended at the next launch or sign-in (`lib/desktop-session-end.ts`).
+ */
+const endSession = async (): Promise<void> => {
+  if (!isDesktop()) return identity.signOut();
+  await endDesktopSession(desktopEnd);
+};
+
+/**
+ * The desktop app, at launch and before a new sign-in: ends a session a failed sign-out left in
+ * the keychain. False while that still can't be done: the app stays signed out and waits.
+ */
+export async function desktopSessionSettled(): Promise<boolean> {
+  return !isDesktop() || (await resumePendingEnd(desktopEnd)) !== "pending";
+}
 
 const SessionContext = createContext<ConsoleSession | null>(null);
 
@@ -151,7 +179,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     // Retries, shares the answer between tabs, and treats a failed check as "ask `me`" — never
     // as signed out (#41).
     void startupSession({
-      check: async () => (await identity.session()) !== null,
+      // The desktop app first ends a session a failed sign-out left behind; one it could not
+      // end, or has just ended, is never used to sign in.
+      check: async () => {
+        if (isDesktop() && (await resumePendingEnd(desktopEnd)) !== "none") return false;
+        return (await identity.session()) !== null;
+      },
       peers: browserPeers(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       random: Math.random,
@@ -312,7 +345,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         exchanged = true;
         return await finish(outcome);
       } catch (e) {
-        // A session that can't open the console is ended, not left in the keychain.
+        // A session that can't open the console (or whose first read failed) is ended on the
+        // server before its token is forgotten; if the server can't be reached now, it is ended
+        // at the next launch or sign-in.
         if (exchanged) await endSession().catch(() => undefined);
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
         if (isIdentityError(e, "rate_limited"))

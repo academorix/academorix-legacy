@@ -431,16 +431,24 @@ describe("Better Auth adapter", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("the app's token is forgotten even when the server can't be reached at sign-out", async () => {
+  it("the app's token is kept while the server can't be reached, and forgotten once it answers", async () => {
     const bearer = memoryTokenStore("desk");
+    let answer: () => Promise<Response> = async () => {
+      throw new Error("offline");
+    };
     const id = fromBetterAuthClient(fake({}), {
       apiBaseURL: "https://api.test",
       bearer,
-      fetch: (async () => {
-        throw new Error("offline");
-      }) as unknown as typeof fetch,
+      fetch: (() => answer()) as unknown as typeof fetch,
     });
+    await expect(id.signOutDesktop()).rejects.toSatisfy((e) => isIdentityError(e, "network"));
+    expect(await bearer.get()).toBe("desk");
+    answer = async () => new Response(JSON.stringify({ code: "internal" }), { status: 500 });
     await expect(id.signOutDesktop()).rejects.toBeTruthy();
+    expect(await bearer.get()).toBe("desk");
+    // The session is already gone on the server: nothing left to end.
+    answer = async () => new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 });
+    await id.signOutDesktop();
     expect(await bearer.get()).toBeNull();
   });
 });

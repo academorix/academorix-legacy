@@ -105,7 +105,11 @@ export interface IdentityClient {
     codeVerifier: string;
     state: string;
   }): Promise<SignInOutcome>;
-  /** The desktop app ends its own session on the server and forgets the token. */
+  /**
+   * The desktop app ends its own session on the server, then forgets the token. When the server
+   * can't be reached the token is KEPT and the call rejects, so the app can try again (now, and
+   * at its next launch): a forgotten token's session could never be ended from this device.
+   */
   signOutDesktop(): Promise<void>;
 
   /** Sign-in methods linked to this account (password, Google, UAE PASS …). */

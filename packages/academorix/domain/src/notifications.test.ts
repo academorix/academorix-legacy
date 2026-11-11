@@ -174,14 +174,42 @@ describe("mandatory categories", () => {
     expect(decision(plan, "push").action).toBe("send");
   });
 
-  it("failed payment can't be muted or digested but waits for quiet hours to end", () => {
+  it("failed payment can't be muted, digested or held back by quiet hours", () => {
     const p = prefs({ mode: { ...prefs().mode, payments: "digest" } });
     p.matrix.payments = { in_app: false, push: false, email: false, sms: false, whatsapp: false };
-    const night = shouldDeliver(failedPayment, p, DUBAI_MIDNIGHT);
-    expect(decision(night, "in_app").action).toBe("send");
-    expect(decision(night, "push")).toMatchObject({ action: "defer", reason: "quiet_hours" });
-    const day = shouldDeliver(failedPayment, p, DUBAI_AFTERNOON);
-    expect(decision(day, "email")).toMatchObject({ action: "send", reason: "mandatory" });
+    for (const at of [DUBAI_MIDNIGHT, DUBAI_AFTERNOON]) {
+      const plan = shouldDeliver(failedPayment, p, at);
+      for (const ch of ["in_app", "push", "email"] as const)
+        expect(decision(plan, ch)).toMatchObject({ action: "send", reason: "mandatory" });
+    }
+  });
+
+  it("a mandatory kind is sent inside quiet hours, a muted or not (spec 057)", () => {
+    const suspended = notificationIntent("payments", "membership_suspended", {
+      dedupeKey: "ms:mem_1",
+      recipientUserId: "usr_g1",
+      title: "Membership on hold",
+      body: "Pay the overdue invoice to restore it.",
+      createdAt: "2026-09-28T19:00:00Z",
+      data: { membershipId: "mem_1", invoiceId: "inv_1", bookingsCancelled: 0 },
+    });
+    // Channels on: sent now, not deferred.
+    const on = shouldDeliver(suspended, prefs(), DUBAI_MIDNIGHT);
+    for (const ch of ["push", "email"] as const)
+      expect(decision(on, ch)).toMatchObject({ action: "send", reason: "enabled" });
+    // An ordinary payments notice at the same moment still waits for the morning.
+    const ordinary = notificationIntent("payments", "invoice_issued", {
+      dedupeKey: "ii:inv_2",
+      recipientUserId: "usr_g1",
+      title: "New invoice",
+      body: "An invoice is ready.",
+      createdAt: "2026-09-28T19:00:00Z",
+      data: { invoiceId: "inv_2", amountMinor: 45000, currency: "AED", dueOn: "2026-10-05" },
+    });
+    expect(decision(shouldDeliver(ordinary, prefs(), DUBAI_MIDNIGHT), "push")).toMatchObject({
+      action: "defer",
+      reason: "quiet_hours",
+    });
   });
 
   it("push without OS permission is skipped, even when mandatory", () => {

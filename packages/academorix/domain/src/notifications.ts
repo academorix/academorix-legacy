@@ -519,7 +519,10 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
   );
 }
 
-/** Mandatory *and* time-critical: delivered through quiet hours and never digested. */
+/**
+ * Mandatory *and* time-critical: sent even on a channel the member muted, never digested. (Quiet
+ * hours never hold back any mandatory kind; see `shouldDeliver`.)
+ */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   return (
     intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
@@ -805,7 +808,7 @@ export const MESSAGE_EMAIL_WINDOW_MS = 3_600_000;
  * Decide, per channel, what happens to an intent for its recipient right now.
  *
  * - In-app is always recorded (it's the inbox) unless the intent restricts channels.
- * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS`; urgent ones also ignore quiet hours and digest.
+ * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS` and quiet hours; urgent ones also ignore digest.
  * - Otherwise: muted → skip; digest mode → digest at `digestAt`; quiet hours → defer to window end
  *   (in-app is never deferred — it's silent).
  */
@@ -871,7 +874,9 @@ export function shouldDeliver(
         reason: "digest",
       };
     }
-    if (quiet) {
+    // Quiet hours hold back only what the member may turn off: a mandatory kind always goes
+    // through (spec 057 settings table: "mandatory kinds ... always bypass").
+    if (quiet && !mandatory) {
       return {
         channel,
         action: "defer",

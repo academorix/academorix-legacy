@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import { hasOverride } from "@/lib/platform";
-import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { ActionError, Choice, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
 
 /*
  * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
@@ -78,7 +78,11 @@ export function FlagsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.flags.title")} />
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.flags")}
+        title={t("ops.flags.title")}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (

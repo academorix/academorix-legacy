@@ -12,12 +12,12 @@ import {
   currencyExponent,
   isAcademyPlanId,
 } from "@academorix/domain";
-import { ArrowLeft } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
   Chip,
   Description,
+  Dropdown,
   FieldError,
   Input,
   Label,
@@ -25,13 +25,23 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
-import { ActionError, Choice, Empty, Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  Section,
+} from "@/ui";
 
 /*
  * One academy (feedback #62): overview, owners (name + masked address), plan & subscription,
@@ -76,50 +86,50 @@ export function TenantDetailScreen() {
 
   return (
     <div className="space-y-6">
-      <Link
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-        to="/tenants"
-      >
-        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
-        {t("ops.detail.back")}
-      </Link>
-      <PageHeader badge={<LifecycleChip lifecycle={lifecycle} size="md" />} title={a.name}>
-        {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
-        <div className="flex flex-wrap gap-2">
-          {can.trial ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "trial" })}>
-              {t("ops.detail.action.trial")}
-            </Button>
-          ) : null}
-          {can.plan ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
-              {t("ops.detail.action.plan")}
-            </Button>
-          ) : null}
-          {can.credit ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "credit" })}>
-              {t("ops.detail.action.credit")}
-            </Button>
-          ) : null}
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "accessRequest" })}>
-            {t("ops.detail.action.accessRequest")}
-          </Button>
-          {can.markLive && !live ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "live" })}>
-              {t("ops.detail.action.live")}
-            </Button>
-          ) : null}
-          {can.suspend ? (
-            <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
-              {t("ops.tenants.suspend")}
-            </Button>
-          ) : can.reinstate ? (
-            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "reinstate" })}>
-              {t("ops.tenants.reinstate")}
-            </Button>
-          ) : null}
-        </div>
-      </PageHeader>
+      <PageHeader
+        actions={
+          <>
+            <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            <Dropdown>
+              <Button size="sm" variant="secondary">
+                {t("ops.detail.moreActions")}
+              </Button>
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu
+                  aria-label={t("ops.detail.moreActions")}
+                  onAction={(key) => setOpen({ kind: String(key) as Kind })}
+                >
+                  {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
+                  {(["trial", "plan", "credit", "accessRequest"] as const)
+                    .filter((k) => k === "accessRequest" || can[k])
+                    .map((k) => (
+                      <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
+                        <Label>{t(`ops.detail.action.${k}`)}</Label>
+                      </Dropdown.Item>
+                    ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+            {can.markLive && !live ? (
+              <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
+                {t("ops.detail.action.live")}
+              </Button>
+            ) : null}
+            {can.suspend ? (
+              <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
+                {t("ops.tenants.suspend")}
+              </Button>
+            ) : can.reinstate ? (
+              <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "reinstate" })}>
+                {t("ops.tenants.reinstate")}
+              </Button>
+            ) : null}
+          </>
+        }
+        badge={<LifecycleChip lifecycle={lifecycle} size="md" />}
+        description={t("ops.desc.tenantDetail", { slug: a.slug })}
+        title={a.name}
+      />
       {live ? (
         <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
           {t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}

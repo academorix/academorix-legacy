@@ -1,10 +1,9 @@
 import type { OperatorReviewSeedRun } from "@academorix/api";
 import { useOperatorHealth } from "@academorix/api/react";
 import { KPI } from "@heroui-pro/react/kpi";
-import { Button } from "@heroui/react";
 
 import { useI18n } from "@/lib/i18n";
-import { Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
 
 /*
  * System health (feedback #62): what is deployed, delivery and background-job failures over
@@ -35,11 +34,11 @@ export function HealthScreen() {
   ];
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.health.title")}>
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
-        </Button>
-      </PageHeader>
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.health")}
+        title={t("ops.health.title")}
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {tiles.map((x) => (
           <KPI key={x.id} className="min-w-0 bg-surface">

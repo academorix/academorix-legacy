@@ -11,12 +11,24 @@ import {
   useOperatorTickets,
 } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Chip, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  Section,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Support inbox (ACA-505, spec 046 "support & audit"): every academy's contact-support tickets,
@@ -28,6 +40,10 @@ export function TicketsScreen() {
   const { t, format } = useI18n();
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
   const q = useOperatorTickets(status === "all" ? undefined : status);
+  const [search, setSearch] = useState("");
+  const shown = (q.data?.items ?? []).filter((x) =>
+    matchesText(search, x.preview, x.category, x.tenantId),
+  );
 
   const columns: DataGridColumn<OperatorTicket>[] = [
     {
@@ -66,28 +82,38 @@ export function TicketsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tickets.title")} />
-      <Choice
-        label={t("ops.tickets.col.status")}
-        options={[
-          ...SUPPORT_TICKET_STATUSES.map((s) => ({ id: s, label: t(`ops.tickets.status.${s}`) })),
-          { id: "all" as const, label: t("ops.tickets.all") },
-        ]}
-        value={status}
-        onChange={setStatus}
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.tickets")}
+        title={t("ops.tickets.title")}
       />
+      <Toolbar>
+        <SearchBox label={t("ops.tickets.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.tickets.col.status")}
+          options={[
+            ...SUPPORT_TICKET_STATUSES.map((s) => ({
+              id: s,
+              label: t(`ops.tickets.status.${s}`),
+            })),
+            { id: "all" as const, label: t("ops.tickets.all") },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <LoadError onRetry={() => void q.refetch()} />
-      ) : q.data.items.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Empty>{t("ops.tickets.empty")}</Empty>
       ) : (
         <DataGrid<OperatorTicket>
           aria-label={t("ops.tickets.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
-          data={[...q.data.items]}
+          data={shown}
           getRowId={(x) => x.id}
           scrollContainerClassName="overflow-auto"
           variant="secondary"
@@ -115,22 +141,28 @@ export function TicketDetailScreen() {
   };
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tickets.detailTitle")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link className="text-sm text-link hover:underline" to="/tickets">
-            {t("ops.tickets.back")}
-          </Link>
-          {ticket.status !== "resolved" && !closed ? (
-            <Button
-              isPending={resolve.isPending}
-              size="sm"
-              variant="secondary"
-              onPress={() => resolve.mutate({ id })}
-            >
-              {t("ops.tickets.resolve")}
-            </Button>
-          ) : null}
-        </div>
+      <PageHeader
+        actions={
+          <>
+            <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            {ticket.status !== "resolved" && !closed ? (
+              <Button
+                isPending={resolve.isPending}
+                size="sm"
+                variant="primary"
+                onPress={() => resolve.mutate({ id })}
+              >
+                {t("ops.tickets.resolve")}
+              </Button>
+            ) : null}
+          </>
+        }
+        description={t("ops.desc.ticketDetail")}
+        title={t("ops.tickets.detailTitle")}
+      >
+        <Chip color={ticket.status === "open" ? "warning" : "success"} size="sm" variant="soft">
+          <Chip.Label>{t(`ops.tickets.status.${ticket.status}`)}</Chip.Label>
+        </Chip>
       </PageHeader>
       <p className="text-sm text-muted">
         {t(`ops.tickets.status.${ticket.status}`)} · {ticket.category} ·{" "}

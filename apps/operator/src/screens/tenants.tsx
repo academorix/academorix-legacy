@@ -12,7 +12,6 @@ import {
   Description,
   FieldError,
   Label,
-  SearchField,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -32,7 +31,16 @@ import {
   type Billing,
   type Lifecycle,
 } from "@/lib/lifecycle";
-import { Choice, Empty, LoadError, Loading, PageHeader } from "@/ui";
+import {
+  Choice,
+  Empty,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Academies (ADR-0015 module 1, feedback #62): every academy with its lifecycle (Setting up →
@@ -139,17 +147,13 @@ export function TenantsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tenants.title")}>
-        <SearchField className="w-full sm:w-72" name="search" value={search} onChange={setSearch}>
-          <Label className="sr-only">{t("ops.tenants.search")}</Label>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("ops.tenants.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-      </PageHeader>
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.tenants")}
+        title={t("ops.tenants.title")}
+      />
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
         <Choice
           label={t("ops.lifecycle.label")}
           options={[
@@ -168,7 +172,7 @@ export function TenantsScreen() {
           value={billing}
           onChange={setBilling}
         />
-      </div>
+      </Toolbar>
       {subs.isError ? (
         <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
       ) : null}

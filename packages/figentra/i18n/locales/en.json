@@ -18678,5 +18678,17 @@
   "ops.picker.choose": "Choose…",
   "ops.picker.noMatches": "No matches",
   "ops.picker.search": "Search…",
-  "ops.picker.searchLabel": "Search {label}"
+  "ops.picker.searchLabel": "Search {label}",
+  "ops.detail.moreActions": "More actions",
+  "ops.desc.tenants": "Every academy with its plan, usage against its limits and commercial stage. Open one for its page.",
+  "ops.desc.tenantDetail": "Academy address {slug}. Account actions each need a reason, kept in the operator trail.",
+  "ops.desc.tickets": "Contact-support requests from every academy, newest activity first.",
+  "ops.desc.ticketDetail": "The thread with the member. Replies notify them by id only.",
+  "ops.desc.health": "Platform status and the queues that need an operator.",
+  "ops.desc.flags": "Feature flags and the published plan limits. Changing a flag needs a reason.",
+  "ops.desc.announce": "The in-app banner and maintenance mode for every academy.",
+  "ops.desc.verify": "Identity checks waiting for a decision. Reviewers see ids and codes, never documents.",
+  "ops.invites.search": "Search invites",
+  "ops.tickets.search": "Search requests",
+  "ops.support.search": "Search access grants"
 }

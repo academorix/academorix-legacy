@@ -5,6 +5,7 @@ import {
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
@@ -16,6 +17,7 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
+import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   canRevoke,
@@ -32,7 +34,17 @@ import {
   type ExpiryDays,
   type InviteFilter,
 } from "@/lib/invites";
-import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  LoadError,
+  Loading,
+  PageHeader,
+  SearchBox,
+  Section,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Academy invites (invite-only sign-up, roster `support`; the server answers `not_found` to
@@ -46,8 +58,7 @@ export function InvitesScreen() {
   const issue = useIssueAcademyInvite();
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.invites.title")} />
-      <p className="text-xs text-muted">{t("ops.invites.note")}</p>
+      <PageHeader description={t("ops.invites.note")} title={t("ops.invites.title")} />
       {issue.data ? (
         // Leaving this state drops the answer (and the code) from memory: `reset()`, gcTime 0.
         <Issued
@@ -251,6 +262,7 @@ function InviteList() {
   const { t, format } = useI18n();
   const q = useOperatorAcademyInvites();
   const [filter, setFilter] = useState<InviteFilter>("all");
+  const [search, setSearch] = useState("");
   const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
   const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
 
@@ -307,25 +319,37 @@ function InviteList() {
     },
   ];
 
-  const shown = q.data ? visibleInvites(q.data, filter) : [];
+  const shown = (q.data ? visibleInvites(q.data, filter) : []).filter((i) =>
+    matchesText(search, i.email, i.note),
+  );
   return (
     <Section
       actions={
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
+        <Button
+          isIconOnly
+          aria-label={t("ops.health.refresh")}
+          isPending={q.isFetching}
+          size="sm"
+          variant="secondary"
+          onPress={() => void q.refetch()}
+        >
+          <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
       }
       title={t("ops.invites.list.title")}
     >
-      <Choice
-        label={t("ops.invites.col.status")}
-        options={INVITE_FILTERS.map((f) => ({
-          id: f,
-          label: f === "all" ? t("ops.invites.filter.all") : t(`ops.invites.status.${f}`),
-        }))}
-        value={filter}
-        onChange={setFilter}
-      />
+      <Toolbar>
+        <SearchBox label={t("ops.invites.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.invites.col.status")}
+          options={INVITE_FILTERS.map((f) => ({
+            id: f,
+            label: f === "all" ? t("ops.invites.filter.all") : t(`ops.invites.status.${f}`),
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (

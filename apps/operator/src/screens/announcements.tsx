@@ -64,7 +64,7 @@ function AnnouncementForm({
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.announce.title")} />
+      <PageHeader description={t("ops.desc.announce")} title={t("ops.announce.title")} />
       <Section title={t("ops.announce.current")}>
         <p className="text-sm">
           {current.state === "maintenance"

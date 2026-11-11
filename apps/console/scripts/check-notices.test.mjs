@@ -30,3 +30,8 @@ test("the Notice primitive, chips, cards and avatars pass", () => {
   ].join("\n");
   assert.deepEqual(findNoticeStrips(src), []);
 });
+
+test("a message bubble (SMS preview) is not a notice", () => {
+  const src = `<p className="max-w-[300px] rounded-2xl rounded-es-sm bg-surface-secondary px-3 py-2 type-small whitespace-pre-line">x</p>`;
+  assert.equal(findNoticeStrips(src).length, 0);
+});

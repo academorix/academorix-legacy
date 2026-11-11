@@ -509,7 +509,9 @@ function SmsPreview({ text }: { text: string }) {
   const seg = smsSegments(text);
   return (
     <div className="space-y-1.5">
-      <Notice kind="info">{text}</Notice>
+      <p className="max-w-[300px] rounded-2xl rounded-es-sm bg-surface-secondary px-3 py-2 type-small whitespace-pre-line">
+        {text}
+      </p>
       <p className="type-small text-muted" data-testid="sms-segments">
         {t("marketing.preview.smsCount", {
           chars: n(seg.units),

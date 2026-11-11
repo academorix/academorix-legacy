@@ -59,6 +59,8 @@ export function findNoticeStrips(src) {
     )
       continue;
     if (/\b(?:grid|hover:|cursor-pointer|data-\[)/.test(all) && !/role=/.test(attrs)) continue;
+    // a message bubble (the SMS preview) shows text as the recipient gets it: not a notice
+    if (/\brounded-2xl\b/.test(all) && /\bwhitespace-pre-line\b/.test(all)) continue;
     const tinted = /bg-(?:warning|danger)/.test(all);
     const roled = /role=\{?"(?:status|alert|note)"/.test(attrs);
     if (tag !== "p" && !roled && !tinted) continue;

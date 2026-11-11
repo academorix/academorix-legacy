@@ -92,13 +92,28 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   ? [["@sentry/react-native/expo", { url: "https://sentry.io/" }]]
   : [];
 
+/**
+ * Intercom Messenger (spec 046, row 4.15). The plugin needs the workspace's mobile keys, set by a
+ * human per EAS environment (`EXPO_PUBLIC_INTERCOM_APP_ID`, `EXPO_PUBLIC_INTERCOM_IOS_API_KEY`,
+ * `EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY`); without them the plugin is left out and the chat stays
+ * off. At runtime the Messenger only boots behind flag + guardian + consent (lib/support-chat-runtime).
+ */
+const intercomPlugin = (): NonNullable<ExpoConfig["plugins"]> => {
+  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID;
+  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY;
+  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY;
+  return appId && iosApiKey && androidApiKey
+    ? [["@intercom/intercom-react-native", { appId, iosApiKey, androidApiKey }]]
+    : [];
+};
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
   const base: ExpoConfig = withMlKitModels(
     withUaePass({
       ...app,
-      plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
+      plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn(), ...intercomPlugin()],
       ios: {
         ...app.ios,
         // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);

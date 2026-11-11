@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AVATAR_FACE_IDS,
+  AVATAR_KIT_BY_LAYOUT,
   AVATAR_TINTS,
+  ROLE_AVATAR_FACE,
+  avatarChoices,
+  avatarFace,
+  isAvatarFaceId,
   DEFAULT_AVATAR_GEOMETRY,
   ROLE_AVATAR_TINT,
   avatarHash,
@@ -10,10 +16,10 @@ import {
   defaultAvatarSlash,
   isAvatarSeed,
 } from "./default-avatars";
-import { ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "./role-avatars";
+import { AVATAR_ROLES, ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "./role-avatars";
 import { SPORTS, sport } from "./sports";
 
-const ROLES: readonly AvatarRole[] = ["admin", "coach", "guardian", "athlete"];
+const ROLES: readonly AvatarRole[] = AVATAR_ROLES;
 
 /** WCAG 2 relative luminance and contrast ratio of two sRGB hex colours. */
 function luminance(hex: string): number {
@@ -202,3 +208,92 @@ describe("default avatar palette", () => {
 });
 
 const PINNED = { ath_000001: 1827204967, usr_9f3c2a: 688475995 };
+
+describe("character avatars", () => {
+  const ids = ["ath_000001", "usr_9f3c2a", "0190a3b2-7c4e-7d11-8a55-1f2e3d4c5b6a", "stf-12"];
+
+  it("gives the same person the same face every time, whatever the sport", () => {
+    for (const id of ids) {
+      const first = defaultAvatar({ role: "coach", seed: id }).character;
+      for (let i = 0; i < 5; i++)
+        expect(defaultAvatar({ role: "coach", seed: id }).character).toEqual(first);
+      expect(defaultAvatar({ role: "coach", seed: id, sportKey: "tennis" }).character.face).toBe(
+        first.face,
+      );
+      // The face follows the person; the role only changes the outfit.
+      expect(defaultAvatar({ role: "guardian", seed: id }).character.face).toBe(first.face);
+      expect(first.id).toBe(`coach-${first.face}`);
+    }
+  });
+
+  it("pins the face pick, so a refactor cannot silently change everyone's face", () => {
+    expect(ids.map((id) => avatarFace(id, "athlete"))).toEqual(PINNED_FACES);
+  });
+
+  it("spreads faces evenly and independently of the tint", () => {
+    const n = AVATAR_FACE_IDS.length;
+    const total = 8000;
+    const counts = new Map<string, number>();
+    const pairs = new Set<string>();
+    for (let i = 0; i < total; i++) {
+      const id = `ath_${String(i).padStart(6, "0")}`;
+      const face = avatarFace(id, "athlete");
+      counts.set(face, (counts.get(face) ?? 0) + 1);
+      pairs.add(`${face}/${avatarTint(id, "athlete").key}`);
+    }
+    expect(counts.size).toBe(n);
+    for (const c of counts.values()) {
+      expect(c).toBeGreaterThan((total / n) * 0.8);
+      expect(c).toBeLessThan((total / n) * 1.2);
+    }
+    expect(pairs.size).toBe(n * AVATAR_TINTS.length);
+  });
+
+  it("offers at least eight faces for every role, each on the allow-list", () => {
+    for (const role of ROLES) {
+      const choices = avatarChoices(role);
+      expect(choices.length, role).toBeGreaterThanOrEqual(8);
+      expect(new Set(choices.map((c) => c.id)).size).toBe(choices.length);
+      for (const c of choices) {
+        expect(c.role).toBe(role);
+        expect(c.id).toBe(`${role}-${c.face}`);
+        expect(isAvatarFaceId(c.face)).toBe(true);
+      }
+      expect(isAvatarFaceId(ROLE_AVATAR_FACE[role])).toBe(true);
+    }
+  });
+
+  it("honours a choice on the allow-list and ignores anything else", () => {
+    const mine = defaultAvatar({ role: "coach", seed: "usr_9f3c2a" });
+    for (const c of avatarChoices("coach")) {
+      const a = defaultAvatar({ role: "coach", seed: "usr_9f3c2a", choice: c.face });
+      expect(a.character).toMatchObject({ id: c.id, face: c.face, role: "coach" });
+      // Choosing a face never moves the tint.
+      expect(a.tint).toBe(mine.tint);
+    }
+    for (const bad of ["", "f00", "f99", "F01", " f01", "coach-f01", "f01;", "../f01", null])
+      expect(defaultAvatar({ role: "coach", seed: "usr_9f3c2a", choice: bad }).character).toEqual(
+        mine.character,
+      );
+    for (const bad of [1, {}, ["f01"], undefined]) expect(isAvatarFaceId(bad)).toBe(false);
+  });
+
+  it("never picks a face from personal data", () => {
+    for (const personal of ["Reem Al Hashimi", "reem@example.com", "+971501234567", "", null])
+      for (const role of ROLES)
+        expect(avatarFace(personal, role), String(personal)).toBe(ROLE_AVATAR_FACE[role]);
+  });
+
+  it("dresses an athlete from the sport's card layout, and nobody else", () => {
+    for (const key of Object.keys(SPORTS)) {
+      expect(defaultAvatar({ role: "athlete", sportKey: key }).character.kit).toBe(
+        AVATAR_KIT_BY_LAYOUT[sport(key).card.layout],
+      );
+      expect(defaultAvatar({ role: "coach", sportKey: key }).character.kit).toBeNull();
+    }
+    for (const unknown of [null, undefined, "quidditch", "__proto__"])
+      expect(defaultAvatar({ role: "athlete", sportKey: unknown }).character.kit).toBe("plain");
+  });
+});
+
+const PINNED_FACES = ["f03", "f03", "f07", "f15"];

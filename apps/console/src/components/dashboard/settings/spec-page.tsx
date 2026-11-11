@@ -2,7 +2,7 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 
-import { APP_ENV } from "@/lib/config";
+import { APP_ENV, moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
@@ -23,6 +23,7 @@ import {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
+import { FrameworkCards } from "./framework/framework-page";
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
@@ -144,6 +145,10 @@ export function SpecSettingsPage() {
           </SettingsCard>
         );
       })}
+      {/* Academy community (spec 055): the registry's own rows, only while the module is on. */}
+      {page === "privacy" && moduleOn("community") ? (
+        <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
+      ) : null}
       <ContextualSaveBar
         dirty={draft.dirty}
         saving={draft.saving}

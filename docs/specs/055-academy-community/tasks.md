@@ -41,7 +41,7 @@ test runner with Postgres (Docker), which was off on the build machine.
       `react/community.tsx` hooks, generated client, route fit check.
 - [x] 3.2 Analytics events (`community_post_created`, `community_story_viewed`,
       `community_live_joined`, `community_reported`), enums only. (Req 9.4)
-- [ ] 3.3 i18n keys en / ar / ru (settings and notification category done; screen strings with
+- [x] 3.3 i18n keys en / ar / ru (settings, notification category, mobile and console screens;
       slices 4 and 5).
 
 ## Slice 4 — Mobile (`apps/mobile`)
@@ -55,9 +55,9 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Slice 5 — Console (`apps/console`)
 
-- [ ] 5.1 Community page behind the flag: feed, composer.
-- [ ] 5.2 Moderation queue; DSL oversight view.
-- [ ] 5.3 Community settings rows.
+- [x] 5.1 Community page behind the flag: feed, composer.
+- [x] 5.2 Moderation queue; DSL oversight view.
+- [x] 5.3 Community settings rows.
 
 ## Slice 6 — Live
 

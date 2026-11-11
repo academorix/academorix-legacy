@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
@@ -29,7 +30,13 @@ const call = async (a: OpsWorld["guardian"], name: string, args: Record<string, 
 
 const aiSwitch = (enabled: boolean) =>
   ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled, provider: "bedrock", monthlyCap: null },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled,
+      provider: "bedrock",
+      monthlyCap: null,
+    },
     { authData: w.owner },
   );
 

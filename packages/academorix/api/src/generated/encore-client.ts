@@ -24373,6 +24373,11 @@ export namespace ai {
          * Calls per calendar month; null = no academy cap.
          */
         monthlyCap: number | null
+
+        /**
+         * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
+         */
+        acceptedNotice?: string | null
     }
 
     export class ServiceClient {
@@ -24398,9 +24403,10 @@ export namespace ai {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                enabled:    params.enabled,
-                monthlyCap: params.monthlyCap,
-                provider:   params.provider,
+                acceptedNotice: params.acceptedNotice,
+                enabled:        params.enabled,
+                monthlyCap:     params.monthlyCap,
+                provider:       params.provider,
             }
 
             // Now make the actual call to the API

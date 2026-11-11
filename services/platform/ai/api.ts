@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { aiCreditAllowance } from "@academorix/domain";
+import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
@@ -502,7 +502,12 @@ interface UpdateAiSettingsRequest {
   provider: string;
   /** Calls per calendar month; null = no academy cap. */
   monthlyCap: number | null;
+  /** Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION). */
+  acceptedNotice?: string | null;
 }
+
+export const AI_NOTICE_REQUIRED =
+  "Read and accept the Academorix AI notice before turning AI on for this academy";
 
 export const updateAiSettings = api(
   { expose: true, auth: true, method: "PUT", path: "/ai/settings" },
@@ -523,8 +528,16 @@ export const updateAiSettings = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
         async () => {
+          let accepted: string | null = null;
           const before = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(AiSettingsRow, {});
+            // Turning AI on needs the current notice accepted (owner decision, DPIA); the
+            // acceptance is recorded below in the audit event (who, when, which version).
+            if (req.enabled && !row?.enabled) {
+              if (req.acceptedNotice !== AI_NOTICE_VERSION)
+                throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
+              accepted = AI_NOTICE_VERSION;
+            }
             const prev = row
               ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null }
               : null;
@@ -563,6 +576,16 @@ export const updateAiSettings = api(
                 after: cap,
                 class: "public",
               },
+              ...(accepted
+                ? [
+                    {
+                      field: "noticeAccepted",
+                      before: null,
+                      after: accepted,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
           });

@@ -1,7 +1,17 @@
 import type { AiSettings } from "@academorix/api";
 import { useAiSettings, useUpdateAiSettings } from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import {
+  Button,
+  Checkbox,
+  Description,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
@@ -51,12 +61,21 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
   );
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
 
+  // Turning AI on: the notice is shown and must be accepted (recorded server-side).
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+
   const capValue = cap.trim() === "" ? null : Number(cap);
   const capInvalid = capValue !== null && (!Number.isInteger(capValue) || capValue < 0);
 
-  const save = (enabled: boolean) =>
+  const save = (enabled: boolean, acceptedNotice?: string) =>
     update.mutate(
-      { enabled, provider, monthlyCap: capInvalid ? settings.monthlyCap : capValue },
+      {
+        enabled,
+        provider,
+        monthlyCap: capInvalid ? settings.monthlyCap : capValue,
+        ...(acceptedNotice ? { acceptedNotice } : {}),
+      },
       {
         onSuccess: () => notify.success(t("console.assistant.settings.saved")),
         onError: (e) => notify.danger(errorSentence(e)),
@@ -148,18 +167,65 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
               {t("console.assistant.settings.turnOff")}
             </Button>
           </>
-        ) : (
+        ) : noticeOpen ? null : (
           <Button
             className="min-h-11 sm:min-h-9"
             isDisabled={capInvalid}
-            isPending={update.isPending}
             size="sm"
-            onPress={() => save(true)}
+            onPress={() => setNoticeOpen(true)}
           >
             {t("console.assistant.settings.turnOn")}
           </Button>
         )}
       </div>
+
+      {!settings.enabled && noticeOpen ? (
+        <section
+          aria-labelledby="ai-notice-title"
+          className="space-y-3 rounded-lg border border-separator bg-surface-secondary px-4 py-3"
+          data-testid="ai-notice"
+        >
+          <h3 className="font-semibold" id="ai-notice-title">
+            {t("console.assistant.notice.title")}
+          </h3>
+          <ul className="type-small list-disc space-y-1.5 ps-5">
+            <li>{t("console.assistant.notice.sent")}</li>
+            <li>{t("console.assistant.notice.to")}</li>
+            <li>{t("console.assistant.notice.children")}</li>
+            <li>{t("console.assistant.notice.staff")}</li>
+          </ul>
+          <Checkbox isSelected={accepted} onChange={setAccepted}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{t("console.assistant.notice.accept")}</Label>
+            </Checkbox.Content>
+          </Checkbox>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="min-h-11 sm:min-h-9"
+              isDisabled={!accepted || capInvalid}
+              isPending={update.isPending}
+              size="sm"
+              onPress={() => save(true, AI_NOTICE_VERSION)}
+            >
+              {t("console.assistant.notice.confirm")}
+            </Button>
+            <Button
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setNoticeOpen(false);
+                setAccepted(false);
+              }}
+            >
+              {t("console.assistant.notice.cancel")}
+            </Button>
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }

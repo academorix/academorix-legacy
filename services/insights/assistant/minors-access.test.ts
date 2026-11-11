@@ -1,5 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -33,7 +34,13 @@ const login = async (dateOfBirth: string, first: string): Promise<AuthData> => {
 beforeAll(async () => {
   W = await buildTestWorld("aimin");
   await ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "bedrock",
+      monthlyCap: null,
+    },
     { authData: W.owner },
   );
   const year = new Date().getUTCFullYear();

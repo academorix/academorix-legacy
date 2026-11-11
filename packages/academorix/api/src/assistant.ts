@@ -157,6 +157,8 @@ export interface UpdateAiSettingsInput {
   enabled: boolean;
   provider: "bedrock" | "anthropic";
   monthlyCap: number | null;
+  /** Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`). */
+  acceptedNotice?: string;
 }
 
 /** Stable server refusals the apps key their copy on. */

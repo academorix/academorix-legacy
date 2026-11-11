@@ -1,5 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -147,7 +148,13 @@ describe("AI drafts", () => {
 
   it("stores each answer with its check results; only the asker reads it or leaves feedback", async () => {
     await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "bedrock",
+        monthlyCap: null,
+      },
       { authData: A.owner },
     );
     const r = await runAsk(A.owner);

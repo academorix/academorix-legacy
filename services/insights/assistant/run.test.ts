@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -25,7 +26,13 @@ const run = (who: AuthData, capability: string, over: Record<string, unknown> = 
   );
 const enable = (w: OpsWorld) =>
   ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "bedrock",
+      monthlyCap: null,
+    },
     { authData: w.owner },
   );
 

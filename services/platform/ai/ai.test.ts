@@ -1,10 +1,18 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF, callsByCapability, creditSource } from "./api";
+import {
+  AI_CAP_REACHED,
+  AI_NOTICE_REQUIRED,
+  AI_OFF,
+  AI_PLATFORM_OFF,
+  callsByCapability,
+  creditSource,
+} from "./api";
 import { FAKE_PREFIX } from "./engine";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
@@ -47,7 +55,14 @@ const set = (
   over: Partial<{ enabled: boolean; provider: string; monthlyCap: number | null }> = {},
 ) =>
   ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null, ...over },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "bedrock",
+      monthlyCap: null,
+      ...over,
+    },
     { authData: who },
   );
 
@@ -278,5 +293,35 @@ describe("member account erased (DPIA C8)", () => {
     expect(await by(ERASED_USER)).toBe(1);
     expect(await by(M.owner.userID)).toBe(1);
     expect((await ai.aiSettings({ authData: M.owner })).usage?.calls).toBe(2);
+  });
+});
+
+describe("turning AI on needs the notice accepted (owner decision, DPIA)", () => {
+  it("is refused without the current notice version; accepted, it turns on", async () => {
+    const N = await academy("ainot");
+    const turnOn = (acceptedNotice?: string) =>
+      ai.updateAiSettings(
+        {
+          idempotencyKey: idem(),
+          enabled: true,
+          provider: "bedrock",
+          monthlyCap: null,
+          ...(acceptedNotice !== undefined ? { acceptedNotice } : {}),
+        },
+        { authData: N.owner },
+      );
+    await expect(turnOn()).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: AI_NOTICE_REQUIRED,
+    });
+    await expect(turnOn("2020-01-01")).rejects.toMatchObject({ code: "failed_precondition" });
+    expect((await ai.aiSettings({ authData: N.owner })).enabled).toBe(false); // default stays off
+    expect((await turnOn(AI_NOTICE_VERSION)).enabled).toBe(true);
+    // Already on: saving other settings needs no new acceptance.
+    const saved = await ai.updateAiSettings(
+      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: 50 },
+      { authData: N.owner },
+    );
+    expect(saved).toMatchObject({ enabled: true, monthlyCap: 50 });
   });
 });

@@ -1,4 +1,9 @@
-import { applyFormation, emptyBoardContent, type BoardContent } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  applyFormation,
+  emptyBoardContent,
+  type BoardContent,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, studio } from "~encore/clients";
 
@@ -46,7 +51,13 @@ describe("proposeStudioBoardChanges", () => {
 
   it("returns a validated proposal and a preview, without saving", async () => {
     await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "bedrock",
+        monthlyCap: null,
+      },
       { authData: w.owner },
     );
     const b = field();

@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -41,7 +42,13 @@ let B: Awaited<ReturnType<typeof academy>>;
 
 const set = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
   ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled, provider: "bedrock", monthlyCap },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled,
+      provider: "bedrock",
+      monthlyCap,
+    },
     { authData: who },
   );
 

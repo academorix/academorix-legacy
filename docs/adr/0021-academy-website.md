@@ -67,17 +67,49 @@ separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in
 - **Cookie consequence.** This gives up the "never shares cookies" property above. Production's
   session cookie is `Domain=academorix.com` (ADR 0014 §4: `__Secure-`, HttpOnly, SameSite=Lax), and
   the landing's ad-attribution cookies are on `.academorix.com` too, so a signed-in visitor's
-  browser sends them to every `<slug>.sites.academorix.com`. Staging's session cookie is host-only
-  and is not sent to `sites-staging`.
-- **Mitigation.** The sites Worker drops `Cookie` and `Authorization` at its edge before the app
-  runs, and any `Set-Cookie` on the way out (`apps/sites/custom-worker.mjs`,
+  browser sends them to every `<slug>.sites.academorix.com` **and to every
+  `<slug>.sites-staging.academorix.com`**: the staging apex is inside production's cookie domain.
+  (Staging's own session cookie is host-only and goes to neither.) A production user who opens a
+  staging site link therefore hands the production cookie to the staging Worker. Staging under
+  `academorix.com` needs the owner's explicit yes; the alternative is a staging apex outside it.
+- **Mitigation at the Worker.** The sites Worker drops `Cookie` and `Authorization` at its edge
+  before the app runs, and any `Set-Cookie` on the way out (`apps/sites/custom-worker.mjs`,
   `lib/edge-request.ts`). The app reads `Host` and `CF-Connecting-IP` only, forwards only the
   visitor IP to `GET /sites/resolve`, logs nothing, and keys its cache by host. The one route that
   authenticates, `POST /api/revalidate`, keeps `Authorization` (its bearer token), never `Cookie`.
-  Site content is plain text in allow-listed sections (no script an academy could write), and the
-  cookie is HttpOnly, so a page cannot read it. Tests: `apps/sites/scripts/site-edge.test.mjs`.
-  What this does not remove: the cookie still travels to that host over TLS, so the separate
-  domain remains the goal.
+  The wrapper is the entry in every environment of `wrangler.jsonc`, and `build:cf` runs
+  `scripts/check-worker-entry.mjs` first, so a deploy without it fails before upload. Tests:
+  `apps/sites/scripts/site-edge.test.mjs`.
+- **A site host is never a trusted origin (review 2026-11-12, S1).** The wrapper protects the
+  Worker, not the browser: a page on a site host is same-site with `api.academorix.com`, and site
+  hosts fall inside three wildcard lists — Better Auth's `trustedOrigins`
+  (`https://*.academorix.com`), `isTrustedCallbackURL`, and the API's CORS list
+  (`services/encore.app` `allow_origins_with_credentials`). Encore's CORS config has no
+  exclusion and its documentation does not say whether `*` is bounded to one label; workspace
+  hosts need the wildcard. So the refusal is in code, for every site apex of every environment,
+  current and former (`ALL_SITE_APEXES`, `services/lib/site-hosts.ts`):
+  - `isTrustedCallbackURL` refuses a site URL; `/auth/*` and a Better Auth plugin
+    (`identity/site-origin-guard.ts`) refuse a request whose `Origin` is a site host and any
+    `callbackURL` / redirect field (body or query) that names one, so no sign-in lands on a site;
+  - the authHandler refuses a site `Origin` on every authenticated endpoint, whatever the
+    credential. The CORS list itself is unchanged: a preflight from a site origin may still be
+    answered, but the request is refused.
+  - Every site answer carries
+    `Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'`
+    (`connect-src 'self'` alone stops a page reading the API), HSTS, `nosniff`, and
+    `X-Robots-Tag: noindex, nofollow` outside production (`apps/sites/security-headers.mjs`; static
+    assets from `public/_headers`). Inline script and style stay allowed because Next writes the
+    page data inline and the brand colour is a style attribute; content is still plain text in
+    allow-listed sections, so an academy cannot write script.
+  - A logo, favicon or share image may not point at one of our own hosts (`httpsUrl`,
+    `apps/sites/lib/site-url.ts`): the browser would fetch it with the visitor's cookie.
+  What all this does not remove: the cookie still travels to site hosts over TLS, so the
+  separate domain remains the goal.
+- **Website custom domains stay off (review S2).** `sites.domainTarget` is `""` in staging and
+  production, so tenancy refuses `purpose: "website"`: the zone's catch-all route sends an
+  academy's own domain to the console Worker, not to the sites Worker. When they are switched on
+  (a route for them on the sites Worker first), a custom domain becomes `primaryHost` only once
+  it is live (`live_at`), never merely verified.
 - **Moving to the separate domain later.** Set `sites.apex` to the new domain and add the old one
   to `sites.formerApexes`. A host under a former apex still finds its academy
   (`parseSiteHost`), `GET /sites/resolve` answers `moved: true` with `primaryHost` on the new

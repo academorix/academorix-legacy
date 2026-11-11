@@ -16,6 +16,13 @@ import {
   withoutCredentials,
   withoutSetCookie,
 } from "../lib/edge-request.ts";
+import {
+  CONTENT_SECURITY_POLICY,
+  SECURITY_HEADERS,
+  responseHeaders,
+  withResponseHeaders,
+} from "../security-headers.mjs";
+import { workerEntryProblems } from "./check-worker-entry.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -83,13 +90,88 @@ test("no response sets a cookie", () => {
   assert.equal(withoutSetCookie(plain), plain);
 });
 
-test("the Worker entry applies the edge step in front of OpenNext", () => {
-  const wrangler = code(read("wrangler.jsonc"));
-  assert.match(wrangler, /"main"\s*:\s*"custom-worker\.mjs"/);
-  const entry = code(read("custom-worker.mjs"));
-  assert.match(entry, /openNext\.fetch\(withoutCredentials\(request\), env, ctx\)/);
-  assert.match(entry, /withoutSetCookie\(/);
-  assert.match(entry, /export \* from "\.\/\.open-next\/worker\.js"/);
+test("the Worker entry is the credential-stripping wrapper in every environment (review S3)", () => {
+  const wrangler = read("wrangler.jsonc");
+  const entry = read("custom-worker.mjs");
+  assert.deepEqual(workerEntryProblems(wrangler, entry), []);
+  // The gate catches the ways a deploy could lose the wrapper.
+  assert.notDeepEqual(
+    workerEntryProblems(wrangler.replace('"custom-worker.mjs"', '".open-next/worker.js"'), entry),
+    [],
+  );
+  // An environment that names its own entry must name the wrapper too.
+  const stagingOwn = wrangler.replace(
+    '"name": "academorix-sites-staging",',
+    '"name": "academorix-sites-staging", "main": ".open-next/worker.js",',
+  );
+  assert.notEqual(stagingOwn, wrangler);
+  assert.notDeepEqual(workerEntryProblems(stagingOwn, entry), []);
+  assert.notDeepEqual(
+    workerEntryProblems(wrangler, entry.replace("withoutCredentials(request)", "request")),
+    [],
+  );
+  assert.notDeepEqual(workerEntryProblems(wrangler.replace(/"main"[^\n]*/, ""), entry), []);
+  assert.match(code(entry), /export \* from "\.\/\.open-next\/worker\.js"/);
+  // The Worker build runs the gate first, so a deploy without the wrapper fails.
+  const pkg = JSON.parse(read("package.json"));
+  assert.match(pkg.scripts["build:cf"], /^node scripts\/check-worker-entry\.mjs && /);
+});
+
+test("every answer carries a CSP that keeps a page from calling the API (review S1)", () => {
+  for (const part of [
+    "default-src 'self'",
+    "connect-src 'self'",
+    "form-action 'self'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+  ])
+    assert.ok(CONTENT_SECURITY_POLICY.split("; ").includes(part), part);
+  // No source list opens another origin to scripts, connections or forms.
+  for (const d of ["script-src", "connect-src", "form-action", "default-src", "font-src"]) {
+    const list = CONTENT_SECURITY_POLICY.split("; ").find((p) => p.startsWith(`${d} `));
+    assert.ok(list, d);
+    assert.equal(/https?:|\*/.test(list), false, list);
+  }
+  // What the pages really load: academy images over https, the inline brand colour, Next's inline data.
+  assert.match(CONTENT_SECURITY_POLICY, /img-src 'self' https: data:/);
+  assert.match(CONTENT_SECURITY_POLICY, /style-src 'self' 'unsafe-inline'/);
+  assert.match(CONTENT_SECURITY_POLICY, /script-src 'self' 'unsafe-inline'/);
+  assert.match(SECURITY_HEADERS["Strict-Transport-Security"], /^max-age=\d{8,}/);
+  assert.equal(SECURITY_HEADERS["X-Content-Type-Options"], "nosniff");
+});
+
+test("the Worker sets the headers on every answer; noindex outside production (review C4)", () => {
+  const page = new Response("ok", { status: 404, headers: { "x-keep": "1" } });
+  const staging = withResponseHeaders(page, "staging");
+  assert.equal(staging.status, 404);
+  assert.equal(staging.headers.get("x-keep"), "1");
+  assert.equal(staging.headers.get("content-security-policy"), CONTENT_SECURITY_POLICY);
+  assert.equal(staging.headers.get("x-robots-tag"), "noindex, nofollow");
+  for (const env of ["staging", "development", "", undefined])
+    assert.equal(responseHeaders(env)["X-Robots-Tag"], "noindex, nofollow", String(env));
+  const prod = withResponseHeaders(new Response("ok"), "production");
+  assert.equal(prod.headers.get("x-robots-tag"), null);
+  assert.equal(prod.headers.get("strict-transport-security"), "max-age=31536000");
+  assert.match(
+    code(read("custom-worker.mjs")),
+    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\)/,
+  );
+});
+
+test("pages and static assets get the same headers", () => {
+  const config = read("next.config.mjs");
+  assert.match(config, /Object\.entries\(SECURITY_HEADERS\)/);
+  // Assets are answered before the Worker: public/_headers repeats the values for every path.
+  const file = read("public", "_headers");
+  assert.match(file, /^\/\*$/m);
+  for (const name of [
+    "X-Content-Type-Options",
+    "Strict-Transport-Security",
+    "Referrer-Policy",
+    "X-Frame-Options",
+  ])
+    assert.ok(file.includes(`  ${name}: ${SECURITY_HEADERS[name]}`), name);
 });
 
 test("the app itself never reads a cookie, and reads Authorization only for the purge", () => {

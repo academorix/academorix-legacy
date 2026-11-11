@@ -1,0 +1,7 @@
+# Static assets are answered by the assets binding before the Worker runs, so they get their
+# headers here (same values as security-headers.mjs; scripts/site-edge.test.mjs checks it).
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

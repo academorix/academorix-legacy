@@ -1,3 +1,5 @@
+import { SECURITY_HEADERS } from "./security-headers.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
@@ -16,15 +18,13 @@ const nextConfig = {
       ],
     };
   },
+  // Pages and route handlers; the Worker entry sets the same on every answer and adds
+  // X-Robots-Tag outside production, public/_headers covers static assets.
   async headers() {
     return [
       {
         source: "/:path*",
-        headers: [
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
-        ],
+        headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
       },
     ];
   },

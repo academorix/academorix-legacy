@@ -48,7 +48,15 @@ by the zone routes in `wrangler.jsonc`. Production's console session cookie is
 `Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
 (`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
 runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
-Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`).
+Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`). The production cookie also
+reaches the staging hosts (same parent domain), so the wrapper is the entry in every environment
+and `build:cf` refuses to build without it (`scripts/check-worker-entry.mjs`).
+
+Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), HSTS and `nosniff`,
+plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets
+from `public/_headers`). Logos, favicons and share images may not point at our own hosts
+(`httpsUrl`). On the API side a site host is never a trusted origin or callback
+(`services/platform/identity/site-origin-guard.ts`).
 
 A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
 redirect to the same path on the site's primary host.
@@ -97,7 +105,7 @@ the deploy checkout (not committed). The deploy token needs Workers KV Storage a
 Owner steps before it goes live (row 3.14): proxied wildcard DNS records `*.sites` and
 `*.sites-staging` on the `academorix.com` zone, a certificate covering
 `*.sites.academorix.com` and `*.sites-staging.academorix.com` (Universal SSL covers one level
-only: an Advanced certificate), the Cloudflare for SaaS fallback origin `sites.academorix.com`
-for academies' own domains, then the deploy. Optional: `envConfig().sites.purgeOrigin` and the
+only: an Advanced certificate), then the deploy. Academies' own website domains stay off
+(`envConfig().sites.domainTarget` is empty) until the zone routes them to this Worker. Optional: `envConfig().sites.purgeOrigin` and the
 purge token in both places (without them a publish shows within 60 s). Later: buy the separate
 sites domain and move (ADR-0021 §4).

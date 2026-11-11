@@ -36,9 +36,47 @@ export function localizeHref(href: string, locale: SiteLocale, fallback: SiteLoc
 /** Arabic reads right to left. */
 export const dirFor = (locale: SiteLocale): "rtl" | "ltr" => (locale === "ar" ? "rtl" : "ltr");
 
-/** An https:// address, or null (logos, favicons and OG images are never other schemes). */
+/**
+ * Our own domains. An academy's logo, favicon or share image is a URL the visitor's browser
+ * fetches by itself, and while the sites live under academorix.com that fetch carries the
+ * visitor's session cookie to any host under it (ADR-0021 §4, review S4). So an image may never
+ * point at one of our hosts — the API, the console, sign-in — only at `OWN_IMAGE_HOSTS`.
+ */
+const OWN_DOMAINS: readonly string[] = [
+  "academorix.com",
+  "academorix.app",
+  "academorix.dev",
+  "academorix.site",
+];
+
+/**
+ * Hosts under our domains that only serve public files. Empty today: uploaded logos are served
+ * from the brand-assets bucket's own public address, which is not under our domains. Add the
+ * file host here (exact name) if that ever moves under one.
+ */
+export const OWN_IMAGE_HOSTS: readonly string[] = [];
+
+/** True when `hostname` is one of our own hosts that an academy image must not point at. */
+export function isOwnHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/\.$/, "");
+  if (OWN_IMAGE_HOSTS.includes(h)) return false;
+  return OWN_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
+/**
+ * An https:// address safe to load as an image, or null: logos, favicons and share images are
+ * never another scheme, never carry credentials, and never point at our own hosts.
+ */
 export function httpsUrl(raw: string | null | undefined): string | null {
-  return raw && /^https:\/\/[^\s<>"'()]+$/.test(raw) ? raw : null;
+  if (!raw || !/^https:\/\/[^\s<>"'()]+$/.test(raw)) return null;
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.username || u.password || isOwnHost(u.hostname)) return null;
+  return raw;
 }
 
 /** A brand colour safe for a CSS custom property (hex or oklch()), else null. */

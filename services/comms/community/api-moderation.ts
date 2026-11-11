@@ -1,6 +1,7 @@
 import {
   communityConsentHolds,
   communityDecisionRefusal,
+  communityRetention,
   communityReportOutcome,
   validateCommunityReport,
   validateModeration,
@@ -431,13 +432,21 @@ export const moderationQueue = api(
 
 // --- decisions ----------------------------------------------------------------------------------------
 
-async function resolveReports(em: Em, type: string, uuid: string, by: string) {
+async function resolveReports(em: Em, type: string, uuid: string, by: string, post?: Post | null) {
   const open = await em.find(ReportRow, { targetType: type, targetId: uuid, state: "open" });
   for (const r of open) {
     r.state = "resolved";
     r.resolvedAt = new Date();
     r.resolvedBy = by as never;
   }
+  // The review is closed (finding 8, CD-13): a removed post's media no longer waits with the
+  // record — it goes 30 days after the removal.
+  if (post && post.state === "removed" && post.removedAt && !post.mediaPurgedAt)
+    post.mediaPurgeAt = communityRetention({
+      removedAt: post.removedAt,
+      involvesMinor: post.involvesMinor,
+      hasOpenReport: false,
+    }).mediaPurgeAt;
 }
 
 export const decideModeration = api(
@@ -535,8 +544,15 @@ export const decideModeration = api(
             if (action === "approve" && item) {
               item.state = "published";
               item.holdReason = null;
-              if (post) post.publishedAt = post.publishedAt ?? new Date();
-              await resolveReports(em, req.targetType, uuid, a.userID);
+              if (post) {
+                post.publishedAt = post.publishedAt ?? new Date();
+                // No longer waiting for anything: the consent-hold media window is off, and an
+                // expired story kept for review goes with the next purge.
+                post.mediaPurgeAt = null;
+                if (post.kind === "story" && post.expiresAt && post.expiresAt <= new Date())
+                  post.retainUntil = null;
+              }
+              await resolveReports(em, req.targetType, uuid, a.userID, post);
               if (post)
                 notices.push({
                   kind: "post_approved",
@@ -560,7 +576,7 @@ export const decideModeration = api(
                 live.replayAssetRef = null;
                 live.replayUntil = null;
               }
-              await resolveReports(em, req.targetType, uuid, a.userID);
+              await resolveReports(em, req.targetType, uuid, a.userID, post);
               if (post)
                 notices.push({
                   kind: "post_removed",

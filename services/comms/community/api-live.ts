@@ -331,7 +331,9 @@ export const endLiveSession = api(
                 l.replayPurgedAt = at;
               } else {
                 l.replayAssetRef = ended.replayAssetRef;
-                l.replayUntil = ended.replayAssetRef ? until : null;
+                // Set even when the provider hasn't listed the recording yet: the purge deletes
+                // by the stream when the window ends (finding 8).
+                l.replayUntil = until;
               }
               await recordAudit(a, a.tenantID, {
                 action: "community_live.ended",

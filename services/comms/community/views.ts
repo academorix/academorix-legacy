@@ -13,6 +13,7 @@ import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import { canModerate, staffAllowed, tagFacts, type Ctx, type Em, consentFor } from "./context";
+import { holdForConsent } from "./holds";
 import {
   CommentRow,
   PostRow,
@@ -289,8 +290,7 @@ export async function postViews(
         kept.push(p);
         continue;
       }
-      p.state = "held";
-      p.holdReason = "consent_withdrawn";
+      holdForConsent(p);
       if (p.authorUserId === c.a.userID) kept.push(p);
     }
     posts = kept;

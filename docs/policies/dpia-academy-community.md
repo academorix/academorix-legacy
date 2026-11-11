@@ -15,7 +15,7 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
 | Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only) |
 | Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete; legitimate interest of the academy for text-only posts |
-| Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30) |
+| Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30), deleted earlier when a child of that team or branch loses consent. Media held for withdrawn consent: deleted after 30 days. Items under an open report, a child-safety hold or an escalation keep their media until the review is closed, then 30 days. Edits keep the previous version for as long as the post |
 
 ## Risks and controls
 

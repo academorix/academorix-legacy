@@ -65,7 +65,7 @@ const isDevelopment = (env: SeedEnvironment): boolean =>
   (env.type === "development" || (env.cloud === "local" && env.type === "test"));
 
 /** An Encore preview environment (one per pull request). */
-const isPreview = (env: SeedEnvironment): boolean =>
+export const isPreview = (env: SeedEnvironment): boolean =>
   !isStaging(env) && !isProduction(env) && env.type === "ephemeral" && env.cloud !== "local";
 
 /** Whether `kind` may be seeded in `env`. Production and unknown environments never seed. */

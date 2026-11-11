@@ -5,6 +5,9 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { error, info } from "encore.dev/log";
 
+import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import { pushRecipient } from "./providers/preview";
+import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "./web-push";
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
 import { reviewSeedAllowed } from "../../lib/seed/policy";
@@ -72,14 +75,44 @@ export interface EmailInput {
 type EmailSender = (input: EmailInput) => Promise<SendOutcome>;
 let emailOverride: EmailSender | null = null;
 
-/** The test seam (provider-fakes brief): `fakeEmail()` records instead of calling Resend. */
+/**
+ * The test seam (provider-fakes brief): `fakeEmail()` records instead of calling Resend. Refuses
+ * outside `encore test` and previews.
+ */
 export function overrideEmailSender(impl: EmailSender | null) {
-  if (impl && !isTest()) throw new Error("overrideEmailSender is for tests only");
+  if (impl) assertFakesAllowed("overrideEmailSender");
   emailOverride = impl;
+}
+
+/**
+ * A preview's fake Resend (services/lib/provider-mode.ts): the email is stored in the recorded
+ * inbox under its academy (the `tenant` tag every pipeline email carries; none for account
+ * emails) and its inbox id is the provider ref, so a replayed Resend event finds the delivery.
+ */
+async function recordEmail(input: EmailInput): Promise<SendOutcome> {
+  try {
+    const id = await recordOutbox(outboxTenant(input.tags?.tenant), {
+      provider: "resend",
+      channel: "email",
+      recipient: input.to,
+      body: input.text,
+      metadata: {
+        subject: input.subject,
+        fromName: input.fromName ?? null,
+        idempotencyKey: input.idempotencyKey,
+        attachments: input.attachments?.length ?? 0,
+      },
+    });
+    return { status: "sent", providerRef: id };
+  } catch {
+    // Like a provider outage: retried on the normal policy, never thrown at the caller.
+    return { status: "failed", error: "outbox:unavailable" };
+  }
 }
 
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
   if (emailOverride) return emailOverride(input);
+  if (fakeProviders()) return recordEmail(input);
   const key = readAppSecret(resendApiKey);
   if (!key) {
     // Local dev without a key: hand the email to the Mailpit container instead, so it can be
@@ -200,6 +233,8 @@ type PushInput = {
   academyLabel?: string | null;
   /** Token → device platform ("ios" | "android" | "web"); needed only with `academyLabel`. */
   platforms?: Record<string, string>;
+  /** Whose push this is: a preview files it in that academy's recorded inbox under the user. */
+  inbox?: { tenantId: string; userId: string };
 };
 
 /**
@@ -222,6 +257,21 @@ type PushOutcome = SendOutcome & { deadTokens: string[] };
 export async function sendPush(input: PushInput): Promise<PushOutcome> {
   if (input.tokens.length === 0)
     return { status: "skipped", error: "no registered device", deadTokens: [] };
+  if (fakeProviders()) {
+    // A preview records the push (title + body) instead of reaching Expo or a browser.
+    try {
+      const id = await recordOutbox(outboxTenant(input.inbox?.tenantId), {
+        provider: "expo",
+        channel: "push",
+        recipient: input.inbox?.userId ?? pushRecipient(input.tokens),
+        body: `${input.title}\n${input.body}`,
+        metadata: { devices: input.tokens.length, academyLabel: input.academyLabel ?? null },
+      });
+      return { status: "sent", providerRef: id, deadTokens: [] };
+    } catch {
+      return { status: "failed", error: "outbox:unavailable", deadTokens: [] };
+    }
+  }
   if (isTest())
     return {
       status: "sent",

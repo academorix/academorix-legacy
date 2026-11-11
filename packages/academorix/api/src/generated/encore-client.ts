@@ -29294,6 +29294,14 @@ export namespace support {
         reason: string
     }
 
+    export interface ClearRequest {
+        idempotencyKey: string
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+    }
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         scope: GrantScope
@@ -29453,6 +29461,28 @@ export namespace support {
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */
         language?: string
+    }
+
+    export interface ListRequest {
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+
+        /**
+         * sms | whatsapp | email | push
+         */
+        channel?: string
+
+        /**
+         * Exact recipient: an E.164 number, an address (any case) or a user id for push.
+         */
+        recipient?: string
+
+        /**
+         * Newest first, 1–200 (default 50).
+         */
+        limit?: number
     }
 
     /**
@@ -30314,6 +30344,21 @@ export namespace support {
         reason: string
     }
 
+    export interface TestOutboxMessageWire {
+        id: string
+        /**
+         * The academy (`ten_…`), or null for a message that belongs to no academy.
+         */
+        tenantId: string | null
+
+        provider: string
+        channel: string
+        recipient: string
+        body: string
+        metadata: { [key: string]: string | number | boolean | null }
+        createdAt: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -30322,6 +30367,7 @@ export namespace support {
             this.addOperatorNote = this.addOperatorNote.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
+            this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
@@ -30375,6 +30421,7 @@ export namespace support {
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
+            this.testOutbox = this.testOutbox.bind(this)
         }
 
         public async addOperatorNote(id: string, params: {
@@ -30445,6 +30492,26 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/plan`, JSON.stringify(body), {headers})
             return await resp.json() as {
     plan: string
+}
+        }
+
+        public async clearTestOutbox(params: ClearRequest): Promise<{
+    cleared: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academy: params.academy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/test/outbox/clear`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    cleared: number
 }
         }
 
@@ -31321,6 +31388,24 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/suspend`, JSON.stringify(body), {headers})
             return await resp.json() as {
     status: string
+}
+        }
+
+        public async testOutbox(params: ListRequest): Promise<{
+    messages: TestOutboxMessageWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                academy:   params.academy,
+                channel:   params.channel,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                recipient: params.recipient,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ops/test/outbox`, undefined, {query})
+            return await resp.json() as {
+    messages: TestOutboxMessageWire[]
 }
         }
     }

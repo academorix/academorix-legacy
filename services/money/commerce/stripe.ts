@@ -5,6 +5,7 @@ import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { tenancy } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -666,15 +667,22 @@ export const connectClientId = () => readAppSecret(stripeConnectClientId);
 
 let providerOverride: PaymentProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside
+ * `encore test` and previews.
+ */
 export function overridePaymentProvider(impl: PaymentProvider | null) {
-  if (impl && env().type !== "test") throw new Error("overridePaymentProvider is for tests only");
+  if (impl) assertFakesAllowed("overridePaymentProvider");
   providerOverride = impl;
 }
 
-/** The configured provider. Never a live key outside production. */
+/**
+ * The configured provider. Never a live key outside production. A preview (row 14.25,
+ * services/lib/provider-mode.ts) always answers from the deterministic `fakeProvider`.
+ */
 export function paymentProvider(): PaymentProvider {
   if (providerOverride) return providerOverride;
+  if (fakeProviders()) return fakeProvider;
   const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
@@ -717,6 +725,7 @@ export function stripeKeyFor(p: {
 /** The Stripe test-mode provider a sandbox academy uses. Fake in local / test with no test key. */
 export function testPaymentProvider(): PaymentProvider {
   if (providerOverride) return providerOverride;
+  if (fakeProviders()) return fakeProvider;
   const r = stripeKeyFor({
     sandbox: true,
     liveKey: undefined,
@@ -765,11 +774,17 @@ export const testWebhookSecret = () =>
 export const testConnectWebhookSecret = () =>
   sandboxRoutingOn() ? readAppSecret(stripeTestConnectWebhookSecret) : undefined;
 
-/** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => readAppSecret(stripeWebhookSecret);
+/**
+ * The webhook signing secret, or undefined (then every webhook is refused). A preview verifies
+ * against the fixed `PREVIEW_SIGNING.stripeWebhook`, so recorded events can be replayed
+ * (tests/e2e/preview).
+ */
+export const webhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => readAppSecret(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

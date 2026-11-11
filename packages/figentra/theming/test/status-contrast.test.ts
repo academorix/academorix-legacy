@@ -1,3 +1,4 @@
+import { AI_TOKENS } from "@academorix/brand/ai-mark";
 import { describe, expect, it } from "vitest";
 
 import { baselineTokens, contrastRatio, mixOklab, toOklch, type ColorMode } from "../src";
@@ -55,6 +56,29 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       }
     });
 
+    // The Academorix AI look (docs/standards/ui.md, "Academorix AI"): brand colours, never the
+    // academy's, so they are measured against the baseline grounds here.
+    it(`${mode}: the AI mark, edge and glint reach their pairs on the page and the card`, () => {
+      const ai = AI_TOKENS[mode];
+      const v = (hex: string) => toOklch(hex);
+      for (const bg of ["background", "surface", "surface-secondary"]) {
+        // The mark, the "AI" tag, the hint link and the AI draft label are text-safe.
+        expect(contrastRatio(v(ai.ink.value), c(bg))).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const bg of ["background", "surface"]) {
+        // The AiAction sits on the page or a card; its edge is the control's boundary.
+        expect(contrastRatio(v(ai.edge.value), c(bg))).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(v(ai["edge-still"].value), c(bg))).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(v(ai.glint.value), c(bg))).toBeGreaterThanOrEqual(3);
+      }
+      // On a Volt ground (marketing): graphite.
+      expect(
+        contrastRatio(v(ai["on-volt"].value), toOklch(baselineTokens("light").accent)),
+      ).toBeGreaterThanOrEqual(4.5);
+      // The AI ink is the brand's readable accent (--mark) in this mode.
+      expect(contrastRatio(v(ai.ink.value), c("mark"))).toBeLessThan(1.05);
+    });
+
     // Mirrors --surface-hover / --surface-selected in apps/console/src/styles.css.
     const pct = mode === "light" ? { hover: 6, selected: 28 } : { hover: 9, selected: 24 };
     const surface = c("surface");
@@ -88,5 +112,11 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
     expect(l("surface-secondary")).toBeLessThan(l("surface-tertiary"));
     expect(l("overlay")).toBeGreaterThan(l("surface"));
     expect(l("border")).toBeGreaterThan(l("separator"));
+  });
+
+  it("the AI mark never puts Volt on Paper: the light ink is grass-volt, Volt fails there", () => {
+    const paper = toOklch(baselineTokens("light").background);
+    expect(contrastRatio(toOklch(AI_TOKENS.dark.ink.value), paper)).toBeLessThan(3);
+    expect(contrastRatio(toOklch(AI_TOKENS.light.ink.value), paper)).toBeGreaterThanOrEqual(4.5);
   });
 });

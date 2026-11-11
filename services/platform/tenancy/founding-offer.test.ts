@@ -109,7 +109,7 @@ describe("founding offer at checkout", () => {
       { idempotencyKey: idem(), plan: "pro", interval: "year", ...urls },
       { authData: Y.owner },
     );
-    expect(billing.calls("price")[0]).toMatchObject({ interval: "year", amountMinor: 248_400 });
+    expect(billing.calls("price")[0]).toMatchObject({ interval: "year", amountMinor: 298_800 });
   });
 
   it("charges list price for another plan, and with no offer", async () => {

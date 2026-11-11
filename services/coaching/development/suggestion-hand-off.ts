@@ -11,8 +11,9 @@ import { suggestionNotices, type NewSuggestion } from "./suggestion-notices";
 /**
  * NL10: tell the coaches who may approve new card suggestions that some are waiting (rules:
  * `suggestion-notices.ts`). Call it after the suggestions committed. Best effort: a failed lookup
- * or hand-off never fails the write that raised them. Reviewers come from iam's grants covering
- * each team, read inside the suggestions' own tenant.
+ * or hand-off never fails the write that raised them. Reviewers are each team's coaches (the
+ * team read model, from tenancy's team-changed), or, for a team with none, the staff whose grant
+ * holds `development.pb.approve` over it; read inside the suggestions' own tenant.
  */
 export async function tellReviewers(
   tenantId: string,
@@ -28,14 +29,18 @@ export async function tellReviewers(
     const as = { authData: authAs({ tenantID: tenantId, name: "Card suggestions" }) };
     const reviewersByTeam = new Map<string, string[]>();
     for (const t of teams) {
-      const { holders } = await iam.permissionHolders(
-        { permission: "development.pb.approve", coversPath: t.scopePath },
-        as,
-      );
-      reviewersByTeam.set(
-        t.id as string,
-        holders.map((h) => h.userId),
-      );
+      // The team's own coaches approve (their grant is "own teams", which iam's holder list
+      // doesn't name); a team with none falls back to the staff holding it outright there.
+      const coaches = (t.coachUserIds ?? []).filter(Boolean);
+      const reviewers = coaches.length
+        ? coaches
+        : (
+            await iam.permissionHolders(
+              { permission: "development.pb.approve", coversPath: t.scopePath },
+              as,
+            )
+          ).holders.map((h) => h.userId);
+      reviewersByTeam.set(t.id as string, reviewers);
     }
     await sendIntents(
       (r, o) => notifications.emitIntents(r, o),

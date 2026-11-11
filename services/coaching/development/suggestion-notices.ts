@@ -5,8 +5,9 @@ import { staffIntents, type Iso, type NotificationIntent } from "@academorix/dom
  * are tested on their own; the endpoints and the wearable subscription hand the intents over
  * after the suggestions were written (best effort).
  *
- * Who hears it: the staff who may approve suggestions into the card — holders of
- * `development.pb.approve` whose grant covers the team — minus the person whose action raised them
+ * Who hears it: the staff who may approve suggestions into the card — the team's coaches (they
+ * hold `development.pb.approve` on their own teams), or for a team with no coach the staff holding
+ * it over the team — minus the person whose action raised them
  * (a coach recording test results sees the suggestions on screen). Coaches and console staff
  * only: a family never sees a draft (the PII row "PlayerCard suggestions"), and no guardian holds
  * that permission.

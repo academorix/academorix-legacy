@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { CompAthleteRow, CompGuardianRow, CompSquadRow, CompTeamRow, FixtureRow } from "./entities";
 import type { Em } from "./model";
 import { getOrm } from "./orm";
@@ -147,7 +147,7 @@ export const linkFixtureEvent = api(
       fromPublicId("event", req.eventId);
       await inTenant(req.tenantId, async (em) => {
         const f = await em.findOne(FixtureRow, { id: req.fixtureId as never });
-        if (!f) throw APIError.notFound("fixture not found");
+        if (!f) throw coded.notFound("competition_fixture_not_found", "fixture not found");
         f.eventId = req.eventId as never;
         if (req.lineupId !== undefined) f.lineupId = req.lineupId;
         await em.flush();

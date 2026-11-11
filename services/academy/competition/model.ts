@@ -12,7 +12,7 @@ import {
 } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/authz";
@@ -132,7 +132,7 @@ export async function bundles(em: Em, cs: Competition[]): Promise<Bundle[]> {
 
 export async function bundleOf(em: Em, competitionId: string): Promise<Bundle> {
   const c = await em.findOne(CompetitionRow, { id: competitionId as never });
-  if (!c) throw APIError.notFound("competition not found");
+  if (!c) throw coded.notFound("competition_not_found", "competition not found");
   return (await bundles(em, [c]))[0]!;
 }
 
@@ -183,17 +183,23 @@ export const resultWire = (r: FixtureResult | null): FixtureResultWire | null =>
 export function resultFromWire(r: FixtureResultWire): FixtureResult {
   if (r.kind === "score") {
     if (typeof r.home !== "number" || typeof r.away !== "number")
-      throw APIError.invalidArgument("A score needs home and away");
+      throw coded.invalidArgument(
+        "competition_score_needs_home_and_away",
+        "A score needs home and away",
+      );
     return { kind: "score", home: r.home, away: r.away, decider: r.decider ?? null };
   }
   if (r.kind === "sets") {
-    if (!r.sets?.length) throw APIError.invalidArgument("Enter the sets");
+    if (!r.sets?.length) throw coded.invalidArgument("competition_enter_sets", "Enter the sets");
     return {
       kind: "sets",
       sets: r.sets.map((s) => ({ home: s.home, away: s.away, tiebreak: s.tiebreak ?? null })),
     };
   }
-  throw APIError.invalidArgument("result kind is score | sets");
+  throw coded.invalidArgument(
+    "competition_result_kind_is_score_sets",
+    "result kind is score | sets",
+  );
 }
 
 // --- views ---------------------------------------------------------------------------------------------

@@ -698,7 +698,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Academorix AI (when an academy turns it on)",
           data: "The facts a request needs, with contact details removed",
-          region: "Global (stored by Anthropic in the US)",
+          region: "United States (Anthropic)",
           vendor: "Anthropic (Claude API)",
         },
         {

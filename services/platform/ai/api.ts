@@ -5,6 +5,7 @@ import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 import { effectiveProvider, selectableProviders } from "./provider-policy";
+import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -86,6 +87,13 @@ async function bedrockAllowed(): Promise<boolean> {
 async function modelIdFor(p: AiProvider): Promise<string> {
   const key = p === "bedrock" ? "ai.bedrock.model" : "ai.anthropic.model";
   return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
+}
+
+/** Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us"). */
+async function inferenceGeo(): Promise<InferenceGeo> {
+  return inferenceGeoFrom(
+    (await config.capabilityText({ key: "ai.anthropic.inferenceGeo" })).value,
+  );
 }
 
 /** Remember a provider + model's last lasting outcome (best effort; never fails a call). */
@@ -212,6 +220,8 @@ interface Prepared {
   provider: AiProvider;
   /** The model id for this call (operator flag, else the default). */
   model: string;
+  /** Claude API inference location ("us" by owner decision). */
+  inferenceGeo: InferenceGeo;
   system: string;
   prompt: string;
   maxOutputTokens: number;
@@ -275,6 +285,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const provider = effectiveProvider(settings.provider, await bedrockAllowed());
   const model = await modelIdFor(provider);
+  const geo = await inferenceGeo();
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
@@ -291,6 +302,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     a,
     provider,
     model,
+    inferenceGeo: geo,
     system: s.text,
     prompt: p.text,
     maxOutputTokens,
@@ -396,7 +408,7 @@ export const generate = api(
   async (req: GenerateRequest): Promise<GenerateResult> =>
     guard(async () => {
       const x = await prepare(req);
-      const engine = engineFor(x.provider, x.model);
+      const engine = engineFor(x.provider, x.model, x.inferenceGeo);
       let res: Awaited<ReturnType<typeof engine.generate>>;
       try {
         res = await engine.generate(x);
@@ -467,7 +479,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
       try {
         if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
         const x = await guard(() => prepare(req));
-        const engine = engineFor(x.provider, x.model);
+        const engine = engineFor(x.provider, x.model, x.inferenceGeo);
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
@@ -738,7 +750,7 @@ export const checkModels = api(
           continue;
         }
         try {
-          await engineFor(provider, model).generate({
+          await engineFor(provider, model, await inferenceGeo()).generate({
             system: "Reply with one word.",
             prompt: "ping",
             maxOutputTokens: 16,

@@ -88,6 +88,19 @@ describe("AI platform kill switch", () => {
   });
 });
 
+describe("Claude API inference location (owner decision: US)", () => {
+  it("defaults to us everywhere and only an operator can change it (globally)", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.anthropic.inferenceGeo"]).toBe("us");
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "ai.anthropic.inferenceGeo", "global", "global"),
+    ).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.anthropic.inferenceGeo", "tenant", "global")).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("Bedrock provider flag (the Claude API at launch)", () => {
   it("is off everywhere and only an operator can turn it on (globally)", () => {
     for (const env of ["development", "staging", "production"] as const)

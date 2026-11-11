@@ -10,6 +10,7 @@ import {
   providerKey,
   type AiProvider,
 } from "./config";
+import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 
 /*
@@ -169,15 +170,15 @@ export function overrideEngine(impl: TextEngine | null) {
 }
 
 /**
- * Anthropic API request options. `fallbacks: "default"` (server-side fallback, beta added by the
- * SDK): when the model's safety classifiers decline a turn, the API retries it on Anthropic's
+ * Anthropic API request options. `inference_geo`: where inference runs ("us" by owner decision,
+ * see inference-geo.ts). `fallbacks: "default"` (server-side fallback, beta added by the SDK):
+ * when the model's safety classifiers decline a turn, the API retries it on Anthropic's
  * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
- * operator-only path) has no server-side fallback. No inference_geo is sent: the Claude API only
- * offers "global" (the default) and "us" — there is no EU value.
+ * operator-only path) has neither: its region is set by the endpoint.
  */
-function providerOptionsFor(p: AiProvider) {
+function providerOptionsFor(p: AiProvider, geo: InferenceGeo) {
   return p === "anthropic"
-    ? { providerOptions: { anthropic: { fallbacks: "default" as const } } }
+    ? { providerOptions: { anthropic: { fallbacks: "default" as const, inferenceGeo: geo } } }
     : {};
 }
 
@@ -185,7 +186,11 @@ function providerOptionsFor(p: AiProvider) {
  * The engine for a provider and model id. The model id comes from the `ai.<provider>.model`
  * flag (operator-set, read per call in api.ts); MODEL_ID is the default when none is given.
  */
-export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEngine {
+export function engineFor(
+  p: AiProvider,
+  modelId: string = MODEL_ID[p],
+  geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
+): TextEngine {
   if (engineOverride) return engineOverride;
   if (isTestEnv()) return fakeEngine();
   const apiKey = providerKey(p);
@@ -215,7 +220,7 @@ export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEng
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
-        ...providerOptionsFor(p),
+        ...providerOptionsFor(p, geo),
       });
       if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
@@ -233,7 +238,7 @@ export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEng
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...providerOptionsFor(p),
+        ...providerOptionsFor(p, geo),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
         if (refused(f)) throw new ModelRefusedError();

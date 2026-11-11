@@ -55,7 +55,7 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, attendance and assessment results may be sent to Academorix AI (Anthropic's Claude API, which may process them outside the EU) to draft briefs and suggestions a coach checks. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, attendance and assessment results may be sent to Academorix AI (Anthropic's Claude API, in the United States) to draft briefs and suggestions a coach checks. Never medical, safeguarding or message records, and never used to train AI.",
   },
 };
 

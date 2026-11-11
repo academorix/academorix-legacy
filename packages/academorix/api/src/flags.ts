@@ -411,6 +411,19 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * Where Claude API inference runs (`inference_geo`). Owner decision 2026-11-11: Academorix is
+   * UAE-based and the US is the accepted location outside the UAE, so "us" (priced at 1.1x the
+   * standard rate). The only other value the API offers is "global" (any geography). Global only.
+   */
+  "ai.anthropic.inferenceGeo": {
+    label: "Academorix AI: Claude API inference location (us | global)",
+    kind: "capability",
+    type: "string",
+    default: { development: "us", staging: "us", production: "us" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /** The model id on the Claude API (Anthropic): the launch provider (owner decision 2026-11-11). */
   "ai.anthropic.model": {
     label: "Academorix AI: Anthropic API model id",

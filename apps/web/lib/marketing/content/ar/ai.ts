@@ -4,8 +4,8 @@
  * and no entry conflicts with another part. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  // DPIA C5 (2026-11-11): corrected English claims. DRAFT translations, for the owner's
-  // native read before launch; the old entries below are no longer used by the page.
+  // DPIA C5 (2026-11-11): corrected English claims; owner's native read approved 2026-11-11.
+  // The old entries below are no longer used by the page.
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
   "Only data your academy already holds: sessions, attendance and assessments":

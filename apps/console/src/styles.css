@@ -939,3 +939,48 @@ html[data-desktop]
 html[data-desktop] a[href] {
   cursor: pointer;
 }
+
+/*
+ * macOS overlay title bar (desktop app only; one switch, `OVERLAY_TITLE_BAR` in
+ * src-tauri/src/shell.rs). The window buttons sit over the page's top-left corner in every
+ * language (macOS never mirrors them), so whatever is in that corner leaves them room; in native
+ * full screen they are hidden and nothing is inset. Screens opt in with these classes:
+ *   titlebar-pad-top     the block in the corner starts below the buttons
+ *   titlebar-pad-lights  a top row starts beside the buttons
+ *   titlebar-nav         the console's top bar: beside the buttons when it reaches the corner
+ */
+html[data-titlebar="overlay"]:not([data-fullscreen]) {
+  --titlebar-top: 28px;
+  --titlebar-lights: 78px;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]):not([dir="rtl"]) .titlebar-pad-top {
+  padding-top: var(--titlebar-top);
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-pad-lights {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+/* The top bar reaches the corner when the sidebar is folded away (narrow) or sits on the other
+   side (right-to-left). */
+html[data-titlebar="overlay"]:not([data-fullscreen])[dir="rtl"] .titlebar-nav {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+@media (max-width: 899px) {
+  html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-nav {
+    /* rtl-physical: macOS keeps the window buttons on the left in every language */
+    padding-left: var(--titlebar-lights);
+  }
+}
+/* A drag strip over the empty top edge of a full-screen route (sign-in, onboarding). */
+.titlebar-strip {
+  display: none;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
+  display: block;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 24px;
+  z-index: 40;
+}

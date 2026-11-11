@@ -81,6 +81,8 @@ export function WizardFrame({
     <>
       <title>{docTitle}</title>
       <main className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10" id="main">
+        {/* Desktop app, macOS: the empty top edge drags the window (hidden everywhere else). */}
+        <div aria-hidden className="titlebar-strip" data-tauri-drag-region />
         <div
           aria-hidden
           className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-60"

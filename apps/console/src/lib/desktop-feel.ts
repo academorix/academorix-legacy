@@ -1,4 +1,4 @@
-import { desktopPlatform, invokeShell, isDesktop } from "@/lib/desktop-env";
+import { desktopPlatform, invokeShell, isDesktop, tauriGlobal } from "@/lib/desktop-env";
 
 import { allowsSystemMenu, blocksDrag, isPinchZoom, type FeelTarget } from "./desktop-feel-model";
 
@@ -25,6 +25,16 @@ export function installDesktopFeel(): void {
   if (!isDesktop()) return;
   const root = document.documentElement;
   root.dataset.desktop = desktopPlatform();
+
+  // macOS overlay title bar: the shell says when it is on; the CSS leaves room for the window
+  // buttons (`html[data-titlebar]`), except in native full screen, where they are hidden.
+  if ((globalThis as { __ACADEMORIX_TITLEBAR__?: string }).__ACADEMORIX_TITLEBAR__ === "overlay") {
+    root.dataset.titlebar = "overlay";
+    void tauriGlobal()?.event.listen("desktop:fullscreen", (e) => {
+      if ((e.payload as unknown) === true) root.dataset.fullscreen = "";
+      else delete root.dataset.fullscreen;
+    });
+  }
 
   // No pinch-zoom of the page (the View menu's zoom keeps working).
   window.addEventListener(

@@ -236,9 +236,14 @@ a screen never re-implements any of it.
   theme's ground (Night / Paper) before the page paints, so there is no white flash.
 - Any link that is not the console's opens in the system browser; the window only ever shows console
   routes (the shell's navigation guard, not each screen).
-- Not built yet: the macOS overlay title bar (the console header level with the traffic lights). It
-  needs the header, the sidebar and every full-screen route to leave the inset, checked in the running
-  app in LTR, RTL and full screen.
+- macOS title bar: an overlay, so the console's header sits level with the window buttons. They stay
+  on the left in every language and are hidden in native full screen, so the inset is physical and
+  conditional; a screen never writes it itself. Whatever is in the window's top-left corner takes one
+  class from `styles.css`: `titlebar-pad-top` (a block starts below the buttons: the sidebar header),
+  `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
+  bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
+  the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
+  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
 
 ## 5. Behaviour every screen has
 

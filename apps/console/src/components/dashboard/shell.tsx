@@ -139,11 +139,14 @@ function NavPanel({ rail = false }: { rail?: boolean }) {
     <>
       <Sidebar.Header>
         {rail ? (
-          <div className="flex justify-center pt-2 pb-2">
+          <div className="titlebar-pad-top flex justify-center pt-2 pb-2" data-tauri-drag-region>
             <AcademyHeader compact />
           </div>
         ) : (
-          <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
+          <div
+            className="titlebar-pad-top flex flex-col gap-4 px-2 pt-2 pb-2"
+            data-tauri-drag-region
+          >
             <Wordmark className="h-5 type-h3" />
             <AcademyHeader />
           </div>
@@ -462,7 +465,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     it stays on screen on every page while a support session is active. */}
                   <ImpersonationBanner />
                   <WorkspaceHintSwitch />
-                  <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
+                  <div
+                    className="titlebar-nav flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4"
+                    data-tauri-drag-region
+                  >
                     <Button
                       isIconOnly
                       aria-expanded={wide ? !railed : sheetOpen}

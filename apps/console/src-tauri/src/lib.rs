@@ -95,7 +95,10 @@ pub fn run() {
     .manage(Kiosk::default())
     // Every menu and tray click (the tray's menu events reach the app-level handler too).
     .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))
-    .on_window_event(kiosk::on_window_event)
+    .on_window_event(|window, event| {
+      kiosk::on_window_event(window, event);
+      shell::on_window_event(window, event);
+    })
     .invoke_handler(tauri::generate_handler![
       shell::desktop_ready,
       shell::install_update,
@@ -159,6 +162,16 @@ pub fn run() {
           height.min(config.min_height.unwrap_or(height)),
         )
         .center();
+      // macOS: the header level with the window buttons (one switch in `shell.rs`).
+      #[cfg(target_os = "macos")]
+      let builder = if shell::OVERLAY_TITLE_BAR {
+        builder
+          .title_bar_style(tauri::TitleBarStyle::Overlay)
+          .hidden_title(true)
+          .initialization_script(shell::TITLE_BAR_FLAG)
+      } else {
+        builder
+      };
       let main = if welcome::begin(&handle) {
         // First run: the welcome, in the same window the app keeps afterwards. The saved
         // window state is not applied or recorded for this run (`welcome.rs`).

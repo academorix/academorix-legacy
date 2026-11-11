@@ -19,6 +19,13 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use crate::links;
 
 pub const MAIN_WINDOW: &str = "main";
+/// macOS: the console's own header sits level with the window buttons (an overlay title bar).
+/// One switch: `false` gives the standard title bar back, and the page leaves no inset
+/// (`window.__ACADEMORIX_TITLEBAR__` is not set, so `html[data-titlebar]` never matches).
+pub const OVERLAY_TITLE_BAR: bool = cfg!(target_os = "macos");
+/// Runs before any page script of a window with the overlay title bar.
+pub const TITLE_BAR_FLAG: &str = "window.__ACADEMORIX_TITLEBAR__ = 'overlay';";
+const EVENT_FULLSCREEN: &str = "desktop:fullscreen";
 const EVENT_NAVIGATE: &str = "desktop:navigate";
 const EVENT_UPDATE: &str = "desktop:update-ready";
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(20);
@@ -131,6 +138,22 @@ pub fn new_window(app: &AppHandle, url: &Url) -> tauri::webview::NewWindowRespon
     links::Link::Drop => log::warn!("refused a new window for a {} link", url.scheme()),
   }
   tauri::webview::NewWindowResponse::Deny
+}
+
+/// Native full screen hides the window buttons, so the page drops its inset for them: the main
+/// window tells it whenever that changes (`desktop:fullscreen`, payload `true` / `false`).
+pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
+  use std::sync::atomic::{AtomicBool, Ordering};
+  static FULLSCREEN: AtomicBool = AtomicBool::new(false);
+  if !OVERLAY_TITLE_BAR || window.label() != MAIN_WINDOW {
+    return;
+  }
+  if let tauri::WindowEvent::Resized(_) = event {
+    let now = window.is_fullscreen().unwrap_or(false);
+    if FULLSCREEN.swap(now, Ordering::SeqCst) != now {
+      let _ = window.emit_to(MAIN_WINDOW, EVENT_FULLSCREEN, now);
+    }
+  }
 }
 
 /// Only the main window receives links and updates; the kiosk and schedule windows load the

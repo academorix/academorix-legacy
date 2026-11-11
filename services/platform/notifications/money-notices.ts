@@ -1,0 +1,83 @@
+import {
+  disputeOpenedIntents,
+  membershipPausedIntent,
+  planCancelledIntent,
+  type NotificationIntent,
+} from "@academorix/domain";
+import { warn } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+import { iam } from "~encore/clients";
+
+import { commerceNotice, type CommerceNoticeV1 } from "../../money/commerce/events";
+import { authAs } from "../../lib/synthetic-auth";
+import { deliverIntent } from "./core";
+
+/*
+ * `commerce.commerce-notice` → intents (notification gaps audit, 2026-11-11):
+ *
+ *   dispute_opened     a chargeback with a reply deadline → the academy's finance staff (holders of
+ *                      `disputes.manage` whose grant covers the invoice's scope), in-app + email
+ *   plan_cancelled     staff cancelled a payment plan → the plan's payer, in-app + email
+ *   membership_paused  staff paused a membership (freeze or injury; the reason is never carried) →
+ *                      the payer, in-app + email
+ *
+ * Payer notices are family notices: an academy in setup mode or a sandbox reaches them in-app only
+ * (`deliverIntent`). Recipients are resolved inside the tenant, never from the event's request.
+ */
+
+/** The intents for a notice given its resolved finance staff (pure; tested). */
+export function commerceNoticeIntents(
+  m: CommerceNoticeV1,
+  financeUserIds: readonly string[],
+): NotificationIntent[] {
+  if (m.kind === "dispute_opened")
+    return m.amountMinor && m.currency && m.dueBy
+      ? disputeOpenedIntents({
+          disputeId: m.refId,
+          amountMinor: m.amountMinor,
+          currency: m.currency,
+          dueBy: m.dueBy,
+          recipientUserIds: financeUserIds,
+          at: m.occurredAt,
+        })
+      : [];
+  if (!m.payerUserId) return [];
+  return m.kind === "plan_cancelled"
+    ? [planCancelledIntent({ recipientUserId: m.payerUserId, planId: m.refId, at: m.occurredAt })]
+    : m.from && m.until
+      ? [
+          membershipPausedIntent({
+            recipientUserId: m.payerUserId,
+            membershipId: m.refId,
+            athleteId: m.athleteId,
+            from: m.from,
+            until: m.until,
+            at: m.occurredAt,
+          }),
+        ]
+      : [];
+}
+
+export async function onCommerceNotice(m: CommerceNoticeV1): Promise<void> {
+  if (m.version !== 1) return;
+  let finance: string[] = [];
+  if (m.kind === "dispute_opened") {
+    try {
+      const { holders } = await iam.permissionHolders(
+        { permission: "disputes.manage", coversPath: m.scopePath },
+        { authData: authAs({ tenantID: m.tenantId, name: "Dispute notices" }) },
+      );
+      finance = holders.map((h) => h.userId);
+    } catch (e) {
+      warn("dispute notice recipients not resolved", {
+        error: e instanceof Error ? e.constructor.name : "error",
+      });
+      throw e; // retried: a deadline must not be missed
+    }
+  }
+  for (const intent of commerceNoticeIntents(m, finance)) await deliverIntent(m.tenantId, intent);
+}
+
+export const _commerceNotices = new Subscription(commerceNotice, "notifications-commerce-notice", {
+  handler: onCommerceNotice,
+});

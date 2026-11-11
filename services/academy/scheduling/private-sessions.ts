@@ -421,10 +421,14 @@ async function publishPrivate(
   kind: PrivateBookingChangedV1["kind"],
   ordersKept: boolean,
 ): Promise<void> {
-  await livePrivate(a, b, kind === "booked" ? "create" : "update");
+  await livePrivate(a, b, kind === "booked" || kind === "requested" ? "create" : "update");
   await privateBookingChanged.publish({
     version: 1,
-    dedupeKey: `private-booking.${kind}:${b.id}`,
+    // A proposal can be made again for another time: that is a new notice.
+    dedupeKey:
+      kind === "proposed"
+        ? `private-booking.${kind}:${b.id}:${b.startsAt.getTime()}`
+        : `private-booking.${kind}:${b.id}`,
     tenantId: a.tenantID,
     bookingId: b.id,
     scopePath: b.scopePath,
@@ -955,7 +959,7 @@ export const requestPrivateSession = api(
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `private-session.requested:${made.b.id}`,
             });
-          if (made.created) await livePrivate(a, made.b, "create");
+          if (made.created) await publishPrivate(a, made.b, "requested", false);
           const [view] = await bookingViews(
             a,
             [made.b],
@@ -1035,7 +1039,7 @@ export const proposePrivateSession = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          await livePrivate(a, out.b, "update");
+          await publishPrivate(a, out.b, "proposed", false);
           const [view] = await bookingViews(a, [out.b], out.coaches, true);
           return view!;
         },

@@ -53,6 +53,8 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { announce, memberChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
 import { isWebPushToken, parseWebPushToken } from "./web-push";
@@ -255,6 +257,15 @@ export const markNotifications = api(
             }
             await em.flush();
             return { updated: rows.length };
+          }).then(async (out) => {
+            // Their other devices and tabs refresh the badge and the list: an id, nothing more.
+            if (out.updated > 0)
+              await announce(
+                recordChanged.publish(
+                  memberChange(a.tenantID, a.userID, "notification", "mark", "update"),
+                ),
+              );
+            return out;
           }),
       );
     }),

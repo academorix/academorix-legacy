@@ -1774,6 +1774,20 @@ export const cancelPaymentPlans = api(
               scopePath: await tenantRoot(tx),
               target: { type: "payment_plan", id: p.id, label: p.description },
             });
+            await tx.emit({
+              topic: "commerce-notice",
+              message: {
+                version: 1,
+                dedupeKey: `plan.cancelled:${p.id}`,
+                tenantId: a.tenantID,
+                kind: "plan_cancelled",
+                payerUserId: p.payerUserId as string,
+                athleteId: null,
+                refId: p.id as string,
+                scopePath: await tenantRoot(tx),
+                occurredAt: tx.now.toISOString(),
+              },
+            });
           },
         ).then(() => undefined),
       );

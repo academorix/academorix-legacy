@@ -261,3 +261,33 @@ describe("family admission (row 2.63)", () => {
     expect(other).toEqual([]);
   });
 });
+
+describe("member-targeted notices (the notification inbox)", () => {
+  const U1 = "usr_01JUSERONE000000000000000";
+  const U2 = "usr_01JUSERTWO000000000000000";
+  const mine = change({ resource: "notification", scopePath: "member", userId: U1, id: "ntf_1" });
+
+  it("reaches only that member's own connection, with or without grants", () => {
+    expect(visibleTo({ tenantID: T1, userID: U1, grantedPaths: [] }, mine)).toBe(true);
+    expect(visibleTo({ tenantID: T1, userID: U1, grantedPaths: ["root"] }, mine)).toBe(true);
+    // Another member, even an owner of the whole academy, never hears it.
+    expect(visibleTo({ tenantID: T1, userID: U2, grantedPaths: ["root"] }, mine)).toBe(false);
+    expect(visibleTo({ tenantID: T1, grantedPaths: ["root"] }, mine)).toBe(false);
+  });
+
+  it("never crosses a tenant", () => {
+    expect(visibleTo({ tenantID: T2, userID: U1, grantedPaths: ["root"] }, mine)).toBe(false);
+  });
+
+  it("is a well-formed notice, and its frame carries no user, tenant or content", () => {
+    expect(isRecordChange(mine)).toBe(true);
+    expect(isRecordChange({ ...mine, userId: "" })).toBe(false);
+    expect(changeFrame(mine)).toEqual({
+      t: "change",
+      resource: "notification",
+      id: "ntf_1",
+      op: "update",
+      at: mine.at,
+    });
+  });
+});

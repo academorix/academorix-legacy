@@ -113,7 +113,8 @@ export interface PrivateBookingChangedV1 {
   scopePath: string;
   staffId: string;
   athleteIds: string[];
-  kind: "booked" | "cancelled" | "no_show";
+  /** `requested` / `proposed`: a family asked, staff proposed a time (notifications only). */
+  kind: "requested" | "proposed" | "booked" | "cancelled" | "no_show";
   startsAt: string;
   endsAt: string;
   lateCancel: boolean;

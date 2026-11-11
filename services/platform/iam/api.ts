@@ -12,8 +12,10 @@ import {
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { identity, tenancy } from "~encore/clients";
+import { identity, notifications, tenancy } from "~encore/clients";
 
+import { roleChangedIntent } from "@academorix/domain";
+import { sendIntents } from "../../lib/notify-intents";
 import { scopeChanged, type ScopeChangedV1 } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
 import {
@@ -219,6 +221,7 @@ export const createGrant = api(
             idempotencyKey: req.idempotencyKey,
           });
           await publishGrant(a.tenantID, "given", g);
+          await tellSubject(a, "granted", g, `grant.given:${g.id}`);
           return grantWire(g);
         },
       );
@@ -285,11 +288,39 @@ export const updateGrant = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          await tellSubject(a, "changed", g, `grant.changed:${g.id}:${g.updatedAt.getTime()}`);
           return grantWire(g);
         },
       );
     }),
 );
+
+/**
+ * The staff member whose access changed is told (in-app + email): the role key only. Never when
+ * they changed it themselves. Best effort, after the change committed: a failed hand-off never
+ * fails the grant. The recipient is the grant's own subject, inside the caller's tenant.
+ */
+async function tellSubject(
+  a: { tenantID: string; userID: string },
+  change: "granted" | "changed" | "revoked",
+  g: { subjectUserId: string; role?: string | null; permission?: string | null },
+  dedupeKey: string,
+): Promise<void> {
+  if (g.subjectUserId === a.userID) return;
+  await sendIntents(
+    (r, o) => notifications.emitIntents(r, o),
+    [
+      roleChangedIntent({
+        recipientUserId: g.subjectUserId,
+        dedupeKey,
+        change,
+        role: g.role ?? g.permission ?? "access",
+        at: new Date().toISOString(),
+      }),
+    ],
+    "iam",
+  );
+}
 
 /** Revoke a grant (soft: the row stays for history). Idempotent: a second call is a no-op. */
 export const revokeGrant = api(
@@ -322,7 +353,10 @@ export const revokeGrant = api(
           changes: [{ field: "revokedAt", after: g.revokedAt!.toISOString(), class: "public" }],
           dedupeKey: `grant.revoked:${g.id}`,
         });
-      if (changed) await publishGrant(a.tenantID, "revoked", g);
+      if (changed) {
+        await publishGrant(a.tenantID, "revoked", g);
+        await tellSubject(a, "revoked", g, `grant.revoked:${g.id}`);
+      }
       return grantWire(g);
     }),
 );

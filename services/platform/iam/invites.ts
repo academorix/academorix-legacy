@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { businessTypeOf } from "@academorix/domain";
+import { businessTypeOf, inviteAcceptedIntent } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
@@ -16,6 +16,7 @@ import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -603,6 +604,21 @@ export const acceptStaffInvite = api(
               { authData: withRole },
             )
             .catch((e) => warn("personal onboarding not started", { error: String(e) }));
+          // The person who invited hears it (in-app). Best effort, after the invite is spent.
+          await sendIntents(
+            (r, o) => notifications.emitIntents(r, o),
+            [
+              inviteAcceptedIntent({
+                recipientUserId: toPublicId("user", inv.invited_by),
+                inviteId: toPublicId("staffInvite", inv.id),
+                inviteeName: inv.name,
+                role: inv.role,
+                at: new Date().toISOString(),
+              }),
+            ],
+            "iam",
+            { tenantId },
+          );
           return { tenantId, role: inv.role, active: joined.active };
         },
       );

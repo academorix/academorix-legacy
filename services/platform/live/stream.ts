@@ -63,6 +63,7 @@ export const changes = api.streamOut<LiveFrame>(
         // Staff grants only, and only paths AuthData also lists as granted (active grants).
         viewer: {
           tenantID: a.tenantID,
+          userID: a.userID,
           grantedPaths: staffPaths(a.grants).filter((p) => a.grantedPaths.includes(p)),
           familyPaths,
         },

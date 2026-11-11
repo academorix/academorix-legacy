@@ -57,6 +57,7 @@ import {
   type Em,
   type Session,
 } from "./core";
+import { notifyRtp } from "./rtp-notices";
 import {
   AthleteRow,
   AthleteTeamRow,
@@ -846,7 +847,8 @@ export const recordRtpClearance = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
-      return write(a, "recordRtpClearance", req.idempotencyKey, async (em) => {
+      let cleared: { recordId: string; athleteId: string } | null = null;
+      const out = await write(a, "recordRtpClearance", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
         if (!i.rtp) throw APIError.failedPrecondition("This incident has no return-to-play plan");
         if (req.clinician.trim().length < 3 || req.reference.trim().length < 3)
@@ -867,8 +869,15 @@ export const recordRtpClearance = api(
           changes: [{ field: "medicalClearance", after: "recorded", class: "special" }],
           idempotencyKey: req.idempotencyKey,
         });
+        cleared = { recordId: `${i.id}:clearance`, athleteId: x.id as string };
         return (await incidentViews(em, a, [i]))[0]!;
       });
+      if (cleared)
+        await notifyRtp(a, {
+          ...(cleared as { recordId: string; athleteId: string }),
+          status: "cleared",
+        });
+      return out;
     }),
 );
 

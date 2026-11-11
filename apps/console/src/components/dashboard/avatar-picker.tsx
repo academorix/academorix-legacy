@@ -1,7 +1,22 @@
 import { isApiError } from "@academorix/api";
 import { useSaveMyAvatar } from "@academorix/api/react";
-import { avatarChoices, avatarRoleFor, defaultAvatar, fullName } from "@academorix/domain";
-import { Button } from "@heroui/react";
+import {
+  AVATAR_BUILDER_STEPS,
+  applyAvatarOption,
+  avatarBuilderControls,
+  avatarBuilderValue,
+  avatarCharacter,
+  avatarRoleFor,
+  fullName,
+  randomAvatarConfig,
+  readAvatarConfig,
+  storedAvatar,
+  type AvatarBuilderControl,
+  type AvatarConfig,
+  type AvatarRole,
+} from "@academorix/domain";
+import { Button, Switch, Tabs } from "@heroui/react";
+import { useState } from "react";
 
 import { ChoiceCards, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
@@ -11,70 +26,165 @@ import { RoleAvatar } from "./role-avatar";
 import { Panel } from "./ui";
 
 /*
- * My profile › Your avatar (docs/standards/ui.md, "Avatars"): the signed-in member picks one of
- * their role's character faces, or goes back to the one chosen from their id. Only their own:
- * the write has no user id in it. The faces come from `avatarChoices()` and the server refuses
- * anything off its allow-list. Each save answers at once and refetches `me`, so the header and
- * every other place that draws the member follow.
+ * My profile › Your avatar (docs/standards/ui.md, "Avatars"): the signed-in member builds their
+ * character. Steps for look, face, hair, outfit and extras, a large live preview and "Surprise
+ * me"; nothing is saved until they press Save. Members choose look, face, skin, hair (and colour),
+ * expression, facial hair and glasses and may switch seasonal themes off; the outfit follows
+ * their role. Only their own: the write has no user id in it, and the server refuses anything
+ * off its allow-list. Saving refetches `me`, so the header and every list follow.
  */
 export function AvatarPicker() {
-  const t = useT();
   const { me } = useConsoleSession();
-  const save = useSaveMyAvatar();
   if (!me) return null;
-  const role = avatarRoleFor(me.consoleRole ?? "viewer");
-  const seed = me.user.id;
-  const stored = me.user.avatarChoice ?? null;
-  const wearing = defaultAvatar({ role, seed, choice: stored }).character.face;
+  return (
+    <AvatarBuilder
+      key={me.user.id}
+      name={fullName(me.user)}
+      role={avatarRoleFor(me.consoleRole ?? "viewer")}
+      seed={me.user.id}
+      stored={storedAvatar(me.user.avatar)}
+    />
+  );
+}
 
-  const pick = async (avatarChoice: string | null) => {
+function AvatarBuilder({
+  name,
+  role,
+  seed,
+  stored,
+}: {
+  name: string;
+  role: AvatarRole;
+  seed: string;
+  stored: AvatarConfig | null;
+}) {
+  const t = useT();
+  const save = useSaveMyAvatar();
+  const [draft, setDraft] = useState<AvatarConfig | null>(stored);
+  const character = avatarCharacter({ role, seed, avatar: draft });
+  const controls = avatarBuilderControls("member", character);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(stored);
+
+  const commit = async (avatar: AvatarConfig | null) => {
     try {
-      await save.mutateAsync({ avatarChoice });
+      const r = await save.mutateAsync({ avatar });
+      setDraft(readAvatarConfig(r.avatar));
       notify.success(t("avatar.picker.saved"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("avatar.picker.saveFailed"));
     }
   };
 
+  const optionLabel = (o: AvatarBuilderControl["options"][number]) =>
+    o.n ? t.dynamic(o.label, o.label, { n: o.n }) : t.dynamic(o.label, o.id);
+
+  const control = (c: AvatarBuilderControl) => {
+    const value = avatarBuilderValue(c, draft, character);
+    const label = t.dynamic(`avatar.field.${c.id}`, c.id);
+    if (c.kind === "switch")
+      return (
+        <Switch
+          key={c.id}
+          isDisabled={save.isPending}
+          isSelected={value === "on"}
+          onChange={(on) => setDraft(applyAvatarOption(draft, c, on ? "on" : "off"))}
+        >
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="text-sm">{label}</span>
+          </Switch.Content>
+        </Switch>
+      );
+    return (
+      <fieldset key={c.id} className="space-y-2">
+        <legend className="type-small font-semibold">{label}</legend>
+        <ChoiceCards
+          ariaLabel={label}
+          className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6"
+          isDisabled={save.isPending}
+          options={c.options.map((o) => ({
+            id: o.id,
+            label: optionLabel(o),
+            preview: (
+              <RoleAvatar
+                decorative
+                avatar={applyAvatarOption(draft, c, o.id)}
+                className="block h-auto w-full"
+                name={name}
+                role={role}
+                season={null}
+                seed={seed}
+              />
+            ),
+          }))}
+          value={value}
+          onChange={(v) => setDraft(applyAvatarOption(draft, c, v))}
+        />
+      </fieldset>
+    );
+  };
+
   return (
-    <Panel
-      action={
-        stored ? (
-          <Button
-            className="shrink-0"
-            isDisabled={save.isPending}
-            size="sm"
-            variant="ghost"
-            onPress={() => void pick(null)}
-          >
-            {t("avatar.picker.useDefault")}
-          </Button>
-        ) : null
-      }
-      description={t("avatar.picker.body")}
-      title={t("avatar.picker.title")}
-    >
-      <ChoiceCards
-        ariaLabel={t("avatar.picker.group")}
-        className="grid-cols-3 sm:grid-cols-4 lg:grid-cols-8"
-        isDisabled={save.isPending}
-        options={avatarChoices(role).map((c, i) => ({
-          id: c.face,
-          label: t("avatar.picker.face", { n: i + 1 }),
-          preview: (
-            <RoleAvatar
-              decorative
-              choice={c.face}
-              className="block h-auto w-full"
-              name={fullName(me.user)}
-              role={role}
-              seed={seed}
-            />
-          ),
-        }))}
-        value={wearing}
-        onChange={(face) => void pick(face)}
-      />
+    <Panel description={t("avatar.builder.body")} title={t("avatar.builder.title")}>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <div className="flex flex-col items-center gap-3 md:sticky md:top-4 md:self-start">
+          <RoleAvatar
+            avatar={draft}
+            className="size-40 md:size-56"
+            name={t("avatar.builder.preview")}
+            role={role}
+            seed={seed}
+          />
+          {dirty ? <p className="type-small text-muted">{t("avatar.builder.unsaved")}</p> : null}
+          <div className="flex w-full flex-col gap-2">
+            <Button
+              isDisabled={!dirty}
+              isPending={save.isPending}
+              variant="primary"
+              onPress={() => void commit(draft)}
+            >
+              {t("avatar.builder.save")}
+            </Button>
+            <Button
+              isDisabled={save.isPending}
+              variant="secondary"
+              onPress={() => setDraft(randomAvatarConfig("member", Math.random, draft))}
+            >
+              {t("avatar.builder.surprise")}
+            </Button>
+            {stored ? (
+              <Button isDisabled={save.isPending} variant="ghost" onPress={() => void commit(null)}>
+                {t("avatar.builder.reset")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <Tabs defaultSelectedKey="look">
+          <Tabs.ListContainer>
+            <Tabs.List aria-label={t("avatar.builder.steps")}>
+              {AVATAR_BUILDER_STEPS.map((step) => (
+                <Tabs.Tab key={step} id={step}>
+                  {t.dynamic(`avatar.step.${step}`, step)}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+          {AVATAR_BUILDER_STEPS.map((step) => {
+            const here = controls.filter((c) => c.step === step);
+            return (
+              <Tabs.Panel key={step} className="space-y-5 pt-4" id={step}>
+                {step === "outfit" ? (
+                  <p className="type-small text-muted">{t("avatar.outfit.role")}</p>
+                ) : null}
+                {here.map(control)}
+              </Tabs.Panel>
+            );
+          })}
+        </Tabs>
+      </div>
     </Panel>
   );
 }

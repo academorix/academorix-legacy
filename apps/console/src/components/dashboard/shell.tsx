@@ -96,7 +96,7 @@ import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
 import { rememberRoute } from "./settings/last-route";
-import { RoleAvatar } from "./role-avatar";
+import { AvatarDefs, RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 
@@ -578,7 +578,7 @@ function UserMenu({ phone }: { phone: boolean }) {
       name={name}
       role={avatarRoleFor(me.consoleRole ?? "viewer")}
       seed={me.user.id}
-      choice={me.user.avatarChoice}
+      avatar={me.user.avatar}
     />
   );
   const role = me.consoleRole
@@ -598,7 +598,7 @@ function UserMenu({ phone }: { phone: boolean }) {
         name={name}
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
         seed={me.user.id}
-        choice={me.user.avatarChoice}
+        avatar={me.user.avatar}
       />
       <span className="hidden text-start lg:block">
         <span className="block text-sm leading-tight font-semibold">{name}</span>
@@ -880,219 +880,224 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   return (
     <TenantLabels>
-      <StoryProvider>
-        <ShellLayoutProvider value={layout}>
-          {/* HeroUI Pro App Layout: sidebar + navbar + main + the right contextual aside. */}
-          <AppLayout
-            aside={layout.asideTitle ? <ContextAside title={layout.asideTitle} /> : undefined}
-            asideMobile="sheet"
-            defaultAsideOpen={false}
-            navbar={
-              <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-                {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
+      <AvatarDefs>
+        <StoryProvider>
+          <ShellLayoutProvider value={layout}>
+            {/* HeroUI Pro App Layout: sidebar + navbar + main + the right contextual aside. */}
+            <AppLayout
+              aside={layout.asideTitle ? <ContextAside title={layout.asideTitle} /> : undefined}
+              asideMobile="sheet"
+              defaultAsideOpen={false}
+              navbar={
+                <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+                  {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
                     it stays on screen on every page while a support session is active. */}
-                <ImpersonationBanner />
-                <WorkspaceHintSwitch />
-                <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
-                  <Button
-                    isIconOnly
-                    aria-expanded={wide ? !railed : sheetOpen}
-                    aria-label={
-                      wide
-                        ? !railed
-                          ? t("console.shell.collapseSidebar")
-                          : t("console.shell.expandSidebar")
-                        : t("console.shell.openNavigation")
-                    }
-                    className="size-11 shrink-0 sm:size-9"
-                    data-testid="sidebar-toggle"
-                    isDisabled={wide && sidebarForced}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
-                  >
-                    {wide ? (
-                      <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-                    ) : (
-                      <Bars aria-hidden className="size-5" />
-                    )}
-                  </Button>
-                  {wide ? (
-                    lg ? (
-                      <HeaderBreadcrumb pathname={pathname} />
-                    ) : null
-                  ) : (
-                    <>
-                      <span className="flex h-6 shrink-0 items-center">
-                        {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
-                        <Wordmark className="h-5 text-base" markOnly={!sm} />
-                      </span>
-                      {sm ? <AcademyHeader compact /> : null}
-                      <p
-                        className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
-                        data-testid="header-title"
-                      >
-                        {inSettings
-                          ? label("nav.item", "settings", "Settings")
-                          : navItem
-                            ? label("nav.item", navItem.id, navItem.label)
-                            : ""}
-                      </p>
-                    </>
-                  )}
-                  <div className="min-w-0 flex-1" />
-                  {/* Filters every list to a scope inside the caller's grants; hidden with one
-                    scope. Phones: at the top of the nav sheet instead. */}
-                  {sm ? (
-                    <HeaderScopeCombobox
-                      className={lg ? "me-1 w-60" : "me-1 w-40"}
-                      compact={!lg}
-                      label={t("console.shell.scope")}
-                    />
-                  ) : null}
-                  <Button
-                    aria-label={t("console.shell.jumpLabel")}
-                    className={
-                      lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
-                    }
-                    isIconOnly={!lg}
-                    size="sm"
-                    variant={lg ? "secondary" : "ghost"}
-                    onPress={() => setPaletteOpen(true)}
-                  >
-                    <Magnifier aria-hidden className="size-4" />
-                    {lg ? (
-                      <>
-                        <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                        <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
-                      </>
-                    ) : null}
-                  </Button>
-                  <AssistantButton wide={sm} />
-                  <HelpButton chat={chat} wide={sm} />
-                  <NotificationBell />
-                  {layout.asideTitle ? (
-                    <AppLayout.AsideTrigger
-                      aria-label={layout.asideTitle}
+                  <ImpersonationBanner />
+                  <WorkspaceHintSwitch />
+                  <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
+                    <Button
+                      isIconOnly
+                      aria-expanded={wide ? !railed : sheetOpen}
+                      aria-label={
+                        wide
+                          ? !railed
+                            ? t("console.shell.collapseSidebar")
+                            : t("console.shell.expandSidebar")
+                          : t("console.shell.openNavigation")
+                      }
                       className="size-11 shrink-0 sm:size-9"
-                    />
-                  ) : null}
-                  {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
+                      data-testid="sidebar-toggle"
+                      isDisabled={wide && sidebarForced}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
+                    >
+                      {wide ? (
+                        <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+                      ) : (
+                        <Bars aria-hidden className="size-5" />
+                      )}
+                    </Button>
+                    {wide ? (
+                      lg ? (
+                        <HeaderBreadcrumb pathname={pathname} />
+                      ) : null
+                    ) : (
+                      <>
+                        <span className="flex h-6 shrink-0 items-center">
+                          {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
+                          <Wordmark className="h-5 text-base" markOnly={!sm} />
+                        </span>
+                        {sm ? <AcademyHeader compact /> : null}
+                        <p
+                          className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                          data-testid="header-title"
+                        >
+                          {inSettings
+                            ? label("nav.item", "settings", "Settings")
+                            : navItem
+                              ? label("nav.item", navItem.id, navItem.label)
+                              : ""}
+                        </p>
+                      </>
+                    )}
+                    <div className="min-w-0 flex-1" />
+                    {/* Filters every list to a scope inside the caller's grants; hidden with one
+                    scope. Phones: at the top of the nav sheet instead. */}
+                    {sm ? (
+                      <HeaderScopeCombobox
+                        className={lg ? "me-1 w-60" : "me-1 w-40"}
+                        compact={!lg}
+                        label={t("console.shell.scope")}
+                      />
+                    ) : null}
+                    <Button
+                      aria-label={t("console.shell.jumpLabel")}
+                      className={
+                        lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
+                      }
+                      isIconOnly={!lg}
+                      size="sm"
+                      variant={lg ? "secondary" : "ghost"}
+                      onPress={() => setPaletteOpen(true)}
+                    >
+                      <Magnifier aria-hidden className="size-4" />
+                      {lg ? (
+                        <>
+                          <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+                          <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
+                        </>
+                      ) : null}
+                    </Button>
+                    <AssistantButton wide={sm} />
+                    <HelpButton chat={chat} wide={sm} />
+                    <NotificationBell />
+                    {layout.asideTitle ? (
+                      <AppLayout.AsideTrigger
+                        aria-label={layout.asideTitle}
+                        className="size-11 shrink-0 sm:size-9"
+                      />
+                    ) : null}
+                    {/* The language switcher lives in the header (spec 056 §2). At 375px a seventh
                       44px target would clip the page title, so phones carry it in the nav
                       sheet's header, beside its close button. */}
-                  {sm ? <LanguageMenu /> : null}
-                  <UserMenu phone={!sm} />
+                    {sm ? <LanguageMenu /> : null}
+                    <UserMenu phone={!sm} />
+                  </div>
                 </div>
-              </div>
-            }
-            navigate={(href: string) => void navigate(href)}
-            scrollMode={layout.chrome === "canvas" && !inSettings ? "content" : "page"}
-            sidebar={
-              <Sidebar
-                aria-label={t("console.shell.consoleNavigation")}
-                className="max-[899px]:!hidden"
-              >
-                <NavPanel rail={railed} onSearch={() => setPaletteOpen(true)} />
-              </Sidebar>
-            }
-            sidebarCollapsible="icon"
-            sidebarOpen={!railed}
-            toggleShortcut={false}
-            onSidebarOpenChange={() => undefined}
-          >
-            <div
-              className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
-            >
-              <SandboxBanner />
-              <PlanBanner />
-              <SetupBanner />
-              <FactorBanner />
-              <SampleBanner />
-              <AcademyNotice />
-              {inSettings ? (
-                // The settings shell brings its own secondary sidebar and centred column.
-                <SuspendedGate>
-                  <FactorGate>
-                    <RouteBoundary>{children}</RouteBoundary>
-                  </FactorGate>
-                </SuspendedGate>
-              ) : (
-                <div
-                  className={
-                    layout.chrome === "canvas"
-                      ? // Full-bleed, the rest of the viewport under the top bar (and the plan
-                        // banner, when shown); the page scrolls inside.
-                        "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
-                  }
-                  data-shell-chrome={layout.chrome}
+              }
+              navigate={(href: string) => void navigate(href)}
+              scrollMode={layout.chrome === "canvas" && !inSettings ? "content" : "page"}
+              sidebar={
+                <Sidebar
+                  aria-label={t("console.shell.consoleNavigation")}
+                  className="max-[899px]:!hidden"
                 >
+                  <NavPanel rail={railed} onSearch={() => setPaletteOpen(true)} />
+                </Sidebar>
+              }
+              sidebarCollapsible="icon"
+              sidebarOpen={!railed}
+              toggleShortcut={false}
+              onSidebarOpenChange={() => undefined}
+            >
+              <div
+                className={`flex flex-col ${layout.chrome === "canvas" && !inSettings ? "h-full min-h-0" : "min-h-full"}`}
+              >
+                <SandboxBanner />
+                <PlanBanner />
+                <SetupBanner />
+                <FactorBanner />
+                <SampleBanner />
+                <AcademyNotice />
+                {inSettings ? (
+                  // The settings shell brings its own secondary sidebar and centred column.
                   <SuspendedGate>
                     <FactorGate>
                       <RouteBoundary>{children}</RouteBoundary>
                     </FactorGate>
                   </SuspendedGate>
-                </div>
-              )}
-            </div>
-
-            {/* The nav sheet slides from the start edge: left in LTR, right in RTL. */}
-            <Sheet
-              isOpen={sheetOpen}
-              placement={physicalSide("start", dir)}
-              onOpenChange={setSheetOpen}
-            >
-              <Sheet.Backdrop>
-                <Sheet.Content className="h-dvh w-[86vw] max-w-xs">
-                  <Sheet.Dialog
-                    aria-label={t("console.shell.navigation")}
-                    className="flex h-full flex-col"
+                ) : (
+                  <div
+                    className={
+                      layout.chrome === "canvas"
+                        ? // Full-bleed, the rest of the viewport under the top bar (and the plan
+                          // banner, when shown); the page scrolls inside.
+                          "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
+                    }
+                    data-shell-chrome={layout.chrome}
                   >
-                    <Sheet.Header className="flex flex-row items-center justify-between pt-[max(0.75rem,env(safe-area-inset-top))]">
-                      <Sheet.Heading className="type-label text-muted">
-                        {t("console.shell.menu")}
-                      </Sheet.Heading>
-                      <span className="flex items-center gap-1">
-                        {!sm ? <LanguageMenu /> : null}
-                        <Sheet.CloseTrigger />
-                      </span>
-                    </Sheet.Header>
-                    <Sheet.Body className="flex min-h-0 flex-1 flex-col p-0">
-                      {!sm ? (
-                        // Phones: the scope switcher lives at the top of the nav sheet.
-                        <div className="border-b border-separator px-4 pb-3">
-                          <HeaderScopeCombobox hideLabel={false} label={t("console.shell.scope")} />
-                        </div>
-                      ) : null}
-                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-                        <NavPanel
-                          onSearch={() => {
-                            setSheetOpen(false);
-                            setPaletteOpen(true);
-                          }}
-                        />
-                      </div>
-                    </Sheet.Body>
-                  </Sheet.Dialog>
-                </Sheet.Content>
-              </Sheet.Backdrop>
-            </Sheet>
+                    <SuspendedGate>
+                      <FactorGate>
+                        <RouteBoundary>{children}</RouteBoundary>
+                      </FactorGate>
+                    </SuspendedGate>
+                  </div>
+                )}
+              </div>
 
-            <CommandCenter
-              isOpen={paletteOpen}
-              onOpenChange={setPaletteOpen}
-              onOpenPreferences={() => setPrefsOpen(true)}
-              onOpenShortcuts={() => setShortcutsOpen(true)}
-              onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
-            />
-            <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-            <AssistantPanel />
-            <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
-            <WhatsNewHost />
-            <InstallNudge />
-          </AppLayout>
-        </ShellLayoutProvider>
-      </StoryProvider>
+              {/* The nav sheet slides from the start edge: left in LTR, right in RTL. */}
+              <Sheet
+                isOpen={sheetOpen}
+                placement={physicalSide("start", dir)}
+                onOpenChange={setSheetOpen}
+              >
+                <Sheet.Backdrop>
+                  <Sheet.Content className="h-dvh w-[86vw] max-w-xs">
+                    <Sheet.Dialog
+                      aria-label={t("console.shell.navigation")}
+                      className="flex h-full flex-col"
+                    >
+                      <Sheet.Header className="flex flex-row items-center justify-between pt-[max(0.75rem,env(safe-area-inset-top))]">
+                        <Sheet.Heading className="type-label text-muted">
+                          {t("console.shell.menu")}
+                        </Sheet.Heading>
+                        <span className="flex items-center gap-1">
+                          {!sm ? <LanguageMenu /> : null}
+                          <Sheet.CloseTrigger />
+                        </span>
+                      </Sheet.Header>
+                      <Sheet.Body className="flex min-h-0 flex-1 flex-col p-0">
+                        {!sm ? (
+                          // Phones: the scope switcher lives at the top of the nav sheet.
+                          <div className="border-b border-separator px-4 pb-3">
+                            <HeaderScopeCombobox
+                              hideLabel={false}
+                              label={t("console.shell.scope")}
+                            />
+                          </div>
+                        ) : null}
+                        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+                          <NavPanel
+                            onSearch={() => {
+                              setSheetOpen(false);
+                              setPaletteOpen(true);
+                            }}
+                          />
+                        </div>
+                      </Sheet.Body>
+                    </Sheet.Dialog>
+                  </Sheet.Content>
+                </Sheet.Backdrop>
+              </Sheet>
+
+              <CommandCenter
+                isOpen={paletteOpen}
+                onOpenChange={setPaletteOpen}
+                onOpenPreferences={() => setPrefsOpen(true)}
+                onOpenShortcuts={() => setShortcutsOpen(true)}
+                onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
+              />
+              <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+              <AssistantPanel />
+              <PreferencesDrawer isOpen={prefsOpen} onOpenChange={setPrefsOpen} />
+              <WhatsNewHost />
+              <InstallNudge />
+            </AppLayout>
+          </ShellLayoutProvider>
+        </StoryProvider>
+      </AvatarDefs>
     </TenantLabels>
   );
 }

@@ -35,6 +35,7 @@ export default function StaffAthleteSheet() {
                   role="athlete"
                   photoUrl={d.athlete.photoUrl}
                   seed={d.athlete.id}
+                  avatar={d.athlete.avatar}
                 />
                 <View className="flex-1">
                   <Title>{`${d.athlete.firstName} ${d.athlete.lastName}`}</Title>

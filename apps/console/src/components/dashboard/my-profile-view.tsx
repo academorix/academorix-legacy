@@ -127,7 +127,7 @@ export function MyProfileView() {
               name={fullName(me.user)}
               role={avatarRoleFor(me.consoleRole ?? "viewer")}
               seed={me.user.id}
-              choice={me.user.avatarChoice}
+              avatar={me.user.avatar}
             />
             <dl className="grid min-w-0 gap-1 text-sm">
               <dt className="sr-only">{t("console.onb.staff.name")}</dt>

@@ -160,6 +160,9 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
     <RoleAvatar
       className={size}
       name={fullName(row.athlete)}
+      avatar={row.athlete.avatar}
+      dateOfBirth={row.athlete.dateOfBirth}
+      joinedOn={row.athlete.joinedOn}
       role="athlete"
       seed={row.athlete.id}
       sportKey={row.sports[0]}

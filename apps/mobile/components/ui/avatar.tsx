@@ -11,10 +11,10 @@ import { Image } from "./styled";
  * library size only picks the fallback's base type scale.
  */
 const SIZES = {
-  sm: { hero: "sm", box: "size-8" },
-  md: { hero: "md", box: "size-11" },
-  lg: { hero: "lg", box: "size-16" },
-  xl: { hero: "lg", box: "size-24" },
+  sm: { hero: "sm", box: "size-8", px: 32 },
+  md: { hero: "md", box: "size-11", px: 44 },
+  lg: { hero: "lg", box: "size-16", px: 64 },
+  xl: { hero: "lg", box: "size-24", px: 96 },
 } as const;
 
 /**
@@ -31,7 +31,9 @@ export function Avatar({
   size = "md",
   seed,
   sportKey,
-  choice,
+  avatar,
+  dateOfBirth,
+  joinedOn,
 }: {
   firstName: string;
   lastName: string;
@@ -43,12 +45,16 @@ export function Avatar({
   seed?: string | null;
   /** The person's sport, when the screen has one: an athlete wears that sport's kit. */
   sportKey?: string | null;
-  /** The face the member chose (`me.user.avatarChoice`); only ever their own. */
-  choice?: string | null;
+  /** The character the person built (`user.avatar` / `athlete.avatar`); absent = default. */
+  avatar?: unknown;
+  /** Only where the screen may already show it: the birthday badge. */
+  dateOfBirth?: string | null;
+  /** The day an athlete joined: the new-joiner badge. */
+  joinedOn?: string | null;
 }) {
   const s = SIZES[size];
   const label = `${firstName} ${lastName}`.trim();
-  const art = { role, seed, sportKey, choice };
+  const art = { role, seed, sportKey, avatar, dateOfBirth, joinedOn, size: s.px };
   if (!photoUrl) return <RoleAvatar name={label} {...art} className={s.box} />;
   return (
     <HeroAvatar

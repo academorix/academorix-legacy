@@ -87,7 +87,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           photoUrl={me.user.avatarUrl}
           size="xl"
           seed={me.user.id}
-          choice={me.user.avatarChoice}
+          avatar={me.user.avatar}
         />
         <View className="items-center gap-1">
           <Text className="font-heading-semibold text-2xl text-foreground">
@@ -107,7 +107,13 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           size="sm"
           variant="secondary"
           testID="me.changeAvatar"
-          onPress={() => router.push("/avatar")}
+          onPress={() =>
+            // An athlete with their own login builds the avatar their teams see (their athlete
+            // record); everyone else builds their own member avatar.
+            persona === "athlete" && me.athleteId
+              ? router.push({ pathname: "/avatar", params: { athleteId: me.athleteId } })
+              : router.push("/avatar")
+          }
         >
           <Button.Label>{t("avatar.picker.open")}</Button.Label>
         </Button>

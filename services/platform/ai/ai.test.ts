@@ -211,11 +211,19 @@ describe("platform kill switch (ai.engine)", () => {
       });
       // ai.stream goes through the same prepare() (the encore test client can't open the
       // stream socket with auth; see assistant/chat.test.ts), so generate covers both.
+      // Surfaces without a model call (MCP, C11) read the same answer.
+      expect(await ai.availability({ authData: K.coach })).toEqual({
+        on: false,
+        message: AI_PLATFORM_OFF,
+      });
       // No provider call reached metering: no usage row at all.
       expect((await ai.aiSettings({ authData: K.owner })).usage?.calls ?? 0).toBe(0);
     } finally {
       await flag(null); // back to the default (on), so other tests are unaffected
     }
     expect((await gen(K.coach)).aiGenerated).toBe(true);
+    expect(await ai.availability({ authData: K.coach })).toEqual({ on: true, message: null });
+    await set(K.owner, { enabled: false });
+    expect(await ai.availability({ authData: K.coach })).toEqual({ on: false, message: AI_OFF });
   });
 });

@@ -59,7 +59,8 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
 });
 
 function model(p: AiProvider, apiKey: string): LanguageModel {
-  // Both speak the Anthropic Messages API; Bedrock is the same shape at its Mantle endpoint.
+  // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
+  // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
   return p === "bedrock"
     ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(MODEL_ID.bedrock)
     : createAnthropic({ apiKey })(MODEL_ID.anthropic);

@@ -4,6 +4,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
+import { effectiveProvider, selectableProviders } from "./provider-policy";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -52,6 +53,14 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
 async function platformAiOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.engine" })).on;
 }
+
+/** DPIA C12: whether the Anthropic API may be used or chosen (platform flag, off by default). */
+async function anthropicAllowed(): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "ai.provider.anthropic" })).on;
+}
+
+export const ANTHROPIC_OFF =
+  "The Anthropic API is not available as a provider for now: Academorix AI runs on Amazon Bedrock (EU)";
 export const AI_CAP_REACHED = "This academy has used this month's AI allowance";
 
 const USER_RULE = { bucket: "ai-user", max: 20, windowMs: 60_000 };
@@ -214,7 +223,8 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
   if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
-  const provider = settings.provider as AiProvider;
+  // An academy still set to Anthropic runs on Bedrock while that provider is not allowed (C12).
+  const provider = effectiveProvider(settings.provider, await anthropicAllowed());
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
@@ -338,6 +348,22 @@ export const generate = api(
     }),
 );
 
+/**
+ * Whether Academorix AI may run for the caller's academy right now: the platform kill switch
+ * (`ai.engine`) and the academy's own switch. For AI surfaces that make no model call themselves
+ * (the MCP billing tools, DPIA C11), so they obey the same two switches. Not metered.
+ */
+export const availability = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/availability" },
+  async (): Promise<{ on: boolean; message: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!(await platformAiOn())) return { on: false, message: AI_PLATFORM_OFF };
+      const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
+      return settings?.enabled ? { on: true, message: null } : { on: false, message: AI_OFF };
+    }),
+);
+
 /** Streamed generation: send one request frame, receive `delta`s then `done` (or `error`). */
 export interface StreamRequestFrame extends GenerateRequest {
   t: string;
@@ -426,6 +452,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const root = rootOf(a);
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
+  const allowAnthropic = canView ? await anthropicAllowed() : false;
   return withTenant(await getOrm(), a, async (em) => {
     const row = await em.findOne(AiSettingsRow, {});
     const base = { enabled: !!row?.enabled, canManage: can(a, "settings.tenant.edit", root) };
@@ -433,9 +460,10 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     return {
       ...base,
-      provider: row?.provider ?? DEFAULT_PROVIDER,
+      // What calls actually use (C12): Bedrock while Anthropic is not allowed.
+      provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowAnthropic),
       monthlyCap: row?.monthlyCap ?? null,
-      providers: AI_PROVIDERS.map((id) => ({
+      providers: selectableProviders(AI_PROVIDERS, allowAnthropic).map((id) => ({
         id,
         configured: providerConfigured(id),
         secretName: PROVIDER_SECRET[id],
@@ -473,6 +501,8 @@ export const updateAiSettings = api(
         throw APIError.permissionDenied("missing permission settings.tenant.edit");
       if (!AI_PROVIDERS.some((p) => p === req.provider))
         throw APIError.invalidArgument("provider must be bedrock or anthropic");
+      if (req.provider === "anthropic" && !(await anthropicAllowed()))
+        throw APIError.failedPrecondition(ANTHROPIC_OFF);
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
         throw APIError.invalidArgument("monthlyCap must be a whole number from 0 to 1000000");

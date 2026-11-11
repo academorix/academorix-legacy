@@ -395,6 +395,20 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Anthropic API as an AI provider (DPIA C12, residency). Off everywhere: Academorix AI runs
+   * on Amazon Bedrock's EU profile only; the Settings → AI choice is hidden, saving it is
+   * refused, and an academy already set to it runs on Bedrock. A Platform Operator turns it on
+   * globally once the owner approves the provider and its location. Academies can't override it.
+   */
+  "ai.provider.anthropic": {
+    label: "Academorix AI: Anthropic API provider",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
    * no new Didit session starts (results of sessions already started still land through the
    * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it

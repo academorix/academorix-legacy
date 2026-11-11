@@ -88,6 +88,17 @@ describe("AI platform kill switch", () => {
   });
 });
 
+describe("Anthropic provider flag (DPIA C12)", () => {
+  it("is off everywhere and only an operator can turn it on (globally)", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.provider.anthropic"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.anthropic", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.anthropic", "tenant", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("verification provider kill switch", () => {
   it("is off in production until the launch gate, on elsewhere, and global only", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);

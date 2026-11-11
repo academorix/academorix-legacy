@@ -18323,5 +18323,9 @@
   "console.welcome.search.try": "Открыть поиск",
   "console.welcome.help.title": "Помощь всегда рядом",
   "console.welcome.help.body": "Вопросительный знак открывает справку по текущей странице и обращение в поддержку. Кнопка с искрами обращается к ассистенту.",
-  "console.welcome.help.try": "Открыть помощь"
+  "console.welcome.help.try": "Открыть помощь",
+  "console.onb.step.tour": "Знакомство",
+  "console.onb.tour.title": "Осмотритесь",
+  "console.onb.tour.subtitle": "Три элемента верхней панели, которыми вы будете пользоваться каждый день.",
+  "console.onb.tour.items": "В верхней панели"
 }

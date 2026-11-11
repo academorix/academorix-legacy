@@ -1,4 +1,5 @@
-import { useDismissals, useOnboardingSummary } from "@academorix/api/react";
+import { useDismissals, useJourney, useOnboardingSummary } from "@academorix/api/react";
+import { tourDone } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ChevronLeft, ChevronRight, CircleQuestion, Magnifier, MapPin } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
@@ -7,8 +8,10 @@ import { useLocation } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT, SHORTCUTS, ShortcutKbd } from "@/components/platform";
+import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
+import { browserJourneyCache, journeyScope } from "./local-cache";
 import {
   mayShowTour,
   tourProgress,
@@ -21,9 +24,10 @@ import {
 /*
  * The console welcome tour: after the personal journey, a short, skippable walk past the three
  * header controls a new member would miss. Resumes at the first step not seen, is shown once per
- * member (server-side dismissals, every device) and never opens over another dialog. It adds no
- * endpoint: language, appearance, notifications and the passkey / two-step step are the personal
- * journey's, run and resumed by the server.
+ * member and never opens over another dialog. It is the personal journey's `tour` step: for a
+ * member who has not met it inside the journey (their run finished before the step existed, or
+ * the app finished the run) it records the step through `useJourney`, so the server's run, not
+ * this browser, says it is done. Step-by-step resume uses the member's server-side dismissals.
  */
 
 const modalOpen = () =>
@@ -39,6 +43,7 @@ export function WelcomeTour() {
   const t = useT();
   const dismissals = useDismissals();
   const summary = useOnboardingSummary();
+  const { me } = useConsoleSession();
   const { options } = useActiveScope();
   const { pathname } = useLocation();
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -47,14 +52,23 @@ export function WelcomeTour() {
   const [index, setIndex] = useState<number | null>(null);
 
   const data = summary.data;
+  // The journey run is the record: read it only once the server says the member has one.
+  const journey = useJourney("personal", {
+    surface: "console",
+    cache: browserJourneyCache,
+    scope: journeyScope(me?.activeTenantId, me?.user.id),
+    enabled: data?.personal.runId != null,
+  });
+  const legacyDone = dismissals.isDismissed(TOUR_DONE_KEY);
   const allowed = mayShowTour({
     dismissalsReady: dismissals.ready,
     summaryReady: data !== undefined,
+    runReady: journey.run?.runId != null,
     journeyPending: Boolean(data?.academy?.autoOpen || data?.personal.autoOpen),
     onOnboardingRoute: pathname.startsWith("/onboarding"),
     wide,
     modalOpen: false,
-    done: progress.done,
+    done: progress.done || legacyDone || tourDone(journey.run),
   });
 
   // Open a moment after the page settles, and only if nothing else is on top.
@@ -70,17 +84,21 @@ export function WelcomeTour() {
   const step = steps[Math.min(index, steps.length - 1)]!;
   const last = index >= steps.length - 1;
 
-  const finish = () => {
+  // Closing part-way is a skip; reaching the end (or trying a control) records the tour as seen.
+  const record = (seen: boolean) => {
     setIndex(null);
-    void dismissals.dismiss(TOUR_DONE_KEY);
+    void (seen
+      ? journey.complete("tour", { shown: true, steps: steps.length })
+      : journey.skip("tour"));
   };
+  const finish = () => record(false);
   const next = () => {
     void dismissals.dismiss(tourStepKey(step));
-    if (last) finish();
+    if (last) record(true);
     else setIndex(index + 1);
   };
   const tryIt = (event: string) => {
-    finish();
+    record(true);
     window.setTimeout(() => window.dispatchEvent(new Event(event)), 150);
   };
 

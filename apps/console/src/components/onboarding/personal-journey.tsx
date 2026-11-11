@@ -31,16 +31,18 @@ import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useConsoleSession } from "@/lib/console-session";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
 import { SECURITY_ROUTES, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import { tourSteps } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
 
 /*
@@ -79,6 +81,11 @@ export function PersonalJourneyPage() {
       name: t("console.onb.step.security"),
       render: (c) => <SecurityStep ctx={c} />,
     },
+    {
+      id: "tour",
+      name: t("console.onb.step.tour"),
+      render: (c) => <TourStep ctx={c} />,
+    },
   ];
   return (
     <JourneyRunner
@@ -94,6 +101,38 @@ const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
 const bool = (a: Answers | null, k: string): boolean | null =>
   a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+
+// --- tour -------------------------------------------------------------------------------------
+
+/**
+ * The welcome tour as the journey's last step: the three header controls, read here and pointed
+ * at by the floating tour (`WelcomeTour`) for a member whose run has no finished tour step.
+ * Continue records `shown: true`; Skip is the runner's own skip.
+ */
+function TourStep({ ctx }: { ctx: StepContext }) {
+  const t = useT();
+  const { options } = useActiveScope();
+  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+  return (
+    <StepShell
+      illustration="onboarding"
+      subtitle={t("console.onb.tour.subtitle")}
+      title={t("console.onb.tour.title")}
+      onContinue={() => ctx.complete({ shown: true, steps: steps.length })}
+    >
+      <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
+        {steps.map((step) => (
+          <li key={step} className="rounded-2xl bg-surface-secondary p-4">
+            <p className="type-title font-medium">
+              {t.dynamic(`console.welcome.${step}.title`, "")}
+            </p>
+            <p className="text-muted">{t.dynamic(`console.welcome.${step}.body`, "")}</p>
+          </li>
+        ))}
+      </ul>
+    </StepShell>
+  );
+}
 
 // --- language ---------------------------------------------------------------------------------
 

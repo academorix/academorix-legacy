@@ -36,6 +36,7 @@ export const PERSONAL_STEPS = [
   "notifications",
   "preferences",
   "security",
+  "tour",
 ] as const;
 export type PersonalStepId = (typeof PERSONAL_STEPS)[number];
 
@@ -103,6 +104,9 @@ export type OnboardingSurface = "console" | "mobile";
 export function journeySteps(journey: JourneyId, surface: OnboardingSurface): readonly StepId[] {
   if (journey === "academy" && surface === "mobile") return [];
   if (journey === "arrival" && surface === "console") return [];
+  // The welcome tour points at the console header; the app has no such screen.
+  if (journey === "personal" && surface === "mobile")
+    return PERSONAL_STEPS.filter((s) => s !== "tour");
   return JOURNEY_STEPS[journey];
 }
 
@@ -231,6 +235,26 @@ export function pickDraft(
   if (!local) return server;
   if (!server) return local;
   return Date.parse(local.updatedAt) > Date.parse(server.updatedAt) ? local : server;
+}
+
+/**
+ * The answers the app records for the console-only `tour` step when it finishes the rest of the
+ * personal journey, so the run can complete. `shown: false` says the member has not seen the tour:
+ * the console still offers it.
+ */
+export const TOUR_NOT_SHOWN: StepAnswers = { shown: false, surface: "mobile" };
+
+/**
+ * Whether the member has dealt with the console welcome tour: they finished it (`shown` not
+ * false) or skipped it. A run without the step (finished before the step existed) or one where
+ * only the app recorded it still owes the tour.
+ */
+export function tourDone(
+  run: Pick<RunState, "completed" | "skipped" | "answers"> | null | undefined,
+): boolean {
+  if (!run) return false;
+  if (run.skipped.includes("tour")) return true;
+  return run.completed.includes("tour") && run.answers.tour?.shown !== false;
 }
 
 /** Whether a surface should open the journey by itself (before the home screen). */

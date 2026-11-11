@@ -17,6 +17,7 @@ import {
   ONBOARDING_QUIET_HOURS,
   onboardingNotificationDefaults,
   stepWriteKey,
+  TOUR_NOT_SHOWN,
   type ColourPresetId,
   type ArrivalStepId,
   type NotificationCategory,
@@ -157,6 +158,10 @@ export default function OnboardingScreen() {
       steps_skipped: run.skipped.filter((s) => s !== from && steps.includes(s)).length,
       duration_bucket: "unknown",
     });
+    // The console welcome tour is the run's last step and the app has no such screen: record it as
+    // not shown so the run completes and the console still offers the tour.
+    if (journey === "personal" && !run.completed.includes("tour") && !run.skipped.includes("tour"))
+      void j.complete("tour", TOUR_NOT_SHOWN);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setView({ step: "celebrate", dir: 1 });
   }

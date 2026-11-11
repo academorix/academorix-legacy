@@ -18,6 +18,7 @@ const seen =
 const ready = {
   dismissalsReady: true,
   summaryReady: true,
+  runReady: true,
   journeyPending: false,
   onOnboardingRoute: false,
   wide: true,
@@ -62,4 +63,9 @@ test("it opens only when everything it depends on is ready and nothing else is o
     { done: true },
   ])
     assert.equal(mayShowTour({ ...ready, ...blocker }), false, JSON.stringify(blocker));
+});
+
+test("the tour waits for the member's personal run (it never starts one)", () => {
+  assert.equal(mayShowTour({ ...ready, runReady: false }), false);
+  assert.equal(mayShowTour(ready), true);
 });

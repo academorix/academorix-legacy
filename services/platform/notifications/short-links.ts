@@ -18,7 +18,7 @@ import { error } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -58,7 +58,10 @@ export async function shorten(
   },
 ): Promise<string> {
   if (!allowedTarget(input.target))
-    throw APIError.invalidArgument("That address can't be shortened");
+    throw coded.invalidArgument(
+      "notifications_that_address_cannot_be_shortened",
+      "That address can't be shortened",
+    );
   for (let i = 0; i < 3; i++) {
     const code = newCode(input.secure ? SECURE_SHORT_CODE_LENGTH : SHORT_CODE_LENGTH);
     const rows = await em.execute<{ code: string }[]>(
@@ -174,12 +177,18 @@ export const createShortLink = api(
       const a = tenantCaller();
       requirePermission(a, "marketing.manage", null);
       if (!isShortLinkChannel(req.channel))
-        throw APIError.invalidArgument("Short links are for SMS, WhatsApp, push or QR");
+        throw coded.invalidArgument(
+          "notifications_short_links_are_for_sms_whatsapp",
+          "Short links are for SMS, WhatsApp, push or QR",
+        );
       const expiresAt = req.expiresAt
         ? new Date(parseIsoDateTime(req.expiresAt, "expiresAt"))
         : null;
       if (expiresAt && expiresAt.getTime() <= Date.now())
-        throw APIError.invalidArgument("Pick an expiry in the future");
+        throw coded.invalidArgument(
+          "notifications_pick_expiry_in_future",
+          "Pick an expiry in the future",
+        );
       const channel = req.channel;
       return idempotent(
         idempotencyStore,
@@ -201,7 +210,8 @@ export const revokeShortLink = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "marketing.manage", null);
-      if (!isShortCode(req.code)) throw APIError.notFound("short link not found");
+      if (!isShortCode(req.code))
+        throw coded.notFound("notifications_short_link_not_found", "short link not found");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "revokeShortLink", key: req.idempotencyKey },
@@ -212,7 +222,8 @@ export const revokeShortLink = api(
                 WHERE code = ? RETURNING code`,
               [req.code],
             );
-            if (!rows.length) throw APIError.notFound("short link not found");
+            if (!rows.length)
+              throw coded.notFound("notifications_short_link_not_found", "short link not found");
             return { revoked: true as const };
           }),
       );

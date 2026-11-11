@@ -1,8 +1,8 @@
 import { JOB_STALE_MS } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { heartbeats } from "./cache";
 import { dispatchDue } from "./core";
 import { getOrm } from "./orm";
@@ -181,7 +181,8 @@ export const opsRetryDeadLetter = api(
   { expose: false, method: "POST", path: "/internal/ops/notifications/dead-letters/:id/retry" },
   async (req: { id: string }): Promise<{ tenantId: string; status: string }> =>
     guard(async () => {
-      if (!tryFromPublicId("delivery", req.id)) throw APIError.notFound("delivery not found");
+      if (!tryFromPublicId("delivery", req.id))
+        throw coded.notFound("notifications_delivery_not_found", "delivery not found");
       const uuid = fromPublicId("delivery", req.id);
       const rows = await withGlobal(await getOrm(), async (em) => {
         await em.execute("select set_config('app.bypass_rls', 'on', true)");
@@ -191,9 +192,12 @@ export const opsRetryDeadLetter = api(
         );
       });
       const row = rows[0];
-      if (!row) throw APIError.notFound("delivery not found");
+      if (!row) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
       if (row.status !== "failed" || row.next_retry_at != null)
-        throw APIError.failedPrecondition("Only a dead-lettered delivery can be retried");
+        throw coded.failedPrecondition(
+          "notifications_only_dead_lettered_delivery_can",
+          "Only a dead-lettered delivery can be retried",
+        );
       const tenantId = toPublicId("tenant", row.tenant_id);
       await dispatchDue(tenantId, { deliveryId: req.id });
       const after = await withGlobal(await getOrm(), async (em) => {

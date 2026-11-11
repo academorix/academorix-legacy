@@ -9,10 +9,10 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { deliverIntent } from "./core";
 import { BackgroundJobRow, type BackgroundJobE } from "./entities";
 import { getOrm } from "./orm";
@@ -84,7 +84,8 @@ export const startBackgroundJob = api(
   async (req: StartJobRequest): Promise<{ jobId: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isBackgroundJobKind(req.kind)) throw APIError.invalidArgument("unknown job kind");
+      if (!isBackgroundJobKind(req.kind))
+        throw coded.invalidArgument("notifications_unknown_job_kind", "unknown job kind");
       const now = new Date();
       const id = newPublicId("backgroundJob");
       await withTenant(await getOrm(), a, async (em) => {
@@ -132,7 +133,7 @@ export const updateBackgroundJob = api(
           { id: req.jobId as never, userId: a.userID as never },
           { lockMode: LockMode.PESSIMISTIC_WRITE },
         );
-        if (!job) throw APIError.notFound("job not found");
+        if (!job) throw coded.notFound("notifications_job_not_found", "job not found");
         const next = applyJobPatch(
           {
             status: job.status as BackgroundJobStatus,

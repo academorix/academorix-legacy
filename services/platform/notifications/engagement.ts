@@ -1,10 +1,10 @@
 import type { AnnouncementReadFact, DeliveryFact } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -42,7 +42,7 @@ export const markAnnouncementRead = api(
         const recipient = !!ann?.recipientIds.some((id) => String(id) === me);
         // Staff who may send see every announcement; the rest only the ones they received.
         if (!ann || (!recipient && !can(a, "announcements.send", null)))
-          throw APIError.notFound("announcement not found");
+          throw coded.notFound("notifications_announcement_not_found", "announcement not found");
         if (!recipient) return { recorded: false };
         await recordAnnouncementReads(em, a.tenantID, a.userID, [announcementId], new Date());
         return { recorded: true };
@@ -103,7 +103,11 @@ export const engagementForReports = api(
     guard(async () => {
       const tenant = fromPublicId("tenant", req.tenantId);
       const sinceMs = Date.parse(req.since);
-      if (Number.isNaN(sinceMs)) throw APIError.invalidArgument("since must be an ISO timestamp");
+      if (Number.isNaN(sinceMs))
+        throw coded.invalidArgument(
+          "notifications_since_must_be_iso_timestamp",
+          "since must be an ISO timestamp",
+        );
       const since = new Date(Math.max(sinceMs, Date.now() - MAX_DAYS * 86_400_000));
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const groups = await em.execute<DeliveryGroupOut[]>(

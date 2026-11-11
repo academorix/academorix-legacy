@@ -22,10 +22,7 @@ import type {
 } from "@academorix/domain";
 
 import type { TeamRef } from "./client";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** What the viewer may do with this goal right now. */
 export interface GoalCan {

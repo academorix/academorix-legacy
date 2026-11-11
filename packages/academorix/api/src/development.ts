@@ -29,10 +29,7 @@ import type {
 } from "@academorix/domain";
 
 import type { TeamRef } from "./client";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 // --- performance tests -------------------------------------------------------------------------
 

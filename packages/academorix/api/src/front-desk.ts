@@ -22,6 +22,7 @@ import type {
 } from "@academorix/domain";
 
 import type { VerifyPickupInput, VerifyPickupResult } from "./safety";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Front desk (M9, blueprint §10.20) — `services/academorix/academy/reception` later.
@@ -39,10 +40,6 @@ import type { VerifyPickupInput, VerifyPickupResult } from "./safety";
  * / `visitors.manage`; desk check-in needs `reception.checkin` (console desk roles
  * academy-wide, head coaches for their own teams); the inbox needs `approvals.view`.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Console roles that run the reception board. Derived from @academorix/iam. */
 export const RECEPTION_ROLES = consoleRolesWith("reception.use");

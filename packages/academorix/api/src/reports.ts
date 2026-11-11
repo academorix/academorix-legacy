@@ -33,6 +33,7 @@ import type {
 } from "@academorix/domain";
 
 import type { AnalyticsApi } from "./analytics";
+import type { Idempotent } from "./idempotency";
 
 export * from "./analytics";
 
@@ -51,10 +52,6 @@ export * from "./analytics";
  * CRM's own `adminLeads`, so it follows the CRM's permission too. Tenant and actor come
  * from the session.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Console roles that open Reports & exports. Derived from @academorix/iam. */
 export const REPORT_ROLES = consoleRolesWith("reports.view");

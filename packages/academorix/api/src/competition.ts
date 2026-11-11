@@ -21,10 +21,7 @@ import type {
 
 import type { TeamRef } from "./client";
 import type { RecordedPersonalBest } from "./development";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface CompetitionEntryView extends CompetitionEntry {
   ours: boolean;

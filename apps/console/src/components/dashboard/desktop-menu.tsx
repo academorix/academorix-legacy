@@ -18,6 +18,7 @@ import {
   setDesktopMenuState,
   setDesktopMenuText,
   SIGNED_OUT_MENU,
+  trackDesktopTyping,
   type MenuContext,
 } from "@/lib/desktop";
 import { useI18n } from "@/lib/i18n";
@@ -61,7 +62,14 @@ export function DesktopBridge() {
       "toggle-sidebar": t("console.shortcuts.sidebar"),
       preferences: t("console.desktop.menu.preferences"),
       shortcuts: t("console.shortcuts.title"),
-      help: t("console.desktop.menu.helpCentre"),
+      "help-site": t("console.desktop.menu.helpSite"),
+      contact: t("console.desktop.menu.contact"),
+      "privacy-policy": t("console.desktop.menu.privacy"),
+      terms: t("console.desktop.menu.terms"),
+      "sign-in": t("console.desktop.menu.signIn"),
+      "mute-hour": t("console.desktop.menu.muteHour"),
+      "mute-day": t("console.desktop.menu.muteDay"),
+      "open-at-login": t("console.desktop.menu.openAtLogin"),
       today: t("console.desktop.menu.today"),
       reception: t("console.desktop.menu.reception"),
       "sign-out": t("console.shell.signOut"),
@@ -99,7 +107,7 @@ export function DesktopBridge() {
   useEffect(() => {
     if (status !== "ready") {
       setDesktopMenuState(SIGNED_OUT_MENU);
-      setDesktopAttention(0, "", "");
+      setDesktopAttention(0, "");
     }
   }, [status]);
 
@@ -124,6 +132,14 @@ export function DesktopBridge() {
     [],
   );
 
+  // A text field has the focus: the shell lifts the accelerators that must not fire then.
+  useEffect(() => trackDesktopTyping(), []);
+  // Signed out there is no shell to hear the menus: "Sign in…" still has to work.
+  useEffect(() => {
+    if (status === "ready") return;
+    return listenMenu(() => ({ navigate: (to) => void latest.current.navigate(to) }));
+  }, [status]);
+
   return null;
 }
 
@@ -144,7 +160,7 @@ export function useDesktopMenu(actions: Readonly<Record<string, () => void>>) {
   // an id missing here is an item the menus do not build.
   const enabled = useMemo(() => {
     const ids = Object.entries(MENU_ROUTES)
-      .filter(([id, path]) => id !== "tray-approvals" && canOpen(path))
+      .filter(([id, path]) => id !== "sign-in" && canOpen(path))
       .map(([id]) => id);
     if (canOpen(MENU_ROUTES.today!)) ids.push("schedule-window");
     return ids;
@@ -197,7 +213,7 @@ export function useDesktopMenu(actions: Readonly<Record<string, () => void>>) {
   const seen = useRef<number | null>(null);
   useEffect(() => {
     if (!desktop || unread === undefined) return;
-    setDesktopAttention(unread, t("console.desktop.attention.tooltip", { count: unread }), "");
+    setDesktopAttention(unread, t("console.desktop.attention.tooltip", { count: unread }));
     if (seen.current !== null && unread > seen.current && !document.hasFocus())
       notifyDesktop(
         t("console.desktop.attention.title"),

@@ -883,3 +883,13 @@ body {
     outline-offset: 2px;
   }
 }
+
+/* Desktop first-run welcome: the active progress dash fills while a page waits to advance. */
+@keyframes welcome-dash {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

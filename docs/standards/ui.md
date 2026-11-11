@@ -195,15 +195,26 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
-  pattern: full window, one idea per page (four or five pages), a row of dashes for progress (the current
-  one longer, in the accent), the brand pattern fading from the top, a spot illustration on the first page
-  and one icon tile (`bg-accent-soft`) on the others, a `type-h1` heading and one `text-muted` sentence.
-  One primary button at the end side with a Return hint (`Kbd`), Back at the start side, Skip in the
-  header. A permission is asked only by a button on a page that explains why, with "Not now" beside it;
-  a consent choice is two equal `secondary` buttons with no Return default. Shown once per install
-  (a marker the desktop shell keeps), in a compact centred window the shell opens for it, never on the
-  web. When the OS will not show a permission prompt, the page says so and offers its settings. Camera, microphone and location are never asked up front: a
-  feature asks at the moment it first needs one.
+  pattern, shown once per install before sign-in, in the app's own default window (1280 × 800; tidy down
+  to 1024 × 600), never on the web.
+  - **Opening:** five to eight silent seconds: the sport pictograms cut quickly, then gather into the
+    Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
+    SVG / `motion` only, never a video file.
+  - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
+    two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
+    built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,
+    carries no real name, and prints numbers through `formatMoney`).
+  - **Chrome:** Back is a round icon button at the top start from page two; Skip is quiet text at the top
+    end; progress is short dashes at the bottom centre, the active one longer; the primary action sits at
+    the bottom end with a Return hint (`ShortcutKbd`), a secondary action to its start side.
+  - **Timing:** a page that only tells may move on by itself after six seconds while the active dash
+    fills; hover or focus pauses it and reduced motion turns it off. A page that asks for a decision
+    never moves by itself.
+  - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
+    beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
+    where the app is listed there). A consent choice is two selectable cards of equal weight, none
+    preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
+    asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.

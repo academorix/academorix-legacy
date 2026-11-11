@@ -1,8 +1,8 @@
 import {
   isShortcutEcho,
+  isTypingTarget,
   markShortcutFired,
   MENU_SHORTCUTS,
-  menuAccelerators,
 } from "@/components/platform/command-center/shortcuts";
 import {
   OPEN_HELP_EVENT,
@@ -44,7 +44,7 @@ export const MENU_ROUTES: Readonly<Record<string, string>> = {
   "new-athlete": "/people/athletes/new",
   today: "/schedule/calendar",
   reception: "/front-desk",
-  "tray-approvals": "/front-desk/approvals",
+  "sign-in": "/sign-in",
 };
 
 export interface MenuContext {
@@ -68,6 +68,8 @@ export function runMenuAction(id: string, ctx: MenuContext): void {
   else if (id === "preferences") window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
   else if (id === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
   else if (id === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+  else if (id === "contact")
+    window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { contact: "question" } }));
   else if (route) ctx.navigate(route);
   else if (id.startsWith(ACADEMY_MENU_PREFIX))
     ctx.switchAcademy?.(id.slice(ACADEMY_MENU_PREFIX.length));
@@ -85,26 +87,37 @@ export function listenMenu(ctx: () => MenuContext): () => void {
   return () => void un.then((f) => f());
 }
 
-export interface MenuTextEntry {
-  id: string;
-  label?: string;
-  accelerator?: string;
-}
-
 /**
- * Give the native menus their labels in the person's language, and their accelerators from the
- * console's one shortcut table.
+ * Give the native menus their labels in the person's language. Their accelerators are not
+ * sent: the shell reads them from the console's one shortcut table (`src-tauri/shortcuts.json`).
  */
 export function setDesktopMenuText(labels: Readonly<Record<string, string>>): void {
   if (!isDesktop()) return;
-  const accelerators = new Map(menuAccelerators().map((a) => [a.id, a.accelerator]));
-  const entries: MenuTextEntry[] = Object.entries(labels).map(([id, label]) => {
-    const accelerator = accelerators.get(id);
-    accelerators.delete(id);
-    return accelerator ? { id, label, accelerator } : { id, label };
-  });
-  for (const [id, accelerator] of accelerators) entries.push({ id, accelerator });
+  const entries = Object.entries(labels).map(([id, label]) => ({ id, label }));
   void invoke("desktop_menu_text", { entries });
+}
+
+/**
+ * Tell the shell while a text field has the focus: it lifts the accelerators the shortcut
+ * table does not mark `whileTyping`, so ⌘B in a field never toggles the sidebar. Returns the
+ * unlisten function (a no-op in a browser).
+ */
+export function trackDesktopTyping(): () => void {
+  if (!isDesktop()) return () => {};
+  let typing = false;
+  const report = () => {
+    const now = isTypingTarget(document.activeElement);
+    if (now === typing) return;
+    typing = now;
+    void invoke("desktop_set_typing", { typing });
+  };
+  document.addEventListener("focusin", report);
+  document.addEventListener("focusout", report);
+  report();
+  return () => {
+    document.removeEventListener("focusin", report);
+    document.removeEventListener("focusout", report);
+  };
 }
 
 export interface DesktopMenuState {
@@ -118,21 +131,23 @@ export interface DesktopMenuState {
   academies: readonly { id: string; label: string; current: boolean }[];
 }
 
+/** The person's clock, minutes east of UTC (the tray's "until tomorrow" is their midnight). */
+const utcOffsetMinutes = () => -new Date().getTimezoneOffset();
+
 export const SIGNED_OUT_MENU: DesktopMenuState = { signedIn: false, enabled: [], academies: [] };
 
 /** The window menu, the tray and the Dock menu follow the session (`desktop_set_menu_state`). */
 export function setDesktopMenuState(state: DesktopMenuState): void {
   if (!isDesktop()) return;
-  void invoke("desktop_set_menu_state", { ...state });
+  void invoke("desktop_set_menu_state", { ...state, utcOffsetMinutes: utcOffsetMinutes() });
 }
 
 /**
- * Pending approvals: Dock / taskbar badge, the tray's tooltip and the approvals menu items;
- * 0 clears them.
+ * Unread inbox items: the Dock / taskbar badge, the tray's tooltip and header; 0 clears them.
  */
-export function setDesktopAttention(count: number, tooltip: string, approvalsLabel: string): void {
+export function setDesktopAttention(count: number, tooltip: string): void {
   if (!isDesktop()) return;
-  void invoke("desktop_set_attention", { count: Math.max(0, count), tooltip, approvalsLabel });
+  void invoke("desktop_set_attention", { count: Math.max(0, count), tooltip });
 }
 
 /** A native notification; shown only once the person has allowed them (never asks). */
@@ -159,15 +174,40 @@ export const openDesktopNotificationSettings = () => invoke("desktop_open_notifi
 export const desktopOpensAtLogin = async (): Promise<boolean> =>
   (await invoke<boolean>("desktop_open_at_login")) === true;
 
-/** Turn "Open at login" on or off; resolves the state afterwards. */
-export const setDesktopOpensAtLogin = async (enabled: boolean): Promise<boolean> =>
-  (await invoke<boolean>("desktop_set_open_at_login", { enabled })) === true;
-
 /**
- * The first-run welcome is over: the shell records it and moves the window from the compact
- * welcome size to its normal place (eased unless `animate` is false).
+ * Turn "Open at login" on or off; resolves the state afterwards and whether the OS refused the
+ * change (say so: the switch must not flip back in silence).
  */
-export const welcomeDone = (animate: boolean) => invoke("desktop_welcome_done", { animate });
+export const setDesktopOpensAtLogin = async (
+  enabled: boolean,
+): Promise<{ enabled: boolean; failed: boolean }> =>
+  (await invoke<{ enabled: boolean; failed: boolean }>("desktop_set_open_at_login", {
+    enabled,
+  })) ?? { enabled: false, failed: enabled };
+
+/** The first-run welcome is over: the shell records it (the window stays as it is). */
+export const welcomeDone = () => invoke("desktop_welcome_done");
+
+/** How the app behaves on this computer (kept by the shell, `src-tauri/src/prefs.rs`). */
+export interface ShellPrefs {
+  /** Keep the icon in the menu bar / system tray. */
+  tray: boolean;
+  /** Show the unread count on the Dock icon / taskbar button. */
+  badge: boolean;
+}
+
+export const desktopShellPrefs = async (): Promise<ShellPrefs> =>
+  (await invoke<ShellPrefs>("desktop_shell_prefs")) ?? { tray: true, badge: true };
+
+/** Saved and applied at once; resolves what the shell now holds. */
+export const setDesktopShellPrefs = async (prefs: ShellPrefs): Promise<ShellPrefs> =>
+  (await invoke<ShellPrefs>("desktop_set_shell_prefs", { ...prefs })) ?? prefs;
+
+/** "mac" | "windows" | "linux": which words the desktop's own places take (Dock, menu bar …). */
+export function desktopPlatform(): "mac" | "windows" | "linux" {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  return /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "windows" : "linux";
+}
 
 /** What the shell held for the page while it was loading (a cold-start deep link, a staged update). */
 export interface DesktopReady {

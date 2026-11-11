@@ -27,6 +27,7 @@ import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 import { AudienceNote } from "./audience-note";
 import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
+import { DesktopShellPreferences } from "./desktop-shell-preferences";
 import { PrinterPreferences } from "./printer-preferences";
 
 import {
@@ -263,6 +264,7 @@ export function PreferencesView({
           />
         </Row>
         <PrinterPreferences />
+        <DesktopShellPreferences />
         {toursOn ? (
           <>
             <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

@@ -19015,5 +19015,21 @@
   "ops.dash.history.trouble": "{day}: مشكلات في {count} من {hours} فحوصات كل ساعة",
   "ops.dash.history.none": "{day}: لا توجد فحوصات مسجلة",
   "ops.dash.history.summary": "{count, plural, =0 {لا توجد مشكلات في الفحوصات كل ساعة} one {مشكلات في يوم واحد} two {مشكلات في يومين} few {مشكلات في # أيام} many {مشكلات في # يومًا} other {مشكلات في # يوم}}",
-  "ops.dash.history.empty": "يبدأ السجل مع الفحص التالي كل ساعة."
+  "ops.dash.history.empty": "يبدأ السجل مع الفحص التالي كل ساعة.",
+  "console.success.countsLabel": "النتائج",
+  "console.success.count.created": "أُنشئ",
+  "console.success.count.updated": "حُدّث",
+  "console.success.count.skipped": "تم تخطيه",
+  "console.success.count.failed": "تعذّر",
+  "console.success.next": "ما الخطوة التالية",
+  "console.success.closingIn": "يُغلق خلال {seconds} ث",
+  "console.success.closingAnnounce": "سيُغلق هذا تلقائيًا خلال {seconds} ثانية. اضغط «إبقاء مفتوحًا» للبقاء.",
+  "console.success.keepOpen": "إبقاء مفتوحًا",
+  "console.athletes.import.next": "يتلقى كل ولي أمر دعوة العائلة. تبقى الدعوات محتجزة حتى تبدأ العمل، وتُرسل عند بدء العمل.",
+  "console.guardians.import.next": "يتلقى ولي الأمر الجديد دعوة العائلة، ويبقى الربط معلّقًا حتى يقبلها. تبقى الدعوات محتجزة حتى تبدأ العمل، وتُرسل عند بدء العمل.",
+  "console.guardians.import.countLinked": "تم ربطه",
+  "console.staff.import.next": "يتلقى كل شخص بريد دعوة. يبدأ الدور على مستوى الأكاديمية كلها؛ حدّد فرق المدرب بعد انضمامه.",
+  "console.staff.import.countInvited": "تمت دعوته",
+  "console.teams.import.next": "الفرق الجديدة بلا موسم أو مدربين بعد: افتح الفريق لإضافتهم.",
+  "console.finance.openingBalances.next": "أصبح الرصيد الموجب فاتورة غير مدفوعة على دافع الرياضي، والرصيد السالب رصيدًا في المحفظة."
 }

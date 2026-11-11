@@ -11,6 +11,7 @@ import {
   validateRatioRules,
   type AutonomyPolicy,
   type CredentialKind,
+  type NotificationIntent,
   type RatioRule,
 } from "@academorix/domain";
 import {
@@ -57,6 +58,7 @@ import {
   type Em,
   type Session,
 } from "./core";
+import { caseUpdateNotices } from "./case-notices";
 import { notifyRtp } from "./rtp-notices";
 import {
   AthleteRow,
@@ -276,7 +278,9 @@ export const updateSafeguardingCase = api(
     guard(async () => {
       const a = tenantCaller();
       const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
-      return write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
+      // NL7: the case's readers hear "a case was updated", nothing else (case-notices.ts).
+      let notices: NotificationIntent[] = [];
+      const out = await write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
         const c = await caseOr404(em, a, req.caseId);
         if (!can(a, "safeguarding.cases.manage", null) && !canRead(a, c))
           throw APIError.permissionDenied("missing permission safeguarding.cases.manage");
@@ -365,8 +369,23 @@ export const updateSafeguardingCase = api(
           idempotencyKey: req.idempotencyKey,
         });
         await em.flush();
+        notices = caseUpdateNotices(
+          {
+            caseId: c.id as string,
+            version: c.version,
+            raisedBy: c.raisedBy as string,
+            assignedTo: (c.assignedTo as string | null) ?? null,
+            readers: [...c.restrictedTo],
+          },
+          (await dslRota(em)).map((r) => r.userId),
+          a.userID,
+          new Date().toISOString(),
+        );
         return detail(em, c);
       });
+      // After the commit, so a rollback never leaves a phantom notice; best effort.
+      await notify(notices);
+      return out;
     }),
 );
 

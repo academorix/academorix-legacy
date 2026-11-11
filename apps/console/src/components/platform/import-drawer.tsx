@@ -44,6 +44,7 @@ import {
 import { applyFix, offeredFixes, type FixId, type OfferedFix } from "./import-fixes";
 import { errorSentence, notify } from "./notify";
 import { Notice } from "./notice";
+import { SuccessState } from "./success-state";
 
 /*
  * ImportDrawer (spec 056 §11): the one import flow. A drawer stepper — Upload → Map →
@@ -99,15 +100,18 @@ export interface ImportDrawerProps {
     willCreate(count: number): string;
     willSkip(count: number): string;
     imported(count: number): string;
-    skipped(count: number): string;
     confirmNote: string;
   };
   /** The server writes nothing while any row has errors: Next waits for a clean file. */
   allOrNothing?: boolean;
   /** An option of this import (a switch), shown under the summary on the Confirm step. */
   confirmExtra?: ReactNode;
-  /** A follow-up action, shown on the Complete step. */
-  completeExtra?: ReactNode;
+  /** The last step's "what happens next" (one or two plain sentences). */
+  next?: string;
+  /** The last step's follow-up actions (for example "Send invites now"). */
+  followUp?: ReactNode;
+  /** The label of the created count when "Created" is the wrong word ("Invited", "Linked"). */
+  createdLabel?: string;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -488,14 +492,19 @@ function Body(props: ImportDrawerProps) {
       ) : null}
 
       {step === 4 && done ? (
-        <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 type-body font-semibold text-success">
-            <CircleCheck aria-hidden className="size-5" />
-            {copy.imported(done.created)}
-          </p>
-          {report?.invalid ? (
-            <p className="type-small text-muted">{copy.skipped(done.skipped || report.invalid)}</p>
-          ) : null}
+        <SuccessState
+          // An invite or a row that did not go through needs reading: no countdown then.
+          autoDismissSeconds={done.incomplete?.length ? 0 : undefined}
+          countLabels={props.createdLabel ? { created: props.createdLabel } : undefined}
+          counts={{
+            created: done.created,
+            skipped: done.skipped || report?.invalid || 0,
+            failed: done.failed?.length ?? 0,
+          }}
+          next={props.next}
+          title={copy.imported(done.created)}
+          onFinish={() => handleSuccess()}
+        >
           {done.failed?.length ? (
             <div className="space-y-1" role="alert">
               <p className="type-small font-semibold text-danger">
@@ -512,7 +521,7 @@ function Body(props: ImportDrawerProps) {
           ) : null}
           {done.incomplete?.length ? (
             <div className="space-y-1" role="status">
-              <p className="type-small font-semibold text-warning">
+              <p className="type-small font-semibold text-warning-text">
                 {t("console.import.incompleteRows", { count: done.incomplete.length })}
               </p>
               <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
@@ -524,8 +533,8 @@ function Body(props: ImportDrawerProps) {
               </ul>
             </div>
           ) : null}
-          {props.completeExtra}
-        </div>
+          {props.followUp}
+        </SuccessState>
       ) : null}
     </ResourceDrawer>
   );

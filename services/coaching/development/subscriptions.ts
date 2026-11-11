@@ -215,6 +215,7 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         photoConsent: msg.photoConsent,
         selfUserId: msg.selfUserId,
         status: msg.status,
+        at: new Date(msg.occurredAt),
       }),
     ),
   );

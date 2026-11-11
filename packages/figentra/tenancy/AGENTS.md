@@ -6,6 +6,8 @@
   grants. Do not widen it on the client.
 - Never hard-code an academy name, a level word ("Branch") or a scope id. Read labels through
   `useScopeLabel` and `useScopeLevels`.
+- No English in a label. Words a person reads come from `@academorix/i18n` (`scope.all`,
+  `scope.<level>.one|other`) through `localizeScopeOptions`; the model's labels are a fallback only.
 - `useCan` is for hiding UI. The server re-checks every request.
 - Persist the chosen scope only through the `ScopeStorage` the app passes in, and treat it as a
   per-device convenience.

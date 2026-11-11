@@ -15,6 +15,11 @@ from the tenant's own labels, so the code never hard-codes an academy name, a le
 | `@academorix/tenancy/web`    | `TenantSwitcher` and `ScopeSwitcher` for the console (React DOM)                                            |
 | `@academorix/tenancy/native` | `TenantList`, `ScopeChip` and `ScopeList` for the app (React Native)                                        |
 
+`useActiveScope` hands out its options in the reader's language: the "All …" entry comes from the
+`scope.all` message and the level words from `scope.<level>.one|other` in `@academorix/i18n` (en, ar,
+ru), with the tenant's own renames winning (`localizeScopeOptions`). It needs the app's
+`I18nProvider` above `TenantProvider`. The model's own labels are the English fallback.
+
 The scope-type factory lives in `@academorix/domain` and is re-exported here. The package names no product: the app passes its preset as `scopeTypes` and namespaces its scope storage (keys arrive as `scope.<tenantId>`).
 
 ## Test

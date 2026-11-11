@@ -23,6 +23,7 @@ export {
   type TenantProviderProps,
 } from "./core/context";
 export { roleCheck } from "./core/checks";
+export { localizeScopeOptions, scopeLevelWord, type ScopeLabelLanguage } from "./core/labels";
 export {
   buildTenancyModel,
   inActiveScope,

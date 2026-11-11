@@ -26,9 +26,15 @@ export interface TenantBranding {
 export interface ScopeOption {
   /** null = "All …" — the caller's whole granted area. */
   id: ScopeNode["id"] | null;
+  /**
+   * The node's name. On the "All …" entry this is the English fallback; `useActiveScope` hands
+   * out the translated one (`localizeScopeOptions`, catalogue key `scope.all`).
+   */
   label: string;
   /** Level key, or null for "All". */
   level: string | null;
+  /** On the "All …" entry only: the level whose plural it names ("branch" in "All branches"). */
+  allOf: string | null;
   /** The level's (tenant-renamed) label, for grouping. */
   levelLabel: string | null;
   path: string | null;
@@ -114,6 +120,7 @@ export function scopeOptionsFor(
       id: null,
       label: `All ${levelLabel(levels, deepest.key, { plural: true }).toLowerCase()}`,
       level: null,
+      allOf: deepest.key,
       levelLabel: null,
       path: null,
       context: null,
@@ -129,6 +136,7 @@ export function scopeOptionsFor(
         id: n.id,
         label: n.name,
         level: level.key,
+        allOf: null,
         levelLabel: level.label,
         path: n.path,
         context: parent && parent.type !== levels.root.key ? parent.name : null,

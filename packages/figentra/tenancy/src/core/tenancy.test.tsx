@@ -7,6 +7,9 @@ import {
   type Tenant,
   type TenantMembership,
 } from "@academorix/domain";
+import { createI18n } from "@academorix/i18n";
+import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { I18nProvider } from "@academorix/i18n/react";
 import { useEffect } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -22,6 +25,7 @@ import {
   type TenancyValue,
   useTenancyContext,
 } from "./context";
+import { localizeScopeOptions } from "./labels";
 import { buildTenancyModel, inActiveScope, resolveActiveScope } from "./model";
 
 /*
@@ -352,14 +356,37 @@ describe("TenantProvider + hooks", () => {
       return <span>{api.scope?.name ?? "all"}</span>;
     }
     const html = render(
-      <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={snapshot} storage={storage}>
-        <Probe />
-      </TenantProvider>,
+      <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale="en" locales={ACADEMORIX_LOCALES}>
+        <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={snapshot} storage={storage}>
+          <Probe />
+        </TenantProvider>
+      </I18nProvider>,
     );
     // SSR doesn't run effects: the first render is "All" (the safe default) either way.
     expect(html).toBe("<span>all</span>");
     expect(api!.multiScope).toBe(true);
     expect(api!.options.map((o) => o.id)).toEqual([null, "scp_ace_mini", "scp_ace_perf"]);
+  });
+
+  it("useActiveScope hands out the 'All …' option in the reader's language", () => {
+    function Probe() {
+      const { options } = useActiveScope();
+      return <span>{`${options[0]?.label}|${options[1]?.levelLabel}`}</span>;
+    }
+    const first = (locale: "en" | "ar" | "ru", snapshot: TenancySnapshot) =>
+      render(
+        <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale={locale} locales={ACADEMORIX_LOCALES}>
+          <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={snapshot}>
+            <Probe />
+          </TenantProvider>
+        </I18nProvider>,
+      );
+    expect(first("en", ownerAtElite)).toBe("<span>All branches|Organisation</span>");
+    expect(first("ar", ownerAtElite)).toBe("<span>كل فروع|مؤسسة</span>");
+    expect(first("ru", ownerAtElite)).toBe("<span>Все: филиалы|Организация</span>");
+    // The tenant's own word ("Squad") wins over the catalogue in every language.
+    expect(first("en", ownerAtAce)).toBe("<span>All squads|Squad</span>");
+    expect(first("ar", ownerAtAce)).toBe("<span>كل squads|Squad</span>");
   });
 
   it("roleCheck denies a scope outside the grants", () => {
@@ -369,5 +396,40 @@ describe("TenantProvider + hooks", () => {
     expect(check("athletes.create", riyadh, m)).toBe(true);
     expect(check("athletes.create", { ...riyadh, id: "scp_elsewhere" }, m)).toBe(false);
     expect(check("finance.refund", null, m)).toBe(false);
+  });
+});
+
+describe("localizeScopeOptions", () => {
+  const lang = (locale: "en" | "ar" | "ru") => {
+    const i18n = createI18n({
+      locales: ACADEMORIX_LOCALES,
+      catalogs: ACADEMORIX_CATALOGS,
+      locale,
+    });
+    return { t: i18n.t, language: i18n.definition.catalog };
+  };
+
+  it("translates 'All …' and the group titles through the catalogue, not the node names", () => {
+    const m = buildTenancyModel(ownerAtElite, ACADEMORIX_SCOPE_TYPES);
+    expect(m.scopeOptions[0]).toMatchObject({ id: null, allOf: "branch", label: "All branches" });
+    const ar = localizeScopeOptions(m.scopeOptions, m.levels, lang("ar"));
+    expect(ar[0]).toMatchObject({ id: null, label: "كل فروع", levelLabel: null });
+    const downtown = ar.find((o) => o.id === "scp_downtown");
+    expect(downtown).toMatchObject({ label: "Downtown Sports Park", levelLabel: "فرع" });
+    expect(ar.map((o) => o.id)).toEqual(m.scopeOptions.map((o) => o.id));
+    const ru = localizeScopeOptions(m.scopeOptions, m.levels, lang("ru"));
+    expect(ru[0]?.label).toBe("Все: филиалы");
+  });
+
+  it("falls back to the level's own label for a level the catalogue does not know", () => {
+    const m = buildTenancyModel(ownerAtElite, ACADEMORIX_SCOPE_TYPES);
+    const custom = m.scopeOptions.map((o) => (o.allOf ? { ...o, allOf: "organization" } : o));
+    const t = Object.assign((key: string) => key, {
+      has: () => false,
+      dynamic: (_key: string, fallback: string) => fallback,
+    });
+    const out = localizeScopeOptions(custom, m.levels, { t, language: "en" });
+    expect(out[0]?.label).toBe("All branches");
+    expect(out.find((o) => o.id === "scp_downtown")?.levelLabel).toBe("Branch");
   });
 });

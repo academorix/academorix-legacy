@@ -36,11 +36,10 @@ Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in 
 
 | Trigger                       | Workflow             | Does                                                                                                                                        |
 | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on our EC2 boxes — self-hosted runners, `docs/runbooks/self-hosted-runner.md` |
-| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging` (`tools/scripts/deploy-frontends.sh` on a box) |
+| Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on GitHub-hosted runners |
+| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging` (`tools/scripts/deploy-frontends.sh`) |
 | Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
 | Manual (`workflow_dispatch`)  | `frontends.yml` env=prod, `backend.yml` env=prod, `release.yml` mobile | production: landing + console, backend rollout, each in the `production` environment (main only); EAS Build + Submit in `mobile-production` |
-| Manual, in Encore Cloud       | —                    | backend production promotion, until AWS is connected                                                                                         |
 
 Staging build values (public, not secrets): landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
 `NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com`, Sanity project `8h1qe8ww` dataset

@@ -18359,5 +18359,12 @@
   "ops.enrol.donePasskeyBody": "Ops counts a second factor only when you use it to sign in. Sign out, then sign in with your passkey. You will land on the dashboard.",
   "ops.enrol.signInAgain": "Sign out and sign in",
   "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
-  "console.signup.checkingSession": "Checking your sign-in"
+  "console.signup.checkingSession": "Checking your sign-in",
+  "ops.invites.language": "Email language",
+  "ops.invites.language.en": "English",
+  "ops.invites.language.ar": "العربية",
+  "ops.invites.language.ru": "Русский",
+  "ops.invites.languageHint": "The invitation email goes to the founder in this language.",
+  "ops.invites.issued.emailed": "We also emailed the invitation, with the code and the sign-up link, to {email}. You can still copy them below.",
+  "ops.invites.issued.notEmailed": "The invite is issued, but the email to {email} did not go out. Send the founder the code and the link yourself."
 }

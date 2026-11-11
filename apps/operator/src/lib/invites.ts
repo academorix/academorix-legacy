@@ -10,10 +10,15 @@ export const EXPIRY_DAYS = [7, 14, 30, 90] as const;
 export type ExpiryDays = (typeof EXPIRY_DAYS)[number];
 export const EXPIRY_DEFAULT: ExpiryDays = 14;
 
+/** The language of the founder's invitation email. */
+export const EMAIL_LANGUAGES = ["en", "ar", "ru"] as const;
+export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
+
 export interface InviteForm {
   email: string;
   note: string;
   ttlDays: number;
+  language: EmailLanguage;
 }
 
 export type InviteProblem = "email" | "note";
@@ -26,9 +31,19 @@ export function inviteProblem(form: InviteForm): InviteProblem | null {
 }
 
 /** The request body: trimmed, and no empty note. */
-export function issueInput(form: InviteForm): { email: string; note?: string; ttlDays: number } {
+export function issueInput(form: InviteForm): {
+  email: string;
+  note?: string;
+  ttlDays: number;
+  language: EmailLanguage;
+} {
   const note = form.note.trim();
-  return { email: form.email.trim(), ...(note ? { note } : {}), ttlDays: form.ttlDays };
+  return {
+    email: form.email.trim(),
+    ...(note ? { note } : {}),
+    ttlDays: form.ttlDays,
+    language: form.language,
+  };
 }
 
 export const INVITE_FILTERS = ["all", "open", "redeemed", "revoked", "expired"] as const;

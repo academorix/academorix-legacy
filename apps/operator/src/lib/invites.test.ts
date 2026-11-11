@@ -11,7 +11,7 @@ import {
   visibleInvites,
 } from "./invites.ts";
 
-const form = { email: "founder@example.com", note: "", ttlDays: 14 };
+const form = { email: "founder@example.com", note: "", ttlDays: 14, language: "en" as const };
 
 test("the founder's email is required and must look like an address", () => {
   assert.equal(inviteProblem({ ...form, email: "" }), "email");
@@ -28,15 +28,21 @@ test("a note is optional and at most 200 characters after trimming", () => {
 });
 
 test("the request is trimmed and carries no empty note", () => {
-  assert.deepEqual(issueInput({ email: " founder@example.com ", note: "  ", ttlDays: 30 }), {
-    email: "founder@example.com",
-    ttlDays: 30,
-  });
+  assert.deepEqual(
+    issueInput({ ...form, email: " founder@example.com ", note: "  ", ttlDays: 30 }),
+    {
+      email: "founder@example.com",
+      ttlDays: 30,
+      language: "en",
+    },
+  );
   assert.deepEqual(issueInput({ ...form, note: " First academy " }), {
     email: "founder@example.com",
     note: "First academy",
     ttlDays: 14,
+    language: "en",
   });
+  assert.equal(issueInput({ ...form, language: "ru" }).language, "ru");
 });
 
 test("the list filter keeps one status, or everything", () => {

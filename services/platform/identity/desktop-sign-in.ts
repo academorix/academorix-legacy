@@ -1,11 +1,15 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { currentRequest } from "encore.dev";
+import { workspaceSlugProblem } from "@academorix/domain";
+import { appMeta, currentRequest } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
+import { info } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { STEP_UP_REQUIRED } from "../../lib/step-up";
@@ -13,9 +17,14 @@ import { recordAudit } from "./audit-publish";
 import { authDataFor } from "./auth";
 import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
+import { cleanHost } from "./custom-host-sign-in";
 import { db } from "./db";
+import { isOperatorCached } from "./impersonation";
 import { membershipOf } from "./membership-store";
 import { asSecondFactor } from "./second-factor";
+import { isLocal } from "./secrets";
+import { sessionMaxAgeHoursFor } from "./security-settings";
+import { DESKTOP_APP_LABEL, deviceLabel, MOBILE_APP_LABEL, sendSignInAlert } from "./sign-in-alert";
 
 /*
  * Sign-in for the desktop app through the system browser (backlog 3D.4, ADR 0013).
@@ -35,13 +44,35 @@ import { asSecondFactor } from "./second-factor";
  * The callback link can be claimed by any program on the computer, so it carries a code, never a
  * token, and the code is useless without the verifier and the state that never left the app.
  *
+ * Who may mint is decided from the SESSION ROW, never from how the request carries its
+ * credential (a bearer client holds its session's signed cookie value too, so "it came as a
+ * cookie" proves nothing): the minting session, and every session it descends from, must be a
+ * browser sign-in. A session of the desktop app or of the phone app (`session.client`, the
+ * app's user agent, or no user agent at all), and a console session handed over from a phone,
+ * cannot mint. Operators are refused: they use the ops site in a browser. The request's
+ * `Origin` must be a console host.
+ *
+ * The sign-in must be recent: within 24 hours and within the academy's own session lifetime,
+ * both counted from when the browser actually signed in (the oldest session of its chain).
+ * Where the account has two-step verification, the session must ALSO have proved a second
+ * factor within that time; a step-up never makes an old sign-in recent.
+ *
  * The desktop session is an ordinary session row created by Better Auth (so its hooks run: a
- * deleted account is refused, the new-device alert is sent), with the same lifetime and refresh
- * as the mobile app's. It is NOT a child of the browser's session: signing out of the browser
- * leaves the app signed in, like a phone. It is listed with the member's other sessions, ended by
- * `POST /identity/desktop/sign-out`, by "sign out everywhere" and by a password reset. The
- * academy is the one active in the browser when Continue was pressed (from AuthData, never from
- * the request), kept only while the member still belongs to it.
+ * deleted account is refused, the sign-in is recorded), with the same expiry and refresh as the
+ * mobile app's, marked `client = 'desktop'`. It is NOT a child of the browser's session: signing
+ * out of the browser leaves the app signed in, like a phone. But it is not a new sign-in either:
+ * its `createdAt` is the browser sign-in's, so an academy's `security.session.maxAgeHours` ends
+ * it when it would have ended the browser's. It carries the browser session's custom domain, if
+ * any, and ends when the academy removes that domain. It is listed with the member's other
+ * sessions, ended by `POST /identity/desktop/sign-out`, by "sign out everywhere", by a password
+ * reset and by account deletion. The member always gets the new-sign-in email. The academy is
+ * the one active in the browser when Continue was pressed (from AuthData, never from the
+ * request), kept only while the member still belongs to it.
+ *
+ * Record: with an active academy, `desktop_session.created` / `.revoked` in that academy's audit
+ * log with the person as actor. Always (academy or not): a `sign_in_events` row labelled
+ * "Academorix desktop app" (the member's own sign-in history, and each of their academies'
+ * sign-ins list).
  *
  * Nothing here logs a code, a challenge, a verifier, a state or a token. No Idempotency-Key:
  * authorize mints a fresh short-lived code each call and exchange is single use by construction,
@@ -52,10 +83,14 @@ import { asSecondFactor } from "./second-factor";
 export const DESKTOP_CODE_TTL_MS = 60_000;
 
 /**
- * How recent the browser's sign-in (or its last second-factor proof) must be to sign the app in.
- * Better Auth's own "fresh session" age: older than this and the page asks to sign in again.
+ * How recent the browser's sign-in must be to sign the app in, at most (Better Auth's own
+ * "fresh session" age). An academy's shorter session lifetime shortens it further.
  */
 export const DESKTOP_FRESH_MS = 24 * 60 * 60_000;
+
+/** The window for an account whose strictest academy lifetime is `capHours`. */
+export const desktopFreshMs = (capHours: number) =>
+  Math.min(DESKTOP_FRESH_MS, Math.max(0, capHours) * 3_600_000);
 
 /** Per signed-in member: far more than a person pressing Continue. */
 export const DESKTOP_AUTHORIZE_LIMIT = {
@@ -72,7 +107,6 @@ export const DESKTOP_EXCHANGE_LIMIT = {
 } as const satisfies RateLimitRule;
 
 /** The marker the app's webview puts in its user agent (`src-tauri/src/shell.rs`). */
-const DESKTOP_UA_TOKEN = "AcademorixDesktop/";
 const DESKTOP_UA = /AcademorixDesktop\//;
 /** What a desktop session is recorded with when the request carries no marker. */
 export const DESKTOP_USER_AGENT = "AcademorixDesktop/0";
@@ -125,6 +159,123 @@ async function audit(a: AuthData, action: "created" | "revoked", sessionId: stri
   });
 }
 
+/** Console dev / preview servers of a local backend (better-auth.ts LOCAL_ORIGINS). */
+const LOCAL_CONSOLES = ["http://localhost:3200", "http://localhost:4200", "http://localhost:4201"];
+
+/** What decides a console origin: the environment's console, its base domain, and the lookups. */
+export interface DesktopOriginRules {
+  consoleUrl: string;
+  /** Production's base domain (the session cookie's); "" where there are no workspace hosts. */
+  apex: string;
+  local: boolean;
+  /** The academy a verified custom domain belongs to, or null. */
+  customHostTenant(host: string): Promise<string | null>;
+}
+
+/**
+ * Whether `origin` (the request's `Origin` header) is a console page that may ask for a code:
+ * this environment's console (`app.` in production, the staging console), an academy's
+ * workspace host (`<slug>.<apex>`, never a reserved label such as `www`, `auth`, `ops`, `api`),
+ * or a verified custom domain of the caller's active academy. The apex, the landing and every
+ * other site are refused. Exported for tests.
+ */
+export async function desktopOriginAllowedBy(
+  rules: DesktopOriginRules,
+  origin: string | undefined,
+  tenantID: string | null,
+): Promise<boolean> {
+  let u: URL;
+  try {
+    u = new URL(origin ?? "");
+  } catch {
+    return false;
+  }
+  if (u.origin !== origin) return false;
+  if (u.origin === new URL(rules.consoleUrl).origin) return true;
+  if (rules.local && LOCAL_CONSOLES.includes(u.origin)) return true;
+  if (u.protocol !== "https:" || u.port) return false;
+  const host = u.hostname.toLowerCase();
+  const apex = rules.apex;
+  if (apex && (host === apex || host.endsWith(`.${apex}`))) {
+    const label = host === apex ? "" : host.slice(0, -(apex.length + 1));
+    return label !== "" && !label.includes(".") && workspaceSlugProblem(label) === null;
+  }
+  const custom = cleanHost(host);
+  if (!custom || !tenantID) return false;
+  return (await rules.customHostTenant(custom).catch(() => null)) === tenantID;
+}
+
+const desktopOriginAllowed = (origin: string | undefined, tenantID: string | null) => {
+  const env = envConfig();
+  return desktopOriginAllowedBy(
+    {
+      consoleUrl: env.consoleUrl,
+      apex: env.sessionCookieDomain,
+      local: isLocal(),
+      customHostTenant: async (host) => (await tenancy.customHostTenant({ host })).tenantId,
+    },
+    origin,
+    tenantID,
+  );
+};
+
+function requestOrigin(): string | undefined {
+  const req = currentRequest();
+  const h = req && req.type === "api-call" ? req.headers["origin"] : undefined;
+  return Array.isArray(h) ? h[0] : h;
+}
+
+interface ChainRow {
+  id: string;
+  parentSessionId: string | null;
+  userAgent: string | null;
+  client: string | null;
+  createdAt: Date;
+  customHost: string | null;
+  impersonationId: string | null;
+  secondFactor: string | null;
+  secondFactorAt: Date | null;
+  depth: number;
+}
+
+/** The session and the sessions it descends from (a custom-domain or handed-over session has a parent). */
+async function sessionChain(sessionId: string, userUuid: string): Promise<ChainRow[]> {
+  const rows: ChainRow[] = [];
+  for await (const r of db.query<ChainRow>`
+    WITH RECURSIVE chain AS (
+      SELECT s.id, s."parentSessionId", s."userAgent", s."client", s."createdAt", s."customHost",
+             s."impersonationId", s."secondFactor", s."secondFactorAt", 0 AS depth
+      FROM "session" s
+      WHERE s.id = ${sessionId} AND s."userId" = ${userUuid} AND s."expiresAt" > now()
+      UNION ALL
+      SELECT p.id, p."parentSessionId", p."userAgent", p."client", p."createdAt", p."customHost",
+             p."impersonationId", p."secondFactor", p."secondFactorAt", c.depth + 1
+      FROM "session" p JOIN chain c ON p.id = c."parentSessionId"
+      WHERE p."userId" = ${userUuid} AND p."expiresAt" > now() AND c.depth < 4
+    )
+    SELECT * FROM chain ORDER BY depth`)
+    rows.push(r);
+  return rows;
+}
+
+/**
+ * Whether a session chain is a browser sign-in, from the rows alone. Every session in it must
+ * be unmarked (`client` null) and not a support session; the sign-in itself (the row with no
+ * parent) must carry a browser's user agent: not the desktop or phone app's, and not empty (a
+ * session created server-side for an app has none). A chain cut short by a missing parent is
+ * not one. Exported for tests.
+ */
+export function isBrowserSignIn(
+  chain: readonly Pick<ChainRow, "parentSessionId" | "userAgent" | "client" | "impersonationId">[],
+): boolean {
+  const root = chain.at(-1);
+  if (!root || root.parentSessionId) return false;
+  if (chain.some((r) => r.client !== null || r.impersonationId !== null)) return false;
+  const ua = (root.userAgent ?? "").trim();
+  const label = deviceLabel(ua).browser;
+  return ua !== "" && label !== DESKTOP_APP_LABEL && label !== MOBILE_APP_LABEL;
+}
+
 interface DesktopAuthorizeRequest {
   /** The app's state; it comes back in the callback link and is checked again at the exchange. */
   state: string;
@@ -141,11 +292,11 @@ interface DesktopAuthorizeResponse {
 /**
  * `POST /identity/desktop/authorize` — a one-time code for the desktop app, from the browser.
  *
- * Only a person's own browser session can ask: a cookie session, not a bearer (so the app
- * cannot mint more apps), a JWT, an API key or a support session. The sign-in must be recent
- * (`sign_in_required` otherwise) and, where the account has two-step verification on, the
- * session must have proved a second factor (`step_up_required` otherwise: the page asks for a
- * code with `POST /identity/me/step-up` and tries again).
+ * Only a person's own browser sign-in can ask (see the file comment: decided from the session
+ * rows). The sign-in must be recent (`sign_in_required` otherwise) and, where the account has
+ * two-step verification, the session must also have proved a second factor in that time
+ * (`step_up_required` otherwise: the page asks for a code with `POST /identity/me/step-up` and
+ * tries again).
  */
 export const authorizeDesktop = api(
   {
@@ -159,40 +310,47 @@ export const authorizeDesktop = api(
     guard(async () => {
       const a = caller();
       if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
+      // Operators use the ops site in a browser; the app never holds an operator's session.
+      if (a.operator) throw APIError.permissionDenied("not available for this account");
       if (a.method !== "session_cookie" || !a.sessionID)
         throw coded.unauthenticated("sign_in_required", "sign in on the web to continue");
+      // A missing Origin is refused too; only `encore test` calls carry no headers at all.
+      const origin = requestOrigin();
+      if (
+        !(origin === undefined && appMeta().environment.type === "test") &&
+        !(await desktopOriginAllowed(origin, a.tenantID))
+      )
+        throw APIError.permissionDenied("not available from this page");
       if (!STATE.test(req.state ?? "") || !CHALLENGE.test(req.codeChallenge ?? ""))
         throw APIError.invalidArgument(
           "the sign-in request is not valid; start again from the app",
         );
       const uid = fromPublicId("user", a.userID);
       await hit(signupAttempts, DESKTOP_AUTHORIZE_LIMIT, a.userID);
-      const s = await db.queryRow<{
-        createdAt: Date;
-        secondFactor: string | null;
-        secondFactorAt: Date | null;
-        totp: boolean | null;
-      }>`
-        SELECT s."createdAt", s."secondFactor", s."secondFactorAt", u."twoFactorEnabled" AS totp
-        FROM "session" s JOIN "user" u ON u.id = s."userId"
-        WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()
-          AND s."impersonationId" IS NULL`;
-      if (!s) throw coded.unauthenticated("sign_in_required", "sign in again to continue");
-      const proved = Math.max(
-        new Date(s.createdAt).getTime(),
-        s.secondFactorAt ? new Date(s.secondFactorAt).getTime() : 0,
-      );
-      if (!(Date.now() - proved <= DESKTOP_FRESH_MS))
-        throw coded.unauthenticated("sign_in_required", "sign in again to continue");
-      if (s.totp === true && !asSecondFactor(s.secondFactor))
-        throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+      const again = () => coded.unauthenticated("sign_in_required", "sign in again to continue");
+      const chain = await sessionChain(a.sessionID, uid);
+      const self = chain[0];
+      // The row decides, not the header that carried the credential.
+      if (!self || !isBrowserSignIn(chain)) throw again();
+      const signedInAt = Math.min(...chain.map((r) => new Date(r.createdAt).getTime()));
+      const fresh = desktopFreshMs(await sessionMaxAgeHoursFor(uid));
+      const now = Date.now();
+      if (!(now - signedInAt <= fresh)) throw again();
+      const user = await db.queryRow<{ totp: boolean | null }>`
+        SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${uid}`;
+      if (user?.totp === true) {
+        const provedAt = self.secondFactorAt ? new Date(self.secondFactorAt).getTime() : 0;
+        if (!asSecondFactor(self.secondFactor) || !(now - provedAt <= fresh))
+          throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+      }
       const code = randomBytes(32).toString("base64url");
-      const expiresAt = new Date(Date.now() + DESKTOP_CODE_TTL_MS);
+      const expiresAt = new Date(now + DESKTOP_CODE_TTL_MS);
       await db.exec`
         INSERT INTO desktop_sign_in_codes
-          (code_hash, session_id, tenant_id, state_hash, code_challenge, expires_at)
+          (code_hash, session_id, tenant_id, state_hash, code_challenge, signed_in_at,
+           custom_host, expires_at)
         VALUES (${desktopHash(code)}, ${a.sessionID}, ${a.tenantID}, ${desktopHash(req.state)},
-                ${req.codeChallenge}, ${expiresAt})`;
+                ${req.codeChallenge}, ${new Date(signedInAt)}, ${self.customHost}, ${expiresAt})`;
       // Housekeeping: expired codes are useless; keep the table small.
       await db.exec`DELETE FROM desktop_sign_in_codes WHERE expires_at < now() - interval '1 hour'`;
       return { code, expiresAt: expiresAt.toISOString() };
@@ -232,16 +390,19 @@ export async function exchangeDesktopCode(
     tenant_id: string | null;
     state_hash: string;
     code_challenge: string;
+    signed_in_at: Date;
+    custom_host: string | null;
   }>`
     UPDATE desktop_sign_in_codes SET used_at = now()
     WHERE code_hash = ${desktopHash(code)} AND used_at IS NULL AND expires_at > now()
-    RETURNING session_id, tenant_id, state_hash, code_challenge`;
+    RETURNING session_id, tenant_id, state_hash, code_challenge, signed_in_at, custom_host`;
   if (!used) throw refused();
   // Both are always evaluated, so the answer's timing does not say which one was wrong.
   const stateOk = sameSecret(desktopHash(state), used.state_hash);
   const verifierOk = desktopVerifierMatches(verifier, used.code_challenge);
   if (!stateOk || !verifierOk) throw refused();
-  // The browser session must still be a person's live session (it may have ended in the 60 s).
+  // The browser session must still be a person's live browser sign-in (it may have ended, or
+  // the account may have joined the operator roster, in the 60 s).
   const from = await db.queryRow<{
     userId: string;
     name: string;
@@ -252,22 +413,27 @@ export async function exchangeDesktopCode(
     FROM "session" s JOIN "user" u ON u.id = s."userId"
     WHERE s.id = ${used.session_id} AND s."expiresAt" > now() AND s."impersonationId" IS NULL`;
   if (!from) throw refused();
+  const userID = toPublicId("user", from.userId);
+  if (!isBrowserSignIn(await sessionChain(used.session_id, from.userId))) throw refused();
+  if (await isOperatorCached(userID)) throw refused();
   const ctx = await getAuth().$context;
-  // Better Auth's hooks run here: a deleted account is refused, a new device is alerted.
+  // Better Auth's hooks run here: a deleted account is refused, the sign-in is recorded.
   const session = await ctx.internalAdapter
     .createSession(from.userId, false, { userAgent })
     .catch(() => null);
   if (!session) throw refused();
-  const userID = toPublicId("user", from.userId);
   // The academy that was active in the browser, only while the member still belongs to it.
   const tenantId =
     used.tenant_id && (await membershipOf(userID, used.tenant_id)) ? used.tenant_id : null;
   const factor = asSecondFactor(from.secondFactor);
   try {
-    // The factor the browser sign-in proved travels with it; its time does not, so a
-    // destructive action in the app still asks for a fresh code (lib/step-up.ts).
+    // Marked as the app's on the row. Its age is the browser sign-in's, so the academy's session
+    // lifetime is not restarted. The factor the browser proved travels with it; its time does
+    // not, so a destructive action in the app still asks for a fresh code (lib/step-up.ts).
     await db.exec`
-      UPDATE "session" SET "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}
+      UPDATE "session"
+      SET "client" = 'desktop', "createdAt" = ${used.signed_in_at}, "customHost" = ${used.custom_host},
+          "activeTenantId" = ${tenantId}, "secondFactor" = ${factor}, "secondFactorAt" = NULL
       WHERE id = ${session.id}`;
     const a = await authDataFor(
       {
@@ -287,6 +453,15 @@ export async function exchangeDesktopCode(
     await db.exec`DELETE FROM "session" WHERE id = ${session.id}`;
     throw refused();
   }
+  // Always tell the member, known device or not (the same mail is never sent twice).
+  await sendSignInAlert({
+    id: session.id,
+    userId: from.userId,
+    userAgent,
+    createdAt: new Date(),
+  });
+  // Value-free: which kind of session, and whether an academy's audit log has it.
+  info("desktop session created", { audited: tenantId !== null });
   return { token: session.token, expiresAt: new Date(session.expiresAt).toISOString() };
 }
 
@@ -312,7 +487,7 @@ export const exchangeDesktop = api(
 /**
  * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
  * token stops working at once) and the academy's audit log records it. Only the desktop app's
- * own bearer session (the one this service created, marked by its user agent): the browser and
+ * own session (the one this service created, `client = 'desktop'` on the row): the browser and
  * the mobile app sign out through Better Auth as before.
  */
 export const signOutDesktop = api(
@@ -321,12 +496,11 @@ export const signOutDesktop = api(
     guard(async () => {
       const a = caller();
       if (a.actingFor) throw APIError.permissionDenied("not available in a support session");
-      if (a.method !== "bearer" || !a.sessionID)
-        throw APIError.failedPrecondition("only the desktop app signs out here");
+      if (!a.sessionID) throw APIError.failedPrecondition("only the desktop app signs out here");
       const gone = await db.queryRow<{ id: string }>`
         DELETE FROM "session"
         WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
-          AND "userAgent" LIKE ${`%${DESKTOP_UA_TOKEN}%`}
+          AND "client" = 'desktop'
         RETURNING id`;
       if (!gone) throw APIError.failedPrecondition("only the desktop app signs out here");
       await audit(a, "revoked", gone.id);

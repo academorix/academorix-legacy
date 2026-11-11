@@ -31,7 +31,7 @@ import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
-import { noteSignIn } from "./sign-in-alert";
+import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
@@ -296,6 +296,8 @@ function create() {
             };
           },
           after: async (session) => {
+            // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
+            await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
           },
         },

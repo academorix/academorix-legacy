@@ -26222,11 +26222,11 @@ export namespace identity {
         /**
          * `POST /identity/desktop/authorize` — a one-time code for the desktop app, from the browser.
          * 
-         * Only a person's own browser session can ask: a cookie session, not a bearer (so the app
-         * cannot mint more apps), a JWT, an API key or a support session. The sign-in must be recent
-         * (`sign_in_required` otherwise) and, where the account has two-step verification on, the
-         * session must have proved a second factor (`step_up_required` otherwise: the page asks for a
-         * code with `POST /identity/me/step-up` and tries again).
+         * Only a person's own browser sign-in can ask (see the file comment: decided from the session
+         * rows). The sign-in must be recent (`sign_in_required` otherwise) and, where the account has
+         * two-step verification, the session must also have proved a second factor in that time
+         * (`step_up_required` otherwise: the page asks for a code with `POST /identity/me/step-up` and
+         * tries again).
          */
         public async authorizeDesktop(params: DesktopAuthorizeRequest): Promise<DesktopAuthorizeResponse> {
             // Now make the actual call to the API
@@ -26619,7 +26619,7 @@ export namespace identity {
         /**
          * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
          * token stops working at once) and the academy's audit log records it. Only the desktop app's
-         * own bearer session (the one this service created, marked by its user agent): the browser and
+         * own session (the one this service created, `client = 'desktop'` on the row): the browser and
          * the mobile app sign out through Better Auth as before.
          */
         public async signOutDesktop(): Promise<{

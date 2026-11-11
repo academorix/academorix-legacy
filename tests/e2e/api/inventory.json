@@ -88399,7 +88399,7 @@
     ],
     "name": "DesktopAuthorizeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:150"
+   "source": "services/platform/identity/desktop-sign-in.ts:301"
   },
   {
    "service": "identity",
@@ -88461,7 +88461,7 @@
     ],
     "name": "DesktopExchangeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:297"
+   "source": "services/platform/identity/desktop-sign-in.ts:472"
   },
   {
    "service": "identity",
@@ -88492,7 +88492,7 @@
      "ok"
     ]
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:318"
+   "source": "services/platform/identity/desktop-sign-in.ts:493"
   },
   {
    "service": "identity",
@@ -89895,7 +89895,7 @@
     ],
     "name": "NativePasskeySignInOptionsResponse"
    },
-   "source": "services/platform/identity/passkey-sign-in.ts:91"
+   "source": "services/platform/identity/passkey-sign-in.ts:92"
   },
   {
    "service": "identity",
@@ -89999,7 +89999,7 @@
     ],
     "name": "NativePasskeySignInResponse"
    },
-   "source": "services/platform/identity/passkey-sign-in.ts:110"
+   "source": "services/platform/identity/passkey-sign-in.ts:111"
   },
   {
    "service": "identity",

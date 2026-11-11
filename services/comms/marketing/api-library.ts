@@ -10,10 +10,10 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
@@ -155,10 +155,14 @@ export const createAudience = api(
       const a = me();
       manage(a);
       const name = req.name.trim();
-      if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the audience");
+      if (name.length < 2 || name.length > 80)
+        throw coded.invalidArgument("marketing_name_audience", "Name the audience");
       const filters = cleanFilters(req.filters);
       if (filters.userIds?.length)
-        throw APIError.invalidArgument("A saved audience uses filters, not named people");
+        throw coded.invalidArgument(
+          "marketing_saved_audience_uses_filters_not_named",
+          "A saved audience uses filters, not named people",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createAudience", key: req.idempotencyKey },
@@ -227,13 +231,16 @@ export const updateAudience = api(
               rows = [];
             }
             const cur = rows[0];
-            if (!cur) throw APIError.notFound("audience not found");
+            if (!cur) throw coded.notFound("marketing_audience_not_found", "audience not found");
             const name = req.name !== undefined ? req.name.trim() : cur.name;
             if (name.length < 2 || name.length > 80)
-              throw APIError.invalidArgument("Name the audience");
+              throw coded.invalidArgument("marketing_name_audience", "Name the audience");
             const filters = req.filters ? cleanFilters(req.filters) : cur.filters;
             if (filters.userIds?.length)
-              throw APIError.invalidArgument("A saved audience uses filters, not named people");
+              throw coded.invalidArgument(
+                "marketing_saved_audience_uses_filters_not_named",
+                "A saved audience uses filters, not named people",
+              );
             const count = req.filters
               ? (await evaluate(em, filters, [], a)).recipients.length
               : cur.last_count;
@@ -343,12 +350,15 @@ export const marketingTemplates = api(
 );
 
 function checkTemplate(name: string, channels: string[], content: MarketingContent) {
-  if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the template");
+  if (name.length < 2 || name.length > 80)
+    throw coded.invalidArgument("marketing_name_template", "Name the template");
   if (channels.some((c) => !isMarketingChannel(c)))
-    throw APIError.invalidArgument("unknown channel");
-  if (!content?.default) throw APIError.invalidArgument("Write the message");
+    throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
+  if (!content?.default)
+    throw coded.invalidArgument("marketing_write_message", "Write the message");
   const problems = validateContent(content);
-  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  if (problems.length)
+    throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
 }
 
 interface TemplateInputWire extends Idem {
@@ -453,7 +463,7 @@ export const updateMarketingTemplate = api(
               rows = [];
             }
             const cur = rows[0];
-            if (!cur) throw APIError.notFound("template not found");
+            if (!cur) throw coded.notFound("marketing_template_not_found", "template not found");
             const name = req.name !== undefined ? req.name.trim() : cur.name;
             const channels = req.channels ? [...new Set(req.channels)] : cur.channels;
             const content = req.content ?? cur.content;
@@ -548,7 +558,7 @@ function range(q: ReportQueryWire): { from: string; to: string } {
   const f = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
   const from = q.from ?? f.toISOString().slice(0, 7);
   if (!MONTH.test(from) || !MONTH.test(to) || from > to)
-    throw APIError.invalidArgument("from / to are YYYY-MM, from ≤ to");
+    throw coded.invalidArgument("marketing_are_yyyy_mm", "from / to are YYYY-MM, from ≤ to");
   return { from, to };
 }
 
@@ -659,7 +669,10 @@ export const marketingSettings = api(
     guard(async () => {
       const a = me();
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied("missing permission marketing.view");
+        throw coded.permissionDenied(
+          "marketing_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
       return inTenant(a, async (em) => settingsView(await readSettings(em), a));
     }),
 );
@@ -688,7 +701,10 @@ export const updateMarketingSettings = api(
           inTenant(a, async (em) => {
             const cur = await readSettings(em);
             if (cur.version !== req.version)
-              throw APIError.aborted("The settings changed — reload and try again");
+              throw coded.aborted(
+                "marketing_settings_changed_reload_and_try_again",
+                "The settings changed — reload and try again",
+              );
             const patch = {
               ...(req.emailFromName !== undefined
                 ? { emailFromName: req.emailFromName.trim() }
@@ -706,9 +722,14 @@ export const updateMarketingSettings = api(
                 : {}),
             };
             const problems = validatePatch(cur, patch);
-            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            if (problems.length)
+              throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
             const next = await writeSettings(em, cur, patch, req.version, a.userID);
-            if (!next) throw APIError.aborted("The settings changed — reload and try again");
+            if (!next)
+              throw coded.aborted(
+                "marketing_settings_changed_reload_and_try_again",
+                "The settings changed — reload and try again",
+              );
             await recordAudit(a, a.tenantID, {
               action: "marketing_settings.changed",
               scopePath: rootOf(a),
@@ -766,7 +787,8 @@ export const templateVersions = api(
           `SELECT id FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
           [templateId, tid(em)],
         );
-        if (!exists.length) throw APIError.notFound("template not found");
+        if (!exists.length)
+          throw coded.notFound("marketing_template_not_found", "template not found");
 
         const rows = await em.execute<TemplateVersionSqlRow[]>(
           `SELECT ${VERSION_COLUMNS} FROM template_versions WHERE template_id = ? ORDER BY version DESC`,
@@ -801,7 +823,7 @@ export const restoreTemplateVersion = api(
               [templateId, tid(em)],
             );
             const cur = current[0];
-            if (!cur) throw APIError.notFound("template not found");
+            if (!cur) throw coded.notFound("marketing_template_not_found", "template not found");
 
             // Fetch the target version
             const targetRows = await em.execute<TemplateVersionSqlRow[]>(
@@ -809,7 +831,7 @@ export const restoreTemplateVersion = api(
               [templateId, req.version],
             );
             const target = targetRows[0];
-            if (!target) throw APIError.notFound("version not found");
+            if (!target) throw coded.notFound("marketing_version_not_found", "version not found");
 
             // Don't restore if already at this version
             if (cur.version === target.version) return (await templateViews(current))[0]!;
@@ -897,20 +919,29 @@ export const previewTemplate = api(
           [templateId, tid(em)],
         );
         const template = rows[0];
-        if (!template) throw APIError.notFound("template not found");
+        if (!template) throw coded.notFound("marketing_template_not_found", "template not found");
 
         // Validate channel
-        if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
+        if (!isMarketingChannel(req.channel))
+          throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
         if (req.channel !== "email")
-          throw APIError.invalidArgument("preview only supports email channel");
+          throw coded.invalidArgument(
+            "marketing_preview_only_supports_email_channel",
+            "preview only supports email channel",
+          );
 
         // Get content for channel
         const copy = { en: template.content.default.en, ar: template.content.default.ar };
-        if (!copy.en && !copy.ar) throw APIError.invalidArgument("template has no content");
+        if (!copy.en && !copy.ar)
+          throw coded.invalidArgument(
+            "marketing_template_has_no_content",
+            "template has no content",
+          );
 
         // Validate content
         const problems = validateContent(template.content);
-        if (problems.length) throw APIError.invalidArgument(problems[0]!);
+        if (problems.length)
+          throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
 
         // Sample values for preview (from personalisation fields)
         const sampleValues = {

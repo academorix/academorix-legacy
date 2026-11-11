@@ -1,9 +1,9 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -44,7 +44,7 @@ async function load(em: EntityManager, id: string): Promise<ReferralRowSql> {
     `SELECT ${REFERRAL_COLUMNS} FROM referrals WHERE tenant_id = ?::uuid AND id = ?::uuid`,
     [tid(em), fromPublicId("referral", id)],
   );
-  if (!row) throw APIError.notFound("referral not found");
+  if (!row) throw coded.notFound("marketing_referral_not_found", "referral not found");
   return row;
 }
 
@@ -102,7 +102,7 @@ export const referrals = api(
       requirePermission(a, "marketing.view", null);
       const limit = Math.min(Math.max(Number(req.limit) || 50, 1), PAGE_MAX);
       if (req.status && !["pending", "qualified", "owed"].includes(req.status))
-        throw APIError.invalidArgument("unknown status");
+        throw coded.invalidArgument("marketing_unknown_status", "unknown status");
       return inTenant(a, async (em) => {
         const t = tid(em);
         const where: string[] = [];
@@ -116,7 +116,7 @@ export const referrals = api(
         if (req.cursor) {
           const [at, id] = Buffer.from(req.cursor, "base64url").toString().split("|");
           if (!at || !id || Number.isNaN(Date.parse(at)))
-            throw APIError.invalidArgument("bad cursor");
+            throw coded.invalidArgument("marketing_bad_cursor", "bad cursor");
           where.push("(created_at, id) < (?::timestamptz, ?::uuid)");
           args.push(at, id);
         }
@@ -184,7 +184,10 @@ export const applyReferralReward = api(
       const a = me();
       requirePermission(a, "marketing.manage", null);
       if (req.side !== "referrer" && req.side !== "referee")
-        throw APIError.invalidArgument("side is referrer or referee");
+        throw coded.invalidArgument(
+          "marketing_side_is_referrer_or_referee",
+          "side is referrer or referee",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "applyReferralReward", key: req.idempotencyKey },
@@ -194,10 +197,16 @@ export const applyReferralReward = api(
             const col = req.side === "referrer" ? "referrer_reward" : "referee_reward";
             const state = req.side === "referrer" ? r.referrer_reward : r.referee_reward;
             if (state === null)
-              throw APIError.failedPrecondition("This referral hasn't qualified yet");
+              throw coded.failedPrecondition(
+                "marketing_this_referral_has_not_qualified_yet",
+                "This referral hasn't qualified yet",
+              );
             if (state === "owed") {
               if (r.version !== req.version)
-                throw APIError.aborted("The referral changed — reload and try again");
+                throw coded.aborted(
+                  "marketing_referral_changed_reload_and_try_again",
+                  "The referral changed — reload and try again",
+                );
               const res = await em.execute<{ id: string }[]>(
                 `UPDATE referrals SET ${col} = 'applied', updated_at = now(), version = version + 1
                   WHERE tenant_id = ?::uuid AND id = ?::uuid AND version = ? AND ${col} = 'owed'
@@ -205,7 +214,10 @@ export const applyReferralReward = api(
                 [tid(em), r.id, r.version],
               );
               if (res.length === 0)
-                throw APIError.aborted("The referral changed — reload and try again");
+                throw coded.aborted(
+                  "marketing_referral_changed_reload_and_try_again",
+                  "The referral changed — reload and try again",
+                );
               await recordAudit(a, a.tenantID, {
                 action: "referral.reward_applied",
                 scopePath: rootOf(a),

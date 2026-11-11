@@ -8,10 +8,10 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
@@ -78,7 +78,7 @@ async function current(em: EntityManager, automationId: string): Promise<Automat
   } catch {
     rows = [];
   }
-  if (!rows[0]) throw APIError.notFound("automation not found");
+  if (!rows[0]) throw coded.notFound("marketing_automation_not_found", "automation not found");
   return rows[0];
 }
 
@@ -142,26 +142,33 @@ interface AutomationFields {
 /** Field checks + the audience must be a live saved audience of this academy. */
 async function check(em: EntityManager, f: AutomationFields): Promise<string> {
   if (f.name.length < 2 || f.name.length > 80)
-    throw APIError.invalidArgument("Name the automation");
-  if (f.channels.length === 0) throw APIError.invalidArgument("Pick at least one channel");
+    throw coded.invalidArgument("marketing_name_automation", "Name the automation");
+  if (f.channels.length === 0)
+    throw coded.invalidArgument("marketing_pick_at_least_one_channel", "Pick at least one channel");
   if (f.channels.some((c) => !isMarketingChannel(c)))
-    throw APIError.invalidArgument("unknown channel");
+    throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
   if (!Number.isInteger(f.delayDays) || f.delayDays < 0 || f.delayDays > AUTOMATION_MAX_DELAY_DAYS)
-    throw APIError.invalidArgument(`Wait between 0 and ${AUTOMATION_MAX_DELAY_DAYS} days`);
-  if (!f.content?.default) throw APIError.invalidArgument("Write the message");
+    throw coded.invalidArgument(
+      "marketing_wait_between_0",
+      `Wait between 0 and ${AUTOMATION_MAX_DELAY_DAYS} days`,
+    );
+  if (!f.content?.default)
+    throw coded.invalidArgument("marketing_write_message", "Write the message");
   const problems = validateContent(f.content);
-  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  if (problems.length)
+    throw coded.invalidArgument("marketing_api_automations_invalid_input", problems[0]!);
   let audienceUuid: string;
   try {
     audienceUuid = fromPublicId("audience", f.audienceId);
   } catch {
-    throw APIError.invalidArgument("Choose a saved audience");
+    throw coded.invalidArgument("marketing_choose_saved_audience", "Choose a saved audience");
   }
   const found = await em.execute<{ id: string }[]>(
     `SELECT id::text AS id FROM audiences WHERE id = ? AND tenant_id = ?::uuid AND archived_at IS NULL`,
     [audienceUuid, tid(em)],
   );
-  if (!found[0]) throw APIError.invalidArgument("Choose a saved audience");
+  if (!found[0])
+    throw coded.invalidArgument("marketing_choose_saved_audience", "Choose a saved audience");
   return audienceUuid;
 }
 
@@ -252,7 +259,10 @@ export const updateAutomation = api(
           inTenant(a, async (em) => {
             const cur = await current(em, req.automationId);
             if (cur.status === "archived")
-              throw APIError.failedPrecondition("This automation is archived");
+              throw coded.failedPrecondition(
+                "marketing_this_automation_is_archived",
+                "This automation is archived",
+              );
             const f: AutomationFields = {
               name: req.name !== undefined ? req.name.trim() : cur.name,
               audienceId: req.audienceId ?? toPublicId("audience", cur.audience_id),
@@ -348,7 +358,7 @@ export const setAutomationStatus = api(
       const a = me();
       manage(a);
       if (!["active", "paused", "archived"].includes(req.status))
-        throw APIError.invalidArgument("unknown status");
+        throw coded.invalidArgument("marketing_unknown_status", "unknown status");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "automationStatus", key: req.idempotencyKey },
@@ -357,7 +367,8 @@ export const setAutomationStatus = api(
             const cur = await current(em, req.automationId);
             if (cur.status === req.status) return one(em, a, cur.id);
             if (!canTransitionAutomation(cur.status, req.status))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "marketing_api_automations_not_allowed_now",
                 `A ${cur.status} automation can't be ${req.status}`,
               );
             if (req.status === "active")

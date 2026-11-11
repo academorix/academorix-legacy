@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
@@ -14,7 +14,7 @@ import { people } from "~encore/clients";
 import { deliveryUpdated, inboundKeyword } from "../../platform/notifications/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp, retryAfterOf } from "../../lib/rate-limit";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
@@ -73,7 +73,8 @@ async function personView(
   const names = await namesOf([userId, ...ledger.map((r) => r.actorUserId)]);
   const info = await recipientInfo(userId, a);
   // Only guardians and adult athletes of this academy (another academy's person is not found).
-  if (!info.recipient && ledger.length === 0) throw APIError.notFound("person not found");
+  if (!info.recipient && ledger.length === 0)
+    throw coded.notFound("marketing_person_not_found", "person not found");
   return {
     userId,
     name: names.get(userId) ?? "A family member",
@@ -104,8 +105,13 @@ export const personMarketingConsent = api(
   async ({ userId }: { userId: string }): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
-      if (!staffMayRead(a)) throw APIError.permissionDenied("missing permission marketing.view");
-      if (!userId.startsWith("usr_")) throw APIError.notFound("person not found");
+      if (!staffMayRead(a))
+        throw coded.permissionDenied(
+          "marketing_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
+      if (!userId.startsWith("usr_"))
+        throw coded.notFound("marketing_person_not_found", "person not found");
       return inTenant(a, (em) => personView(em, a, userId));
     }),
 );
@@ -129,24 +135,40 @@ export const recordMarketingConsent = api(
     guard(async () => {
       const a = me();
       if (!staffMayRecord(a))
-        throw APIError.permissionDenied("missing permission marketing.manage");
+        throw coded.permissionDenied(
+          "marketing_missing_permission_marketing_manage",
+          "missing permission marketing.manage",
+        );
       const channels = [...new Set(req.channels)].filter(isMarketingChannel);
-      if (channels.length === 0) throw APIError.invalidArgument("Pick at least one channel");
+      if (channels.length === 0)
+        throw coded.invalidArgument(
+          "marketing_pick_at_least_one_channel",
+          "Pick at least one channel",
+        );
       if (req.value !== "opt_in" && req.value !== "opt_out")
-        throw APIError.invalidArgument("value is opt_in or opt_out");
+        throw coded.invalidArgument(
+          "marketing_value_is_opt_in_or_opt_out",
+          "value is opt_in or opt_out",
+        );
       if (req.source !== "registration" && req.source !== "console_staff")
-        throw APIError.invalidArgument("source is registration or console_staff");
+        throw coded.invalidArgument(
+          "marketing_source_is_registration_or_console_staff",
+          "source is registration or console_staff",
+        );
       const evidence = req.evidence?.trim().slice(0, 200) || null;
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordConsent", key: req.idempotencyKey },
         async () => {
           if (!(await recipientInfo(req.userId, a)).recipient)
-            throw APIError.notFound("person not found");
+            throw coded.notFound("marketing_person_not_found", "person not found");
           return inTenant(a, async (em) => {
             const settings = await readSettings(em);
             if (req.value === "opt_in" && req.textVersion !== settings.consentTextVersion)
-              throw APIError.failedPrecondition("The consent text changed — show the current text");
+              throw coded.failedPrecondition(
+                "marketing_consent_text_changed_show_current",
+                "The consent text changed — show the current text",
+              );
             const recs = await appendConsent(
               em,
               a.tenantID,
@@ -212,9 +234,13 @@ export const setMyMarketingConsent = api(
   async (req: MyConsentInputWire): Promise<MyConsentWire> =>
     guard(async () => {
       const a = me();
-      if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
+      if (!isMarketingChannel(req.channel))
+        throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
       if (req.value !== "opt_in" && req.value !== "opt_out")
-        throw APIError.invalidArgument("value is opt_in or opt_out");
+        throw coded.invalidArgument(
+          "marketing_value_is_opt_in_or_opt_out",
+          "value is opt_in or opt_out",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setMyConsent", key: req.idempotencyKey },
@@ -222,13 +248,17 @@ export const setMyMarketingConsent = api(
           // Opting in is for Recipients only (a minor's own login can't opt in); opting out
           // is always allowed.
           if (req.value === "opt_in" && !(await recipientInfo(a.userID, a)).recipient)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "marketing_messages_go_to_guardians_and_adult",
               "Marketing messages go to guardians and adult athletes only",
             );
           return inTenant(a, async (em) => {
             const settings = await readSettings(em);
             if (req.value === "opt_in" && req.textVersion !== settings.consentTextVersion)
-              throw APIError.failedPrecondition("The consent text changed — reload and try again");
+              throw coded.failedPrecondition(
+                "marketing_consent_text_changed_reload_and_try",
+                "The consent text changed — reload and try again",
+              );
             const recs = await appendConsent(em, a.tenantID, a, [
               {
                 userId: a.userID,

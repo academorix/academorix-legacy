@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 
 import { formatMoney, money } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { commerce, scheduling } from "~encore/clients";
+import { ai, commerce, scheduling } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -32,6 +32,8 @@ import { billingFacts } from "./context";
  */
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
+/** JSON-RPC error code when Academorix AI is off (platform or academy switch). */
+export const MCP_AI_OFF = -32003;
 const MAX_BODY = 64 * 1024;
 const CONFIRM_MS = 15 * 60_000;
 
@@ -318,6 +320,12 @@ export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcRespon
       throw new RpcError(-32600, "Invalid request");
     if (!a.tenantID || !a.userID) throw new RpcError(-32001, "Sign in to an academy first");
     const caller = a as AuthData & { tenantID: string; userID: string };
+    // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
+    // the academy's own switch like every other AI surface (checked on every message).
+    if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
+      const on = await ai.availability({ authData: a });
+      if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
+    }
     let result: unknown;
     switch (msg.method) {
       case "initialize":

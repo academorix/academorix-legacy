@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { scheduling } from "~encore/clients";
+import { ai, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { handleMcp, MCP_PROTOCOL_VERSION } from "./mcp";
+import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
 
 /*
  * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,
@@ -27,8 +27,15 @@ const call = async (a: OpsWorld["guardian"], name: string, args: Record<string, 
   };
 };
 
+const aiSwitch = (enabled: boolean) =>
+  ai.updateAiSettings(
+    { idempotencyKey: idem(), enabled, provider: "bedrock", monthlyCap: null },
+    { authData: w.owner },
+  );
+
 beforeAll(async () => {
   w = await opsWorld("mcp");
+  await aiSwitch(true); // the tools are Academorix AI: they need the academy's switch on (C11)
   session = await oneOff(w, 3, "17:00");
   await scheduling.setSessionBooking(
     { idempotencyKey: idem(), id: session, bookable: true, capacity: 4 },
@@ -117,4 +124,24 @@ describe("billing MCP server", () => {
     });
     expect(stolen.content[0]!.text).not.toMatch(/^Booked/);
   });
+});
+
+describe("billing MCP server obeys the AI switches (DPIA C11)", () => {
+  it("with the academy's AI off, every method but ping is refused; on again, it answers", async () => {
+    await aiSwitch(false);
+    try {
+      for (const method of ["initialize", "tools/list"]) {
+        const r = await rpc(w.guardian, method);
+        expect(r && "error" in r ? r.error.code : null).toBe(MCP_AI_OFF);
+      }
+      const r = await rpc(w.guardian, "tools/call", { name: "child_balances", arguments: {} });
+      expect(r && "error" in r ? r.error.code : null).toBe(MCP_AI_OFF);
+      expect(await rpc(w.guardian, "ping")).toMatchObject({ result: {} });
+    } finally {
+      await aiSwitch(true);
+    }
+    expect(await rpc(w.guardian, "tools/list")).toHaveProperty("result");
+  });
+  // The platform kill switch reaches the same check (ai.availability); it is tested in
+  // platform/ai/ai.test.ts with ai.generate, which reads the same flag.
 });

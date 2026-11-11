@@ -88,30 +88,65 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
-- **Avatars.** A person shows their photo only where the screen already shows one (photo consent,
-  7.8); otherwise the default avatar, never a grey circle, a stock silhouette or a one-off tile. Console:
-  `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar` (`components/ui`);
-  same props on both (`name`, `role`, `seed`, `sportKey`, `initials`, `shape`, `decorative`), drawn from
-  `defaultAvatar()` in `@academorix/domain`. The set and a contact sheet are in `@academorix/brand`
-  (`assets/avatars`, `docs/generated/avatars.html`), generated, never hand-edited.
-  - **Which art:** `role` is `avatarRoleFor(role | persona)` and picks the figure (athlete, guardian,
-    coach / staff, admin). Pass `sportKey` when the screen has the person's sport: an athlete then wears
-    that sport's pictogram and everyone gets that sport's surface lines, both read from `sport(key).card`.
-    No sport, or an unknown one, is the neutral avatar. Never branch on a sport key.
-  - **Which tint:** `seed` is the person's stable public id (athlete id for athletes, user id for
-    guardians and staff). The tint is a hash of it, so one person looks the same on every screen and
-    device. Never pass a name, an email or a phone number (the picker refuses them and falls back to the
-    role's tint). No seed at hand: leave it out.
-  - **Initials** only where the row is not one person or the design calls for letters (a household):
-    pass `initials` (two characters at most); they replace the pictogram in the tint's ink.
+- **Avatars** (owner decision, 2026-11-11: characters in the illustration set's language, drawn by us,
+  no third-party avatar library, so no licence or attribution). A person shows their photo only where
+  the screen already shows one (photo consent, 7.8) and a real photo, where one exists and is allowed,
+  always wins; otherwise their **character**, never a grey circle, a stock silhouette or a one-off
+  tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar`
+  (`components/ui`); same props on both (`name`, `role`, `seed`, `sportKey`, `choice`, `initials`,
+  `shape`, `decorative`). `defaultAvatar()` in `@academorix/domain` decides who wears what;
+  `@academorix/brand/avatars` is the only drawing source (web inline SVG, mobile react-native-svg).
+  The tokens file (`avatars.css`), the static SVGs (`assets/avatars`) and the contact sheet
+  (`docs/generated/avatars.html`) are generated, never hand-edited; redraw with `UPDATE_AVATAR_SET=1`
+  (brand README, "Avatars"). No screen, email or PDF draws its own; a new part is added to the set
+  first, in this grammar:
+  1. **The illustration language, as a bust.** Solid filled shapes, no outlines, heavy and simple: a
+     head and shoulders on the 132 canvas, readable at 32 px inside a circle. The only stroke is one
+     thick cord (whistle, lanyard). A character does not lean and is not mirrored.
+  2. **Built from parts.** A head shape (round, oval, square, taper), hair or headwear (short, crop,
+     side, long, bob, bun, ponytail, curly, bald, cap, hijab), a flat skin tone (five) and the role's
+     outfit. A **face** is one fixed combination of head, hair and skin (`AVATAR_FACES`, 16 of them);
+     every role wears every face, so each role has 16 characters. A new face is added at the end of
+     the list, never by reordering.
+  3. **The role is the outfit, never the face.** Coach: a whistle on a cord. Athlete: the kit of their
+     sport, read from `sport(key).card.layout` (`AVATAR_KIT_BY_LAYOUT`: team shirt, vest, collared
+     shirt, crossed lapels; plain without a sport), never `if (sportKey === …)`. Guardian: a plain
+     collar. Front desk and office staff (`admin`): a lanyard. Medical staff: a cross. Owner: a crest
+     pin. `role` is `avatarRoleFor(role | persona)`.
+  4. **Inclusive and neutral by design.** Faces are abstract: two dots for eyes and nothing else, no
+     mouth, nose, lashes, facial hair or make-up. No role implies a gender, an age or a look; cap and
+     hijab are offered to every role; no skin tone is tied to one kind of hair. Skin and hair are a
+     small set of flat tones that are part of the face, picked the same way as the face.
+  5. **Never a likeness.** Athletes are children: nothing that reads as a photo or as a particular
+     person, ever. A character is never generated from, traced over or matched to a photo, a name, a
+     date of birth, a gender field or any other personal data. (Stylised player avatars made from a
+     consented photo, 12.25, are a different feature and stay on the player card.)
+  6. **Colours from the avatar tokens only** (`--avatar-*` in `@academorix/brand/avatars.css`): six
+     pale grounds, five skins, three hair tones, the dark garment, trim, the lime accent and a light.
+     They are brand marks: the same in light and dark (the apps add the hairline `border` token) and
+     never an academy colour. Every tone keeps a tested contrast floor against each ground and its
+     neighbours, so nothing depends on hue alone.
+  - **Which face:** `seed` is the person's stable public id (athlete id for athletes, user id for
+    guardians and staff). The face and the ground tint are hashes of it, so one person looks the same
+    on every screen and device. Never pass a name, an email or a phone number (the picker refuses them
+    and falls back to the role's face and tint). No seed at hand: leave it out.
+  - **Choosing one:** a member may pick any face (`avatarChoices(role)`) for themself: console "My
+    profile", mobile Me › "Change avatar". The choice is a face id stored as `avatarChoice` on their
+    own profile (`PATCH /identity/me/avatar`, checked against the server's allow-list), returned on
+    `me` and passed as `choice`. It is the same face in every role and academy they hold; it never
+    moves the tint. Only the member changes it. A child athlete's character is the default one until
+    the family app has a screen for a guardian to choose it.
+  - **Initials** only where the row is not one person (a household): pass `initials` (two characters
+    at most) for the lettered tile (tinted ground, sport surface lines, the leaning slash). A person
+    never gets initials instead of a character.
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
-    xl`). Rounded square by default; `shape="circle"` where the row's photos are round. Do not crop,
-    recolour, rotate or add a badge inside the tile; status goes beside it as a chip.
-  - **Never:** a flag, a crest or an academy colour in an avatar; a face, skin tone, hair, gendered or
-    ethnic figure, or any likeness of a person; a new tint outside `AVATAR_TINTS`; initials or colours
+    xl`), larger on a profile. Rounded square by default; `shape="circle"` where the row's photos are
+    round. Do not crop, recolour, rotate or add a badge inside the tile; status goes beside it as a
+    chip.
+  - **Never:** a flag, a crest or an academy colour in an avatar; detailed features or anything that
+    makes a face look like someone; a part, tone or tint outside the set; a face, initials or colours
     derived from a name. The accessible name is the person's name; the art is decorative.
-  - Stylised player avatars made from a consented photo (12.25) are a different feature and stay on the
-    player card. Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
+  - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback

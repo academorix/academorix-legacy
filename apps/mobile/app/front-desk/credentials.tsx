@@ -56,7 +56,7 @@ export default function CredentialsScreen() {
   const allowed = (canSee || canMove) && deskAllows;
   const [holder, setHolder] = useState("");
   const holderId = holder.trim() || undefined;
-  const list = useAccessCredentials(holderId, allowed);
+  const list = useAccessCredentials(holderId ? { holderId } : {}, allowed);
 
   if (!allowed)
     return (

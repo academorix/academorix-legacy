@@ -32,11 +32,11 @@ export {
 } from "../generated/hooks/scheduling";
 
 export const scheduleKeys = {
-  board: (q: ScheduleBoardQuery) => endpointKeys.schedule.scheduleBoard(q),
+  board: (q: ScheduleBoardQuery) => endpointKeys.scheduling.scheduleBoard(q),
   movePreview: (q: SessionMoveInput) => ["schedule", "movePreview", q] as const,
   draftPreview: (d: SessionDraft) => ["schedule", "draftPreview", d] as const,
-  feeds: endpointKeys.schedule.calendarFeeds(),
-  sync: endpointKeys.schedule.calendarSync(),
+  feeds: endpointKeys.scheduling.calendarFeeds(),
+  sync: endpointKeys.scheduling.calendarSync(),
 };
 
 const SESSION_ROOTS = [

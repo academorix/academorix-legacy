@@ -42,6 +42,7 @@ const PLATFORM: EmailTemplateName[] = [
   "verify-email",
   "magic-link",
   "one-time-code",
+  "academy-invite",
   "account-exists",
   "reset-password",
   "new-sign-in",
@@ -401,6 +402,25 @@ describe("dark mode (Outlook recolouring)", () => {
   });
 });
 
+describe("academy-invite", () => {
+  it("carries the code in the body only, never in the subject, preview or markup", async () => {
+    const p = { ...preview("academy-invite"), code: "sentinel-invite-ab12cd-never-printed" };
+    for (const locale of EMAIL_LOCALES) {
+      const mail = await renderEmail("academy-invite", { ...p, locale });
+      expect(mail.subject).not.toContain(p.code);
+      expect(mail.html).toContain(p.code);
+      expect(mail.text).toContain(p.code);
+      expect(mail.text).toContain(p.signUpUrl);
+      expect(mail.text).toContain(p.expiresOn);
+      const ld = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(mail.html)![1]!;
+      expect(ld).not.toContain(p.code);
+    }
+    expect((await renderEmail("academy-invite", p)).subject).toBe(
+      "You're invited to set up your academy on Academorix",
+    );
+  });
+});
+
 describe("one-time-code", () => {
   it("puts the code in the subject and on the first line of the plain text", async () => {
     const mail = await renderEmail("one-time-code", { code: "482913" });
@@ -420,6 +440,7 @@ describe("email markup (BL 11.12)", () => {
     "document-request",
     "family-invite",
     "staff-invite",
+    "academy-invite",
   ];
   for (const name of withMarkup) {
     it(`${name} carries a ViewAction in the html, not the text`, async () => {

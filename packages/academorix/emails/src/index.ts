@@ -14,6 +14,10 @@ import { createElement, type ReactElement } from "react";
 import type { Academy } from "./components/layout";
 import type { EmailLocale } from "./i18n";
 
+import AcademyInviteEmail, {
+  subject as academyInviteSubject,
+  type AcademyInviteEmailProps,
+} from "./emails/academy-invite";
 import AcademyWelcomeEmail, {
   subject as academyWelcomeSubject,
   type AcademyWelcomeEmailProps,
@@ -149,6 +153,7 @@ export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
 export type {
+  AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
   AccountExistsEmailProps,
   AnnouncementEmailProps,
@@ -182,6 +187,7 @@ export type {
   VerifyEmailProps,
 };
 export {
+  AcademyInviteEmail,
   AcademyWelcomeEmail,
   AccountExistsEmail,
   AnnouncementEmail,
@@ -238,6 +244,7 @@ export interface EmailTemplates {
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
   "one-time-code": OneTimeCodeEmailProps;
+  "academy-invite": AcademyInviteEmailProps;
   "account-exists": AccountExistsEmailProps;
   "reset-password": ResetPasswordEmailProps;
   "new-sign-in": NewSignInEmailProps;
@@ -278,6 +285,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
+  "academy-invite": AcademyInviteEmail,
   "account-exists": AccountExistsEmail,
   "reset-password": ResetPasswordEmail,
   "new-sign-in": NewSignInEmail,
@@ -314,6 +322,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,
+  "academy-invite": academyInviteSubject,
   "account-exists": accountExistsSubject,
   "reset-password": resetPasswordSubject,
   "new-sign-in": newSignInSubject,

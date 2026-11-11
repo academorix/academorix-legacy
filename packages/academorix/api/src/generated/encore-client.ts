@@ -25775,6 +25775,10 @@ export namespace identity {
         cookie?: string
         scopePath?: string
         tenantHint?: string
+        /**
+         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
+         */
+        origin?: string
     }
 
     export interface AuthorizeRequest {
@@ -38437,6 +38441,7 @@ class BaseClient {
             data.headers = makeRecord<string, string>({
                 authorization:   authData.authorization,
                 cookie:          authData.cookie,
+                origin:          authData.origin,
                 "x-scope-path":  authData.scopePath,
                 "x-tenant-hint": authData.tenantHint,
             });

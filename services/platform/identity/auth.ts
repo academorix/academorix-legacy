@@ -24,6 +24,7 @@ import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { asSecondFactor } from "./second-factor";
+import { isSiteOrigin, SITE_ORIGIN_REFUSAL } from "./site-origin-guard";
 import { sessionMaxAgeHoursFor } from "./security-settings";
 
 /*
@@ -42,6 +43,8 @@ export interface AuthParams {
   cookie?: Header<"Cookie">;
   scopePath?: Header<"X-Scope-Path">;
   tenantHint?: Header<"X-Tenant-Hint">;
+  /** Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything. */
+  origin?: Header<"Origin">;
 }
 
 interface Identified {
@@ -268,6 +271,10 @@ async function supportAccessOf(
 
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
 export async function resolveAuth(p: AuthParams): Promise<AuthData> {
+  // An academy website is same-site with the API while it lives under academorix.com, and the
+  // CORS list's `https://*.academorix.com` cannot exclude it: refuse it here, for every
+  // authenticated endpoint and every kind of credential (ADR-0021 §4).
+  if (isSiteOrigin(p.origin)) throw APIError.permissionDenied(SITE_ORIGIN_REFUSAL);
   let id: Identified | null;
   try {
     id = await identify(p);

@@ -293,19 +293,32 @@ const SITES = {
   },
   // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
+  // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
+  // routes an academy's own domain to the sites Worker; today it would reach the console.
   staging: {
     apex: "sites-staging.academorix.com",
     formerApexes: [],
-    domainTarget: "sites-staging.academorix.com",
+    domainTarget: "",
     purgeOrigin: "",
   },
   production: {
     apex: "sites.academorix.com",
     formerApexes: [],
-    domainTarget: "sites.academorix.com",
+    domainTarget: "",
     purgeOrigin: "",
   },
 } as const;
+
+/**
+ * Every apex academy websites live or lived under, in every environment. A host equal to or
+ * under one of them is public, academy-written content: never a trusted origin of sign-in or
+ * of the API (`isSiteHost`, ADR-0021 §4), whichever environment it belongs to.
+ */
+export const ALL_SITE_APEXES: readonly string[] = [
+  ...new Set(
+    Object.values(SITES).flatMap((s) => [s.apex, ...(s.formerApexes as readonly string[])]),
+  ),
+].filter(Boolean);
 
 /**
  * #15: the short-link origin per environment (owner: DNS + Cloudflare rewrite, and a no-Worker

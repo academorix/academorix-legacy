@@ -62,25 +62,40 @@ describe("parseSiteHost", () => {
   });
 });
 
-describe("primarySiteHost (SEO audit C1)", () => {
-  const apex = "sites.academorix.test";
+describe("primarySiteHost (SEO audit C1, review S2)", () => {
+  const slugHost = "falcons.sites.academorix.test";
 
-  it("is the slug host until the academy has a verified website domain", () => {
-    expect(primarySiteHost([`falcons.${apex}`], apex)).toBe(`falcons.${apex}`);
-    expect(primarySiteHost([], apex)).toBeNull();
+  it("is the slug host until the academy has a live website domain", () => {
+    expect(primarySiteHost({ slugHost, domains: [] })).toBe(slugHost);
+    expect(primarySiteHost({ slugHost: null, domains: [] })).toBeNull();
+    // Verified but not serving yet: never canonical.
+    expect(
+      primarySiteHost({ slugHost, domains: [{ hostname: "www.falcons.example", live: false }] }),
+    ).toBe(slugHost);
   });
 
-  it("is the custom domain when one exists (the first by name when several)", () => {
+  it("is the live custom domain (the first by name when several are live)", () => {
     expect(
-      primarySiteHost([`falcons.${apex}`, "falcons.example", "www.falcons.example"], apex),
+      primarySiteHost({
+        slugHost,
+        domains: [
+          { hostname: "falcons.example", live: false },
+          { hostname: "site.falcons.example", live: true },
+          { hostname: "www.falcons.example", live: true },
+        ],
+      }),
+    ).toBe("site.falcons.example");
+  });
+
+  it("without a slug host, the custom domain is the only host there is", () => {
+    expect(
+      primarySiteHost({ slugHost: null, domains: [{ hostname: "falcons.example", live: false }] }),
     ).toBe("falcons.example");
-    // No apex configured: every host is a custom domain.
-    expect(primarySiteHost(["falcons.example"], "")).toBe("falcons.example");
   });
 
   it("follows an apex change: the slug host under the new apex is the canonical one", () => {
-    // siteHostsOf lists the current apex only, so the old host is never primary again.
-    expect(primarySiteHost(["falcons.academorix.example"], "academorix.example")).toBe(
+    // siteHostsDetail builds the slug host from the current apex only.
+    expect(primarySiteHost({ slugHost: "falcons.academorix.example", domains: [] })).toBe(
       "falcons.academorix.example",
     );
   });
@@ -128,7 +143,18 @@ describe("academyProfile by host", () => {
     expect((await tenancy.academyProfile({ siteHost: site })).academy?.id).toBe(t.tenantId);
     // A console domain never serves the website.
     expect((await tenancy.academyProfile({ siteHost: consoleHost })).academy).toBeNull();
-    // The verified website domain becomes the one canonical host; the console domain never is.
+    // Verified but not live: it serves, but the slug host stays the canonical one (review S2).
+    expect(await tenancy.academySiteHosts({ tenantId: t.tenantId })).toEqual({
+      hosts: [`${slug}.sites.academorix.test`, site],
+      primary: `${slug}.sites.academorix.test`,
+    });
+    // Live (certificate issued, routed): now it is the canonical host. A console domain never is.
+    await withTenant(orm, owner.authData, (em) =>
+      em.execute(`UPDATE custom_domains SET live_at = now() WHERE hostname IN (?, ?)`, [
+        site,
+        consoleHost,
+      ]),
+    );
     expect(await tenancy.academySiteHosts({ tenantId: t.tenantId })).toEqual({
       hosts: [`${slug}.sites.academorix.test`, site],
       primary: site,

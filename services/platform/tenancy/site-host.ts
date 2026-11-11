@@ -64,37 +64,58 @@ export async function siteHostQuery(
   return tenantId ? { tenantId } : null;
 }
 
+/** The hosts of an academy's website: its slug host and its verified website custom domains. */
+export interface SiteHosts {
+  /** `<slug>.<sites apex>`, or null while no apex is configured. */
+  slugHost: string | null;
+  /** Verified website domains by name; `live` once its certificate is issued and it routes. */
+  domains: { hostname: string; live: boolean }[];
+}
+
 /**
  * Every host that serves an academy's website now: `<slug>.<sites apex>` (when the apex is set)
  * and its verified website custom domains. The inverse of `siteHostQuery`; an academy that isn't
  * active has none. `tenantId` (`ten_…`) comes from the caller's session, never from client input.
  */
-export async function siteHostsOf(tenantId: string): Promise<string[]> {
+export async function siteHostsDetail(tenantId: string): Promise<SiteHosts> {
   const orm = await getOrm();
   const tenant = await withGlobal(orm, (em) =>
     em.findOne(TenantRow, { id: tenantId as never, status: "active" }),
   );
-  if (!tenant) return [];
+  if (!tenant) return { slugHost: null, domains: [] };
   // Tenant-owned rows: RLS context plus an explicit tenant filter.
   const domains = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ hostname: string }[]>(
-      `SELECT hostname FROM custom_domains
+    em.execute<{ hostname: string; live: boolean }[]>(
+      `SELECT hostname, live_at IS NOT NULL AS live FROM custom_domains
         WHERE tenant_id = ?::uuid AND status = 'verified' AND purpose = 'website'
         ORDER BY hostname`,
       [fromPublicId("tenant", tenantId)],
     ),
   );
   const apex = envConfig().sites.apex;
-  return [...(apex ? [`${tenant.slug}.${apex}`] : []), ...domains.map((d) => d.hostname)];
+  return {
+    slugHost: apex ? `${tenant.slug}.${apex}` : null,
+    domains: domains.map((d) => ({ hostname: d.hostname, live: d.live === true })),
+  };
+}
+
+/** The host names of `siteHostsDetail` (slug host first), for the publish purge. */
+export const siteHostNames = (h: SiteHosts): string[] => [
+  ...(h.slugHost ? [h.slugHost] : []),
+  ...h.domains.map((d) => d.hostname),
+];
+
+export async function siteHostsOf(tenantId: string): Promise<string[]> {
+  return siteHostNames(await siteHostsDetail(tenantId));
 }
 
 /**
- * The one canonical host of an academy's website (SEO audit C1): its verified website custom
- * domain when it has one (the first by name when it has several), else the slug host. Search
- * engines are told only this host, so a site served on two hosts is indexed once. Pure; `hosts`
- * is `siteHostsOf`'s answer. Null when the academy has no host.
+ * The one canonical host of an academy's website (SEO audit C1): its website custom domain once
+ * that domain is **live** (the first by name when several are), else the slug host. A domain
+ * that is verified but not serving yet is never canonical — the site would point search engines
+ * at a page that is not the site (review S2). Without a slug host, the first custom domain is
+ * the only host there is. Pure. Null when the academy has no host.
  */
-export function primarySiteHost(hosts: readonly string[], apex: string): string | null {
-  const own = hosts.find((h) => !apex || !h.endsWith(`.${apex}`));
-  return own ?? hosts[0] ?? null;
+export function primarySiteHost(h: SiteHosts): string | null {
+  return h.domains.find((d) => d.live)?.hostname ?? h.slugHost ?? h.domains[0]?.hostname ?? null;
 }

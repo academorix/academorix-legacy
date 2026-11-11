@@ -9,14 +9,13 @@ import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
-import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
-import { primarySiteHost, siteHostQuery, siteHostsOf } from "./site-host";
+import { primarySiteHost, siteHostNames, siteHostQuery, siteHostsDetail } from "./site-host";
 import { themeWire } from "./theme";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
@@ -391,14 +390,14 @@ export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
 /**
  * The hosts serving an academy's public website (ADR-0021): marketing purges their cached pages
  * when the site is published. `primary` is the one host search engines are told about (a
- * verified website custom domain, else the slug host). `tenantId` is the caller's session
+ * website custom domain once it is live, else the slug host). `tenantId` is the caller's session
  * tenant or the tenant a public host resolved to, never client input.
  */
 export const academySiteHosts = api(
   { expose: false, method: "POST", path: "/internal/tenancy/site-hosts" },
   async (req: { tenantId: string }): Promise<{ hosts: string[]; primary: string | null }> =>
     guard(async () => {
-      const hosts = await siteHostsOf(req.tenantId);
-      return { hosts, primary: primarySiteHost(hosts, envConfig().sites.apex) };
+      const hosts = await siteHostsDetail(req.tenantId);
+      return { hosts: siteHostNames(hosts), primary: primarySiteHost(hosts) };
     }),
 );

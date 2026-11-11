@@ -116,9 +116,12 @@ export interface EnvConfig {
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
    * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
    * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
+   * `formerApexes`: apexes slug hosts used to live under. `<slug>.<former apex>` still resolves
+   * to the academy, and the site answers a permanent redirect to its primary host (ADR-0021 §4).
    */
   readonly sites: {
     readonly apex: string;
+    readonly formerApexes: readonly string[];
     readonly domainTarget: string;
     readonly purgeOrigin: string;
   };
@@ -272,19 +275,36 @@ const CLOUDFLARE_ZONE_ID = {
 } as const;
 
 /**
- * Academy website hosts (ADR-0021). The apex is the owner's host decision (row 3.14) — "" until
- * then, so only verified website custom domains resolve outside local.
+ * Academy website hosts (ADR-0021 §4). Owner decision 2026-11-11: until the separate registrable
+ * domain is bought, slug hosts live under `academorix.com` — `<slug>.sites.academorix.com` in
+ * production, `<slug>.sites-staging.academorix.com` in staging. The labels `sites` and
+ * `sites-staging` are reserved workspace slugs, and `apps/sites` drops Cookie / Authorization at
+ * its edge (production's session cookie is `Domain=academorix.com`).
+ *
+ * Moving to the separate domain later: set `apex` to the new one and add the old one to
+ * `formerApexes`; old hosts then redirect permanently and `primaryHost` names the new host.
  */
 const SITES = {
   local: {
     apex: "sites.academorix.test",
+    formerApexes: [],
     domainTarget: "sites.academorix.test",
     purgeOrigin: "http://localhost:3010",
   },
   // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
-  staging: { apex: "", domainTarget: "", purgeOrigin: "" },
-  production: { apex: "", domainTarget: "", purgeOrigin: "" },
+  staging: {
+    apex: "sites-staging.academorix.com",
+    formerApexes: [],
+    domainTarget: "sites-staging.academorix.com",
+    purgeOrigin: "",
+  },
+  production: {
+    apex: "sites.academorix.com",
+    formerApexes: [],
+    domainTarget: "sites.academorix.com",
+    purgeOrigin: "",
+  },
 } as const;
 
 /**

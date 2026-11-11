@@ -113252,7 +113252,7 @@
     ],
     "name": "SiteEditorWire"
    },
-   "source": "services/comms/marketing/site.ts:161"
+   "source": "services/comms/marketing/site.ts:163"
   },
   {
    "service": "marketing",
@@ -113780,7 +113780,7 @@
     ],
     "name": "SiteEditorWire"
    },
-   "source": "services/comms/marketing/site.ts:96"
+   "source": "services/comms/marketing/site.ts:98"
   },
   {
    "service": "marketing",
@@ -114572,7 +114572,7 @@
     ],
     "name": "SiteEditorWire"
    },
-   "source": "services/comms/marketing/site.ts:113"
+   "source": "services/comms/marketing/site.ts:115"
   },
   {
    "service": "marketing",
@@ -121724,17 +121724,21 @@
      "publishedAt": {
       "type": "string",
       "nullable": true
+     },
+     "moved": {
+      "type": "boolean"
      }
     },
     "required": [
      "academy",
      "site",
      "primaryHost",
-     "publishedAt"
+     "publishedAt",
+     "moved"
     ],
     "name": "PublicSiteWire"
    },
-   "source": "services/comms/marketing/site.ts:276"
+   "source": "services/comms/marketing/site.ts:284"
   },
   {
    "service": "medical",

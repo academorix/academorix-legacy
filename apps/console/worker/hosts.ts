@@ -103,6 +103,9 @@ const OWN_LABELS: ReadonlySet<string> = new Set([
   "www",
   "ops",
   "go",
+  // The academy-website apexes (ADR-0021 §4): served by the sites Worker, never a workspace.
+  "sites",
+  "sites-staging",
 ]);
 
 /**

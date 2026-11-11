@@ -40,6 +40,19 @@ pnpm --filter @academorix/sites dev       # http://<slug>.sites.academorix.test:
 pnpm --filter @academorix/sites build:cf  # Worker bundle
 ```
 
+## Hosts and cookies (ADR-0021 §4)
+
+Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):
+`<slug>.sites.academorix.com` (production) and `<slug>.sites-staging.academorix.com` (staging),
+by the zone routes in `wrangler.jsonc`. Production's console session cookie is
+`Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
+(`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
+runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
+Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`).
+
+A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
+redirect to the same path on the site's primary host.
+
 ## Page cache and publish purge
 
 > **Off by default.** The KV / D1 page cache is built and bound only when the deploy runs with
@@ -81,7 +94,10 @@ creates the environment's KV namespace (`<worker name>-cache`) and D1 database
 (`<worker name>-tags`) in the Cloudflare account and writes their ids into `wrangler.jsonc` of
 the deploy checkout (not committed). The deploy token needs Workers KV Storage and D1 edit.
 
-Owner steps before it goes live (row 3.14): pick and buy the sites apex, wildcard DNS +
-Cloudflare for SaaS fallback origin pointing at this Worker, `routes` in `wrangler.jsonc`,
-`envConfig().sites` per environment (apex, domain target, purge origin), and the purge token in
-both places.
+Owner steps before it goes live (row 3.14): proxied wildcard DNS records `*.sites` and
+`*.sites-staging` on the `academorix.com` zone, a certificate covering
+`*.sites.academorix.com` and `*.sites-staging.academorix.com` (Universal SSL covers one level
+only: an Advanced certificate), the Cloudflare for SaaS fallback origin `sites.academorix.com`
+for academies' own domains, then the deploy. Optional: `envConfig().sites.purgeOrigin` and the
+purge token in both places (without them a publish shows within 60 s). Later: buy the separate
+sites domain and move (ADR-0021 §4).

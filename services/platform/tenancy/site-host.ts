@@ -18,11 +18,20 @@ import { getOrm } from "./orm";
 
 export type SiteHost = { slug: string } | { hostname: string };
 
-/** Parse a request host (port and trailing dot dropped, lowercased). Exported for tests. */
-export function parseSiteHost(raw: string, apex: string): SiteHost | null {
+/**
+ * Parse a request host (port and trailing dot dropped, lowercased). `<slug>.<apex>` is a slug
+ * host; so is `<slug>.<former apex>` (an apex the sites used to live under: the academy is still
+ * found, and the site redirects to its primary host). Exported for tests.
+ */
+export function parseSiteHost(
+  raw: string,
+  apex: string,
+  formerApexes: readonly string[] = [],
+): SiteHost | null {
   const host = raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  if (apex && host.endsWith(`.${apex}`)) {
-    const slug = host.slice(0, -apex.length - 1);
+  for (const a of [apex, ...formerApexes]) {
+    if (!a || !host.endsWith(`.${a}`)) continue;
+    const slug = host.slice(0, -a.length - 1);
     return !slug.includes(".") && !workspaceSlugProblem(slug) ? { slug } : null;
   }
   const hostname = normaliseHostname(host);
@@ -47,7 +56,8 @@ export async function websiteDomainTenant(hostname: string): Promise<string | nu
 export async function siteHostQuery(
   raw: string,
 ): Promise<{ slug: string } | { tenantId: string } | null> {
-  const parsed = parseSiteHost(raw, envConfig().sites.apex);
+  const { apex, formerApexes } = envConfig().sites;
+  const parsed = parseSiteHost(raw, apex, formerApexes);
   if (!parsed) return null;
   if ("slug" in parsed) return parsed;
   const tenantId = await websiteDomainTenant(parsed.hostname);

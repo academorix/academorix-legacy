@@ -124,3 +124,22 @@ describe("native passkey origins", () => {
     expect(androidApkKeyHashOrigin("0A:FF:10")).toBe("android:apk-key-hash:Cv8Q");
   });
 });
+
+describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () => {
+  it("staging and production serve slug hosts under the interim apex", () => {
+    const prod = configFor("production", "https://api.academorix.com/", "production").sites;
+    expect(prod).toMatchObject({
+      apex: "sites.academorix.com",
+      domainTarget: "sites.academorix.com",
+      formerApexes: [],
+    });
+    const staging = configFor("staging", API, "staging").sites;
+    expect(staging).toMatchObject({
+      apex: "sites-staging.academorix.com",
+      domainTarget: "sites-staging.academorix.com",
+      formerApexes: [],
+    });
+    // The two never share an apex: a staging site can't answer on a production host.
+    expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+});

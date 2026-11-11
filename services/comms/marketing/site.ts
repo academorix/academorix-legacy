@@ -6,9 +6,11 @@ import { tenancy } from "~encore/clients";
 
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
+import { isFormerSiteHost } from "../../lib/site-hosts";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
@@ -228,6 +230,11 @@ export interface PublicSiteWire {
   primaryHost: string;
   /** When the live copy was published (ISO), for the sitemap's lastmod; null if unknown. */
   publishedAt: string | null;
+  /**
+   * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+   * answers a permanent redirect to `primaryHost` instead of the page.
+   */
+  moved: boolean;
 }
 
 /** The request host as tenancy reads it: lowercase, no port, no trailing dot. */
@@ -265,6 +272,7 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
     primaryHost: primary ?? normalHost(host),
     publishedAt: live.at ? new Date(live.at).toISOString() : null,
+    moved: isFormerSiteHost(host, envConfig().sites.formerApexes),
   };
 }
 

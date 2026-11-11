@@ -16,6 +16,20 @@ const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"]; // = SITE_LOCALES
 export const indexableEnv = (appEnv: string | undefined): boolean =>
   ["production", "prod"].includes((appEnv ?? "").trim().toLowerCase());
 
+/**
+ * Where a visit to a moved host goes (ADR-0021 §4): the same path on the primary host, when the
+ * API says the asked host is under an apex the sites have left; null otherwise. `path` is the
+ * visited path as the browser asked it (`/ar/programs`).
+ */
+export function movedTo(
+  found: { moved: boolean; primaryHost: string },
+  host: string | null,
+  path: string,
+): string | null {
+  if (!found.moved || !host || host === found.primaryHost) return null;
+  return `https://${found.primaryHost}${path === "/" ? "" : path}`;
+}
+
 /** `https://<primary host>`, no trailing slash. */
 export const siteOrigin = (primaryHost: string): string => `https://${primaryHost}`;
 

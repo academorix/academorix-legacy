@@ -15297,6 +15297,12 @@ export namespace marketing {
          * When the live copy was published (ISO), for the sitemap's lastmod; null if unknown.
          */
         publishedAt: string | null
+
+        /**
+         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+         * answers a permanent redirect to `primaryHost` instead of the page.
+         */
+        moved: boolean
     }
 
     /**

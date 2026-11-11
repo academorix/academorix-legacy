@@ -123,7 +123,15 @@ describe("academy website", () => {
     // services/platform/tenancy/site-host.test.ts, `academySiteHosts`.)
     // The answer still carries no tenant id and nothing about a person.
     const wire = await marketing.resolveSite({ host: hostA });
-    expect(Object.keys(wire).sort()).toEqual(["academy", "primaryHost", "publishedAt", "site"]);
+    expect(Object.keys(wire).sort()).toEqual([
+      "academy",
+      "moved",
+      "primaryHost",
+      "publishedAt",
+      "site",
+    ]);
+    // The current apex is not a former one: nothing redirects.
+    expect(wire.moved).toBe(false);
     expect(Object.keys(wire.academy).sort()).toEqual(
       ["brandColor", "country", "defaultLocale", "logoUrl", "name", "slug", "theme"].sort(),
     );

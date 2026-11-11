@@ -29,6 +29,32 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("10.0.0.1", apex)).toBeNull();
   });
 
+  it("a host under a former apex still names the academy (the site then redirects)", () => {
+    const now = "academorix.example";
+    const former = ["sites.academorix.com"];
+    expect(parseSiteHost("falcons.sites.academorix.com", now, former)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.academorix.example", now, former)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("www.sites.academorix.com", now, former)).toBeNull(); // reserved
+    expect(parseSiteHost("a.b.sites.academorix.com", now, former)).toBeNull();
+    // Not listed as former: only a custom-domain candidate again.
+    expect(parseSiteHost("falcons.sites.academorix.com", now)).toEqual({
+      hostname: "falcons.sites.academorix.com",
+    });
+  });
+
+  it("the interim apexes under academorix.com parse as slug hosts (owner decision 2026-11-11)", () => {
+    expect(parseSiteHost("falcons.sites.academorix.com", "sites.academorix.com")).toEqual({
+      slug: "falcons",
+    });
+    expect(
+      parseSiteHost("falcons.sites-staging.academorix.com", "sites-staging.academorix.com"),
+    ).toEqual({ slug: "falcons" });
+    // A production host is never a staging slug host, and the reverse.
+    expect(
+      parseSiteHost("falcons.sites.academorix.com", "sites-staging.academorix.com"),
+    ).not.toHaveProperty("slug");
+  });
+
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {
     expect(parseSiteHost("falcons.sites.academorix.test", "")).toEqual({
       hostname: "falcons.sites.academorix.test",
@@ -50,6 +76,13 @@ describe("primarySiteHost (SEO audit C1)", () => {
     ).toBe("falcons.example");
     // No apex configured: every host is a custom domain.
     expect(primarySiteHost(["falcons.example"], "")).toBe("falcons.example");
+  });
+
+  it("follows an apex change: the slug host under the new apex is the canonical one", () => {
+    // siteHostsOf lists the current apex only, so the old host is never primary again.
+    expect(primarySiteHost(["falcons.academorix.example"], "academorix.example")).toBe(
+      "falcons.academorix.example",
+    );
   });
 });
 

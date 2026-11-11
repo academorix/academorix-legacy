@@ -16,6 +16,7 @@ import {
   DEFAULT_SHARE_IMAGE,
   indexableEnv,
   languageAlternates,
+  movedTo,
   ogLocale,
   pageLocales,
   pageUrl,
@@ -194,13 +195,31 @@ test("routes use the primary host and the environment, never the request host", 
   const robots = read("app", "robots.ts");
   const sitemap = read("app", "sitemap.ts");
   for (const [name, src] of Object.entries({ page, robots, sitemap })) {
-    assert.equal(/requestHost/.test(src), false, `${name} builds no URL from the request host`);
+    // The page asks for the request host only to leave a moved host (movedTo); it builds no URL from it.
+    if (name !== "page")
+      assert.equal(/requestHost/.test(src), false, `${name} builds no URL from the request host`);
     assert.match(src, /siteIndexable\(\)/, `${name} honours the environment`);
     assert.match(src, /primaryHost/, `${name} uses the primary host`);
   }
   assert.match(page, /seo\.noIndex \|\| !siteIndexable\(\)/);
   assert.match(page, /twitter:/);
   assert.match(read("app", "[locale]", "layout.tsx"), /themeColor: brand/);
+});
+
+test("a host under an apex the sites left redirects to the same path on the primary host", () => {
+  const found = { moved: true, primaryHost: "falcons.academorix.example" };
+  const old = "falcons.sites.academorix.com";
+  assert.equal(movedTo(found, old, "/"), "https://falcons.academorix.example");
+  assert.equal(
+    movedTo(found, old, "/ar/programs"),
+    "https://falcons.academorix.example/ar/programs",
+  );
+  // Not moved, an unknown host, or already the primary host: no redirect (never a loop).
+  assert.equal(movedTo({ ...found, moved: false }, old, "/"), null);
+  assert.equal(movedTo(found, null, "/"), null);
+  assert.equal(movedTo(found, found.primaryHost, "/"), null);
+  const page = read("app", "[locale]", "[[...path]]", "page.tsx");
+  assert.match(page, /if \(target\) permanentRedirect\(target\)/);
 });
 
 test("nothing personal reaches search: the SEO helpers read only the published document", () => {

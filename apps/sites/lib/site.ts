@@ -32,6 +32,8 @@ export interface PublicSite {
   primaryHost: string;
   /** When the live copy was published (ISO), or null. */
   publishedAt: string | null;
+  /** The asked host is under an apex the sites have left: redirect to `primaryHost`. */
+  moved: boolean;
 }
 
 /** Only the production deployment may be indexed (audit C2): staging and local never are. */
@@ -81,6 +83,7 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
     academy: { ...found.academy, country: found.academy.country ?? null },
     primaryHost: normalizeHost(found.primaryHost) ?? host,
     publishedAt: found.publishedAt ?? null,
+    moved: found.moved === true,
   };
 });
 

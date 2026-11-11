@@ -7,21 +7,22 @@ import {
   type SitePage,
 } from "@academorix/domain";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
   languageAlternates,
+  movedTo,
   ogLocale,
   pageLocales,
   pageUrl,
   shareImage,
   siteOrigin,
 } from "@/lib/seo";
-import { currentSite, siteIndexable, type PublicSite } from "@/lib/site";
-import { httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
+import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
+import { DEFAULT_SEGMENT, httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
 
 /*
  * Every page of every academy site (ADR-0021): host → published document → the page at this
@@ -44,7 +45,15 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const fallback = found.site.defaultLocale;
   const locale = localeFor(segment, fallback);
   const page = sitePage(found.site, pathFrom(path));
-  return locale && page ? { found, page, locale, fallback } : null;
+  if (!locale || !page) return null;
+  // A host under an apex the sites have left answers a permanent redirect to the primary host.
+  const target = movedTo(
+    found,
+    await requestHost(),
+    localizeHref(page.path, locale, segment === DEFAULT_SEGMENT ? locale : fallback),
+  );
+  if (target) permanentRedirect(target);
+  return { found, page, locale, fallback };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

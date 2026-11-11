@@ -58,6 +58,34 @@ copy. Saves and publishes are audited. The console editor (Settings → Website)
   itself as well. The tenant used to read `site_documents` comes from that lookup, never from the
   request.
 
+**Amendment, 2026-11-11 — interim apex under `academorix.com` (owner decision).** Until the
+separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in production and
+`<slug>.sites-staging.academorix.com` in staging (`envConfig().sites`, routes in
+`apps/sites/wrangler.jsonc`; the zone routes are more specific than the console's
+`*.academorix.com/*`, so they win). `sites` and `sites-staging` are reserved workspace slugs.
+
+- **Cookie consequence.** This gives up the "never shares cookies" property above. Production's
+  session cookie is `Domain=academorix.com` (ADR 0014 §4: `__Secure-`, HttpOnly, SameSite=Lax), and
+  the landing's ad-attribution cookies are on `.academorix.com` too, so a signed-in visitor's
+  browser sends them to every `<slug>.sites.academorix.com`. Staging's session cookie is host-only
+  and is not sent to `sites-staging`.
+- **Mitigation.** The sites Worker drops `Cookie` and `Authorization` at its edge before the app
+  runs, and any `Set-Cookie` on the way out (`apps/sites/custom-worker.mjs`,
+  `lib/edge-request.ts`). The app reads `Host` and `CF-Connecting-IP` only, forwards only the
+  visitor IP to `GET /sites/resolve`, logs nothing, and keys its cache by host. The one route that
+  authenticates, `POST /api/revalidate`, keeps `Authorization` (its bearer token), never `Cookie`.
+  Site content is plain text in allow-listed sections (no script an academy could write), and the
+  cookie is HttpOnly, so a page cannot read it. Tests: `apps/sites/scripts/site-edge.test.mjs`.
+  What this does not remove: the cookie still travels to that host over TLS, so the separate
+  domain remains the goal.
+- **Moving to the separate domain later.** Set `sites.apex` to the new domain and add the old one
+  to `sites.formerApexes`. A host under a former apex still finds its academy
+  (`parseSiteHost`), `GET /sites/resolve` answers `moved: true` with `primaryHost` on the new
+  apex (a verified custom domain stays primary when the academy has one), and `apps/sites`
+  answers a permanent redirect to the same path there. Canonical, `og:url`, hreflang, the sitemap
+  and JSON-LD ids already come from `primaryHost`, so they switch with the config. Keep the old
+  wildcard DNS and route until search engines have followed the redirects.
+
 ### 5. Public surface
 
 `GET /sites/resolve` is `auth: false` by design (published site content), rate-limited per IP,

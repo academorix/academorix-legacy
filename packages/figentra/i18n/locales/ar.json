@@ -18714,5 +18714,16 @@
   "ops.dash.growthEmpty": "لم تُسجَّل أي أكاديمية خلال آخر 12 شهرًا.",
   "ops.dash.usage.title": "الاستخدام لكل أكاديمية",
   "ops.dash.usageEmpty": "لم تُبلغ أي أكاديمية عن لاعبين بعد.",
-  "ops.dash.usageNearLimit": "قريبة من حد الخطة"
+  "ops.dash.usageNearLimit": "قريبة من حد الخطة",
+  "console.import.resetMapping": "إعادة ضبط المطابقة",
+  "console.import.startOver": "البدء من جديد",
+  "console.import.autoMatched": "تمت مطابقتها تلقائيًا: {fields}",
+  "console.import.changedByYou": "غيّرتها أنت: {fields}",
+  "console.import.notMatched": "لم تتم مطابقتها: {fields}",
+  "console.import.unusedColumns": "أعمدة في ملفك غير مستخدمة: {columns}",
+  "console.palette.cat.import": "استيراد",
+  "console.palette.importHint": "أضف السجلات من جدول بيانات (CSV أو Excel)",
+  "console.palette.importKeywords": "استيراد رفع تحميل ملف جدول بيانات نقل دفعة import csv excel",
+  "console.palette.payHint": "المدفوعات عبر الإنترنت والمحفظة والتحويلات",
+  "console.palette.payKeywords": "المدفوعات الدفع المحفظة الرصيد البطاقات التحويلات academorix pay stripe"
 }

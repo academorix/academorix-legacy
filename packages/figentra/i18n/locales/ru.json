@@ -18714,5 +18714,16 @@
   "ops.dash.growthEmpty": "За последние 12 месяцев новых академий нет.",
   "ops.dash.usage.title": "Использование по академиям",
   "ops.dash.usageEmpty": "Ни одна академия пока не сообщила о спортсменах.",
-  "ops.dash.usageNearLimit": "Близко к лимиту тарифа"
+  "ops.dash.usageNearLimit": "Близко к лимиту тарифа",
+  "console.import.resetMapping": "Сбросить сопоставление",
+  "console.import.startOver": "Начать заново",
+  "console.import.autoMatched": "Сопоставлено автоматически: {fields}",
+  "console.import.changedByYou": "Изменено вами: {fields}",
+  "console.import.notMatched": "Не сопоставлено: {fields}",
+  "console.import.unusedColumns": "Столбцы файла, которые не используются: {columns}",
+  "console.palette.cat.import": "Импорт",
+  "console.palette.importHint": "Загрузите записи из таблицы (CSV или Excel)",
+  "console.palette.importKeywords": "импорт загрузка файл таблица перенос данные массово import csv excel",
+  "console.palette.payHint": "Онлайн-платежи, кошелёк и выплаты",
+  "console.palette.payKeywords": "платежи оплата кошелёк баланс карты выплаты academorix pay stripe"
 }

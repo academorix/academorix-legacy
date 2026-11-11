@@ -30,3 +30,26 @@ test("the file is re-keyed, unmapped columns dropped, cells quoted", () => {
   );
   assert.equal(applyMapping(rows, fields, { first_name: 0, team: -1 }), 'first_name\r\n"Doe, Jo"');
 });
+
+test("the match summary splits automatic, manual and unmatched fields", async () => {
+  const { matchSummary, isAutoMapping } = await import("../src/components/platform/import-csv.ts");
+  const headers = ["Team", "First name", "Notes"];
+  const auto = autoMap(headers, fields);
+  const s = matchSummary(headers, fields, auto);
+  assert.deepEqual(
+    s.auto.map((f) => f.key),
+    ["first_name", "team"],
+  );
+  assert.deepEqual(s.unusedColumns, [2]);
+  assert.equal(isAutoMapping(headers, fields, auto), true);
+  const changed = { ...auto, team: 2 };
+  assert.equal(isAutoMapping(headers, fields, changed), false);
+  assert.deepEqual(
+    matchSummary(headers, fields, changed).manual.map((f) => f.key),
+    ["team"],
+  );
+  assert.deepEqual(
+    matchSummary(headers, fields, { first_name: 1, team: -1 }).unmatched.map((f) => f.key),
+    ["team"],
+  );
+});

@@ -18714,5 +18714,16 @@
   "ops.dash.growthEmpty": "No academies have signed up in the last 12 months.",
   "ops.dash.usage.title": "Usage per academy",
   "ops.dash.usageEmpty": "No academy has reported athletes yet.",
-  "ops.dash.usageNearLimit": "Near the plan limit"
+  "ops.dash.usageNearLimit": "Near the plan limit",
+  "console.import.resetMapping": "Reset mapping",
+  "console.import.startOver": "Start over",
+  "console.import.autoMatched": "Matched automatically: {fields}",
+  "console.import.changedByYou": "Changed by you: {fields}",
+  "console.import.notMatched": "Not matched: {fields}",
+  "console.import.unusedColumns": "Columns in your file that are not used: {columns}",
+  "console.palette.cat.import": "Import",
+  "console.palette.importHint": "Bring records in from a spreadsheet (CSV or Excel)",
+  "console.palette.importKeywords": "import upload csv excel spreadsheet migrate bulk data file",
+  "console.palette.payHint": "Online payments, wallet and payouts",
+  "console.palette.payKeywords": "payments academorix pay stripe payouts wallet balance cards"
 }

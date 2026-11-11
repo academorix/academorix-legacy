@@ -24,6 +24,8 @@ import {
   applyMapping,
   autoMap,
   csvCell,
+  isAutoMapping,
+  matchSummary,
   missingRequired,
   type ImportField,
   type ImportMapping,
@@ -118,6 +120,8 @@ function Body(props: ImportDrawerProps) {
   const headers = parsed[0] ?? [];
   const mapped = useMemo(() => applyMapping(parsed, fields, mapping), [parsed, fields, mapping]);
   const missing = missingRequired(fields, mapping);
+  const summary = useMemo(() => matchSummary(headers, fields, mapping), [headers, fields, mapping]);
+  const columnName = (i: number) => headers[i] || t("console.import.columnN", { n: i + 1 });
 
   // Unsaved while there is a file in flight; a finished import has nothing to lose.
   useEffect(() => layer.setDirty(csv.trim() !== "" && step < 4), [layer, csv, step]);
@@ -273,6 +277,20 @@ function Body(props: ImportDrawerProps) {
               {t("console.import.downloadTemplate")}
             </Button>
             {fileName ? <span className="type-small text-muted">{fileName}</span> : null}
+            {csv.trim() ? (
+              <Button
+                variant="ghost"
+                onPress={() => {
+                  setCsv("");
+                  setFileName("");
+                  setMapping({});
+                  setShowErrors(false);
+                  if (fileInput.current) fileInput.current.value = "";
+                }}
+              >
+                {t("console.import.startOver")}
+              </Button>
+            ) : null}
           </div>
           <TextField
             className="w-full"
@@ -298,7 +316,49 @@ function Body(props: ImportDrawerProps) {
 
       {step === 1 ? (
         <div className="space-y-4">
-          <p className="type-small text-muted">{t("console.import.mapHint")}</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="type-small text-muted">{t("console.import.mapHint")}</p>
+            <Button
+              isDisabled={isAutoMapping(headers, fields, mapping)}
+              size="sm"
+              variant="secondary"
+              onPress={() => setMapping(autoMap(headers, fields))}
+            >
+              {t("console.import.resetMapping")}
+            </Button>
+          </div>
+          <ul className="type-small space-y-1" aria-label={t("console.import.mapHint")}>
+            {summary.auto.length ? (
+              <li className="flex items-start gap-1 text-success">
+                <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {t("console.import.autoMatched", {
+                  fields: summary.auto.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.manual.length ? (
+              <li className="text-muted">
+                {t("console.import.changedByYou", {
+                  fields: summary.manual.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.unmatched.length ? (
+              <li className="flex items-start gap-1 text-warning-text">
+                <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {t("console.import.notMatched", {
+                  fields: summary.unmatched.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.unusedColumns.length ? (
+              <li className="text-muted">
+                {t("console.import.unusedColumns", {
+                  columns: summary.unusedColumns.map(columnName).join(", "),
+                })}
+              </li>
+            ) : null}
+          </ul>
           <ul className="divide-y divide-separator rounded-lg border border-separator">
             {fields.map((f) => {
               const unmapped = (mapping[f.key] ?? -1) < 0;

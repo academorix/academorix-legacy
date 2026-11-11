@@ -1,7 +1,6 @@
+import { answerTextBlocks } from "@academorix/api";
 import { clsx } from "clsx";
 import { Fragment, type ReactNode } from "react";
-
-import { answerBlocks } from "./answer-text-model";
 
 /*
  * The answer's text (docs/standards/ui.md "Assistant answers"). The model writes plain text with
@@ -25,7 +24,7 @@ function inline(text: string): ReactNode {
 }
 
 export function AnswerText({ text, className }: { text: string; className?: string }) {
-  const blocks = answerBlocks(text);
+  const blocks = answerTextBlocks(text);
   return (
     <div className={clsx("type-body flex flex-col gap-2 break-words", className)}>
       {blocks.map((b, i) => {

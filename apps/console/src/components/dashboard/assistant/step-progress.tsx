@@ -1,10 +1,10 @@
+import type { StepView } from "@academorix/api";
 import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
 import { useEffect, useState } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 
 import { toolKey } from "./tool-names";
-import type { StepView } from "./turns";
 
 /*
  * How the agent worked (docs/standards/ui.md "Assistant answers"): HeroUI Pro ChainOfThought.

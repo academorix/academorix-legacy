@@ -1,8 +1,17 @@
 import {
+  answering,
+  applyError,
+  applyFrame,
   assistantLocale,
+  historyOf,
   isApiError,
+  newTurn,
+  pressing,
+  turnIsOpen,
+  turnsFromThread,
   type AssistantChatFrame,
   type AssistantSavedRequest,
+  type Turn,
 } from "@academorix/api";
 import {
   assistantKeys,
@@ -62,17 +71,6 @@ import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
-import {
-  answering,
-  applyError,
-  applyFrame,
-  historyOf,
-  isOpen as turnIsOpen,
-  newTurn,
-  pressing,
-  turnsFromThread,
-  type Turn,
-} from "./turns";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar

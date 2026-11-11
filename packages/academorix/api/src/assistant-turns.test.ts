@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 
-import type { AssistantThreadMessage } from "@academorix/api";
+import { describe, it } from "vitest";
+
+import type { AssistantThreadMessage } from "./assistant";
 
 import {
   answering,
@@ -11,8 +12,10 @@ import {
   newTurn,
   pressing,
   turnsFromThread,
+  answerInline,
+  answerTextBlocks,
   type Turn,
-} from "./turns";
+} from "./assistant-turns";
 
 /** `actual` holds every field of `expected` with the same value (deep). */
 function partial(actual: unknown, expected: Record<string, unknown>) {
@@ -109,7 +112,8 @@ describe("assistant turns", () => {
 
   it("Stop ends the turn as cancelled; a server error as a failure with its catalog id", () => {
     const stopped = applyError(base(), { code: "cancelled", message: "", open: false }, 0);
-    partial(stopped, { status: "cancelled", failure: null });
+    assert.equal(stopped.status, "cancelled");
+    assert.equal(stopped.failure, null);
     const off = applyError(
       base(),
       {
@@ -119,7 +123,8 @@ describe("assistant turns", () => {
       },
       0,
     );
-    partial(off, { status: "failed", failure: "off" });
+    assert.equal(off.status, "failed");
+    assert.equal(off.failure, "off");
   });
 
   it("history holds answered chat turns only", () => {
@@ -177,5 +182,34 @@ describe("assistant turns", () => {
     partial(turns[1], { promptRefused: true, status: "done", text: "" });
     partial(turns[2], { status: "failed", notKept: true, text: "" });
     partial(turns[3], { status: "failed", notKept: true });
+  });
+});
+
+describe("answer text", () => {
+  it("paragraphs, lists and headings; nothing else is markup", () => {
+    assert.deepEqual(
+      answerTextBlocks(
+        "# This week\nTwo players missed.\nBoth in U10.\n\n- Omar\n- Adam\n1. Call\n2) Book\n<b>x</b>",
+      ),
+      [
+        { kind: "h", text: "This week" },
+        { kind: "p", lines: ["Two players missed.", "Both in U10."] },
+        { kind: "ul", items: ["Omar", "Adam"] },
+        { kind: "ol", items: ["Call", "Book"] },
+        { kind: "p", lines: ["<b>x</b>"] },
+      ],
+    );
+  });
+
+  it("blank text has no blocks", () => {
+    assert.deepEqual(answerTextBlocks("\n\n  \n"), []);
+  });
+
+  it("bold runs only; markup stays text", () => {
+    assert.deepEqual(answerInline("Pay **AED 300** by <b>Friday</b>"), [
+      { text: "Pay ", bold: false },
+      { text: "AED 300", bold: true },
+      { text: " by <b>Friday</b>", bold: false },
+    ]);
   });
 });

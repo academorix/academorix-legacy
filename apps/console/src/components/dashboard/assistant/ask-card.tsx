@@ -1,3 +1,4 @@
+import type { AskView } from "@academorix/api";
 import { CircleQuestion } from "@gravity-ui/icons";
 import {
   Button,
@@ -14,8 +15,6 @@ import {
 import { useId, useState } from "react";
 
 import { useT } from "@/lib/i18n";
-
-import type { AskView } from "./turns";
 
 /*
  * The question picker (docs/standards/ui.md "Assistant answers"): the agent asks one question and

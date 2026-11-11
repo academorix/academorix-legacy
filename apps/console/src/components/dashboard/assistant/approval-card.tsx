@@ -1,3 +1,4 @@
+import type { ApprovalView } from "@academorix/api";
 import { ShieldCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useId } from "react";
@@ -6,7 +7,6 @@ import { formatTime } from "@/components/dashboard/datetime";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { toolKey } from "./tool-names";
-import type { ApprovalView } from "./turns";
 
 /*
  * The approval card (docs/standards/ui.md "Assistant answers"): a write the agent wants to make

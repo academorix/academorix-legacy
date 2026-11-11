@@ -6,10 +6,11 @@ import {
   type AssistantCapability,
   type AssistantChatFrame,
   type AssistantThreadMessage,
-} from "@academorix/api";
+} from "./assistant";
 
 /*
- * The assistant panel's conversation model, pure (turns.test.ts). One `Turn` per question: the
+ * The assistant's conversation model, pure and shared by the console panel and the mobile sheet
+ * (assistant-turns.test.ts). One `Turn` per question: the
  * prompt, the answer as it arrives (v1 text, or the v2 agent's steps, question picker, approval
  * card, checked text and resolved blocks), and what the person did along the way (`trail`).
  * Frames from the chat socket go through `applyFrame`; a saved conversation becomes turns through
@@ -96,7 +97,7 @@ export function newTurn(
   return { id, prompt, status: "streaming", text: "", failure: null, ...extra };
 }
 
-export const isOpen = (t: Turn) => t.status === "streaming" || t.status === "paused";
+export const turnIsOpen = (t: Turn) => t.status === "streaming" || t.status === "paused";
 
 /** Move a waiting answer or press into the trail once the turn moves on. */
 function commitPending(t: Turn): Turn {
@@ -291,4 +292,58 @@ export function turnsFromThread(messages: readonly AssistantThreadMessage[]): Tu
     }
   }
   return turns;
+}
+
+// --- the answer text ---------------------------------------------------------------------
+
+/*
+ * The answer text's parts (console answer-text.tsx, mobile chat/answer-text.tsx), pure:
+ * paragraphs, bullet and numbered lists and heading lines. No HTML is ever produced from the
+ * model's text, and no link or image either.
+ */
+
+export type AnswerTextBlock =
+  | { kind: "p"; lines: string[] }
+  | { kind: "ul" | "ol"; items: string[] }
+  | { kind: "h"; text: string };
+
+const BULLET = /^\s*(?:[-*•])\s+(.*)$/;
+const NUMBERED = /^\s*\d{1,3}[.)]\s+(.*)$/;
+const HEADING = /^\s*#{1,6}\s+(.*)$/;
+
+/** Split text into blocks (pure). */
+export function answerTextBlocks(text: string): AnswerTextBlock[] {
+  const out: AnswerTextBlock[] = [];
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trimEnd();
+    const last = out.at(-1);
+    if (!line.trim()) {
+      if (last?.kind === "p" && last.lines.length) out.push({ kind: "p", lines: [] });
+      continue;
+    }
+    const b = BULLET.exec(line);
+    const n = b ? null : NUMBERED.exec(line);
+    const h = b || n ? null : HEADING.exec(line);
+    if (b || n) {
+      const kind = b ? "ul" : "ol";
+      const item = (b ?? n)![1]!;
+      if (last?.kind === kind) last.items.push(item);
+      else out.push({ kind, items: [item] });
+    } else if (h) out.push({ kind: "h", text: h[1]! });
+    else if (last?.kind === "p") last.lines.push(line.trim());
+    else out.push({ kind: "p", lines: [line.trim()] });
+  }
+  return out.filter((x) => x.kind !== "p" || x.lines.length > 0);
+}
+
+/** `**bold**` runs within one line (pure); everything else is plain text. */
+export function answerInline(text: string): { text: string; bold: boolean }[] {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter((p) => p !== "")
+    .map((p) =>
+      p.startsWith("**") && p.endsWith("**") && p.length > 4
+        ? { text: p.slice(2, -2), bold: true }
+        : { text: p, bold: false },
+    );
 }
